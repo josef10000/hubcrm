@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { 
   CheckCircle, Mail, Phone, User as UserIcon, 
   FileText, Check, Loader2, ShieldCheck, Lock, CreditCard, QrCode, Sparkles, Star, Award, Copy
@@ -17,7 +15,12 @@ export default function PublicCheckoutPage() {
   const requestedOfferId = searchParams.get('offerId') || searchParams.get('product') || searchParams.get('productId');
 
   const [loading, setLoading] = useState(true);
-  const [ownerSettings, setOwnerSettings] = useState<any>(null);
+  const [ownerSettings, setOwnerSettings] = useState<{
+    companyName?: string;
+    logoUrl?: string;
+    checkoutTitle?: string;
+    checkoutDescription?: string;
+  } | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -69,39 +72,17 @@ export default function PublicCheckoutPage() {
         return;
       }
       try {
-        // 1. Fetch Configurações da Organização
-        const settingsRef = doc(db, 'organizations', effectiveOrgId, 'settings', 'preferences');
-        const docSnap = await getDoc(settingsRef);
-        
-        if (docSnap.exists()) {
-          setOwnerSettings(docSnap.data());
-        }
+        const response = await fetch(`/api/public_checkout_metadata?orgId=${encodeURIComponent(effectiveOrgId)}`);
+        if (!response.ok) throw new Error('Falha ao carregar os dados públicos do checkout');
+        const metadata = await response.json() as { settings?: typeof ownerSettings; offers?: Offer[] };
+        setOwnerSettings(metadata.settings || null);
 
-        // 2. Fetch Ofertas Ativas
-        const offersRef = collection(db, 'organizations', effectiveOrgId, 'offers');
-        const offersSnap = await getDocs(offersRef);
-        const loadedOffers: Offer[] = [];
-
-        offersSnap.forEach(d => {
-          const data = d.data() as Offer;
-          if (data.active !== false) {
-            loadedOffers.push({ id: d.id, ...data });
-          }
-        });
-        
-        const sorted = loadedOffers.sort((a, b) => (a.order || 0) - (b.order || 0) || a.price - b.price);
+        const sorted = (metadata.offers || []).sort((a, b) => (a.order || 0) - (b.order || 0) || a.price - b.price);
         setOffers(sorted);
-        
-        let targetOffer: Offer | null = null;
-        if (requestedOfferId) {
-          targetOffer = sorted.find(o => o.id === requestedOfferId) || null;
-          if (!targetOffer) {
-            const singleOfferSnap = await getDoc(doc(db, 'organizations', effectiveOrgId, 'offers', requestedOfferId));
-            if (singleOfferSnap.exists()) {
-              targetOffer = { id: singleOfferSnap.id, ...singleOfferSnap.data() } as Offer;
-            }
-          }
-        }
+
+        let targetOffer: Offer | null = requestedOfferId
+          ? sorted.find((offer) => offer.id === requestedOfferId) || null
+          : null;
 
         if (!targetOffer && sorted.length > 0) {
           targetOffer = sorted[0];

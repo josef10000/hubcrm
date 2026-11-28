@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Trash2, User, Monitor, Laptop, Key, HelpCircle, QrCode, FileText, X } from 'lucide-react';
 import { Asset } from '@/types/people';
 import { format } from 'date-fns';
@@ -53,8 +53,8 @@ export function AssetCard({ asset, user, isAdminOrManager, onDelete, templates =
               </button>
             )}
             {isAdminOrManager && asset.status === 'Em uso' && (
-              <button 
-                onClick={() => setSelectedQrAsset(asset)} 
+              <button
+                onClick={() => setSelectedQrAsset(asset)}
                 className="opacity-0 group-hover:opacity-100 p-2 text-gray-400 hover:text-primary-500 hover:bg-primary-500/10 rounded-xl transition-all"
                 title="Ver QR Code / Imprimir"
               >
@@ -106,11 +106,11 @@ export function AssetCard({ asset, user, isAdminOrManager, onDelete, templates =
       )}
 
       {selectedQrAsset && (
-        <AssetQrCodeModal 
-          isOpen={!!selectedQrAsset} 
-          onClose={() => setSelectedQrAsset(null)} 
-          asset={selectedQrAsset} 
-          orgId={crm?.effectiveOrgId || ''} 
+        <AssetQrCodeModal
+          isOpen={!!selectedQrAsset}
+          onClose={() => setSelectedQrAsset(null)}
+          asset={selectedQrAsset}
+          orgId={crm?.effectiveOrgId || ''}
         />
       )}
 

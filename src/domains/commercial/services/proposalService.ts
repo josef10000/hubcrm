@@ -1,12 +1,21 @@
 import { db } from '@/lib/firebase';
 import { 
-  collection, doc, setDoc, getDoc, getDocs, 
-  query, where, orderBy, Timestamp, updateDoc 
+  collection, doc, setDoc,
+  Timestamp, updateDoc
 } from 'firebase/firestore';
-import { Proposal, ProposalSchema } from '../entities/proposal.entity';
-import { eventBus } from '@/core/events/eventBus';
+import { Proposal, ProposalItem } from '../entities/proposal.entity';
 
 const COLLECTION = 'proposals';
+
+export interface PublicProposal {
+  id: string;
+  title: string;
+  leadName: string;
+  description?: string;
+  status: 'sent' | 'viewed' | 'approved';
+  items: ProposalItem[];
+  checkoutUrl?: string | null;
+}
 
 export const proposalService = {
   async create(data: Omit<Proposal, 'id' | 'createdAt'>): Promise<string> {
@@ -21,23 +30,12 @@ export const proposalService = {
     return newDoc.id;
   },
 
-  async getById(id: string): Promise<Proposal | null> {
-    const docRef = doc(db, COLLECTION, id);
-    const snap = await getDoc(docRef);
-    
-    if (!snap.exists()) return null;
-    
-    const data = snap.data();
-    // Converter timestamps do Firestore para Date para o Zod
-    const proposal = {
-      ...data,
-      createdAt: data.createdAt?.toDate(),
-      expiresAt: data.expiresAt?.toDate(),
-      viewedAt: data.viewedAt?.toDate(),
-      approvedAt: data.approvedAt?.toDate(),
-    };
-
-    return ProposalSchema.parse(proposal);
+  async getById(id: string): Promise<PublicProposal | null> {
+    const response = await fetch(`/api/public_proposal?id=${encodeURIComponent(id)}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Não foi possível carregar a proposta');
+    const result = await response.json() as { proposal?: PublicProposal };
+    return result.proposal || null;
   },
 
   async markAsViewed(id: string) {

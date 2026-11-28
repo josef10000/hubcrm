@@ -26,8 +26,18 @@ Integração com gateway de pagamentos.
 
 ## 🛍️ Checkout Público (`/api/public_checkout`)
 Endpoint público para processar compras com uma oferta ativa.
-- Requer `orgId` e dados do comprador com `offerId` ativo.
+- Requer `orgId` válido e dados do comprador com oferta ativa em `CHECKOUT` ou `BOTH`.
 - Registra o pedido no Firestore e cria a cobrança no Asaas.
+
+### Metadados do checkout (`GET /api/public_checkout_metadata?orgId=<id>`)
+- Retorna apenas nome/logo públicos da organização e campos de apresentação/preço das ofertas elegíveis.
+- Não devolve credenciais, comissões, ICP, contratos internos ou campos comerciais de uso interno.
+- A página de checkout usa esta projeção em vez de consultar diretamente `settings/preferences` e `offers`.
+
+## 📄 Proposta pública (`GET /api/public_proposal?id=<id>`)
+- Retorna o conteúdo necessário para o comprador visualizar uma proposta enviada/aprovada.
+- Omite organização, lead interno, criador e metadados de aceite; rascunhos não são expostos.
+- A aprovação continua sendo processada por `POST /api/proposal_approve`.
 
 ## 🚫 Portal do Cliente
 O portal de clientes foi descontinuado. As antigas rotas `/portal/*`, `/onboarding/*` e `/api/portal_handler` não autenticam nem expõem dados e respondem com redirecionamento ou `410 Gone`.

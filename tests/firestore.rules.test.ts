@@ -32,6 +32,8 @@ async function seedFirestore() {
       { id: 'client-user', data: { uid: 'client-user', email: 'client@example.com', orgId: 'org-a', role: 'client_admin', clientId: 'client-a', permissions: [] } },
       { id: 'other-client', data: { uid: 'other-client', email: 'other@example.com', orgId: 'org-a', role: 'client_admin', clientId: 'client-b', permissions: [] } },
       { id: 'staff-user', data: { uid: 'staff-user', email: 'staff@example.com', orgId: 'org-a', role: 'ROLE_ADMIN', permissions: ['MANAGE_CLIENTS', 'MANAGE_SUPPORT'] } },
+      { id: 'finance-user', data: { uid: 'finance-user', email: 'finance@example.com', orgId: 'org-a', role: 'ROLE_FINANCE', permissions: ['MANAGE_FINANCE'] } },
+      { id: 'readonly-user', data: { uid: 'readonly-user', email: 'readonly@example.com', orgId: 'org-a', role: 'ROLE_READONLY', permissions: ['VIEW_DASHBOARD'] } },
       { id: 'foreign-staff', data: { uid: 'foreign-staff', email: 'foreign@example.com', orgId: 'org-b', role: 'ROLE_ADMIN', permissions: ['MANAGE_CLIENTS'] } },
     ];
 
@@ -47,6 +49,13 @@ async function seedFirestore() {
       setDoc(doc(db, 'organizations/org-a/time_logs/log-a'), { userId: 'staff-user', hours: 8 }),
       setDoc(doc(db, 'organizations/org-a/users/internal-user'), { id: 'internal-user', name: 'Pessoa interna' }),
       setDoc(doc(db, 'organizations/org-a/supportRequests/request-a'), { clientId: 'client-a', status: 'aberto', message: 'Chamado' }),
+      setDoc(doc(db, 'organizations/org-a/settings/preferences'), { checkoutTitle: 'Público', asaasApiKey: 'private-secret' }),
+      setDoc(doc(db, 'organizations/org-a/offers/checkout-offer'), { name: 'Produto público', active: true, displayContext: 'CHECKOUT', price: 99, commissionValue: 20 }),
+      setDoc(doc(db, 'organizations/org-a/assets/asset-a'), { name: 'Notebook confidencial', serialNumber: 'SERIAL-1', assignedToName: 'Pessoa interna' }),
+      setDoc(doc(db, 'organizations/org-a/expenses/expense-a'), { amount: 100 }),
+      setDoc(doc(db, 'organizations/org-a/orders/order-a'), { clientEmail: 'comprador@example.com', amount: 100 }),
+      setDoc(doc(db, 'organizations/org-a/documents/document-a'), { employeeId: 'staff-user', document: 'privado' }),
+      setDoc(doc(db, 'organizations/org-a/services/service-a'), { clientId: 'client-a' }),
       setDoc(doc(db, 'blog_posts/article-a'), { title: 'Artigo interno', status: 'published' }),
       setDoc(doc(db, 'proposals/proposal-a'), { orgId: 'org-a', status: 'sent', totalAmount: 100 }),
       setDoc(doc(db, 'calls/call-a'), {
@@ -124,9 +133,34 @@ describe('Firestore security rules', () => {
     }));
   });
 
+  it('serves public checkout data through allowlisted API fields, not Firestore reads', async () => {
+    const anonymousDb = environment.unauthenticatedContext().firestore();
+    const staffDb = authenticatedDb('staff-user', 'staff@example.com');
+    await assertFails(getDoc(doc(anonymousDb, 'organizations/org-a/settings/preferences')));
+    await assertFails(getDoc(doc(anonymousDb, 'organizations/org-a/offers/checkout-offer')));
+    await assertFails(getDoc(doc(staffDb, 'organizations/org-a/settings/preferences')));
+    await assertSucceeds(getDoc(doc(staffDb, 'organizations/org-a/offers/checkout-offer')));
+  });
+
+  it('limits finance records to finance permission and keeps legacy HR data private', async () => {
+    const staffDb = authenticatedDb('staff-user', 'staff@example.com');
+    const readOnlyDb = authenticatedDb('readonly-user', 'readonly@example.com');
+    const financeDb = authenticatedDb('finance-user', 'finance@example.com');
+    const anonymousDb = environment.unauthenticatedContext().firestore();
+
+    await assertFails(getDoc(doc(staffDb, 'organizations/org-a/expenses/expense-a')));
+    await assertFails(getDoc(doc(readOnlyDb, 'organizations/org-a/orders/order-a')));
+    await assertSucceeds(getDoc(doc(financeDb, 'organizations/org-a/expenses/expense-a')));
+    await assertSucceeds(getDoc(doc(financeDb, 'organizations/org-a/orders/order-a')));
+    await assertFails(getDoc(doc(staffDb, 'organizations/org-a/documents/document-a')));
+    await assertFails(getDoc(doc(staffDb, 'organizations/org-a/services/service-a')));
+    await assertFails(getDoc(doc(anonymousDb, 'organizations/org-a/assets/asset-a')));
+    await assertFails(getDoc(doc(staffDb, 'organizations/org-a/assets/asset-a')));
+  });
+
   it('allows only the narrow public proposal view transition', async () => {
     const anonymousDb = environment.unauthenticatedContext().firestore();
-    await assertSucceeds(getDoc(doc(anonymousDb, 'proposals/proposal-a')));
+    await assertFails(getDoc(doc(anonymousDb, 'proposals/proposal-a')));
     await assertSucceeds(updateDoc(doc(anonymousDb, 'proposals/proposal-a'), { status: 'viewed', viewedAt: Timestamp.now() }));
     await assertFails(updateDoc(doc(anonymousDb, 'proposals/proposal-a'), { approvedAt: Timestamp.now(), totalAmount: 1 }));
   });

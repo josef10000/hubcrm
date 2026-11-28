@@ -39,7 +39,7 @@ export default function InventorySection({ inventory, isAdmin, onAdd, onRemove }
     return (
       <div className="text-center py-20 bg-white/5 rounded-[2.5rem] border-2 border-dashed border-white/5">
         <Laptop size={40} className="mx-auto text-gray-300 mb-4 opacity-20" />
-        <p className="text-gray-500 text-sm mb-6">Nenhum equipamento vinculado a este colaborador.</p>
+        <p className="text-gray-500 text-sm mb-6">Nenhum equipamento cadastrado.</p>
         {isAdmin && (
           <button 
             onClick={onAdd}
@@ -95,7 +95,7 @@ export default function InventorySection({ inventory, isAdmin, onAdd, onRemove }
             </div>
 
             {isAdmin && (
-              <button 
+              <button
                 onClick={() => setSelectedQrAsset(asset)}
                 className="absolute bottom-4 right-4 p-2 text-gray-400 hover:text-primary-500 hover:bg-primary-500/10 rounded-xl transition-all opacity-0 group-hover:opacity-100"
                 title="Ver QR Code / Imprimir"
@@ -118,13 +118,14 @@ export default function InventorySection({ inventory, isAdmin, onAdd, onRemove }
       </div>
 
       {selectedQrAsset && (
-        <AssetQrCodeModal 
-          isOpen={!!selectedQrAsset} 
-          onClose={() => setSelectedQrAsset(null)} 
-          asset={selectedQrAsset} 
-          orgId={crm?.effectiveOrgId || ''} 
+        <AssetQrCodeModal
+          isOpen={!!selectedQrAsset}
+          onClose={() => setSelectedQrAsset(null)}
+          asset={selectedQrAsset}
+          orgId={crm?.effectiveOrgId || ''}
         />
       )}
+
     </div>
   );
 }

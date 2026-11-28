@@ -56,7 +56,9 @@ export default function AssetPublicView() {
         }
       } catch (err: any) {
         console.error('[AssetPublicView] Erro ao ler ativo:', err);
-        setError('Ocorreu um erro ao carregar as informações deste ativo corporativo.');
+        setError(err?.code === 'permission-denied'
+          ? 'Seu perfil não tem permissão para consultar este ativo.'
+          : 'Ocorreu um erro ao carregar as informações deste ativo corporativo.');
       } finally {
         setLoading(false);
       }
@@ -112,7 +114,7 @@ export default function AssetPublicView() {
             </div>
             <div className="text-center sm:text-left">
               <span className="text-[9px] font-black uppercase bg-primary-500/20 text-primary-400 px-2 py-0.5 rounded-md tracking-wider">
-                Patrimônio Verificado
+                Registro interno
               </span>
               <h1 className="text-xl font-bold text-white mt-1">Identificação de Equipamento</h1>
             </div>

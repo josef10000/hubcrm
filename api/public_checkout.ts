@@ -20,7 +20,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const { orgId, clientData, briefingAnswers, selectedBumpIds } = req.body;
 
-    if (!orgId) return res.status(400).json({ error: 'ID da organização é obrigatório' });
+    if (typeof orgId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(orgId)) {
+      return res.status(400).json({ error: 'ID da organização inválido' });
+    }
     if (!clientData || !clientData.email || !clientData.offerId) {
       return res.status(400).json({ error: 'Dados do cliente incompletos' });
     }
@@ -39,7 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     
     const offer = offerDoc.data();
-    if (!offer.active) {
+    if (offer.active !== true || !['CHECKOUT', 'BOTH'].includes(offer.displayContext)) {
       return res.status(400).json({ error: 'Esta oferta não está mais disponível' });
     }
 

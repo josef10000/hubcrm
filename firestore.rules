@@ -42,18 +42,6 @@ service cloud.firestore {
               get(rolePath).data.get('permissions', []).hasAny([perm]))));
     }
 
-    // Fallback temporário somente para coleções antigas sem regra própria.
-    // Coleções sensíveis (clientes, suporte, financeiro, cargos e convites)
-    // precisam usar suas regras explícitas e não podem cair neste curinga.
-    function isLegacyOrgCollection(collectionName) {
-      return collectionName in [
-        'announcements', 'availabilityBlocks', 'cashflow_projections', 'commissions',
-        'contract_templates', 'documents', 'feedbackRequests', 'feedbacks', 'hubads_creatives',
-        'icps', 'offer_blueprints', 'okrs', 'orders', 'referrals', 'services',
-        'settings', 'tags', 'transactionCategories', 'users', 'vacations', 'wikiArticles'
-      ];
-    }
-
     // Função legada para compatibilidade em áreas ainda não migradas 100%
     function isOrgAdmin(orgId) {
       return hasPermission(orgId, 'MANAGE_SETTINGS') || hasPermission(orgId, 'MANAGE_TEAM');
@@ -594,7 +582,9 @@ service cloud.firestore {
 
     // Organizações e seus dados (Multi-Tenant)
     match /organizations/{orgId} {
-      allow read, write: if isOwnerEmail() || belongsToOrg(orgId);
+      allow read: if isOwnerEmail() || belongsToOrg(orgId);
+      allow update: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
+      allow create, delete: if isOwnerEmail();
 
       // Configuração compartilhada do Hub Office (layout e cadastro dos agentes).
       // Atividade real será escrita pelo serviço de agentes quando a VPS for conectada.
@@ -707,6 +697,12 @@ service cloud.firestore {
       match /wikiArticles/{id} {
         allow read: if belongsToOrg(orgId);
         allow write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI');
+
+        match /comments/{commentId} {
+          allow read, create: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI');
+          allow delete: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI') ||
+            (belongsToOrg(orgId) && request.auth.uid == resource.data.userId);
+        }
       }
 
       match /roles/{id} {
@@ -718,12 +714,74 @@ service cloud.firestore {
         allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_TEAM');
       }
 
-      // Acesso Público a Ativos (Consulta individual via QR Code)
       match /assets/{assetId} {
-        allow get: if true;
-        allow list: if isOwnerEmail() || belongsToOrg(orgId);
-        allow write: if isOwnerEmail() || isOrgAdmin(orgId) || hasPermission(orgId, 'MANAGE_TEAM');
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_TEAM');
       }
+
+      // Configurações podem conter credenciais e preferências internas.
+      // A página pública usa uma projeção allowlisted da API.
+      match /settings/{settingId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
+      }
+
+      // Ofertas guardam dados comerciais internos; o checkout usa uma projeção pública.
+      match /offers/{offerId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_CLIENTS');
+      }
+
+      match /announcements/{announcementId} {
+        allow read: if isOwnerEmail() || belongsToOrg(orgId);
+        allow create, update, delete: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
+      }
+
+      match /tags/{tagId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_CLIENTS') || hasPermission(orgId, 'MANAGE_LEADS');
+      }
+
+      match /orders/{orderId} {
+        allow read: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
+        allow write: if isOwnerEmail();
+      }
+
+      match /transactionCategories/{categoryId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
+      }
+
+      match /cashflow_projections/{projectionId} {
+        allow read: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
+        allow write: if isOwnerEmail();
+      }
+
+      match /commissions/{commissionId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
+      }
+
+      match /referrals/{referralId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_CLIENTS');
+      }
+
+      match /hubads_creatives/{creativeId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_LEADS') || hasPermission(orgId, 'MANAGE_CLIENTS');
+      }
+
+      match /icps/{icpId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_LEADS') || hasPermission(orgId, 'MANAGE_CLIENTS');
+      }
+
+      match /offer_blueprints/{blueprintId} {
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_CLIENTS');
+      }
+
+      // Registros históricos de equipe ficam acessíveis somente ao proprietário.
+      match /availabilityBlocks/{blockId} { allow read, write: if isOwnerEmail(); }
+      match /contract_templates/{templateId} { allow read, write: if isOwnerEmail(); }
+      match /documents/{documentId} { allow read, write: if isOwnerEmail(); }
+      match /feedbackRequests/{requestId} { allow read, write: if isOwnerEmail(); }
+      match /feedbacks/{feedbackId} { allow read, write: if isOwnerEmail(); }
+      match /okrs/{okrId} { allow read, write: if isOwnerEmail(); }
+      match /users/{userId} { allow read, write: if isOwnerEmail(); }
+      match /vacations/{vacationId} { allow read, write: if isOwnerEmail(); }
+      match /services/{serviceId} { allow read, write: if false; }
       
       // 🛡️ HUB COMPLIANCE — Ouvidoria e Linha Ética
       match /compliance_tickets/{ticketId} {
@@ -760,20 +818,6 @@ service cloud.firestore {
         allow delete: if isOwnerEmail() || isOrgAdmin(orgId);
       }
 
-      match /{collection}/{docId} {
-        // Compatibilidade para coleções internas antigas; clientes do portal
-        // não entram neste fallback, que também alcança a coleção de clientes.
-        allow read: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection));
-        allow write: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection) && isOrgAdmin(orgId));
-
-        // Sub-coleção de comentários da Wiki
-        match /comments/{commentId} {
-          allow read, create: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection));
-          allow delete: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection) &&
-            (isOrgAdmin(orgId) || request.auth.uid == resource.data.userId));
-        }
-      }
-
       // 🟢 AGENDA E SERVIÇOS DO CLIENTE
       match /appointments/{appointmentId} {
         allow read, write: if isOwnerEmail() || belongsToOrg(orgId);
@@ -789,16 +833,16 @@ service cloud.firestore {
       }
 
       match /budgets/{budgetId} {
-        allow read, write: if isOwnerEmail() || belongsToOrg(orgId);
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
       }
 
       // 🟢 CONTROLE FINANCEIRO (DESPESAS E RECEITAS MANUAIS)
       match /expenses/{expenseId} {
-        allow read, write: if isOwnerEmail() || belongsToOrg(orgId);
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
       }
 
       match /revenues/{revenueId} {
-        allow read, write: if isOwnerEmail() || belongsToOrg(orgId);
+        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
       }
 
       // eNPS Results - Qualquer membro da organização pode cadastrar respostas
@@ -809,20 +853,6 @@ service cloud.firestore {
       }
     }
 
-    // ===============================================================
-    // Dados públicos necessários para renderizar o checkout próprio.
-    // ===============================================================
-    
-    // Preferências públicas usadas pela página de checkout.
-    match /organizations/{orgId}/settings/preferences {
-      allow read: if true;
-    }
-
-    // Ofertas e Planos Disponíveis (Público para o Checkout)
-    match /organizations/{orgId}/offers/{offerId} {
-      allow read: if true;
-    }
-    
     // Solicitações de suporte restritas ao operador interno.
     match /organizations/{orgId}/supportRequests/{requestId} {
       function supportStaff() {
@@ -833,16 +863,13 @@ service cloud.firestore {
       allow delete: if supportStaff();
     }
 
-    // Propostas Comerciais (Root Collection)
+    // Propostas Comerciais: detalhes públicos passam por uma projeção API.
     match /proposals/{proposalId} {
-      // Leitura pública permitida para o link da proposta funcionar
-      allow get: if true;
-      // Listagem permitida apenas para membros da organização
       allow list: if isOwnerEmail() || (belongsToOrg(resource.data.orgId) && hasPermission(resource.data.orgId, 'MANAGE_LEADS'));
       // Criação permitida apenas para membros da organização
       allow create: if isOwnerEmail() ||
         (belongsToOrg(request.resource.data.orgId) && hasPermission(request.resource.data.orgId, 'MANAGE_LEADS'));
-      // Link público pode registrar somente a primeira visualização; aprovação é processada pela API.
+      // Link público pode registrar somente a primeira visualização; detalhes são servidos pela API.
       allow update: if (belongsToOrg(resource.data.orgId) && hasPermission(resource.data.orgId, 'MANAGE_LEADS')) ||
         (resource.data.status == 'sent' && request.resource.data.status == 'viewed' &&
          request.resource.data.viewedAt is timestamp &&

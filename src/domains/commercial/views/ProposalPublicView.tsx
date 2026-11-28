@@ -4,13 +4,12 @@ import {
   CheckCircle2, AlertCircle, FileText, 
   ShieldCheck, ArrowRight, Zap, Info 
 } from 'lucide-react';
-import { proposalService } from '../services/proposalService';
-import { Proposal } from '../entities/proposal.entity';
+import { proposalService, type PublicProposal } from '../services/proposalService';
 import { HUB_TOKENS, GLASS_STYLES } from '@/shared/ui-system/tokens';
 
 const ProposalPublicView: React.FC = () => {
   const { proposalId } = useParams<{ proposalId: string }>();
-  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [proposal, setProposal] = useState<PublicProposal | null>(null);
   const [loading, setLoading] = useState(true);
   const [approving, setApproving] = useState(false);
   const [approved, setApproved] = useState(false);

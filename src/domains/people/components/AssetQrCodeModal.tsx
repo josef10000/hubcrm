@@ -31,7 +31,7 @@ export default function AssetQrCodeModal({ isOpen, onClose, asset, orgId }: Asse
 
   const IconComponent = getCategoryIcon(asset.category);
 
-  // Define URL pública do ativo
+  // A rota preserva as etiquetas antigas, mas exige autenticação e permissão interna.
   const assetUrl = `${window.location.origin}/p/asset/${orgId}/${asset.id}`;
   // QR Code Server API
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(assetUrl)}`;
@@ -169,7 +169,7 @@ export default function AssetQrCodeModal({ isOpen, onClose, asset, orgId }: Asse
             </div>
             <div>
               <h3 className="text-xl font-bold text-white">Etiqueta Patrimonial</h3>
-              <p className="text-xs text-gray-500">Gere e imprima o QR Code do ativo</p>
+              <p className="text-xs text-gray-500">A consulta exige login e permissão de equipe</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-full text-gray-400 hover:text-white transition-colors">

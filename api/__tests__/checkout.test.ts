@@ -92,6 +92,7 @@ function createRes() {
 
 const validOffer = {
   active: true,
+  displayContext: 'CHECKOUT',
   name: 'Plano Profissional',
   type: 'SUBSCRIPTION',
   price: 897,
@@ -179,6 +180,18 @@ describe('Public Checkout Handler', () => {
       await handler(req, res);
       expect(res.statusCode).toBe(400);
       expect(res.body.error).toContain('não está mais disponível');
+    });
+
+    it('deve bloquear oferta interna mesmo quando o endpoint é chamado diretamente', async () => {
+      mockDocGet.mockResolvedValue({
+        exists: true,
+        data: () => ({ ...validOffer, displayContext: 'INTERNAL' }),
+      });
+      const req = createReq(validBody);
+      const res = createRes();
+      await handler(req, res);
+      expect(res.statusCode).toBe(400);
+      expect(mockAsaasRequest).not.toHaveBeenCalled();
     });
   });
 
