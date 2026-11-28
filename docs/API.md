@@ -28,6 +28,8 @@ Integração com gateway de pagamentos.
 Endpoint público para processar compras com uma oferta ativa.
 - Requer `orgId` válido e dados do comprador com oferta ativa em `CHECKOUT` ou `BOTH`.
 - Registra o pedido no Firestore e cria a cobrança no Asaas.
+- Cartão: envie um `attemptId` UUID v4 estável para a mesma compra. Após erro inconclusivo, reenvie a tentativa com os mesmos dados da compra, sem os dados do cartão, para verificar o pagamento original. Uma recusa explícita (`CARD_REJECTED`) permite corrigir os dados e reenviar para a mesma cobrança.
+- Se a tentativa continuar em `CARD_REVIEW` sem confirmação, concilie no Asaas pela referência externa `hubcheckout-<attemptId>` antes de cobrar novamente. A API não cria outra cobrança quando a primeira resposta é inconclusiva. O registro de tentativa só é acessado pelo servidor e não armazena dados de cartão.
 
 ### Metadados do checkout (`GET /api/public_checkout_metadata?orgId=<id>`)
 - Retorna apenas nome/logo públicos da organização e campos de apresentação/preço das ofertas elegíveis.
