@@ -41,6 +41,9 @@ jobs:
       - name: Strict typecheck for public checkout and proposal APIs
         run: npm run typecheck:strict:public
 
+      - name: Lint public API projections
+        run: npm run lint:public-apis
+
       - name: Typecheck application
         run: npm run lint
 

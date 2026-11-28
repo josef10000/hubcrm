@@ -12,12 +12,12 @@ A nota é uma avaliação de engenharia com pesos explícitos, não uma mediçã
 |---|---:|---:|---:|---|
 | Segurança e isolamento | 20% | 8,0 | 1,60 | O curinga de coleções da organização foi removido; financeiro e dados históricos de equipe têm regras explícitas. Checkout e proposta pública usam projeções com campos permitidos. Permanecem regras internas amplas que precisam de uma auditoria por fluxo. |
 | Modularidade e arquitetura | 20% | 6,3 | 1,26 | Domínios e rotas lazy já existem, e o portal foi retirado. Permanecem views extensas, imports internos entre domínios, serviços com acesso direto ao Firestore e pontes de compatibilidade. |
-| Tipagem e manutenção | 15% | 5,7 | 0,86 | Os endpoints públicos de checkout e proposta têm uma configuração de TypeScript estrita própria, incluindo as rotas que criam cobranças. A aplicação inteira ainda não está em `strict`, JavaScript continua permitido e `npm run lint` executa apenas `tsc --noEmit`; não há ESLint configurado como lint. |
+| Tipagem e manutenção | 15% | 5,8 | 0,87 | Os handlers públicos de checkout e proposta têm typecheck estrito; as duas projeções de resposta também passam ESLint. A aplicação inteira ainda não está em `strict`, JavaScript continua permitido e `npm run lint` executa apenas `tsc --noEmit`. |
 | Testabilidade e regressões | 15% | 7,6 | 1,14 | 127 testes passaram em 18 arquivos e 9 testes de regras passaram no Emulator. Há cobertura nova para projeções públicas, autorização financeira e bloqueio de dados de equipe; ainda falta uma suíte ampla de interface e ponta a ponta. |
 | Desempenho | 10% | 5,5 | 0,55 | O build gera chunks de 1.004 kB (309 kB gzip) para a aplicação e 1.590 kB (474 kB gzip) para o Canvas, além do aviso de imports Firebase estáticos e dinâmicos misturados. |
 | Operação e publicação | 10% | 7,5 | 0,75 | PRs validam aplicação e regras; a publicação Vercel agora roda somente depois da validação em push para `main` ou execução manual em `main`. Ainda falta smoke test mais abrangente e observabilidade operacional dos fluxos externos. |
 | Adequação funcional e produto | 10% | 7,5 | 0,75 | A estrutura cobre CRM, financeiro, Office, chat, produtos, checkout e suporte. A nota não substitui aceite manual de cada fluxo no sistema publicado. |
-| **Total ponderado** | **100%** |  | **6,91 → 6,9/10** | Soma das contribuições arredondada para uma casa decimal. |
+| **Total ponderado** | **100%** |  | **6,92 → 6,9/10** | Soma das contribuições arredondada para uma casa decimal. |
 
 ## Problemas encontrados e corrigidos nesta rodada
 
@@ -29,11 +29,12 @@ A nota é uma avaliação de engenharia com pesos explícitos, não uma mediçã
 6. **Permissões financeiras eram amplas demais.** Despesas, receitas, orçamentos, projeções e pedidos agora exigem `MANAGE_FINANCE` para acesso por integrantes, mantendo o acesso do proprietário.
 7. **Regressões de autorização e privacidade pública.** Entraram testes para metadados de checkout, projeção pública de proposta, bloqueio de oferta interna, leitura privada das configurações, ativos, dados financeiros e coleções antigas.
 8. **Deploy de produção a partir de pull request.** O workflow Vercel antes publicava com `--prod` também em PR. Agora PR executa typecheck, testes e build; a publicação fica condicionada a push em `main` ou execução manual em `main`, depois da validação.
-9. **Tipagem estrita incremental para fluxos públicos.** `npm run typecheck:strict:public` verifica as APIs de metadados, criação de checkout e proposta com `strict: true`; foram adicionadas guardas explícitas para snapshots sem dados.
+9. **Tipagem e lint incrementais para APIs públicas.** `npm run typecheck:strict:public` verifica quatro handlers com `strict: true`, e `npm run lint:public-apis` aplica ESLint às projeções de checkout e proposta. Também foram adicionadas guardas explícitas para snapshots sem dados.
 
 ## Verificações desta revisão
 
 - `npm run lint` — passou; este comando executa `tsc --noEmit`, não ESLint.
+- `npm run lint:public-apis` — passou no ESLint para as duas projeções públicas.
 - `npm run typecheck:strict:public` — passou com TypeScript estrito nos quatro handlers públicos de checkout/proposta.
 - `npm test` — 127 testes passaram em 18 arquivos.
 - `npm run test:rules` — 9 testes passaram com Firestore Emulator; cenários incluíram checkout, financeiro, dados históricos e proposta pública.

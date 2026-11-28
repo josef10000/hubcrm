@@ -142,7 +142,7 @@ Não crie abstrações genéricas sem dois casos de uso reais. O objetivo é red
 
 ## 11. Estado atual e ordem de evolução
 
-Este repositório ainda não pode ser descrito honestamente como nota 9/10 em todas as dimensões. A configuração global do TypeScript não ativa `strict`; uma configuração estrita agora protege os handlers públicos de checkout/proposta, enquanto o script `npm run lint` continua executando somente `tsc --noEmit` e não é um linter. `CRMContext` continua sendo uma ponte de compatibilidade sem contrato tipado; existem componentes e serviços grandes, imports cruzados entre domínios e avisos de bundles grandes na compilação.
+Este repositório ainda não pode ser descrito honestamente como nota 9/10 em todas as dimensões. A configuração global do TypeScript não ativa `strict`; uma configuração estrita agora protege os handlers públicos de checkout/proposta, e ESLint cobre as duas projeções públicas. O script global `npm run lint` continua executando somente `tsc --noEmit`. `CRMContext` continua sendo uma ponte de compatibilidade sem contrato tipado; existem componentes e serviços grandes, imports cruzados entre domínios e avisos de bundles grandes na compilação.
 
 Use a seguinte ordem para elevar a qualidade sem interromper o produto. A nota atual e os critérios estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md):
 
@@ -168,6 +168,6 @@ Use a seguinte ordem para elevar a qualidade sem interromper o produto. A nota a
 - A rota de consulta de patrimônio via QR agora exige autenticação e permissão de equipe. As etiquetas existentes continuam válidas, mas não mostram número de série ou pessoa responsável a visitantes anônimos.
 - A revisão desta rodada fechou essas exposições, mas ainda exige auditar os acessos internos amplos e as rotas de pagamento, convites e integrações.
 - O build de produção aponta chunks acima de 1 MB no app principal (1,004 kB; 309 kB gzip) e no editor Canvas (1,590 kB; 474 kB gzip). Também sinaliza imports estáticos/dinâmicos mistos para Firebase. São prioridades de medição e divisão de carregamento, sem invalidar o lazy loading já existente das rotas.
-- Nesta revisão, `npm run typecheck:strict:public`, `npm run lint` (que executa somente `tsc --noEmit`), `npm run build`, os 127 testes unitários e os 9 testes no Emulator passaram. O comando `lint` não executa ESLint e o TypeScript global continua sem `strict`.
+- Nesta revisão, `npm run typecheck:strict:public`, `npm run lint:public-apis`, `npm run lint` (que executa somente `tsc --noEmit`), `npm run build`, os 127 testes unitários e os 9 testes no Emulator passaram. O TypeScript global continua sem `strict`.
 
 Essa lista é o ponto de partida para priorizar trabalho; não substitui métricas de incidentes, tempo de carregamento, erros de produção e regressões observadas por versão.
