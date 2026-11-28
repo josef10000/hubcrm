@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "strict": true,
+    "noEmit": true
+  },
+  "include": [
+    "api/public_checkout_metadata.ts",
+    "api/public_proposal.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,8 +1,8 @@
-name: Vercel Production Deployment
+name: Validate and deploy Hub Central
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
     paths-ignore:
       - 'README.md'
       - '.env.example'
@@ -10,7 +10,7 @@ on:
       - 'CONTRIBUTING.md'
       - 'LICENSE'
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
     paths-ignore:
       - 'README.md'
       - '.env.example'
@@ -19,22 +19,48 @@ on:
       - 'LICENSE'
   workflow_dispatch:
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-
 permissions:
   contents: read
 
 jobs:
-  deploy:
+  validate:
+    name: Validate source and production build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Instalar Node.js
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Strict typecheck for public data projections
+        run: npm run typecheck:strict:public
+
+      - name: Typecheck application
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+  deploy:
+    name: Deploy production on main only
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    needs: validate
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -43,16 +69,11 @@ jobs:
       - name: Install project dependencies
         run: npm ci
 
-      - name: Type-check and build
-        run: |
-          npm run lint
-          npm run build
-          
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
-        
-      - name: Pull Vercel Environment Information
+
+      - name: Pull Vercel production environment
         run: vercel pull --yes --environment=production
-        
-      - name: Deploy to Vercel (Remote Build)
+
+      - name: Deploy to Vercel production
         run: vercel deploy --prod --archive=tgz
