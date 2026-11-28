@@ -32,7 +32,7 @@ export function useOffers(userId: string, offers: Offer[], setOffers: React.Disp
         type: offerData.type || 'SUBSCRIPTION',
         price: Number(offerData.price || 0),
         active: offerData.active !== undefined ? offerData.active : true,
-        displayContext: offerData.displayContext || 'PORTAL',
+        displayContext: offerData.displayContext === 'PORTAL' ? 'INTERNAL' : offerData.displayContext || 'INTERNAL',
         order: offerData.order !== undefined && offerData.order !== null ? Number(offerData.order) : 0,
         description: offerData.description || '',
         isMostHired: offerData.isMostHired || false,
@@ -41,7 +41,6 @@ export function useOffers(userId: string, offers: Offer[], setOffers: React.Disp
         accentColor: offerData.accentColor || '#f97316',
         benefits: offerData.benefits || [],
         customContractText: offerData.customContractText || '',
-        hasPortalAccess: offerData.hasPortalAccess !== undefined ? offerData.hasPortalAccess : true,
         guaranteeText: offerData.guaranteeText || '',
         testimonials: offerData.testimonials || [],
         createdAt: isNew ? Date.now() : offerData.createdAt || Date.now(),
@@ -101,8 +100,8 @@ export function useOffers(userId: string, offers: Offer[], setOffers: React.Disp
     if (!auth.currentUser || !userId) return;
     try {
       const defaultOffers: Offer[] = [
-        { id: Date.now().toString(36) + Math.random().toString(36).substring(2), name: 'Ecossistema Essencial', type: 'SUBSCRIPTION', price: 397, setupPrice: 2500, active: true, displayContext: 'PORTAL', createdAt: Date.now() },
-        { id: Date.now().toString(36) + Math.random().toString(36).substring(2), name: 'Profissional', type: 'SUBSCRIPTION', price: 897, setupPrice: 7500, active: true, displayContext: 'PORTAL', createdAt: Date.now() },
+        { id: Date.now().toString(36) + Math.random().toString(36).substring(2), name: 'Ecossistema Essencial', type: 'SUBSCRIPTION', price: 397, setupPrice: 2500, active: true, displayContext: 'INTERNAL', createdAt: Date.now() },
+        { id: Date.now().toString(36) + Math.random().toString(36).substring(2), name: 'Profissional', type: 'SUBSCRIPTION', price: 897, setupPrice: 7500, active: true, displayContext: 'INTERNAL', createdAt: Date.now() },
       ];
       for (const offer of defaultOffers) {
         const exists = offers.some((o) => o.name === offer.name);

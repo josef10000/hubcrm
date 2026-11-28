@@ -159,16 +159,13 @@ export function useClients(opts: UseClientsOptions) {
     const isNew = !clientData.id;
     const clientRef = isNew ? doc(collection(db, 'organizations', userId, 'clients')) : doc(db, 'organizations', userId, 'clients', clientData.id!);
     const generatedToken = clientData.publicToken || editingClient?.publicToken || (crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''));
-    const generatedActivationCode = clientData.portalActivationCode || editingClient?.portalActivationCode || ('HUB-' + Math.random().toString(36).substring(2, 8).toUpperCase());
-    
     const client: Client = {
       ...(editingClient || {}),
       assignedTo: isNew ? (auth.currentUser?.uid || undefined) : (editingClient?.assignedTo || undefined),
       id: clientRef.id,
-      productType: clientData.productType || 'portal_hub',
+      productType: clientData.productType || 'digital_product',
       integrationCode: clientData.integrationCode || '',
       publicToken: generatedToken,
-      portalActivationCode: generatedActivationCode,
       name: clientData.name || '',
       whatsapp: clientData.whatsapp || '',
       plan: (clientData.plan as PlanType) || '',
@@ -514,7 +511,7 @@ export function useClients(opts: UseClientsOptions) {
       await setDoc(doc(db, 'organizations', userId, 'clients', client.id), cleanClient, { merge: true });
 
       // Disparar Webhook para o SaaS de Rastreamento se houver código de integração configurado
-      if (client.productType !== 'portal_hub' && client.integrationCode) {
+      if (client.productType === 'saas_cobranca' && client.integrationCode) {
         fetch(import.meta.env.VITE_SAAS_WEBHOOK_URL || 'https://tracker.hubsymples.com.br/api/crm-webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

@@ -27,7 +27,6 @@ import {
   Map,
   CreditCard,
   Wallet,
-  ClipboardList,
   UserCheck,
   Target,
   Sparkles,
@@ -39,7 +38,6 @@ import {
   GitFork,
   Tv,
   LayoutGrid,
-  Rocket,
   Bot
 } from 'lucide-react';
 
@@ -84,7 +82,6 @@ export function CommandPalette() {
     { id: 'cmd-offers', name: 'Laboratório de Ofertas', description: 'Criação, modelagem e validação de ofertas', path: '/offers', shortcut: 'of', icon: FlaskConical },
     { id: 'cmd-funnels', name: 'Arquiteto de Funis', description: 'Orquestração de funis, páginas VSL e quizzes', path: '/funnels', shortcut: 'fu', icon: GitFork },
     { id: 'cmd-hubads', name: 'Criativos & HubAds', description: 'Gestão de criativos, tracking e performance de tráfego', path: '/hub-ads', shortcut: 'ad', icon: LayoutGrid },
-    { id: 'cmd-growth', name: 'Galeria & Biblioteca de Crescimento', description: 'Ativos de sucesso, dicas e insights', path: '/growth-hub', shortcut: 'gh', icon: Rocket, permission: 'MANAGE_CLIENTS' },
     { id: 'cmd-icp', name: 'Perfis de ICP', description: 'Mapeamento estratégico de cliente ideal', path: '/icp', shortcut: 'ic', icon: Target },
     { id: 'cmd-chat', name: 'Chat Central', description: 'Comunicação interna do time e mensagens de voz', path: '/chat', shortcut: 'ch', icon: MessageSquare },
     { id: 'cmd-support', name: 'Suporte & Tickets', description: 'Central de chamados, tickets abertos e SLA', path: '/support', shortcut: 'su', icon: LifeBuoy },
@@ -95,7 +92,6 @@ export function CommandPalette() {
     { id: 'cmd-monitoring', name: 'Automações & Monitoramento Uptime', description: 'Monitoramento nativo de servidores e sites', path: '/monitoring', shortcut: 'mo', icon: ShieldAlert },
     { id: 'cmd-map', name: 'Mapa de Clientes', description: 'Distribuição geográfica e localização de clientes', path: '/map', shortcut: 'ma', icon: Map },
     { id: 'cmd-billing', name: 'Cobrança & Asaas', description: 'Integrações financeiras, faturas Asaas e extrato', path: '/billing', shortcut: 'fa', icon: CreditCard, permission: 'MANAGE_FINANCE' },
-    { id: 'cmd-onboarding', name: 'Onboarding Hub', description: 'Gerenciador de formulários e recepção de clientes', path: '/onboarding-hub', shortcut: 'on', icon: ClipboardList, teamOnly: true },
     { id: 'cmd-contracts', name: 'Contratos Digitais', description: 'Modelos de contratos ativos e assinaturas digitais', path: '/contracts', shortcut: 'co', icon: UserCheck, permission: 'MANAGE_FINANCE', teamOnly: true },
     { id: 'cmd-projects', name: 'Projetos & Engenharia', description: 'Acompanhamento de projetos e templates personalizados', path: '/projects', shortcut: 'pj', icon: LayoutTemplate },
     { id: 'cmd-analytics', name: 'Analytics de Vendas', description: 'Métricas de conversão e relatórios avançados', path: '/analytics', shortcut: 'an', icon: LineChart, permission: 'VIEW_REPORTS' },

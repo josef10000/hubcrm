@@ -2,7 +2,6 @@ import {
   LayoutDashboard,
   DollarSign,
   Target,
-  Rocket,
   Settings,
   Package,
   Calendar,
@@ -57,7 +56,6 @@ export const navGroups = [
       { icon: FlaskConical, label: 'Laboratório de Ofertas', path: '/offers' },
       { icon: GitFork, label: 'Arquiteto de Funis', path: '/funnels' },
       { icon: LayoutGrid, label: 'HubAds & Criativos', path: '/hub-ads' },
-      { icon: Rocket, label: 'Galeria de Crescimento', path: '/growth-hub' },
       { icon: FolderGit2, label: 'Projetos & Sites', path: '/projects' }
     ]
   },
@@ -68,7 +66,6 @@ export const navGroups = [
     items: [
       { icon: Package, label: 'Catálogo de Produtos', path: '/products' },
       { icon: Target, label: 'Perfis de ICP', path: '/icp' },
-      { icon: Rocket, label: 'Onboarding de Clientes', path: '/onboarding-hub' },
       { icon: MessageCircle, label: 'Suporte & Tickets', path: '/support' },
       { icon: Zap, label: 'Programa de Indicações', path: '/referrals' }
     ]

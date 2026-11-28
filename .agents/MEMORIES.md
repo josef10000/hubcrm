@@ -891,13 +891,22 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - **Portal público**: briefing e assinatura de contrato usam endpoints com validação Zod e token do próprio cliente. Assinatura é processada no servidor com transação para impedir assinatura duplicada. Criação e resposta a chamados validam tamanho/formato e titularidade.
 - **Arena antiga (superada)**: a decisão atual remove jogos, torneios, Trivia, loja de recompensas, XP, pontos, HubCoins, molduras e títulos de perfil. As rotas antigas redirecionam para a página inicial; documentos históricos de partidas, torneios, pedidos e saldos não são apagados automaticamente. As regras deixam de conceder acesso às coleções de partidas, torneios e loja. Chamadas WebRTC do chat permanecem, pois não fazem parte da Arena.
 - **Inicialização de cargos**: removida uma segunda chamada idêntica a `batch.commit()` no bootstrap do perfil proprietário; o lote de cargos é aplicado uma vez.
-- **Em aberto**: ainda existem superfícies públicas para revisar (por exemplo, preferências públicas, ofertas e assets). As regras alteradas nesta rodada **não foram validadas no Emulator**: o download do binário Firestore Emulator retornou HTTP 403. Não afirmar que o deploy das regras está validado até executar cenários autorizados e negados no Emulator.
-- **Verificações**: `npm run lint` (`tsc --noEmit`) e `npm run build` passaram; o build mantém avisos para os bundles principal e Canvas acima de 1 MB e imports dinâmicos/estáticos mistos. O diff passou em `git diff --check`. Nenhuma suíte de testes foi adicionada ou executada nesta revisão.
-- **Estado de qualidade**: não declarar nota global 9/10 ainda. TypeScript global não está em strict, o comando `lint` não executa ESLint, `CRMContext` segue como ponte com `any`, componentes grandes e imports cruzados permanecem, e a validação das regras é pendência de segurança.
+- **Em aberto**: ainda existem superfícies públicas para revisar (por exemplo, preferências públicas, ofertas e assets), além de coleções legadas que precisam de regras próprias. A falha inicial HTTP 403 do downloader foi contornada com o binário oficial do Emulator conferido por hash; as regras foram exercitadas com 22 operações permitidas e negadas.
+- **Verificações**: nesta revisão, typecheck, build e 117 testes existentes passaram. Foi adicionada uma suíte permanente do Firestore Emulator com 7 grupos e 23 operações, executada pelo workflow de PR. O build ainda sinaliza os bundles principal e Canvas acima de 1 MB e imports estáticos/dinâmicos mistos.
+- **Estado de qualidade**: a avaliação geral atual é 6,4/10, documentada em `docs/AVALIACAO_GERAL_DA_QUALIDADE.md`. TypeScript global não está em strict, `npm run lint` não executa ESLint, `CRMContext` segue como ponte com `any`, e componentes grandes e imports cruzados permanecem.
+- **Workflow de regras**: PR valida com o Emulator; só push para `main`, após passar a validação, publica regras. Abrir PR deixou de acionar deploy de produção.
 
 ## 58. Remoção da gamificação antiga
 
 - **Decisão**: produto voltado à operação do proprietário com IAs; remover jogos, XP, pontuação e recompensas herdadas da estrutura de equipe.
 - **Removido**: Arena e seus jogos/torneios, convites e store, a loja HubCoins, Trivia premiada, molduras e títulos cosméticos, exibição de título no chat e créditos por progresso de leitura. Rotas antigas `/arena` e `/shop` redirecionam para a página inicial.
 - **Dados**: coleções e campos históricos de jogo/recompensa não foram apagados. Regras Firestore deixam de conceder acesso a partidas, torneios e itens/pedidos da loja; campos antigos de gamificação ficam protegidos contra novas alterações próprias no perfil. Chamadas WebRTC do chat continuam ativas.
-- **Validação**: `npm run lint` (`tsc --noEmit`), `npm run build` e `git diff --check` passaram após as mudanças. O build continua avisando sobre chunks acima de 1 MB e importações Firebase/helpers estáticas e dinâmicas. Firestore Emulator não foi iniciado porque o download do binário retornou HTTP 403; não publicar regras sem validar no emulador.
+- **Validação**: `npm run lint` (`tsc --noEmit`), `npm run build`, `npm test` (117 testes) e a suíte do Firestore Emulator (7 grupos/23 operações) passaram após as mudanças. O build continua avisando sobre chunks acima de 1 MB e importações Firebase/helpers estáticas e dinâmicas.
+
+## 59. Descontinuação do portal do cliente
+
+- **Decisão**: o Hub Central será uma ferramenta privada do proprietário; não haverá portal para clientes.
+- **Removido**: telas e hooks do portal, ativação e login de cliente, onboarding legado de clientes/equipe, cofre de marca por cliente, anúncios para clientes e o editor de conteúdo que só abastecia o portal.
+- **Acesso**: rotas antigas do app redirecionam; `/api/portal_handler` responde `410 Gone`; perfis antigos `client_admin` são negados nas regras Firestore e no middleware das APIs autenticadas.
+- **Preservado**: checkout de produtos e página individual de pagamento; registros históricos no Firestore não são apagados.
+- **Validação**: typecheck, build, 122 testes Vitest e 35 operações de regras no Firestore Emulator passaram.

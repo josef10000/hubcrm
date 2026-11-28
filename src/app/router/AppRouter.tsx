@@ -38,7 +38,6 @@ const AdministrativeView = lazy(() => import('@core/admin/views/AdministrativeVi
 const MyWorkspaceView = lazy(() => import('@nexus/views/MyWorkspaceView'));
 const AgentOfficeView = lazy(() => import('@nexus/views/AgentOfficeView'));
 const ProjectsView = lazy(() => import('@crm/views/ProjectsView'));
-const OnboardingHubView = lazy(() => import('@crm/views/OnboardingHubView'));
 const ContractsView = lazy(() => import('@crm/views/ContractsView'));
 const ProductsView = lazy(() => import('@crm/views/ProductsView'));
 const OfferLabListView = lazy(() => import('@crm/views/OfferLabListView'));
@@ -59,14 +58,10 @@ const StatusScreenView = lazy(() => import('@/domains/screens/views/StatusScreen
 const ScreenLauncherView = lazy(() => import('@/domains/screens/views/ScreenLauncherView'));
 const ReferralsView = lazy(() => import('@crm/components/ReferralsView'));
 const AuditDashboard = lazy(() => import('@domains/core/views/AuditDashboard'));
-const GrowthHubView = lazy(() => import('@/domains/crm/views/GrowthHubView'));
 const HubAdsView = lazy(() => import('@/domains/hubads/views/HubAdsView'));
 const ICPView = lazy(() => import('@/domains/crm/views/ICPView'));
 
 // Public / External Views (Lazy Loaded)
-const ClientPortal = lazy(() => import('@portal/components/ClientPortalLayout'));
-const PortalLogin = lazy(() => import('@portal/views/PortalLogin'));
-const OnboardingForm = lazy(() => import('@auth/components/OnboardingForm'));
 const PublicCheckoutPage = lazy(() => import('@finance/views/PublicCheckoutPage'));
 const CheckoutPayView = lazy(() => import('@finance/views/CheckoutPayView'));
 const ProposalPublicView = lazy(() => import('@commercial/views/ProposalPublicView'));
@@ -110,10 +105,9 @@ export function AppRouter() {
     }>
       <Routes>
         {/* Public & External Routes */}
-        <Route path="/portal/login" element={<PortalLogin />} />
-        <Route path="/portal/:orgId/:clientId/*" element={<ClientPortal />} />
+        <Route path="/portal/*" element={<Navigate to="/" replace />} />
+        <Route path="/onboarding/*" element={<Navigate to="/" replace />} />
         <Route path="/p/:proposalId" element={<ProposalPublicView />} />
-        <Route path="/onboarding" element={<OnboardingForm />} />
         <Route path="/checkout/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout-pay/:orgId/:clientId/:paymentId" element={<CheckoutPayView />} />
         <Route path="/invite/:id" element={<AcceptInviteView />} />
@@ -161,12 +155,10 @@ export function AppRouter() {
                           />
                       } />
                       <Route path="/billing" element={<BillingView />} />
-                      <Route path="/onboarding-hub" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo ? <OnboardingHubView /> : <Navigate to="/" />} />
                       <Route path="/contracts" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo ? <ContractsView /> : <Navigate to="/" />} />
                       <Route path="/projects" element={<ProjectsView />} />
 
                       {/* Permission Based Routes */}
-                      <Route path="/growth-hub" element={hasPermission('MANAGE_CLIENTS') ? <GrowthHubView /> : <Navigate to="/" />} />
                       <Route path="/analytics" element={hasPermission('VIEW_REPORTS') ? <AnalyticsView /> : <Navigate to="/" />} />
                       <Route path="/finance" element={hasPermission('MANAGE_FINANCE') ? <FinanceView /> : <Navigate to="/" />} />
                       <Route path="/team" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo && hasPermission('MANAGE_TEAM') ? <TeamManagementView /> : <Navigate to="/" />} />

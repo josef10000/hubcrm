@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   X, Star, Upload, Palette, Check, Sparkles, Loader2, 
-  ShieldCheck, Lock, CreditCard, QrCode, UserCheck, Plus, Trash2, 
+  ShieldCheck, Lock, CreditCard, QrCode, Plus, Trash2,
   Eye, MessageSquare, Award, Zap, Target
 } from 'lucide-react';
 import { Offer, OfferTestimonialItem, OrderBump } from '@/types';
@@ -13,7 +13,7 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
   const [formData, setFormData] = useState<Partial<Offer>>({
     name: '',
     type: 'SUBSCRIPTION',
-    displayContext: 'PORTAL',
+    displayContext: 'INTERNAL',
     price: 0,
     setupPrice: 0,
     maxInstallments: 12,
@@ -25,7 +25,6 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
     accentColor: '#f97316',
     benefits: [],
     customContractText: '',
-    hasPortalAccess: true,
     guaranteeText: 'Garantia Incondicional de 7 Dias',
     testimonials: [],
     orderBumps: []
@@ -47,7 +46,6 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
         accentColor: initialData.accentColor || '#f97316',
         benefits: initialData.benefits || [],
         customContractText: initialData.customContractText || '',
-        hasPortalAccess: initialData.hasPortalAccess !== undefined ? initialData.hasPortalAccess : true,
         guaranteeText: initialData.guaranteeText || 'Garantia Incondicional de 7 Dias',
         testimonials: initialData.testimonials || [],
         orderBumps: initialData.orderBumps || []
@@ -57,7 +55,7 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
       setFormData({
         name: '',
         type: 'SUBSCRIPTION',
-        displayContext: 'PORTAL',
+        displayContext: 'INTERNAL',
         price: 0,
         setupPrice: 0,
         maxInstallments: 12,
@@ -69,7 +67,6 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
         accentColor: '#f97316',
         benefits: [],
         customContractText: '',
-        hasPortalAccess: true,
         guaranteeText: 'Garantia Incondicional de 7 Dias',
         testimonials: [],
         orderBumps: []
@@ -194,6 +191,7 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
 
     onSave({
       ...formData,
+      displayContext: formData.displayContext === 'PORTAL' ? 'INTERNAL' : formData.displayContext,
       benefits: parsedBenefits
     });
   };
@@ -300,11 +298,11 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
                       <select 
                         name="displayContext" 
                         required
-                        value={formData.displayContext || 'PORTAL'} 
+                        value={formData.displayContext === 'PORTAL' ? 'INTERNAL' : formData.displayContext || 'INTERNAL'}
                         onChange={handleChange} 
                         className="w-full px-3 py-2.5 bg-black/40 border border-white/10 text-white rounded-xl text-xs outline-none focus:ring-2 focus:ring-primary-500"
                       >
-                        <option value="PORTAL">Apenas CRM / Interno (Manual)</option>
+                        <option value="INTERNAL">Apenas CRM (Manual)</option>
                         <option value="CHECKOUT">Apenas Página de Pagamento</option>
                         <option value="BOTH">Ambos (CRM e Página de Pagamento)</option>
                       </select>
@@ -335,29 +333,6 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
                         💡 Este produto será associado ao ICP de {icps.find(i => i.id === formData.icpId)?.name || 'selecionado'}.
                       </p>
                     )}
-                  </div>
-
-                  {/* Chave de Acesso ao Portal (Venda Avulsa Sem Portal) */}
-                  <div className="p-4 bg-white/5 border border-white/10 rounded-2xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <UserCheck size={16} className={formData.hasPortalAccess ? 'text-emerald-400' : 'text-amber-400'} />
-                        <span className="text-xs font-bold text-white">Requer Acesso ao Portal do Cliente?</span>
-                      </div>
-                      <input 
-                        type="checkbox"
-                        id="hasPortalAccess"
-                        name="hasPortalAccess"
-                        checked={formData.hasPortalAccess !== false}
-                        onChange={(e) => setFormData(prev => ({ ...prev, hasPortalAccess: e.target.checked }))}
-                        className="w-5 h-5 rounded border-white/10 text-primary-500 focus:ring-primary-500 bg-black/40 cursor-pointer"
-                      />
-                    </div>
-                    <p className="text-[11px] text-gray-400">
-                      {formData.hasPortalAccess !== false 
-                        ? '🟢 Assinatura/SaaS: Gera usuário e envia acesso ao Portal após a compra.' 
-                        : '⚪ Venda Avulsa / Serviço Único: Apenas registra a venda no CRM e cobra no Asaas (NÃO cria usuário no Portal).'}
-                    </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

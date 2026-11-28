@@ -42,7 +42,12 @@ vi.mock('../_utils/firebase.js', () => ({
         collection: vi.fn().mockReturnValue({
           doc: vi.fn().mockImplementation((id?: string) => {
             if (id) {
-              return { get: mockDocGet };
+              return {
+                id,
+                get: mockDocGet,
+                set: mockDocSet,
+                update: mockDocUpdate,
+              };
             }
             return mockDocRef;
           }),

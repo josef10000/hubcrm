@@ -27,7 +27,6 @@ import ReferralsTab from './client-modal/ReferralsTab';
 import ContractsTab from './client-modal/ContractsTab';
 import PlansTab from './client-modal/PlansTab';
 import PurchasesTab from './client-modal/PurchasesTab';
-import BrandAssetsTab from './client-modal/BrandAssetsTab';
 
 export default
 function ClientModal({ 
@@ -71,11 +70,11 @@ function ClientModal({
     isCombo: false,
     maxInstallments: defaultOffer?.maxInstallments ?? 12,
     billingType: undefined,
-    productType: 'portal_hub'
+    productType: 'digital_product'
   });
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [activeTab, setActiveTab] = useState<'details' | 'history' | 'stages' | 'credentials' | 'onboarding' | 'contracts' | 'referrals' | 'emails' | 'plans' | 'purchases' | 'brandAssets'>('details');
+  const [activeTab, setActiveTab] = useState<'details' | 'history' | 'stages' | 'credentials' | 'onboarding' | 'contracts' | 'referrals' | 'emails' | 'plans' | 'purchases'>('details');
   const [cepLoading, setCepLoading] = useState(false);
   const [cpfCnpjStatus, setCpfCnpjStatus] = useState<'idle' | 'valid' | 'invalid' | 'loading'>('idle');
   const [newLogText, setNewLogText] = useState('');
@@ -99,8 +98,8 @@ function ClientModal({
   useEffect(() => {
     if (initialData) {
       setFormData({
-        productType: 'portal_hub',
-        ...initialData
+        ...initialData,
+        productType: initialData.productType === 'portal_hub' ? 'digital_product' : initialData.productType || 'digital_product'
       });
       if (initialData.asaasSubscriptionId && initialData.status !== 'Cancelado' && isOpen) {
         checkPaymentStatus(initialData.asaasSubscriptionId);
@@ -115,7 +114,7 @@ function ClientModal({
         isCombo: false,
         maxInstallments: defaultOffer?.maxInstallments ?? 12,
         billingType: 'CREDIT_CARD',
-        productType: 'portal_hub'
+        productType: 'digital_product'
       });
     }
     setShowCancelConfirm(false);
@@ -243,32 +242,22 @@ function ClientModal({
       setFormData(prev => ({ ...prev, [name]: v }));
       if (v.replace(/\D/g, '').length === 8) fetchCep(v);
     } else {
-      // Bloquear links do portal sendo salvos como links de pagamento
-      if (name === 'invoiceUrl' || name === 'paymentLink') {
-        const isPortalLink = (value as string)?.includes('/portal/') || (value as string)?.includes(window.location.origin);
-        if (isPortalLink) {
-          toast.error("O link do portal não pode ser usado como link de pagamento.");
-          return;
-        }
-      }
       setFormData(prev => ({ ...prev, [name]: value }));
     }
   };
 
   // ─── Tab Buttons ───
-  const isPortalProduct = !formData.productType || formData.productType === 'portal_hub';
   const tabButtons = [
     { key: 'details', label: 'Dados' },
     { key: 'history', label: 'Histórico' },
     { key: 'stages', label: 'Etapas' },
-    isPortalProduct && { key: 'credentials', label: 'Credenciais' },
-    isPortalProduct && { key: 'onboarding', label: 'Briefing' },
+    { key: 'credentials', label: 'Credenciais' },
+    { key: 'onboarding', label: 'Briefing' },
     { key: 'referrals', label: 'Indicações' },
     { key: 'contracts', label: 'Contratos' },
     { key: 'plans', label: 'Assinaturas' },
     { key: 'purchases', label: 'Compras' },
-    isPortalProduct && { key: 'brandAssets', label: 'Cofre da Marca' },
-  ].filter(Boolean) as Array<{ key: typeof activeTab; label: string }>;
+  ] as Array<{ key: typeof activeTab; label: string }>;
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-md" onClick={onClose}>
@@ -303,20 +292,20 @@ function ClientModal({
                   <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4 border-b border-gray-200 dark:border-white/10 pb-2">Dados do Cliente</h3>
 
                   <div className="w-full">
-                    <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Produto Adquirido *</label>
+                    <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Tipo de Produto *</label>
                     <select 
                       name="productType"
-                      value={formData.productType || 'portal_hub'}
+                      value={formData.productType || 'digital_product'}
                       onChange={(e) => setFormData(prev => ({ ...prev, productType: e.target.value as Client['productType'] }))}
                       className="w-full px-4 py-3 bg-black/20 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all text-sm"
                     >
-                      <option value="portal_hub" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Portal Hub (Site + Sistema)</option>
+                      <option value="digital_product" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Produto Digital</option>
                       <option value="saas_cobranca" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">SaaS de Cobrança Interna</option>
                       <option value="outros" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Outros / Serviços Gerais</option>
                     </select>
                   </div>
 
-                  {!isPortalProduct && (
+                  {formData.productType === 'saas_cobranca' && (
                     <div className="w-full">
                       <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Código de Integração</label>
                       <input 
@@ -642,7 +631,7 @@ function ClientModal({
                       <Star size={18} className="text-purple-400 fill-purple-400 mt-0.5 shrink-0" />
                       <div>
                         <p className="text-xs font-bold text-purple-400 uppercase tracking-widest mb-1">Acesso VIP Ativo</p>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">Este cliente possui isenção total de cobranças recorrentes e taxas. Nenhuma fatura será emitida no Asaas e todas as funcionalidades do Portal do Cliente estarão liberadas sem bloqueios.</p>
+                        <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">Este cadastro está isento de cobranças recorrentes e taxas. Nenhuma fatura será emitida no Asaas para este cliente.</p>
                       </div>
                     </div>
                   )}
@@ -661,49 +650,6 @@ function ClientModal({
                       {isCheckingPayment && <span className="text-xs text-gray-500 dark:text-gray-400 animate-pulse">Verificando pagamento...</span>}
                     </div>
                   </div>
-
-                  {/* 🌐 Portal do Cliente Configs */}
-                  {formData.id && isPortalProduct && (
-                    <div className="p-4 bg-primary-500/10 border border-primary-500/20 rounded-2xl space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Globe size={18} className="text-primary-400" />
-                        <span className="text-sm font-bold text-gray-950 dark:text-white">Portal do Cliente</span>
-                      </div>
-                      
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="bg-black/35 p-3 rounded-xl border border-white/5 flex flex-col justify-center">
-                          <span className="text-[9px] text-gray-500 uppercase font-black block mb-0.5">Código de Ativação</span>
-                          <span className="text-xs font-mono font-bold text-primary-400">{formData.portalActivationCode || 'HUB-Pendente'}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (formData.portalActivationCode) {
-                              navigator.clipboard.writeText(formData.portalActivationCode);
-                              toast.success('Código de ativação copiado!');
-                            }
-                          }}
-                          disabled={!formData.portalActivationCode}
-                          className="flex items-center justify-center gap-2 bg-primary-500/20 hover:bg-primary-500/35 border border-primary-500/30 text-primary-400 font-bold rounded-xl text-xs uppercase transition-all py-3.5"
-                        >
-                          <Copy size={14} />
-                          Copiar Código
-                        </button>
-                      </div>
-
-                      {formData.portalLinked ? (
-                        <div className="text-[10px] text-emerald-400 flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-xl">
-                          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping"></span>
-                          <span>Portal Ativado por: <strong>{formData.portalEmail}</strong></span>
-                        </div>
-                      ) : (
-                        <div className="text-[10px] text-yellow-400 flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/20 p-2.5 rounded-xl">
-                          <AlertTriangle size={14} className="shrink-0 text-yellow-400" />
-                          <span>Aguardando ativação pelo cliente.</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
 
                   <div>
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Data Prevista de Entrega</label>
@@ -749,8 +695,7 @@ function ClientModal({
                     </div>
                   </div>
 
-                  {isPortalProduct && (
-                    <>
+                  <>
                       <div>
                         <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Link do Site (Opcional)</label>
                         <input type="url" name="siteLink" value={formData.siteLink || ''} onChange={handleChange} placeholder="https://..." className="w-full px-4 py-3 bg-black/20 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all placeholder-gray-500" />
@@ -776,27 +721,7 @@ function ClientModal({
                         </div>
                       )}
 
-                      {initialData && (
-                        <div>
-                          <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Link de Briefing do Cliente</label>
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 px-4 py-3 bg-black/20 border border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 rounded-xl text-sm truncate select-all">
-                              {window.location.origin}/onboarding/{effectiveOrgId}/{initialData.id}?token={initialData.publicToken || ''}
-                            </div>
-                            <button type="button" onClick={() => {
-                              if (!initialData.publicToken) { toast.error('Salve novamente o cliente para gerar um link seguro.'); return; }
-                              navigator.clipboard.writeText(`${window.location.origin}/onboarding/${effectiveOrgId}/${initialData.id}?token=${encodeURIComponent(initialData.publicToken)}`);
-                              toast.success('Link copiado!');
-                            }}
-                              className="p-3 bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/20 text-gray-900 dark:text-white rounded-xl transition-colors shrink-0" title="Copiar Link">
-                              <Copy size={18} />
-                            </button>
-                          </div>
-                          <p className="text-xs text-gray-500 mt-1">Envie este link para o cliente preencher o briefing. As respostas atualizarão este cadastro.</p>
-                        </div>
-                      )}
-                    </>
-                  )}
+                  </>
 
                   <div className="flex-1 flex flex-col">
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Anotações e Credenciais</label>
@@ -836,11 +761,9 @@ function ClientModal({
             ) : activeTab === 'onboarding' ? (
               <OnboardingTab onboardingAnswers={formData.onboardingAnswers} onboardingQuestions={onboardingQuestions} />
             ) : activeTab === 'referrals' && initialData ? (
-              <ReferralsTab client={initialData} user={user} />
+              <ReferralsTab client={initialData} />
             ) : activeTab === 'contracts' && initialData ? (
               <ContractsTab client={initialData} user={user} formData={formData} setFormData={setFormData} defaultContractText={defaultContractText} orgId={effectiveOrgId} />
-            ) : activeTab === 'brandAssets' ? (
-              <BrandAssetsTab client={formData} setFormData={setFormData} />
             ) : null}
           </div>
 

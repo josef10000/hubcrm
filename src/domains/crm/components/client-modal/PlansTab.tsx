@@ -142,9 +142,7 @@ export default function PlansTab({ client, orgId }: PlansTabProps) {
                   {plan.invoiceUrl && (
                     <button 
                       onClick={() => {
-                        const portalBaseUrl = import.meta.env.VITE_PORTAL_URL || window.location.origin;
-                        const url = `${portalBaseUrl}/checkout-pay/${orgId}/${client.id}/${plan.id}?token=${client.publicToken || ''}`;
-                        navigator.clipboard.writeText(url);
+                        navigator.clipboard.writeText(plan.invoiceUrl!);
                         toast.success('Link do Checkout copiado para a área de transferência!');
                       }}
                       title="Copiar link do pagamento"

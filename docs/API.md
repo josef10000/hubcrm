@@ -25,13 +25,14 @@ Integração com gateway de pagamentos.
 - `POST ?action=payment-links`: Gera links de checkout parcelados.
 
 ## 🛍️ Checkout Público (`/api/public_checkout`)
-Endpoint aberto (com rate limit) para auto-cadastro de leads.
-- Requer `orgId` e `publicToken`.
-- Gera automaticamente o cliente no Asaas e Firestore.
+Endpoint público para processar compras com uma oferta ativa.
+- Requer `orgId` e dados do comprador com `offerId` ativo.
+- Registra o pedido no Firestore e cria a cobrança no Asaas.
 
-## 💰 Portal do Cliente (`/api/portal_finance`)
-Endpoint seguro para exibição de faturas sem necessidade de login Firebase.
-- Valida acesso via hashes de segurança (`orgId`, `clientId`, `asaasCustomerId`).
+## 🚫 Portal do Cliente
+O portal de clientes foi descontinuado. As antigas rotas `/portal/*`, `/onboarding/*` e `/api/portal_handler` não autenticam nem expõem dados e respondem com redirecionamento ou `410 Gone`.
+
+O checkout público de produtos continua disponível em `/checkout/:orgId` e `/api/public_checkout`. Páginas de pagamento de faturas são fluxos de checkout individuais e não dão acesso ao CRM.
 
 ---
 

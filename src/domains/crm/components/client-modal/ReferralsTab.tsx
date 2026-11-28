@@ -1,18 +1,19 @@
 import React from 'react';
-import { DollarSign, Copy } from 'lucide-react';
+import { DollarSign } from 'lucide-react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
 import { toast } from 'sonner';
 import { Client } from '@/types';
-import { User } from 'firebase/auth';
+import { useCRM } from '@crm/contexts/CRMContext';
 
 interface ReferralsTabProps {
   client: Client;
-  user: User;
 }
 
-export default function ReferralsTab({ client, user }: ReferralsTabProps) {
+export default function ReferralsTab({ client }: ReferralsTabProps) {
+  const { effectiveOrgId } = useCRM();
+
   const handleApplyBonus = async () => {
     if (!client.asaasCustomerId) {
       toast.error('Cliente não possui ID do Asaas.');
@@ -51,7 +52,8 @@ export default function ReferralsTab({ client, user }: ReferralsTabProps) {
         if (!editRes.ok) throw new Error('Failed to edit payment');
       }
 
-      await updateDoc(doc(db, 'users', user.uid, 'clients', client.id), {
+      if (!effectiveOrgId) throw new Error('Organização não encontrada.');
+      await updateDoc(doc(db, 'organizations', effectiveOrgId, 'clients', client.id), {
         referralBalance: (client.referralBalance || 0) - bonusToApply
       });
 
@@ -81,25 +83,6 @@ export default function ReferralsTab({ client, user }: ReferralsTabProps) {
               <ul className="text-[10px] text-gray-400 space-y-1 list-disc pl-4">
                 <li>Comissão: 25% do valor do plano</li>
               </ul>
-            </div>
-            <div className="pt-4 border-t border-white/5">
-              <p className="text-xs text-gray-500 mb-2">Link de Indicação do Cliente:</p>
-              <div className="flex items-center gap-2 bg-black/40 p-2 rounded-lg border border-white/5">
-                <code className="text-[10px] text-primary-400 truncate flex-1">
-                  {`${window.location.origin}/onboarding/${user.uid}?ref=${client.id}&token=${client.publicToken || ''}`}
-                </code>
-                <button 
-                  type="button"
-                  onClick={() => {
-                    if (!client.publicToken) { toast.error('Salve novamente o cadastro para gerar um link seguro.'); return; }
-                    navigator.clipboard.writeText(`${window.location.origin}/onboarding/${user.uid}?ref=${client.id}&token=${encodeURIComponent(client.publicToken)}`);
-                    toast.success('Link copiado!');
-                  }}
-                  className="p-1 hover:bg-white/10 rounded transition-colors text-gray-400"
-                >
-                  <Copy size={14} />
-                </button>
-              </div>
             </div>
           </div>
         </div>

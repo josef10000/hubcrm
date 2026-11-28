@@ -10,7 +10,7 @@ import { CRMStoreState } from '../types';
 import { logger } from '@core/utils/logger';
 import { eventBus, HUB_EVENTS } from '@core/events/eventBus';
 import { auditService } from '@/services/auditService';
-import { apiClient } from '@/lib/apiClient';
+import { authFetch } from '@/lib/authFetch';
 
 export interface CRMSlice {
   clients: Client[];
@@ -53,6 +53,7 @@ export const createCRMSlice: StateCreator<
         ...(existingClient || {}),
         ...clientData,
         id,
+        productType: clientData.productType || existingClient?.productType || 'digital_product',
         updatedAt: Date.now(),
         createdAt: clientData.createdAt || existingClient?.createdAt || Date.now()
       };
@@ -61,19 +62,9 @@ export const createCRMSlice: StateCreator<
         client.assignedTo = currentUserId;
       }
 
-      // 🛡️ Garantir publicToken para o Portal do Cliente (UUID criptograficamente seguro)
+      // Token não previsível para links seguros de pagamento.
       if (!client.publicToken) {
         client.publicToken = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
-      }
-
-      // 🛡️ Garantir portalActivationCode para o Portal do Cliente (HUB-XXXXXX)
-      if (!client.portalActivationCode) {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-        let code = '';
-        for (let i = 0; i < 6; i++) {
-          code += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        client.portalActivationCode = `HUB-${code}`;
       }
 
       // 🚀 Integração com Asaas (Exige CPF/CNPJ e E-mail)
@@ -104,7 +95,7 @@ export const createCRMSlice: StateCreator<
               client.asaasCustomerId = customer.id;
             }
 
-            // 🚀 PRÉ-SALVAMENTO: Garantir que o cliente existe no Firestore para que a API portal_finance funcione
+            // Pré-salva o cliente antes de sincronizar a cobrança no Asaas.
             const preSaveData = Object.fromEntries(
               Object.entries(client).filter(([_, v]) => v !== undefined)
             );
@@ -154,14 +145,17 @@ export const createCRMSlice: StateCreator<
               // Em assinaturas, o link de pagamento fica na cobrança gerada, não na assinatura.
               // Vamos buscar o pagamento pendente mais recente para pegar a URL.
               try {
-                // Polling de 2 tentativas com delay para dar tempo do Asaas processar
+                // A fatura pode levar alguns segundos para aparecer no Asaas.
                 for (let i = 0; i < 3; i++) {
-                  await new Promise(r => setTimeout(r, 2500));
-                  
-                  const pData = await apiClient.get<any>(
-                    `/api/portal_handler?orgId=${effectiveOrgId}&clientId=${client.id}&token=${client.publicToken}`,
-                    { showErrorToast: false }
+                  await new Promise(r => setTimeout(r, 1500));
+                  const paymentsResponse = await authFetch(
+                    `/api/asaas/payments?customer=${encodeURIComponent(asaasCustomerId)}`
                   );
+                  if (!paymentsResponse.ok) {
+                    if (i === 2) throw new Error('Não foi possível consultar as cobranças no Asaas.');
+                    continue;
+                  }
+                  const pData = await paymentsResponse.json();
                   
                   const payments = pData.payments || [];
                   const latestPayment = payments.find((p: any) => p.status === 'PENDING' || p.status === 'OVERDUE') || payments[0];

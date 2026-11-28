@@ -193,7 +193,7 @@ describe('Asaas Webhook Handler', () => {
       // Pre-populate the event as already processed
       transactionImpl = async (fn: Function) => {
         const t = {
-          get: vi.fn().mockResolvedValue({ exists: true }),
+          get: vi.fn().mockResolvedValue({ exists: true, data: () => ({ status: 'completed' }) }),
           set: vi.fn(),
         };
         return fn(t);

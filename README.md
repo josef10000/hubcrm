@@ -14,6 +14,7 @@ Plataforma de operação empresarial que reúne CRM, projetos, atendimento, fina
 7. [Como Rodar e Validar o Projeto](#-como-rodar-e-validar-o-projeto)
 8. [🚀 Roadmap: Direct Response & WhatsApp X1](./docs/ROADMAP_DIRECT_RESPONSE_WHATSAPP.md)
 9. [Guia de modularidade e qualidade](./docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md)
+10. [Avaliação geral da qualidade](./docs/AVALIACAO_GERAL_DA_QUALIDADE.md)
 
 ---
 
@@ -88,7 +89,7 @@ Integração e cultura corporativa de alto impacto:
 *   **Central Hub Matinal (Home):** Layout bento-grid de abertura do CRM com visual Glassmorphism contendo cotações em tempo real, calendário de animes (lançamento geek) com busca inteligente (autocomplete Jikan) e agenda semanal de reuniões em tempo real (`FeedSchedule.tsx`).
 *   **Mural de Avisos Dinâmico (Painel Administrativo):** Painel que permite criar, editar e excluir comunicados do time, com opção de destaque urgente em Glow Neon âmbar. O gerenciamento foi unificado no painel do administrador sob duas sub-abas:
     *   **Mural do Time:** Avisos internos para todos os colaboradores (CRUD do `AnnouncementManager`).
-    *   **Aviso do Portal (Clientes):** Formulário dedicado para emitir avisos globais (como recesso, fim de ano e atualizações) exibidos no topo do portal corporativo de todos os clientes, persistidos em tempo real na raiz da organização.
+*   **Avisos:** O mural interno de avisos permanece disponível. O formulário de anúncios para o portal de clientes foi removido.
 *   **Tempo de Expiração Automatizado:** Cada aviso possui configuração de validade em dias e sai do ar de forma autônoma após expirar.
 *   **Celebrações do Mês Reais:** Listagem em tempo real dos aniversariantes da empresa integrados com perfis do Firestore, incluindo disparo de confete ao festejar com os aniversariantes de hoje.
 
@@ -126,31 +127,14 @@ Plataforma modernizada com foco em usabilidade e performance, integrando compone
 *   **Indicador Neon Deslizante de Pilar Ativo (`Sidebar.tsx`):** Filete neon vertical luminoso na lateral esquerda dos botões da Sidebar que acompanha o grupo de navegação correspondente à rota ativa, realizando um deslizamento vertical físico suave (`layoutId` do Framer Motion) à medida que a URL do navegador é alterada.
 *   **Profile Hover Card com Monitoramento de Expediente (`ProfileHoverCard.tsx`):** Componente de cartão de perfil flutuante (Hover Card) em Glassmorphism injetado no `document.body` via React Portal (evitando cortes por `overflow: hidden`). Possui atraso inteligente de hover de 250ms (debounce) para otimização de banda e inicia um listener de Ponto Eletrônico temporário em tempo real para exibir o status do expediente atual, tempo decorrido correndo na tela, cargo e e-mail do colaborador ao passar o mouse.
 
-### 13. 🔐 Portal Hub — Canal do Cliente Independente (Desacoplado)
-O Canal do Cliente foi extraído e desacoplado do repositório do CRM administrativo para um repositório independente (**Portal Hub**), hospedado em **`https://portahub.hubsymples.com.br`** e pronto para deploy automático na Vercel:
-*   **Autenticação Obrigatória Integrada:** Exige login inicial obrigatório com Firebase Auth (/login) para acesso às áreas restritas de faturamento, chamados e agenda.
-*   **Ativação Desacoplada por Código Único:** Implementa fluxo com código de 6 dígitos (ex: `HUB-A7B8C9`) para ativação inicial. O cliente cria sua conta no portal usando qualquer e-mail/senha pessoal desejados, e insere o código único gerado pelo CRM para vincular definitivamente sua conta do portal ao seu card de cliente administrativo.
-*   **Integração Nativa de Dados:** Compartilha o mesmo banco de dados do Firebase Firestore com o CRM administrativo para a sincronização em tempo real de chamados, agendamentos e contratos.
-*   **CORS Habilitado na API Administrativa:** O endpoint `/api/portal_handler` no CRM administrativo está configurado para receber requisições de origem cruzada (CORS) da origem `https://portahub.hubsymples.com.br` para consultas contábeis (Asaas) seguras.
-*   **Endpoints de API Públicos e Seguros [NOVO]:** O endpoint `/api/portal_handler` suporta ações de acesso seguro utilizando a validação do `publicToken` gerado para cada cliente no CRM:
-    *   `public_get_appointment`: Retorna informações básicas do agendamento (nome do cliente, serviço, data, hora, preço) e o logotipo do assinante.
-    *   `public_confirm_appointment`: Executa atualizações de status de presença do cliente final (`confirmed` ou `cancelled`).
-    *   `support_create` (POST): Permite a outros softwares (SaaS parceiros) criarem chamados de suporte diretamente no CRM.
-    *   `support_reply` (POST): Permite aos clientes enviarem réplicas para chamados ativos no CRM.
-    *   `support_list` (GET): Retorna a lista completa de chamados e conversas de suporte daquele cliente.
+### 13. 🔐 Portal do Cliente — Descontinuado
+O portal de clientes e o fluxo de ativação foram removidos. Rotas antigas redirecionam ou retornam `410 Gone`; contas antigas com perfil de cliente não acessam o Hub. O checkout de produtos e os links individuais de pagamento continuam separados, sem abrir dados internos do CRM.
 
-### 14. 💼 Módulo "Meu Negócio" & Lucro Real por Projeto no Portal Hub
-Ferramental de produtividade completo disponível na área restrita do cliente no **Portal Hub**:
-*   **Controle de Estoque de Insumos (`PortalInventory.tsx`):** Gestão de materiais e quantidade mínima crítica com alertas de estoque baixo.
-*   **Calculadora de Orçamentos (`PortalCalculator.tsx`):** Simulador de precificação com base em materiais, horas de trabalho e margem deslizante, permitindo salvar propostas no Firestore.
-*   **Performance Financeira por Projeto (`PortalCRMFinance.tsx`):** Permite aos clientes acompanhar custos de insumos e registrar despesas operacionais atreladas a agendamentos, gerando relatórios de margem e lucro líquido por projeto (com sinalização visual verde/amarela/vermelha de performance).
+### 14. 💼 Ferramentas antigas do portal
+Estoque, calculadora, financeiro por projeto e demais telas que existiam somente no portal do cliente não fazem mais parte do produto ativo. Os registros históricos permanecem no banco, sem exposição pública.
 
-### 15. 🚀 Hub de Crescimento (Área de Sucesso do Cliente)
-Backoffice, infraestrutura de dados e portal do cliente para o Hub de Crescimento, disponibilizando recursos de sucesso e materiais aos clientes:
-*   **Dados Individuais (Cofre da Marca):** Aba dedicada no CRM ("Cofre da Marca") e seção do Portal do Cliente ([PortalGrowthHub.tsx](../hubcrm-portal/src/views/PortalGrowthHub.tsx)) que exibe múltiplos logotipos da marca (ex: SVG, PNG transparente) para visualização e download individual, a paleta de cores HEX (com cópia rápida com 1 clique), a tipografia configurada e múltiplos links e templates customizados.
-*   **Dados Globais (Ativos Globais):** Tela geral no menu do CRM com CRUD completo de materiais de sucesso, e renderização reativa no Portal do Cliente segregada por abas: "Templates Rápidos" (com detecção inteligente de links para aplicar badges e botões dedicados de plataformas como Canva, Trello e Google Drive), "Arsenal de Vendas" (scripts com botão de cópia rápida) e "Treinamentos" (player de vídeo incorporado e links externos).
-*   **Dicas & Insights (Blog Dinâmico):** Nova sub-aba administrativa no CRM que permite gerenciar artigos ricos formados por metadados e blocos de conteúdo reordenáveis (parágrafo, subtítulo, citação e botão CTA para abas do portal). Os artigos são exibidos no feed do Portal em tempo real a partir da coleção global `/blog_posts` com incrementos atômicos de visualizações e curtidas.
-*   **Segurança no Firestore & API:** Regras de segurança granulares no Firestore e atualização no payload da API do portal (`api/portal_handler.ts`) para incluir o objeto `brandAssets` no carregamento seguro do cliente.
+### 15. 🚀 Conteúdo legado de Sucesso do Cliente — Descontinuado
+O editor e a área de materiais do portal foram removidos junto com o portal. Os documentos históricos permanecem armazenados, mas agora têm leitura restrita ao operador interno; HubAds permanece como o espaço ativo de criativos e referências de anúncios.
 
 ### 16. 📢 HubAds — Módulo de Gestão de Criativos & Tráfego Pago
 Módulo especializado para controle de criativos de tráfego pago, organização de referências e atribuição de leads:
@@ -328,7 +312,7 @@ interface VacationPayment {
 ```
 
 ### 5. Coleção `/organizations/{orgId}/supportRequests` (Central de Atendimento)
-Armazena as solicitações de suporte abertas pelos clientes no Portal ou geradas internamente (WhatsApp/Telefone). Possui suporte a comunicação bidirecional em tempo real e controle de SLA:
+Armazena as solicitações de suporte registradas internamente (por exemplo, após contato por WhatsApp/telefone), com controle de SLA:
 ```typescript
 interface SupportRequest {
   id: string;
@@ -340,7 +324,7 @@ interface SupportRequest {
   reply?: string;         // Resposta enviada pelo consultor
   repliedAt?: any;        // Timestamp da resposta
   status: 'aberto' | 'em_analise' | 'concluido';
-  origin: 'portal' | 'whatsapp' | 'internal';
+  origin: 'portal' | 'whatsapp' | 'internal'; // 'portal' é apenas um valor legado em registros antigos
   createdAt: any;
   updatedAt?: any;
 }

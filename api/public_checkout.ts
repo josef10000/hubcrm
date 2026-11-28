@@ -194,8 +194,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const clientRef = db.collection('organizations').doc(orgId).collection('clients').doc();
     const annualNote = isYearly ? "\n[OBS: Plano Anual - Validade: 12 meses (Renovação Manual)]" : "";
     
-    const hasPortalAccess = offer.hasPortalAccess !== undefined ? offer.hasPortalAccess : true;
-    const isSingleSale = offer.type === 'SINGLE' || !hasPortalAccess;
+    const isSingleSale = offer.type === 'SINGLE';
 
     await clientRef.set({
       id: clientRef.id,
@@ -208,9 +207,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       paymentStatus: paymentStatusResult,
       plan: offer.name + (isYearly ? ' (Anual)' : ''),
       offerId: clientData.offerId,
-      hasPortalAccess: !isSingleSale,
       isAvulso: isSingleSale,
-      productType: isSingleSale ? 'venda_avulsa' : 'portal_hub',
+      productType: 'digital_product',
       onboardingAnswers: briefingAnswers || {},
       contracts: req.body.contract?.accepted ? [{
         id: `signed_${Date.now()}`,
@@ -221,7 +219,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         signedAt: Date.now(),
         signatureName: req.body.contract.signatureName
       }] : [],
-      notes: (!hasPortalAccess ? "[Venda Avulsa Pontual - Sem Portal]" : "Venda via Pagamento Transparente") + 
+      notes: "Venda digital via checkout próprio" +
              (selectedBumpNames.length > 0 ? `\n[ORDER BUMPS ADQUIRIDOS: ${selectedBumpNames.join(', ')}]` : "") + 
              annualNote,
       onboardingCompleted: true,

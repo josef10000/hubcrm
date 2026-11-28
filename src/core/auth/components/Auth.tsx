@@ -121,7 +121,7 @@ export default function Auth() {
           <p className="text-4xl font-light text-primary-400 tracking-tight uppercase">Central</p>
         </div>
         <p className="text-xs font-black uppercase tracking-[0.4em] text-primary-500/60">
-          {mode === 'login' ? 'Corporate Portal v6.2' : 
+          {mode === 'login' ? 'Hub Central' :
            mode === 'register' ? 'Admin Access Request' : 
            'Credential Recovery System'}
         </p>

@@ -175,14 +175,14 @@ export default function Sidebar() {
   };
 
   const pinnedNavItems = useMemo(() => {
-    const allItems = navGroups.flatMap(g => g.items).filter(item => !isSolo || !['/onboarding-hub', '/contracts'].includes(item.path));
+    const allItems = navGroups.flatMap(g => g.items).filter(item => !isSolo || item.path !== '/contracts');
     return allItems.filter(item => pinnedItems.includes(item.path));
   }, [pinnedItems, isSolo]);
 
   const visibleGroups = useMemo(() => {
     return navGroups.map(group => ({
       ...group,
-      items: group.items.filter(item => (!isSolo || !['/onboarding-hub', '/contracts'].includes(item.path)) && (!item.permission || hasPermission(item.permission as any))),
+      items: group.items.filter(item => (!isSolo || item.path !== '/contracts') && (!item.permission || hasPermission(item.permission as any))),
       totalBadges: group.items.reduce((acc, item) => acc + (getBadgeForPath(item.path) || 0), 0)
     })).filter(g => g.items.length > 0);
   }, [hasPermission, openTicketCount, chatUnreadCount, newWikiCount, isSolo]);

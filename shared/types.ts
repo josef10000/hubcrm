@@ -262,7 +262,7 @@ export interface Client {
   id: string;
   name: string;
   email: string;
-  productType?: 'portal_hub' | 'saas_cobranca' | 'outros';
+  productType?: 'digital_product' | 'saas_cobranca' | 'outros' | 'portal_hub'; // legacy value retained for historical records
   integrationCode?: string;
   whatsapp: string;
   status: SiteStatus;
@@ -324,11 +324,6 @@ export interface Client {
   publicToken?: string;
   isCourtesy?: boolean;
   orgId?: string;
-  portalLinked?: boolean;
-  portalEmail?: string;
-  portalUserUid?: string;
-  portalLinkedAt?: any;
-  portalActivationCode?: string;
   brandAssets?: BrandAssets;
   companyName?: string;
   company?: string;
@@ -550,7 +545,7 @@ export interface Offer {
   maxInstallments?: number;
   description?: string;
   order?: number;
-  displayContext?: 'CHECKOUT' | 'PORTAL' | 'BOTH';
+  displayContext?: 'CHECKOUT' | 'INTERNAL' | 'BOTH' | 'PORTAL'; // PORTAL retained for historical offers
   active: boolean;
   commissionValue?: number;
   isMostHired?: boolean;
@@ -559,7 +554,6 @@ export interface Offer {
   accentColor?: string;
   benefits?: string[];
   customContractText?: string;
-  hasPortalAccess?: boolean;
   guaranteeText?: string;
   testimonials?: OfferTestimonialItem[];
   orderBumps?: OrderBump[];

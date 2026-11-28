@@ -4,7 +4,7 @@ Este documento define como novas funcionalidades devem entrar no Hub Central e c
 
 ## 1. Princípios obrigatórios
 
-1. **Cada domínio é dono de suas regras e dados.** CRM, financeiro, chat, portal, Office e demais áreas não devem alterar diretamente o estado interno de outro domínio.
+1. **Cada domínio é dono de suas regras e dados.** CRM, financeiro, chat, Office e demais áreas não devem alterar diretamente o estado interno de outro domínio.
 2. **A interface apresenta e coleta dados; serviços executam casos de uso.** Regras de negócio não ficam escondidas em componentes de milhares de linhas.
 3. **Contratos explícitos nas fronteiras.** Entradas externas e persistidas são validadas; valores desconhecidos não viram `any`.
 4. **Servidor é autoridade para operações privilegiadas.** Identidade, organização, permissões, pagamentos, comissões e estados de assinatura são confirmados no backend.
@@ -70,7 +70,7 @@ Handler fino → validação Zod → autenticação/autorização → caso de us
 
 - Toda leitura ou mutação de dados empresariais valida `orgId` no servidor ou nas regras. Não confie em `orgId`, `role`, `permissions`, `clientId`, valor, estado ou IDs enviados pelo browser.
 - Campos de identidade, organização, cargo, permissões, saldo, pagamento, aprovação, comissão e auditoria são controlados por backend ou por uma regra administrativa explícita.
-- Para portal público, prefira endpoint que valida um token forte e devolve uma projeção com apenas os campos necessários. Nunca libere o documento inteiro de cliente apenas para mostrar alguns campos.
+- Para páginas públicas de checkout, valide tokens fortes e devolva somente os campos necessários. Nunca libere o documento inteiro de cliente.
 - Tokens públicos devem ser aleatórios, revogáveis, comparados no servidor, limitados ao escopo do recurso e nunca tratados como autorização para alterar campos arbitrários.
 - Nas regras do Firestore, cada operação declara `get`, `list`, `create`, `update` e `delete` separadamente quando a política for diferente. Cada `update` limita campos alteráveis e valida o estado anterior e posterior.
 - Lembrete: várias cláusulas `allow` correspondentes são combinadas com **OR**. Uma regra permissiva não é reduzida por outra regra mais restrita.
@@ -120,7 +120,7 @@ Não considere uma verificação manual no browser substituta de um teste de seg
 - [ ] A view ficou focada em apresentação e coordenação?
 - [ ] Entradas externas e dados persistidos são validados e tipados?
 - [ ] A autorização é verificada no servidor/regras, não apenas escondida na interface?
-- [ ] As regras limitam operações e campos, inclusive para clientes do portal?
+- [ ] As regras limitam operações e campos para dados internos e páginas públicas?
 - [ ] Há tratamento de duplicidade, falha parcial e retry onde existe integração?
 - [ ] Dados financeiros reais não se misturam com dados simulados?
 - [ ] Há teste/checagem compatível com o risco e instrução de migração quando necessário?
@@ -144,7 +144,7 @@ Não crie abstrações genéricas sem dois casos de uso reais. O objetivo é red
 
 Este repositório ainda não pode ser descrito honestamente como nota 9/10 em todas as dimensões. A configuração global do TypeScript não ativa `strict`; o script `npm run lint` executa somente `tsc --noEmit` e não é um linter; `CRMContext` continua sendo uma ponte de compatibilidade sem contrato tipado; existem componentes e serviços grandes, imports cruzados entre domínios e avisos de bundles grandes na compilação.
 
-Use a seguinte ordem para elevar a qualidade sem interromper o produto:
+Use a seguinte ordem para elevar a qualidade sem interromper o produto. A nota atual e os critérios estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md):
 
 1. **Segurança e isolamento** — corrija primeiro regras abertas, permissões sem vínculo ao `orgId`, campos de identidade editáveis pelo próprio usuário e operações públicas sem validação. Mudanças em `firestore.rules` devem ter cenários permitidos e negados no Firebase Emulator antes do deploy.
 2. **Contratos e tipagem** — tipar a ponte do CRM e os limites de Firestore/API, resolver erros de dados legados, então ativar `strict` por novos módulos ou projetos de referência antes de aplicar à aplicação inteira.
@@ -160,9 +160,11 @@ Use a seguinte ordem para elevar a qualidade sem interromper o produto:
 - A leitura pública ampla de clientes e chamados foi removida. Briefing e assinatura de contrato passam por endpoints com Zod e token do próprio cadastro; chamado público recebe checagem do token e da titularidade do chamado.
 - O cliente autenticado só pode atualizar o conjunto `plans` do próprio cadastro no fluxo atual do checkout; novos campos do cliente devem entrar por API validada e não por uma ampliação genérica das regras.
 - Chamadas WebRTC continuam restritas aos participantes e validam transições de estado e campos mutáveis. A Arena, partidas, torneios, Trivia e loja de recompensas foram removidos do produto; seus documentos antigos ficam preservados, sem acesso pelas regras atuais.
-- As regras ainda precisam ser exercitadas no Firebase Emulator com usuários de organizações e papéis diferentes. Nesta revisão o emulador não iniciou porque o download do binário foi bloqueado com HTTP 403; por isso, as regras não foram verificadas em runtime e não devem ser tratadas como prontas para deploy sem essa etapa.
+- A validação que antes estava bloqueada por HTTP 403 foi concluída com o binário oficial do Firebase Emulator, conferido por tamanho e hashes. Vinte e duas verificações manuais e vinte e três operações na suíte automatizada foram executadas, cobrindo cliente, equipe, organização, suporte, proposta pública, WebRTC e coleções antigas de gamificação.
+- A revisão manual encontrou e fechou um vazamento real: o curinga de subcoleções deixava qualquer membro da organização alcançar documentos de clientes. O fallback agora é uma lista explícita de coleções antigas e exclui `client_admin`; novas coleções precisam de regras próprias. As verificações automatizadas ficam em `tests/firestore.rules.test.ts` e no comando `npm run test:rules`.
+- O workflow de regras foi separado: PRs executam a suíte no Emulator, enquanto somente um push em `main`, após validação bem-sucedida, pode publicar regras. A implantação de produção não ocorre na abertura do PR.
 - Permanecem superfícies públicas a revisar, incluindo leitura de configurações públicas, ofertas e assets compartilhados. A revisão desta rodada não declara o conjunto inteiro de regras como fechado.
-- O build de produção aponta chunks acima de 1 MB no app principal (1,025 kB) e no editor Canvas (1,590 kB). São prioridades de medição e divisão de carregamento, sem invalidar o lazy loading já existente das rotas.
-- `npm run lint` (que executa `tsc --noEmit`) e `npm run build` passaram após a remoção da Arena. O build ainda sinaliza imports estáticos/dinâmicos mistos para Firebase e helpers.
+- O build de produção aponta chunks acima de 1 MB no app principal (1,025 kB; 314 kB gzip) e no editor Canvas (1,590 kB; 474 kB gzip). Também sinaliza imports estáticos/dinâmicos mistos para Firebase. São prioridades de medição e divisão de carregamento, sem invalidar o lazy loading já existente das rotas.
+- Nesta revisão, `npm run lint` (que executa somente `tsc --noEmit`), `npm run build` e os testes de regras no Emulator passaram. O comando `lint` não executa ESLint e o TypeScript global continua sem `strict`.
 
 Essa lista é o ponto de partida para priorizar trabalho; não substitui métricas de incidentes, tempo de carregamento, erros de produção e regressões observadas por versão.

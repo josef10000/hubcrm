@@ -20,28 +20,38 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
     }
 
-    // Verifica se o usuário pertence à organização solicitada
+    // Acesso interno da organização. Contas antigas de Portal do Cliente não
+    // recebem acesso ao Hub após a descontinuação do portal.
     function belongsToOrg(orgId) {
-      return isAuthenticated() && (isOwnerEmail() || getUserData().orgId == orgId);
+      return isAuthenticated() && (isOwnerEmail() ||
+        (getUserData().get('orgId', '') == orgId && getUserData().get('role', '') != 'client_admin'));
     }
 
     // Verifica se o usuário tem uma permissão específica (Busca no cache do perfil ou no cargo)
     // Nota: O cache de 'permissions' no perfil evita o custo de get() extras em regras frequentes
     function hasPermission(orgId, perm) {
       let userData = getUserData();
-      return isOwnerEmail() || (isAuthenticated() && userData.orgId == orgId && (
-             (userData.permissions != null && perm in userData.permissions) ||
-             (userData.roleId != null && get(/databases/$(database)/documents/organizations/$(orgId)/roles/$(userData.roleId)).data.permissions.hasAny([perm]))));
+      let permissions = userData.get('permissions', []);
+      let roleId = userData.get('roleId', '');
+      let rolePath = /databases/$(database)/documents/organizations/$(orgId)/roles/$(roleId);
+      return isOwnerEmail() || (isAuthenticated() && userData.get('orgId', '') == orgId &&
+             userData.get('role', '') != 'client_admin' && (
+             (permissions is list && perm in permissions) ||
+             (roleId is string && roleId != '' && exists(rolePath) &&
+              get(rolePath).data.get('permissions', []) is list &&
+              get(rolePath).data.get('permissions', []).hasAny([perm]))));
     }
 
-    // Perfil de cliente vinculado: acesso restrito à própria organização e ao próprio cadastro.
-    function isLinkedClient(orgId, clientId) {
-      return isAuthenticated() && getUserData().orgId == orgId &&
-             getUserData().role == 'client_admin' && getUserData().clientId == clientId;
-    }
-
-    function isClientPortalUser(orgId) {
-      return isAuthenticated() && getUserData().orgId == orgId && getUserData().role == 'client_admin';
+    // Fallback temporário somente para coleções antigas sem regra própria.
+    // Coleções sensíveis (clientes, suporte, financeiro, cargos e convites)
+    // precisam usar suas regras explícitas e não podem cair neste curinga.
+    function isLegacyOrgCollection(collectionName) {
+      return collectionName in [
+        'announcements', 'availabilityBlocks', 'cashflow_projections', 'commissions',
+        'contract_templates', 'documents', 'feedbackRequests', 'feedbacks', 'hubads_creatives',
+        'icps', 'offer_blueprints', 'okrs', 'orders', 'referrals', 'services',
+        'settings', 'tags', 'transactionCategories', 'users', 'vacations', 'wikiArticles'
+      ];
     }
 
     // Função legada para compatibilidade em áreas ainda não migradas 100%
@@ -73,6 +83,7 @@ service cloud.firestore {
 
       allow update: if isOwnerEmail() || (
         isAuthenticated() && request.auth.uid == userId &&
+        resource.data.get('role', '') != 'client_admin' &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'uid', 'orgId', 'roleId', 'permissions', 'role', 'clientId', 'isAdmin', 'isOwner', 'owner',
           'avatarFrame', 'unlockedFrames', 'xp', 'level', 'points', 'arenaCredits', 'unlockedTitles',
@@ -676,18 +687,15 @@ service cloud.firestore {
       match /clients/{id} {
         allow read: if isOwnerEmail() ||
           (belongsToOrg(orgId) && hasPermission(orgId, 'MANAGE_CLIENTS')) ||
-          (belongsToOrg(orgId) && resource.data.assignedTo == request.auth.uid) ||
-          isLinkedClient(orgId, id);
+          (belongsToOrg(orgId) && resource.data.assignedTo == request.auth.uid);
         allow create, delete: if isOwnerEmail() || (belongsToOrg(orgId) && hasPermission(orgId, 'MANAGE_CLIENTS'));
         allow update: if isOwnerEmail() ||
-          (belongsToOrg(orgId) && hasPermission(orgId, 'MANAGE_CLIENTS')) ||
-          (isLinkedClient(orgId, id) && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['plans']));
+          (belongsToOrg(orgId) && hasPermission(orgId, 'MANAGE_CLIENTS'));
       }
 
       // 📚 HUB DE CRESCIMENTO — Ativos Globais
       match /growth_assets/{assetId} {
-        allow read: if belongsToOrg(orgId) || isClientPortalUser(orgId);
+        allow read: if isOwnerEmail() || belongsToOrg(orgId);
         allow write: if isOwnerEmail() || isOrgAdmin(orgId) || hasPermission(orgId, 'MANAGE_CLIENTS');
       }
 
@@ -753,14 +761,16 @@ service cloud.firestore {
       }
 
       match /{collection}/{docId} {
-        allow read: if isOwnerEmail() || belongsToOrg(orgId);
-        allow write: if isOwnerEmail() || isOrgAdmin(orgId);
+        // Compatibilidade para coleções internas antigas; clientes do portal
+        // não entram neste fallback, que também alcança a coleção de clientes.
+        allow read: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection));
+        allow write: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection) && isOrgAdmin(orgId));
 
         // Sub-coleção de comentários da Wiki
         match /comments/{commentId} {
-          allow read: if isOwnerEmail() || belongsToOrg(orgId);
-          allow create: if isOwnerEmail() || belongsToOrg(orgId);
-          allow delete: if isOwnerEmail() || isOrgAdmin(orgId) || request.auth.uid == resource.data.userId;
+          allow read, create: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection));
+          allow delete: if isOwnerEmail() || (belongsToOrg(orgId) && getUserData().get('role', '') != 'client_admin' && isLegacyOrgCollection(collection) &&
+            (isOrgAdmin(orgId) || request.auth.uid == resource.data.userId));
         }
       }
 
@@ -800,10 +810,10 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // Acesso Público (Checkout e Portal do Cliente)
+    // Dados públicos necessários para renderizar o checkout próprio.
     // ===============================================================
     
-    // Configurações de Branding e Preferências (Público para renderizar Checkout/Portal)
+    // Preferências públicas usadas pela página de checkout.
     match /organizations/{orgId}/settings/preferences {
       allow read: if true;
     }
@@ -813,31 +823,13 @@ service cloud.firestore {
       allow read: if true;
     }
     
-    // Suporte (Portal do Cliente)
+    // Solicitações de suporte restritas ao operador interno.
     match /organizations/{orgId}/supportRequests/{requestId} {
       function supportStaff() {
         return isOwnerEmail() || (belongsToOrg(orgId) && hasPermission(orgId, 'MANAGE_SUPPORT'));
       }
 
-      allow read: if supportStaff() || isLinkedClient(orgId, resource.data.clientId);
-      allow create: if supportStaff() || (
-        isLinkedClient(orgId, request.resource.data.clientId) &&
-        request.resource.data.keys().hasOnly([
-          'clientId', 'clientName', 'category', 'priority', 'message', 'imageUrl', 'status', 'origin', 'createdAt'
-        ]) &&
-        request.resource.data.status == 'aberto' && request.resource.data.origin == 'portal' &&
-        request.resource.data.category is string && request.resource.data.category.size() <= 80 &&
-        request.resource.data.priority in ['baixa', 'media', 'alta'] &&
-        request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 4000 &&
-        request.resource.data.get('imageUrl', '') is string && request.resource.data.get('imageUrl', '').size() <= 2048 &&
-        request.resource.data.createdAt is timestamp
-      );
-      allow update: if supportStaff() || (
-        isLinkedClient(orgId, resource.data.clientId) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['message', 'updatedAt']) &&
-        request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 4000 &&
-        request.resource.data.updatedAt is timestamp
-      );
+      allow read, create, update: if supportStaff();
       allow delete: if supportStaff();
     }
 
@@ -911,9 +903,10 @@ service cloud.firestore {
 
     // 📚 CENTRAL DE INSIGHTS — Blog/Artigos Globais
     match /blog_posts/{postId} {
-      allow read: if true;
-      allow write: if isOwnerEmail() || (isAuthenticated() &&
-        (hasPermission(getUserData().orgId, 'MANAGE_CLIENTS') || hasPermission(getUserData().orgId, 'MANAGE_SETTINGS')));
+      // Artigos antes exibidos pelo portal agora são apenas dados históricos internos.
+      allow read, write: if isOwnerEmail() || (isAuthenticated() &&
+        (hasPermission(getUserData().get('orgId', ''), 'MANAGE_CLIENTS') ||
+         hasPermission(getUserData().get('orgId', ''), 'MANAGE_SETTINGS')));
     }
   }
 }

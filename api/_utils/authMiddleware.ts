@@ -83,6 +83,19 @@ export async function verifyAuth(
   try {
     const firebaseAdmin = getFirebaseAdmin();
     const decoded = await firebaseAdmin.auth().verifyIdToken(idToken);
+
+    // Client portal accounts are retired. Do not let old customer tokens reach
+    // authenticated APIs, including Asaas endpoints that rely on this guard.
+    const profileSnapshot = await firebaseAdmin.firestore().collection('profiles').doc(decoded.uid).get();
+    const profile = profileSnapshot.data();
+    const role = profile?.role;
+    const roleId = typeof role === 'string' ? role : role?.id || role?.name;
+    const normalizedRoleId = typeof roleId === 'string' ? roleId.trim().toLowerCase() : '';
+    if (normalizedRoleId === 'client_admin' || normalizedRoleId === 'client admin' || profile?.clientId) {
+      res.status(403).json({ error: 'O acesso de clientes ao sistema foi desativado.' });
+      return null;
+    }
+
     req.uid = decoded.uid;
     return decoded.uid;
   } catch (error: any) {

@@ -52,9 +52,9 @@ export function AuthGuard({ children }: GuardProps) {
           <div className="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-6 text-amber-500 border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.15)]">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h2 className="text-amber-400 font-bold mb-3 text-lg font-display">Acesso Restrito ao CRM</h2>
+          <h2 className="text-amber-400 font-bold mb-3 text-lg font-display">Conta sem acesso ao Hub</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 leading-relaxed">
-            Você está conectado com uma conta de <strong>Portal do Cliente</strong> ({user.email}). Para acessar o painel administrativo do CRM, por favor faça login com uma conta administrativa.
+            O acesso de clientes ao sistema foi desativado. Entre com sua conta administrativa para continuar.
           </p>
           <div className="flex flex-col gap-2.5">
             <button 
@@ -67,14 +67,6 @@ export function AuthGuard({ children }: GuardProps) {
             >
               Fazer Login como Administrador
             </button>
-            {userProfile.orgId && userProfile.clientId && (
-              <a 
-                href={`/portal/${userProfile.orgId}/${userProfile.clientId}`}
-                className="w-full py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl transition-all text-xs font-bold uppercase tracking-wider border border-white/5 block"
-              >
-                Voltar para o Portal do Cliente
-              </a>
-            )}
           </div>
         </div>
       </div>
