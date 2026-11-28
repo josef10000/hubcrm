@@ -1,4 +1,5 @@
 import React from 'react';
+import { auth } from '@/lib/firebase';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '@auth/contexts/AuthContext';
 import Auth from '@auth/components/Auth';
@@ -59,7 +60,6 @@ export function AuthGuard({ children }: GuardProps) {
           <div className="flex flex-col gap-2.5">
             <button 
               onClick={async () => {
-                const { auth } = await import('@/lib/firebase');
                 await auth.signOut();
                 window.location.reload();
               }} 

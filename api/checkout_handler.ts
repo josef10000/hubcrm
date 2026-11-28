@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from './_utils/firebase.js';
 import { asaasRequest, AsaasApiError, safeErrorResponse } from './_utils/asaas.js';
 
-type CheckoutAction = 'checkout_info' | 'checkout_pay' | 'checkout_pix' | 'checkout_boleto';
+type CheckoutAction = 'checkout_info' | 'checkout_pay' | 'checkout_pix' | 'checkout_boleto' | 'checkout_status';
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -68,6 +68,32 @@ async function validateCheckoutAccess(req: VercelRequest) {
   }
 
   return { clientData, payment };
+}
+
+async function checkoutStatus(req: VercelRequest, res: VercelResponse) {
+  const orgId = requestValue(req, 'orgId');
+  const clientId = requestValue(req, 'clientId');
+  const paymentId = requestValue(req, 'paymentId');
+  const token = requestValue(req, 'token');
+  const documentId = /^[A-Za-z0-9_-]{1,128}$/;
+  if (!orgId || !documentId.test(orgId) || !clientId || !documentId.test(clientId) ||
+      !paymentId || !documentId.test(paymentId) || !token || !/^[a-f0-9]{64}$/.test(token)) {
+    return res.status(400).json({ error: 'Dados de confirmação inválidos' });
+  }
+
+  try {
+    const client = (await db.collection('organizations').doc(orgId).collection('clients').doc(clientId).get()).data();
+    if (!client || client.checkoutStatusToken !== token || client.checkoutPaymentId !== paymentId) {
+      return res.status(403).json({ error: 'Acesso não autorizado para esta cobrança' });
+    }
+    const payment = await asaasRequest(`/payments/${encodeURIComponent(paymentId)}`, 'GET');
+    if (payment.customer !== client.asaasCustomerId) {
+      return res.status(403).json({ error: 'Acesso não autorizado para esta cobrança' });
+    }
+    return res.status(200).json({ status: payment.status });
+  } catch (error) {
+    return safeErrorResponse(res, error, 'Erro ao consultar confirmação do pagamento');
+  }
 }
 
 async function checkoutInfo(req: VercelRequest, res: VercelResponse) {
@@ -158,6 +184,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === 'checkout_info') return checkoutInfo(req, res);
     if (action === 'checkout_pix') return checkoutPix(req, res);
     if (action === 'checkout_boleto') return checkoutBoleto(req, res);
+  }
+  if (req.method === 'POST' && action === 'checkout_status') {
+    res.setHeader('Cache-Control', 'no-store');
+    return checkoutStatus(req, res);
   }
   if (req.method === 'POST' && action === 'checkout_pay') return checkoutPay(req, res);
 

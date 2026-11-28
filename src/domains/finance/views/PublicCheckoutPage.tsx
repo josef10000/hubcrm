@@ -58,13 +58,10 @@ export default function PublicCheckoutPage() {
   const [boletoResult, setBoletoResult] = useState<{ identificationField: string; bankSlipUrl: string } | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
   const [copiedBoleto, setCopiedBoleto] = useState(false);
-  const [paymentId, setPaymentId] = useState<string | null>(null);
+  const [paymentLookup, setPaymentLookup] = useState<{ orgId: string; clientId: string; paymentId: string; token: string } | null>(null);
   
   // Estado de Order Bumps selecionados
   const [selectedBumpIds, setSelectedBumpIds] = useState<string[]>([]);
-
-  // Polling de pagamento
-  const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
@@ -109,30 +106,43 @@ export default function PublicCheckoutPage() {
     fetchData();
   }, [effectiveOrgId, requestedOfferId]);
 
-  // Polling para checar se o PIX foi pago
   useEffect(() => {
-    if (!paymentId || paymentSuccess) return;
+    if (!paymentLookup || paymentSuccess) return;
+    const controller = new AbortController();
+    let nextCheck: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 15 * 60_000;
 
-    pollingRef.current = setInterval(async () => {
+    async function checkPayment() {
       try {
-        const res = await fetch(`/api/checkout/info?orgId=${effectiveOrgId}&clientId=temp&paymentId=${paymentId}&token=temp`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.status === 'RECEIVED' || data.status === 'CONFIRMED') {
+        const response = await fetch('/api/checkout_handler?action=checkout_status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(paymentLookup),
+          signal: controller.signal,
+        });
+        if (response.status === 400 || response.status === 403) return;
+        if (response.ok) {
+          const data = await response.json();
+          if (['RECEIVED', 'CONFIRMED', 'PAID'].includes(data.status)) {
             setPaymentSuccess(true);
             toast.success('Pagamento confirmado com sucesso!');
-            if (pollingRef.current) clearInterval(pollingRef.current);
+            return;
           }
         }
-      } catch (e) {
-        // Silencioso
+      } catch {
+        // A próxima consulta pode recuperar uma falha de conexão.
       }
-    }, 5000);
+      if (!controller.signal.aborted && Date.now() < deadline) {
+        nextCheck = setTimeout(checkPayment, 10_000);
+      }
+    }
 
+    nextCheck = setTimeout(checkPayment, 5_000);
     return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
+      controller.abort();
+      clearTimeout(nextCheck);
     };
-  }, [paymentId, paymentSuccess, effectiveOrgId]);
+  }, [paymentLookup, paymentSuccess]);
 
   const activeOffer = offers.find(o => o.id === clientData.offerId) || selectedOffer || offers[0];
   const cardAttemptKey = effectiveOrgId && activeOffer?.id
@@ -272,7 +282,9 @@ export default function PublicCheckoutPage() {
         throw new Error(result.error || 'Erro ao processar pagamento');
       }
 
-      if (result.paymentId) setPaymentId(result.paymentId);
+      if (effectiveOrgId && result.paymentId && result.clientId && result.statusToken) {
+        setPaymentLookup({ orgId: effectiveOrgId, paymentId: result.paymentId, clientId: result.clientId, token: result.statusToken });
+      }
 
       if (paymentMethod === 'PIX' && result.pixData) {
         setPixResult(result.pixData);

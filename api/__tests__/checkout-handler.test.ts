@@ -84,6 +84,30 @@ describe('Checkout handler', () => {
     }));
   });
 
+  it('returns just the status for a token scoped to the original payment', async () => {
+    const token = 'a'.repeat(64);
+    mockClientGet.mockResolvedValue({
+      data: () => ({ checkoutStatusToken: token, checkoutPaymentId: 'pay_123', asaasCustomerId: 'cus_123' }),
+    });
+    mockAsaasRequest.mockResolvedValue({ id: 'pay_123', customer: 'cus_123', status: 'CONFIRMED', value: 99 });
+    const request = {
+      method: 'POST', query: { action: 'checkout_status' },
+      body: { orgId: 'org-123', clientId: 'client-123', paymentId: 'pay_123', token },
+    } as Parameters<typeof handler>[0];
+    const response = createResponse();
+
+    await handler(request, response);
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual({ status: 'CONFIRMED' });
+
+    mockAsaasRequest.mockClear();
+    request.body.paymentId = 'pay_other';
+    const denied = createResponse();
+    await handler(request, denied);
+    expect(denied.statusCode).toBe(403);
+    expect(mockAsaasRequest).not.toHaveBeenCalled();
+  });
+
   it('rejects invalid public tokens before requesting Asaas', async () => {
     const request: any = {
       method: 'GET',

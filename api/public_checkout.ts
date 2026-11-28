@@ -44,12 +44,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const isCard = req.body?.paymentMethod === 'CREDIT_CARD';
   try {
-    const { orgId, clientData, briefingAnswers, selectedBumpIds } = req.body;
+    const { orgId, clientData, briefingAnswers, selectedBumpIds } = req.body ?? {};
 
     if (typeof orgId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(orgId)) {
       return res.status(400).json({ error: 'ID da organização inválido' });
     }
-    if (!clientData || !clientData.email || !clientData.offerId) {
+    if (!clientData || typeof clientData.email !== 'string' || !clientData.email.trim() ||
+        typeof clientData.offerId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(clientData.offerId)) {
       return res.status(400).json({ error: 'Dados do cliente incompletos' });
     }
 
@@ -346,6 +347,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     
     const isSingleSale = offer.type === 'SINGLE';
 
+    const statusToken = currentPaymentId && !paid(paymentStatusResult) ? generatePublicToken() : null;
     const clientRecord = {
       id: clientRef.id,
       name: clientData.name,
@@ -353,6 +355,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       whatsapp: clientData.whatsapp,
       asaasCustomerId: asaasCustomer.id,
       publicToken: generatePublicToken(),
+      ...(statusToken && { checkoutStatusToken: statusToken, checkoutPaymentId: currentPaymentId }),
       status: isSingleSale ? 'Ativo' : 'Em Desenvolvimento',
       paymentStatus: paymentStatusResult,
       plan: offer.name + (isYearly ? ' (Anual)' : ''),
@@ -409,7 +412,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       checkoutUrl,
       paymentId: currentPaymentId,
       clientId: clientRef.id,
-      publicToken: clientRef.id,
+      statusToken,
       pixData,
       boletoData,
       paymentStatus: paymentStatusResult,
