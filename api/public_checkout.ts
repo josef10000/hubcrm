@@ -41,6 +41,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     
     const offer = offerDoc.data();
+    if (!offer) {
+      return res.status(404).json({ error: 'Oferta não encontrada ou inativa' });
+    }
     if (offer.active !== true || !['CHECKOUT', 'BOTH'].includes(offer.displayContext)) {
       return res.status(400).json({ error: 'Esta oferta não está mais disponível' });
     }

@@ -142,7 +142,7 @@ Não crie abstrações genéricas sem dois casos de uso reais. O objetivo é red
 
 ## 11. Estado atual e ordem de evolução
 
-Este repositório ainda não pode ser descrito honestamente como nota 9/10 em todas as dimensões. A configuração global do TypeScript não ativa `strict`; uma configuração estrita agora protege os endpoints públicos de projeção, enquanto o script `npm run lint` continua executando somente `tsc --noEmit` e não é um linter. `CRMContext` continua sendo uma ponte de compatibilidade sem contrato tipado; existem componentes e serviços grandes, imports cruzados entre domínios e avisos de bundles grandes na compilação.
+Este repositório ainda não pode ser descrito honestamente como nota 9/10 em todas as dimensões. A configuração global do TypeScript não ativa `strict`; uma configuração estrita agora protege os handlers públicos de checkout/proposta, enquanto o script `npm run lint` continua executando somente `tsc --noEmit` e não é um linter. `CRMContext` continua sendo uma ponte de compatibilidade sem contrato tipado; existem componentes e serviços grandes, imports cruzados entre domínios e avisos de bundles grandes na compilação.
 
 Use a seguinte ordem para elevar a qualidade sem interromper o produto. A nota atual e os critérios estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md):
 

@@ -30,6 +30,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const proposalData = proposalSnap.data();
+    if (!proposalData) {
+      return res.status(404).json({ error: 'Proposta não encontrada' });
+    }
     if (proposalData.status === 'approved') {
       return res.status(200).json({ 
         success: true,
@@ -49,6 +52,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(404).json({ error: 'Lead não encontrado para conversão' });
     }
     const leadData = leadSnap.data();
+    if (!leadData) {
+      return res.status(404).json({ error: 'Lead não encontrado para conversão' });
+    }
 
     // 3. Process Items Selection
     const updatedItems = proposalData.items.map((item: any) => ({

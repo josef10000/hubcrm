@@ -7,7 +7,9 @@
   },
   "include": [
     "api/public_checkout_metadata.ts",
-    "api/public_proposal.ts"
+    "api/public_proposal.ts",
+    "api/public_checkout.ts",
+    "api/proposal_approve.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

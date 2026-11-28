@@ -38,7 +38,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Strict typecheck for public data projections
+      - name: Strict typecheck for public checkout and proposal APIs
         run: npm run typecheck:strict:public
 
       - name: Typecheck application
