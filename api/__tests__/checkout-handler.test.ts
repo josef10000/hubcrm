@@ -93,7 +93,7 @@ describe('Checkout handler', () => {
     const request = {
       method: 'POST', query: { action: 'checkout_status' },
       body: { orgId: 'org-123', clientId: 'client-123', paymentId: 'pay_123', token },
-    } as Parameters<typeof handler>[0];
+    } as unknown as Parameters<typeof handler>[0];
     const response = createResponse();
 
     await handler(request, response);
