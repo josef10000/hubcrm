@@ -70,6 +70,7 @@ const AssetPublicView = lazy(() => import('@people/views/AssetPublicView'));
 import { GlobalModals } from '../shell/GlobalModals';
 import { useAppTitle } from './useAppTitle';
 import { useOperatingMode } from '@/hooks/useOperatingMode';
+import { IdeasStudioGate, IdeasStudioShell } from '@/domains/ideas/components/IdeasStudioShell';
 
 function OperatingModeLoading() {
   return <div className="flex-1 min-h-40 flex items-center justify-center text-xs text-gray-500">Carregando configuração da organização…</div>;
@@ -105,6 +106,10 @@ export function AppRouter() {
     }>
       <Routes>
         {/* Public & External Routes */}
+        {/* Ideas Studio: separate browser app shell, same Hub providers/session/data */}
+        <Route path="/ideas-studio" element={<IdeasStudioGate><IdeasStudioShell><IdeaBankView standalone /></IdeasStudioShell></IdeasStudioGate>} />
+        <Route path="/ideas-studio/canvas" element={<IdeasStudioGate><IdeasStudioShell><CanvasListView standalone /></IdeasStudioShell></IdeasStudioGate>} />
+        <Route path="/ideas-studio/canvas/:id" element={<IdeasStudioGate><IdeasStudioShell><CanvasEditorView standalone /></IdeasStudioShell></IdeasStudioGate>} />
         <Route path="/portal/*" element={<Navigate to="/" replace />} />
         <Route path="/onboarding/*" element={<Navigate to="/" replace />} />
         <Route path="/p/:proposalId" element={<ProposalPublicView />} />

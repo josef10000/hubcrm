@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { auth, googleProvider } from '@/lib/firebase';
-import { 
-  signInWithPopup, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  sendPasswordResetEmail 
+import {
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail
 } from 'firebase/auth';
-import { Mail, Lock, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, Sparkles } from 'lucide-react';
 
-export default function Auth() {
+export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -109,20 +109,19 @@ export default function Auth() {
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center px-4">
         <div className="flex justify-center mb-6">
-          <img 
-            src="https://i.imgur.com/zCvL7xy.png" 
-            alt="Hub Central Logo" 
-            className="h-32 w-auto object-contain drop-shadow-[0_0_30px_rgba(var(--primary-rgb),0.3)] hover:scale-105 transition-transform duration-700" 
-            referrerPolicy="no-referrer" 
-          />
+          {brand === 'Hub Central' ? <img
+            src="https://i.imgur.com/zCvL7xy.png"
+            alt={`${brand} Logo`}
+            className="h-32 w-auto object-contain drop-shadow-[0_0_30px_rgba(var(--primary-rgb),0.3)] hover:scale-105 transition-transform duration-700"
+            referrerPolicy="no-referrer"
+          /> : <div className="grid h-24 w-24 place-items-center rounded-[2rem] border border-teal-300/20 bg-teal-300/10 text-teal-200 shadow-[0_0_50px_rgba(45,212,191,.16)]"><Sparkles size={42}/></div>}
         </div>
         <div className="flex items-baseline justify-center gap-2 mb-2">
-          <h1 className="text-4xl font-black tracking-tighter text-white uppercase">Hub</h1>
-          <p className="text-4xl font-light text-primary-400 tracking-tight uppercase">Central</p>
+          {brand === 'Hub Central' ? <><h1 className="text-4xl font-black tracking-tighter text-white uppercase">Hub</h1><p className="text-4xl font-light text-primary-400 tracking-tight uppercase">Central</p></> : <h1 className="text-4xl font-black tracking-tighter text-white">{brand}</h1>}
         </div>
         <p className="text-xs font-black uppercase tracking-[0.4em] text-primary-500/60">
-          {mode === 'login' ? 'Hub Central' :
-           mode === 'register' ? 'Admin Access Request' : 
+          {mode === 'login' ? brand :
+           mode === 'register' ? 'Admin Access Request' :
            'Credential Recovery System'}
         </p>
       </div>
@@ -131,7 +130,7 @@ export default function Auth() {
         <div className="bg-[#0a0c12]/40 backdrop-blur-[40px] py-10 px-6 shadow-[0_40px_80px_rgba(0,0,0,0.5)] sm:rounded-[2.5rem] sm:px-12 border border-white/10 relative overflow-hidden">
           {/* Subtle line glow */}
           <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-primary-500/40 to-transparent" />
-          
+
           {error && <div className="mb-6 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-4 rounded-2xl text-sm font-medium text-center animate-shake">{error}</div>}
           {message && <div className="mb-6 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-4 rounded-2xl text-sm font-medium text-center">{message}</div>}
 

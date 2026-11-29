@@ -8,7 +8,7 @@ import { useDialog } from '@auth';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-export default function CanvasListView() {
+export default function CanvasListView({ standalone = false }: { standalone?: boolean }) {
   const [canvases, setCanvases] = useState<CanvasDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,7 +65,7 @@ export default function CanvasListView() {
       setNewTitle('');
       setNewIsPublic(false);
 
-      navigate(`/canvas/${newId}`);
+      navigate(standalone ? `/ideas-studio/canvas/${newId}` : `/canvas/${newId}`);
     } catch (error) {
       console.error('Error creating canvas:', error);
       await alert({
@@ -109,7 +109,7 @@ export default function CanvasListView() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <LayoutTemplate className="w-6 h-6 text-indigo-600" />
-              Hub Canvas
+              Pranchetas
             </h1>
             <p className="text-gray-500 dark:text-gray-400 mt-1">
               Quadros estratégicos e mapas mentais
@@ -162,7 +162,7 @@ export default function CanvasListView() {
             {filteredCanvases.map((canvas) => (
               <div
                 key={canvas.id}
-                onClick={() => navigate(`/canvas/${canvas.id}`)}
+                onClick={() => navigate(standalone ? `/ideas-studio/canvas/${canvas.id}` : `/canvas/${canvas.id}`)}
                 className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 cursor-pointer hover:shadow-md transition-shadow group relative flex flex-col"
               >
                 <div className="flex justify-between items-start mb-4">

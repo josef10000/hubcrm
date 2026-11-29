@@ -21,13 +21,13 @@ function isValidTldrawSnapshot(obj: unknown): boolean {
   return Object.keys(snap.store).length > 0;
 }
 
-export default function CanvasEditorView() {
+export default function CanvasEditorView({ standalone = false }: { standalone?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const { userProfile } = useAuth();
   const orgId = userProfile?.orgId;
 
   if (!orgId || !id) return <LoadingCanvas />;
-  return <CanvasDocumentEditor key={`${orgId}/${id}`} orgId={orgId} canvasId={id} />;
+  return <CanvasDocumentEditor key={`${orgId}/${id}`} orgId={orgId} canvasId={id} standalone={standalone} />;
 }
 
 function LoadingCanvas() {
@@ -39,11 +39,11 @@ function LoadingCanvas() {
   );
 }
 
-function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: string }) {
+function CanvasDocumentEditor({ orgId, canvasId, standalone }: { orgId: string; canvasId: string; standalone: boolean }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const importIdeaId = searchParams.get('ideaId');
-  const returnPath = searchParams.get('from') === 'ideas' ? '/ideas' : '/canvas';
+  const returnPath = searchParams.get('from') === 'ideas-studio' ? '/ideas-studio' : searchParams.get('from') === 'ideas' ? '/ideas' : standalone ? '/ideas-studio/canvas' : '/canvas';
   const [canvas, setCanvas] = useState<CanvasDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -82,7 +82,7 @@ function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: st
           setCanvas(data);
         } else {
           toast.error('Quadro não encontrado.');
-          navigate('/canvas');
+          navigate(standalone ? '/ideas-studio/canvas' : '/canvas');
         }
       })
       .catch(error => {
@@ -209,7 +209,7 @@ function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: st
         </div>
 
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(`/ideas?canvasId=${encodeURIComponent(canvasId)}`)} className="flex items-center gap-2 rounded-lg border border-teal-300/20 bg-teal-300/10 px-3 py-2 text-sm text-teal-200 hover:bg-teal-300/15" title="Escolher uma ideia para esta prancheta">
+          <button onClick={() => navigate(standalone ? `/ideas-studio?canvasId=${encodeURIComponent(canvasId)}` : `/ideas?canvasId=${encodeURIComponent(canvasId)}`)} className="flex items-center gap-2 rounded-lg border border-teal-300/20 bg-teal-300/10 px-3 py-2 text-sm text-teal-200 hover:bg-teal-300/15" title="Escolher uma ideia para esta prancheta">
             <Lightbulb className="h-4 w-4" /><span className="hidden sm:inline">Ideias</span>
           </button>
           <button
