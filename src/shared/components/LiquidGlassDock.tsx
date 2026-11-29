@@ -89,6 +89,12 @@ export default function LiquidGlassDock() {
     if (!dockHoverCapable) return;
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
+      if (document.querySelector('[data-dock-suppress="true"]')) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = undefined;
+        setDockRevealed(false);
+        return;
+      }
       const distanceFromBottom = window.innerHeight - event.clientY;
       if (distanceFromBottom <= 88) {
         window.clearTimeout(hideTimerRef.current);

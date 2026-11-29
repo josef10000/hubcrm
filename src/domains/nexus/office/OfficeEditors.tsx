@@ -36,8 +36,8 @@ export function AgentEditor({ agent, agents, floors, defaultFloorId, onSave, onC
     onSave({ ...(agent ?? starterAgents[0]), id: agent?.id ?? crypto.randomUUID(), name: String(form.get('name')).trim(), role: String(form.get('role')).trim(), task: String(form.get('task')).trim(), floorId, areaId: String(form.get('areaId')), color: String(form.get('color')), look: agent?.look ?? randomLook, accessibility: String(form.get('accessibility') ?? 'none') as OfficeAccessibility, workstationModel: String(form.get('workstationModel') ?? 'desktop') as OfficeWorkstationModel, status: agent?.status ?? 'idle', update: agent?.update ?? 'Disponível para receber uma tarefa' });
     onClose();
   }
-  return <div className="office-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <form className="office-editor" onSubmit={submit}>
+  return <div className="office-modal-backdrop office-agent-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <form className="office-editor office-agent-modal" onSubmit={submit}>
       <div className="office-editor-heading"><div><span className="office-kicker">CONFIGURAÇÃO DO ESCRITÓRIO</span><h2>{agent ? 'Editar agente' : 'Adicionar agente'}</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
       <label>Nome<input name="name" defaultValue={agent?.name} required maxLength={36} placeholder="Ex. Nina" /></label>
       <label>Especialidade<input name="role" defaultValue={agent?.role} required maxLength={48} placeholder="Ex. Pesquisa de mercado" /></label>
