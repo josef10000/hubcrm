@@ -51,6 +51,9 @@ jobs:
       - name: Lint application
         run: npm run lint
 
+      - name: Enforce Vercel Hobby function budget
+        run: npm run check:function-budget
+
       - name: Run unit tests
         run: npm test
 

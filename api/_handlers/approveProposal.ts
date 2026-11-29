@@ -1,9 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db } from './_utils/firebase.js';
-import { asaasRequest } from './_utils/asaas.js';
+import { db } from '../_utils/firebase.js';
+import { asaasRequest } from '../_utils/asaas.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import { isOpenProposal, publicProposalId } from './_logic/proposals/publicAccess.js';
+import { isOpenProposal, publicProposalId } from '../_logic/proposals/publicAccess.js';
 
 const approvalRequestSchema = z.object({
   proposalId: z.string().regex(publicProposalId),
@@ -50,10 +50,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(404).json({ error: 'Proposta não encontrada' });
     }
     if (proposalData.status === 'approved') {
-      return res.status(200).json({ 
+      return res.status(200).json({
         success: true,
-        message: 'Proposta já aprovada', 
-        checkoutUrl: proposalData.checkoutUrl 
+        message: 'Proposta já aprovada',
+        checkoutUrl: proposalData.checkoutUrl
       });
     }
 
@@ -67,7 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 2. Fetch Lead
     const leadRef = db.collection('organizations').doc(orgId).collection('leads').doc(leadId);
     const leadSnap = await leadRef.get();
-    
+
     if (!leadSnap.exists) {
       return res.status(404).json({ error: 'Lead não encontrado para conversão' });
     }

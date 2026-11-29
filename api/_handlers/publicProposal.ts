@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db } from './_utils/firebase.js';
-import { isOpenProposal, publicProposalId } from './_logic/proposals/publicAccess.js';
+import { db } from '../_utils/firebase.js';
+import { isOpenProposal, publicProposalId } from '../_logic/proposals/publicAccess.js';
 
 function asText(value: unknown, limit: number): string {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';

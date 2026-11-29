@@ -86,7 +86,7 @@ vi.mock('../_utils/firebase.js', () => ({
 }));
 
 // ── Import do handler ────────────────────────────────────────
-import handler from '../public_checkout';
+import handler from '../_handlers/publicCheckout';
 import { AsaasApiError } from '../_utils/asaas.js';
 import { sendFaturaEmitidaEmail } from '../../src/services/emailService';
 

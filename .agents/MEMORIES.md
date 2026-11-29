@@ -922,3 +922,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - **Testes locais em 29/11**: `npm run typecheck`, `npm run lint`, `npm test` (168 testes/22 arquivos), `npm run test:rules` com Firestore Emulator (15 testes), `npm run test:browser` (4 jornadas públicas) e `npm run test:browser:workspace` (1 jornada autenticada com Auth/Firestore Emulators) passaram. O teste do workspace serve traduções/fontes do tldraw localmente para não depender de CDN externo.
 - **CI/publicação**: PR não publica produção; a pipeline separa Emulator, typecheck/lint/unit/browser/build e só publica Firestore depois de a aplicação passar no deploy. O último deploy conhecido (`df11305`) está marcado como falha no Vercel (`dpl_4mLiYJA3viZWijchxbqEovARB2TY`). Logs da Vercel requerem sessão autenticada e ainda não foi possível confirmar a causa; não declarar produção atualizada até uma publicação bem-sucedida.
 - **Avaliação**: `docs/AVALIACAO_GERAL_DA_QUALIDADE.md` contém pesos, evidências e limitações; a nota técnica do código não substitui o aceite e deploy real.
+
+## 61. Consolidação das funções da Vercel
+
+- **Causa do bloqueio de deploy**: o CI do commit `52cb24d` alcançou validação, mas o deploy Hobby da Vercel rejeitou 15 funções serverless na raiz de `api/` (limite 12).
+- **Correção preparada**: funções de checkout e proposta agora despacham ações por handlers consolidados; as URLs públicas antigas são mantidas por rewrites. Handlers internos foram para `api/_handlers/`, e o feed foi incorporado a `system_handler`.
+- **Proteção contínua**: `npm run check:function-budget` mede apenas os arquivos de entrada no nível superior de `api/` e bloqueia acima de 11, preservando margem de 1 em relação ao teto de 12.
+- **Verificação local**: orçamento 11/11, typecheck, lint, 170 testes unitários, 15 testes Firestore Rules, 4 jornadas Chromium, 1 jornada autenticada com Auth/Firestore Emulator e build passaram. O novo CI/deploy ainda precisa confirmar a publicação antes de atualizar a nota operacional.

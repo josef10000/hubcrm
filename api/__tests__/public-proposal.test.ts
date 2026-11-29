@@ -8,7 +8,7 @@ const { mockProposalGet, mockDoc, mockCollection } = vi.hoisted(() => ({
 
 vi.mock('../_utils/firebase.js', () => ({ db: { collection: mockCollection } }));
 
-import handler from '../public_proposal';
+import handler from '../_handlers/publicProposal';
 
 function createResponse() {
   const response: any = {

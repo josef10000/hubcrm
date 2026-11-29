@@ -19,7 +19,7 @@ vi.mock('../_utils/firebase.js', () => {
   };
 });
 vi.mock('../_utils/asaas.js', () => ({ asaasRequest: provider }));
-import handler from '../proposal_approve';
+import handler from '../_handlers/approveProposal';
 
 function request(selectedItems: string[] = []) {
   return {

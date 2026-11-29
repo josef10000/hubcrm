@@ -6,12 +6,15 @@ import { db } from './_utils/firebase.js';
 import { verifyAuth } from './_utils/authMiddleware.js';
 import { processSingleOrgReconciliation } from './_cron/finance_reconciler.js';
 import { processOrganizationFinance } from './_cron/finance_engine.js';
+import morningFeedHandler from './_logic/morningFeed.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { action } = req.query;
 
   try {
     switch (action) {
+      case 'feed':
+        return await morningFeedHandler(req, res);
       case 'weather':
         return await handleWeather(req, res);
       case 'market-quote':

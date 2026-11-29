@@ -8,6 +8,12 @@
     { "source": "/api/cron/media-cleaner", "destination": "/api/cron_handler?action=cleaner" },
 
     { "source": "/api/asaas/webhook", "destination": "/api/asaas_webhook" },
+
+    { "source": "/api/feed", "destination": "/api/system_handler?action=feed" },
+    { "source": "/api/public_checkout_metadata", "destination": "/api/public_checkout?action=metadata" },
+    { "source": "/api/public_proposal", "destination": "/api/proposal_handler?action=public" },
+    { "source": "/api/proposal_approve", "destination": "/api/proposal_handler?action=approve" },
+    { "source": "/api/portal_handler", "destination": "/api/proposal_handler?action=portal-gone" },
     
     { "source": "/api/asaas/customers", "destination": "/api/asaas_handler?action=customers" },
     { "source": "/api/asaas/create-customer", "destination": "/api/asaas_handler?action=create-customer" },

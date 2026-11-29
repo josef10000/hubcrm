@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db } from './_utils/firebase.js';
+import { db } from '../_utils/firebase.js';
 
 const PUBLIC_CONTEXTS = new Set(['CHECKOUT', 'BOTH']);
 

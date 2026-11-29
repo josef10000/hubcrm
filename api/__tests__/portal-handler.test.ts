@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import handler from '../portal_handler';
+import handler from '../proposal_handler';
 
 function createResponse() {
   const response: any = {
@@ -15,9 +15,9 @@ function createResponse() {
 
 describe('Retired customer portal endpoint', () => {
   it('returns Gone for old public login and onboarding requests', () => {
-    for (const body of [{ action: 'activate' }, { action: 'onboarding_submit' }]) {
+    for (const action of ['portal-gone']) {
       const response = createResponse();
-      handler({ method: 'POST', body } as any, response);
+      handler({ method: 'POST', query: { action } } as any, response);
       expect(response.statusCode).toBe(410);
       expect(response.headers['Cache-Control']).toBe('no-store');
     }

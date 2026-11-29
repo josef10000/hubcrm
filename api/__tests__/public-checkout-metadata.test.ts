@@ -10,7 +10,7 @@ vi.mock('../_utils/firebase.js', () => ({
   db: { collection: mockCollection },
 }));
 
-import handler from '../public_checkout_metadata';
+import handler from '../_handlers/publicCheckoutMetadata';
 
 function createResponse() {
   const response: any = {

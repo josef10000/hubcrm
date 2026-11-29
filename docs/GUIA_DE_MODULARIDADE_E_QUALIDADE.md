@@ -146,8 +146,8 @@ O estado e a nota desta revisão estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](.
 
 O trabalho seguinte deve preservar essa base e fechar os itens observados, na ordem abaixo:
 
-1. **Publicação e operação** — diagnosticar o deploy Vercel com falha, publicar apenas após CI verde e registrar o aceite manual dos fluxos no ambiente publicado.
-2. **Jornada autenticada no CI** — fechar a falha de rede detectada ao abrir outro documento Canvas no teste com Auth/Firestore Emulator; não reduzir o teste a uma verificação visual que ignore erros de execução.
+1. **Publicação e operação** — confirmar que a consolidação dos endpoints respeita o teto de funções do plano Hobby, publicar apenas após CI verde e registrar aceite manual no ambiente publicado.
+2. **Jornada autenticada no CI** — manter a verificação de Canvas com Auth/Firestore Emulator e investigar qualquer falha de rede sem reduzir o teste a uma checagem visual.
 3. **Imports entre domínios** — ao tocar telas antigas, substituir imports internos por APIs públicas tipadas e cobrir as integrações com testes de contrato.
 4. **Desempenho real** — medir LCP/INP e consultas/listeners no dispositivo e dados da operação; manter o orçamento de bundle como gate do build.
 5. **Segurança de integrações** — rever novos webhooks, tokens e integrações com a mesma combinação de autorização negativa, idempotência e escopo de organização usada nesta revisão.
@@ -161,7 +161,7 @@ O trabalho seguinte deve preservar essa base e fechar os itens observados, na or
 - Chamadas WebRTC continuam restritas aos participantes e validam transições de estado e campos mutáveis. A Arena, partidas, torneios, Trivia e loja de recompensas foram removidos do produto; seus documentos antigos ficam preservados, sem acesso pelas regras atuais.
 - A validação que antes estava bloqueada por HTTP 403 foi concluída com o binário oficial do Firebase Emulator, conferido por tamanho e hashes. Vinte e duas verificações manuais e vinte e três operações na suíte automatizada foram executadas, cobrindo cliente, equipe, organização, suporte, proposta pública, WebRTC e coleções antigas de gamificação.
 - A revisão manual encontrou e fechou um vazamento real: o curinga de subcoleções deixava qualquer membro da organização alcançar documentos de clientes. O curinga foi removido; coleções usadas têm regras explícitas e coleções antigas de equipe foram limitadas ao proprietário ou fechadas. Novas coleções precisam de regras próprias.
-- O workflow de regras foi separado: PRs executam a suíte no Emulator, enquanto somente um push em `main`, após validação bem-sucedida, pode publicar regras. O workflow Vercel executa typecheck, testes e build em PR, sem publicar produção; deploy ocorre somente em `main` após validação.
+- O workflow de regras foi separado: PRs executam a suíte no Emulator, enquanto somente um push em `main`, após validação bem-sucedida, pode publicar regras. O workflow Vercel executa typecheck, lint, testes, build e o orçamento de funções em PR, sem publicar produção; deploy ocorre somente em `main` após validação. O limite interno é 11 funções para manter uma margem abaixo do teto Hobby de 12.
 - Preferências e ofertas deixaram de ter leitura pública direta. `GET /api/public_checkout_metadata` projeta somente campos visuais e comerciais necessários, e a criação de cobrança rejeita ofertas internas mesmo em chamadas diretas.
 - Propostas públicas agora passam por uma projeção com campos permitidos; documentos completos não podem mais ser lidos anonimamente. O endpoint não expõe organização, lead interno, criador ou metadados de aceite.
 - A rota de consulta de patrimônio via QR agora exige autenticação e permissão de equipe. As etiquetas existentes continuam válidas, mas não mostram número de série ou pessoa responsável a visitantes anônimos.
