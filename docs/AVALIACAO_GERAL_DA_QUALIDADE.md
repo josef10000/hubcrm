@@ -1,8 +1,8 @@
 # Avaliação geral da qualidade do Hub Central
 
 **Revisão:** 29/11/2026
-**Nota técnica ponderada:** **9,16/10**
-**Base avaliada:** implementação modular desta rodada; typecheck, lint e build locais passaram. O CI deste commit será acionado após a publicação em `main`.
+**Nota técnica ponderada:** **9,21/10**
+**Base avaliada:** implementação modular e retirada dos fluxos legados de RH/folha; typecheck, lint e build locais passaram. O commit está pronto para validação pelo CI ao ser publicado em `main`.
 **Escopo:** revisão de regras, APIs, arquitetura e rotas; TypeScript estrito global; ESLint; testes unitários, de regras e de navegador; build de produção.
 
 A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento de produção. O proprietário confirmou que testou e aprovou os fluxos no ambiente publicado e o desempenho geral; este agente não repetiu a inspeção manual, pois o domínio exige SSO. O pipeline de validação, deploy Vercel e publicação das regras passou após a consolidação das funções de 15 para 11.
@@ -17,10 +17,12 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 | Testabilidade e regressões | 15% | 9,5 | 1,425 | 170 testes unitários, 15 testes de Firestore Rules, 4 jornadas públicas em Chromium e 1 fluxo autenticado de Canvas com Auth/Firestore Emulators. Há cobertura adicional de Office, finanças pessoais, propostas, checkout e webhook. |
 | Desempenho | 10% | 9,2 | 0,92 | Entrada medida em 492.629 bytes gzip; Canvas começa em 3.414 bytes gzip e só carrega quando aberto. O proprietário confirmou teste de desempenho aprovado; o CI também bloqueia chunks acima do orçamento. Esta revisão não coletou métricas LCP/INP independentes. |
 | Operação e publicação | 10% | 9,0 | 0,90 | CI valida typecheck, lint, testes, navegador, Emulator, build e orçamento de funções; Vercel publicou em `main` e as regras foram publicadas depois. O domínio tem SSO, então a checagem das telas em produção precisa de sessão autorizada. |
-| Adequação funcional | 10% | 8,5 | 0,85 | Mantém os fluxos de CRM, vendas, financeiro real, produtos, propostas, checkout, chat e Office, remove áreas antigas de funcionários/portal e preserva integrações futuras. O proprietário confirmou que testou os fluxos publicados. |
-| **Total** | **100%** |  | **9,16/10** | Soma ponderada exata: 9,16. |
+| Adequação funcional | 10% | 9,0 | 0,90 | Remove folha, adiantamento salarial, contratação CLT/PJ e telas de RH do produto; preserva CRM, vendas digitais, financeiro real, projetos, chat e Office alinhados ao uso individual com agentes. O proprietário confirmou a aceitação de produção e desempenho. |
+| **Total** | **100%** |  | **9,21/10** | Soma ponderada exata: 9,21. |
 
 ## Mudanças desta revisão
+
+- Removemos do produto o painel de folha, adiantamento salarial Pix, comparativo de contratação CLT/PJ, templates de contrato de funcionários, gestão de equipe/RH e acesso ao modo de equipe. A rota legada de adiantamento retorna `410 Gone`; regras do Firestore não permitem mais acesso cliente às coleções de folha/adiantamento/férias. Registros históricos são preservados sem exclusão. O README agora descreve apenas o escopo atual.
 
 - Criamos entradas públicas para `@auth`, `@crm`, `@support`, `@people` e `@nexus`; migramos consumidores externos e removemos os imports internos profundos entre domínios encontrados na auditoria. Um verificador arquitetural agora roda junto do lint.
 - Decompusemos `PageQuizEditorView`: 1.473 para 661 linhas na view principal, com `PageQuizCanvas`, `PageQuizSectionCatalog`, `PageQuizSimulatorModal` e `SalesPagePreviewModal` como componentes próprios.
@@ -41,6 +43,8 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 
 ## Verificações executadas
 
+- Nesta revisão após a retirada das funções legadas, `npm run typecheck`, `npm run lint`, `npm run build` e `git diff --check` passaram. Nenhuma suíte de testes foi executada localmente nesta etapa; o CI será acionado após o push.
+
 - `npm run typecheck` — passou com `strict: true` global.
 - `npm run lint` — passou com ESLint e `react-hooks/rules-of-hooks` ativo.
 - Nesta rodada, `npm run typecheck`, `npm run lint` (checagem de fronteiras e ESLint) e `npm run build` passaram. A entrada mede 492.629 bytes gzip; o Canvas acrescenta 3.414 bytes gzip ao abrir.
@@ -57,4 +61,4 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 
 ## Como interpretar a nota
 
-O valor ponderado de 9,16 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. O pipeline de publicação passou na revisão anterior e o proprietário confirmou seu aceite dos fluxos. As views que continuam longas e as métricas LCP/INP independentes seguem como melhorias graduais; não há afirmação de que o sistema está perfeito. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.
+O valor ponderado de 9,21 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. O pipeline de publicação passou na revisão anterior e o proprietário confirmou seu aceite dos fluxos. As views que continuam longas e as métricas LCP/INP independentes seguem como melhorias graduais; não há afirmação de que o sistema está perfeito. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.

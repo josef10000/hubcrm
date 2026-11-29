@@ -155,7 +155,7 @@ As próximas mudanças devem manter essas fronteiras, preservar os gates do CI e
 ### Situação registrada nesta revisão
 
 - As regras de permissão agora comparam a organização do perfil à organização solicitada, e o perfil de cliente não lê perfis internos da organização.
-- O cadastro próprio não pode promover o perfil, trocar sua organização ou editar permissões e campos de folha; convites deixam de ser graváveis pelo cliente diretamente.
+- O cadastro próprio não pode promover o perfil, trocar sua organização ou editar permissões e campos sensíveis do perfil; convites deixam de ser graváveis pelo cliente diretamente.
 - A leitura pública ampla de clientes e chamados foi removida. Briefing e assinatura de contrato passam por endpoints com Zod e token do próprio cadastro; chamado público recebe checagem do token e da titularidade do chamado.
 - O cliente autenticado só pode atualizar o conjunto `plans` do próprio cadastro no fluxo atual do checkout; novos campos do cliente devem entrar por API validada e não por uma ampliação genérica das regras.
 - Chamadas WebRTC continuam restritas aos participantes e validam transições de estado e campos mutáveis. A Arena, partidas, torneios, Trivia e loja de recompensas foram removidos do produto; seus documentos antigos ficam preservados, sem acesso pelas regras atuais.

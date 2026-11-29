@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   Shield, CheckCircle, Trash2, Plus, FileText, Image as ImageIcon, 
-  Copy, Globe, Star, BookOpen, Settings, Users, Calculator, Megaphone,
+  Copy, Globe, Star, BookOpen, Settings, Calculator, Megaphone,
   HardDrive, Mail, Activity, RefreshCw, Briefcase
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -15,9 +15,7 @@ import { usePermissions } from '@auth';
 import { useAuth } from '@auth';
 import { useDialog } from '@auth';
 import TagManager from '@admin/components/TagManager';
-import RoleManagement from '@admin/components/RoleManagement';
 import CFOSimulator from '@admin/components/CFOSimulator';
-import ContractManager from '@admin/components/ContractManager';
 import AnnouncementManager from '@admin/components/AnnouncementManager';
 
 
@@ -66,28 +64,22 @@ export default function AdministrativeView() {
     setCsatTitle,
     csatQuestion,
     setCsatQuestion,
-    softSkillsPool,
-    setSoftSkillsPool,
     beginnerGuideArticleId,
     setBeginnerGuideArticleId,
     effectiveOrgId,
     clients = [],
-    teamProfiles = [],
     leads = [],
   } = useCRM();
 
   // Fallbacks para evitar erro de .map() em undefined
   const stages = defaultStages || [];
-  const skills = softSkillsPool || [];
   const questions = onboardingQuestions || [];
   
   const { userProfile } = useAuth();
   const { hasPermission } = usePermissions();
   const { confirm, alert } = useDialog();
-  const [newSoftSkill, setNewSoftSkill] = React.useState('');
-  
-  type AdminTab = 'team' | 'workflows' | 'sales' | 'cfo' | 'contracts' | 'announcements' | 'resources';
-  const [activeAdminTab, setActiveAdminTab] = React.useState<AdminTab>('team');
+  type AdminTab = 'workflows' | 'sales' | 'cfo' | 'announcements' | 'resources';
+  const [activeAdminTab, setActiveAdminTab] = React.useState<AdminTab>('workflows');
 
   // Estado para armazenar os dados dinâmicos de consumo de recursos
   const [usageData, setUsageData] = React.useState<any>({
@@ -194,42 +186,6 @@ export default function AdministrativeView() {
     );
   }
 
-  const handleAddSoftSkill = async () => {
-    if (!newSoftSkill.trim()) return;
-    if (softSkillsPool.includes(newSoftSkill.trim())) {
-      toast.error('Esta habilidade já existe no pool.');
-      return;
-    }
-    
-    const updatedPool = [...softSkillsPool, newSoftSkill.trim()];
-    try {
-      await setDoc(doc(db, 'organizations', effectiveOrgId, 'settings', 'preferences'), { softSkillsPool: updatedPool }, { merge: true });
-      setNewSoftSkill('');
-      toast.success('Habilidade adicionada ao pool global!');
-    } catch (e) {
-      toast.error('Erro ao salvar no banco de dados.');
-    }
-  };
-
-  const handleRemoveSoftSkill = async (skill: string) => {
-    const ok = await confirm({
-      title: 'Remover Habilidade',
-      message: `Tem certeza que deseja remover "${skill}" do pool global?`,
-      confirmText: 'Remover',
-      variant: 'danger'
-    });
-
-    if (!ok) return;
-
-    const updatedPool = softSkillsPool.filter(s => s !== skill);
-    try {
-      await setDoc(doc(db, 'organizations', effectiveOrgId, 'settings', 'preferences'), { softSkillsPool: updatedPool }, { merge: true });
-      toast.success('Habilidade removida do pool global.');
-    } catch (e) {
-      toast.error('Erro ao atualizar pool.');
-    }
-  };
-
   return (
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
       <div className="max-w-5xl mx-auto">
@@ -240,33 +196,13 @@ export default function AdministrativeView() {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Painel Administrativo</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Configure cargos, permissões, fluxos e canais de vendas da organização.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Configure processos, canais de vendas e planejamento financeiro da organização.</p>
             </div>
           </div>
         </div>
 
         {/* Navegação por Abas Premium em Glassmorphism sem scrollbar feia */}
         <div className="flex gap-2 pt-1.5 px-1.5 pb-2.5 bg-black/20 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-2xl mb-8 overflow-x-auto custom-scrollbar shrink-0 max-w-4xl shadow-xl">
-          <button
-            onClick={() => setActiveAdminTab('team')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
-              activeAdminTab === 'team'
-                ? 'text-white'
-                : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            {activeAdminTab === 'team' && (
-              <motion.div
-                layoutId="activeAdminTab"
-                className="absolute inset-0 bg-primary-500 rounded-xl shadow-lg shadow-primary-500/20"
-                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              />
-            )}
-            <span className="relative z-10 flex items-center gap-2">
-              <Users size={16} />
-              <span>Equipe & Acessos</span>
-            </span>
-          </button>
           <button
             onClick={() => setActiveAdminTab('workflows')}
             className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
@@ -295,7 +231,9 @@ export default function AdministrativeView() {
                 : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
-            {activeAdminTab === 'sales' && (
+            {activeAdminTab === 'workflows' && <div className="mt-8"><TagManager /></div>}
+
+          {activeAdminTab === 'sales' && (
               <motion.div
                 layoutId="activeAdminTab"
                 className="absolute inset-0 bg-primary-500 rounded-xl shadow-lg shadow-primary-500/20"
@@ -325,26 +263,6 @@ export default function AdministrativeView() {
             <span className="relative z-10 flex items-center gap-2">
               <Calculator size={16} />
               <span>Planejamento & CFO</span>
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveAdminTab('contracts')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
-              activeAdminTab === 'contracts'
-                ? 'text-white'
-                : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            {activeAdminTab === 'contracts' && (
-              <motion.div
-                layoutId="activeAdminTab"
-                className="absolute inset-0 bg-primary-500 rounded-xl shadow-lg shadow-primary-500/20"
-                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              />
-            )}
-            <span className="relative z-10 flex items-center gap-2">
-              <FileText size={16} />
-              <span>Contratos Digitais</span>
             </span>
           </button>
           <button
@@ -391,41 +309,6 @@ export default function AdministrativeView() {
 
         {/* Conteúdo com animação suave de entrada */}
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {activeAdminTab === 'team' && (
-            <div className="space-y-8">
-              <RoleManagement />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <TagManager />
-                <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">
-                    <Star className="mr-2 text-primary-500" size={20} />
-                    Soft Skills & Competências
-                  </h3>
-                  <div className="flex gap-2 mb-6">
-                    <input 
-                      value={newSoftSkill} 
-                      onChange={e => setNewSoftSkill(e.target.value)} 
-                      className="flex-1 px-4 py-2 bg-black/40 border border-white/10 rounded-xl outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm text-gray-900 dark:text-white" 
-                      placeholder="Nova habilidade comportamental..." 
-                    />
-                    <button onClick={handleAddSoftSkill} className="p-2 bg-primary-500 hover:bg-primary-600 active:scale-95 text-white rounded-xl transition-all"><Plus size={20} /></button>
-                  </div>
-                  <div className="flex flex-wrap gap-2 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
-                    {skills.map((skill: string) => (
-                      <div key={skill} className="flex items-center gap-2 px-3 py-1.5 bg-primary-500/10 border border-primary-500/20 text-primary-500 rounded-lg text-xs font-bold">
-                        {skill}
-                        <button onClick={() => handleRemoveSoftSkill(skill)} className="hover:text-red-500 transition-colors"><Trash2 size={12} /></button>
-                      </div>
-                    ))}
-                    {skills.length === 0 && (
-                      <span className="text-xs text-gray-500 italic">Nenhuma soft skill cadastrada no pool global.</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
           {activeAdminTab === 'workflows' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left">
@@ -618,9 +501,6 @@ export default function AdministrativeView() {
             <CFOSimulator effectiveOrgId={effectiveOrgId} />
           )}
 
-          {activeAdminTab === 'contracts' && (
-            <ContractManager effectiveOrgId={effectiveOrgId} />
-          )}
           {activeAdminTab === 'announcements' && (
             <AnnouncementManager effectiveOrgId={effectiveOrgId} />
           )}
@@ -699,26 +579,6 @@ export default function AdministrativeView() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Membros da Equipe */}
-                  {(() => {
-                    const pct = Math.min((teamProfiles.length / 15) * 100, 100);
-                    const barColor = pct >= 95 ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]' : pct >= 80 ? 'bg-amber-500' : 'bg-primary-500';
-                    return (
-                      <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col justify-between gap-4">
-                        <div className="w-full">
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm font-bold text-gray-200">Membros da Equipe</span>
-                            <span className="text-xs text-gray-400 font-bold">{teamProfiles.length} / 15</span>
-                          </div>
-                          <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                        <p className="text-xs text-gray-400">Usuários e colaboradores ativos cadastrados com acessos específicos na organização.</p>
-                      </div>
-                    );
-                  })()}
-
                   {/* Clientes Cadastrados */}
                   {(() => {
                     const pct = Math.min((clients.length / 50) * 100, 100);

@@ -11,7 +11,6 @@ import updateSubscriptionHandler from './_logic/asaas/update-subscription.js';
 import deleteSubscriptionHandler from './_logic/asaas/delete-subscription.js';
 import balanceHandler from './_logic/asaas/balance.js';
 import transferHandler from './_logic/asaas/transfer.js';
-import requestAdvanceHandler from './_logic/asaas/request-advance.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
@@ -25,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'transfer':
         return await transferHandler(req, res);
       case 'request-advance':
-        return await requestAdvanceHandler(req, res);
+        return res.status(410).json({ error: 'Adiantamento salarial foi descontinuado.' });
 
       // Clientes
       case 'customers':

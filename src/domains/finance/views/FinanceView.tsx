@@ -15,7 +15,6 @@ import CashFlowForecastChart from '@finance/components/CashFlowForecastChart';
 import CashFlowProjected from '@finance/components/CashFlowProjected';
 import BudgetPanel from '@finance/components/BudgetPanel';
 import ROIAnalysis from '@finance/components/ROIAnalysis';
-import PayrollPanel from '../components/PayrollPanel';
 import ConciliationPanel from '../components/ConciliationPanel';
 import { usePermissions } from '@auth';
 import { useOperatingMode } from '@/hooks/useOperatingMode';
@@ -42,7 +41,7 @@ export default function FinanceView() {
   
   const { data: budgetsData } = useBudgets();
   const budgets = budgetsData || [];
-  const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'saas' | 'payroll' | 'conciliation'>('resumo');
+  const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'saas' | 'conciliation'>('resumo');
 
   // subscribeToFinance and CRMStore listener initialization are now handled by React Query
   // Removing manual store subscriptions for finance data
@@ -211,13 +210,6 @@ export default function FinanceView() {
             <Activity size={18} />
             Métricas de Recorrência
           </button>}
-          {!isSolo && <button
-            onClick={() => setActiveTab('payroll')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'payroll' ? 'bg-primary-500 text-gray-900 shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <DollarSign size={18} />
-            Folha de Pagamento
-          </button>}
           <button
             onClick={() => setActiveTab('conciliation')}
             className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'conciliation' ? 'bg-primary-500 text-gray-900 shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
@@ -295,7 +287,6 @@ export default function FinanceView() {
                           <option value="Infraestrutura" className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">Infraestrutura / Hospedagem</option>
                           <option value="Impostos" className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">Impostos / Taxas</option>
                           <option value="Marketing" className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">Marketing / Anúncios</option>
-                          <option value="Folha" className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">Folha de Pagamento</option>
                           <option value="Outros" className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">Outros</option>
                         </>
                       )}
@@ -469,10 +460,6 @@ export default function FinanceView() {
                 </div>
               </div>
             </div>
-          </div>
-        ) : !isSolo && activeTab === 'payroll' ? (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <PayrollPanel />
           </div>
         ) : activeTab === 'conciliation' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">

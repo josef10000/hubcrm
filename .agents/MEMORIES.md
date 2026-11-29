@@ -938,3 +938,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - **Page Quiz**: `PageQuizEditorView` foi reduzida de 1.473 para 661 linhas; catálogo, canvas, simulador de quiz e preview online vivem em componentes próprios em `src/domains/crm/page-quiz/components/`.
 - **README e guia**: README descreve o modelo privado do proprietário, os fluxos reais/simulados e os limites públicos; o guia e a avaliação registram a migração e o estado das telas legadas.
 - **Aceite**: o proprietário confirmou que testou os fluxos publicados e o desempenho geral. Esta rodada não repetiu testes automatizados, conforme instrução de não adicionar/executar testes sem solicitação; typecheck, lint e build são as checagens da implementação.
+
+## 937. Desativação de folha e RH no modelo individual (29/11/2026)
+- Removidos `PayrollPanel`, folha CLT/PJ, pagamentos de férias, adiantamento salarial e seus matchers do Firestore; a rota antiga `request-advance` agora responde 410 e o teste unitário específico foi retirado junto com a implementação. Dados existentes ficam preservados sem migração destrutiva.
+- Removidos o simulador de custo de contratação CLT/PJ, a gestão de contratos de funcionários, a aba de gestão de equipe/competências e o modo persistido de equipe. `useOperatingMode()` retorna sempre modo solo; o Office continua cuidando das representações dos agentes.
+- A conciliação de transferências Asaas não consulta mais coleções legadas de salário/férias e suas notificações são genéricas. O planejamento do pró-labore/Fator R do proprietário permanece, separado da gestão de folha.
+- README substituído por documentação do escopo atual e guia de execução; avaliação geral revista para 9,21/10 (nota ponderada), com aceite e desempenho informados pelo proprietário e sem métricas LCP/INP independentes.

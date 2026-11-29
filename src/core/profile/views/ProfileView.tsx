@@ -231,8 +231,6 @@ export default function ProfileView() {
     birthDate: '',
   });
   const [userAssets, setUserAssets] = useState<any[]>([]);
-  const [activeAdvance, setActiveAdvance] = useState<any | null>(null);
-  const [isRequestingAdvance, setIsRequestingAdvance] = useState(false);
   const { hasPermission } = usePermissions();
 
   const isOwnProfile = user?.uid === uid;
@@ -327,35 +325,6 @@ export default function ProfileView() {
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const loaded = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       setUserAssets(loaded);
-    });
-
-    return () => unsubscribe();
-  }, [uid, currentUserProfile?.orgId]);
-
-  // Listener para adiantamento salarial ativo no mês atual
-  useEffect(() => {
-    if (!uid || !currentUserProfile?.orgId) return;
-    const now = new Date();
-    // Ajuste de Brasília (UTC-3)
-    const brTime = new Date(now.getTime() - 3 * 3600 * 1000);
-    const year = brTime.getUTCFullYear();
-    const month = String(brTime.getUTCMonth() + 1).padStart(2, '0');
-    const currentMonthStr = `${year}-${month}`;
-
-    const q = query(
-      collection(db, 'organizations', currentUserProfile.orgId, 'salary_advances'),
-      where('userId', '==', uid),
-      where('month', '==', currentMonthStr)
-    );
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      if (!snapshot.empty) {
-        setActiveAdvance({ id: snapshot.docs[0].id, ...snapshot.docs[0].data() });
-      } else {
-        setActiveAdvance(null);
-      }
-    }, (error) => {
-      console.error('[ProfileView] Erro ao escutar adiantamentos salariais:', error);
     });
 
     return () => unsubscribe();
