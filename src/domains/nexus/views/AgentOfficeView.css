@@ -579,7 +579,7 @@
 .office-accessibility-aid.aid-wheelchair { z-index:0;left:-4px;top:31px;width:54px;height:40px; }
 .aid-wheelchair .wheel-tire { fill:#d4e3dc;stroke:#385d68;stroke-width:3; }
 .aid-wheelchair .wheel-rim { fill:none;stroke:#89a7a6;stroke-width:1; }
-.aid-wheelchair .wheel-spokes { transform-box:fill-box;transform-origin:15px 25px;animation:office-wheelchair-roll .8s linear infinite; }
+.aid-wheelchair .wheel-spokes { transform-box:fill-box;transform-origin:50% 50%;animation:office-wheelchair-roll .8s linear infinite; }
 .aid-wheelchair .wheel-spokes path { fill:none;stroke:#50747c;stroke-width:1; }
 .aid-wheelchair .chair-frame { fill:none;stroke:#416b74;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter; }
 .aid-wheelchair .chair-seat { fill:none;stroke:#bd8d59;stroke-width:3;stroke-linecap:square; }
