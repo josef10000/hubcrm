@@ -950,4 +950,4 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - A TV do Office agora mostra vendas/faturamento pagos, despesas/resultados, pendências e despesas pagas categorizadas como anúncios, sempre derivados das transações reais do financeiro. Etapas e revisões ficam explicitamente marcadas como demonstração; no runtime, o monitor usa tarefas/revisões recebidas dos agentes.
 - Edição de móveis ganhou alinhamento, seleção por Shift, movimentação em grupo, duplicação e desfazer/refazer (até 40 alterações). A simulação deixa de gerar passos quando a aba fica oculta.
 - Reuniões demonstrativas agora permitem pauta e seleção de participantes, e registram resumo identificado como simulado, sem afirmar decisões reais.
-- README e este guia foram atualizados. `npm run typecheck`, `npm run lint` e `npm run build` passaram. A suíte de testes não foi executada nesta rodada.
+- README e este guia foram atualizados. `npm run typecheck`, `npm run lint` e `npm run build` passaram. Não executei testes localmente; a CI automática identificou a expectativa antiga do formato de métricas, atualizada junto do commit corretivo.

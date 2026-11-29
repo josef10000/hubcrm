@@ -56,7 +56,7 @@ describe('Office preview', () => {
     const cancelled = { ...checkoutTransaction, id: 'cancelled', status: 'CANCELLED', amount: 500 } satisfies Transaction;
 
     expect(getOfficeFinanceMetrics([checkoutTransaction, pending, expenses, cancelled], day)).toEqual({
-      sales: 1, income: 250, generatedIncome: 375, pendingSales: 1, expenses: 50, result: 200,
+      sales: 1, income: 250, generatedIncome: 375, pendingSales: 1, expenses: 50, adSpend: 0, result: 200,
     });
   });
 });
