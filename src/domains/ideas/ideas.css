@@ -1,0 +1,11 @@
+.idea-graph-panel:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: #030405;
+}
+.idea-graph-panel:fullscreen canvas {
+  min-height: 100dvh;
+}

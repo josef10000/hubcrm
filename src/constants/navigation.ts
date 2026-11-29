@@ -72,6 +72,15 @@ export const navGroups = [
     ]
   },
   {
+    id: 'ideas_canvas',
+    label: 'Ideias & Canvas',
+    icon: Lightbulb,
+    items: [
+      { icon: Lightbulb, label: 'Banco de Ideias', path: '/ideas' },
+      { icon: LayoutTemplate, label: 'Pranchetas Canvas', path: '/canvas' }
+    ]
+  },
+  {
     id: 'finance',
     label: 'Financeiro & RevOps',
     icon: DollarSign,
@@ -89,8 +98,6 @@ export const navGroups = [
     icon: BookOpen,
     items: [
       { icon: BookOpen, label: 'Wiki & Memória', path: '/wiki' },
-      { icon: Lightbulb, label: 'Banco de Ideias', path: '/ideas' },
-      { icon: LayoutTemplate, label: 'Hub Canvas', path: '/canvas' },
       { icon: Bell, label: 'Notificações', path: '/notifications' },
       { icon: Settings, label: 'Configurações', path: '/settings' }
     ]

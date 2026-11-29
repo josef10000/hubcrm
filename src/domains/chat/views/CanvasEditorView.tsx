@@ -1,8 +1,8 @@
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import type { Editor, TLAssetStore } from 'tldraw';
 import { canvasService, CanvasDocument } from '@/services/canvasService';
-import { ArrowLeft, MonitorPlay, Save, Building2 } from 'lucide-react';
+import { ArrowLeft, MonitorPlay, Save, Building2, Lightbulb } from 'lucide-react';
 import { useAuth } from '@auth';
 import { toast } from 'sonner';
 import { useFirestoreSync } from '@/hooks/useFirestoreSync';
@@ -41,12 +41,16 @@ function LoadingCanvas() {
 
 function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: string }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const importIdeaId = searchParams.get('ideaId');
+  const returnPath = searchParams.get('from') === 'ideas' ? '/ideas' : '/canvas';
   const [canvas, setCanvas] = useState<CanvasDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   
   const containerRef = useRef<HTMLDivElement>(null);
+  const importedIdeaRef = useRef('');
   
   // Configuração do Asset Store para ImgBB (Memoizado para evitar re-renders infinitos)
   const assetStore = useMemo<TLAssetStore>(() => ({
@@ -133,6 +137,27 @@ function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: st
     }
   }, [canvas?.document]);
 
+  useEffect(() => {
+    if (!editor || !importIdeaId || importedIdeaRef.current === importIdeaId) return;
+    importedIdeaRef.current = importIdeaId;
+    void Promise.all([import('@/domains/ideas/ideasService'), import('tldraw')]).then(async ([{ ideasService }, { toRichText }]) => ideasService.get(orgId, importIdeaId).then(async idea => {
+      if (!idea) { toast.error('A ideia vinculada não foi encontrada.'); return; }
+      const existing = editor.getCurrentPageShapes().some(shape => shape.meta?.ideaId === idea.id);
+      if (!existing) {
+        const viewport = editor.getViewportPageBounds();
+        editor.createShape({
+          type: 'note',
+          x: viewport.x + viewport.w / 2 - 100,
+          y: viewport.y + viewport.h / 2 - 80,
+          props: { richText: toRichText(`${idea.title}\n\n${idea.body}${idea.url ? `\n\n${idea.url}` : ''}`), color: 'yellow' },
+          meta: { ideaId: idea.id },
+        });
+      }
+      if (!idea.canvasIds.includes(canvasId)) await ideasService.update(orgId, idea.id, { canvasIds: [...idea.canvasIds, canvasId] });
+      toast.success(existing ? 'Ideia já estava nesta prancheta.' : 'Ideia adicionada como nota vinculada.');
+    })).catch(() => toast.error('Não foi possível adicionar a ideia ao Canvas.'));
+  }, [canvasId, editor, importIdeaId, orgId]);
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       containerRef.current?.requestFullscreen().catch(err => {
@@ -155,7 +180,7 @@ function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: st
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between shrink-0 z-10">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => navigate('/canvas')}
+            onClick={() => navigate(returnPath)}
             className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -184,6 +209,9 @@ function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: st
         </div>
 
         <div className="flex items-center gap-3">
+          <button onClick={() => navigate(`/ideas?canvasId=${encodeURIComponent(canvasId)}`)} className="flex items-center gap-2 rounded-lg border border-teal-300/20 bg-teal-300/10 px-3 py-2 text-sm text-teal-200 hover:bg-teal-300/15" title="Escolher uma ideia para esta prancheta">
+            <Lightbulb className="h-4 w-4" /><span className="hidden sm:inline">Ideias</span>
+          </button>
           <button
             onClick={toggleFullscreen}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg font-medium transition-colors"
