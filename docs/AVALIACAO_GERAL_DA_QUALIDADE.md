@@ -2,7 +2,7 @@
 
 **Revisão:** 29/11/2026
 **Nota técnica ponderada:** **9,21/10**
-**Base avaliada:** implementação modular e retirada dos fluxos legados de RH/folha; typecheck, lint e build locais passaram. O commit está pronto para validação pelo CI ao ser publicado em `main`.
+**Base avaliada:** implementação modular e retirada dos fluxos legados de RH/folha; typecheck, lint e build locais passaram. CI do commit `d09dcce` passou em `main`, incluindo testes unitários, Firestore Emulator, checagens no Chromium, deploy Vercel e publicação das regras.
 **Escopo:** revisão de regras, APIs, arquitetura e rotas; TypeScript estrito global; ESLint; testes unitários, de regras e de navegador; build de produção.
 
 A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento de produção. O proprietário confirmou que testou e aprovou os fluxos no ambiente publicado e o desempenho geral; este agente não repetiu a inspeção manual, pois o domínio exige SSO. O pipeline de validação, deploy Vercel e publicação das regras passou após a consolidação das funções de 15 para 11.
@@ -43,7 +43,7 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 
 ## Verificações executadas
 
-- Nesta revisão após a retirada das funções legadas, `npm run typecheck`, `npm run lint`, `npm run build` e `git diff --check` passaram. Nenhuma suíte de testes foi executada localmente nesta etapa; o CI será acionado após o push.
+- Nesta revisão após a retirada das funções legadas, `npm run typecheck`, `npm run lint`, `npm run build` e `git diff --check` passaram. Nenhuma suíte foi executada manualmente nesta etapa; o CI `46255604863` passou após o push, incluindo testes unitários, regras do Firestore Emulator, checagens públicas no Chromium, deploy e publicação das regras.
 
 - `npm run typecheck` — passou com `strict: true` global.
 - `npm run lint` — passou com ESLint e `react-hooks/rules-of-hooks` ativo.
