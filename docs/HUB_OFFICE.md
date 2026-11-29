@@ -50,7 +50,7 @@ Móveis podem ser arrastados com alinhamento de dois pontos percentuais; mantenh
 
 Áreas podem ser baias, escritórios individuais ou salas da equipe, além de reunião, apresentação, descanso, jogos e cozinha. Um escritório individual reserva a sala para um agente; salas da equipe aceitam vários. O elevador acessível está disponível no catálogo de objetos para complementar as escadas.
 
-O editor de agente oferece personalização explícita de cadeira de rodas, bengala, prótese ou aparelho auditivo. Essas opções nunca são atribuídas aleatoriamente. Agentes disponíveis fazem pequenos passeios de ambientação na simulação ativa e no feed real, sem mudar o estado `idle` ou inventar tarefa. A demonstração pausada mantém os personagens imóveis.
+O editor de agente oferece personalização explícita de cadeira de rodas, bengala, prótese ou aparelho auditivo. Essas opções nunca são atribuídas aleatoriamente e fazem parte do mesmo conjunto animado do personagem, para que não fiquem para trás quando ele se desloca. Na cadeira de rodas, o personagem mantém a pose sentada e as rodas acompanham o passeio. Agentes disponíveis fazem pequenos passeios de ambientação na simulação ativa e no feed real, sem mudar o estado `idle` ou inventar tarefa. A demonstração pausada mantém os personagens imóveis.
 
 A sala usa uma perspectiva 2D 3/4 um pouco mais elevada, com maior área de piso, janelas que acompanham manhã/dia/fim de tarde/noite, iluminação quente e divisórias com portas de vidro para salas privadas e compartilhadas. A simulação pausa a geração de eventos quando a aba fica oculta. Reuniões simuladas têm pauta e participantes configuráveis e geram um resumo explicitamente demonstrativo.
 

@@ -359,7 +359,7 @@
 .office-desk img:first-child { position:absolute; top:0; width:72px; image-rendering:pixelated; filter:drop-shadow(0 4px 2px #58402b35); }
 .office-desk img:nth-child(2) { position:absolute; z-index:1; top:-17px; left:27px; width:20px; height:38px; object-fit:contain; image-rendering:pixelated; filter:drop-shadow(0 2px 1px #303b3b48); }
 .office-walker { position:absolute; z-index:3; top:59px; left:31px; display:block; width:48px; height:56px; pointer-events:none; will-change:transform; }
-.office-walker .office-habblaud-sprite { display:block; width:48px; height:68px; image-rendering:pixelated; filter:drop-shadow(0 3px 2px #253b3d3a); }
+.office-walker .office-habblaud-sprite { position:relative;z-index:1;display:block;width:48px;height:68px;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #253b3d3a); }
 .office-agent.is-selected .office-walker .office-habblaud-sprite { filter:drop-shadow(0 3px 5px #253b3d55); }
 .office-agent-tag { position:absolute; top:130px; display:flex; align-items:center; gap:5px; padding:4px 8px; border:1px solid rgba(240,246,242,.8); border-radius:7px; color:#344548; background:rgba(248,248,235,.93); box-shadow:0 3px 8px #29353322; font-size:10px; font-weight:750; white-space:nowrap; }
 .office-agent-tag i { width:6px; height:6px; border-radius:50%; }
@@ -574,14 +574,27 @@
 .office-room.celebration-confetti .office-event-banner.is-milestone { background:linear-gradient(115deg,#e45f8e,#7969d7 48%,#38a9aa); }
 .office-room.celebration-confetti.has-celebration::after { background:radial-gradient(circle at 18% 20%,rgba(255,221,126,.23),transparent 22%),radial-gradient(circle at 78% 28%,rgba(255,115,150,.2),transparent 24%),radial-gradient(circle at 50% 65%,rgba(88,226,206,.13),transparent 32%); }
 .office-agent-tag em { padding:2px 4px;border-radius:4px;color:#19404a;background:#a5e3dc;font-size:7px;font-style:normal;font-weight:800; }
-.office-accessibility-aid { position:absolute;z-index:5;pointer-events:none;image-rendering:pixelated; }
-.office-accessibility-aid.aid-wheelchair { left:31px;top:108px;width:28px;height:20px; }
-.office-accessibility-aid.aid-wheelchair i { position:absolute;left:1px;bottom:0;width:18px;height:18px;border:3px solid #416b74;border-radius:50%;background:rgba(215,239,227,.38);box-shadow:inset 0 0 0 2px #d9e8ce; }
-.office-accessibility-aid.aid-wheelchair b { position:absolute;left:6px;top:2px;width:15px;height:3px;background:#45676b;transform:rotate(8deg);box-shadow:4px 4px 0 -1px #c4915a; }
-.office-accessibility-aid.aid-wheelchair em { position:absolute;right:2px;bottom:1px;width:2px;height:9px;background:#55757a;transform:rotate(-25deg); }
-.office-accessibility-aid.aid-cane { left:70px;top:85px;width:8px;height:42px;border-right:3px solid #805332;border-bottom:3px solid #805332;border-radius:0 0 5px 0; }
-.office-accessibility-aid.aid-prosthesis { left:48px;top:111px;width:5px;height:15px;border:1px solid #e0bf82;background:linear-gradient(90deg,#bd9258,#f0d49a,#9f764c);box-shadow:0 1px 2px #40322666; }
-.office-accessibility-aid.aid-hearing-aid { left:61px;top:67px;width:7px;height:8px;border:2px solid #d4a044;border-radius:4px 4px 3px 1px;background:#6d7d78;box-shadow:0 0 3px #f2cb75; }
+.office-accessibility-aid { position:absolute;z-index:2;display:block;pointer-events:none;image-rendering:pixelated; }
+.office-accessibility-aid svg { display:block;width:100%;height:100%;overflow:visible; }
+.office-accessibility-aid.aid-wheelchair { z-index:0;left:-4px;top:31px;width:54px;height:40px; }
+.aid-wheelchair .wheel-tire { fill:#d4e3dc;stroke:#385d68;stroke-width:3; }
+.aid-wheelchair .wheel-rim { fill:none;stroke:#89a7a6;stroke-width:1; }
+.aid-wheelchair .wheel-spokes { transform-box:fill-box;transform-origin:15px 25px;animation:office-wheelchair-roll .8s linear infinite; }
+.aid-wheelchair .wheel-spokes path { fill:none;stroke:#50747c;stroke-width:1; }
+.aid-wheelchair .chair-frame { fill:none;stroke:#416b74;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter; }
+.aid-wheelchair .chair-seat { fill:none;stroke:#bd8d59;stroke-width:3;stroke-linecap:square; }
+.office-walker:not(.is-moving) .aid-wheelchair .wheel-spokes,.office-walker:not(.is-moving) .aid-wheelchair .wheel-tire { animation-play-state:paused; }
+.office-accessibility-aid.aid-cane { left:37px;top:25px;width:12px;height:42px; }
+.aid-cane svg path:first-child { fill:none;stroke:#755036;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter; }
+.aid-cane .cane-grip { fill:none;stroke:#c89d61;stroke-width:2; }
+.aid-cane .cane-tip { fill:none;stroke:#343f43;stroke-width:2.5;stroke-linecap:square; }
+.office-accessibility-aid.aid-prosthesis { left:16px;top:44px;width:12px;height:24px; }
+.aid-prosthesis svg path:first-child { fill:#d2ad72;stroke:#614c37;stroke-width:1.5;stroke-linejoin:miter; }
+.aid-prosthesis .prosthesis-joint { fill:#b4834b;stroke:#614c37;stroke-width:1; }
+.office-accessibility-aid.aid-hearing-aid { left:28px;top:7px;width:10px;height:12px; }
+.aid-hearing-aid svg path { fill:#d3a64e;stroke:#594c35;stroke-width:1;stroke-linejoin:miter; }
+.aid-hearing-aid .hearing-aid-tip { fill:#435a59;stroke:#e8c36d;stroke-width:1; }
+@keyframes office-wheelchair-roll { to { transform:rotate(360deg); } }
 .office-floor-tile-heading strong { display:grid;gap:2px; }
 .office-floor-tile-heading strong small { color:#8ea9ad;font-size:8px;font-weight:550; }
 .office-template-select,.office-rotation-control { display:flex;min-height:32px;align-items:center;gap:5px;padding:0 8px;border:1px solid rgba(205,222,236,.12);border-radius:8px;color:#8ea3ae;background:rgba(255,255,255,.025);font-size:8px; }

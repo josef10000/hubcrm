@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Minimize2, Move, PartyPopper, Sparkles, Trash2, Users } from 'lucide-react';
 import { agentPose, HabblaudCharacter } from '../officeArt/HabblaudCharacter';
 import { currency, furniture, getFloorAgents, officeActivityLabel, propCatalog, roomKinds, statusColor, statusLabel } from './officeModel';
-import type { OfficeAgent, OfficeArea, OfficeCelebration, OfficeFloor, OfficeFloorStyle, OfficeMeeting, OfficeMetrics, OfficeProp, OfficePropKind } from './officeModel';
+import type { OfficeAccessibility, OfficeAgent, OfficeArea, OfficeCelebration, OfficeFloor, OfficeFloorStyle, OfficeMeeting, OfficeMetrics, OfficeProp, OfficePropKind } from './officeModel';
 
 function CustomFurnitureArt({ kind }: { kind: OfficePropKind }) {
   if (kind === 'stairs') return <span className="office-stairs-art" aria-label="Escada">↗<small>ACESSO AOS ANDARES</small></span>;
@@ -21,6 +21,14 @@ const accessibilityLabels = {
   prosthesis: 'usa prótese na perna',
   'hearing-aid': 'usa aparelho auditivo',
 } as const;
+
+function AccessibilityAid({ type }: { type: OfficeAccessibility }) {
+  if (type === 'wheelchair') return <span className="office-accessibility-aid aid-wheelchair" aria-hidden="true"><svg viewBox="0 0 54 40" shapeRendering="crispEdges"><circle className="wheel-tire" cx="15" cy="25" r="11"/><circle className="wheel-rim" cx="15" cy="25" r="7"/><g className="wheel-spokes"><path d="M15 18v14M8 25h14M10 20l10 10M20 20L10 30"/></g><path className="chair-frame" d="M15 13v12h19l6 8M15 18h-5M28 14h9v6H23M39 33h7"/><path className="chair-seat" d="M21 18h16"/></svg></span>;
+  if (type === 'cane') return <span className="office-accessibility-aid aid-cane" aria-hidden="true"><svg viewBox="0 0 12 42" shapeRendering="crispEdges"><path d="M8 4V2H4v4h4v28l-2 4"/><path d="M4 2h4" className="cane-grip"/><path d="M4 38l2 2 2-2" className="cane-tip"/></svg></span>;
+  if (type === 'prosthesis') return <span className="office-accessibility-aid aid-prosthesis" aria-hidden="true"><svg viewBox="0 0 12 24" shapeRendering="crispEdges"><path d="M2 1h8v5H2zM3 6h6l1 7-2 2v5H4v-5l-2-2z"/><path d="M3 13h6M4 20h4v2H2v-1z" className="prosthesis-joint"/></svg></span>;
+  if (type === 'hearing-aid') return <span className="office-accessibility-aid aid-hearing-aid" aria-hidden="true"><svg viewBox="0 0 10 12" shapeRendering="crispEdges"><path d="M7 2C5 0 2 1 2 4v3h2V4c0-1 1-2 2-1s1 2 0 3l-1 2v2h2V8l1-1c2-2 1-4-1-5z"/><circle cx="5" cy="10" r="1" className="hearing-aid-tip"/></svg></span>;
+  return null;
+}
 
 export function Sprite({ agent, working, poseOverride }: { agent: OfficeAgent; working: boolean; poseOverride?: 'walk' | 'sit' }) {
   const visualStatus = agent.status === 'break' || agent.status === 'offline' ? 'idle' : agent.status === 'blocked' ? 'review' : agent.status;
@@ -147,8 +155,7 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
       ][index % 4];
       return <motion.button key={agent.id} type="button" className={`office-agent ${agent.id === selectedId ? 'is-selected' : ''}`} style={{ left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)`, '--agent-accent': agent.color } as CSSProperties} animate={atMeeting ? { left: `${target.x}%`, top: `${target.y}%` } : { left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)` }} transition={{ duration: atMeeting ? 2.2 : agent.walking ? 5.2 : .5, ease: 'easeInOut' }}
         onClick={() => onSelect(agent)} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}${agent.accessibility && agent.accessibility !== 'none' ? `, ${accessibilityLabels[agent.accessibility]}` : ''}`}>
-        <motion.span className="office-walker" animate={moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}><Sprite agent={agent} working={agent.status === 'working' && !atMeeting} poseOverride={walkingToMeeting || agent.walking || ambientIdle ? 'walk' : atMeeting && meeting?.arrived || agent.status === 'break' && !agent.walking ? 'sit' : undefined} /></motion.span>
-        {agent.accessibility && agent.accessibility !== 'none' && <span className={`office-accessibility-aid aid-${agent.accessibility}`} aria-hidden="true"><i/><b/><em/></span>}
+        <motion.span className={`office-walker ${moving && !prefersReducedMotion || walkingToMeeting ? 'is-moving' : ''} ${agent.accessibility === 'wheelchair' ? 'has-wheelchair' : ''}`} animate={moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}>{agent.accessibility && agent.accessibility !== 'none' && <AccessibilityAid type={agent.accessibility}/>}<Sprite agent={agent} working={agent.status === 'working' && !atMeeting} poseOverride={walkingToMeeting || agent.walking || ambientIdle ? 'walk' : atMeeting && meeting?.arrived || agent.status === 'break' && !agent.walking ? 'sit' : undefined} /></motion.span>
         <span className="office-agent-tag" title={`${agent.task} · ${agent.update}`}><i style={{ background: statusColor[agent.status] }} />{agent.name}<small>{agent.role}</small>{agent.status !== 'idle' && <em>{agent.status === 'working' ? 'Em tarefa' : agent.status === 'review' ? 'Revisão' : officeActivityLabel[agent.activity ?? 'rest']}</em>}</span>
         {reviewIds.has(agent.id) && <span className="office-review-dot">Revisar</span>}
       </motion.button>;
