@@ -1,11 +1,11 @@
 # Avaliação geral da qualidade do Hub Central
 
 **Revisão:** 29/11/2026
-**Nota técnica ponderada:** **9,02/10**
-**Base avaliada:** alterações locais sobre `main` (`52cb24d`); publicação da correção do limite de funções ainda pendente.
+**Nota técnica ponderada:** **9,12/10**
+**Base avaliada:** commit `5461e68` na `main`, publicado com sucesso na Vercel e com regras do Firestore implantadas pelo CI.
 **Escopo:** revisão de regras, APIs, arquitetura e rotas; TypeScript estrito global; ESLint; testes unitários, de regras e de navegador; build de produção.
 
-A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento e aceite no produto publicado. A suíte local cobre as jornadas críticas criadas nesta revisão. A publicação da correção segue pendente de um novo pipeline. O último deploy foi rejeitado porque havia 15 funções serverless, acima do teto Hobby de 12; esta revisão consolida as rotas em 11 funções e adiciona uma barreira de CI para não exceder 11.
+A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento e aceite no produto publicado. A suíte local cobre as jornadas críticas criadas nesta revisão. O CI inicialmente revelou que 15 funções excediam o teto Hobby de 12; a consolidação para 11 corrigiu o bloqueio. O pipeline de validação, deploy Vercel e publicação das regras agora passou. O domínio de produção exige SSO da Vercel, por isso a checagem HTTP anônima foi redirecionada ao login e o aceite visual/manual ainda depende de uma sessão autorizada.
 
 ## Nota por área
 
@@ -16,9 +16,9 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 | Tipagem e manutenção | 15% | 9,5 | 1,425 | `strict: true` global, JavaScript fora do typecheck e `npm run typecheck` cobrindo aplicação e testes; ESLint efetivo com regras React Hooks e verificações de código inseguro. |
 | Testabilidade e regressões | 15% | 9,5 | 1,425 | 170 testes unitários, 15 testes de Firestore Rules, 4 jornadas públicas em Chromium e 1 fluxo autenticado de Canvas com Auth/Firestore Emulators. Há cobertura adicional de Office, finanças pessoais, propostas, checkout e webhook. |
 | Desempenho | 10% | 9,2 | 0,92 | Entrada medida em 492.421 bytes gzip; Canvas começa em 3.414 bytes gzip e só carrega quando aberto. Budget de bundle falha no CI para chunks fora dos limites. Ainda falta medir LCP/INP no dispositivo real. |
-| Operação e publicação | 10% | 8,0 | 0,80 | CI separa typecheck, lint, testes, navegador, Emulator e build; deploy é condicionado a validação em `main`, com regras publicadas depois do app. O último deploy Vercel falhou e a versão desta revisão ainda precisa passar pelo pipeline de produção. |
+| Operação e publicação | 10% | 9,0 | 0,90 | CI valida typecheck, lint, testes, navegador, Emulator, build e orçamento de funções; Vercel publicou em `main` e as regras foram publicadas depois. O domínio tem SSO, então a checagem das telas em produção precisa de sessão autorizada. |
 | Adequação funcional | 10% | 8,5 | 0,85 | Mantém os fluxos de CRM, vendas, financeiro real, produtos, propostas, checkout, chat e Office, remove áreas antigas de funcionários/portal e preserva integrações futuras. Falta aceite manual do proprietário no ambiente publicado. |
-| **Total** | **100%** |  | **9,02/10** | Soma ponderada exata: 9,02. |
+| **Total** | **100%** |  | **9,12/10** | Soma ponderada exata: 9,12. |
 
 ## Mudanças desta revisão
 
@@ -49,10 +49,10 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 
 ## Pendências operacionais conhecidas
 
-1. Confirmar no pipeline de produção que a consolidação das funções permite publicar no plano Hobby e que as regras do Firestore são publicadas em seguida. O deploy anterior excedeu o limite de funções da Vercel; esta correção aguarda o novo pipeline.
-2. Fazer aceite manual dos fluxos de financeiro, Office, checkout, produto e login no ambiente publicado e observar erros/latência após o deploy.
-3. Continuar migrando telas extensas e imports internos entre domínios ao tocar essas áreas, sem reescrever módulos que não precisam mudar.
+1. Fazer aceite visual/manual dos fluxos de financeiro, Office, checkout, produto e login numa sessão autorizada pela proteção SSO da Vercel; acompanhar erros e latência após o deploy.
+2. Continuar migrando telas extensas e imports internos entre domínios ao tocar essas áreas, sem reescrever módulos que não precisam mudar.
+3. Medir LCP/INP e consultas/listeners com o uso e dispositivos reais.
 
 ## Como interpretar a nota
 
-O valor ponderado de 9,02 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. A falha de publicação é registrada como pendência operacional, não escondida pela nota técnica. Não há afirmação de que o sistema está perfeito ou de que todos os fluxos reais foram aceitos manualmente. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.
+O valor ponderado de 9,12 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. O pipeline de publicação passou; o aceite manual segue pendente devido à proteção SSO. Não há afirmação de que o sistema está perfeito ou de que todos os fluxos reais foram aceitos manualmente. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.
