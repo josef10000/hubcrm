@@ -449,6 +449,7 @@ export default function Sidebar() {
                     icon={item.icon}
                     label={item.label}
                     path={item.path}
+                    newTab={item.newTab}
                     onClick={() => {
                       setActiveGroupId(null);
                       setSidebarOpen(false);

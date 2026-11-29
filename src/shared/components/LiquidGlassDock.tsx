@@ -380,6 +380,8 @@ export default function LiquidGlassDock() {
                             >
                               <Link
                                 to={item.path}
+                                target={item.newTab ? '_blank' : undefined}
+                                rel={item.newTab ? 'noopener noreferrer' : undefined}
                                 onClick={() => setActiveGroupId(null)}
                                 className="flex items-center gap-2.5 flex-1 min-w-0"
                               >

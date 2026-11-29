@@ -7,11 +7,12 @@ interface NavItemProps {
   icon: any; // Aceita o componente Lucide original para mapeamento
   label: string;
   path: string;
+  newTab?: boolean;
   onClick?: () => void;
   badge?: number;
 }
 
-export default function NavItem({ icon: Icon, label, path, onClick, badge }: NavItemProps) {
+export default function NavItem({ icon: Icon, label, path, onClick, badge, newTab = false }: NavItemProps) {
   const location = useLocation();
   const { themeColor, pinnedItems, togglePinItem } = useUI();
   const isActive = location.pathname === path;
@@ -21,6 +22,8 @@ export default function NavItem({ icon: Icon, label, path, onClick, badge }: Nav
     <div className="group/item relative flex items-center gap-1">
       <Link
         to={path}
+        target={newTab ? '_blank' : undefined}
+        rel={newTab ? 'noopener noreferrer' : undefined}
         onClick={onClick}
         aria-current={isActive ? 'page' : undefined}
         className={`flex-1 flex items-center justify-between px-4 py-2.5 rounded-xl transition-all ${

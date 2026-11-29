@@ -26,7 +26,22 @@ import {
   Lightbulb
 } from 'lucide-react';
 
-export const navGroups = [
+interface NavigationItem {
+  icon: any;
+  label: string;
+  path: string;
+  permission?: string;
+  newTab?: boolean;
+}
+
+interface NavigationGroup {
+  id: string;
+  label: string;
+  icon: any;
+  items: NavigationItem[];
+}
+
+export const navGroups: NavigationGroup[] = [
   {
     id: 'command',
     label: 'Central de Comando',
@@ -76,8 +91,8 @@ export const navGroups = [
     label: 'Ideias & Canvas',
     icon: Lightbulb,
     items: [
-      { icon: Lightbulb, label: 'Banco de Ideias', path: '/ideas' },
-      { icon: LayoutTemplate, label: 'Pranchetas Canvas', path: '/canvas' }
+      { icon: Lightbulb, label: 'Ideas Studio', path: '/ideas-studio', newTab: true },
+      { icon: LayoutTemplate, label: 'Pranchetas do Ideas Studio', path: '/ideas-studio/canvas', newTab: true }
     ]
   },
   {

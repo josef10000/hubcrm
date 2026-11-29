@@ -47,6 +47,7 @@ interface CommandItem {
   name: string;
   description: string;
   path?: string;
+  newTab?: boolean;
   onSelect?: () => void;
   shortcut: string;
   icon: React.ComponentType<any>;
@@ -99,8 +100,8 @@ export function CommandPalette() {
     { id: 'cmd-finance', name: 'Financeiro Estratégico', description: 'Snapshot diário de DRE, fluxo de caixa e BI', path: '/finance', shortcut: 'gf', icon: DollarSign, permission: 'MANAGE_FINANCE' },
     { id: 'cmd-personal-finance', name: 'Finanças Pessoais', description: 'Carteira, orçamento, vencimentos e patrimônio', path: '/personal-finance', shortcut: 'fp', icon: Wallet },
     { id: 'cmd-admin', name: 'Infraestrutura & APIs', description: 'Configurações de infraestrutura e tokens', path: '/admin', shortcut: 'adm', icon: Settings, permission: 'MANAGE_SETTINGS' },
-    { id: 'cmd-canvas', name: 'Hub Canvas', description: 'Whiteboards interativos para brainstorming', path: '/canvas', shortcut: 'cv', icon: FolderGit2 },
-    { id: 'cmd-ideas', name: 'Banco de Ideias', description: 'Notas, referências e mapa de conexões', path: '/ideas', shortcut: 'id', icon: Lightbulb },
+    { id: 'cmd-canvas', name: 'Pranchetas do Ideas Studio', description: 'Quadros conectados ao banco de ideias', path: '/ideas-studio/canvas', newTab: true, shortcut: 'cv', icon: FolderGit2 },
+    { id: 'cmd-ideas', name: 'Ideas Studio', description: 'Banco de ideias, referências e mapa de conexões', path: '/ideas-studio', newTab: true, shortcut: 'id', icon: Lightbulb },
     { id: 'cmd-wiki', name: 'Wiki & Memória', description: 'Base de conhecimento e segundo cérebro', path: '/wiki', shortcut: 'wi', icon: BookOpen },
     { id: 'cmd-settings', name: 'Configurações', description: 'Configurações gerais da conta e preferências', path: '/settings', shortcut: 'cf', icon: Settings },
     { id: 'cmd-profile', name: 'Meu Perfil', description: 'Edição de dados pessoais e visualização de avatar', path: `/profile/${userProfile?.uid || 'me'}`, shortcut: 'pf', icon: User, teamOnly: true },
@@ -219,7 +220,7 @@ export function CommandPalette() {
             if (chosen.onSelect) {
               chosen.onSelect();
             } else if (chosen.path) {
-              navigate(chosen.path);
+              chosen.newTab ? window.open(chosen.path, '_blank', 'noopener,noreferrer') : navigate(chosen.path);
             }
             setIsOpen(false);
           }
@@ -318,7 +319,7 @@ export function CommandPalette() {
                     if (cmd.onSelect) {
                       cmd.onSelect();
                     } else if (cmd.path) {
-                      navigate(cmd.path);
+                      cmd.newTab ? window.open(cmd.path, '_blank', 'noopener,noreferrer') : navigate(cmd.path);
                     }
                     setIsOpen(false);
                   }}
