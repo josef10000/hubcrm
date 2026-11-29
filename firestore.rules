@@ -614,6 +614,11 @@ service cloud.firestore {
         }
       }
 
+      // Banco de ideias e referências da organização.
+      match /ideas/{ideaId} {
+        allow read, create, update, delete: if isOwnerEmail() || belongsToOrg(orgId);
+      }
+
       // 🗺️ FUNIS & ARQUITETURA DE PROCESSOS
       match /funnels/{funnelId} {
         allow read, write: if isOwnerEmail() || belongsToOrg(orgId);

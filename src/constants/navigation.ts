@@ -22,7 +22,8 @@ import {
   Bot,
   Cpu,
   FolderGit2,
-  FolderKanban
+  FolderKanban,
+  Lightbulb
 } from 'lucide-react';
 
 export const navGroups = [
@@ -88,6 +89,7 @@ export const navGroups = [
     icon: BookOpen,
     items: [
       { icon: BookOpen, label: 'Wiki & Memória', path: '/wiki' },
+      { icon: Lightbulb, label: 'Banco de Ideias', path: '/ideas' },
       { icon: LayoutTemplate, label: 'Hub Canvas', path: '/canvas' },
       { icon: Bell, label: 'Notificações', path: '/notifications' },
       { icon: Settings, label: 'Configurações', path: '/settings' }

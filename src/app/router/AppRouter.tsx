@@ -59,6 +59,7 @@ const ReferralsView = lazy(() => import('@crm/components/ReferralsView'));
 const AuditDashboard = lazy(() => import('@domains/core/views/AuditDashboard'));
 const HubAdsView = lazy(() => import('@/domains/hubads/views/HubAdsView'));
 const ICPView = lazy(() => import('@/domains/crm/views/ICPView'));
+const IdeaBankView = lazy(() => import('@/domains/ideas/views/IdeaBankView'));
 
 // Public / External Views (Lazy Loaded)
 const PublicCheckoutPage = lazy(() => import('@finance/views/PublicCheckoutPage'));
@@ -174,6 +175,7 @@ export function AppRouter() {
                       <Route path="/personal-finance" element={<PersonalFinanceView />} />
                       <Route path="/workspace" element={<MyWorkspaceView />} />
                       <Route path="/workspace/office" element={<AgentOfficeView />} />
+                      <Route path="/ideas" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <IdeaBankView /> : <Navigate to="/" />} />
                       <Route path="/arena" element={<Navigate to="/" replace />} />
                       <Route path="/shop" element={<Navigate to="/" replace />} />
                       <Route path="/hub-ads" element={<HubAdsView />} />
