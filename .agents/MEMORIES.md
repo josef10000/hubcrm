@@ -951,3 +951,24 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Edição de móveis ganhou alinhamento, seleção por Shift, movimentação em grupo, duplicação e desfazer/refazer (até 40 alterações). A simulação deixa de gerar passos quando a aba fica oculta.
 - Reuniões demonstrativas agora permitem pauta e seleção de participantes, e registram resumo identificado como simulado, sem afirmar decisões reais.
 - README e este guia foram atualizados. `npm run typecheck`, `npm run lint` e `npm run build` passaram. Não executei testes localmente; a CI automática identificou a expectativa antiga do formato de métricas, atualizada junto do commit corretivo.
+
+## 64. Plano de infraestrutura futura (29/11/2026)
+- Criado `docs/PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md` como referência para decisões futuras: Hub/Firebase permanecem fonte de verdade no início; VPS recebe serviços persistentes e runtime de agentes por etapas; Cloudflare cuida de borda/CDN/R2 e Workers adequados; n8n orquestra integrações sem se tornar banco nem fonte de regras críticas.
+- A migração não é automática nem total. O documento exige inventário, piloto reversível, controles de segurança/observabilidade, idempotência e rollback antes de transferir rotinas; banco, checkout e autenticação exigem planos separados.
+- README, `docs/ARCHITECTURE.md` e o guia de modularidade apontam para o plano, para que novas funções escolham explicitamente onde executar. `docs/ROADMAP_DIRECT_RESPONSE_WHATSAPP.md` foi marcado como exploração legada fora do escopo operacional atual, para não contradizer a estratégia individual com agentes de IA e produtos digitais.
+
+## 65. Propostas para a operação diária (29/11/2026)
+- Criado `docs/ROADMAP_OPERACAO_DIARIA.md` com propostas de Painel Hoje, esteira editorial, portfólio, registro de métricas, links rastreáveis e revisão semanal.
+- A proposta nova de Caixa de ideias serve para capturar rapidamente texto, imagens e links; organização é posterior, com estados, tags e vínculos opcionais para produtos, canais, Canvas e conteúdo.
+- Canvas atual é descrito como espaço de quadros estratégicos/mapas mentais e permanece complementar. A Caixa deve ser útil sem VPS ou IA e preparar dados para assistência futura sem publicar ou alterar coisas automaticamente.
+- As propostas foram registradas para discussão; nenhuma funcionalidade foi implementada nesta etapa.
+
+## 66. Resposta mais rápida da dock (29/11/2026)
+- A revisão do histórico identificou que o commit `1027ebd` trocou a detecção anterior pela borda inferior por uma zona de hover central de apenas 24rem x 24px. A dock ainda usava `transition-all duration-300`, causando atraso perceptível e exigindo precisão maior ao posicionar o cursor.
+- Restaurada a detecção global por movimento do ponteiro até 88px da borda inferior, como no comportamento anterior, sem uma camada invisível que bloqueie cliques no conteúdo. Reduzida a transição visual para 150ms, limitando a animação a transform/opacity e respeitando `prefers-reduced-motion`; a saída mantém o fechamento gradual de 180ms.
+
+## 67. Evolução visual e inclusiva do Hub Office (29/11/2026)
+- Estações de trabalho agora são objetos de cena arrastáveis junto com o mobiliário. Ao arrastar uma estação dinâmica pela primeira vez, a posição é persistida em `floor.props` e reutilizada nas vistas do andar; configurações continuam compatíveis porque os campos de estação são opcionais.
+- O editor do agente permite PC de mesa, notebook e dois monitores e opções manuais de acessibilidade (cadeira de rodas, bengala, prótese e aparelho auditivo). A configuração é persistida localmente e sincronizada no payload do Office; acessibilidade não é aleatória. Agente em cadeira de rodas permanece sentado durante animação de percurso.
+- Salas incluem escritório individual (um agente) e sala da equipe (compartilhada); o catálogo ganhou elevador acessível. A animação de disponibilidade faz passeios curtos em simulação ativa e feed real sem alterar status ou tarefa; simulação pausada não se move.
+- A vista ganhou parede de fundo mais curta, janelas com cena/iluminação por hora local e tom de piso mais quente. `docs/HUB_OFFICE.md` registra os comportamentos implementados.

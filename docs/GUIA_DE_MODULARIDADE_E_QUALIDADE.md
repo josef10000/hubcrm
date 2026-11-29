@@ -1,6 +1,6 @@
 # Guia de modularidade e qualidade do Hub Central
 
-Este documento define como novas funcionalidades devem entrar no Hub Central e como as áreas existentes devem ser evoluídas sem aumentar o acoplamento. Ele complementa `ARCHITECTURE.md`: a arquitetura descrita ali é a direção desejada; o repositório ainda está em migração e contém pontes e módulos legados.
+Este documento define como novas funcionalidades devem entrar no Hub Central e como as áreas existentes devem ser evoluídas sem aumentar o acoplamento. Ele complementa `ARCHITECTURE.md`: a arquitetura descrita ali é a direção desejada; o repositório ainda está em migração e contém pontes e módulos legados. Para escolher onde uma função deve executar (Hub/backend atual, VPS, Cloudflare ou n8n) e planejar futuras migrações, siga também o [Plano Estratégico de Infraestrutura e Migração](./PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md).
 
 ## 1. Princípios obrigatórios
 

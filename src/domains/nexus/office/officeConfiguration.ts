@@ -106,8 +106,8 @@ export function sharedOfficePayload({ operations, floors, agents, eventSettings 
     version: STORAGE_VERSION,
     operations,
     floors,
-    agents: agents.map(({ id, name, role, task, floorId, areaId, color, look }) =>
-      ({ id, name, role, task, floorId, areaId, color, look }),
+    agents: agents.map(({ id, name, role, task, floorId, areaId, color, look, accessibility, workstationModel }) =>
+      ({ id, name, role, task, floorId, areaId, color, look, accessibility, workstationModel }),
     ),
     eventSettings: events,
   };

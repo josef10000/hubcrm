@@ -75,7 +75,6 @@ export default function LiquidGlassDock() {
   const [dockHasKeyboardFocus, setDockHasKeyboardFocus] = useState(false);
 
   const dockContainerRef = useRef<HTMLDivElement>(null);
-  const revealAreaRef = useRef<HTMLDivElement>(null);
   const hideTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -86,8 +85,26 @@ export default function LiquidGlassDock() {
     return () => media.removeEventListener('change', sync);
   }, []);
 
+  useEffect(() => {
+    if (!dockHoverCapable) return;
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      const distanceFromBottom = window.innerHeight - event.clientY;
+      if (distanceFromBottom <= 88) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = undefined;
+        setDockRevealed(true);
+      } else if (distanceFromBottom > 132 && !dockContainerRef.current?.matches(':hover')) {
+        scheduleDismiss();
+      }
+    };
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, [dockHoverCapable, dockHasKeyboardFocus]);
+
   function dismissDock() {
     window.clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = undefined;
     setActiveGroupId(null);
     setProfileMenuOpen(false);
     setHoveredIdx(null);
@@ -101,10 +118,14 @@ export default function LiquidGlassDock() {
     setDockRevealed(true);
   }
 
-  function scheduleDismiss(event: React.PointerEvent) {
-    if (!dockHoverCapable || event.pointerType === 'touch' || dockHasKeyboardFocus) return;
+  function scheduleDismiss(event?: React.PointerEvent) {
+    if (!dockHoverCapable || event?.pointerType === 'touch' || dockHasKeyboardFocus) return;
+    if (hideTimerRef.current !== undefined) return;
     window.clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = window.setTimeout(dismissDock, 180);
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = undefined;
+      if (!dockContainerRef.current?.matches(':hover')) dismissDock();
+    }, 180);
   }
 
   useEffect(() => {
@@ -246,10 +267,7 @@ export default function LiquidGlassDock() {
     <>
       {dockHoverCapable && (
         <div
-          ref={revealAreaRef}
-          onPointerEnter={revealDock}
-          onPointerLeave={scheduleDismiss}
-          className="fixed bottom-0 left-1/2 z-[69] flex h-6 w-[min(24rem,calc(100vw-1.25rem))] -translate-x-1/2 items-end justify-center pb-1.5"
+          className="pointer-events-none fixed bottom-0 left-1/2 z-[69] flex h-6 w-[min(24rem,calc(100vw-1.25rem))] -translate-x-1/2 items-end justify-center pb-1.5"
           aria-hidden="true"
         >
           <div
@@ -273,11 +291,11 @@ export default function LiquidGlassDock() {
         onBlurCapture={event => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           setDockHasKeyboardFocus(false);
-          if (dockHasKeyboardFocus && dockHoverCapable && !event.currentTarget.matches(':hover') && !revealAreaRef.current?.matches(':hover')) {
+          if (dockHasKeyboardFocus && dockHoverCapable && !event.currentTarget.matches(':hover')) {
             dismissDock();
           }
         }}
-        className={`fixed bottom-3.5 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center max-w-[calc(100vw-1.25rem)] transition-all duration-300 ${
+        className={`fixed bottom-3.5 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center max-w-[calc(100vw-1.25rem)] transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none ${
           isDockHidden
             ? 'translate-y-full opacity-0 pointer-events-none'
             : 'translate-y-0 opacity-100'

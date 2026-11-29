@@ -46,7 +46,13 @@ Estados reconhecidos: `idle`, `working`, `review`, `break`, `blocked` e `offline
 
 ## Edição e desempenho
 
-Móveis podem ser arrastados com alinhamento de dois pontos percentuais; mantenha Shift pressionado para mover uma seleção em grupo. A edição oferece duplicar itens e desfazer/refazer as últimas 40 alterações. A simulação pausa a geração de eventos quando a aba fica oculta. Reuniões simuladas têm pauta e participantes configuráveis e geram um resumo explicitamente demonstrativo.
+Móveis podem ser arrastados com alinhamento de dois pontos percentuais; mantenha Shift pressionado para mover uma seleção em grupo. A edição oferece duplicar itens e desfazer/refazer as últimas 40 alterações. As estações de trabalho agora entram na mesma camada de layout: mesa e computador movem como um conjunto, e a posição é salva no andar quando você arrasta a estação. No editor de agentes, escolha computador de mesa, notebook ou dois monitores.
+
+Áreas podem ser baias, escritórios individuais ou salas da equipe, além de reunião, apresentação, descanso, jogos e cozinha. Um escritório individual reserva a sala para um agente; salas da equipe aceitam vários. O elevador acessível está disponível no catálogo de objetos para complementar as escadas.
+
+O editor de agente oferece personalização explícita de cadeira de rodas, bengala, prótese ou aparelho auditivo. Essas opções nunca são atribuídas aleatoriamente. Agentes disponíveis fazem pequenos passeios de ambientação na simulação ativa e no feed real, sem mudar o estado `idle` ou inventar tarefa. A demonstração pausada mantém os personagens imóveis.
+
+A sala usa uma perspectiva 2D 3/4 um pouco mais elevada, com maior área de piso, janelas que acompanham manhã/dia/fim de tarde/noite, iluminação quente e divisórias com portas de vidro para salas privadas e compartilhadas. A simulação pausa a geração de eventos quando a aba fica oculta. Reuniões simuladas têm pauta e participantes configuráveis e geram um resumo explicitamente demonstrativo.
 
 ## Integração futura
 

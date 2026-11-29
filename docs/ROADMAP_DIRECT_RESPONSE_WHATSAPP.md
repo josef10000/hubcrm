@@ -1,5 +1,7 @@
 # 🚀 Roadmap Estratégico & Arquitetura Técnica: Direct Response & Vendas Consultivas no WhatsApp (HubCRM)
 
+> **Documento legado de exploração.** Este plano foi escrito para uma operação com closers, equipe multiusuário e recuperação comercial. Esse escopo não representa o modelo atual de operação individual com agentes de IA e distribuição orgânica de produtos digitais. Não use suas propostas de equipe, WhatsApp ou arquitetura como padrão para novas implementações. Para infraestrutura futura, siga o [Plano Estratégico de Infraestrutura e Migração](./PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md); para novas integrações, siga também o [Guia de Modularidade e Qualidade](./GUIA_DE_MODULARIDADE_E_QUALIDADE.md).
+
 Este documento estabelece o **Roadmap Oficial de Engenharia e Estratégia Comercial** para transformar o HubCRM na central definitiva de **Direct Response, Vendas Consultivas no WhatsApp (X1 / Closers), Recuperação Ativa de Vendas e Gestão de Produtos Digitais** (Infoprodutos, Comunidades, Assinaturas, Perpétuo, Lançamentos e High-Ticket).
 
 ---

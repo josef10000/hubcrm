@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Minimize2, Move, PartyPopper, Sparkles, Users } from 'lucide-react';
+import { Minimize2, Move, PartyPopper, Sparkles, Trash2, Users } from 'lucide-react';
 import { agentPose, HabblaudCharacter } from '../officeArt/HabblaudCharacter';
 import { currency, furniture, getFloorAgents, officeActivityLabel, propCatalog, roomKinds, statusColor, statusLabel } from './officeModel';
 import type { OfficeAgent, OfficeArea, OfficeCelebration, OfficeFloor, OfficeFloorStyle, OfficeMeeting, OfficeMetrics, OfficeProp, OfficePropKind } from './officeModel';
 
 function CustomFurnitureArt({ kind }: { kind: OfficePropKind }) {
   if (kind === 'stairs') return <span className="office-stairs-art" aria-label="Escada">↗<small>ACESSO AOS ANDARES</small></span>;
+  if (kind === 'elevator') return <span className="office-elevator-art" aria-label="Elevador acessível"><i/><b/><small>ELEVADOR</small></span>;
   if (kind === 'pool-table') return <span className="pixel-pool-table" aria-label="Mesa de sinuca"><i/><i/><i/><i/><b/></span>;
   if (kind === 'pouf') return <span className="pixel-pouf" aria-label="Pufe"><i/><b/></span>;
   if (kind === 'kitchen-counter') return <span className="pixel-kitchen-counter" aria-label="Bancada de cozinha"><i/><b/><em/><small/></span>;
@@ -14,21 +15,36 @@ function CustomFurnitureArt({ kind }: { kind: OfficePropKind }) {
   return null;
 }
 
+const accessibilityLabels = {
+  wheelchair: 'usa cadeira de rodas',
+  cane: 'usa bengala',
+  prosthesis: 'usa prótese na perna',
+  'hearing-aid': 'usa aparelho auditivo',
+} as const;
+
 export function Sprite({ agent, working, poseOverride }: { agent: OfficeAgent; working: boolean; poseOverride?: 'walk' | 'sit' }) {
   const visualStatus = agent.status === 'break' || agent.status === 'offline' ? 'idle' : agent.status === 'blocked' ? 'review' : agent.status;
-  const pose = poseOverride ?? (working ? 'type' : agentPose(visualStatus));
+  const pose = agent.accessibility === 'wheelchair'
+    ? (working ? 'type' : 'sit')
+    : poseOverride ?? (working ? 'type' : agentPose(visualStatus));
   return <HabblaudCharacter seed={agent.look} outfit={agent.color} pose={pose} className={working ? 'office-sprite-working' : ''} />;
 }
 
-export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, floorStyle, floorColor, meeting, selectedId, simulation, liveAgents = false, fullscreen, editingLayout, onMoveProps, onSelect, onExitFullscreen, reviewIds, celebration, season, metrics }: {
-  agents: OfficeAgent[]; stationAgents: OfficeAgent[]; areas: OfficeArea[]; props?: OfficeProp[]; floorId: string; floorStyle: OfficeFloorStyle; floorColor: string; meeting?: OfficeMeeting | null; selectedId: string; simulation: boolean; liveAgents?: boolean; fullscreen: boolean; editingLayout: boolean; onMoveProps: (positions: Array<{ id: string; x: number; y: number }>) => void; onSelect: (agent: OfficeAgent) => void; onExitFullscreen: () => void; reviewIds: Set<string>; celebration?: OfficeCelebration; season?: string; metrics: OfficeMetrics;
+export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, floorStyle, floorColor, meeting, selectedId, simulation, liveAgents = false, fullscreen, editingLayout, onMoveProps, onDeleteProp, onSelect, onExitFullscreen, reviewIds, celebration, season, metrics }: {
+  agents: OfficeAgent[]; stationAgents: OfficeAgent[]; areas: OfficeArea[]; props?: OfficeProp[]; floorId: string; floorStyle: OfficeFloorStyle; floorColor: string; meeting?: OfficeMeeting | null; selectedId: string; simulation: boolean; liveAgents?: boolean; fullscreen: boolean; editingLayout: boolean; onMoveProps: (positions: Array<{ id: string; x: number; y: number }>) => void; onDeleteProp: (id: string) => void; onSelect: (agent: OfficeAgent) => void; onExitFullscreen: () => void; reviewIds: Set<string>; celebration?: OfficeCelebration; season?: string; metrics: OfficeMetrics;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const roomRef = useRef<HTMLDivElement>(null);
   const dragging = useRef<{ id: string; ids: string[]; pointer: { x: number; y: number }; origin: Record<string, { x: number; y: number }> } | null>(null);
   const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [selectedProps, setSelectedProps] = useState<Set<string>>(new Set());
+  const [localHour, setLocalHour] = useState(() => new Date().getHours());
   useEffect(() => { setSelectedProps(new Set()); setDragPositions({}); dragging.current = null; }, [floorId]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLocalHour(new Date().getHours()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const timeOfDay = localHour < 6 || localHour >= 20 ? 'night' : localHour < 10 ? 'morning' : localHour < 17 ? 'day' : 'evening';
   const seasonalClass = season?.toLowerCase().includes('natal') || season?.toLowerCase().includes('christmas') ? 'theme-christmas' : season?.toLowerCase().includes('junina') || season?.toLowerCase().includes('são joão') ? 'theme-junina' : '';
   const getDragPosition = (event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = roomRef.current?.getBoundingClientRect();
@@ -68,9 +84,22 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
     return { x: Math.max(14, Math.min(86, area.x + Math.cos(angle) * radiusX)), y: Math.max(24, Math.min(80, area.y + Math.sin(angle) * radiusY)), angle: angle * 180 / Math.PI + 90 };
   };
   const meetingArea = meeting?.floorId === floorId ? areas.find(area => area.id === meeting.areaId) : undefined;
-  const configuredTable = props.find(prop => prop.kind === 'meeting-table');
+  const runtimeOnlyStations = agents.filter(agent => agent.floorId === floorId && !stationAgents.some(configured => configured.id === agent.id));
+  const workstationProps: OfficeProp[] = [
+    ...props.filter(prop => prop.kind === 'workstation' && !prop.agentId),
+    ...[...stationAgents.filter(agent => agent.floorId === floorId), ...runtimeOnlyStations].filter(agent => !props.some(prop => prop.kind === 'workstation' && prop.agentId === agent.id && prop.hidden)).map(agent => {
+      const saved = props.find(prop => prop.kind === 'workstation' && prop.agentId === agent.id);
+      const area = areas.find(item => item.id === agent.areaId) ?? areas[0] ?? { x: 50, y: 55 };
+      return saved ? { ...saved, name: `Estação de ${agent.name}`, workstationModel: agent.workstationModel ?? saved.workstationModel ?? 'desktop' } : {
+        id: `workstation:${agent.id}`, kind: 'workstation' as const, name: `Estação de ${agent.name}`,
+        agentId: agent.id, x: area.x, y: area.y, size: 74, workstationModel: agent.workstationModel ?? 'desktop',
+      };
+    }),
+  ];
+  const allProps = [...props.filter(prop => prop.kind !== 'workstation' && !prop.hidden), ...workstationProps];
+  const configuredTable = allProps.find(prop => prop.kind === 'meeting-table');
   const sceneProps = meetingArea ? [
-    ...props.filter(prop => prop !== configuredTable && prop.kind !== 'sofa' && prop.kind !== 'coffee-table'),
+    ...allProps.filter(prop => prop !== configuredTable && prop.kind !== 'sofa' && prop.kind !== 'coffee-table'),
     {
       id: configuredTable?.id ?? `meeting-preview-${floorId}`,
       kind: 'meeting-table' as const,
@@ -79,8 +108,8 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
       y: Math.min(88, meetingArea.y + 3),
       size: configuredTable?.size ?? 140,
     },
-  ] : props;
-  return <div ref={roomRef} className={`office-room floor-${floorStyle} ${editingLayout ? 'is-layout-editing' : ''} ${meeting?.floorId === floorId ? 'is-office-meeting' : ''} ${celebration ? `has-celebration celebration-${celebration.theme ?? 'spark'}` : ''} ${season ? 'has-season-theme' : ''} ${seasonalClass}`} style={{ '--floor-tint': floorColor } as CSSProperties} aria-label="Mapa 2D do escritório">
+  ] : allProps;
+  return <div ref={roomRef} className={`office-room floor-${floorStyle} camera-overhead time-${timeOfDay} ${editingLayout ? 'is-layout-editing' : ''} ${meeting?.floorId === floorId ? 'is-office-meeting' : ''} ${celebration ? `has-celebration celebration-${celebration.theme ?? 'spark'}` : ''} ${season ? 'has-season-theme' : ''} ${seasonalClass}`} style={{ '--floor-tint': floorColor } as CSSProperties} aria-label="Mapa 2D do escritório" onPointerMove={updateDragPosition} onPointerUp={finishDrag} onPointerCancel={finishDrag}>
     {(celebration || season) && <div className={`office-event-banner ${celebration ? 'is-milestone' : 'is-season'}`}><PartyPopper size={15}/><span><strong>{celebration?.title ?? season}</strong><small>{celebration ? `Comemoração até ${new Date(celebration.until).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Tema especial do escritório'}</small></span></div>}
     {editingLayout && <div className="office-layout-hint"><Move size={14}/> Arraste os móveis para reposicioná-los. Solte para salvar.</div>}
     {meeting?.floorId === floorId && <div className="office-meeting-banner"><Users size={14}/><span>Reunião demonstrativa · {meeting.participants.length} agentes<small>{meeting.agenda}</small></span></div>}
@@ -91,14 +120,10 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
     <div className="office-sunbeam office-sunbeam-left"/><div className="office-sunbeam office-sunbeam-right"/>
     <div className="office-rug office-rug-center" />
     <div className="office-rug office-rug-right" />
-    {sceneProps.map(prop => { const item = propCatalog.find(entry => entry.kind === prop.kind); const position = dragPositions[prop.id] ?? prop; return <div key={prop.id} className={`office-custom-prop prop-${prop.kind} ${selectedProps.has(prop.id) ? 'is-selected' : ''}`} style={{ left: `${position.x}%`, top: `${position.y}%`, width: `clamp(${Math.max(22, prop.size * .55)}px, ${prop.size * .1}vw, ${prop.size}px)` } as CSSProperties} title={editingLayout ? `Arraste ${prop.name}; use Shift para selecionar vários móveis` : prop.name} onPointerDown={event => { if (!editingLayout) return; event.preventDefault(); event.stopPropagation(); const selection = event.shiftKey ? (selectedProps.has(prop.id) ? selectedProps : new Set([...selectedProps, prop.id])) : new Set([prop.id]); setSelectedProps(selection); const pointer = getDragPosition(event); if (!pointer) return; const ids = selection.has(prop.id) ? [...selection].filter(id => props.some(item => item.id === id)) : [prop.id]; dragging.current = { id: prop.id, ids, pointer, origin: Object.fromEntries(props.filter(item => ids.includes(item.id)).map(item => [item.id, { x: item.x, y: item.y }])) }; event.currentTarget.setPointerCapture(event.pointerId); updateDragPosition(event); }} onPointerMove={updateDragPosition} onPointerUp={finishDrag} onPointerCancel={finishDrag}>{item?.src ? <img src={item.src} alt={prop.name} draggable="false"/> : <CustomFurnitureArt kind={prop.kind}/>}</div>; })}
+    {sceneProps.map(prop => { const item = propCatalog.find(entry => entry.kind === prop.kind); const position = dragPositions[prop.id] ?? prop; const working = agents.some(active => active.id === prop.agentId && active.status === 'working'); return <div key={prop.id} className={`office-custom-prop prop-${prop.kind} ${selectedProps.has(prop.id) ? 'is-selected' : ''}`} style={{ left: `${position.x}%`, top: `${position.y}%`, width: `clamp(${Math.max(22, prop.size * .55)}px, ${prop.size * .1}vw, ${prop.size}px)` } as CSSProperties} title={editingLayout ? `Arraste ${prop.name}; use Shift para vários móveis` : prop.name} onPointerDown={event => { if (!editingLayout || (event.target as HTMLElement).closest('button')) return; event.preventDefault(); event.stopPropagation(); const selection = event.shiftKey ? (selectedProps.has(prop.id) ? selectedProps : new Set([...selectedProps, prop.id])) : new Set([prop.id]); setSelectedProps(selection); const pointer = getDragPosition(event); if (!pointer) return; const ids = selection.has(prop.id) ? [...selection].filter(id => allProps.some(item => item.id === id)) : [prop.id]; dragging.current = { id: prop.id, ids, pointer, origin: Object.fromEntries(allProps.filter(item => ids.includes(item.id)).map(item => [item.id, { x: item.x, y: item.y }])) }; event.currentTarget.setPointerCapture(event.pointerId); updateDragPosition(event); }}>{prop.kind === 'workstation' ? <div className={`office-workstation-kit model-${prop.workstationModel ?? 'desktop'} ${working ? 'is-working' : ''}`}><img className="office-workstation-desk" src={`${furniture}/DESK/DESK_FRONT.png`} alt="" draggable="false"/>{prop.workstationModel === 'laptop' ? <span className="office-pixel-laptop"><i/><b/></span> : prop.workstationModel === 'dual-monitor' ? <span className="office-dual-monitors"><i/><b/></span> : <img className="office-workstation-computer" src={`${furniture}/PC/${working ? 'PC_FRONT_ON_1.png' : 'PC_FRONT_OFF.png'}`} alt="" draggable="false"/>}</div> : item?.src ? <img src={item.src} alt={prop.name} draggable="false"/> : <CustomFurnitureArt kind={prop.kind}/>} {editingLayout && <button type="button" className="office-prop-delete" aria-label={`Excluir ${prop.name}`} title={`Excluir ${prop.name}`} onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); onDeleteProp(prop.id); setSelectedProps(current => { const next = new Set(current); next.delete(prop.id); return next; }); }}><Trash2 size={12}/></button>}</div>; })}
     {areas.filter(area => area.kind && area.kind !== 'bay').map(area => <div key={`boundary-${area.id}`} className={`office-room-boundary room-${area.kind}`} style={{ left: `${area.x}%`, top: `${area.y}%`, '--area-accent': area.color } as CSSProperties}><span /></div>)}
     {areas.map((area, index) => <div key={area.id} className={`office-zone room-${area.kind ?? 'bay'}`} style={{ left: `${Math.max(3, area.x - 10)}%`, top: `${Math.max(16, area.y - 16)}%`, '--area-accent': area.color } as CSSProperties}><span>{String(index + 1).padStart(2, '0')}</span>{area.name}<small>{roomKinds.find(kind => kind.id === area.kind)?.label ?? 'Baia'}</small></div>)}
     <div className="office-divider office-divider-horizontal" /><div className="office-divider office-divider-vertical" />
-    {stationAgents.filter(agent => agent.floorId === floorId).map(agent => {
-      const base = areas.find(area => area.id === agent.areaId) ?? areas[0] ?? { x: 50, y: 55, color: '#67c9c0' };
-      return <div key={`desk-${agent.id}`} className="office-fixed-desk" style={{ left: `${base.x}%`, top: `${base.y}%` }}><img src={`${furniture}/DESK/DESK_FRONT.png`} alt=""/><img className={agents.some(active => active.id === agent.id && active.status === 'working' && active.areaId === agent.areaId) ? 'office-computer-on' : ''} src={`${furniture}/PC/PC_FRONT_ON_1.png`} alt=""/></div>;
-    })}
     {meeting?.floorId === floorId && agents.filter(agent => meeting.participants.includes(agent.id)).map(agent => { const seat = meetingSeat(agent); return <div key={`meeting-seat-${agent.id}`} className="office-meeting-seat" style={{ left: `${seat.x}%`, top: `${seat.y + 5}%`, '--seat-angle': `${seat.angle}deg` } as CSSProperties}><img src={`${furniture}/WOODEN_CHAIR/WOODEN_CHAIR_FRONT.png`} alt=""/></div>; })}
     {agents.map((agent, index) => {
       const atMeeting = !!meeting && meeting.participants.includes(agent.id) && meeting.floorId === floorId;
@@ -112,7 +137,8 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
         { x: 0, y: 0 }, { x: 7, y: 3 }, { x: -7, y: 6 }, { x: 7, y: 9 }, { x: -7, y: 11 },
       ][Math.max(0, inAreaIndex) % 5];
       const walkingToMeeting = atMeeting && !meeting?.arrived;
-      const moving = agent.walking === true || (simulation && agent.status === 'working' && !atMeeting) || walkingToMeeting;
+      const ambientIdle = agent.status === 'idle' && !atMeeting && (simulation || liveAgents);
+      const moving = agent.walking === true || (simulation && agent.status === 'working' && !atMeeting) || walkingToMeeting || ambientIdle;
       const wander = [
         { x: [0, 18, 42, 52, 24, -7, 0], y: [0, -4, 5, 15, 21, 8, 0] },
         { x: [0, -16, -38, -52, -27, 4, 0], y: [0, 5, 13, 2, -12, -8, 0] },
@@ -120,8 +146,9 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
         { x: [0, -18, -41, -53, -22, 9, 0], y: [0, -8, -14, -4, 14, 9, 0] },
       ][index % 4];
       return <motion.button key={agent.id} type="button" className={`office-agent ${agent.id === selectedId ? 'is-selected' : ''}`} style={{ left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)`, '--agent-accent': agent.color } as CSSProperties} animate={atMeeting ? { left: `${target.x}%`, top: `${target.y}%` } : { left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)` }} transition={{ duration: atMeeting ? 2.2 : agent.walking ? 5.2 : .5, ease: 'easeInOut' }}
-        onClick={() => onSelect(agent)} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}`}>
-        <motion.span className="office-walker" animate={moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}><Sprite agent={agent} working={agent.status === 'working' && !atMeeting} poseOverride={walkingToMeeting || agent.walking ? 'walk' : atMeeting && meeting?.arrived || agent.status === 'break' && !agent.walking ? 'sit' : undefined} /></motion.span>
+        onClick={() => onSelect(agent)} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}${agent.accessibility && agent.accessibility !== 'none' ? `, ${accessibilityLabels[agent.accessibility]}` : ''}`}>
+        <motion.span className="office-walker" animate={moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}><Sprite agent={agent} working={agent.status === 'working' && !atMeeting} poseOverride={walkingToMeeting || agent.walking || ambientIdle ? 'walk' : atMeeting && meeting?.arrived || agent.status === 'break' && !agent.walking ? 'sit' : undefined} /></motion.span>
+        {agent.accessibility && agent.accessibility !== 'none' && <span className={`office-accessibility-aid aid-${agent.accessibility}`} aria-hidden="true"><i/><b/><em/></span>}
         <span className="office-agent-tag" title={`${agent.task} · ${agent.update}`}><i style={{ background: statusColor[agent.status] }} />{agent.name}<small>{agent.role}</small>{agent.status !== 'idle' && <em>{agent.status === 'working' ? 'Em tarefa' : agent.status === 'review' ? 'Revisão' : officeActivityLabel[agent.activity ?? 'rest']}</em>}</span>
         {reviewIds.has(agent.id) && <span className="office-review-dot">Revisar</span>}
       </motion.button>;
@@ -140,7 +167,7 @@ export function FullscreenFloorBoard({ floors, agents, stationAgents, activeFloo
       const floorAgents = getFloorAgents(agents, floor.id, meeting);
       return <article key={floor.id} className={`office-floor-tile ${activeFloorId === floor.id ? 'is-active' : ''}`}>
         <button type="button" className="office-floor-tile-heading" onClick={() => onSelectFloor(floor.id)}><span><i>{String(index + 1).padStart(2, '0')}</i><strong>{floor.name}<small>{floor.purpose ?? 'Operação geral'}</small></strong></span><small>{floorAgents.filter(agent => agent.status === 'working').length} trabalhando · {floorAgents.filter(agent => agent.status === 'review').length} revisões</small></button>
-        <div className="office-floor-preview"><OfficeRoom agents={floorAgents} stationAgents={stationAgents} areas={floor.areas} props={floor.props ?? []} floorId={floor.id} floorStyle={floor.floorStyle} floorColor={floor.floorColor} meeting={meeting} selectedId={selectedId} simulation={simulation} liveAgents={liveAgents} fullscreen={false} editingLayout={false} onMoveProps={() => undefined} onSelect={onSelectAgent} onExitFullscreen={() => undefined} reviewIds={reviewIds} celebration={celebration} season={season} metrics={metrics}/></div>
+        <div className="office-floor-preview"><OfficeRoom agents={floorAgents} stationAgents={stationAgents} areas={floor.areas} props={floor.props ?? []} floorId={floor.id} floorStyle={floor.floorStyle} floorColor={floor.floorColor} meeting={meeting} selectedId={selectedId} simulation={simulation} liveAgents={liveAgents} fullscreen={false} editingLayout={false} onMoveProps={() => undefined} onDeleteProp={() => undefined} onSelect={onSelectAgent} onExitFullscreen={() => undefined} reviewIds={reviewIds} celebration={celebration} season={season} metrics={metrics}/></div>
       </article>;
     })}</div>
   </section>;

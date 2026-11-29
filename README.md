@@ -22,6 +22,10 @@ Os domínios expõem entradas públicas como `@crm`, `@auth`, `@finance`, `@supp
 
 Consulte o [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md) para critérios de arquitetura e novas implementações. A [Avaliação Geral](docs/AVALIACAO_GERAL_DA_QUALIDADE.md) registra a revisão técnica e as verificações disponíveis.
 
+Para novas integrações e para uma futura infraestrutura com VPS, Cloudflare e n8n, siga o [Plano Estratégico de Infraestrutura e Migração](docs/PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md). A VPS complementará o Hub gradualmente; ela não é um destino automático para o banco, checkout ou toda a aplicação.
+
+As propostas de produto para a rotina diária estão reunidas no [Plano de Evolução da Operação Diária](docs/ROADMAP_OPERACAO_DIARIA.md). Ele inclui a Caixa de ideias como captura rápida e diferencia essa proposta dos quadros estratégicos do Hub Canvas.
+
 ## Execução local
 
 Requisitos: Node.js e npm.
@@ -57,6 +61,8 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 ## Documentação adicional
 
 - [Roadmap Direct Response e WhatsApp](docs/ROADMAP_DIRECT_RESPONSE_WHATSAPP.md)
+- [Plano de Infraestrutura e Migração para VPS, Cloudflare e n8n](docs/PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md)
+- [Plano de Evolução da Operação Diária](docs/ROADMAP_OPERACAO_DIARIA.md)
 - [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md)
 - [Avaliação Geral da Qualidade](docs/AVALIACAO_GERAL_DA_QUALIDADE.md)
 - [Hub Office: dados, simulação e contrato futuro dos agentes](docs/HUB_OFFICE.md)

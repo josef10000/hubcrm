@@ -2,13 +2,17 @@ import { Armchair, Coffee, DoorOpen, Gamepad2, Presentation, Users } from 'lucid
 
 export type AgentStatus = 'idle' | 'working' | 'review' | 'break' | 'blocked' | 'offline';
 export type OfficeActivity = 'pool' | 'meal' | 'rest';
-export type OfficeRoomKind = 'bay' | 'meeting' | 'presentation' | 'lounge' | 'game' | 'kitchen';
+export type OfficeRoomKind = 'bay' | 'private-office' | 'team-office' | 'meeting' | 'presentation' | 'lounge' | 'game' | 'kitchen';
 export type OfficeOperationKind = 'general' | 'product' | 'niche' | 'blog';
 export type OfficeFloorStyle = 'oak' | 'walnut' | 'stone' | 'carpet' | 'sage';
-export type OfficePropKind = 'desk' | 'meeting-table' | 'sofa' | 'plant' | 'stairs' | 'chair' | 'coffee-table' | 'bookshelf' | 'whiteboard' | 'pool-table' | 'pouf' | 'kitchen-counter' | 'fridge';
+export type OfficePropKind = 'desk' | 'workstation' | 'meeting-table' | 'sofa' | 'plant' | 'stairs' | 'elevator' | 'chair' | 'coffee-table' | 'bookshelf' | 'whiteboard' | 'pool-table' | 'pouf' | 'kitchen-counter' | 'fridge';
+export type OfficeWorkstationModel = 'desktop' | 'laptop' | 'dual-monitor';
+export type OfficeAccessibility = 'none' | 'wheelchair' | 'cane' | 'prosthesis' | 'hearing-aid';
 
 export const roomKinds: { id: OfficeRoomKind; label: string; icon: typeof DoorOpen }[] = [
   { id: 'bay', label: 'Baia de trabalho', icon: DoorOpen },
+  { id: 'private-office', label: 'Escritório individual', icon: DoorOpen },
+  { id: 'team-office', label: 'Sala da equipe', icon: Users },
   { id: 'meeting', label: 'Sala de reunião', icon: Users },
   { id: 'presentation', label: 'Sala de apresentação', icon: Presentation },
   { id: 'lounge', label: 'Sala de descanso', icon: Armchair },
@@ -23,7 +27,7 @@ export const operationKinds: { id: OfficeOperationKind; label: string }[] = [
   { id: 'blog', label: 'Blog ou canal' },
 ];
 
-export interface OfficeProp { id: string; kind: OfficePropKind; name: string; x: number; y: number; size: number }
+export interface OfficeProp { id: string; kind: OfficePropKind; name: string; x: number; y: number; size: number; agentId?: string; workstationModel?: OfficeWorkstationModel; hidden?: boolean }
 export interface OfficeMilestone { id: string; name: string; metric: 'sales' | 'profit'; target: number; enabled: boolean }
 interface OfficeSeason { name: string; start: string; end: string; enabled: boolean }
 export type CelebrationTheme = 'spark' | 'gold' | 'confetti';
@@ -63,6 +67,8 @@ export interface OfficeAgent {
   areaId: string;
   color: string;
   look: number;
+  accessibility?: OfficeAccessibility;
+  workstationModel?: OfficeWorkstationModel;
   status: AgentStatus;
   update: string;
   walking?: boolean;
@@ -243,10 +249,12 @@ export function celebrationEnds(duration: CelebrationDuration | undefined, now =
 }
 export const propCatalog: { kind: OfficePropKind; name: string; src?: string }[] = [
   { kind: 'desk', name: 'Mesa de trabalho', src: `${furniture}/DESK/DESK_FRONT.png` },
+  { kind: 'workstation', name: 'Estação de trabalho' },
   { kind: 'meeting-table', name: 'Mesa de reunião', src: `${furniture}/TABLE_FRONT/TABLE_FRONT.png` },
   { kind: 'sofa', name: 'Sofá', src: `${furniture}/SOFA/SOFA_FRONT.png` },
   { kind: 'plant', name: 'Planta', src: `${furniture}/LARGE_PLANT/LARGE_PLANT.png` },
   { kind: 'stairs', name: 'Escada' },
+  { kind: 'elevator', name: 'Elevador acessível' },
   { kind: 'chair', name: 'Cadeira', src: `${furniture}/WOODEN_CHAIR/WOODEN_CHAIR_FRONT.png` },
   { kind: 'coffee-table', name: 'Mesa de centro', src: `${furniture}/COFFEE_TABLE/COFFEE_TABLE.png` },
   { kind: 'bookshelf', name: 'Estante', src: `${furniture}/BOOKSHELF/BOOKSHELF.png` },
