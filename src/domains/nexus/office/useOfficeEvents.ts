@@ -10,6 +10,7 @@ export function getOfficeFinanceMetrics(transactions: Transaction[] | undefined,
   let generatedIncome = 0;
   let pendingSales = 0;
   let expenses = 0;
+  let adSpend = 0;
 
   for (const transaction of transactions ?? []) {
     const date: unknown = transaction.paymentDate ?? transaction.date;
@@ -31,10 +32,12 @@ export function getOfficeFinanceMetrics(transactions: Transaction[] | undefined,
       }
     } else if (String(transaction.type).toUpperCase() === 'EXPENSE' && status === 'PAID') {
       expenses += amount;
+      const category = `${transaction.categoryName ?? ''} ${transaction.categoryId ?? ''} ${transaction.description ?? ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (/marketing|anuncio|ads|trafego pago|publicidade/.test(category)) adSpend += amount;
     }
   }
 
-  return { sales, income, generatedIncome, pendingSales, expenses, result: income - expenses };
+  return { sales, income, generatedIncome, pendingSales, expenses, adSpend, result: income - expenses };
 }
 
 export function useOfficeEvents(

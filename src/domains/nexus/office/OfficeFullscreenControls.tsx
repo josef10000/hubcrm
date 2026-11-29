@@ -5,6 +5,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   simulation: boolean;
+  live: boolean;
   operations: OfficeOperation[];
   operationId: string;
   onSelectOperation: (id: string) => void;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 export function OfficeFullscreenControls({
-  open, onOpenChange, simulation, operations, operationId, onSelectOperation, mode, onModeChange,
+  open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
   rotationOrder, onRotationOrderChange, rotationSeconds, onRotationSecondsChange, onToggleSimulation, onExit,
 }: Props) {
   return (
@@ -33,7 +34,7 @@ export function OfficeFullscreenControls({
       </div>
       <nav className="office-fullscreen-toolbar" aria-label="Visualizações em tela cheia">
         <div>
-          <span className="office-live-badge"><i/> {simulation ? 'Prévia temporária' : 'Prévia pausada'}</span>
+          <span className="office-live-badge"><i/> {live ? 'Agentes conectados' : simulation ? 'Prévia temporária' : 'Prévia pausada'}</span>
           <label className="office-fullscreen-operation">
             <Layers size={14}/>
             <select value={operationId} onChange={event => onSelectOperation(event.target.value)} aria-label="Selecionar operação">
@@ -63,9 +64,9 @@ export function OfficeFullscreenControls({
               </select>
             </label>
           </>}
-          <button type="button" onClick={onToggleSimulation}>
+          {!live && <button type="button" onClick={onToggleSimulation}>
             {simulation ? <Pause size={15}/> : <Play size={15}/>} {simulation ? 'Pausar prévia' : 'Iniciar prévia'}
-          </button>
+          </button>}
         </div>
         <button type="button" className="office-fullscreen-exit" onClick={onExit}><Minimize2 size={16}/> Sair</button>
       </nav>

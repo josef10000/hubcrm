@@ -1,6 +1,6 @@
 import { Armchair, Coffee, DoorOpen, Gamepad2, Presentation, Users } from 'lucide-react';
 
-export type AgentStatus = 'idle' | 'working' | 'review' | 'break';
+export type AgentStatus = 'idle' | 'working' | 'review' | 'break' | 'blocked' | 'offline';
 export type OfficeActivity = 'pool' | 'meal' | 'rest';
 export type OfficeRoomKind = 'bay' | 'meeting' | 'presentation' | 'lounge' | 'game' | 'kitchen';
 export type OfficeOperationKind = 'general' | 'product' | 'niche' | 'blog';
@@ -30,7 +30,7 @@ export type CelebrationTheme = 'spark' | 'gold' | 'confetti';
 export type CelebrationDuration = 'midnight' | '2' | '6' | '12' | '24';
 export interface OfficeCelebration { title: string; until: number; milestoneId?: string; theme?: CelebrationTheme }
 export interface OfficeEventSettings { milestones: OfficeMilestone[]; season: OfficeSeason; celebration?: OfficeCelebration; seasonPreviewUntil?: number; celebrationTheme?: CelebrationTheme; celebrationDuration?: CelebrationDuration; triggeredMilestones?: Record<string, string>; simulatedCompleted?: number; completedDate?: string }
-export interface OfficeMeeting { floorId: string; areaId: string; participants: string[]; arrived: boolean }
+export interface OfficeMeeting { floorId: string; areaId: string; participants: string[]; arrived: boolean; agenda?: string; result?: string }
 
 export interface OfficeArea {
   id: string;
@@ -67,6 +67,7 @@ export interface OfficeAgent {
   update: string;
   walking?: boolean;
   activity?: OfficeActivity;
+  lastSeenAt?: number;
 }
 
 export const STORAGE_VERSION = 7;
@@ -229,10 +230,10 @@ export function migrateLegacyOperations(rawFloors: OfficeFloor[], rawAgents: Off
   return { operations, floors: allFloors, agents: ensureOperationAgents(operations, allFloors, agents) };
 }
 
-export const statusLabel: Record<AgentStatus, string> = { idle: 'Disponível', working: 'Trabalhando', review: 'Precisa da sua revisão', break: 'Em pausa' };
-export const statusColor: Record<AgentStatus, string> = { idle: '#9ca3af', working: '#63c5da', review: '#f2bd64', break: '#b89de8' };
+export const statusLabel: Record<AgentStatus, string> = { idle: 'Disponível', working: 'Trabalhando', review: 'Precisa da sua revisão', break: 'Em pausa', blocked: 'Bloqueado', offline: 'Desconectado' };
+export const statusColor: Record<AgentStatus, string> = { idle: '#9ca3af', working: '#63c5da', review: '#f2bd64', break: '#b89de8', blocked: '#fa806c', offline: '#697586' };
 export const officeActivityLabel: Record<OfficeActivity, string> = { pool: 'Sinuca', meal: 'Comendo', rest: 'Descansando' };
-export interface OfficeMetrics { sales: number; income: number; generatedIncome: number; pendingSales: number; expenses: number; result: number; completed: number; reviews: number }
+export interface OfficeMetrics { sales: number; income: number; generatedIncome: number; pendingSales: number; expenses: number; result: number; adSpend: number; completed: number; reviews: number }
 export const currency = (value: number) => `R$ ${value.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
 export const localDateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 export const activityStamp = (date = new Date()) => date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });

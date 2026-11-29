@@ -944,3 +944,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Removidos o simulador de custo de contratação CLT/PJ, a gestão de contratos de funcionários, a aba de gestão de equipe/competências e o modo persistido de equipe. `useOperatingMode()` retorna sempre modo solo; o Office continua cuidando das representações dos agentes.
 - A conciliação de transferências Asaas não consulta mais coleções legadas de salário/férias e suas notificações são genéricas. O planejamento do pró-labore/Fator R do proprietário permanece, separado da gestão de folha.
 - README substituído por documentação do escopo atual e guia de execução; avaliação geral revista para 9,21/10 (nota ponderada), com aceite e desempenho informados pelo proprietário e sem métricas LCP/INP independentes.
+
+## 63. Hub Office: runtime de agentes, métricas e edição (29/11/2026)
+- Adicionado o leitor Firestore `organizations/{orgId}/agent_office/runtime`, com contrato documentado em `docs/HUB_OFFICE.md`. Ao surgir um snapshot `mode: live`, os agentes/eventos reais substituem a movimentação de demonstração; heartbeat com mais de 2 minutos aparece desconectado. O cliente só lê esse documento; as regras permitem escrita apenas em `config`, deixando o runtime para Admin SDK.
+- A TV do Office agora mostra vendas/faturamento pagos, despesas/resultados, pendências e despesas pagas categorizadas como anúncios, sempre derivados das transações reais do financeiro. Etapas e revisões ficam explicitamente marcadas como demonstração; no runtime, o monitor usa tarefas/revisões recebidas dos agentes.
+- Edição de móveis ganhou alinhamento, seleção por Shift, movimentação em grupo, duplicação e desfazer/refazer (até 40 alterações). A simulação deixa de gerar passos quando a aba fica oculta.
+- Reuniões demonstrativas agora permitem pauta e seleção de participantes, e registram resumo identificado como simulado, sem afirmar decisões reais.
+- README e este guia foram atualizados. `npm run typecheck`, `npm run lint` e `npm run build` passaram. A suíte de testes não foi executada nesta rodada.

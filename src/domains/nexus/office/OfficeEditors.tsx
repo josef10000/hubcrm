@@ -1,7 +1,27 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
-import { Layers, PartyPopper, Plus, Save, Trash2, X } from 'lucide-react';
+import { Copy, Layers, PartyPopper, Plus, Save, Trash2, Users, X } from 'lucide-react';
 import { currency, floorTemplates, operationKinds, propCatalog, roomKinds, starterAgents } from './officeModel';
 import type { CelebrationDuration, CelebrationTheme, OfficeAgent, OfficeArea, OfficeEventSettings, OfficeFloor, OfficeFloorStyle, OfficeFloorTemplate, OfficeMetrics, OfficeMilestone, OfficeOperation, OfficeOperationKind, OfficeProp, OfficePropKind, OfficeRoomKind } from './officeModel';
+
+export function MeetingEditor({ agents, onStart, onClose }: { agents: OfficeAgent[]; onStart: (agenda: string, participants: OfficeAgent[]) => void; onClose: () => void }) {
+  const [selectedIds, setSelectedIds] = useState(() => new Set(agents.map(agent => agent.id)));
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const agenda = String(form.get('agenda') ?? '').trim();
+    const participants = agents.filter(agent => selectedIds.has(agent.id));
+    if (agenda && participants.length) onStart(agenda, participants);
+  }
+  return <div className="office-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <form className="office-editor office-meeting-editor" onSubmit={submit}>
+      <div className="office-editor-heading"><div><span className="office-kicker">REUNIÃO DO ESCRITÓRIO</span><h2>Defina a pauta</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
+      <label>Pauta<textarea name="agenda" required maxLength={240} rows={3} placeholder="Ex.: revisar o calendário de conteúdo da semana"/></label>
+      <div className="office-meeting-participants"><strong><Users size={15}/> Participantes</strong>{agents.map(agent => <label key={agent.id}><input type="checkbox" checked={selectedIds.has(agent.id)} onChange={event => setSelectedIds(current => { const next = new Set(current); if (event.target.checked) next.add(agent.id); else next.delete(agent.id); return next; })}/><span>{agent.name}<small>{agent.role}</small></span></label>)}</div>
+      <p className="office-editor-note">A reunião é uma prévia enquanto os agentes reais não estiverem conectados. O resumo ficará marcado como demonstrativo.</p>
+      <div className="office-editor-actions"><button type="button" className="office-secondary" onClick={onClose}>Cancelar</button><button type="submit" className="office-primary" disabled={!selectedIds.size}><Users size={15}/> Iniciar reunião</button></div>
+    </form>
+  </div>;
+}
 
 export function AgentEditor({ agent, floors, defaultFloorId, onSave, onClose }: { agent?: OfficeAgent; floors: OfficeFloor[]; defaultFloorId: string; onSave: (agent: OfficeAgent) => void; onClose: () => void }) {
   const [randomLook] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0]);
@@ -30,7 +50,7 @@ export function AgentEditor({ agent, floors, defaultFloorId, onSave, onClose }: 
   </div>;
 }
 
-export function SpaceEditor({ operations, activeOperationId, floors, selectedFloorId, onSelectOperation, onAddOperation, onRenameOperation, onDeleteOperation, onSelectFloor, onAddFloor, onRenameFloor, onDeleteFloor, onUpdateFloor, onAddArea, onUpdateArea, onDeleteArea, onAddProp, onUpdateProp, onDeleteProp, onClose }: {
+export function SpaceEditor({ operations, activeOperationId, floors, selectedFloorId, onSelectOperation, onAddOperation, onRenameOperation, onDeleteOperation, onSelectFloor, onAddFloor, onRenameFloor, onDeleteFloor, onUpdateFloor, onAddArea, onUpdateArea, onDeleteArea, onAddProp, onUpdateProp, onDeleteProp, onDuplicateProp, onClose }: {
   operations: OfficeOperation[];
   activeOperationId: string;
   floors: OfficeFloor[];
@@ -50,6 +70,7 @@ export function SpaceEditor({ operations, activeOperationId, floors, selectedFlo
   onAddProp: (floorId: string, kind: OfficePropKind) => void;
   onUpdateProp: (floorId: string, propId: string, values: Partial<OfficeProp>) => void;
   onDeleteProp: (floorId: string, propId: string) => void;
+  onDuplicateProp: (floorId: string, prop: OfficeProp) => void;
   onClose: () => void;
 }) {
   const operation = operations.find(item => item.id === activeOperationId) ?? operations[0];
@@ -88,7 +109,7 @@ export function SpaceEditor({ operations, activeOperationId, floors, selectedFlo
         </div>)}</div>
         <form className="office-add-area-form" onSubmit={addArea}><input value={areaName} onChange={event => setAreaName(event.target.value)} maxLength={32} required placeholder="Nome da nova sala"/><select value={newRoomKind} onChange={event => setNewRoomKind(event.target.value as OfficeRoomKind)} aria-label="Tipo da nova sala">{roomKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}</select><button type="submit" className="office-primary"><Plus size={15}/> Criar sala</button></form>
         <div className="office-space-list-heading"><div><h3>Móveis e acessos</h3><p>Posicione os itens no mapa e redimensione as mesas de reunião.</p></div></div>
-        <div className="office-prop-editor-list">{(floor.props ?? []).map(prop => <div key={prop.id} className="office-prop-editor-row"><strong>{prop.name}</strong><label>X<input type="number" min={4} max={96} value={prop.x} onChange={event => onUpdateProp(floor.id, prop.id, { x: Math.max(4, Math.min(96, Number(event.target.value))) })}/></label><label>Y<input type="number" min={18} max={92} value={prop.y} onChange={event => onUpdateProp(floor.id, prop.id, { y: Math.max(18, Math.min(92, Number(event.target.value))) })}/></label><label>Tamanho<input type="number" min={36} max={180} value={prop.size} onChange={event => onUpdateProp(floor.id, prop.id, { size: Math.max(36, Math.min(180, Number(event.target.value))) })}/></label><button type="button" className="office-icon-button office-remove-area" onClick={() => onDeleteProp(floor.id, prop.id)} aria-label={`Excluir ${prop.name}`}><Trash2 size={15}/></button></div>)}</div>
+        <div className="office-prop-editor-list">{(floor.props ?? []).map(prop => <div key={prop.id} className="office-prop-editor-row"><strong>{prop.name}</strong><label>X<input type="number" min={4} max={96} value={prop.x} onChange={event => onUpdateProp(floor.id, prop.id, { x: Math.max(4, Math.min(96, Number(event.target.value))) })}/></label><label>Y<input type="number" min={18} max={92} value={prop.y} onChange={event => onUpdateProp(floor.id, prop.id, { y: Math.max(18, Math.min(92, Number(event.target.value))) })}/></label><label>Tamanho<input type="number" min={36} max={180} value={prop.size} onChange={event => onUpdateProp(floor.id, prop.id, { size: Math.max(36, Math.min(180, Number(event.target.value))) })}/></label><button type="button" className="office-icon-button" onClick={() => onDuplicateProp(floor.id, prop)} aria-label={`Duplicar ${prop.name}`}><Copy size={14}/></button><button type="button" className="office-icon-button office-remove-area" onClick={() => onDeleteProp(floor.id, prop.id)} aria-label={`Excluir ${prop.name}`}><Trash2 size={15}/></button></div>)}</div>
         <div className="office-prop-add-list">{propCatalog.map(item => <button type="button" key={item.kind} onClick={() => onAddProp(floor.id, item.kind)}><Plus size={13}/>{item.name}</button>)}</div>
         <p className="office-editor-note">As mudanças ficam salvas neste navegador. Agentes já vinculados a uma área são movidos automaticamente quando ela é removida.</p>
       </div>}
@@ -103,7 +124,7 @@ export function EventSettingsEditor({ settings, metrics, onUpdate, onPreview, on
   return <div className="office-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className="office-space-editor office-event-editor" role="dialog" aria-modal="true" aria-labelledby="office-event-title">
     <div className="office-editor-heading"><div><span className="office-kicker">METAS E CELEBRAÇÕES</span><h2 id="office-event-title">Deixe o escritório comemorar</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
     <p className="office-editor-note">Vendas, faturamento e pendências vêm das transações reais do checkout/ADMS. A movimentação e as tarefas atuais são uma prévia temporária; quando os agentes forem conectados, os eventos reais assumirão o lugar dela.</p>
-    <div className="office-event-section"><div className="office-space-list-heading"><div><h3>Indicadores reais de hoje</h3><p>Os monitores dos andares acompanham o feed financeiro do checkout/ADMS em tempo real.</p></div></div><div className="office-daily-metrics"><span>Vendas pagas<strong>{metrics.sales}</strong></span><span>Faturamento pago<strong>{currency(metrics.income)}</strong></span><span>Cobranças pendentes<strong>{metrics.pendingSales}</strong></span><span>Receita gerada<strong>{currency(metrics.generatedIncome)}</strong></span></div></div>
+    <div className="office-event-section"><div className="office-space-list-heading"><div><h3>Indicadores reais de hoje</h3><p>Os monitores dos andares acompanham o feed financeiro do checkout/ADMS em tempo real.</p></div></div><div className="office-daily-metrics"><span>Vendas pagas<strong>{metrics.sales}</strong></span><span>Faturamento pago<strong>{currency(metrics.income)}</strong></span><span>Despesas pagas<strong>{currency(metrics.expenses)}</strong></span><span>Resultado<strong>{currency(metrics.result)}</strong></span><span>Investimento em anúncios<strong>{currency(metrics.adSpend)}</strong></span><span>Cobranças pendentes<strong>{metrics.pendingSales}</strong></span><span>Receita gerada<strong>{currency(metrics.generatedIncome)}</strong></span></div></div>
     <div className="office-event-section"><div className="office-space-list-heading"><div><h3>Metas da operação</h3><p>Uma meta alcançada ativa a comemoração pela duração escolhida.</p></div></div>
       {settings.milestones.map(item => <div className="office-milestone-row" key={item.id}><input aria-label="Nome da meta" value={item.name} onChange={event => setMilestone(item.id, { name: event.target.value })}/><select aria-label="Indicador" value={item.metric} onChange={event => setMilestone(item.id, { metric: event.target.value as OfficeMilestone['metric'] })}><option value="sales">Vendas pagas hoje</option><option value="profit">Resultado financeiro</option></select><input aria-label="Meta" type="number" min="1" value={item.target} onChange={event => setMilestone(item.id, { target: Math.max(1, Number(event.target.value)) })}/><label className="office-switch"><input type="checkbox" checked={item.enabled} onChange={event => setMilestone(item.id, { enabled: event.target.checked })}/><span>Ativa</span></label><button type="button" className="office-secondary office-preview-celebration" onClick={() => onPreview(item)} disabled={!item.enabled}><PartyPopper size={14}/> Testar</button><button type="button" className="office-icon-button office-remove-area" onClick={() => removeMilestone(item.id)} aria-label={`Excluir meta ${item.name}`}><Trash2 size={14}/></button></div>)}
       <button type="button" className="office-add-milestone" onClick={addMilestone}><Plus size={14}/> Nova meta</button>

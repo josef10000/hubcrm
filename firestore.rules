@@ -598,9 +598,10 @@ service cloud.firestore {
       allow create, delete: if isOwnerEmail();
 
       // Configuração compartilhada do Hub Office (layout e cadastro dos agentes).
-      // Atividade real será escrita pelo serviço de agentes quando a VPS for conectada.
+      // O navegador pode editar o layout; atividade real é escrita pelo serviço (Admin SDK).
       match /agent_office/{configId} {
-        allow read, write: if isOwnerEmail() || belongsToOrg(orgId);
+        allow read: if isOwnerEmail() || belongsToOrg(orgId);
+        allow write: if configId == 'config' && (isOwnerEmail() || belongsToOrg(orgId));
       }
 
       // Hub Canvas (agora dentro da organização)

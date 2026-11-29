@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { activityStamp } from './officeModel';
 import type { AgentStatus, OfficeActivity, OfficeAgent, OfficeArea, OfficeFloor, OfficeMeeting, OfficeRoomKind } from './officeModel';
+import type { OfficeRuntimeSnapshot } from './useOfficeRuntime';
 
 type AgentPreview = Pick<OfficeAgent, 'floorId' | 'areaId' | 'status' | 'update' | 'activity' | 'walking'>;
 
@@ -53,6 +54,7 @@ export function useOfficeSimulation(
   floors: OfficeFloor[],
   ready: boolean,
   setEventLog: Dispatch<SetStateAction<string[]>>,
+  runtime?: OfficeRuntimeSnapshot | null,
 ) {
   const [simulation, setSimulation] = useState(true);
   const [previews, setPreviews] = useState<Record<string, AgentPreview>>({});
@@ -68,7 +70,15 @@ export function useOfficeSimulation(
     setEventLog(current => [`${activityStamp()} · ${message}`, ...current].slice(0, 40));
   }
 
-  const positionedAgents = useMemo(() => agents.map(agent => {
+  const liveAgents = useMemo(() => runtime?.agents.map((incoming, index) => {
+    const configured = agents.find(agent => agent.id === incoming.id);
+    const preferredFloor = floors.find(floor => floor.id === incoming.floorId);
+    const floor = preferredFloor ?? floors.find(item => item.id === configured?.floorId) ?? floors[0];
+    const area = floor?.areas.find(item => item.id === incoming.areaId) ?? floor?.areas[0];
+    return { ...configured, ...incoming, id: incoming.id || configured?.id || `live-${index}`, floorId: floor?.id ?? incoming.floorId, areaId: area?.id ?? incoming.areaId } as OfficeAgent;
+  }) ?? [], [agents, floors, runtime]);
+
+  const positionedAgents = useMemo(() => runtime ? liveAgents : agents.map(agent => {
     const preview = previews[agent.id];
     if (!preview) return agent;
     const validLocation = floors.some(floor => floor.id === preview.floorId && floor.areas.some(area => area.id === preview.areaId));
@@ -78,14 +88,15 @@ export function useOfficeSimulation(
       ...(validLocation ? {} : { floorId: agent.floorId, areaId: agent.areaId }),
       walking: simulation && movingAgent === agent.id && preview.walking,
     };
-  }), [agents, floors, movingAgent, previews, simulation]);
+  }), [agents, floors, liveAgents, movingAgent, previews, simulation, runtime]);
 
   // Read the latest agent positions without resetting the clock on every animation.
   const current = useRef({ positionedAgents, floors });
   useEffect(() => { current.current = { positionedAgents, floors }; }, [positionedAgents, floors]);
   useEffect(() => {
-    if (!simulation || !ready || meeting) return;
+    if (!simulation || runtime || !ready || meeting) return;
     const interval = window.setInterval(() => {
+      if (document.hidden) return;
       const { positionedAgents: available, floors: currentFloors } = current.current;
       if (!available.length) return;
       const index = step.current % available.length;
@@ -101,7 +112,7 @@ export function useOfficeSimulation(
       setEventLog(previous => [`${activityStamp()} · ${agent.name} ${action}.`, ...previous].slice(0, 40));
     }, 7200);
     return () => window.clearInterval(interval);
-  }, [simulation, ready, meeting, setEventLog]);
+  }, [simulation, runtime, ready, meeting, setEventLog]);
 
   useEffect(() => () => {
     window.clearTimeout(arrivalTimer.current);
@@ -110,6 +121,7 @@ export function useOfficeSimulation(
   }, []);
 
   function toggleSimulation() {
+    if (runtime) return;
     if (simulation) {
       window.clearTimeout(arrivalTimer.current);
       window.clearTimeout(endTimer.current);
@@ -124,16 +136,17 @@ export function useOfficeSimulation(
     setSimulation(!simulation);
   }
 
-  function startMeeting(floorId: string, room: OfficeArea, participants: OfficeAgent[]) {
-    setMeeting({ floorId, areaId: room.id, participants: participants.map(agent => agent.id), arrived: false });
-    log(`DaVinci reuniu ${participants.length} personagens simulados na sala ${room.name}.`);
+  function startMeeting(floorId: string, room: OfficeArea, participants: OfficeAgent[], agenda: string) {
+    if (runtime) return;
+    setMeeting({ floorId, areaId: room.id, participants: participants.map(agent => agent.id), arrived: false, agenda });
+    log(`Reunião demonstrativa iniciada: “${agenda}” · ${participants.length} personagens na sala ${room.name}.`);
     arrivalTimer.current = window.setTimeout(() => {
       setMeeting(previous => previous ? { ...previous, arrived: true } : previous);
     }, 2200);
     endTimer.current = window.setTimeout(() => {
       setMeeting(null);
-      log('a reunião simulada terminou. Os personagens voltaram às estações.');
-    }, 14000);
+      log(`resumo demonstrativo da reunião: “${agenda}”. ${participants.length} personagens participaram; nenhuma decisão foi registrada por agentes reais.`);
+    }, 22000);
   }
 
   function completeReview(agentId: string) {
@@ -157,5 +170,6 @@ export function useOfficeSimulation(
       : agent,
   ), [meeting, positionedAgents]);
 
-  return { displayAgents, simulation, toggleSimulation, reviewIds, completeReview, meeting, startMeeting };
+  const effectiveSimulation = !runtime && simulation;
+  return { displayAgents, simulation: effectiveSimulation, toggleSimulation, reviewIds: runtime ? new Set(runtime.agents.filter(agent => agent.status === 'review').map(agent => agent.id)) : reviewIds, completeReview, meeting: runtime ? null : meeting, startMeeting };
 }

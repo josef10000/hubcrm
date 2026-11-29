@@ -9,7 +9,7 @@ O produto segue o modelo de operação individual com agentes de IA. Não há fl
 - **CRM e vendas:** leads, clientes, produtos, ofertas, checkout, propostas e projetos.
 - **Marketing e criação:** HubAds, referências, páginas, quizzes, funis e materiais de campanha.
 - **Financeiro:** lançamentos e indicadores reais, conciliação, orçamento, ROI, investimentos e carteira pessoal.
-- **Operação:** chat, suporte, calendário, conhecimento, música e Hub Office com simulação visual enquanto os agentes não estão conectados.
+- **Operação:** chat, suporte, calendário, conhecimento, música e Hub Office. A demonstração de agentes é local; o Office já lê um runtime real preparado para a futura VPS. Indicadores financeiros permanecem reais.
 - **Administração:** configuração da empresa, canais, processos, permissões e planejamento fiscal do proprietário.
 
 O portal do cliente está descontinuado. Checkout e links públicos de pagamento continuam disponíveis como fluxos separados do CRM autenticado.
@@ -59,3 +59,4 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 - [Roadmap Direct Response e WhatsApp](docs/ROADMAP_DIRECT_RESPONSE_WHATSAPP.md)
 - [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md)
 - [Avaliação Geral da Qualidade](docs/AVALIACAO_GERAL_DA_QUALIDADE.md)
+- [Hub Office: dados, simulação e contrato futuro dos agentes](docs/HUB_OFFICE.md)
