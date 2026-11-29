@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useAuth, usePermissions } from '@auth';
-import { AlertTriangle, ArrowUpRight, GitBranch, Lightbulb, LoaderCircle, PanelsTopLeft } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Lightbulb, LoaderCircle, PanelsTopLeft } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { auth } from '@/lib/firebase';
+import { IdeasStudioLogo } from '@shared/components/IdeasStudioLogo';
 import Auth from '@auth/components/Auth';
 import WaitingInviteView from '@auth/views/WaitingInviteView';
 import { isLegacyClientProfile } from '../../../../shared/access';
@@ -25,10 +27,23 @@ export function IdeasStudioShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { userProfile } = useAuth();
   const activeIdeas = location.pathname === '/ideas-studio';
+  useEffect(() => {
+    const existingIcon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    const oldHref = existingIcon?.href;
+    const icon = existingIcon ?? document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/svg+xml';
+    icon.href = '/ideas-studio.svg';
+    if (!existingIcon) document.head.appendChild(icon);
+    return () => {
+      if (existingIcon && oldHref) existingIcon.href = oldHref;
+      else icon.remove();
+    };
+  }, []);
   return <div className="ideas-studio-shell">
     <header className="ideas-studio-topbar">
       <Link to="/ideas-studio" className="ideas-studio-brand" aria-label="Ideas Studio, início">
-        <span className="ideas-studio-mark"><GitBranch size={19}/></span>
+        <IdeasStudioLogo className="ideas-studio-mark" />
         <span><strong>Ideas Studio</strong><small>seu espaço de pensamento</small></span>
       </Link>
       <nav className="ideas-studio-nav" aria-label="Navegação do Ideas Studio">

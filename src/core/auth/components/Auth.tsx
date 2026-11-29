@@ -6,7 +6,8 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail
 } from 'firebase/auth';
-import { Mail, Lock, ArrowLeft, Sparkles } from 'lucide-react';
+import { Mail, Lock, ArrowLeft } from 'lucide-react';
+import { IdeasStudioLogo } from '@shared/components/IdeasStudioLogo';
 
 export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
   const [error, setError] = useState('');
@@ -114,7 +115,7 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
             alt={`${brand} Logo`}
             className="h-32 w-auto object-contain drop-shadow-[0_0_30px_rgba(var(--primary-rgb),0.3)] hover:scale-105 transition-transform duration-700"
             referrerPolicy="no-referrer"
-          /> : <div className="grid h-24 w-24 place-items-center rounded-[2rem] border border-teal-300/20 bg-teal-300/10 text-teal-200 shadow-[0_0_50px_rgba(45,212,191,.16)]"><Sparkles size={42}/></div>}
+          /> : <IdeasStudioLogo className="h-24 w-24 drop-shadow-[0_12px_32px_rgba(45,212,191,.18)]" />}
         </div>
         <div className="flex items-baseline justify-center gap-2 mb-2">
           {brand === 'Hub Central' ? <><h1 className="text-4xl font-black tracking-tighter text-white uppercase">Hub</h1><p className="text-4xl font-light text-primary-400 tracking-tight uppercase">Central</p></> : <h1 className="text-4xl font-black tracking-tighter text-white">{brand}</h1>}
