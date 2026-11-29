@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { GripVertical, Plus, Target, Loader, Edit3, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 

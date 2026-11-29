@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Bot, CalendarDays, Check, CircleHelp, Layers, Maximize2, Minimize2, MessageCircle, Pause, Pencil, Play, Plus, Sparkles, Users, Move, LayoutGrid } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useCRMStore } from '@/store/useCRMStore';
 import { useTransactions } from '@/hooks/queries/useFinance';
 import { AgentEditor, EventSettingsEditor, SpaceEditor } from '../office/OfficeEditors';

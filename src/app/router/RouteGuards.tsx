@@ -1,7 +1,7 @@
 import React from 'react';
 import { auth } from '@/lib/firebase';
 import { AlertTriangle } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import Auth from '@auth/components/Auth';
 import WaitingInviteView from '@auth/views/WaitingInviteView';
 import ContractSignatureGate from '@auth/components/ContractSignatureGate';

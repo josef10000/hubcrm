@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import ScreenLayout from '../layouts/ScreenLayout';
 import { useClients } from '@/hooks/queries/useClients';
 import { useTransactions } from '@/hooks/queries/useFinance';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { 
   Users, 
   UserPlus, 

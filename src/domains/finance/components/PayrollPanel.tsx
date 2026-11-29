@@ -9,9 +9,9 @@ import {
   collection, query, where, getDocs, doc, 
   setDoc, onSnapshot, getDoc, updateDoc 
 } from 'firebase/firestore';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 

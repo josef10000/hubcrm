@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, doc, getDocs, query, where, onSnapshot, orderBy, updateDoc } from 'firebase/firestore';
 import { toast } from 'sonner';

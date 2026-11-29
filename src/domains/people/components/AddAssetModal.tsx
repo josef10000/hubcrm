@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Plus, Package, Hash } from 'lucide-react';
 import { ToolAsset } from '@/types';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 
 interface AddAssetModalProps {
   isOpen: boolean;

@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Send, Trash2, Star, User as UserIcon } from 'lucide-react';
 import { WikiComment } from '@/types';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
+import { usePermissions } from '@auth';
 import { arrayRemove, arrayUnion, collection, deleteDoc, doc, onSnapshot, orderBy, query, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 import { toast } from 'sonner';
 
 interface WikiCommentSectionProps {

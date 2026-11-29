@@ -1,7 +1,7 @@
 import { useEffect, useCallback } from 'react';
 import { useChatStore } from '@store/useChatStore';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import type { ChatMessage } from '@/types/chat.types';
 import { Chat } from '@/types/chat.types';
 import { Timestamp } from 'firebase/firestore';

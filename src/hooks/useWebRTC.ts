@@ -10,7 +10,7 @@ import {
   arrayUnion 
 } from 'firebase/firestore';
 import { useCallStore } from '../store/useCallStore';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { CallDocument } from '../types/call.types';
 
 // Servidores STUN públicos do Google para computadores pessoais

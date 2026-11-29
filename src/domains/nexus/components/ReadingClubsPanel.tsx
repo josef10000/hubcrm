@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { doc, onSnapshot, updateDoc, setDoc, collection, getDocs, deleteDoc, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import { useNexusStore } from '@store/useNexusStore';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 
 interface ReadingClubsPanelProps {
   userUid: string;

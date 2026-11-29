@@ -1,13 +1,13 @@
 import React from 'react';
 import { Settings, LogOut, Users, UserRound } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
 import { auth, db } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { SaveButton } from '@/shared/components/SaveButton';
 import { useOperatingMode } from '@/hooks/useOperatingMode';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 import { toast } from 'sonner';
 
 export default function SettingsView() {

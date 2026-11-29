@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { X, Plus, Trophy, Briefcase, GraduationCap, Calendar, Star } from 'lucide-react';
 import { CareerMilestone } from '@/types';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useAuth } from '@auth';
+import { usePermissions } from '@auth';
 
 interface AddMilestoneModalProps {
   isOpen: boolean;

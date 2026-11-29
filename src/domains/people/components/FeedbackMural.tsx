@@ -12,7 +12,7 @@ import { FeedbackItem, UserProfile } from '@/types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { motion, AnimatePresence } from 'framer-motion';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 interface FeedbackMuralProps {
   feedbacks: FeedbackItem[];

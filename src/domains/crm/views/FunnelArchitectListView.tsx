@@ -6,8 +6,8 @@ import {
   Compass, ShieldCheck, Flame, Tag, Clock, Rocket,
   Video, FileText, ChevronDown, X
 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
 import { funnelService } from '@/services/funnelService';
 import { FunnelBlueprint, FunnelCategory } from '@/types';
 import { MARKET_FUNNEL_TEMPLATES, FunnelTemplate } from '../constants/funnelTemplates';

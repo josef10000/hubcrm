@@ -3,7 +3,7 @@ import { collection, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Offer } from '@/types';
 import { toast } from 'sonner';
-import { queueOfficeRoomSync } from '@/domains/nexus/officeRoomSync';
+import { queueOfficeRoomSync } from '@nexus';
 
 export function useOffers(userId: string, offers: Offer[], setOffers: React.Dispatch<React.SetStateAction<Offer[]>>) {
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);

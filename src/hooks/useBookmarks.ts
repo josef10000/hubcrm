@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { MessageBookmark } from '@/types/chat.types';
 
 export function useBookmarks() {

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useClients } from '@/hooks/queries/useClients';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 import { useOperatingMode } from '@/hooks/useOperatingMode';
 import { AppPermission } from '@/constants/permissions';
 import {

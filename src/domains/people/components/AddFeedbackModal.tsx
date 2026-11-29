@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { X, Send, Heart, ShieldAlert, Lock, Globe } from 'lucide-react';
 import { FeedbackItem, UserProfile } from '@/types';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 
 interface AddFeedbackModalProps {
   isOpen: boolean;

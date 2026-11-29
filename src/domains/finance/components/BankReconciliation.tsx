@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 import { useTransactions, useTransactionCategories } from '@/hooks/queries/useFinance';
 import { parseOFX, OFXTransaction } from '@/lib/ofxParser';
 import { Upload, CheckCircle, PlusCircle, AlertCircle } from 'lucide-react';

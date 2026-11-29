@@ -1,8 +1,8 @@
 import { useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
+import { usePermissions } from '@auth';
 import { useGlobalChatAlerts } from '@/hooks/useGlobalChatAlerts';
 
 /**

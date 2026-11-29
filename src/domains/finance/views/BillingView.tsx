@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { CreditCard, AlertTriangle, UserCheck, Activity, CheckCircle, Trash2, TrendingDown } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { getPlanPrice } from '@/helpers';
 import BankReconciliation from '@finance/components/BankReconciliation';
 import CategoryManager from '@finance/components/CategoryManager';
 import { useCommissions } from '@/hooks/queries/useFinance';
-import { useDialog } from '@auth/contexts/DialogContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useDialog } from '@auth';
+import { usePermissions } from '@auth';
 import { toast } from 'sonner';
 import { deleteCommission, markCommissionPaid } from '../services/commissionService';
 

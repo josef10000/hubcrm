@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { UserProfile } from '@/types';
 import { toast } from 'sonner';
 import { Send, CheckSquare, Square, Users, MessageSquare, AlertCircle } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { authFetch } from '@/lib/authFetch';
 
 interface BroadcastTabProps {

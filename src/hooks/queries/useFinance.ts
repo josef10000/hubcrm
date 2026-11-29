@@ -3,8 +3,8 @@ import { collection, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useFirestoreQuery } from '../useFirestoreRealtime';
 import { useCRMStore } from '@/store/useCRMStore';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useAuth } from '@auth';
+import { usePermissions } from '@auth';
 import type { Budget, CommissionEntry, Transaction, TransactionCategory } from '@/types';
 
 export function useCommissions(enabled = true) {

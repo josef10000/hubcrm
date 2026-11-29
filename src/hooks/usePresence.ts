@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useCRMStore } from '@/store/useCRMStore';
 import { getLocalDateString } from '@/store/slices/timeTrackingSlice';
 import { toast } from 'sonner';

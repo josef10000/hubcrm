@@ -4,8 +4,8 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Coffee, Shield, Globe, Users, Circle, Calendar } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 import { getCleanPhotoURL } from '@shared/utils/avatar';
 
 interface ProfileHoverCardProps {

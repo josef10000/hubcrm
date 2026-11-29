@@ -3,7 +3,7 @@ import {
   AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, 
   BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer 
 } from 'recharts';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { getPlanPrice } from '@/helpers';
 
 export default function AnalyticsView() {

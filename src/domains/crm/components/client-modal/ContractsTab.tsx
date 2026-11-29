@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, FileSignature, FileUp, CheckCircle, Loader2, Trash2, Eye, Link as LinkIcon, Copy } from 'lucide-react';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '@/lib/firebase';

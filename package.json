@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "NODE_ENV=production tsx server.ts",
     "clean": "rm -rf dist",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "npm run check:domain-boundaries && eslint . --max-warnings=0",
     "check:function-budget": "tsx scripts/vercel-function-budget.ts",
     "lint:public-apis": "eslint api/_handlers/publicCheckoutMetadata.ts api/_handlers/publicProposal.ts",
     "typecheck:strict:public": "tsc --noEmit -p tsconfig.strict-public.json",
@@ -17,7 +17,8 @@
     "start": "tsx server.ts",
     "test:browser": "playwright test",
     "typecheck": "tsc --noEmit",
-    "test:browser:workspace": "playwright test --config playwright.workspace.config.ts"
+    "test:browser:workspace": "playwright test --config playwright.workspace.config.ts",
+    "check:domain-boundaries": "tsx scripts/check-domain-boundaries.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",

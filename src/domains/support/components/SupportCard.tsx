@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Clock, MessageSquare, CheckCircle, Trash2, User, Phone, Image as ImageIcon, Download } from 'lucide-react';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 
 interface SupportCardProps {
   req: any;

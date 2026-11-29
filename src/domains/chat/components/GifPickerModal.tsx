@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Search, X, Loader2, Plus, Upload } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
+import { useCRM } from '@crm';
 import { db } from '@/lib/firebase';
 import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
 import { uploadImageToImgBB } from '@/lib/imgbb';

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { AlertTriangle, TrendingDown, MessageSquare } from 'lucide-react';
 import { Client } from '@/types';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
 import { differenceInDays, parseISO } from 'date-fns';
 import { getPlanPrice } from '@/helpers';

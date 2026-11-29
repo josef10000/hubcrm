@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, doc, updateDoc } from 'firebase/firestore';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useTransactionCategories } from '@/hooks/queries/useFinance';
 import { Check, AlertCircle, Sparkles, Receipt, Calendar, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';

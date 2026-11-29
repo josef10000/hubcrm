@@ -1,4 +1,4 @@
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { isLegacyClientProfile } from '../../../shared/access';
 import type { AppPermission } from '@/constants/permissions';
 

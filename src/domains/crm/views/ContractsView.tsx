@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Shield, FileText, CheckCircle, Clock, Search, ExternalLink, Download, Mail } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

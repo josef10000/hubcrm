@@ -2,8 +2,8 @@ import React from 'react';
 import { format, isSameDay, isAfter, startOfToday, addDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, Clock, Video, User } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 
 export default function FeedSchedule() {
   const { userProfile } = useAuth();

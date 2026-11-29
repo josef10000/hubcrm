@@ -4,15 +4,15 @@ import {
   ChevronRight, Sparkles, Layout, HelpCircle,
   Briefcase, Code, Headphones, Settings, Info
 } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useCRMStore } from '@/store/useCRMStore';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { toast } from 'sonner';
 import { WikiArticle, WikiCategory } from '@/types';
 import WikiEditorModal from '@wiki/components/WikiEditorModal';
 import WikiArticleDetail from '@wiki/components/WikiArticleDetail';
 import Pagination from '@shared/components/Pagination';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 const ITEMS_PER_PAGE = 6;
 

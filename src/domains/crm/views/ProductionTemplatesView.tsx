@@ -7,10 +7,10 @@ import {
 // Imports do HeroUI removidos para evitar erros de tipo
 
 import { EllipsisVertical, Pencil, SquarePlus, TrashBin, Heart, Bookmark } from '@gravity-ui/icons';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
+import { usePermissions } from '@auth';
+import { useDialog } from '@auth';
 import { db } from '@/lib/firebase';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { 

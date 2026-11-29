@@ -1,15 +1,15 @@
 import React from 'react';
 import { RefreshCw, ArrowDownAZ, Clock, Tag as TagIcon, ChevronDown, Filter, Plus, Download } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useCRMStore } from '@store/useCRMStore';
 import { useUI } from '@/contexts/UIContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useClients } from '@/hooks/queries/useClients';
 import { useTags, useTeamProfiles, useOrgRoles } from '@/hooks/queries/useCRMQueries';
 import { useClients as useClientsActions } from '@/hooks/useClients';
 import { useFilteredClients } from '@/hooks/useFilteredClients';
 import { getPlanPrice } from '@/helpers';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 import AlertPanels from '@crm/components/AlertPanels';
 import MetricsGrid from '@crm/components/MetricsGrid';

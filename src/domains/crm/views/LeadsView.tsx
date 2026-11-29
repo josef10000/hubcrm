@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { Lead, LeadStatus } from '@/types';
 import { Plus, DollarSign, Target, UserPlus, Search, TrendingUp, Users, Kanban, List } from 'lucide-react';
 import { useLeads } from '@/hooks/useLeads';

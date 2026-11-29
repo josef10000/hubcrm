@@ -4,7 +4,7 @@ import { ChatMessage, Chat } from '@/types/chat.types';
 import MessageBubble from './MessageBubble';
 import MessageInput from './MessageInput';
 import { useChat } from '@/hooks/useChat';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { Timestamp } from 'firebase/firestore';
 
 interface ThreadSidebarProps {

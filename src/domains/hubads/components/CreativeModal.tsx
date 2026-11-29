@@ -4,7 +4,7 @@ import {
   Layers, Play, Link, Calculator, Check, ArrowRight, AlertCircle, AlertTriangle
 } from 'lucide-react';
 import { uploadToCloudinary } from '@/lib/cloudinary';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 import { CreativeEntity } from '../entities/creative.entity';
 
 interface CreativeModalProps {

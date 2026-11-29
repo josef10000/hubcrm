@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useTransactions, useTransactionCategories } from '@/hooks/queries/useFinance';
 import { ChevronDown, ChevronRight, DollarSign, Building, Receipt } from 'lucide-react';
 import { Transaction, TransactionCategory } from '@/types';

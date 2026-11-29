@@ -24,19 +24,19 @@ import {
   Package,
   Globe
 } from 'lucide-react';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 import AssetManager from '@people/components/AssetManager';
 import FeedbackBoard from '@people/components/FeedbackBoard';
 import CareerTimeline from '@people/components/CareerTimeline';
 import AddMilestoneModal from '@people/components/AddMilestoneModal';
 import SkillRadar from '@people/components/SkillRadar';
 import EditSkillsModal from '@people/components/EditSkillsModal';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, doc, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, orderBy } from 'firebase/firestore';
 import { UserProfile, OnboardingTask } from '@/types';
 import { format, differenceInYears, parseISO, isSameDay, addDays } from 'date-fns';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useCRMStore } from '@/store/useCRMStore';
 import { TimeLog, calculateNetDuration, getLocalDateString } from '@/store/slices/timeTrackingSlice';
 import { ptBR } from 'date-fns/locale';

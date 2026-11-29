@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Layout, CheckSquare, Clock, Search, Filter, ArrowRight, AlertTriangle, CheckCircle2, User, Kanban, List, LayoutTemplate, FileText } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';

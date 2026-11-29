@@ -18,6 +18,11 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
+      "@auth": ["./src/core/auth/index.ts"],
+      "@nexus": ["./src/domains/nexus/index.ts"],
+      "@people": ["./src/domains/people/index.ts"],
+      "@crm": ["./src/domains/crm/index.ts"],
+      "@support": ["./src/domains/support/index.ts"],
       "@/*": ["./src/*"],
       "@crm/*": ["./src/domains/crm/*"],
       "@chat/*": ["./src/domains/chat/*"],

@@ -1,26 +1,30 @@
 # Avaliação geral da qualidade do Hub Central
 
 **Revisão:** 29/11/2026
-**Nota técnica ponderada:** **9,12/10**
-**Base avaliada:** commit `5461e68` na `main`, publicado com sucesso na Vercel e com regras do Firestore implantadas pelo CI.
+**Nota técnica ponderada:** **9,16/10**
+**Base avaliada:** implementação modular desta rodada; typecheck, lint e build locais passaram. O CI deste commit será acionado após a publicação em `main`.
 **Escopo:** revisão de regras, APIs, arquitetura e rotas; TypeScript estrito global; ESLint; testes unitários, de regras e de navegador; build de produção.
 
-A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento e aceite no produto publicado. A suíte local cobre as jornadas críticas criadas nesta revisão. O CI inicialmente revelou que 15 funções excediam o teto Hobby de 12; a consolidação para 11 corrigiu o bloqueio. O pipeline de validação, deploy Vercel e publicação das regras agora passou. O domínio de produção exige SSO da Vercel, por isso a checagem HTTP anônima foi redirecionada ao login e o aceite visual/manual ainda depende de uma sessão autorizada.
+A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento de produção. O proprietário confirmou que testou e aprovou os fluxos no ambiente publicado e o desempenho geral; este agente não repetiu a inspeção manual, pois o domínio exige SSO. O pipeline de validação, deploy Vercel e publicação das regras passou após a consolidação das funções de 15 para 11.
 
 ## Nota por área
 
 | Área | Peso | Nota | Contribuição | Base da avaliação |
 |---|---:|---:|---:|---|
 | Segurança e isolamento | 20% | 9,2 | 1,84 | Remoção de leituras públicas amplas, regras por operação, validações de tenant e acesso, tokens separados para pagamentos públicos, idempotência e cobertura negativa no Emulator. Ainda depende de monitoramento contínuo e revisão dos novos fluxos de integração. |
-| Modularidade e arquitetura | 20% | 8,8 | 1,76 | Type de `CRMContext`, queries por organização, Office e editor de funil divididos por responsabilidade, APIs explícitas e remoção das áreas de portal e gamificação. Existem telas e imports legados a migrar. |
+| Modularidade e arquitetura | 20% | 9,0 | 1,80 | Entradas públicas para CRM, auth, suporte, pessoas e Nexus; checagem de fronteira integrada ao lint; imports cruzados profundos eliminados; editor de Quiz dividido em view/canvas/catálogo/simuladores. Outras views longas ficam em migração incremental. |
 | Tipagem e manutenção | 15% | 9,5 | 1,425 | `strict: true` global, JavaScript fora do typecheck e `npm run typecheck` cobrindo aplicação e testes; ESLint efetivo com regras React Hooks e verificações de código inseguro. |
 | Testabilidade e regressões | 15% | 9,5 | 1,425 | 170 testes unitários, 15 testes de Firestore Rules, 4 jornadas públicas em Chromium e 1 fluxo autenticado de Canvas com Auth/Firestore Emulators. Há cobertura adicional de Office, finanças pessoais, propostas, checkout e webhook. |
-| Desempenho | 10% | 9,2 | 0,92 | Entrada medida em 492.421 bytes gzip; Canvas começa em 3.414 bytes gzip e só carrega quando aberto. Budget de bundle falha no CI para chunks fora dos limites. Ainda falta medir LCP/INP no dispositivo real. |
+| Desempenho | 10% | 9,2 | 0,92 | Entrada medida em 492.629 bytes gzip; Canvas começa em 3.414 bytes gzip e só carrega quando aberto. O proprietário confirmou teste de desempenho aprovado; o CI também bloqueia chunks acima do orçamento. Esta revisão não coletou métricas LCP/INP independentes. |
 | Operação e publicação | 10% | 9,0 | 0,90 | CI valida typecheck, lint, testes, navegador, Emulator, build e orçamento de funções; Vercel publicou em `main` e as regras foram publicadas depois. O domínio tem SSO, então a checagem das telas em produção precisa de sessão autorizada. |
-| Adequação funcional | 10% | 8,5 | 0,85 | Mantém os fluxos de CRM, vendas, financeiro real, produtos, propostas, checkout, chat e Office, remove áreas antigas de funcionários/portal e preserva integrações futuras. Falta aceite manual do proprietário no ambiente publicado. |
-| **Total** | **100%** |  | **9,12/10** | Soma ponderada exata: 9,12. |
+| Adequação funcional | 10% | 8,5 | 0,85 | Mantém os fluxos de CRM, vendas, financeiro real, produtos, propostas, checkout, chat e Office, remove áreas antigas de funcionários/portal e preserva integrações futuras. O proprietário confirmou que testou os fluxos publicados. |
+| **Total** | **100%** |  | **9,16/10** | Soma ponderada exata: 9,16. |
 
 ## Mudanças desta revisão
+
+- Criamos entradas públicas para `@auth`, `@crm`, `@support`, `@people` e `@nexus`; migramos consumidores externos e removemos os imports internos profundos entre domínios encontrados na auditoria. Um verificador arquitetural agora roda junto do lint.
+- Decompusemos `PageQuizEditorView`: 1.473 para 661 linhas na view principal, com `PageQuizCanvas`, `PageQuizSectionCatalog`, `PageQuizSimulatorModal` e `SalesPagePreviewModal` como componentes próprios.
+- Atualizamos o README para documentar o modelo de operação atual, os pontos de entrada e o fluxo entre domínios.
 
 - Após o CI rejeitar o deploy por exceder o limite Hobby da Vercel, consolidamos endpoints públicos em handlers com ações, preservamos as URLs via rewrites e baixamos a contagem de funções descobertas de 15 para 11. Um gate de CI mantém o orçamento em 11, com margem de uma função para o teto de 12.
 
@@ -39,20 +43,18 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 
 - `npm run typecheck` — passou com `strict: true` global.
 - `npm run lint` — passou com ESLint e `react-hooks/rules-of-hooks` ativo.
-- `npm test` — 170 testes passaram em 23 arquivos.
-- `npm run check:function-budget` — passou: 11 funções, orçamento de 11 e margem de uma para o limite Hobby de 12.
-- `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:rules` — 15 testes passaram.
-- `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:browser` — 4 jornadas públicas passaram.
-- Build Vite — passou; entrada medida em 492.421 bytes gzip; carga inicial do Canvas em 3.414 bytes gzip; maior chunk gerado em 714,3 kB sem o aviso anterior de chunk excessivo.
+- Nesta rodada, `npm run typecheck`, `npm run lint` (checagem de fronteiras e ESLint) e `npm run build` passaram. A entrada mede 492.629 bytes gzip; o Canvas acrescenta 3.414 bytes gzip ao abrir.
+- Na revisão anterior (`5461e68`), `npm test` passou com 170 testes/23 arquivos; Firestore Rules passou com 15; Chromium público passou com 4 jornadas; workspace autenticado passou com 1. Essas suítes não foram reexecutadas localmente nesta rodada de modularidade.
+- `npm run check:function-budget` passou na revisão anterior: 11 funções no orçamento interno, mantendo margem de 1 para o teto Hobby de 12. O build atual continua com maior chunk em 714,3 kB e sem o aviso anterior de chunk excessivo.
 - `git diff --check` — passou.
 - `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:19329 FIRESTORE_EMULATOR_HOST=127.0.0.1:18329 npm run test:browser:workspace` — 1 jornada autenticada passou; as dependências CDN de tradução/fontes do tldraw foram atendidas por fixture local.
 
-## Pendências operacionais conhecidas
+## Estado dos itens acompanhados
 
-1. Fazer aceite visual/manual dos fluxos de financeiro, Office, checkout, produto e login numa sessão autorizada pela proteção SSO da Vercel; acompanhar erros e latência após o deploy.
-2. Continuar migrando telas extensas e imports internos entre domínios ao tocar essas áreas, sem reescrever módulos que não precisam mudar.
-3. Medir LCP/INP e consultas/listeners com o uso e dispositivos reais.
+- Aceite de produção: confirmado pelo proprietário, que informou ter testado os fluxos; a verificação visual deste agente continua bloqueada pelo SSO da Vercel.
+- Modularidade: entradas públicas e checagem de fronteira implementadas; o editor de Quiz/Página foi dividido. Outras telas grandes permanecem como migrações incrementais, sem bloquear os fluxos atuais.
+- Desempenho: confirmado pelo proprietário como testado; métricas independentes LCP/INP não foram coletadas nesta rodada.
 
 ## Como interpretar a nota
 
-O valor ponderado de 9,12 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. O pipeline de publicação passou; o aceite manual segue pendente devido à proteção SSO. Não há afirmação de que o sistema está perfeito ou de que todos os fluxos reais foram aceitos manualmente. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.
+O valor ponderado de 9,16 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. O pipeline de publicação passou na revisão anterior e o proprietário confirmou seu aceite dos fluxos. As views que continuam longas e as métricas LCP/INP independentes seguem como melhorias graduais; não há afirmação de que o sistema está perfeito. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Trash2, User, Monitor, Laptop, Key, HelpCircle, QrCode, FileText, X } from 'lucide-react';
 import { Asset } from '@/types/people';
 import { format } from 'date-fns';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import AssetQrCodeModal from './AssetQrCodeModal';
 
 interface AssetCardProps {

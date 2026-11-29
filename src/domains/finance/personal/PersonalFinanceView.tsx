@@ -5,7 +5,7 @@ import {
   Pencil, PiggyBank, Plus, ReceiptText, Search, SlidersHorizontal, Trash2, Users, Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { Badge, Button } from '@shared/design-system';
 import PersonalWallet from './PersonalWallet';
 import PersonalFinanceDialog, { type FinanceDialog } from './PersonalFinanceDialog';

@@ -3,7 +3,7 @@ import { auditService } from '@/services/auditService';
 import { logger } from '@core/utils/logger';
 import { toast } from 'sonner';
 import { leadService } from '@/services/leadService';
-import { clientService } from '@/domains/crm/services/clientService';
+import { clientService } from '@crm';
 
 /**
  * Inicializa todos os ouvintes de eventos globais da aplicação.

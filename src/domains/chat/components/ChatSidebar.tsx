@@ -7,16 +7,16 @@ import { doc, updateDoc, deleteDoc, collection, getDocs, writeBatch, setDoc } fr
 import { toast } from 'sonner';
 import { Chat } from '@/types/chat.types';
 import { formatChatTime } from '@/helpers/chatHelpers';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import CreateGroupModal from './CreateGroupModal';
 import NewChatModal from './NewChatModal';
 import UserStatusSelector from './UserStatusSelector';
 import { useBookmarks } from '@/hooks/useBookmarks';
 import CreateChannelModal from './CreateChannelModal';
 import ExploreChannelsModal from './ExploreChannelsModal';
-import { useDialog } from '@auth/contexts/DialogContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useDialog } from '@auth';
+import { usePermissions } from '@auth';
 import { useNavigate } from 'react-router-dom';
 
 interface ChatSidebarProps {

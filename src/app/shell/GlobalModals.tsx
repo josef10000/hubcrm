@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
 import ConfirmationModal from '@shared/components/ConfirmationModal';
 import { ScreenRecorderWidget } from './ScreenRecorderWidget';

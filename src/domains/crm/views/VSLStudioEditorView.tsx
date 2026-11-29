@@ -6,7 +6,7 @@ import {
   HelpCircle, Sliders, ExternalLink, Zap, AlertCircle, Maximize2, X, Check,
   AlertTriangle
 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { funnelService } from '@/services/funnelService';
 import { FunnelBlueprint, VSLScriptBlock, VSLBlockType, VSLBlueprintData } from '@/types';
 import { VSL_BLOCK_DEFINITIONS, DEFAULT_VSL_BLOCKS } from '../constants/vslPageTemplates';

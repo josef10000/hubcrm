@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import ThemeEffects from '@shared/components/ThemeEffects';
 import BirthdayCelebration from '@shared/components/BirthdayCelebration';
 import { usePresence } from '@/hooks/usePresence';

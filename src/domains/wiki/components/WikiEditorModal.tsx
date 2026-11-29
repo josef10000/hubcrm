@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Lock, Globe, Shield, Book } from 'lucide-react';
 import { WikiArticle, WikiCategory } from '@/types';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 import { useNexusStore } from '@store/useNexusStore';
 import RichTextEditor from '@shared/components/RichTextEditor';
 // Componentes do HeroUI removidos para evitar erros de tipo

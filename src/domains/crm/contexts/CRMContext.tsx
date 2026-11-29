@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useCRMStore } from '@store/useCRMStore';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useAuth } from '@auth';
+import { usePermissions } from '@auth';
 import type { Client, Lead, Offer } from '@/types';
 import { ClientMapper } from '../entities/client.entity';
 import { LeadMapper } from '../entities/lead.entity';

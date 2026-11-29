@@ -4,10 +4,10 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar, Clock, Lock, CheckCircle2, AlertCircle, Plus, Trash2, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Appointment, AvailabilityBlock } from '@/types/people';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 import { clsx } from 'clsx';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 
 interface AvailabilityCalendarProps {
   userId: string;

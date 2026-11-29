@@ -5,7 +5,7 @@ import { db } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
 import { toast } from 'sonner';
 import { Client } from '@/types';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 
 interface ReferralsTabProps {
   client: Client;

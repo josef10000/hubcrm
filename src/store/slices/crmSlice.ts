@@ -11,7 +11,7 @@ import { logger } from '@core/utils/logger';
 import { eventBus, HUB_EVENTS } from '@core/events/eventBus';
 import { auditService } from '@/services/auditService';
 import { authFetch } from '@/lib/authFetch';
-import { queueOfficeRoomSync } from '@nexus/officeRoomSync';
+import { queueOfficeRoomSync } from '@nexus';
 
 export interface CRMSlice {
   clients: Client[];

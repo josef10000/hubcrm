@@ -929,3 +929,12 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - **Correção preparada**: funções de checkout e proposta agora despacham ações por handlers consolidados; as URLs públicas antigas são mantidas por rewrites. Handlers internos foram para `api/_handlers/`, e o feed foi incorporado a `system_handler`.
 - **Proteção contínua**: `npm run check:function-budget` mede apenas os arquivos de entrada no nível superior de `api/` e bloqueia acima de 11, preservando margem de 1 em relação ao teto de 12.
 - **Verificação local**: orçamento 11/11, typecheck, lint, 170 testes unitários, 15 testes Firestore Rules, 4 jornadas Chromium, 1 jornada autenticada com Auth/Firestore Emulator e build passaram. CI de `5461e68` passou: validação, deploy Vercel e publicação das regras Firestore foram concluídos; o domínio de produção usa SSO, então a checagem HTTP anônima redireciona ao login. A nota operacional foi atualizada após o deploy.
+
+
+## 62. Fronteiras públicas de domínio e decomposição do editor de Quiz
+
+- **Entradas públicas**: adicionados `index.ts` em auth, CRM, suporte, pessoas e Nexus. Consumidores fora do domínio importam `@auth`, `@crm`, `@support`, `@people` e `@nexus`; imports profundos entre domínios não são aceitos.
+- **Gate de arquitetura**: `npm run check:domain-boundaries` verifica aliases de domínio e rejeita caminhos internos cruzados. `npm run lint` executa esse gate antes do ESLint. O shell em `src/app` continua autorizado a compor views e telas.
+- **Page Quiz**: `PageQuizEditorView` foi reduzida de 1.473 para 661 linhas; catálogo, canvas, simulador de quiz e preview online vivem em componentes próprios em `src/domains/crm/page-quiz/components/`.
+- **README e guia**: README descreve o modelo privado do proprietário, os fluxos reais/simulados e os limites públicos; o guia e a avaliação registram a migração e o estado das telas legadas.
+- **Aceite**: o proprietário confirmou que testou os fluxos publicados e o desempenho geral. Esta rodada não repetiu testes automatizados, conforme instrução de não adicionar/executar testes sem solicitação; typecheck, lint e build são as checagens da implementação.

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Trash2, PieChart, Activity, Target, Tag, Receipt } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useCRMStore } from '@/store/useCRMStore';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useTransactions, useTransactionCategories, useBudgets, useCommissions } from '@/hooks/queries/useFinance';
 import { useClients } from '@/hooks/queries/useClients';
 import { getPlanPrice } from '@/helpers';
@@ -17,7 +17,7 @@ import BudgetPanel from '@finance/components/BudgetPanel';
 import ROIAnalysis from '@finance/components/ROIAnalysis';
 import PayrollPanel from '../components/PayrollPanel';
 import ConciliationPanel from '../components/ConciliationPanel';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 import { useOperatingMode } from '@/hooks/useOperatingMode';
 
 export default function FinanceView() {

@@ -12,10 +12,10 @@ import {
   LogOut,
   X
 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useCRM } from '@crm';
+import { usePermissions } from '@auth';
 import { useGlobalChatAlerts } from '@/hooks/useGlobalChatAlerts';
 import { useRadioStore } from '@/store/useRadioStore';
 import { getThemePalette } from '@shared/utils/themePalette';

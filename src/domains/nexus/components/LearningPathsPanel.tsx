@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, Sparkles, Plus, CheckCircle, ArrowRight, Flame, ShieldAlert, Award, Trash2, Pencil, X } from 'lucide-react';
 import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, query, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { toast } from 'sonner';
 import { useNexusStore, NexusBook } from '@store/useNexusStore';
 import { NEON_AURA_MAP } from './library/BookCard';
 
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 export interface LearningPath {
   id: string;

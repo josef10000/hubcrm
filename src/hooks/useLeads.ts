@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
 import { leadService } from '../services/leadService';
 import { Lead, LeadStatus } from '@/types';
 import { toast } from '@heroui/react';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 export type LeadFilterMode = 'all' | 'mine';
 

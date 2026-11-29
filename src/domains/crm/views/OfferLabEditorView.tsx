@@ -4,7 +4,7 @@ import {
   ArrowLeft, Save, FlaskConical, Target, Package, Sparkles, 
   Lightbulb, ShieldCheck, DollarSign, Layers, PenTool, Tag
 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { toast } from 'sonner';
 import { offerService } from '@/services/offerService';
 import { OfferBlueprint, ICP, Offer } from '@/types';

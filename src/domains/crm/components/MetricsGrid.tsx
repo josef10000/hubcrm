@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Users, BarChart3, DollarSign, Calendar, Activity } from 'lucide-react';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 
 interface MetricsGridProps {

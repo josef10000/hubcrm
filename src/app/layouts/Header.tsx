@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { Search, X, Focus, Video, Tv } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 import { useWeather } from '@/hooks/useWeather';
 

@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 import { useTransactions, useTransactionCategories } from '@/hooks/queries/useFinance';
 import { AlertCircle, Target, TrendingDown, Edit2, Check } from 'lucide-react';
 import { db } from '@/lib/firebase';

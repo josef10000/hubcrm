@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 
 type SoundType = 'success' | 'click' | 'notification' | 'error';
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Zap } from 'lucide-react';
 import { Client } from '@/types';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
 import { useNavigate } from 'react-router-dom';
 

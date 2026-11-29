@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search, X, User, Hash, Globe, Building2 } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { Client } from '@/types';
 
 interface ClientSelectorModalProps {

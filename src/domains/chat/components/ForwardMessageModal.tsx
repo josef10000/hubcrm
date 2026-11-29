@@ -3,8 +3,8 @@ import { X, Search, Send, Check, Hash, Users, Star, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Chat, ChatMessage } from '@/types/chat.types';
 import { useChatStore } from '@store/useChatStore';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 
 interface ForwardMessageModalProps {
   isOpen: boolean;

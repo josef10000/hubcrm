@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { ToolAsset } from '@/types';
 import AssetQrCodeModal from './AssetQrCodeModal';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 
 interface InventorySectionProps {
   inventory: ToolAsset[];

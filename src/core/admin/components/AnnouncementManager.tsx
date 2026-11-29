@@ -4,7 +4,7 @@ import { collection, onSnapshot, query, doc, setDoc, deleteDoc } from 'firebase/
 import { Trash2, Edit2, Plus, AlertTriangle, Calendar, Clock, Megaphone, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SaveButton } from '@/shared/components/SaveButton';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useDialog } from '@auth';
 
 interface Announcement {
   id?: string;

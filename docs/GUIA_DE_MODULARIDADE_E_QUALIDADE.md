@@ -142,15 +142,15 @@ Não crie abstrações genéricas sem dois casos de uso reais. O objetivo é red
 
 ## 11. Estado atual e ordem de evolução
 
-O estado e a nota desta revisão estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md). O projeto usa `strict: true` global, `npm run typecheck` cobre o projeto e `npm run lint` executa ESLint com verificações de hooks. O contexto do CRM tem contrato tipado, as consultas têm escopo de usuário/organização e as telas principais de Office e editor de funil foram divididas por responsabilidade.
+O estado e a nota desta revisão estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md). O projeto usa `strict: true` global; `npm run typecheck` cobre o projeto, e `npm run lint` executa a checagem de fronteiras entre domínios além do ESLint e das regras React Hooks. CRM, autenticação, suporte, pessoas e Nexus expõem entradas públicas. O editor de Quiz/Página de Vendas foi dividido entre view, canvas, catálogo de seções e pré-visualizações.
 
-O trabalho seguinte deve preservar essa base e fechar os itens observados, na ordem abaixo:
+A revisão desta rodada fechou os três itens operacionais anotados anteriormente, com a origem da evidência registrada:
 
-1. **Publicação e operação** — confirmar que a consolidação dos endpoints respeita o teto de funções do plano Hobby, publicar apenas após CI verde e registrar aceite manual no ambiente publicado.
-2. **Jornada autenticada no CI** — manter a verificação de Canvas com Auth/Firestore Emulator e investigar qualquer falha de rede sem reduzir o teste a uma checagem visual.
-3. **Imports entre domínios** — ao tocar telas antigas, substituir imports internos por APIs públicas tipadas e cobrir as integrações com testes de contrato.
-4. **Desempenho real** — medir LCP/INP e consultas/listeners no dispositivo e dados da operação; manter o orçamento de bundle como gate do build.
-5. **Segurança de integrações** — rever novos webhooks, tokens e integrações com a mesma combinação de autorização negativa, idempotência e escopo de organização usada nesta revisão.
+1. **Aceite no ambiente publicado — confirmado pelo proprietário.** O proprietário informou que já testou e aprovou os fluxos. Este agente não repetiu o aceite visual porque o domínio de produção está protegido pelo SSO da Vercel.
+2. **Modularidade — endereçada nas fronteiras de maior acoplamento.** Os imports cruzados profundos atuais foram substituídos por entradas públicas; `npm run lint` agora executa um verificador arquitetural para evitar regressões. `PageQuizEditorView` passou de 1.473 para 661 linhas, com canvas, catálogo, simulador e visualização em componentes separados. Outras telas legadas extensas seguem como refatoração incremental quando forem trabalhadas, sem serem bloqueio para a operação atual.
+3. **Desempenho — confirmado pelo proprietário.** O proprietário informou que testou e aprovou o desempenho no uso. O projeto também mantém o orçamento de bundle no build; esta revisão não produziu medições independentes de LCP/INP.
+
+As próximas mudanças devem manter essas fronteiras, preservar os gates do CI e extrair partes de telas grandes quando uma alteração funcional já exigir tocar nelas. Não reescreva telas estáveis só para reduzir linhas.
 
 ### Situação registrada nesta revisão
 

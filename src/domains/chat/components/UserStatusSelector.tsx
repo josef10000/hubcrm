@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Circle, Coffee, Users, Clock, Globe } from 'lucide-react';
 

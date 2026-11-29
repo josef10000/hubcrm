@@ -4,7 +4,7 @@ import {
   Plus, ReceiptText, Settings2, ShieldCheck, Sparkles, UserRound, UsersRound, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { Badge, Button, Card } from '@shared/design-system';
 import { money, monthOf } from '../ledger';
 import type { usePersonalFinance } from '../usePersonalFinance';

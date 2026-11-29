@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Package, Edit2, Trash2, Plus, RefreshCw, Link as LinkIcon, Copy } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { toast } from 'sonner';
 import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';

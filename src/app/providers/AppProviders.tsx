@@ -2,10 +2,10 @@ import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { Analytics } from '@vercel/analytics/react';
-import { AuthProvider } from '@auth/contexts/AuthContext';
+import { AuthProvider } from '@auth';
 import { UIProvider } from '@/contexts/UIContext';
-import { CRMProvider } from '@crm/contexts/CRMContext';
-import { DialogProvider } from '@auth/contexts/DialogContext';
+import { CRMProvider } from '@crm';
+import { DialogProvider } from '@auth';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { queryClient } from '@/lib/react-query';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ScreenLayout from '../layouts/ScreenLayout';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useClients } from '@/hooks/queries/useClients';
 import { funnelService } from '@/services/funnelService';
 import { FunnelBlueprint } from '@/types';

@@ -5,7 +5,7 @@ import { Lead } from '@/types';
 import { leadService } from '@/services/leadService';
 import { toast } from 'sonner';
 import { Bold, Italic, Underline } from '@gravity-ui/icons';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 interface LeadFormModalProps {
   isOpen: boolean;

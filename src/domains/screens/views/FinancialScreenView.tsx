@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import ScreenLayout from '../layouts/ScreenLayout';
 import { useTransactions } from '@/hooks/queries/useFinance';
 import { useClients } from '@/hooks/queries/useClients';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { soundEffects } from '../utils/soundEffects';
 import { 
   DollarSign, 

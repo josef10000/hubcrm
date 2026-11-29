@@ -1,5 +1,5 @@
 import React from 'react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useClients } from '@/hooks/queries/useClients';
 import { useCommissions, useTransactions } from '@/hooks/queries/useFinance';
 import { Target, TrendingUp, BarChart3, ArrowUpRight } from 'lucide-react';

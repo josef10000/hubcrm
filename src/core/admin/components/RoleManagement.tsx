@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Plus, Edit2, Trash2, CheckCircle, X, Loader2 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
+import { usePermissions } from '@auth';
 import { db } from '@/lib/firebase';
 import { collection, query, getDocs, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { CustomRole, AppPermission, defaultRoles } from '@/constants/permissions';

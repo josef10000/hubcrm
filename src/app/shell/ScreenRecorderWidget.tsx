@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Video, Mic, MicOff, Square, Play, Pause, Trash2, X, Copy, Check, Send, Sparkles } from 'lucide-react';
 import { useUI } from '@/contexts/UIContext';
 import { useChatStore } from '@/store/useChatStore';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 

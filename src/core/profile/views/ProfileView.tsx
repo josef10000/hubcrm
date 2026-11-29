@@ -7,14 +7,14 @@ import {
   Target, ChevronDown, CheckCircle2, Circle, Star, Wallet, TrendingUp, Clock, Plane, AlertTriangle, CalendarDays, DollarSign, Pencil, Sparkles,
   CheckSquare, Square, Layers, Zap, Check
 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
-import { useCRM } from '@crm/contexts/CRMContext';
-import AvailabilityCalendar from '@people/components/AvailabilityCalendar';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
+import { useCRM } from '@crm';
+import { AvailabilityCalendar } from '@people';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, setDoc, query, where, onSnapshot } from 'firebase/firestore';
 import { uploadToCloudinary } from '@/lib/cloudinary';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 import { VacationPeriod } from '@/types/people';
 import { UserProfile } from '@/types';
 import type { input } from 'zod';
@@ -26,18 +26,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SaveButton } from '@/shared/components/SaveButton';
 import { getCleanPhotoURL } from '@/shared/utils/avatar';
 import { format } from 'date-fns';
-import MoodTracker from '@people/components/MoodTracker';
-import SkillRadarChart from '@people/components/SkillRadarChart';
-import CareerTimeline from '@people/components/CareerTimeline';
-import FeedbackMural from '@people/components/FeedbackMural';
-import InventorySection from '@people/components/InventorySection';
-import { EnergyScoreCard } from '@people/components/EnergyScoreCard';
+import { MoodTracker } from '@people';
+import { SkillRadarChart } from '@people';
+import { CareerTimeline } from '@people';
+import { FeedbackMural } from '@people';
+import { InventorySection } from '@people';
+import { EnergyScoreCard } from '@people';
 import ProfileContractsTab from './ProfileContractsTab';
 import { useCRMStore } from '@/store/useCRMStore';
 import { useCommissions } from '@/hooks/queries/useFinance';
 import { TimeLog, TimeLogPause, calculateNetDuration, getLocalDateString } from '@/store/slices/timeTrackingSlice';
 import { parseISO } from 'date-fns';
-import { PDIKanban } from '@people/components/PDIKanban';
+import { PDIKanban } from '@people';
 import { 
   Plus, 
   Trash2, 
@@ -52,10 +52,10 @@ import {
   Inbox,
   BellRing
 } from 'lucide-react';
-import AddFeedbackModal from '@people/components/AddFeedbackModal';
-import AddAssetModal from '@people/components/AddAssetModal';
-import AddMilestoneModal from '@people/components/AddMilestoneModal';
-import EditSkillsModal from '@people/components/EditSkillsModal';
+import { AddFeedbackModal } from '@people';
+import { AddAssetModal } from '@people';
+import { AddMilestoneModal } from '@people';
+import { EditSkillsModal } from '@people';
 import { updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 
 const formatToBrasiliaTime = (timestamp: number, formatStr: 'HH:mm:ss' | 'HH:mm' | 'dd/MM/yyyy'): string => {

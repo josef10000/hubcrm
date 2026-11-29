@@ -6,7 +6,7 @@ import {
   History, Send, Info, Clock,
   Phone, Mail
 } from 'lucide-react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { toast } from 'sonner';
 import { Client } from '@/types';
 

@@ -1,6 +1,6 @@
 # 🔐 HUB CENTRAL — CRM ENTERPRISE
 
-Plataforma de operação empresarial que reúne CRM, projetos, atendimento, financeiro e ferramentas internas. O código está organizado por domínios e segue em migração para limites mais estritos entre módulos; novas implementações devem seguir o [Guia de Modularidade e Qualidade](./docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md), que registra os padrões e as prioridades técnicas atuais.
+Central privada de operação da empresa, usada pelo proprietário para acompanhar CRM, produtos digitais, projetos, atendimento, financeiro real e ferramentas internas. O Office pode exibir atividade simulada enquanto os agentes ainda não estão conectados; essa simulação é apenas visual e não substitui os dados financeiros reais. O código está organizado por domínios e segue limites explícitos de integração. Consulte o [Guia de Modularidade e Qualidade](./docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md) para os contratos e padrões de evolução.
 
 ---
 
@@ -182,46 +182,48 @@ O sistema de Ponto Eletrônico e Fechamento de Folha processa e valida dados de 
 
 ## ⚙️ Arquitetura Técnica & Fluxo de Dados
 
-Para a situação atual da arquitetura, regras para novas implementações e etapas de migração, consulte [`docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md`](./docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md) e [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+O Hub Central é uma aplicação privada de operação. O proprietário navega pelas áreas do produto; cada domínio mantém a lógica e os dados que lhe pertencem. Financeiro e vendas usam dados conectados reais. A atividade de agentes no Office permanece visualmente simulada até haver uma integração real.
 
-O sistema opera de forma integrada utilizando reatividade no frontend e processamento serverless no backend:
+### Fronteiras entre domínios
+
+```text
+src/
+├── core/auth/             # autenticação, permissões e diálogos
+├── domains/crm/           # clientes, produtos, funis e integrações do CRM
+├── domains/finance/       # lançamentos e projeções financeiras
+├── domains/support/       # atendimento
+├── domains/people/        # perfil e componentes de pessoas ainda usados pelo shell
+├── domains/nexus/         # conhecimento e adaptação de sincronização com o Office
+└── shared/                # UI e utilitários sem regra específica de domínio
+```
+
+Os imports entre áreas usam as entradas públicas `@auth`, `@crm`, `@support`, `@people` e `@nexus`. Os caminhos internos desses domínios são reservados à própria área; o ESLint bloqueia imports diretos de implementação nas fronteiras que já foram formalizadas. Uma capacidade nova deve ser exportada pelo `index.ts` do domínio dono, com tipos e funções mínimos, em vez de expor todo o diretório.
+
+O editor de Quiz/Página de Vendas é um exemplo da composição atual: `PageQuizEditorView` coordena carregamento, estado e salvamento, enquanto `PageQuizCanvas`, `PageQuizSectionCatalog`, `PageQuizSimulatorModal` e `SalesPagePreviewModal` cuidam das partes visuais correspondentes. A view principal foi reduzida de 1.473 para 661 linhas sem mudar os contratos persistidos.
+
+### Fluxo de dados
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor C as Colaborador
-    actor RH as Gestor de RH / Admin
-    participant F as Frontend (React / Zustand)
-    participant B as Backend (Vercel Serverless)
-    participant DB as Firestore Database
-    participant AS as API do Asaas
+    actor Owner as Proprietário
+    participant App as Aplicação React
+    participant Domain as Domínio responsável
+    participant API as API serverless
+    participant DB as Firestore / serviços externos
 
-    %% Fluxo de Adiantamento Salarial
-    Note over C, AS: Fluxo de Solicitação de Adiantamento Pix (30%)
-    C->>F: Solicita Adiantamento no Perfil
-    F->>B: POST /api/asaas_handler?action=request-advance (Valor + Pix)
-    B->>DB: Consulta dados do perfil e histórico de adiantamentos no mês
-    DB-->>B: Retorna dados (valida limite e unicidade mensal)
-    B->>AS: POST /v3/transfers (Dispara Pix imediato)
-    AS-->>B: Retorna ID da transferência com sucesso
-    B->>DB: Salva registro em 'salary_advances' e despesa corporativa
-    B-->>F: Retorna sucesso e muda estado visual do card
-    F-->>C: Exibe comprovante de Pix pago
-
-    %% Fluxo de Fechamento de Folha
-    Note over RH, AS: Fluxo de Fechamento de Folha de Pagamento Mensal
-    RH->>F: Acessa Folha de Pagamento (competência atual)
-    F->>DB: Puxa colaboradores, comissões pendentes e adiantamentos
-    DB-->>F: Retorna dados brutos das coleções
-    F->>F: Calcula Proventos, Descontos, Faltas e Férias
-    RH->>F: Seleciona colaboradores e clica em "Pagar Folha (Lote)"
-    F->>B: POST /api/asaas_handler?action=transfer (Lista de Transferências)
-    B->>AS: POST /v3/transfers (Dispara lote Pix no Asaas)
-    AS-->>B: Confirma transferências e debita do saldo real
-    B->>DB: Grava documento consolidado em 'payrolls' e baixa adiantamentos
-    B-->>F: Retorna sucesso e gera DRE consolidada
-    F-->>RH: Exibe recibos de quitação emitidos
+    Owner->>App: Abre uma área de gestão
+    App->>Domain: Consome a entrada pública tipada do domínio
+    Domain->>API: Envia operação que exige validação ou privilégio
+    API->>API: Confere identidade, organização, permissão e campos
+    API->>DB: Executa a operação autorizada
+    DB-->>API: Retorna o resultado confirmado
+    API-->>Domain: Resposta tipada para a interface
+    Domain-->>App: Atualiza a apresentação e o estado de tela
+    App-->>Owner: Exibe o resultado
 ```
+
+Autorização e validação acontecem no backend e nas regras do Firestore; a interface não é a autoridade para alterar identidade, organização, pagamentos ou dados financeiros. Para padrões de implementação e validação, consulte [`docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md`](./docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md) e [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 ---
 

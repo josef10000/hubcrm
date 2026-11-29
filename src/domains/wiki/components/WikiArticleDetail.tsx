@@ -4,15 +4,15 @@ import {
   Tag as TagIcon, MoreVertical, Edit2, Trash2, Copy, Book as BookIcon 
 } from 'lucide-react';
 import { WikiArticle } from '@/types';
-import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useCRM } from '@crm';
+import { useAuth } from '@auth';
 import { useNexusStore } from '@store/useNexusStore';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import WikiCommentSection from './WikiCommentSection';
-import { usePermissions } from '@auth/hooks/usePermissions';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { usePermissions } from '@auth';
+import { useDialog } from '@auth';
 
 interface WikiArticleDetailProps {
   article: WikiArticle;

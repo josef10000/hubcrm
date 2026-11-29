@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FlaskConical, Search, Plus, Trash2, Edit3 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
 import { offerService } from '@/services/offerService';
 import { OfferBlueprint } from '@/types';
 import { format } from 'date-fns';

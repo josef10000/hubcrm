@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { collection, doc, getDocs, setDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { ICP } from '@/types';
 import { toast } from 'sonner';
-import { queueOfficeRoomSync } from '@/domains/nexus/officeRoomSync';
+import { queueOfficeRoomSync } from '@nexus';
 
 export function useICPs() {
   const { effectiveOrgId } = useCRM();

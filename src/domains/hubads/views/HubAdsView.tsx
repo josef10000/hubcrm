@@ -5,9 +5,9 @@ import {
 } from 'lucide-react';
 import { useCreatives } from '../hooks/useCreatives';
 import { useLeads, useClients } from '@/hooks/queries/useClients';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useAuth } from '@auth';
 import { useCRMStore } from '@/store/useCRMStore';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { hubadsService } from '../services/hubads.service';
 import { CreativeEntity } from '../entities/creative.entity';
 import { HubAdsStats } from '../components/HubAdsStats';

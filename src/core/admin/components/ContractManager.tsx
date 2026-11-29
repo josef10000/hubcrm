@@ -9,8 +9,8 @@ import {
   query, where, updateDoc, arrayUnion, arrayRemove 
 } from 'firebase/firestore';
 import { toast } from 'sonner';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
 import { ContractTemplate, UserProfile, UserContract } from '@/types';
 import { authFetch } from '@/lib/authFetch';
 

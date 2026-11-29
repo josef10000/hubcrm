@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { AlertTriangle, Clock, Phone, Tag, Briefcase, Globe, DollarSign, MessageCircle, Copy, Users, Zap, Calendar, PlusCircle, UserPlus, CreditCard, Link as LinkIcon } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import SupportRequestModal from '@support/components/SupportRequestModal';
+import { useAuth } from '@auth';
+import { SupportRequestModal } from '@support';
 import { Client } from '@/types';
 import { getPlanPrice } from '@/helpers';
 import { toast } from 'sonner';
 import { calculateHealthScore, getHealthColor, getHealthLabel } from '@/helpers/healthCalculation';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 
 
 interface ClientsGridProps {

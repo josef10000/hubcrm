@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, orderBy, doc, updateDoc, addDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { Shield, MessageSquare, Clock, Lock, User, Check, Play, Eye, Archive, Loader2, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { usePermissions } from '@auth';
 
 interface ComplianceTicket {
   id: string;

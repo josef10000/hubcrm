@@ -7,8 +7,8 @@ import {
   MousePointer, ArrowRightLeft, ArrowUpDown, Minimize2, Scan, Hand, Copy,
   Compass,
 } from 'lucide-react';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
 import { useICPs } from '../hooks/useICPs';
 import { funnelService, type FunnelVersion } from '@/services/funnelService';
 import type {

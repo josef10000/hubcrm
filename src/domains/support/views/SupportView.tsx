@@ -1,11 +1,11 @@
 import React from 'react';
 import { LifeBuoy, Clock, Users, ArrowRightLeft, Star, CheckCircle } from 'lucide-react';
 import { useSupport } from '@/hooks/useSupport';
-import { SupportCard } from '@support/components/SupportCard';
-import SupportRequestModal from '@support/components/SupportRequestModal';
-import { QuickTicketButton } from '@support/components/QuickTicketButton';
+import { SupportCard } from '@support';
+import { SupportRequestModal } from '@support';
+import { QuickTicketButton } from '@support';
 import { useState, useEffect } from 'react';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { useCRMStore } from '@/store/useCRMStore';
 
 export default function SupportView() {

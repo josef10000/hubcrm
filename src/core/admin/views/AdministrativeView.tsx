@@ -5,15 +5,15 @@ import {
   HardDrive, Mail, Activity, RefreshCw, Briefcase
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useCRM } from '@crm/contexts/CRMContext';
+import { useCRM } from '@crm';
 import { db } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { OnboardingQuestion } from '@/types';
-import { usePermissions } from '@auth/hooks/usePermissions';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { useDialog } from '@auth/contexts/DialogContext';
+import { usePermissions } from '@auth';
+import { useAuth } from '@auth';
+import { useDialog } from '@auth';
 import TagManager from '@admin/components/TagManager';
 import RoleManagement from '@admin/components/RoleManagement';
 import CFOSimulator from '@admin/components/CFOSimulator';
