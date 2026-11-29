@@ -469,7 +469,7 @@ export default function AdministrativeView() {
                   ))}
 
                   <button
-                    onClick={() => setDefaultStages([...stages, { id: Math.random().toString(36).substring(7), name: 'Nova Etapa' }])}
+                    onClick={() => setDefaultStages([...stages, { id: Math.random().toString(36).substring(7), name: 'Nova Etapa', completed: false }])}
                     className="w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs text-gray-400 hover:text-white font-bold transition-all"
                   >
                     + Adicionar Etapa
@@ -555,12 +555,12 @@ export default function AdministrativeView() {
                     <div className="flex gap-2 items-center bg-black/20 p-2.5 rounded-xl border border-white/5">
                       <input 
                         readOnly 
-                        value={`${window.location.origin}/contratar/${effectiveOrgId}`} 
+                        value={`${window.location.origin}/checkout/${effectiveOrgId}`}
                         className="flex-1 bg-transparent text-xs text-gray-400 outline-none font-mono font-medium truncate" 
                       />
                       <button 
                         onClick={() => { 
-                          navigator.clipboard.writeText(`${window.location.origin}/contratar/${effectiveOrgId}`); 
+                          navigator.clipboard.writeText(`${window.location.origin}/checkout/${effectiveOrgId}`);
                           toast.success('Link copiado com sucesso!'); 
                         }} 
                         className="text-primary-500 hover:text-primary-400 p-1.5 hover:bg-white/5 rounded-lg transition-all"

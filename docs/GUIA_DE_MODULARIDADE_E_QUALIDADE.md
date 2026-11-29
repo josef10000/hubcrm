@@ -142,16 +142,15 @@ Não crie abstrações genéricas sem dois casos de uso reais. O objetivo é red
 
 ## 11. Estado atual e ordem de evolução
 
-Este repositório ainda não pode ser descrito honestamente como nota 9/10 em todas as dimensões. A configuração global do TypeScript não ativa `strict`; uma configuração estrita agora protege os handlers públicos de checkout/proposta, e ESLint cobre as duas projeções públicas. O script global `npm run lint` continua executando somente `tsc --noEmit`. `CRMContext` continua sendo uma ponte de compatibilidade sem contrato tipado; existem componentes e serviços grandes, imports cruzados entre domínios e avisos de bundles grandes na compilação.
+O estado e a nota desta revisão estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md). O projeto usa `strict: true` global, `npm run typecheck` cobre o projeto e `npm run lint` executa ESLint com verificações de hooks. O contexto do CRM tem contrato tipado, as consultas têm escopo de usuário/organização e as telas principais de Office e editor de funil foram divididas por responsabilidade.
 
-Use a seguinte ordem para elevar a qualidade sem interromper o produto. A nota atual e os critérios estão em [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md):
+O trabalho seguinte deve preservar essa base e fechar os itens observados, na ordem abaixo:
 
-1. **Segurança e isolamento** — corrija primeiro regras abertas, permissões sem vínculo ao `orgId`, campos de identidade editáveis pelo próprio usuário e operações públicas sem validação. Mudanças em `firestore.rules` devem ter cenários permitidos e negados no Firebase Emulator antes do deploy.
-2. **Contratos e tipagem** — tipar a ponte do CRM e os limites de Firestore/API, resolver erros de dados legados, então ativar `strict` por novos módulos ou projetos de referência antes de aplicar à aplicação inteira.
-3. **Separação de módulos** — migrar casos de uso para serviços do domínio, trocar imports internos por APIs públicas e retirar a ponte global apenas quando seus consumidores tiverem sido migrados.
-4. **Manutenção das telas** — quebrar as maiores views por fluxo e responsabilidade, mantendo comportamento, rotas e persistência; cada extração deve ser pequena e passível de revisão.
-5. **Desempenho** — usar o relatório de produção para escolher os próximos chunks, retirar dependências carregadas por telas sem uso e medir consultas/listeners em fluxos reais. Não aumente limites de warning para esconder bundles grandes.
-6. **Qualidade automatizada** — separar lint, typecheck, build e testes no CI; exigir testes de autorização no Emulator para regras e APIs que leem ou alteram dados de clientes.
+1. **Publicação e operação** — diagnosticar o deploy Vercel com falha, publicar apenas após CI verde e registrar o aceite manual dos fluxos no ambiente publicado.
+2. **Jornada autenticada no CI** — fechar a falha de rede detectada ao abrir outro documento Canvas no teste com Auth/Firestore Emulator; não reduzir o teste a uma verificação visual que ignore erros de execução.
+3. **Imports entre domínios** — ao tocar telas antigas, substituir imports internos por APIs públicas tipadas e cobrir as integrações com testes de contrato.
+4. **Desempenho real** — medir LCP/INP e consultas/listeners no dispositivo e dados da operação; manter o orçamento de bundle como gate do build.
+5. **Segurança de integrações** — rever novos webhooks, tokens e integrações com a mesma combinação de autorização negativa, idempotência e escopo de organização usada nesta revisão.
 
 ### Situação registrada nesta revisão
 

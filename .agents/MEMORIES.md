@@ -910,3 +910,15 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - **Acesso**: rotas antigas do app redirecionam; `/api/portal_handler` responde `410 Gone`; perfis antigos `client_admin` são negados nas regras Firestore e no middleware das APIs autenticadas.
 - **Preservado**: checkout de produtos e página individual de pagamento; registros históricos no Firestore não são apagados.
 - **Validação**: typecheck, build, 122 testes Vitest e 35 operações de regras no Firestore Emulator passaram.
+
+## 60. Revisão global de qualidade e CI
+
+- **Data**: 29/11/2026.
+- **Direção vigente**: o produto é uma central privada do proprietário para operação com IAs. Não trazer de volta portal de clientes, gamificação de funcionários ou fila comercial; preservar checkout público, financeiro real, Office, CRM e operações de produtos digitais.
+- **Tipagem e lint**: `tsconfig.json` agora ativa `strict: true` global e `allowJs: false`. `npm run typecheck` verifica a aplicação e testes; `npm run lint` roda ESLint e `react-hooks/rules-of-hooks`. `BookCard` foi corrigido para chamar hooks de motion sempre na mesma ordem.
+- **Arquitetura**: `CRMContext` possui contrato tipado; queries de CRM/financeiro usam escopo organizacional; notificações do cliente e grupos de finanças têm hooks próprios; o editor de funil e o Office foram separados em módulos pequenos de cena, persistência, layout, simulação e componentes.
+- **Segurança e pagamentos**: APIs autenticadas negam perfis legados de cliente; proteção da conta Asaas compartilhada verifica identidade; pagamentos públicos usam token de estado restrito; proposta só pode ser aprovada quando válida e dentro do fluxo esperado; webhooks validam payload, reservam lease e toleram reprocessamento sem duplicar pagamentos.
+- **Desempenho**: script de budget mede entrada gzip e chunks, e o build separa dependências pesadas. Na revisão local, a entrada medida era 492.409 bytes gzip; Canvas inicializava com 3.420 bytes gzip antes de a tela ser aberta.
+- **Testes locais em 29/11**: `npm run typecheck`, `npm run lint`, `npm test` (168 testes/22 arquivos), `npm run test:rules` com Firestore Emulator (15 testes), `npm run test:browser` (4 jornadas públicas) e `npm run test:browser:workspace` (1 jornada autenticada com Auth/Firestore Emulators) passaram. O teste do workspace serve traduções/fontes do tldraw localmente para não depender de CDN externo.
+- **CI/publicação**: PR não publica produção; a pipeline separa Emulator, typecheck/lint/unit/browser/build e só publica Firestore depois de a aplicação passar no deploy. O último deploy conhecido (`df11305`) está marcado como falha no Vercel (`dpl_4mLiYJA3viZWijchxbqEovARB2TY`). Logs da Vercel requerem sessão autenticada e ainda não foi possível confirmar a causa; não declarar produção atualizada até uma publicação bem-sucedida.
+- **Avaliação**: `docs/AVALIACAO_GERAL_DA_QUALIDADE.md` contém pesos, evidências e limitações; a nota técnica do código não substitui o aceite e deploy real.

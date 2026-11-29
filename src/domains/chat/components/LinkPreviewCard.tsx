@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, Globe } from 'lucide-react';
+import { authFetch } from '@/lib/authFetch';
 
 interface LinkPreviewCardProps {
   url: string;
@@ -27,7 +28,7 @@ export const LinkPreviewCard: React.FC<LinkPreviewCardProps> = ({ url }) => {
     const fetchMeta = async () => {
       try {
         setLoading(true);
-        const res = await fetch('/api/chat_handler?action=preview', {
+        const res = await authFetch('/api/chat_handler?action=preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url })
@@ -89,6 +90,7 @@ export const LinkPreviewCard: React.FC<LinkPreviewCardProps> = ({ url }) => {
             <img
               src={metadata.image}
               alt={metadata.title}
+              referrerPolicy="no-referrer"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={(e) => {
                 // Ocultar imagem se falhar no carregamento

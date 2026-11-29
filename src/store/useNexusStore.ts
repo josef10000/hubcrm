@@ -162,7 +162,7 @@ interface NexusState extends NexusData {
   toggleFavorite: (bookId: string) => Promise<void>;
   updateBookStatus: (bookId: string, status: ReadingStatus) => Promise<void>;
   updateReadingProgress: (bookId: string, page: number) => Promise<void>;
-  addNote: (note: Omit<NexusNote, 'id'>) => Promise<string>;
+  addNote: (note: Omit<NexusNote, 'id'>) => Promise<string | null>;
   updateNote: (id: string, note: Partial<NexusNote>) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
   addNoteFolder: (folder: Omit<NoteFolder, 'id'>) => Promise<void>;
@@ -175,6 +175,7 @@ interface NexusState extends NexusData {
   // Livros
   shareBook: (book: NexusBook, targetUserId: string, targetUserName: string) => Promise<void>;
   publishToCommunity: (book: NexusBook, orgId: string) => Promise<void>;
+  removeFromCommunity: (bookId: string, orgId: string) => Promise<void>;
   updateBookDetails: (bookId: string, details: Partial<NexusBook>) => Promise<void>;
   deleteBook: (bookId: string) => Promise<void>;
   addBook: (book: NexusBook) => Promise<void>;

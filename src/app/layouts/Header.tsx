@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { Search, X, Focus, Video, Tv } from 'lucide-react';
 import { useAuth } from '@auth/contexts/AuthContext';
 import { useUI } from '@/contexts/UIContext';
 import { useWeather } from '@/hooks/useWeather';
-import MultiScreenLauncherModal from '@/domains/screens/components/MultiScreenLauncherModal';
+
+const MultiScreenLauncherModal = lazy(() => import('@/domains/screens/components/MultiScreenLauncherModal'));
 
 interface HeaderProps {
   currentPath: string;
@@ -211,10 +212,11 @@ export function Header({ currentPath, navigate }: HeaderProps) {
         </div>
       </header>
 
-      <MultiScreenLauncherModal
-        isOpen={isScreensModalOpen}
-        onClose={() => setIsScreensModalOpen(false)}
-      />
+      {isScreensModalOpen && (
+        <Suspense fallback={null}>
+          <MultiScreenLauncherModal isOpen onClose={() => setIsScreensModalOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

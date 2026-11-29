@@ -1,86 +1,79 @@
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
-import path from 'path';
-import { fileURLToPath, pathToFileURL } from 'url';
-import fs from 'fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readdirSync } from 'node:fs';
 import dotenv from 'dotenv';
+import vercelConfig from './vercel.json';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const root = path.dirname(fileURLToPath(import.meta.url));
+const apiDirectory = path.join(root, 'api');
+dotenv.config({ path: path.join(root, '.env.local') });
 
-// Load .env file explicitly
-dotenv.config({ path: path.resolve(__dirname, '.env.local') });
+const handlers = new Map(
+  readdirSync(apiDirectory, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /^[a-z][a-z0-9_]*\.ts$/.test(entry.name))
+    .map(entry => [`/api/${entry.name.slice(0, -3)}`, path.join(apiDirectory, entry.name)]),
+);
+
+async function invokeHandler(handlerPath: string, req: Request, res: Response) {
+  try {
+    const { default: handler } = await import(pathToFileURL(handlerPath).href);
+    if (typeof handler !== 'function') {
+      return res.status(500).json({ error: 'API indisponível' });
+    }
+    return await handler(req, res);
+  } catch (error) {
+    console.error(`[API] Falha na rota ${req.path}`, error);
+    return res.status(500).json({ error: 'Falha ao processar a solicitação' });
+  }
+}
 
 async function startServer() {
   const app = express();
-  const PORT = 4173;
+  const port = Number(process.env.PORT || 4173);
 
-  // Middleware to parse JSON bodies
   app.use(express.json());
 
-  // API routes handling (simulating Vercel serverless functions)
-  app.all('/api/*', async (req, res) => {
-    const apiPath = req.path;
-    
-    // Try to find the handler file
-    // 1. Exact match: /api/asaas/customers -> api/asaas/customers.ts
-    // 2. Dynamic route: /api/asaas/subscriptions/123 -> api/asaas/subscriptions/[id].ts
-    
-    let handlerPath = path.join(process.cwd(), apiPath + '.ts');
-    
-    // Check for dynamic routes like [id].ts
-    if (!fs.existsSync(handlerPath)) {
-      const parts = apiPath.split('/');
-      if (parts.length > 1) {
-        const lastPart = parts.pop();
-        const parentPath = parts.join('/');
-        const dynamicHandlerPath = path.join(process.cwd(), parentPath, '[id].ts');
-        if (fs.existsSync(dynamicHandlerPath)) {
-          handlerPath = dynamicHandlerPath;
-          // Add the ID to req.query as Vercel does
-          req.query.id = lastPart;
-        }
+  // As mesmas rotas públicas são usadas pelo Express local e pelo Vercel.
+  for (const rewrite of vercelConfig.rewrites) {
+    if (!rewrite.source.startsWith('/api/')) continue;
+    const target = new URL(rewrite.destination, 'http://localhost');
+    const handlerPath = handlers.get(target.pathname);
+    if (!handlerPath) throw new Error(`Destino da API não encontrado: ${target.pathname}`);
+    app.all(rewrite.source, (req, res) => {
+      for (const [key, value] of target.searchParams) {
+        req.query[key] = value.startsWith(':') ? req.params[value.slice(1)] : value;
       }
-    }
+      return invokeHandler(handlerPath, req, res);
+    });
+  }
 
-    if (fs.existsSync(handlerPath)) {
-      try {
-        // Use tsx to import the handler with proper file URL for Linux compatibility
-        const module = await import(pathToFileURL(handlerPath).href);
-        const handler = module.default;
-        if (typeof handler === 'function') {
-          return await handler(req, res);
-        } else {
-          return res.status(500).json({ error: 'Handler is not a function' });
-        }
-      } catch (error: any) {
-        console.error(`Error in API handler ${apiPath}:`, error);
-        return res.status(500).json({ error: error.message });
-      }
-    } else {
-      return res.status(404).json({ error: `API route ${apiPath} not found` });
-    }
-  });
+  for (const [route, handlerPath] of handlers) {
+    app.all(route, (req, res) => invokeHandler(handlerPath, req, res));
+  }
 
-  // Vite middleware for development
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota da API não encontrada' }));
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      configFile: path.resolve(__dirname, 'vite.config.ts'),
+      root,
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    const dist = path.join(root, 'dist');
+    app.use(express.static(dist));
+    app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
   }
 
-  app.listen(PORT, '127.0.0.1', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  app.listen(port, '127.0.0.1', () => {
+    console.log(`Hub Central em http://localhost:${port}`);
   });
 }
 
-startServer();
+void startServer().catch(error => {
+  console.error('[Hub Central] Falha ao iniciar', error);
+  process.exitCode = 1;
+});

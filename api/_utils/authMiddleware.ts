@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getFirebaseAdmin } from './firebase.js';
 import { Redis } from '@upstash/redis';
+import { SUPER_ADMIN_EMAIL } from '../../shared/constants.js';
+import { isLegacyClientProfile } from '../../shared/access.js';
 
 // ── Rate Limiting (via Upstash Redis Serverless) ────────────────────────────
 const RATE_LIMIT_MAX = 30; // máximo de requisições permitidas
@@ -48,18 +50,28 @@ export interface AuthenticatedRequest extends VercelRequest {
   uid?: string;
 }
 
+type AuthOptions = { allowPendingInvite?: boolean; requireOwner?: boolean };
+
 /**
  * Verifies Firebase ID token from Authorization header.
  * Returns the decoded UID or sends an error response and returns null.
  */
 export async function verifyAuth(
   req: AuthenticatedRequest,
-  res: VercelResponse
+  res: VercelResponse,
+  options: AuthOptions = {},
 ): Promise<string | null> {
-  // Captura o IP do usuário
-  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() 
-    || req.headers['x-real-ip'] as string 
-    || 'unknown';
+  const authHeader = req.headers.authorization;
+  const idToken = typeof authHeader === 'string' ? /^Bearer (\S+)$/i.exec(authHeader)?.[1] : undefined;
+  if (!idToken) {
+    res.status(401).json({ error: 'Token de autenticação não fornecido ou inválido' });
+    return null;
+  }
+
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const realIp = req.headers['x-real-ip'];
+  const ip = (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0]?.trim() : '')
+    || (typeof realIp === 'string' ? realIp : '') || req.socket?.remoteAddress || 'unknown';
 
   // Consulta o Upstash (usando await, pois agora é uma chamada de rede)
   if (!(await checkRateLimit(ip))) {
@@ -67,44 +79,41 @@ export async function verifyAuth(
     return null;
   }
 
-  // Extract Bearer token
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Token de autenticação não fornecido' });
-    return null;
-  }
-
-  const idToken = authHeader.split('Bearer ')[1];
-  if (!idToken) {
-    res.status(401).json({ error: 'Token de autenticação inválido' });
-    return null;
-  }
-
   try {
     const firebaseAdmin = getFirebaseAdmin();
-    const decoded = await firebaseAdmin.auth().verifyIdToken(idToken);
+    const decoded = await firebaseAdmin.auth().verifyIdToken(idToken, true);
+    const isOwner = decoded.email === SUPER_ADMIN_EMAIL && decoded.email_verified === true;
+    if (options.requireOwner && !isOwner) {
+      res.status(403).json({ error: 'Apenas a conta verificada do proprietário pode executar esta operação.' });
+      return null;
+    }
 
     // Client portal accounts are retired. Do not let old customer tokens reach
     // authenticated APIs, including Asaas endpoints that rely on this guard.
     const profileSnapshot = await firebaseAdmin.firestore().collection('profiles').doc(decoded.uid).get();
     const profile = profileSnapshot.data();
-    const role = profile?.role;
-    const roleId = typeof role === 'string' ? role : role?.id || role?.name;
-    const normalizedRoleId = typeof roleId === 'string' ? roleId.trim().toLowerCase() : '';
-    if (normalizedRoleId === 'client_admin' || normalizedRoleId === 'client admin' || profile?.clientId) {
+    if (isLegacyClientProfile(profile)) {
       res.status(403).json({ error: 'O acesso de clientes ao sistema foi desativado.' });
+      return null;
+    }
+
+    if ((profile?.email === SUPER_ADMIN_EMAIL && !isOwner) ||
+      (!options.allowPendingInvite && !isOwner && (typeof profile?.orgId !== 'string' || !profile.orgId || profile.orgId === 'pending'))) {
+      res.status(403).json({ error: 'Sua conta não tem acesso ao Hub Central.' });
       return null;
     }
 
     req.uid = decoded.uid;
     return decoded.uid;
-  } catch (error: any) {
-    console.error('[AuthMiddleware] Verification failed:', error.message);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+    console.error('[AuthMiddleware] Verification failed:', code || message);
     
     // Explicitly handle initialization errors to return 500 instead of crashing Vercel
-    if (error.message === 'FIREBASE_SERVICE_ACCOUNT_MISSING' || 
-        error.message === 'FIREBASE_SERVICE_ACCOUNT_PARSE_ERROR' ||
-        error.message.includes('initialization error')) {
+    if (message === 'FIREBASE_SERVICE_ACCOUNT_MISSING' ||
+        message === 'FIREBASE_SERVICE_ACCOUNT_PARSE_ERROR' ||
+        message.includes('initialization error')) {
       res.status(500).json({ 
         error: 'Erro de configuração no servidor de autenticação',
         details: 'O serviço de autenticação não pôde ser inicializado. Verifique as variáveis de ambiente.'
@@ -114,14 +123,17 @@ export async function verifyAuth(
     
     // Auth token errors
     let userMessage = 'Token de autenticação expirado ou inválido';
-    if (error.code === 'auth/id-token-expired') userMessage = 'Sua sessão expirou. Recarregue a página.';
-    if (error.code === 'auth/argument-error') userMessage = 'Erro técnico na autenticação.';
+    if (code === 'auth/id-token-expired' || code === 'auth/id-token-revoked') userMessage = 'Sua sessão expirou. Recarregue a página.';
+    if (code === 'auth/argument-error') userMessage = 'Erro técnico na autenticação.';
     
     res.status(401).json({ 
       error: userMessage,
-      details: error.message,
-      code: error.code
     });
     return null;
   }
+}
+
+/** Asaas uses the owner's gateway account, including endpoints that accept provider IDs. */
+export function verifyHubOwner(req: AuthenticatedRequest, res: VercelResponse) {
+  return verifyAuth(req, res, { requireOwner: true });
 }

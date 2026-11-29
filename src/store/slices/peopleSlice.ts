@@ -87,6 +87,8 @@ export const createPeopleSlice: StateCreator<
         ...appointment,
         id,
         userId,
+        requesterId: userId,
+        orgId,
         status: 'pending',
         createdAt: Date.now()
       });

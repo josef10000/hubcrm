@@ -2,22 +2,23 @@ import { useMemo } from 'react';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useFirestoreQuery } from '../useFirestoreRealtime';
-import { useCRMStore } from '@/store/useCRMStore';
+import { useOrgQueryScope } from './useOrgQueryScope';
 import { Offer, Tag, UserProfile } from '@/types';
 import { CustomRole } from '@/constants/permissions';
 
 export function useOffers() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
+  const { orgId, uid, can } = useOrgQueryScope();
+  const canRead = can('MANAGE_CLIENTS');
   
   const firestoreQuery = useMemo(() => {
-    if (!orgId) return null;
+    if (!orgId || !canRead) return null;
     return collection(db, 'organizations', orgId, 'offers');
-  }, [orgId]);
+  }, [orgId, canRead]);
 
   const queryResult = useFirestoreQuery<Offer>(
-    ['offers', orgId],
+    ['offers', orgId, uid, canRead],
     firestoreQuery,
-    { enabled: !!orgId }
+    { enabled: !!firestoreQuery }
   );
 
   const sortedData = useMemo(() => {
@@ -31,25 +32,26 @@ export function useOffers() {
 }
 
 export function useTags() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
+  const { orgId, uid, can } = useOrgQueryScope();
+  const canRead = can('MANAGE_CLIENTS') || can('MANAGE_LEADS');
   
   const firestoreQuery = useMemo(() => {
-    if (!orgId) return null;
+    if (!orgId || !canRead) return null;
     return query(
       collection(db, 'organizations', orgId, 'tags'),
       orderBy('name')
     );
-  }, [orgId]);
+  }, [orgId, canRead]);
 
   return useFirestoreQuery<Tag>(
-    ['tags', orgId],
+    ['tags', orgId, uid, canRead],
     firestoreQuery,
-    { enabled: !!orgId }
+    { enabled: !!firestoreQuery }
   );
 }
 
 export function useTeamProfiles() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
+  const { orgId, uid } = useOrgQueryScope();
   
   const firestoreQuery = useMemo(() => {
     if (!orgId) return null;
@@ -60,14 +62,14 @@ export function useTeamProfiles() {
   }, [orgId]);
 
   return useFirestoreQuery<UserProfile>(
-    ['teamProfiles', orgId],
+    ['teamProfiles', orgId, uid],
     firestoreQuery,
     { enabled: !!orgId }
   );
 }
 
 export function useOrgRoles() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
+  const { orgId, uid } = useOrgQueryScope();
   
   const firestoreQuery = useMemo(() => {
     if (!orgId) return null;
@@ -77,7 +79,7 @@ export function useOrgRoles() {
   }, [orgId]);
 
   return useFirestoreQuery<CustomRole>(
-    ['orgRoles', orgId],
+    ['orgRoles', orgId, uid],
     firestoreQuery,
     { enabled: !!orgId }
   );

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Package, Edit2, Trash2, Plus, RefreshCw, Link as LinkIcon, Copy } from 'lucide-react';
 import { useCRM } from '@crm/contexts/CRMContext';
-import { useAuth } from '@auth/contexts/AuthContext';
-import { usePermissions } from '@auth/hooks/usePermissions';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { toast } from 'sonner';
 import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { restoreDefaultOffers } from '../services/restoreDefaultOffers';
 
 interface ProductOrder {
   id: string;
@@ -18,38 +18,56 @@ interface ProductOrder {
 }
 
 export default function ProductsView() {
-  const { userProfile } = useAuth();
-  const { hasPermission } = usePermissions();
+  const { isOwner, can } = useOrgQueryScope();
   const { 
     offers, 
     effectiveOrgId,
     setEditingOffer, 
     setIsOfferModalOpen, 
     setOfferToDelete, 
-    setIsDeleteOfferConfirmOpen, 
-    restoreDefaultOffers 
+    setIsDeleteOfferConfirmOpen,
   } = useCRM();
   const [orders, setOrders] = useState<ProductOrder[]>([]);
+  const [isRestoringOffers, setIsRestoringOffers] = useState(false);
+  const canReadOrders = can('MANAGE_FINANCE');
+  const canManageProducts = can('MANAGE_CLIENTS');
 
   useEffect(() => {
-    if (!effectiveOrgId) { setOrders([]); return; }
+    if (!effectiveOrgId || !canReadOrders) { setOrders([]); return; }
     return onSnapshot(query(collection(db, 'organizations', effectiveOrgId, 'orders'), orderBy('createdAt', 'desc'), limit(200)), snapshot => {
       setOrders(snapshot.docs.map(item => ({ ...item.data(), id: item.id } as ProductOrder)));
     }, error => {
       console.error('[ProductsView] Não foi possível carregar os pedidos recentes.', error);
     });
-  }, [effectiveOrgId]);
+  }, [effectiveOrgId, canReadOrders]);
 
-  const canManageProducts = hasPermission('MANAGE_SETTINGS');
+  async function handleRestoreDefaults() {
+    if (!canManageProducts || !effectiveOrgId || isRestoringOffers) return;
+    setIsRestoringOffers(true);
+    try {
+      await restoreDefaultOffers(effectiveOrgId, offers);
+      toast.success('Ofertas padrão restauradas.');
+    } catch (error) {
+      console.error('Erro ao restaurar ofertas padrão:', error);
+      toast.error('Não foi possível restaurar as ofertas padrão.');
+    } finally {
+      setIsRestoringOffers(false);
+    }
+  }
 
-  const handleCopyCheckoutLink = (offerId: string, offerName: string) => {
-    const url = `${window.location.origin}/checkout/${effectiveOrgId}?offerId=${offerId}`;
-    navigator.clipboard.writeText(url);
-    toast.success(`Link do checkout de "${offerName}" copiado!`);
+  const handleCopyCheckoutLink = async (offerId: string, offerName: string) => {
+    const url = new URL(`/checkout/${encodeURIComponent(effectiveOrgId)}`, window.location.origin);
+    url.searchParams.set('offerId', offerId);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      toast.success(`Link do checkout de "${offerName}" copiado.`);
+    } catch {
+      toast.error('O navegador não permitiu copiar o link do checkout.');
+    }
   };
 
   const markOrderDelivered = async (order: ProductOrder) => {
-    if (!effectiveOrgId) return;
+    if (!effectiveOrgId || !isOwner || order.status !== 'paid') return;
     try {
       await updateDoc(doc(db, 'organizations', effectiveOrgId, 'orders', order.id), {
         fulfillmentStatus: 'delivered',
@@ -98,18 +116,18 @@ export default function ProductsView() {
                       </div>
                     </div>
                     <div className="space-y-1 mb-4">
-                      <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-primary-500/5 p-3">
+                      {canReadOrders && <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-primary-500/5 p-3">
                         <div><p className="text-[10px] text-gray-500">Pedidos pagos*</p><p className="text-sm font-bold text-gray-900 dark:text-white">{paidOrders.length}</p></div>
                         <div><p className="text-[10px] text-gray-500">Valor bruto*</p><p className="text-sm font-bold text-gray-900 dark:text-white">R$ {paidTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p></div>
                         <div><p className="text-[10px] text-gray-500">Origens identificadas*</p><p className="text-sm font-bold text-gray-900 dark:text-white">{sources.size}</p></div>
-                      </div>
-                      {productOrders.slice(0, 2).map(order => (
+                      </div>}
+                      {canReadOrders && productOrders.slice(0, 2).map(order => (
                         <div key={order.id} className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-gray-200/70 p-2 dark:border-white/10">
                           <div className="min-w-0">
                             <p className="text-xs font-medium text-gray-800 dark:text-gray-200">{order.status === 'paid' ? 'Pago' : order.status === 'overdue' ? 'Vencido' : 'Pendente'} · R$ {(Number(order.amount) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                             <p className="truncate text-[10px] text-gray-500">Origem: {order.attribution?.utmSource || 'Não identificada'}{order.attribution?.utmCampaign ? ` · ${order.attribution.utmCampaign}` : ''}</p>
                           </div>
-                          {order.status === 'paid' && order.fulfillmentStatus !== 'delivered' && <button type="button" onClick={() => void markOrderDelivered(order)} className="shrink-0 rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Registrar entrega</button>}
+                          {isOwner && order.status === 'paid' && order.fulfillmentStatus !== 'delivered' && <button type="button" onClick={() => void markOrderDelivered(order)} className="shrink-0 rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Registrar entrega</button>}
                           {order.fulfillmentStatus === 'delivered' && <span className="shrink-0 text-[10px] text-emerald-600 dark:text-emerald-400">Entregue</span>}
                         </div>
                       ))}
@@ -153,15 +171,15 @@ export default function ProductsView() {
                     </div>
                   </div>
                   {canManageProducts && (
-                    <div className="flex justify-between items-center pt-4 border-t border-gray-100 dark:border-white/5">
-                      <button
-                        onClick={() => handleCopyCheckoutLink(offer.id, offer.name)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary-500 hover:text-primary-400 bg-primary-500/10 hover:bg-primary-500/20 rounded-xl transition-all"
+                    <div className="flex justify-end items-center gap-4 pt-4 border-t border-gray-100 dark:border-white/5">
+                      {offer.active && (offer.displayContext === 'CHECKOUT' || offer.displayContext === 'BOTH') && <button
+                        onClick={() => void handleCopyCheckoutLink(offer.id, offer.name)}
+                        className="mr-auto flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary-500 hover:text-primary-400 bg-primary-500/10 hover:bg-primary-500/20 rounded-xl transition-all"
                         title="Copiar Link de Pagamento deste Produto"
                       >
                         <LinkIcon size={14} />
                         <span>Link de Pagamento</span>
-                      </button>
+                      </button>}
                       <div className="flex gap-2">
                         <button 
                           onClick={() => { setEditingOffer(offer); setIsOfferModalOpen(true); }}
@@ -185,7 +203,7 @@ export default function ProductsView() {
                 })()
               ))}
             </div>
-            <p className="mt-3 text-[10px] text-gray-500">* Indicadores dos últimos 200 pedidos recebidos. Valor bruto de pedidos pagos, antes das taxas do meio de pagamento.</p>
+            {canReadOrders && <p className="mt-3 text-[10px] text-gray-500">* Indicadores dos últimos 200 pedidos recebidos. Valor bruto de pedidos pagos, antes das taxas do meio de pagamento.</p>}
 
             {canManageProducts && (
               <div className="flex mt-6 gap-3">
@@ -197,11 +215,12 @@ export default function ProductsView() {
                   Novo Produto
                 </button>
                 <button
-                  onClick={restoreDefaultOffers}
+                  onClick={handleRestoreDefaults}
+                  disabled={isRestoringOffers}
                   className="flex items-center gap-2 px-5 py-3 bg-gray-200 dark:bg-white/5 hover:bg-gray-300 dark:hover:bg-white/10 text-gray-900 dark:text-white rounded-xl transition-all font-medium border border-gray-200 dark:border-white/10"
                 >
                   <RefreshCw size={18} />
-                  Restaurar Padrões
+                  {isRestoringOffers ? 'Restaurando...' : 'Restaurar Padrões'}
                 </button>
               </div>
             )}

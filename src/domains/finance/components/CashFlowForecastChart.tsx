@@ -69,7 +69,7 @@ export default function CashFlowForecastChart() {
                 backdropFilter: 'blur(10px)',
                 color: '#fff'
               }}
-              formatter={(value: number) => formatCurrency(value)}
+              formatter={(value) => (typeof value === 'number' ? formatCurrency(value) : '')}
             />
             <Legend verticalAlign="top" height={36}/>
             

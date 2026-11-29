@@ -1,0 +1,74 @@
+import { Eye, Layers, LayoutGrid, Minimize2, Pause, Play, RotateCw } from 'lucide-react';
+import type { OfficeOperation, OfficeViewMode } from './officeModel';
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  simulation: boolean;
+  operations: OfficeOperation[];
+  operationId: string;
+  onSelectOperation: (id: string) => void;
+  mode: OfficeViewMode;
+  onModeChange: (mode: OfficeViewMode) => void;
+  rotationOrder: 'random' | 'sequence';
+  onRotationOrderChange: (value: 'random' | 'sequence') => void;
+  rotationSeconds: number;
+  onRotationSecondsChange: (seconds: number) => void;
+  onToggleSimulation: () => void;
+  onExit: () => void;
+}
+
+export function OfficeFullscreenControls({
+  open, onOpenChange, simulation, operations, operationId, onSelectOperation, mode, onModeChange,
+  rotationOrder, onRotationOrderChange, rotationSeconds, onRotationSecondsChange, onToggleSimulation, onExit,
+}: Props) {
+  return (
+    <div className={`office-fullscreen-controls ${open ? 'is-open' : ''}`}
+      onMouseEnter={() => onOpenChange(true)} onMouseLeave={() => onOpenChange(false)}>
+      <div className="office-fullscreen-edge">
+        <button type="button" onClick={() => onOpenChange(!open)}
+          aria-label={open ? 'Ocultar opções do escritório' : 'Mostrar opções do escritório'} aria-expanded={open}>
+          <Eye size={13}/><span>Opções</span>
+        </button>
+      </div>
+      <nav className="office-fullscreen-toolbar" aria-label="Visualizações em tela cheia">
+        <div>
+          <span className="office-live-badge"><i/> {simulation ? 'Prévia temporária' : 'Prévia pausada'}</span>
+          <label className="office-fullscreen-operation">
+            <Layers size={14}/>
+            <select value={operationId} onChange={event => onSelectOperation(event.target.value)} aria-label="Selecionar operação">
+              {operations.map(operation => <option key={operation.id} value={operation.id}>{operation.name}</option>)}
+            </select>
+          </label>
+          <button type="button" className={mode === 'floor' ? 'is-active' : ''} onClick={() => onModeChange('floor')}>
+            <Eye size={15}/> Um andar
+          </button>
+          <button type="button" className={mode === 'all-floors' ? 'is-active' : ''} onClick={() => onModeChange('all-floors')}>
+            <LayoutGrid size={15}/> Todos os andares
+          </button>
+          <button type="button" className={mode === 'rotate-floors' ? 'is-active' : ''} onClick={() => onModeChange('rotate-floors')}>
+            <RotateCw size={15}/> Alternar andares
+          </button>
+          {mode === 'rotate-floors' && <>
+            <label className="office-rotation-control">
+              <span>Ordem</span>
+              <select value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value === 'sequence' ? 'sequence' : 'random')}>
+                <option value="random">Aleatória</option><option value="sequence">Sequencial</option>
+              </select>
+            </label>
+            <label className="office-rotation-control">
+              <span>Troca</span>
+              <select value={rotationSeconds} onChange={event => onRotationSecondsChange(Number(event.target.value))}>
+                <option value={8}>8 s</option><option value={12}>12 s</option><option value={20}>20 s</option>
+              </select>
+            </label>
+          </>}
+          <button type="button" onClick={onToggleSimulation}>
+            {simulation ? <Pause size={15}/> : <Play size={15}/>} {simulation ? 'Pausar prévia' : 'Iniciar prévia'}
+          </button>
+        </div>
+        <button type="button" className="office-fullscreen-exit" onClick={onExit}><Minimize2 size={16}/> Sair</button>
+      </nav>
+    </div>
+  );
+}

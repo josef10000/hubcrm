@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Mock do authMiddleware
 let mockUid: string | null = 'user-123';
 vi.mock('../_utils/authMiddleware.js', () => ({
-  verifyAuth: vi.fn().mockImplementation(() => Promise.resolve(mockUid)),
+  verifyHubOwner: vi.fn().mockImplementation(() => Promise.resolve(mockUid)),
 }));
 
 // Mock do asaasRequest via escopo global para contornar hoisting do Vitest

@@ -12,14 +12,14 @@ export function useChat(chatId: string | null) {
   const store = useChatStore();
 
   useEffect(() => {
-    if (effectiveOrgId && chatId) {
+    if (effectiveOrgId && chatId && userProfile?.uid) {
       // Sincronizar o chat ativo na store global do Zustand
       store.setActiveChat(chatId);
 
       // Limpar notificações no Firestore ao carregar o chat
-      store.markAsRead(effectiveOrgId, chatId, userProfile?.uid);
+      store.markAsRead(effectiveOrgId, chatId, userProfile.uid);
 
-      const unsubscribe = store.loadMessages(effectiveOrgId, chatId, userProfile?.uid);
+      const unsubscribe = store.loadMessages(effectiveOrgId, chatId, userProfile.uid);
       
       return () => {
         unsubscribe();

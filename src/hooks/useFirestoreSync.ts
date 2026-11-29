@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Editor, TLRecord } from 'tldraw';
+import type { Editor, TLRecord } from 'tldraw';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, writeBatch } from 'firebase/firestore';
 

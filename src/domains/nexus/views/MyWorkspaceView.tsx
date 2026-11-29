@@ -141,7 +141,6 @@ export default function MyWorkspaceView() {
     } else {
       setIframeUrl('');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBookId, isCustomViewerError]);
 
   // Listener for PDF Viewer messages
@@ -422,9 +421,10 @@ export default function MyWorkspaceView() {
       toast.success('Livro atualizado!');
     } else {
       const newBook: NexusBook = {
+        ...bookFormData,
         id: Date.now().toString(),
         addedAt: Date.now(),
-        ...(bookFormData as NexusBook),
+        title: bookFormData.title,
         pdfUrl: isExternal ? '' : finalUrl,
         currentPage: bookFormData.currentPage || 0,
         totalPages: bookFormData.totalPages || 0,
@@ -611,7 +611,7 @@ export default function MyWorkspaceView() {
                         communityBooks={communityBooks}
                         confirm={confirm}
                         orgId={userProfile?.orgId}
-                        userUid={user?.uid}
+                        userUid={user?.uid ?? ''}
                       />
                     )
                   ) : (
@@ -1230,7 +1230,7 @@ export default function MyWorkspaceView() {
                              <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
                                <motion.div 
                                  initial={{ width: 0 }}
-                                 animate={{ width: `${book.totalPages ? (book.currentPage / book.totalPages) * 100 : 0}%` }}
+                                 animate={{ width: `${book.totalPages ? ((book.currentPage ?? 0) / book.totalPages) * 100 : 0}%` }}
                                  className="h-full bg-primary-500 shadow-[0_0_15px_rgba(59,130,246,0.3)]"
                                />
                              </div>

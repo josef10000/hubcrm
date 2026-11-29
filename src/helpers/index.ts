@@ -68,7 +68,7 @@ export const getPlanPrice = (plan?: string, billingCycle?: string, client?: Part
   return finalMonthlyPrice;
 };
 
-export const calculateDiscount = (client: Client, clientsList: Client[]) => {
+export const calculateDiscount = (client: Pick<Client, 'id' | 'plan'> & Partial<Client>, clientsList: Client[]) => {
   if (!client || client.referralRewardType === 'commission') return 0;
   
   // Find active referred clients

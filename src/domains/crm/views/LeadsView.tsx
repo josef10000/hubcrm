@@ -22,7 +22,7 @@ const emptyForm = {
   name: '', whatsapp: '', email: '', leadSource: '', 
   estimatedValue: '', notes: '', plan: '', niche: '', 
   nextFollowUp: '', assignedTo: '',
-  tagIds: []
+  tagIds: Array<string>()
 };
 
 export default function LeadsView() {

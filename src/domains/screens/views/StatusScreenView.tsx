@@ -60,7 +60,7 @@ export default function StatusScreenView() {
         if (funnels.length > 0) {
           setSelectedFunnelId(prev => {
             if (prev && funnels.some(f => f.id === prev)) return prev;
-            return funnels[0].id;
+            return funnels.find(funnel => funnel.id)?.id ?? '';
           });
         }
       } catch (err) {

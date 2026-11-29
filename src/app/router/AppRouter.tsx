@@ -10,8 +10,7 @@ import { AppLayout } from '../layouts/AppLayout';
 import { WorkspaceShell } from '../shell/WorkspaceShell';
 import { AuthGuard, PendingInviteGuard } from './RouteGuards';
 
-// Eager Loaded Components (Core Views - Dashboard stays eager for instant load)
-import MorningFeedView from '@crm/views/MorningFeedView';
+const MorningFeedView = lazy(() => import('@crm/views/MorningFeedView'));
 const HubCentralCommandView = lazy(() => import('@/domains/command/views/HubCentralCommandView'));
 
 // Lazy Loaded Core Views
@@ -108,6 +107,7 @@ export function AppRouter() {
         <Route path="/portal/*" element={<Navigate to="/" replace />} />
         <Route path="/onboarding/*" element={<Navigate to="/" replace />} />
         <Route path="/p/:proposalId" element={<ProposalPublicView />} />
+        <Route path="/contratar/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout-pay/:orgId/:clientId/:paymentId" element={<CheckoutPayView />} />
         <Route path="/invite/:id" element={<AcceptInviteView />} />

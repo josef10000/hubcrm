@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Tldraw, Editor, useEditor, AssetRecordType } from 'tldraw';
-import 'tldraw/tldraw.css';
+import type { Editor, TLAssetStore } from 'tldraw';
 import { canvasService, CanvasDocument } from '@/services/canvasService';
 import { ArrowLeft, MonitorPlay, Save, Building2 } from 'lucide-react';
 import { useAuth } from '@auth/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useFirestoreSync } from '@/hooks/useFirestoreSync';
 
+const CanvasSurface = lazy(() => import('../components/CanvasSurface'));
 
 /**
  * Verifica se um objeto JSON parseado é um snapshot tldraw válido.
@@ -23,21 +23,34 @@ function isValidTldrawSnapshot(obj: unknown): boolean {
 
 export default function CanvasEditorView() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { user, userProfile } = useAuth();
+  const { userProfile } = useAuth();
   const orgId = userProfile?.orgId;
-  
+
+  if (!orgId || !id) return <LoadingCanvas />;
+  return <CanvasDocumentEditor key={`${orgId}/${id}`} orgId={orgId} canvasId={id} />;
+}
+
+function LoadingCanvas() {
+  return (
+    <div className="flex flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900" role="status">
+      <span className="sr-only">Carregando quadro</span>
+      <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-indigo-600" />
+    </div>
+  );
+}
+
+function CanvasDocumentEditor({ orgId, canvasId }: { orgId: string; canvasId: string }) {
+  const navigate = useNavigate();
   const [canvas, setCanvas] = useState<CanvasDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   
   const containerRef = useRef<HTMLDivElement>(null);
-  const canvasDocRef = useRef<string | null>(null);
   
   // Configuração do Asset Store para ImgBB (Memoizado para evitar re-renders infinitos)
-  const assetStore = useMemo(() => ({
-    async upload(_asset: any, file: File) {
+  const assetStore = useMemo<TLAssetStore>(() => ({
+    async upload(_asset, file) {
       try {
         const { uploadImageToImgBB } = await import('@/lib/imgbb');
         const url = await uploadImageToImgBB(file);
@@ -48,19 +61,36 @@ export default function CanvasEditorView() {
         throw e;
       }
     },
-    resolve(asset: any) {
+    resolve(asset) {
       return asset.props.src;
     }
   }), []);
 
   // Hook para Multiplayer via Firestore
-  const { isSynced, isSaving } = useFirestoreSync(editor, orgId, id);
+  const { isSynced, isSaving } = useFirestoreSync(editor, orgId, canvasId);
 
   useEffect(() => {
-    if (id && orgId) {
-      loadCanvas(orgId, id);
-    }
-  }, [id, orgId]);
+    let cancelled = false;
+    void canvasService.getCanvas(orgId, canvasId)
+      .then(data => {
+        if (cancelled) return;
+        if (data) {
+          setCanvas(data);
+        } else {
+          toast.error('Quadro não encontrado.');
+          navigate('/canvas');
+        }
+      })
+      .catch(error => {
+        if (cancelled) return;
+        console.error('Error loading canvas:', error);
+        toast.error('Erro ao carregar o quadro.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [canvasId, navigate, orgId]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -73,32 +103,11 @@ export default function CanvasEditorView() {
     };
   }, []);
 
-  useEffect(() => {
-    canvasDocRef.current = canvas?.document ?? null;
-  }, [canvas?.document]);
-
-  const loadCanvas = async (orgId: string, canvasId: string) => {
-    try {
-      const data = await canvasService.getCanvas(orgId, canvasId);
-      if (data) {
-        setCanvas(data);
-      } else {
-        toast.error('Quadro não encontrado.');
-        navigate('/canvas');
-      }
-    } catch (error) {
-      console.error('Error loading canvas:', error);
-      toast.error('Erro ao carregar o quadro.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleMount = useCallback((newEditor: Editor) => {
     setEditor(newEditor);
     
     // Carregar dados iniciais do snapshot salvo (fallback para quadros antigos)
-    const docString = canvasDocRef.current;
+    const docString = canvas?.document;
     if (docString && docString !== '{}') {
       try {
         const parsed = JSON.parse(docString);
@@ -122,7 +131,7 @@ export default function CanvasEditorView() {
         toast.error('Não foi possível restaurar o conteúdo anterior do quadro.');
       }
     }
-  }, []);
+  }, [canvas?.document]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -135,11 +144,7 @@ export default function CanvasEditorView() {
   };
 
   if (loading) {
-    return (
-      <div className="flex-1 flex justify-center items-center bg-gray-50 dark:bg-gray-900">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-      </div>
-    );
+    return <LoadingCanvas />;
   }
 
   if (!canvas) return null;
@@ -161,7 +166,9 @@ export default function CanvasEditorView() {
               {canvas.title}
             </h1>
             <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              {isSaving ? (
+              {!isSynced ? (
+                <span>Sincronizando…</span>
+              ) : isSaving ? (
                 <span className="flex items-center gap-1 text-indigo-500">
                   <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></div>
                   Salvando...
@@ -191,14 +198,12 @@ export default function CanvasEditorView() {
       {/* Canvas Area */}
       <div 
         ref={containerRef} 
-        className="flex-1 relative bg-[#F8F9FA] dark:bg-[#121212]"
+        className="flex flex-1 relative bg-[#F8F9FA] dark:bg-[#121212]"
         style={{ width: '100%', height: '100%' }}
       >
-        <Tldraw 
-          onMount={handleMount}
-          inferDarkMode
-          assets={assetStore}
-        />
+        <Suspense fallback={<LoadingCanvas />}>
+          <CanvasSurface onMount={handleMount} assets={assetStore} />
+        </Suspense>
         
         {/* Floating exit fullscreen button when in fullscreen */}
         {isFullscreen && (

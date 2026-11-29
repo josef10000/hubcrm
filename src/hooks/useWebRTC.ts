@@ -278,10 +278,13 @@ export function useWebRTC() {
 
       // 6. Criar SDP Offer
       const offerDescription = await pc.createOffer();
+      if (offerDescription.type !== 'offer' || !offerDescription.sdp) {
+        throw new Error('Não foi possível preparar a oferta da chamada');
+      }
       await pc.setLocalDescription(offerDescription);
 
-      const offer = {
-        type: offerDescription.type as 'offer',
+      const offer: NonNullable<CallDocument['offer']> = {
+        type: offerDescription.type,
         sdp: offerDescription.sdp,
       };
 

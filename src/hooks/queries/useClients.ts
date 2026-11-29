@@ -2,50 +2,42 @@ import { useMemo } from 'react';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useFirestoreQuery } from '../useFirestoreRealtime';
-import { useCRMStore } from '@/store/useCRMStore';
-import { useAuth } from '@auth/contexts/AuthContext';
+import { useOrgQueryScope } from './useOrgQueryScope';
 import { Client, Lead } from '@/types';
 
+const newestLeadsFirst = (leads: Lead[]) => leads.slice().sort((a, b) => b.createdAt - a.createdAt);
+
 export function useClients() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
-  const { user, userProfile } = useAuth();
-  const permissions = userProfile?.permissions || [];
+  const { orgId, uid, can } = useOrgQueryScope();
+  const canListAll = can('MANAGE_CLIENTS');
 
   const firestoreQuery = useMemo(() => {
-    if (!orgId || !user) return null;
-    
-    // Se não tem permissão para ver todos, filtra pelos designados
-    if (!permissions.includes('MANAGE_TEAM') && !permissions.includes('MANAGE_SETTINGS')) {
-      return query(
-        collection(db, 'organizations', orgId, 'clients'),
-        where('assignedTo', '==', user.uid)
-      );
-    }
-    
-    return query(collection(db, 'organizations', orgId, 'clients'));
-  }, [orgId, user, permissions]);
+    if (!orgId || !uid) return null;
+    const clients = collection(db, 'organizations', orgId, 'clients');
+    return canListAll ? clients : query(clients, where('assignedTo', '==', uid));
+  }, [orgId, uid, canListAll]);
 
   return useFirestoreQuery<Client>(
-    ['clients', orgId, user?.uid], // Include user.uid in key to refetch if auth changes
+    ['clients', orgId, uid, canListAll],
     firestoreQuery,
-    { enabled: !!orgId && !!user }
+    { enabled: !!firestoreQuery }
   );
 }
 
 export function useLeads() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
+  const { orgId, uid, can } = useOrgQueryScope();
+  const canListAll = can('MANAGE_LEADS');
   
   const firestoreQuery = useMemo(() => {
-    if (!orgId) return null;
-    return query(
-      collection(db, 'organizations', orgId, 'leads'),
-      orderBy('createdAt', 'desc')
-    );
-  }, [orgId]);
+    if (!orgId || !uid) return null;
+    const leads = collection(db, 'organizations', orgId, 'leads');
+    const byDate = orderBy('createdAt', 'desc');
+    return canListAll ? query(leads, byDate) : query(leads, where('assignedTo', '==', uid));
+  }, [orgId, uid, canListAll]);
 
   return useFirestoreQuery<Lead>(
-    ['leads', orgId],
+    ['leads', orgId, uid, canListAll],
     firestoreQuery,
-    { enabled: !!orgId }
+    { enabled: !!firestoreQuery, select: newestLeadsFirst }
   );
 }

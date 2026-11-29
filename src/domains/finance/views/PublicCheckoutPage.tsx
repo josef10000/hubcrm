@@ -22,7 +22,8 @@ export default function PublicCheckoutPage() {
     checkoutDescription?: string;
   } | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
-  const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const cardAttempt = useRef<string | null>(null);
@@ -65,6 +66,9 @@ export default function PublicCheckoutPage() {
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError(false);
     
     const fetchData = async () => {
       if (!effectiveOrgId) {
@@ -72,7 +76,7 @@ export default function PublicCheckoutPage() {
         return;
       }
       try {
-        const response = await fetch(`/api/public_checkout_metadata?orgId=${encodeURIComponent(effectiveOrgId)}`);
+        const response = await fetch(`/api/public_checkout_metadata?orgId=${encodeURIComponent(effectiveOrgId)}`, { signal: controller.signal });
         if (!response.ok) throw new Error('Falha ao carregar os dados públicos do checkout');
         const metadata = await response.json() as { settings?: typeof ownerSettings; offers?: Offer[] };
         setOwnerSettings(metadata.settings || null);
@@ -80,30 +84,19 @@ export default function PublicCheckoutPage() {
         const sorted = (metadata.offers || []).sort((a, b) => (a.order || 0) - (b.order || 0) || a.price - b.price);
         setOffers(sorted);
 
-        let targetOffer: Offer | null = requestedOfferId
-          ? sorted.find((offer) => offer.id === requestedOfferId) || null
-          : null;
-
-        if (!targetOffer && sorted.length > 0) {
-          targetOffer = sorted[0];
-        }
-
-        if (targetOffer) {
-          setSelectedOffer(targetOffer);
-          setClientData(prev => ({ 
-            ...prev, 
-            offerId: targetOffer!.id, 
-            plan: targetOffer!.name 
-          }));
-        }
-
-      } catch (error) {
-        console.error("Erro ao carregar dados:", error);
+        const targetOffer = requestedOfferId
+          ? sorted.find(offer => offer.id === requestedOfferId)
+          : sorted[0];
+        setClientData(prev => ({ ...prev, offerId: targetOffer?.id ?? '' }));
+        setSelectedBumpIds([]);
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
+    return () => controller.abort();
   }, [effectiveOrgId, requestedOfferId]);
 
   useEffect(() => {
@@ -144,7 +137,7 @@ export default function PublicCheckoutPage() {
     };
   }, [paymentLookup, paymentSuccess]);
 
-  const activeOffer = offers.find(o => o.id === clientData.offerId) || selectedOffer || offers[0];
+  const activeOffer = offers.find(offer => offer.id === clientData.offerId);
   const cardAttemptKey = effectiveOrgId && activeOffer?.id
     ? `hubcheckout:card:${effectiveOrgId}:${activeOffer.id}` : null;
 
@@ -208,7 +201,7 @@ export default function PublicCheckoutPage() {
 
   const handleProcessPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!effectiveOrgId || !activeOffer || submitLock.current) return;
+    if (!effectiveOrgId || !activeOffer || submitLock.current || paymentLookup) return;
 
     if (!clientData.name?.trim() || !clientData.email?.trim() || !clientData.whatsapp?.trim() || !clientData.cpfCnpj?.trim()) {
       toast.error('Por favor, preencha todos os dados pessoais obrigatórios.');
@@ -282,6 +275,8 @@ export default function PublicCheckoutPage() {
         throw new Error(result.error || 'Erro ao processar pagamento');
       }
 
+      if (typeof result.amount === 'number') setPaymentAmount(result.amount);
+
       if (effectiveOrgId && result.paymentId && result.clientId && result.statusToken) {
         setPaymentLookup({ orgId: effectiveOrgId, paymentId: result.paymentId, clientId: result.clientId, token: result.statusToken });
       }
@@ -326,6 +321,17 @@ export default function PublicCheckoutPage() {
     );
   }
 
+  if (loadError || !activeOffer) {
+    return (
+      <main className="min-h-screen bg-[#080e1a] flex flex-col items-center justify-center gap-4 px-6 text-center text-white">
+        <h1 className="text-2xl font-bold">{loadError ? 'Não foi possível carregar o checkout' : 'Oferta indisponível'}</h1>
+        {loadError
+          ? <button className="rounded-lg bg-white/10 px-4 py-2" onClick={() => window.location.reload()}>Tentar novamente</button>
+          : <p className="text-gray-300">Confirme o link da oferta com quem enviou a página.</p>}
+      </main>
+    );
+  }
+
   // TELA DE SUCESSO DO PAGAMENTO
   if (paymentSuccess) {
     return (
@@ -344,7 +350,7 @@ export default function PublicCheckoutPage() {
             <p><strong className="text-white">Cliente:</strong> {clientData.name}</p>
             <p><strong className="text-white">E-mail:</strong> {clientData.email}</p>
             <p><strong className="text-white">Produto:</strong> {activeOffer?.name}</p>
-            <p><strong className="text-white">Valor:</strong> R$ {activeOffer?.price?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <p><strong className="text-white">Valor:</strong> R$ {(paymentAmount ?? activeOffer.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           </div>
           <p className="text-xs text-gray-500">Uma cópia do comprovante foi enviada para o seu e-mail.</p>
         </div>
@@ -844,7 +850,7 @@ export default function PublicCheckoutPage() {
                 {/* BOTÃO DE CONFIRMAÇÃO DO PAGAMENTO */}
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !!paymentLookup}
                   style={{ backgroundColor: customAccentColor }}
                   className="w-full py-4 rounded-2xl text-white font-extrabold text-sm shadow-xl transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -857,7 +863,7 @@ export default function PublicCheckoutPage() {
                     <>
                       <Lock size={18} />
                       <span>
-                        {reviewingCard ? 'Verificar pagamento' : paymentMethod === 'PIX' ? 'Gerar PIX Instantâneo' : paymentMethod === 'CREDIT_CARD' ? 'Pagar com Cartão de Crédito' : 'Gerar Boleto Bancário'}
+                        {paymentLookup ? 'Aguardando confirmação' : reviewingCard ? 'Verificar pagamento' : paymentMethod === 'PIX' ? 'Gerar PIX Instantâneo' : paymentMethod === 'CREDIT_CARD' ? 'Pagar com Cartão de Crédito' : 'Gerar Boleto Bancário'}
                       </span>
                     </>
                   )}

@@ -413,6 +413,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       paymentId: currentPaymentId,
       clientId: clientRef.id,
       statusToken,
+      amount: total,
       pixData,
       boletoData,
       paymentStatus: paymentStatusResult,

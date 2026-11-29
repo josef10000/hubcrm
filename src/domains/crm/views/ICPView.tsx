@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Target, Plus, Search, Briefcase, AlertCircle, Sparkles, Tag, Layers, Edit2, Trash2, BookOpen, Users, DollarSign, ArrowRight, Building2, UserCheck, User } from 'lucide-react';
 import { useICPs } from '../hooks/useICPs';
-import { useCRMStore } from '@/store/useCRMStore';
+import { useOffers } from '@/hooks/queries/useCRMQueries';
 import ICPModal from '../components/ICPModal';
 import ConfirmDeleteICPModal from '../components/ConfirmDeleteICPModal';
 import ICPDetailsModal from '../components/ICPDetailsModal';
@@ -9,7 +9,7 @@ import { ICP } from '@/types';
 
 export default function ICPView() {
   const { icps, isLoading, saveICP, deleteICP } = useICPs();
-  const offers = useCRMStore(state => state.offers) || [];
+  const { data: offers } = useOffers();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingICP, setEditingICP] = useState<ICP | null>(null);

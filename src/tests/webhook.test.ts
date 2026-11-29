@@ -95,7 +95,9 @@ describe('Asaas Webhook Handler', () => {
     // Reset mock defaults
     mockSnapshotResult.empty = true;
     mockSnapshotResult.docs = [];
-    mockDb.runTransaction.mockResolvedValue(false); // Not processed yet
+    mockDb.runTransaction.mockReset()
+      .mockResolvedValue(true)
+      .mockResolvedValueOnce({ status: 'reserved', lease: { ref: docMock, token: 'mock-lease' } });
   });
 
   it('deve retornar 405 para método GET', async () => {
@@ -116,7 +118,7 @@ describe('Asaas Webhook Handler', () => {
     
     const req = createMockReq('POST', { 'asaas-access-token': 'wrong-token' }, {
       event: 'PAYMENT_RECEIVED',
-      payment: { customer: 'cus_123' },
+      payment: { id: 'pay_123', customer: 'cus_123' },
     });
     const res = createMockRes();
     
@@ -156,14 +158,14 @@ describe('Asaas Webhook Handler', () => {
   });
 
   it('deve retornar 200 com duplicate=true para evento já processado', async () => {
-    mockDb.runTransaction.mockResolvedValue(true); // Already processed
+    mockDb.runTransaction.mockReset().mockResolvedValue({ status: 'completed' });
     
     const { default: handler } = await import('../../api/_logic/asaas/webhook');
     
     const req = createMockReq('POST', { 'asaas-access-token': 'test-secret-token' }, {
       event: 'PAYMENT_RECEIVED',
       id: 'evt_duplicate',
-      payment: { customer: 'cus_123' },
+      payment: { id: 'pay_duplicate', customer: 'cus_123' },
     });
     const res = createMockRes();
     
@@ -182,7 +184,7 @@ describe('Asaas Webhook Handler', () => {
     const req = createMockReq('POST', { 'asaas-access-token': 'test-secret-token' }, {
       event: 'PAYMENT_RECEIVED',
       id: 'evt_002',
-      payment: { customer: 'cus_unknown' },
+      payment: { id: 'pay_unknown', customer: 'cus_unknown' },
     });
     const res = createMockRes();
     

@@ -31,14 +31,13 @@ vi.mock('../_utils/emailLogger.js', () => ({
 // Variables that tests can configure BEFORE calling handler
 let transactionImpl: ((fn: Function) => Promise<any>) | null = null;
 let collectionGroupResult: any = null;
-let webhookEventsStore: Record<string, boolean> = {};
+let webhookEventsStore: Record<string, Record<string, unknown>> = {};
 
 vi.mock('../_utils/firebase.js', () => {
   const createDocRef = (id: string) => {
     const docRef = {
       id,
-      get: vi.fn().mockResolvedValue({ exists: !!webhookEventsStore[id] }),
-      set: vi.fn().mockImplementation(() => { webhookEventsStore[id] = true; }),
+      set: vi.fn().mockResolvedValue(true),
       update: vi.fn().mockResolvedValue(true),
       collection: (subName: string) => ({
         doc: (subId?: string) => createDocRef(subId || 'mock-sub-id'),
@@ -59,11 +58,12 @@ vi.mock('../_utils/firebase.js', () => {
     db: {
       runTransaction: (fn: Function) => {
         if (transactionImpl) return transactionImpl(fn);
-        // Default: simple pass-through that marks events as new
         const t = {
-          get: vi.fn().mockResolvedValue({ exists: false, data: () => ({}) }),
-          set: vi.fn(),
-          update: vi.fn(),
+          get: ({id}: {id: string}) => Promise.resolve({ data: () => webhookEventsStore[id] }),
+          set: ({id}: {id: string}, data: Record<string, unknown>) => { webhookEventsStore[id] = data; },
+          update: ({id}: {id: string}, data: Record<string, unknown>) => {
+            webhookEventsStore[id] = { ...webhookEventsStore[id], ...data };
+          },
         };
         return fn(t);
       },
@@ -168,6 +168,23 @@ describe('Asaas Webhook Handler', () => {
       expect(res.statusCode).toBe(401);
     });
 
+    it('deve rejeitar token configurado vazio mesmo entre aspas', async () => {
+      process.env.ASAAS_WEBHOOK_TOKEN = '" "';
+      const res = createRes();
+      await handler(createReq({ headers: {} }), res);
+      expect(res.statusCode).toBe(500);
+    });
+
+    it.each(['{', { event: 'PAYMENT_RECEIVED', id: 'outro/documento' }, { event: [] }])(
+      'deve rejeitar payload inválido sem reservar um evento (%j)',
+      async body => {
+        const res = createRes();
+        await handler(createReq({ body }), res);
+        expect(res.statusCode).toBe(400);
+        expect(webhookEventsStore).toEqual({});
+      },
+    );
+
     it('deve aceitar o token correto e retornar 200', async () => {
       const req = createReq({ body: { event: 'UNKNOWN_EVENT', id: 'evt-1' } });
       const res = createRes();
@@ -190,10 +207,10 @@ describe('Asaas Webhook Handler', () => {
   // ──────── Idempotência ────────
   describe('Idempotência (Anti-Duplicidade)', () => {
     it.each([
-      ['concluído', () => ({ status: 'completed' })],
-      ['concluído no formato anterior', () => ({ processedAt: '2026-11-28T12:00:00.000Z' })],
-      ['em processamento com bloqueio ativo', () => ({ status: 'processing', startedAtMs: Date.now() })],
-    ] as const)('não processa novamente um evento %s', async (_status, storedEvent) => {
+      ['concluído', () => ({ status: 'completed' }), 200, { received: true, duplicate: true }],
+      ['concluído no formato anterior', () => ({ processedAt: '2026-11-28T12:00:00.000Z' }), 200, { received: true, duplicate: true }],
+      ['em processamento com bloqueio ativo', () => ({ status: 'processing', startedAtMs: Date.now() }), 503, { error: 'Event is being processed' }],
+    ] as const)('não processa novamente um evento %s', async (_status, storedEvent, statusCode, response) => {
       const reserveEvent = vi.fn();
       const client = createMockDocRef({ email: 'test@example.com' });
       collectionGroupResult = createClientQueryResult([client]);
@@ -212,8 +229,8 @@ describe('Asaas Webhook Handler', () => {
       const res = createRes();
       await handler(req, res);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.body).toEqual({ received: true, duplicate: true });
+      expect(res.statusCode).toBe(statusCode);
+      expect(res.body).toEqual(response);
       expect(reserveEvent).not.toHaveBeenCalled();
       expect(collectionGroupResult.where).not.toHaveBeenCalled();
       expect(client.ref.update).not.toHaveBeenCalled();
@@ -224,22 +241,46 @@ describe('Asaas Webhook Handler', () => {
       ['bloqueio expirado', () => ({ status: 'processing', startedAtMs: Date.now() - 6 * 60 * 1000 })],
       ['falha anterior', () => ({ status: 'failed' })],
     ] as const)('permite retomar um evento com %s', async (_status, storedEvent) => {
-      const reserveEvent = vi.fn();
-      transactionImpl = async (fn: Function) => fn({
-        get: vi.fn().mockResolvedValue({ exists: true, data: storedEvent }),
-        set: reserveEvent,
-      });
+      webhookEventsStore['evt-retry'] = storedEvent();
 
       const res = createRes();
       await handler(createReq({ body: { event: 'CUSTOMER_CREATED', id: 'evt-retry' } }), res);
 
       expect(res.statusCode).toBe(200);
       expect(res.body.duplicate).toBeUndefined();
-      expect(reserveEvent).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'evt-retry' }),
-        expect.objectContaining({ status: 'processing', event: 'CUSTOMER_CREATED' }),
-      );
-      expect(webhookEventsStore['evt-retry']).toBe(true);
+      expect(webhookEventsStore['evt-retry']).toMatchObject({ status: 'completed', event: 'CUSTOMER_CREATED' });
+    });
+
+    it('marca falha de processamento e completa o evento ao receber nova tentativa', async () => {
+      const req = createReq({ body: { event: 'PAYMENT_RECEIVED', id: 'evt-failure', payment: { customer: 'cus-1', id: 'pay-1' } } });
+      const client = createMockDocRef({ email: 'test@example.com' });
+      client.ref.update.mockRejectedValueOnce(new Error('Firestore temporarily unavailable'));
+      collectionGroupResult = createClientQueryResult([client]);
+
+      const initialResponse = createRes();
+      await handler(req, initialResponse);
+      expect(initialResponse.statusCode).toBe(500);
+      expect(webhookEventsStore['evt-failure'].status).toBe('failed');
+
+      const retryResponse = createRes();
+      await handler(req, retryResponse);
+      expect(retryResponse.statusCode).toBe(200);
+      expect(webhookEventsStore['evt-failure'].status).toBe('completed');
+    });
+
+    it('não permite que o trabalhador original conclua uma reserva assumida por outro', async () => {
+      const client = createMockDocRef({ email: 'test@example.com' });
+      client.ref.update.mockImplementationOnce(async () => {
+        webhookEventsStore['evt-reassigned'] = { status: 'processing', leaseToken: 'replacement' };
+      });
+      collectionGroupResult = createClientQueryResult([client]);
+      const res = createRes();
+      await handler(createReq({ body: {
+        event: 'SUBSCRIPTION_DELETED', id: 'evt-reassigned', subscription: { customer: 'cus-1' },
+      } }), res);
+
+      expect(res.statusCode).toBe(500);
+      expect(webhookEventsStore['evt-reassigned']).toEqual({ status: 'processing', leaseToken: 'replacement' });
     });
 
     it('deve processar um event ID novo', async () => {
@@ -271,23 +312,6 @@ describe('Asaas Webhook Handler', () => {
       });
 
       collectionGroupResult = createClientQueryResult([docRef]);
-
-      // Transaction handler: 
-      // call 1 = global idempotency (new event)
-      // call 2+ = per-payment anti-spam (new)
-      let callCount = 0;
-      transactionImpl = async (fn: Function) => {
-        callCount++;
-        const t = {
-          get: vi.fn().mockResolvedValue({
-            exists: callCount > 1,
-            data: () => ({ sentEvents: [], ...clientData }),
-          }),
-          set: vi.fn(),
-          update: vi.fn(),
-        };
-        return fn(t);
-      };
 
       return docRef;
     }

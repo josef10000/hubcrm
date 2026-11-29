@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { useAuth } from '@auth/contexts/AuthContext';
 import { useCRM } from '@crm/contexts/CRMContext';
 import { useUI } from '@/contexts/UIContext';
-import ClientModal from '@crm/components/ClientModal';
-import OfferModal from '@crm/components/OfferModal';
 import ConfirmationModal from '@shared/components/ConfirmationModal';
-import EmployeeSurveyModal from '@shared/components/EmployeeSurveyModal';
 import { ScreenRecorderWidget } from './ScreenRecorderWidget';
 import { useOperatingMode } from '@/hooks/useOperatingMode';
+
+const ClientModal = lazy(() => import('@crm/components/ClientModal'));
+const OfferModal = lazy(() => import('@crm/components/OfferModal'));
+const EmployeeSurveyModal = lazy(() => import('@shared/components/EmployeeSurveyModal'));
 
 export function GlobalModals() {
   const { user } = useAuth();
@@ -27,33 +28,41 @@ export function GlobalModals() {
 
   return (
     <>
-      <ClientModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveClient}
-        onDelete={handleDeleteClient}
-        initialData={editingClient}
-        onboardingQuestions={onboardingQuestions}
-        user={user}
-        offers={offers}
-        teamProfiles={teamProfiles}
-        orgRoles={orgRoles}
-      />
-      <OfferModal
-        isOpen={isOfferModalOpen}
-        onClose={() => { setIsOfferModalOpen(false); setEditingOffer(null); }}
-        onSave={async (data) => {
-          await handleSaveOffer(data);
-          setIsOfferModalOpen(false);
-          setEditingOffer(null);
-        }}
-        onDelete={async (id) => {
-          await handleDeleteOffer(id);
-          setIsOfferModalOpen(false);
-          setEditingOffer(null);
-        }}
-        initialData={editingOffer}
-      />
+      {isModalOpen && (
+        <Suspense fallback={null}>
+          <ClientModal
+            isOpen
+            onClose={() => setIsModalOpen(false)}
+            onSave={handleSaveClient}
+            onDelete={handleDeleteClient}
+            initialData={editingClient}
+            onboardingQuestions={onboardingQuestions}
+            user={user}
+            offers={offers}
+            teamProfiles={teamProfiles}
+            orgRoles={orgRoles}
+          />
+        </Suspense>
+      )}
+      {isOfferModalOpen && (
+        <Suspense fallback={null}>
+          <OfferModal
+            isOpen
+            onClose={() => { setIsOfferModalOpen(false); setEditingOffer(null); }}
+            onSave={async (data) => {
+              await handleSaveOffer(data);
+              setIsOfferModalOpen(false);
+              setEditingOffer(null);
+            }}
+            onDelete={async (id) => {
+              await handleDeleteOffer(id);
+              setIsOfferModalOpen(false);
+              setEditingOffer(null);
+            }}
+            initialData={editingOffer}
+          />
+        </Suspense>
+      )}
       <ConfirmationModal
         isOpen={isDeleteOfferConfirmOpen}
         onClose={() => { setIsDeleteOfferConfirmOpen(false); setOfferToDelete(null); }}
@@ -63,7 +72,11 @@ export function GlobalModals() {
         confirmText="Excluir"
         cancelText="Cancelar"
       />
-      {!isSolo && <EmployeeSurveyModal />}
+      {!isSolo && (
+        <Suspense fallback={null}>
+          <EmployeeSurveyModal />
+        </Suspense>
+      )}
       <ScreenRecorderWidget />
     </>
   );

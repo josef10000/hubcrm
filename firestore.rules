@@ -20,11 +20,22 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
     }
 
+    function isLegacyClientRole(role) {
+      return role is string && role.lower().matches('^[ ]*client[_ ]admin[ ]*$');
+    }
+
+    function isLegacyClientProfile(profile) {
+      let role = profile.get('role', '');
+      return !(profile.get('clientId', '') in ['', null, false, 0]) ||
+        isLegacyClientRole(profile.get('roleId', '')) || isLegacyClientRole(role) ||
+        (role is map && (isLegacyClientRole(role.get('id', '')) || isLegacyClientRole(role.get('name', ''))));
+    }
+
     // Acesso interno da organização. Contas antigas de Portal do Cliente não
     // recebem acesso ao Hub após a descontinuação do portal.
     function belongsToOrg(orgId) {
       return isAuthenticated() && (isOwnerEmail() ||
-        (getUserData().get('orgId', '') == orgId && getUserData().get('role', '') != 'client_admin'));
+        (orgId != 'pending' && getUserData().get('orgId', '') == orgId && !isLegacyClientProfile(getUserData())));
     }
 
     // Verifica se o usuário tem uma permissão específica (Busca no cache do perfil ou no cargo)
@@ -34,8 +45,8 @@ service cloud.firestore {
       let permissions = userData.get('permissions', []);
       let roleId = userData.get('roleId', '');
       let rolePath = /databases/$(database)/documents/organizations/$(orgId)/roles/$(roleId);
-      return isOwnerEmail() || (isAuthenticated() && userData.get('orgId', '') == orgId &&
-             userData.get('role', '') != 'client_admin' && (
+      return isOwnerEmail() || (isAuthenticated() && orgId != 'pending' && userData.get('orgId', '') == orgId &&
+             !isLegacyClientProfile(userData) && (
              (permissions is list && perm in permissions) ||
              (roleId is string && roleId != '' && exists(rolePath) &&
               get(rolePath).data.get('permissions', []) is list &&
@@ -57,8 +68,8 @@ service cloud.firestore {
     // Perfis de novos usuários só podem nascer como pendentes e somente leitura; convites são criados pelo backend.
     match /profiles/{userId} {
       allow read: if isOwnerEmail() || (request.auth != null && request.auth.uid == userId) || 
-                    (isAuthenticated() && resource != null && resource.data != null && resource.data.orgId != null && 
-                     resource.data.orgId == getUserData().orgId && getUserData().role != 'client_admin');
+                    (isAuthenticated() && resource != null && resource.data != null &&
+                     resource.data.get('orgId', null) != null && belongsToOrg(resource.data.orgId));
       
       allow create: if isOwnerEmail() || (
         isAuthenticated() && request.auth.uid == userId &&
@@ -71,9 +82,9 @@ service cloud.firestore {
 
       allow update: if isOwnerEmail() || (
         isAuthenticated() && request.auth.uid == userId &&
-        resource.data.get('role', '') != 'client_admin' &&
+        !isLegacyClientProfile(resource.data) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-          'uid', 'orgId', 'roleId', 'permissions', 'role', 'clientId', 'isAdmin', 'isOwner', 'owner',
+          'uid', 'email', 'orgId', 'roleId', 'permissions', 'role', 'clientId', 'isAdmin', 'isOwner', 'owner',
           'avatarFrame', 'unlockedFrames', 'xp', 'level', 'points', 'arenaCredits', 'unlockedTitles',
           'activeTitle', 'lastTriviaCompletedDate', 'claimedReadingClubs',
           'salary', 'healthInsurance', 'mealVoucher', 'transportVoucher', 'homeOfficeAux', 'benefitDeductions',
@@ -577,7 +588,7 @@ service cloud.firestore {
 
     // Alertas do sistema (RBAC)
     match /system_alerts/{id} {
-      allow read: if isAuthenticated() && (isOwnerEmail() || resource.data.orgId == getUserData().orgId);
+      allow read: if belongsToOrg(resource.data.orgId);
     }
 
     // Organizações e seus dados (Multi-Tenant)
@@ -699,7 +710,24 @@ service cloud.firestore {
         allow write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI');
 
         match /comments/{commentId} {
-          allow read, create: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI');
+          function canComment() {
+            return isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI');
+          }
+
+          function changesOnlyOwnLike() {
+            let previous = resource.data.get('likedBy', []).toSet();
+            let likes = request.resource.data.likedBy;
+            let current = likes.toSet();
+            return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy']) &&
+              current.size() == likes.size() &&
+              current.difference(previous).hasOnly([request.auth.uid]) &&
+              previous.difference(current).hasOnly([request.auth.uid]);
+          }
+
+          allow read: if canComment();
+          allow create: if canComment() && request.resource.data.userId == request.auth.uid &&
+            request.resource.data.get('likedBy', []).size() == 0;
+          allow update: if canComment() && changesOnlyOwnLike();
           allow delete: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_WIKI') ||
             (belongsToOrg(orgId) && request.auth.uid == resource.data.userId);
         }

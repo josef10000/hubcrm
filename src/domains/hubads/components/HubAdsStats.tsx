@@ -50,7 +50,7 @@ export function HubAdsStats({ creatives, leads, clients }: HubAdsStatsProps) {
     let bestCreative: CreativeEntity | null = null;
     let bestCreativeRoas = 0;
 
-    creatives.forEach(c => {
+    for (const c of creatives) {
       // Investimento é sempre manual do criativo
       totalInvested += c.investment;
 
@@ -71,7 +71,7 @@ export function HubAdsStats({ creatives, leads, clients }: HubAdsStatsProps) {
         bestCreativeRoas = creativeRoas;
         bestCreative = c;
       }
-    });
+    }
 
     const averageRoas = totalInvested > 0 ? totalRevenue / totalInvested : 0;
 

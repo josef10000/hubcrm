@@ -139,6 +139,7 @@ function ReferralsView({ clients, user }: { clients: Client[], user: User }) {
                   filteredReferrals.map((ref) => {
                     const referrer = clients.find(c => c.id === ref.referrerId);
                     const referred = clients.find(c => c.id === ref.referredClientId);
+                    const referralCount = referrer?.referralCount ?? 0;
                     return (
                       <tr key={ref.id} className="hover:bg-gray-200 dark:hover:bg-white/5 transition-colors">
                         <td className="px-6 py-4">
@@ -149,13 +150,12 @@ function ReferralsView({ clients, user }: { clients: Client[], user: User }) {
                           {referrer && (
                             <div className="flex items-center gap-1">
                               {(() => {
-                                const count = referrer.referralCount || 0;
-                                if (count >= 6) return <span title="Ouro" className="text-lg">🏆</span>;
-                                if (count >= 3) return <span title="Prata" className="text-lg">🥈</span>;
+                                if (referralCount >= 6) return <span title="Ouro" className="text-lg">🏆</span>;
+                                if (referralCount >= 3) return <span title="Prata" className="text-lg">🥈</span>;
                                 return <span title="Bronze" className="text-lg">🥉</span>;
                               })()}
                               <span className="text-[10px] font-bold uppercase text-gray-500">
-                                {referrer.referralCount >= 6 ? 'Ouro' : referrer.referralCount >= 3 ? 'Prata' : 'Bronze'}
+                                {referralCount >= 6 ? 'Ouro' : referralCount >= 3 ? 'Prata' : 'Bronze'}
                               </span>
                             </div>
                           )}

@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc, collection, query, where, getDocs, limit, onSnapsh
 import { auth, db } from '@/lib/firebase';
 import { defaultRoles } from '@/constants/permissions';
 import { UserProfile } from '@/types';
+import { isLegacyClientProfile } from '../../../../shared/access';
 
 interface AuthContextType {
   user: User | null;
@@ -48,19 +49,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const unsubscribeAuth = onAuthStateChanged(auth, async (u) => {
         // Limpa listener anterior
         unsubscribeProfile();
+        unsubscribeRole();
         setUser(u);
+        setUserProfile(previous => previous?.uid === u?.uid ? previous : null);
         
         if (u) {
           const profileRef = doc(db, 'profiles', u.uid);
           
           // Inicia escuta em tempo real do perfil
           unsubscribeProfile = onSnapshot(profileRef, async (snap) => {
+              if (auth.currentUser?.uid !== u.uid) return;
               if (snap.exists()) {
                 const data = snap.data();
                 // Converte role legado (string) para objeto se necessário
                 let roleObj = data.role;
                 if (typeof data.role === 'string') {
-                  roleObj = defaultRoles.find(r => r.id === data.role || r.name === data.role) || defaultRoles[0];
+                  roleObj = defaultRoles.find(r => r.id === data.role || r.name === data.role) ?? data.role;
                 }
                 const dataProfile = { 
                   ...data, 
@@ -72,11 +76,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               
               // Se mudou o roleId, precisamos de um novo listener pro cargo
               unsubscribeRole(); 
-              if (dataProfile.roleId) {
+              if (dataProfile.roleId && !isLegacyClientProfile(dataProfile)) {
                 unsubscribeRole = onSnapshot(doc(db, 'organizations', dataProfile.orgId, 'roles', dataProfile.roleId), (roleSnap) => {
                    if (roleSnap.exists()) {
                       const roleData = roleSnap.data();
-                      setUserProfile(prev => prev ? { ...prev, permissions: roleData.permissions } : null);
+                      setUserProfile(prev => prev?.uid === u.uid ? { ...prev, permissions: roleData.permissions } : prev);
                    }
                 });
               }
@@ -113,9 +117,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
               } else {
                 // Se o usuário tem roleId mas não tem as permissões em cache, ou se mudou
-                if (dataProfile.roleId && (!dataProfile.permissions || dataProfile.permissions.length === 0)) {
+                if (!isLegacyClientProfile(dataProfile) && dataProfile.roleId && !dataProfile.permissions?.length) {
                    try {
                      const roleSnap = await getDoc(doc(db, 'organizations', dataProfile.orgId, 'roles', dataProfile.roleId));
+                     if (auth.currentUser?.uid !== u.uid) return;
                      if (roleSnap.exists()) {
                        const roleData = roleSnap.data();
                        const enrichedProfile: UserProfile = { ...dataProfile, permissions: roleData.permissions };
@@ -127,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                        setUserProfile(dataProfile);
                      }
                    } catch (err) {
+                     if (auth.currentUser?.uid !== u.uid) return;
                      console.error("[Auth] Erro ao buscar permissões do cargo:", err);
                      setUserProfile(dataProfile);
                    }
@@ -287,7 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Listener para Alertas de Negócio (RBAC)
   useEffect(() => {
-    if (!userProfile?.role || !userProfile?.orgId || userProfile.orgId === 'pending') {
+    if (!userProfile?.role || !userProfile?.orgId || userProfile.orgId === 'pending' || isLegacyClientProfile(userProfile)) {
       setBusinessAlerts([]);
       setUnreadAlertsCount(0);
       return;
@@ -332,7 +338,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [userProfile?.role, userProfile?.readAlerts, userProfile?.orgId]);
+  }, [userProfile?.uid, userProfile?.role, userProfile?.roleId, userProfile?.clientId, userProfile?.readAlerts, userProfile?.orgId]);
 
   const refreshProfile = async () => {
     if (!user) return;

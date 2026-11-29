@@ -5,6 +5,7 @@ import { useAuth } from '@auth/contexts/AuthContext';
 import Auth from '@auth/components/Auth';
 import WaitingInviteView from '@auth/views/WaitingInviteView';
 import ContractSignatureGate from '@auth/components/ContractSignatureGate';
+import { isLegacyClientProfile } from '../../../shared/access';
 
 interface GuardProps {
   children: React.ReactNode;
@@ -43,10 +44,7 @@ export function AuthGuard({ children }: GuardProps) {
     return <Auth />;
   }
 
-  const rawRole = userProfile ? (typeof userProfile.role === 'string' ? userProfile.role : (userProfile.role as any)?.id || (userProfile.role as any)?.name || '') : '';
-  const isClientAdmin = userProfile && (rawRole === 'client_admin' || userProfile.clientId);
-
-  if (isClientAdmin) {
+  if (isLegacyClientProfile(userProfile)) {
     return (
       <div className="min-h-screen bg-[#030712] flex items-center justify-center p-6">
         <div className="bg-white/5 border border-amber-500/20 p-8 rounded-[2rem] max-w-md text-center backdrop-blur-xl shadow-2xl">

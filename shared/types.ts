@@ -187,7 +187,7 @@ export type UserProfileBase = UserProfile;
 
 // ── CRM: Clientes ───────────────────────────────────────────────────────────────
 
-export type SiteStatus = 'Em Desenvolvimento' | 'Ativo' | 'Inadimplente' | 'Cancelado';
+export type SiteStatus = 'Em Desenvolvimento' | 'Ativo' | 'Inadimplente' | 'Cancelado' | 'Pendente';
 export type PlanType = string;
 
 export interface ClientLog {

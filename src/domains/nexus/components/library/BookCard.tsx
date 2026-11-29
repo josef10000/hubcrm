@@ -73,8 +73,6 @@ export const BookCard = React.memo(({
   learningPaths,
   userPathsProgress
 }: BookCardProps) => {
-  if (!book) return null;
-
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
@@ -83,6 +81,18 @@ export const BookCard = React.memo(({
 
   const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["15deg", "-15deg"]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-15deg", "15deg"]);
+  const glossyBackground = useTransform(
+    mouseXSpring,
+    [-0.5, 0.5],
+    [
+      "linear-gradient(120deg, rgba(255,255,255,0.2) 0%, transparent 50%)",
+      "linear-gradient(240deg, rgba(255,255,255,0.2) 0%, transparent 50%)",
+    ],
+  );
+  const shadowX = useTransform(mouseXSpring, [-0.5, 0.5], [20, -20]);
+  const shadowY = useTransform(mouseYSpring, [-0.5, 0.5], [20, -20]);
+
+  if (!book) return null;
 
   const activeNeonColor = (() => {
     // 1. Se o próprio livro já tem um neon ativo associado a uma trilha na estante pessoal
@@ -376,14 +386,7 @@ export const BookCard = React.memo(({
           {(animationMode === 'new' || isParallaxEnabled) && (
             <motion.div 
               style={{
-                background: useTransform(
-                  mouseXSpring, 
-                  [-0.5, 0.5], 
-                  [
-                    "linear-gradient(120deg, rgba(255,255,255,0.2) 0%, transparent 50%)", 
-                    "linear-gradient(240deg, rgba(255,255,255,0.2) 0%, transparent 50%)"
-                  ]
-                ),
+                background: glossyBackground,
                 transform: isParallaxEnabled ? 'translateZ(40px)' : undefined
               }}
               className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-30" 
@@ -501,8 +504,8 @@ export const BookCard = React.memo(({
         {animationMode === 'new' || isParallaxEnabled ? (
           <motion.div 
             style={{
-              x: useTransform(mouseXSpring, [-0.5, 0.5], [20, -20]),
-              y: useTransform(mouseYSpring, [-0.5, 0.5], [20, -20]),
+              x: shadowX,
+              y: shadowY,
             }}
             className="absolute inset-4 bg-black/60 blur-2xl rounded-sm -z-10 transition-all duration-300 group-hover:opacity-40 opacity-20"
           />

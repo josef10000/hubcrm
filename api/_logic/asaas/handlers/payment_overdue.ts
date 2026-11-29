@@ -1,13 +1,20 @@
 import { db } from '../../../_utils/firebase.js';
 import { logActivity } from '../../../_utils/audit.js';
+import type { WebhookPayment } from '../webhookPayload.js';
 
-export async function handlePaymentOverdue(doc: any, clientData: any, paymentData: any) {
-  const updates: any = {
+export async function handlePaymentOverdue(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+  clientData: FirebaseFirestore.DocumentData,
+  paymentData: WebhookPayment,
+) {
+  if (clientData.currentPaymentId === paymentData.id && clientData.paymentStatus === 'RECEIVED') return;
+
+  const updates: FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData> = {
     paymentStatus: 'OVERDUE',
     status: 'Inadimplente'
   };
 
-  if (clientData.plans && clientData.plans.length > 0) {
+  if (Array.isArray(clientData.plans) && clientData.plans.length > 0) {
     const planId = paymentData.subscription || paymentData.id;
     const planIndex = clientData.plans.findIndex((p: any) => 
       p.id === planId || p.asaasSubscriptionId === planId || p.asaasPaymentId === planId
@@ -48,7 +55,7 @@ export async function handlePaymentOverdue(doc: any, clientData: any, paymentDat
         origin: 'interno',
         message: `⚠️ COBRANÇA VENCIDA: A fatura de R$ ${paymentData.value} venceu em ${paymentData.dueDate}. Necessário contato urgente: ${clientData.whatsapp}`,
         createdAt: new Date(),
-        whatsappContext: clientData.whatsapp
+        whatsappContext: clientData.whatsapp || ''
       });
       
       await logActivity({

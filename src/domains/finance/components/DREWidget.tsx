@@ -34,7 +34,7 @@ export default function DREWidget() {
     { name: '(=) Resultado Líquido', key: 'net_income', type: 'calc', bold: true, highlight: true },
   ];
 
-  const calculateLineValue = (key: string) => {
+  const calculateLineValue = (key: string): number => {
     const groups = currentData.groups || {};
     switch (key) {
       case 'net_revenue':

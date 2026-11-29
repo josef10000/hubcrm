@@ -3,7 +3,7 @@ import { TrendingUp, TrendingDown, DollarSign, Trash2, PieChart, Activity, Targe
 import { useCRM } from '@crm/contexts/CRMContext';
 import { useCRMStore } from '@/store/useCRMStore';
 import { useAuth } from '@auth/contexts/AuthContext';
-import { useTransactions, useTransactionCategories, useBudgets } from '@/hooks/queries/useFinance';
+import { useTransactions, useTransactionCategories, useBudgets, useCommissions } from '@/hooks/queries/useFinance';
 import { useClients } from '@/hooks/queries/useClients';
 import { getPlanPrice } from '@/helpers';
 import { db } from '@/lib/firebase';
@@ -27,9 +27,9 @@ export default function FinanceView() {
     setNewTransaction, 
     effectiveOrgId, 
     userProfile, 
-    commissions = [], 
     offers = [] 
   } = useCRM();
+  const { data: commissions = [] } = useCommissions();
 
   const { data: clientsData } = useClients();
   const clients = clientsData || [];

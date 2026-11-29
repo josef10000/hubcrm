@@ -4,11 +4,12 @@ import { WikiComment } from '@/types';
 import { useCRM } from '@crm/contexts/CRMContext';
 import { useAuth } from '@auth/contexts/AuthContext';
 import { usePermissions } from '@auth/hooks/usePermissions';
-import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, onSnapshot, orderBy, query, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useDialog } from '@auth/contexts/DialogContext';
+import { toast } from 'sonner';
 
 interface WikiCommentSectionProps {
   articleId: string;
@@ -17,7 +18,7 @@ interface WikiCommentSectionProps {
 export default function WikiCommentSection({ articleId }: WikiCommentSectionProps) {
   const { user, userProfile } = useAuth();
   const { hasPermission } = usePermissions();
-  const { handleAddWikiComment, handleDeleteWikiComment, handleToggleWikiCommentLike, effectiveOrgId } = useCRM();
+  const { handleAddWikiComment, effectiveOrgId } = useCRM();
   const { confirm } = useDialog();
   const [comments, setComments] = useState<WikiComment[]>([]);
   const [newComment, setNewComment] = useState('');
@@ -40,12 +41,12 @@ export default function WikiCommentSection({ articleId }: WikiCommentSectionProp
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim() || isSubmitting) return;
+    if (!newComment.trim() || isSubmitting || !user?.uid) return;
 
     setIsSubmitting(true);
     try {
       await handleAddWikiComment(articleId, {
-        userId: user?.uid || '',
+        userId: user.uid,
         userName: userProfile?.displayName || user?.displayName || 'Anônimo',
         userPhoto: userProfile?.photoURL || '',
         text: newComment.trim()
@@ -53,10 +54,37 @@ export default function WikiCommentSection({ articleId }: WikiCommentSectionProp
       setNewComment('');
     } catch (err) {
       console.error(err);
+      toast.error('Não foi possível publicar o comentário.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  async function toggleLike(commentId: string) {
+    const uid = user?.uid;
+    if (!effectiveOrgId || !uid) return;
+    const ref = doc(db, 'organizations', effectiveOrgId, 'wikiArticles', articleId, 'comments', commentId);
+    try {
+      await runTransaction(db, async (transaction) => {
+        const comment = await transaction.get(ref);
+        if (!comment.exists()) return;
+        const likedBy = comment.get('likedBy');
+        const isLiked = Array.isArray(likedBy) && likedBy.includes(uid);
+        transaction.update(ref, { likedBy: isLiked ? arrayRemove(uid) : arrayUnion(uid) });
+      });
+    } catch {
+      toast.error('Não foi possível atualizar a estrela do comentário.');
+    }
+  }
+
+  async function deleteComment(commentId: string) {
+    if (!effectiveOrgId) return;
+    try {
+      await deleteDoc(doc(db, 'organizations', effectiveOrgId, 'wikiArticles', articleId, 'comments', commentId));
+    } catch {
+      toast.error('Não foi possível excluir o comentário.');
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -120,7 +148,7 @@ export default function WikiCommentSection({ articleId }: WikiCommentSectionProp
                 
                 <div className="flex items-center gap-4 mt-2 ml-1">
                   <button 
-                    onClick={() => handleToggleWikiCommentLike(articleId, comment.id)}
+                    onClick={() => void toggleLike(comment.id)}
                     className={`flex items-center gap-1.5 text-xs transition-colors ${isLiked ? 'text-primary-500 font-bold' : 'text-gray-500 hover:text-primary-500'}`}
                   >
                     <Star className={`w-3.5 h-3.5 ${isLiked ? 'fill-primary-500' : ''}`} />
@@ -138,7 +166,7 @@ export default function WikiCommentSection({ articleId }: WikiCommentSectionProp
                           variant: 'danger'
                         });
                         if(ok) {
-                          handleDeleteWikiComment(articleId, comment.id);
+                          await deleteComment(comment.id);
                         }
                       }}
                       className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100 transition-opacity"

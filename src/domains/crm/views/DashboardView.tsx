@@ -45,7 +45,7 @@ const DashboardView = React.memo(function DashboardView() {
   const orgRoles = orgRolesData;
   
   // Alguns estados ainda vêm do Context (UI Bridge)
-  const { setEditingClient, editingClient, handleExportCSV } = useCRM();
+  const { setEditingClient, editingClient } = useCRM();
 
   const {
     currentPage, setCurrentPage, clientsPerPage,
@@ -65,7 +65,8 @@ const DashboardView = React.memo(function DashboardView() {
     syncPayments,
     isChurnRisk,
     isComboNearRenewal,
-    handleSaveClient
+    handleSaveClient,
+    handleExportCSV
   } = useClientsActions({
     userId: effectiveOrgId || '',
     clients,

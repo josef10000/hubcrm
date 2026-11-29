@@ -2,20 +2,23 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useCRMStore } from '@store/useCRMStore';
 import { useAuth } from '@auth/contexts/AuthContext';
 import { usePermissions } from '@auth/hooks/usePermissions';
-import { Client, Offer } from '@/types';
+import type { Client, Lead, Offer } from '@/types';
 import { ClientMapper } from '../entities/client.entity';
 import { LeadMapper } from '../entities/lead.entity';
 import { useClients, useLeads } from '@/hooks/queries/useClients';
 import { useTags, useTeamProfiles, useOrgRoles, useOffers } from '@/hooks/queries/useCRMQueries';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 
-const CRMContext = createContext<any>(null);
+const EMPTY_CLIENTS: Client[] = [];
+const EMPTY_LEADS: Lead[] = [];
+const CRMContext = createContext<ReturnType<typeof useCRMProviderValue> | null>(null);
 
-export function CRMProvider({ children }: { children: React.ReactNode }) {
+function useCRMProviderValue() {
   const { user, userProfile } = useAuth();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, hasAnyPermission } = usePermissions();
+  const { orgId } = useOrgQueryScope();
   
   const store = useCRMStore();
-  const orgId = userProfile?.orgId || user?.uid || '';
   const permissions = userProfile?.permissions || [];
 
   // Estados de UI que o CRMContext carregava (Bridge)
@@ -23,23 +26,54 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
   const [editingOffer, setEditingOffer] = useState<Offer | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [isDeleteOfferConfirmOpen, setIsDeleteOfferConfirmOpen] = useState(false);
-  const [offerToDelete, setOfferToDelete] = useState<Offer | null>(null);
+  const [offerToDelete, setOfferToDelete] = useState<string | null>(null);
 
   const permissionsKey = JSON.stringify(permissions);
   
   // Sincroniza a Store com o Firestore (Apenas preferências e dados leves da Store)
   useEffect(() => {
-    if (orgId && user?.uid && orgId !== 'pending') {
-      const unsubscribe = store.init(user.uid, orgId, permissions, userProfile);
+    if (orgId && user?.uid) {
+      const unsubscribe = store.init(user.uid, orgId, permissions, userProfile ?? undefined);
       return () => unsubscribe();
     }
   }, [orgId, user?.uid, permissionsKey]);
 
+  useEffect(() => {
+    setEditingClient(null);
+    setEditingOffer(null);
+    setOfferToDelete(null);
+    setIsOfferModalOpen(false);
+    setIsDeleteOfferConfirmOpen(false);
+  }, [orgId, user?.uid]);
+
+  const { data: clientsData = EMPTY_CLIENTS } = useClients();
+  const { data: leadsData = EMPTY_LEADS } = useLeads();
+  const { data: offers } = useOffers();
+  const { data: tags = [] } = useTags();
+  const { data: teamProfiles = [] } = useTeamProfiles();
+  const { data: orgRoles = [] } = useOrgRoles();
+
+  const clients = React.useMemo<Client[]>(() => clientsData.map(client => {
+    const normalized = ClientMapper.toEntity(client);
+    return { ...client, ...normalized, whatsapp: normalized.whatsapp ?? '' };
+  }), [clientsData]);
+
+  const leads = React.useMemo<Lead[]>(() => leadsData.map(lead => ({
+    ...lead,
+    ...LeadMapper.toEntity(lead),
+  })), [leadsData]);
+
   // Adaptador para manter compatibilidade com o código legado que usa useCRM()
-  const value = {
+  return {
     ...store,
-    effectiveOrgId: orgId,
+    effectiveOrgId: orgId ?? '',
     userProfile,
+    clients,
+    leads,
+    offers,
+    tags,
+    teamProfiles,
+    orgRoles,
     
     // UI States (Bridge)
     isOfferModalOpen, setIsOfferModalOpen,
@@ -50,15 +84,12 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     
     // Permissions Bridge
     hasPermission,
-    hasAnyPermission: (perms: any[]) => perms.some(p => permissions.includes(p)),
-    
-    // Fallbacks e mapeamentos de ações
-    handleExportCSV: (data: any[]) => {
-      console.log("Exporting CSV...", data);
-    },
-    errorMsg: store.errorMsg
+    hasAnyPermission,
   };
+}
 
+export function CRMProvider({ children }: { children: React.ReactNode }) {
+  const value = useCRMProviderValue();
   return <CRMContext.Provider value={value}>{children}</CRMContext.Provider>;
 }
 
@@ -68,33 +99,6 @@ export function useCRM() {
     throw new Error('useCRM deve ser usado dentro de um CRMProvider');
   }
 
-  // Consome os hooks do React Query de forma Lazy (somente onde o useCRM for chamado)
-  const { data: clientsData = [] } = useClients();
-  const { data: leadsData = [] } = useLeads();
-  const { data: offersData = [] } = useOffers();
-  const { data: tagsData = [] } = useTags();
-  const { data: teamProfilesData = [] } = useTeamProfiles();
-  const { data: orgRolesData = [] } = useOrgRoles();
-
-  // Mapeamento de dados para Entidades robustas
-  const clients = React.useMemo(() => 
-    (clientsData || []).map(ClientMapper.toEntity), 
-    [clientsData]
-  );
-
-  const leads = React.useMemo(() => 
-    (leadsData || []).map(LeadMapper.toEntity), 
-    [leadsData]
-  );
-
-  return {
-    ...context,
-    clients,
-    leads,
-    offers: offersData,
-    tags: tagsData,
-    teamProfiles: teamProfilesData,
-    orgRoles: orgRolesData,
-  };
+  return context;
 }
 

@@ -123,6 +123,8 @@ export interface Appointment {
   id: string;
   requesterId: string;
   targetId: string;
+  requesterName?: string;
+  targetName?: string;
   startTime: number; // timestamp
   duration: 15 | 30 | 60;
   status: 'pending' | 'approved' | 'declined' | 'cancelled';

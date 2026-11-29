@@ -8,6 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -31,9 +32,13 @@ async function seedFirestore() {
     const profiles = [
       { id: 'client-user', data: { uid: 'client-user', email: 'client@example.com', orgId: 'org-a', role: 'client_admin', clientId: 'client-a', permissions: [] } },
       { id: 'other-client', data: { uid: 'other-client', email: 'other@example.com', orgId: 'org-a', role: 'client_admin', clientId: 'client-b', permissions: [] } },
+      { id: 'legacy-map', data: { orgId: 'org-a', role: { id: 'ROLE_READONLY', name: 'Client Admin' }, permissions: ['MANAGE_CLIENTS'] } },
+      { id: 'legacy-role-id', data: { orgId: 'org-a', roleId: 'CLIENT_ADMIN', permissions: ['MANAGE_CLIENTS'] } },
+      { id: 'legacy-client-id', data: { orgId: 'org-a', role: 'ROLE_READONLY', clientId: 'client-a', permissions: ['MANAGE_CLIENTS'] } },
       { id: 'staff-user', data: { uid: 'staff-user', email: 'staff@example.com', orgId: 'org-a', role: 'ROLE_ADMIN', permissions: ['MANAGE_CLIENTS', 'MANAGE_SUPPORT'] } },
       { id: 'finance-user', data: { uid: 'finance-user', email: 'finance@example.com', orgId: 'org-a', role: 'ROLE_FINANCE', permissions: ['MANAGE_FINANCE'] } },
       { id: 'readonly-user', data: { uid: 'readonly-user', email: 'readonly@example.com', orgId: 'org-a', role: 'ROLE_READONLY', permissions: ['VIEW_DASHBOARD'] } },
+      { id: 'wiki-editor', data: { uid: 'wiki-editor', email: 'wiki@example.com', orgId: 'org-a', role: 'ROLE_EDITOR', permissions: ['MANAGE_WIKI'] } },
       { id: 'foreign-staff', data: { uid: 'foreign-staff', email: 'foreign@example.com', orgId: 'org-b', role: 'ROLE_ADMIN', permissions: ['MANAGE_CLIENTS'] } },
     ];
 
@@ -88,8 +93,25 @@ describe('Firestore security rules', () => {
     const staffDb = authenticatedDb('staff-user', 'staff@example.com');
     const clientDb = authenticatedDb('client-user', 'client@example.com');
     await assertSucceeds(updateDoc(doc(staffDb, 'profiles/staff-user'), { displayName: 'Nome atualizado' }));
+    await assertFails(updateDoc(doc(staffDb, 'profiles/staff-user'), { email: 'other@example.com' }));
     await assertFails(updateDoc(doc(staffDb, 'profiles/staff-user'), { arenaCredits: 999 }));
     await assertFails(updateDoc(doc(clientDb, 'profiles/client-user'), { displayName: 'Conta desativada' }));
+  });
+
+  it('limits Wiki comment reactions to the active member and preserves comment content', async () => {
+    const wikiDb = authenticatedDb('wiki-editor', 'wiki@example.com');
+    const foreignDb = authenticatedDb('foreign-staff', 'foreign@example.com');
+    const path = 'organizations/org-a/wikiArticles/article-a/comments/comment-a';
+    const comment = doc(wikiDb, path);
+    await assertSucceeds(setDoc(comment, { userId: 'wiki-editor', text: 'Comentário' }));
+    await assertSucceeds(getDoc(comment));
+    await assertFails(getDoc(doc(foreignDb, path)));
+    await assertSucceeds(updateDoc(comment, { likedBy: ['wiki-editor'] }));
+    await assertFails(updateDoc(comment, { likedBy: ['wiki-editor', 'foreign-staff'] }));
+    await assertFails(updateDoc(comment, { text: 'Texto diferente', likedBy: [] }));
+    await assertSucceeds(updateDoc(comment, { likedBy: [] }));
+    await assertFails(deleteDoc(doc(foreignDb, path)));
+    await assertSucceeds(deleteDoc(comment));
   });
 
   it('keeps customer records accessible only to internal CRM users', async () => {
@@ -101,6 +123,16 @@ describe('Firestore security rules', () => {
     await assertSucceeds(getDocs(collection(staffDb, 'organizations/org-a/clients')));
     await assertSucceeds(updateDoc(doc(staffDb, 'organizations/org-a/clients/client-a'), { plans: [{ id: 'plan-a' }] }));
   });
+
+  it.each(['legacy-map', 'legacy-role-id', 'legacy-client-id'])(
+    'denies historical customer role format %s access to internal records',
+    async uid => {
+      const clientDb = authenticatedDb(uid, `${uid}@example.com`);
+      await assertFails(getDoc(doc(clientDb, 'organizations/org-a')));
+      await assertFails(getDoc(doc(clientDb, 'organizations/org-a/clients/client-a')));
+      await assertFails(updateDoc(doc(clientDb, `profiles/${uid}`), { displayName: 'Alterado' }));
+    },
+  );
 
   it('blocks legacy client accounts from organization and internal workspace data', async () => {
     const staffDb = authenticatedDb('staff-user', 'staff@example.com');
@@ -172,6 +204,59 @@ describe('Firestore security rules', () => {
     await assertSucceeds(updateDoc(doc(callerDb, 'calls/call-a'), { callerCandidates: ['candidate-1'] }));
     await assertSucceeds(updateDoc(doc(calleeDb, 'calls/call-a'), { status: 'answered', answer: { type: 'answer', sdp: 'v=0' } }));
     await assertFails(getDoc(doc(intruderDb, 'calls/call-a')));
+  });
+
+  it('keeps a private ledger isolated and validates transfers in cents', async () => {
+    const localDb = authenticatedDb('wallet-holder', 'wallet@example.com');
+    const otherDb = authenticatedDb('another-user', 'another@example.com');
+    const path = 'personalFinance/wallet-holder/entries/transfer-a';
+    const transfer = {
+      kind: 'transfer', description: 'Reserva', date: '2026-11-28', amountCents: 5000,
+      status: 'paid', bankAccountId: 'checking', targetBankAccountId: 'savings',
+    };
+
+    await assertFails(setDoc(doc(localDb, path), { ...transfer, amountCents: 25.5 }));
+    await assertFails(setDoc(doc(localDb, path), { ...transfer, targetBankAccountId: 'checking' }));
+    await assertFails(setDoc(doc(localDb, path), { ...transfer, status: 'pending' }));
+    await assertSucceeds(setDoc(doc(localDb, path), transfer));
+    await assertSucceeds(getDoc(doc(localDb, path)));
+    await assertFails(getDoc(doc(otherDb, path)));
+    await assertFails(updateDoc(doc(otherDb, path), { amountCents: 1 }));
+    await assertFails(updateDoc(doc(localDb, path), { kind: 'income' }));
+  });
+
+  it('limits shared expense creation to editors and approval to the owner', async () => {
+    const spaceId = 'A1234567890123456789';
+    const spacePath = `personalFinanceSpaces/${spaceId}`;
+    const expensePath = `${spacePath}/expenses/expense-a`;
+    const ownerDb = authenticatedDb('space-owner', 'sp-owner@example.com');
+    const editorDb = authenticatedDb('space-editor', 'sp-editor@example.com');
+    const viewerDb = authenticatedDb('space-viewer', 'sp-viewer@example.com');
+    const strangerDb = authenticatedDb('space-stranger', 'stranger@example.com');
+
+    await environment.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), spacePath), {
+        ownerId: 'space-owner', memberIds: ['space-owner', 'space-editor', 'space-viewer'],
+        memberRoles: { 'space-owner': 'owner', 'space-editor': 'editor', 'space-viewer': 'viewer' },
+        kind: 'family', name: 'Casa', budgetCents: 30000, approvalThresholdCents: 10000,
+        startsOn: '', endsOn: '', archived: false,
+      });
+    });
+
+    const expense = {
+      name: 'Mercado', date: '2026-11-28', category: 'Casa', amountCents: 12000,
+      paidBy: 'space-editor', createdBy: 'space-editor', allocations: { 'space-editor': 12000 },
+      split: 'none', status: 'pending', source: 'manual',
+    };
+    await assertFails(setDoc(doc(viewerDb, expensePath), { ...expense, createdBy: 'space-viewer' }));
+    await assertFails(setDoc(doc(editorDb, expensePath), { ...expense, status: 'approved' }));
+    await assertSucceeds(setDoc(doc(editorDb, expensePath), expense));
+    await assertSucceeds(getDoc(doc(viewerDb, expensePath)));
+    await assertFails(getDoc(doc(strangerDb, expensePath)));
+    await assertFails(updateDoc(doc(editorDb, expensePath), { status: 'approved' }));
+    await assertFails(updateDoc(doc(ownerDb, expensePath), { status: 'approved', amountCents: 500 }));
+    await assertSucceeds(updateDoc(doc(ownerDb, expensePath), { status: 'approved' }));
+    await assertFails(updateDoc(doc(ownerDb, expensePath), { status: 'rejected' }));
   });
 
   it('keeps removed gamification collections inaccessible', async () => {

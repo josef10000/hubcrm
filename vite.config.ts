@@ -2,11 +2,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
+import { bundleBudget } from './scripts/bundle-budget';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), bundleBudget()],
     define: {
       'process.env.HubCrm': JSON.stringify(env.HubCrm),
     },
@@ -23,7 +24,6 @@ export default defineConfig(({mode}) => {
         '@core': path.resolve(__dirname, './src/core'),
         '@auth': path.resolve(__dirname, './src/core/auth'),
         '@admin': path.resolve(__dirname, './src/core/admin'),
-        '@portal': path.resolve(__dirname, './src/domains/portal'),
         '@support': path.resolve(__dirname, './src/domains/support'),
         '@store': path.resolve(__dirname, './src/store'),
         '@domains': path.resolve(__dirname, './src/domains'),
@@ -33,15 +33,19 @@ export default defineConfig(({mode}) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            vendor: ['react', 'react-dom', 'react-router-dom'],
-            firebase: ['firebase/app', 'firebase/firestore', 'firebase/auth', 'firebase/storage'],
-            ui: ['lucide-react', 'motion', 'sonner'],
-            charts: ['recharts'],
+          manualChunks(id) {
+            if (id.includes('/node_modules/@tldraw/')) return 'canvas-engine';
+            if (id.includes('/node_modules/@tiptap/') || /\/node_modules\/prosemirror-[^/]+\//.test(id)) {
+              return 'canvas-rich-text';
+            }
+            if (/\/node_modules\/(react|react-dom|react-router|react-router-dom)\//.test(id)) return 'vendor';
+            if (/\/node_modules\/(@firebase|firebase)\//.test(id)) return 'firebase';
+            if (/\/node_modules\/(lucide-react|motion|sonner)\//.test(id)) return 'ui';
+            if (id.includes('/node_modules/recharts/')) return 'charts';
           },
         },
       },
-      chunkSizeWarningLimit: 1000,
+      chunkSizeWarningLimit: 800,
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

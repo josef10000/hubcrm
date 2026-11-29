@@ -1,28 +1,7 @@
-name: Validar e publicar regras Firestore
+name: Testar regras do Firestore
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'firestore.rules'
-      - 'tests/firestore.rules.test.ts'
-      - 'firebase.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vitest.rules.config.ts'
-      - '.github/workflows/firebase-rules.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'firestore.rules'
-      - 'tests/firestore.rules.test.ts'
-      - 'firebase.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vitest.rules.config.ts'
-      - '.github/workflows/firebase-rules.yml'
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,52 +10,29 @@ jobs:
   validate_rules:
     name: Testar regras no Emulator
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     env:
       FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true'
-      XDG_CONFIG_HOME: ${{ runner.temp }}/firebase-cli-config
     steps:
-      - name: Baixar o código
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-java@v4
         with:
-          node-version: 20
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
           cache: npm
 
-      - name: Instalar dependências
-        run: npm ci
-
-      - name: Instalar Firebase CLI
-        run: npm install --global firebase-tools@15.37.0
+      - run: npm ci
 
       - name: Executar testes com Firestore Emulator
-        run: firebase emulators:exec --only firestore --project demo-hubcrm "npm run test:rules"
+        run: npx --yes firebase-tools@15.37.0 emulators:exec --only firestore --project demo-hubcrm-rules "npm run test:rules"
 
-  deploy_rules:
-    name: Publicar regras validadas em main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: validate_rules
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Baixar o código
-        uses: actions/checkout@v4
+      - name: Preparar Chromium para o Hub autenticado
+        run: npx playwright install --with-deps chromium
 
-      - name: Autenticar no Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Instalar Firebase CLI
-        run: npm install --global firebase-tools@15.37.0
-
-      - name: Publicar regras do Firestore
-        run: firebase deploy --only firestore:rules --project gassistant-83242
+      - name: Validar o Hub autenticado com Firebase Emulator
+        run: npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore --project demo-hub-workspace "npm run test:browser:workspace"

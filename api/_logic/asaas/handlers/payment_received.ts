@@ -1,15 +1,20 @@
-import { db, admin } from '../../../_utils/firebase.js';
+import { db } from '../../../_utils/firebase.js';
 import { sendPagamentoRecebidoEmail } from '../../../../src/services/emailService.js';
 import { logEmailHistory } from '../../../_utils/emailLogger.js';
+import type { WebhookPayment } from '../webhookPayload.js';
 
-export async function handlePaymentReceived(doc: any, clientData: any, paymentData: any, event: string) {
-  const updates: any = {
+export async function handlePaymentReceived(
+  doc: FirebaseFirestore.QueryDocumentSnapshot,
+  clientData: FirebaseFirestore.DocumentData,
+  paymentData: WebhookPayment,
+) {
+  const updates: FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData> = {
     paymentStatus: 'RECEIVED',
     status: 'Ativo'
   };
 
   // --- ATUALIZAÇÃO DO ARRAY PLANS ---
-  if (clientData.plans && clientData.plans.length > 0) {
+  if (Array.isArray(clientData.plans) && clientData.plans.length > 0) {
     const planId = paymentData.subscription || paymentData.id;
     const planIndex = clientData.plans.findIndex((p: any) => 
       p.id === planId || p.asaasSubscriptionId === planId || p.asaasPaymentId === planId
@@ -41,10 +46,13 @@ export async function handlePaymentReceived(doc: any, clientData: any, paymentDa
   const orgId = doc.ref.parent.parent?.id;
   if (orgId) {
     const transactionId = `asaas_${paymentData.id}`;
-    const amount = paymentData.value || 0;
-    const netAmount = paymentData.netValue || amount;
+    const amount = paymentData.value ?? 0;
+    const netAmount = paymentData.netValue ?? amount;
     const gatewayFee = Number((amount - netAmount).toFixed(2));
     const pDesc = paymentData.description || 'Fatura Hub Symples';
+    const updatedAt = Date.now();
+    const paidOn = paymentData.paymentDate || paymentData.confirmedDate;
+    const paidAt = paidOn ? Date.parse(`${paidOn}T12:00:00-03:00`) : updatedAt;
 
     await db.collection(`organizations/${orgId}/transactions`).doc(transactionId).set({
       id: transactionId,
@@ -52,13 +60,13 @@ export async function handlePaymentReceived(doc: any, clientData: any, paymentDa
       amount,
       netAmount,
       gatewayFee,
-      date: Date.now(),
-      paymentDate: Date.now(),
+      date: paidAt,
+      paymentDate: paidAt,
       type: 'INCOME',
       status: 'PAID',
       clientId: doc.id,
       paymentId: paymentData.id,
-      offerId: clientData.offerId,
+      offerId: clientData.offerId || '',
       attribution: clientData.attribution || {},
       categoryName: paymentData.subscription ? 'Assinatura' : 'Venda de produto'
     });
@@ -69,21 +77,21 @@ export async function handlePaymentReceived(doc: any, clientData: any, paymentDa
       offerId: clientData.offerId || '',
       productName: clientData.plan || 'Produto digital',
       status: 'paid',
-      paidAt: Date.now(),
-      updatedAt: Date.now(),
+      paidAt,
+      updatedAt,
       attribution: clientData.attribution || {},
     }, { merge: true });
   }
 
   // --- ENVIO DE E-MAIL ---
   const pValue = paymentData.value || 0;
-  const pDate = (paymentData.paymentDate || new Date().toISOString().split('T')[0]).split('-').reverse().join('/');
+  const pDate = (paymentData.paymentDate || paymentData.confirmedDate || new Date().toISOString().split('T')[0]).split('-').reverse().join('/');
   const pDesc = paymentData.description || 'Fatura Hub Symples';
 
   await sendPagamentoRecebidoEmail(clientData.email, clientData.name || 'Cliente', pValue, pDate, pDesc)
-    .then(() => {
+    .then(async () => {
       const orgId = doc.ref.parent.parent?.id;
-      if (orgId) logEmailHistory(orgId, doc.id, {
+      if (orgId) await logEmailHistory(orgId, doc.id, {
         type: 'RECEIPT',
         status: 'sent',
         sentAt: Date.now(),

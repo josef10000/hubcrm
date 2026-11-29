@@ -66,8 +66,11 @@ export default function WikiView() {
   const filteredArticles = useMemo(() => {
     return (wikiArticles || []).filter(article => {
       // 1. RBAC Check
-      const hasRole = !article.allowedRoles || article.allowedRoles.length === 0 || article.allowedRoles.includes(userProfile?.roleId) || article.allowedRoles.includes(userProfile?.role);
-      const isUserAllowed = !article.allowedUserIds || article.allowedUserIds.length === 0 || article.allowedUserIds.includes(userProfile?.uid);
+      const profileRoleId = userProfile?.roleId || (typeof userProfile?.role === 'string' ? userProfile.role : userProfile?.role?.id);
+      const hasRole = !article.allowedRoles?.length || (!!profileRoleId && article.allowedRoles.some(role => {
+        return (typeof role === 'string' ? role : role.id) === profileRoleId;
+      }));
+      const isUserAllowed = !article.allowedUserIds?.length || (!!userProfile?.uid && article.allowedUserIds.includes(userProfile.uid));
       const isAdmin = hasPermission('MANAGE_WIKI');
 
       

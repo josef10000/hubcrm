@@ -1,0 +1,289 @@
+import { Armchair, Coffee, DoorOpen, Gamepad2, Presentation, Users } from 'lucide-react';
+
+export type AgentStatus = 'idle' | 'working' | 'review' | 'break';
+export type OfficeActivity = 'pool' | 'meal' | 'rest';
+export type OfficeRoomKind = 'bay' | 'meeting' | 'presentation' | 'lounge' | 'game' | 'kitchen';
+export type OfficeOperationKind = 'general' | 'product' | 'niche' | 'blog';
+export type OfficeFloorStyle = 'oak' | 'walnut' | 'stone' | 'carpet' | 'sage';
+export type OfficePropKind = 'desk' | 'meeting-table' | 'sofa' | 'plant' | 'stairs' | 'chair' | 'coffee-table' | 'bookshelf' | 'whiteboard' | 'pool-table' | 'pouf' | 'kitchen-counter' | 'fridge';
+
+export const roomKinds: { id: OfficeRoomKind; label: string; icon: typeof DoorOpen }[] = [
+  { id: 'bay', label: 'Baia de trabalho', icon: DoorOpen },
+  { id: 'meeting', label: 'Sala de reunião', icon: Users },
+  { id: 'presentation', label: 'Sala de apresentação', icon: Presentation },
+  { id: 'lounge', label: 'Sala de descanso', icon: Armchair },
+  { id: 'game', label: 'Sala de jogos', icon: Gamepad2 },
+  { id: 'kitchen', label: 'Copa e cozinha', icon: Coffee },
+];
+
+export const operationKinds: { id: OfficeOperationKind; label: string }[] = [
+  { id: 'general', label: 'Operação geral' },
+  { id: 'product', label: 'Produto' },
+  { id: 'niche', label: 'Nicho' },
+  { id: 'blog', label: 'Blog ou canal' },
+];
+
+export interface OfficeProp { id: string; kind: OfficePropKind; name: string; x: number; y: number; size: number }
+export interface OfficeMilestone { id: string; name: string; metric: 'sales' | 'profit'; target: number; enabled: boolean }
+interface OfficeSeason { name: string; start: string; end: string; enabled: boolean }
+export type CelebrationTheme = 'spark' | 'gold' | 'confetti';
+export type CelebrationDuration = 'midnight' | '2' | '6' | '12' | '24';
+export interface OfficeCelebration { title: string; until: number; milestoneId?: string; theme?: CelebrationTheme }
+export interface OfficeEventSettings { milestones: OfficeMilestone[]; season: OfficeSeason; celebration?: OfficeCelebration; seasonPreviewUntil?: number; celebrationTheme?: CelebrationTheme; celebrationDuration?: CelebrationDuration; triggeredMilestones?: Record<string, string>; simulatedCompleted?: number; completedDate?: string }
+export interface OfficeMeeting { floorId: string; areaId: string; participants: string[]; arrived: boolean }
+
+export interface OfficeArea {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  color: string;
+  kind?: OfficeRoomKind;
+}
+
+export interface OfficeOperation { id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
+
+export interface OfficeFloor {
+  id: string;
+  name: string;
+  purpose?: string;
+  operationId: string;
+  floorStyle: OfficeFloorStyle;
+  floorColor: string;
+  areas: OfficeArea[];
+  props?: OfficeProp[];
+}
+
+export interface OfficeAgent {
+  id: string;
+  name: string;
+  role: string;
+  task: string;
+  floorId: string;
+  areaId: string;
+  color: string;
+  look: number;
+  status: AgentStatus;
+  update: string;
+  walking?: boolean;
+  activity?: OfficeActivity;
+}
+
+export const STORAGE_VERSION = 7;
+export const PREVIOUS_STORAGE_VERSION = 6;
+export const OLDER_STORAGE_VERSION = 5;
+export const OLDER_SUPPORTED_STORAGE_VERSION = 4;
+export const LEGACY_STORAGE_VERSION = 1;
+export const MAIN_FLOOR_ID = 'floor-main';
+export const MAIN_OPERATION_ID = 'operation-main';
+export const furniture = '/assets/agent-office/furniture';
+const starterAreas: OfficeArea[] = [
+  { id: 'ops', name: 'Operações', x: 22, y: 31, color: '#67c9c0', kind: 'bay' },
+  { id: 'finance', name: 'Financeiro', x: 75, y: 31, color: '#7dbb82', kind: 'bay' },
+  { id: 'content', name: 'Conteúdo', x: 24, y: 71, color: '#d48dc1', kind: 'bay' },
+  { id: 'development', name: 'Desenvolvimento', x: 74, y: 71, color: '#dfa950', kind: 'bay' },
+  { id: 'meeting-room', name: 'Sala de reunião', x: 50, y: 50, color: '#8dbeb6', kind: 'meeting' },
+];
+function createDefaultFurnitureProps(floorId: string, areas: OfficeArea[]): OfficeProp[] {
+  const meetingRoom = areas.find(area => area.kind === 'meeting') ?? { x: 50, y: 50 };
+  const standard: OfficeProp[] = [
+    { id: `${floorId}-meeting-table`, kind: 'meeting-table', name: 'Mesa de reunião', x: meetingRoom.x, y: Math.min(88, meetingRoom.y + 3), size: 140 },
+    { id: `${floorId}-stairs`, kind: 'stairs', name: 'Escada para os andares', x: 91, y: 82, size: 70 },
+    { id: `${floorId}-sofa`, kind: 'sofa', name: 'Sofá', x: 47, y: 53, size: 112 },
+    { id: `${floorId}-coffee-table`, kind: 'coffee-table', name: 'Mesa de centro', x: 51, y: 37, size: 50 },
+    { id: `${floorId}-bookshelf`, kind: 'bookshelf', name: 'Estante', x: 6, y: 57, size: 62 },
+    { id: `${floorId}-whiteboard`, kind: 'whiteboard', name: 'Quadro branco', x: 94, y: 57, size: 60 },
+    { id: `${floorId}-plant-left`, kind: 'plant', name: 'Planta de canto', x: 6, y: 35, size: 44 },
+    { id: `${floorId}-plant-right`, kind: 'plant', name: 'Planta de canto', x: 94, y: 35, size: 44 },
+  ];
+  return [...standard, ...areas.flatMap(area => createRoomFurniture(floorId, area))];
+}
+
+export function createRoomFurniture(floorId: string, area: OfficeArea): OfficeProp[] {
+  const y = Math.min(88, area.y + 5);
+  switch (area.kind) {
+    case 'game':
+      return [{ id: `${floorId}-pool-table-${area.id}`, kind: 'pool-table', name: 'Mesa de sinuca', x: area.x, y, size: 112 }];
+    case 'kitchen':
+      return [
+        { id: `${floorId}-kitchen-counter-${area.id}`, kind: 'kitchen-counter', name: 'Bancada da cozinha', x: Math.max(16, area.x - 6), y, size: 92 },
+        { id: `${floorId}-fridge-${area.id}`, kind: 'fridge', name: 'Geladeira', x: Math.min(88, area.x + 13), y: area.y + 1, size: 48 },
+      ];
+    case 'lounge':
+      return [
+        { id: `${floorId}-pouf-a-${area.id}`, kind: 'pouf', name: 'Pufe', x: Math.max(12, area.x - 9), y: Math.min(88, area.y + 6), size: 48 },
+        { id: `${floorId}-pouf-b-${area.id}`, kind: 'pouf', name: 'Pufe', x: Math.min(88, area.x + 9), y: Math.min(88, area.y + 6), size: 48 },
+      ];
+    default:
+      return [];
+  }
+}
+
+export const starterOperations: OfficeOperation[] = [{ id: MAIN_OPERATION_ID, name: 'Operação principal', kind: 'general' }];
+export const starterFloors: OfficeFloor[] = [{ id: MAIN_FLOOR_ID, operationId: MAIN_OPERATION_ID, name: 'Andar principal', purpose: 'Operação geral', floorStyle: 'oak', floorColor: '#d9ae72', areas: starterAreas, props: createDefaultFurnitureProps(MAIN_FLOOR_ID, starterAreas) }];
+
+export function createOperationFloor(operationId: string, operationName: string, floorName = 'Andar térreo', floorStyle: OfficeFloorStyle = 'sage'): OfficeFloor {
+  const id = crypto.randomUUID();
+  const areas: OfficeArea[] = [
+    { id: crypto.randomUUID(), name: operationName.slice(0, 32), x: 28, y: 35, color: '#70c7bd', kind: 'bay' },
+    { id: crypto.randomUUID(), name: 'Planejamento', x: 72, y: 35, color: '#82aee2', kind: 'presentation' },
+    { id: crypto.randomUUID(), name: 'Reunião', x: 31, y: 72, color: '#d2a579', kind: 'meeting' },
+    { id: crypto.randomUUID(), name: 'Pausa', x: 72, y: 72, color: '#c38fbd', kind: 'lounge' },
+  ];
+  const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
+  return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
+}
+
+export type OfficeFloorTemplate = 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social';
+export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
+  { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
+  { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
+  { id: 'campaigns', name: 'Campanhas', purpose: 'Campanhas', areas: [{ name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Criativos', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'meeting', color: '#d2a579' }] },
+  { id: 'product', name: 'Produto', purpose: 'Produto', areas: [{ name: 'Desenvolvimento', kind: 'bay', color: '#67c9c0' }, { name: 'Testes', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }] },
+  { id: 'meeting', name: 'Reuniões', purpose: 'Reuniões', areas: [{ name: 'Sala principal', kind: 'meeting', color: '#d2a579' }, { name: 'Apresentação', kind: 'presentation', color: '#82aee2' }, { name: 'Descanso', kind: 'lounge', color: '#c38fbd' }] },
+  { id: 'social', name: 'Convivência', purpose: 'Descanso e convivência', areas: [{ name: 'Copa', kind: 'kitchen', color: '#e3b96f' }, { name: 'Sala de jogos', kind: 'game', color: '#a695dc' }, { name: 'Lounge', kind: 'lounge', color: '#c38fbd' }, { name: 'Área comum', kind: 'bay', color: '#67c9c0' }] },
+];
+
+export function createTemplateFloor(operationId: string, index: number, templateId: OfficeFloorTemplate, style: OfficeFloorStyle): OfficeFloor {
+  const template = floorTemplates.find(item => item.id === templateId) ?? floorTemplates[0];
+  const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
+  const id = crypto.randomUUID();
+  const areas: OfficeArea[] = template.areas.map((item, areaIndex) => ({ id: crypto.randomUUID(), name: item.name, kind: item.kind, color: item.color, x: [28, 72, 31, 72][areaIndex % 4], y: areaIndex < 2 ? 35 : 72 }));
+  return { id, operationId, name: `Andar ${index}`, purpose: template.purpose, floorStyle: style, floorColor: colors[style], areas, props: createDefaultFurnitureProps(id, areas) };
+}
+export const defaultEventSettings: OfficeEventSettings = {
+  milestones: [
+    { id: 'sales-50', name: '50 vendas no dia', metric: 'sales', target: 50, enabled: true },
+    { id: 'profit-1000', name: 'R$ 1.000 de resultado financeiro hoje', metric: 'profit', target: 1000, enabled: true },
+  ],
+  season: { name: 'Natal', start: '12-20', end: '12-26', enabled: true },
+  celebrationTheme: 'spark',
+  celebrationDuration: 'midnight',
+  triggeredMilestones: {},
+};
+
+export function normalizeOfficeEvents(settings?: OfficeEventSettings): OfficeEventSettings {
+  if (!settings?.season || !Array.isArray(settings.milestones)) return defaultEventSettings;
+  const activeMilestone = settings.celebration?.milestoneId
+    ? settings.milestones.find(item => item.id === settings.celebration?.milestoneId)
+    : settings.milestones.find(item => item.name === settings.celebration?.title);
+  const celebration = settings.celebration && activeMilestone?.enabled ? settings.celebration : undefined;
+  return { ...defaultEventSettings, ...settings, celebration: celebration ? { ...celebration, theme: celebration.theme ?? settings.celebrationTheme ?? 'spark' } : undefined, seasonPreviewUntil: settings.season.enabled ? settings.seasonPreviewUntil : undefined, triggeredMilestones: settings.triggeredMilestones ?? {} };
+}
+
+export const starterAgents: OfficeAgent[] = [
+  { id: 'ops', name: 'Nina', role: 'Operações', task: 'Organizar as prioridades da semana', floorId: MAIN_FLOOR_ID, areaId: 'ops', color: '#45c5d8', look: 0, status: 'idle', update: 'Disponível para receber uma tarefa' },
+  { id: 'finance', name: 'Caio', role: 'Financeiro', task: 'Preparar o fechamento semanal', floorId: MAIN_FLOOR_ID, areaId: 'finance', color: '#54bb82', look: 1, status: 'idle', update: 'Disponível para receber uma tarefa' },
+  { id: 'content', name: 'Lia', role: 'Conteúdo', task: 'Revisar o calendário de conteúdo', floorId: MAIN_FLOOR_ID, areaId: 'content', color: '#cc83d8', look: 2, status: 'idle', update: 'Disponível para receber uma tarefa' },
+  { id: 'development', name: 'Theo', role: 'Desenvolvimento', task: 'Revisar uma melhoria do Hub', floorId: MAIN_FLOOR_ID, areaId: 'development', color: '#d7a44c', look: 3, status: 'idle', update: 'Disponível para receber uma tarefa' },
+  { id: 'meeting-host', name: 'Maya', role: 'Facilitadora', task: 'Preparar a próxima conversa do time', floorId: MAIN_FLOOR_ID, areaId: 'meeting-room', color: '#ec806e', look: 4, status: 'idle', update: 'Aguardando a equipe na sala de reunião' },
+];
+
+export type OfficeViewMode = 'floor' | 'all-floors' | 'rotate-floors';
+
+export function makeRoomAgent(area: OfficeArea, floorId: string, role = 'Equipe da operação', operationName = area.name): OfficeAgent {
+  const palette = ['#45c5d8', '#54bb82', '#cc83d8', '#d7a44c', '#ec806e', '#668ce0', '#e59db2', '#94b56c'];
+  const kindLabel = roomKinds.find(item => item.id === area.kind)?.label ?? role;
+  return { id: crypto.randomUUID(), name: ['Nina', 'Caio', 'Lia', 'Theo', 'Maya', 'Ravi', 'Bia', 'Noah'][Math.floor(Math.random() * 8)], role: kindLabel === 'Baia de trabalho' ? role : kindLabel, task: `Acompanhar a operação de ${operationName}`, floorId, areaId: area.id, color: palette[Math.floor(Math.random() * palette.length)], look: crypto.getRandomValues(new Uint32Array(1))[0], status: 'idle', update: 'Entrou na operação na simulação' };
+}
+
+export function ensureOperationAgents(operationList: OfficeOperation[], floors: OfficeFloor[], agents: OfficeAgent[]) {
+  const occupiedFloors = new Set(agents.map(agent => agent.floorId));
+  const extras = operationList.flatMap(operation => {
+    const operationFloors = floors.filter(floor => floor.operationId === operation.id);
+    const floor = operationFloors[0];
+    const area = floor?.areas[0];
+    if (!area || operationFloors.some(item => occupiedFloors.has(item.id))) return [];
+    return [makeRoomAgent(area, floor.id, 'Equipe da operação', operation.name)];
+  });
+  return [...agents, ...extras];
+}
+
+export function migrateLegacyOperations(rawFloors: OfficeFloor[], rawAgents: OfficeAgent[]) {
+  const floors = rawFloors.map(floor => ({ ...floor, operationId: MAIN_OPERATION_ID, purpose: floor.purpose ?? 'Operação geral', floorStyle: floor.floorStyle ?? 'oak', floorColor: floor.floorColor ?? '#d9ae72', areas: [...floor.areas] }));
+  const agents: OfficeAgent[] = rawAgents.map(agent => ({ ...agent, status: 'idle' as AgentStatus, walking: false, update: 'Disponível para receber uma tarefa' }));
+  const operations = [...starterOperations];
+  const generatedFloors: OfficeFloor[] = [];
+  const linkedAreas = new Map<string, { kind: OfficeOperationKind; sourceId: string; area: OfficeArea; floorId: string }>();
+  for (const floor of floors) for (const area of floor.areas) {
+    const legacy = area as OfficeArea & { syncedKind?: 'product' | 'niche'; sourceId?: string };
+    if (legacy.syncedKind && legacy.sourceId) linkedAreas.set(`${legacy.syncedKind}:${legacy.sourceId}`, { kind: legacy.syncedKind, sourceId: legacy.sourceId, area, floorId: floor.id });
+  }
+  for (const linked of linkedAreas.values()) {
+    const operationId = `operation-${linked.kind}-${linked.sourceId}`;
+    const operation: OfficeOperation = { id: operationId, name: linked.area.name, kind: linked.kind, sourceId: linked.sourceId };
+    operations.push(operation);
+    const floor = createOperationFloor(operationId, operation.name, 'Andar térreo', linked.kind === 'product' ? 'stone' : 'sage');
+    floor.areas[0] = { ...floor.areas[0], id: linked.area.id, name: linked.area.name };
+    floor.props = createDefaultFurnitureProps(floor.id, floor.areas);
+    generatedFloors.push(floor);
+    const existingAgents = agents.filter(agent => agent.floorId === linked.floorId && agent.areaId === linked.area.id);
+    for (const agent of existingAgents) { agent.floorId = floor.id; agent.areaId = floor.areas[0].id; agent.task = `Acompanhar a operação de ${operation.name}`; agent.update = 'Transferido para sua operação'; }
+    if (!existingAgents.length) agents.push(makeRoomAgent(floor.areas[0], floor.id, 'Equipe da operação', operation.name));
+  }
+  for (const floor of floors) {
+    floor.areas = floor.areas.filter(area => !linkedAreas.has(`${(area as OfficeArea & { syncedKind?: string }).syncedKind}:${(area as OfficeArea & { sourceId?: string }).sourceId}`));
+    if (!floor.areas.length) floor.areas = [{ ...starterAreas[0], id: crypto.randomUUID(), name: 'Área de trabalho' }];
+  }
+  const allFloors = [...floors, ...generatedFloors];
+  return { operations, floors: allFloors, agents: ensureOperationAgents(operations, allFloors, agents) };
+}
+
+export const statusLabel: Record<AgentStatus, string> = { idle: 'Disponível', working: 'Trabalhando', review: 'Precisa da sua revisão', break: 'Em pausa' };
+export const statusColor: Record<AgentStatus, string> = { idle: '#9ca3af', working: '#63c5da', review: '#f2bd64', break: '#b89de8' };
+export const officeActivityLabel: Record<OfficeActivity, string> = { pool: 'Sinuca', meal: 'Comendo', rest: 'Descansando' };
+export interface OfficeMetrics { sales: number; income: number; generatedIncome: number; pendingSales: number; expenses: number; result: number; completed: number; reviews: number }
+export const currency = (value: number) => `R$ ${value.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
+export const localDateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export const activityStamp = (date = new Date()) => date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+export function celebrationEnds(duration: CelebrationDuration | undefined, now = new Date()) {
+  if (!duration || duration === 'midnight') return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  return now.getTime() + Number(duration) * 60 * 60 * 1000;
+}
+export const propCatalog: { kind: OfficePropKind; name: string; src?: string }[] = [
+  { kind: 'desk', name: 'Mesa de trabalho', src: `${furniture}/DESK/DESK_FRONT.png` },
+  { kind: 'meeting-table', name: 'Mesa de reunião', src: `${furniture}/TABLE_FRONT/TABLE_FRONT.png` },
+  { kind: 'sofa', name: 'Sofá', src: `${furniture}/SOFA/SOFA_FRONT.png` },
+  { kind: 'plant', name: 'Planta', src: `${furniture}/LARGE_PLANT/LARGE_PLANT.png` },
+  { kind: 'stairs', name: 'Escada' },
+  { kind: 'chair', name: 'Cadeira', src: `${furniture}/WOODEN_CHAIR/WOODEN_CHAIR_FRONT.png` },
+  { kind: 'coffee-table', name: 'Mesa de centro', src: `${furniture}/COFFEE_TABLE/COFFEE_TABLE.png` },
+  { kind: 'bookshelf', name: 'Estante', src: `${furniture}/BOOKSHELF/BOOKSHELF.png` },
+  { kind: 'whiteboard', name: 'Quadro branco', src: `${furniture}/WHITEBOARD/WHITEBOARD.png` },
+  { kind: 'pool-table', name: 'Mesa de sinuca' },
+  { kind: 'pouf', name: 'Pufe' },
+  { kind: 'kitchen-counter', name: 'Bancada de cozinha' },
+  { kind: 'fridge', name: 'Geladeira' },
+];
+
+export function migrateFloorFurniture(floor: OfficeFloor): OfficeFloor {
+  const existing = Array.isArray(floor.props) ? [...floor.props] : [];
+  const defaults = createDefaultFurnitureProps(floor.id, floor.areas);
+  for (const prop of defaults) {
+    if (existing.some(item => item.id === prop.id)) continue;
+    const targetCount = defaults.filter(item => item.kind === prop.kind).length;
+    const existingCount = existing.filter(item => item.kind === prop.kind).length;
+    if (existingCount >= targetCount) continue;
+    existing.push(prop);
+  }
+  return normalizeOfficeFloor({ ...floor, props: existing });
+}
+
+export function normalizeOfficeFloor(floor: OfficeFloor): OfficeFloor {
+  return {
+    ...floor,
+    purpose: floor.purpose ?? 'Operação geral',
+    operationId: floor.operationId ?? MAIN_OPERATION_ID,
+    floorStyle: floor.floorStyle ?? 'oak',
+    floorColor: floor.floorColor ?? '#d9ae72',
+    // An explicit empty list means the operator removed the furniture.
+    props: Array.isArray(floor.props) ? floor.props : createDefaultFurnitureProps(floor.id, floor.areas),
+    areas: floor.areas.map(area => ({ ...area, kind: area.kind ?? 'bay' })),
+  };
+}
+
+export function getFloorAgents(agents: OfficeAgent[], floorId?: string, meeting?: OfficeMeeting | null) {
+  return agents.filter(agent =>
+    (meeting?.participants.includes(agent.id) ? meeting.floorId : agent.floorId) === floorId,
+  );
+}

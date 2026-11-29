@@ -44,9 +44,9 @@ function isManagement(profile: Partial<UserProfileBase> | undefined): boolean {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { action } = req.query;
 
-  // 1. Verificar Autenticação (Comum a quase todos, exceto Accept que pode ser anônimo mas aqui validamos o token)
-  const uid = await verifyAuth(req, res);
-  if (!uid && action !== 'accept') return; // Se não for accept, precisa de UID
+  // Um convite pode ser aceito antes da criação do perfil, mas exige identidade autenticada.
+  const uid = await verifyAuth(req, res, { allowPendingInvite: action === 'accept' });
+  if (!uid) return;
 
   try {
     switch (action) {

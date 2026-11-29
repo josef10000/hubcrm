@@ -1,15 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { collection, onSnapshot, query, where, doc } from 'firebase/firestore';
+import { collection, onSnapshot, doc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { UserProfile } from '@/types';
 import { createCRMSlice } from './slices/crmSlice';
 import { createWikiSlice } from './slices/wikiSlice';
 import { createFinanceSlice } from './slices/financeSlice';
 import { createPeopleSlice } from './slices/peopleSlice';
 import { createSupportSlice } from './slices/supportSlice';
 import { createSystemSlice } from './slices/systemSlice';
-import { createPreferencesSlice } from './slices/preferencesSlice';
+import { churnRiskDaysSchema, createPreferencesSlice, parseOrganizationPreferences } from './slices/preferencesSlice';
 import { createTimeTrackingSlice } from './slices/timeTrackingSlice';
 import { CRMStoreState } from './types';
 import { Logger } from '@/lib/logger';
@@ -69,7 +68,7 @@ export const useCRMStore = create<CRMStoreState>()(
 
       init: (userId, orgId, permissions, profile) => get().initialize(userId, orgId, permissions, profile),
 
-      initialize: (userId, orgId, permissions, profile) => {
+      initialize: (userId, orgId, _permissions, profile) => {
         if (get().effectiveOrgId !== orgId || get().currentUserId !== userId || get().userProfile?.uid !== profile?.uid) {
           set({ 
             effectiveOrgId: orgId, 
@@ -83,26 +82,10 @@ export const useCRMStore = create<CRMStoreState>()(
 
         const unsubscribers: (() => void)[] = [];
 
-        // Core Listeners (CRM, Roles, Configs) - Desativados (carregados via React Query)
-        /*
-        unsubscribers.push(createListener(orgId, 'clients', (data) => set({ clients: data }), undefined, (data) => {
-          if (!permissions.includes('MANAGE_TEAM') && !permissions.includes('MANAGE_SETTINGS')) {
-            return data.filter(c => c.assignedTo === userId);
-          }
-          return data;
-        }));
-        unsubscribers.push(createListener(orgId, 'leads', (data) => set({ leads: data }), (a, b) => b.createdAt - a.createdAt));
-        unsubscribers.push(createListener(orgId, 'offers', (data) => set({ offers: data }), (a, b) => (a.order || 0) - (b.order || 0)));
-        unsubscribers.push(createListener(orgId, 'tags', (data) => set({ tags: data }), (a, b) => a.name.localeCompare(b.name)));
-        unsubscribers.push(createListener(orgId, 'roles', (data) => set({ orgRoles: data })));
-        */
-
         try {
           const prefRef = doc(db, 'organizations', orgId, 'settings', 'preferences');
           const unsubPrefs = onSnapshot(prefRef, (docSnap) => {
-            if (docSnap.exists()) {
-              set({ ...docSnap.data() });
-            }
+            set(parseOrganizationPreferences(docSnap.data()));
           }, (err) => {
             Logger.warn("[CRMStore] Preferences listener failed (likely empty or permissions):", err);
           });
@@ -118,19 +101,6 @@ export const useCRMStore = create<CRMStoreState>()(
         } catch (err) {
           Logger.error("[CRMStore] Global support subscription failed:", err);
         }
-
-        // Team profiles - Desativado (carregado via React Query)
-        /*
-        try {
-          const qProfiles = query(collection(db, 'profiles'), where('orgId', '==', orgId));
-          const unsubProfiles = onSnapshot(qProfiles, (snap) => {
-            set({ teamProfiles: snap.docs.map(d => ({ uid: d.id, ...d.data() } as UserProfile)) });
-          });
-          unsubscribers.push(unsubProfiles);
-        } catch (err) {
-          Logger.error("[CRMStore] Team profiles listener failed:", err);
-        }
-        */
 
         const timeout = setTimeout(() => {
           if (get().loading) set({ loading: false });
@@ -173,19 +143,15 @@ export const useCRMStore = create<CRMStoreState>()(
     }),
     {
       name: 'hubcrm-crm-storage',
-      version: 4, // v4: removido arrays pesados do persist (clients, leads, teamProfiles)
-      partialize: (state) => ({ 
-        offers: state.offers,
-        tags: state.tags,
-        churnRiskDays: state.churnRiskDays,
-      }),
-      // Garante que, se algo vier nulo do storage, mantenha o valor padrão (array vazio)
-      merge: (persistedState: any, currentState) => ({
+      version: 4,
+      partialize: (state) => ({ churnRiskDays: state.churnRiskDays }),
+      merge: (persistedState, currentState) => ({
         ...currentState,
-        ...(persistedState || {}),
-        offers: persistedState?.offers || [],
-        tags: persistedState?.tags || [],
-        churnRiskDays: persistedState?.churnRiskDays || 30,
+        churnRiskDays: churnRiskDaysSchema.parse(
+          persistedState && typeof persistedState === 'object' && 'churnRiskDays' in persistedState
+            ? persistedState.churnRiskDays
+            : undefined,
+        ),
       })
     }
   )

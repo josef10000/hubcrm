@@ -11,6 +11,7 @@ import { logger } from '@core/utils/logger';
 import { eventBus, HUB_EVENTS } from '@core/events/eventBus';
 import { auditService } from '@/services/auditService';
 import { authFetch } from '@/lib/authFetch';
+import { queueOfficeRoomSync } from '@nexus/officeRoomSync';
 
 export interface CRMSlice {
   clients: Client[];
@@ -262,6 +263,13 @@ export const createCRMSlice: StateCreator<
       );
 
       await setDoc(doc(db, 'organizations', orgId, 'offers', id), cleanData, { merge: true });
+      if (offerData.name) {
+        queueOfficeRoomSync(get().currentUserId ?? undefined, {
+          kind: 'product',
+          sourceId: id,
+          name: offerData.name,
+        });
+      }
       toast.success('Produto & Checkout salvo com sucesso!');
     } catch (err: any) {
       logger.error("Error saving offer", { domain: 'CRM', data: err });

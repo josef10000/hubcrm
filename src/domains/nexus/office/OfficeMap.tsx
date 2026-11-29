@@ -1,0 +1,135 @@
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Minimize2, Move, PartyPopper, Sparkles, Users } from 'lucide-react';
+import { agentPose, HabblaudCharacter } from '../officeArt/HabblaudCharacter';
+import { currency, furniture, getFloorAgents, officeActivityLabel, propCatalog, roomKinds, statusColor, statusLabel } from './officeModel';
+import type { OfficeAgent, OfficeArea, OfficeCelebration, OfficeFloor, OfficeFloorStyle, OfficeMeeting, OfficeMetrics, OfficeProp, OfficePropKind } from './officeModel';
+
+function CustomFurnitureArt({ kind }: { kind: OfficePropKind }) {
+  if (kind === 'stairs') return <span className="office-stairs-art" aria-label="Escada">↗<small>ACESSO AOS ANDARES</small></span>;
+  if (kind === 'pool-table') return <span className="pixel-pool-table" aria-label="Mesa de sinuca"><i/><i/><i/><i/><b/></span>;
+  if (kind === 'pouf') return <span className="pixel-pouf" aria-label="Pufe"><i/><b/></span>;
+  if (kind === 'kitchen-counter') return <span className="pixel-kitchen-counter" aria-label="Bancada de cozinha"><i/><b/><em/><small/></span>;
+  if (kind === 'fridge') return <span className="pixel-fridge" aria-label="Geladeira"><i/><b/></span>;
+  return null;
+}
+
+export function Sprite({ agent, working, poseOverride }: { agent: OfficeAgent; working: boolean; poseOverride?: 'walk' | 'sit' }) {
+  const pose = poseOverride ?? (working ? 'type' : agentPose(agent.status === 'break' ? 'idle' : agent.status));
+  return <HabblaudCharacter seed={agent.look} outfit={agent.color} pose={pose} className={working ? 'office-sprite-working' : ''} />;
+}
+
+export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, floorStyle, floorColor, meeting, selectedId, simulation, fullscreen, editingLayout, onMoveProp, onSelect, onExitFullscreen, reviewIds, celebration, season, metrics }: {
+  agents: OfficeAgent[]; stationAgents: OfficeAgent[]; areas: OfficeArea[]; props?: OfficeProp[]; floorId: string; floorStyle: OfficeFloorStyle; floorColor: string; meeting?: OfficeMeeting | null; selectedId: string; simulation: boolean; fullscreen: boolean; editingLayout: boolean; onMoveProp: (propId: string, x: number, y: number) => void; onSelect: (agent: OfficeAgent) => void; onExitFullscreen: () => void; reviewIds: Set<string>; celebration?: OfficeCelebration; season?: string; metrics: OfficeMetrics;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const roomRef = useRef<HTMLDivElement>(null);
+  const draggingPropId = useRef<string | null>(null);
+  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const seasonalClass = season?.toLowerCase().includes('natal') || season?.toLowerCase().includes('christmas') ? 'theme-christmas' : season?.toLowerCase().includes('junina') || season?.toLowerCase().includes('são joão') ? 'theme-junina' : '';
+  const getDragPosition = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const bounds = roomRef.current?.getBoundingClientRect();
+    if (!bounds) return null;
+    return { x: Math.max(4, Math.min(96, Math.round((event.clientX - bounds.left) / bounds.width * 100))), y: Math.max(18, Math.min(92, Math.round((event.clientY - bounds.top) / bounds.height * 100))) };
+  };
+  const updateDragPosition = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggingPropId.current) return;
+    const position = getDragPosition(event);
+    if (position) setDragPositions(current => ({ ...current, [draggingPropId.current!]: position }));
+  };
+  const finishDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const id = draggingPropId.current;
+    if (!id) return;
+    const position = getDragPosition(event) ?? dragPositions[id];
+    if (position) onMoveProp(id, position.x, position.y);
+    draggingPropId.current = null;
+    setDragPositions(current => { const next = { ...current }; delete next[id]; return next; });
+  };
+  const meetingSeat = (agent: OfficeAgent) => {
+    if (!meeting) return { x: 50, y: 50, angle: 0 };
+    const area = areas.find(item => item.id === meeting.areaId);
+    const seatIndex = meeting.participants.indexOf(agent.id);
+    if (!area || seatIndex < 0) return { x: area?.x ?? 50, y: area?.y ?? 50, angle: 0 };
+    const angle = (Math.PI * 2 * seatIndex / Math.max(1, meeting.participants.length)) - Math.PI / 2;
+    const radiusX = meeting.participants.length <= 3 ? 8 : 13;
+    const radiusY = meeting.participants.length <= 3 ? 7 : 11;
+    return { x: Math.max(14, Math.min(86, area.x + Math.cos(angle) * radiusX)), y: Math.max(24, Math.min(80, area.y + Math.sin(angle) * radiusY)), angle: angle * 180 / Math.PI + 90 };
+  };
+  const meetingArea = meeting?.floorId === floorId ? areas.find(area => area.id === meeting.areaId) : undefined;
+  const configuredTable = props.find(prop => prop.kind === 'meeting-table');
+  const sceneProps = meetingArea ? [
+    ...props.filter(prop => prop !== configuredTable && prop.kind !== 'sofa' && prop.kind !== 'coffee-table'),
+    {
+      id: configuredTable?.id ?? `meeting-preview-${floorId}`,
+      kind: 'meeting-table' as const,
+      name: configuredTable?.name ?? 'Mesa de reunião',
+      x: meetingArea.x,
+      y: Math.min(88, meetingArea.y + 3),
+      size: configuredTable?.size ?? 140,
+    },
+  ] : props;
+  return <div ref={roomRef} className={`office-room floor-${floorStyle} ${editingLayout ? 'is-layout-editing' : ''} ${meeting?.floorId === floorId ? 'is-office-meeting' : ''} ${celebration ? `has-celebration celebration-${celebration.theme ?? 'spark'}` : ''} ${season ? 'has-season-theme' : ''} ${seasonalClass}`} style={{ '--floor-tint': floorColor } as CSSProperties} aria-label="Mapa 2D do escritório">
+    {(celebration || season) && <div className={`office-event-banner ${celebration ? 'is-milestone' : 'is-season'}`}><PartyPopper size={15}/><span><strong>{celebration?.title ?? season}</strong><small>{celebration ? `Comemoração até ${new Date(celebration.until).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Tema especial do escritório'}</small></span></div>}
+    {editingLayout && <div className="office-layout-hint"><Move size={14}/> Arraste os móveis para reposicioná-los. Solte para salvar.</div>}
+    {meeting?.floorId === floorId && <div className="office-meeting-banner"><Users size={14}/><span>Reunião de demonstração com {meeting.participants.length} agentes</span></div>}
+    <div className="office-back-wall"><div className="office-window"><span /><span /><span /></div><div className="office-wall-art"><img src={`${furniture}/LARGE_PAINTING/LARGE_PAINTING.png`} alt="" /></div><div className="office-tv-monitor" aria-label="Resumo diário da operação com dados financeiros reais"><div className="office-tv-top"><span>HUB · PAINEL DO DIA</span><i/></div><div className="office-tv-metrics"><span><small>VENDAS PAGAS</small><strong>{metrics.sales}</strong></span><span><small>FATURAMENTO</small><strong>{currency(metrics.income)}</strong></span><span><small>PENDENTES</small><strong>{metrics.pendingSales}</strong></span><span><small>ETAPAS*</small><strong>{metrics.completed}</strong></span><span><small>REVISÕES*</small><strong>{metrics.reviews}</strong></span></div><div className="office-tv-foot">Financeiro real · *prévia temporária dos agentes</div></div><div className="office-clock">HUB&nbsp; · &nbsp;OFFICE</div><div className="office-window office-window-small"><span /><span /></div><span className="office-wall-lamp office-wall-lamp-left"/><span className="office-wall-lamp office-wall-lamp-right"/></div>
+    {seasonalClass === 'theme-christmas' && <div className="office-christmas-garland" aria-hidden="true">{Array.from({ length: 13 }, (_, index) => <i key={index} style={{ left: `${index * 8.1}%`, top: `${index % 2 ? 10 : 0}px`, animationDelay: `${index * -.19}s` }}/>)}</div>}
+    {seasonalClass === 'theme-junina' && <div className="office-junina-bunting" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <i key={index} style={{ left: `${index * 11}%` }}/>)}</div>}
+    <div className="office-floor" />
+    <div className="office-sunbeam office-sunbeam-left"/><div className="office-sunbeam office-sunbeam-right"/>
+    <div className="office-rug office-rug-center" />
+    <div className="office-rug office-rug-right" />
+    {sceneProps.map(prop => { const item = propCatalog.find(entry => entry.kind === prop.kind); const position = dragPositions[prop.id] ?? prop; return <div key={prop.id} className={`office-custom-prop prop-${prop.kind}`} style={{ left: `${position.x}%`, top: `${position.y}%`, width: `clamp(${Math.max(22, prop.size * .55)}px, ${prop.size * .1}vw, ${prop.size}px)` } as CSSProperties} title={editingLayout ? `Arraste para reposicionar ${prop.name}` : prop.name} onPointerDown={event => { if (!editingLayout) return; event.preventDefault(); event.stopPropagation(); draggingPropId.current = prop.id; event.currentTarget.setPointerCapture(event.pointerId); updateDragPosition(event); }} onPointerMove={updateDragPosition} onPointerUp={finishDrag} onPointerCancel={finishDrag}>{item?.src ? <img src={item.src} alt={prop.name} draggable="false"/> : <CustomFurnitureArt kind={prop.kind}/>}</div>; })}
+    {areas.filter(area => area.kind && area.kind !== 'bay').map(area => <div key={`boundary-${area.id}`} className={`office-room-boundary room-${area.kind}`} style={{ left: `${area.x}%`, top: `${area.y}%`, '--area-accent': area.color } as CSSProperties}><span /></div>)}
+    {areas.map((area, index) => <div key={area.id} className={`office-zone room-${area.kind ?? 'bay'}`} style={{ left: `${Math.max(3, area.x - 10)}%`, top: `${Math.max(16, area.y - 16)}%`, '--area-accent': area.color } as CSSProperties}><span>{String(index + 1).padStart(2, '0')}</span>{area.name}<small>{roomKinds.find(kind => kind.id === area.kind)?.label ?? 'Baia'}</small></div>)}
+    <div className="office-divider office-divider-horizontal" /><div className="office-divider office-divider-vertical" />
+    {stationAgents.filter(agent => agent.floorId === floorId).map(agent => {
+      const base = areas.find(area => area.id === agent.areaId) ?? areas[0] ?? { x: 50, y: 55, color: '#67c9c0' };
+      return <div key={`desk-${agent.id}`} className="office-fixed-desk" style={{ left: `${base.x}%`, top: `${base.y}%` }}><img src={`${furniture}/DESK/DESK_FRONT.png`} alt=""/><img className={agents.some(active => active.id === agent.id && active.status === 'working' && active.areaId === agent.areaId) ? 'office-computer-on' : ''} src={`${furniture}/PC/PC_FRONT_ON_1.png`} alt=""/></div>;
+    })}
+    {meeting?.floorId === floorId && agents.filter(agent => meeting.participants.includes(agent.id)).map(agent => { const seat = meetingSeat(agent); return <div key={`meeting-seat-${agent.id}`} className="office-meeting-seat" style={{ left: `${seat.x}%`, top: `${seat.y + 5}%`, '--seat-angle': `${seat.angle}deg` } as CSSProperties}><img src={`${furniture}/WOODEN_CHAIR/WOODEN_CHAIR_FRONT.png`} alt=""/></div>; })}
+    {agents.map((agent, index) => {
+      const atMeeting = !!meeting && meeting.participants.includes(agent.id) && meeting.floorId === floorId;
+      const homeArea = agent.floorId === floorId ? areas.find(area => area.id === agent.areaId) : undefined;
+      const base = homeArea ?? { x: 91, y: 83, color: agent.color };
+      const destination = atMeeting ? areas.find(area => area.id === meeting?.areaId) : undefined;
+      const seat = atMeeting ? meetingSeat(agent) : undefined;
+      const target = seat ?? destination ?? base;
+      const inAreaIndex = agents.filter(item => item.areaId === agent.areaId).findIndex(item => item.id === agent.id);
+      const spots = [
+        { x: 0, y: 0 }, { x: 7, y: 3 }, { x: -7, y: 6 }, { x: 7, y: 9 }, { x: -7, y: 11 },
+      ][Math.max(0, inAreaIndex) % 5];
+      const walkingToMeeting = atMeeting && !meeting?.arrived;
+      const moving = agent.walking === true || (simulation && agent.status === 'working' && !atMeeting) || walkingToMeeting;
+      const wander = [
+        { x: [0, 18, 42, 52, 24, -7, 0], y: [0, -4, 5, 15, 21, 8, 0] },
+        { x: [0, -16, -38, -52, -27, 4, 0], y: [0, 5, 13, 2, -12, -8, 0] },
+        { x: [0, 14, 34, 48, 19, -12, 0], y: [0, 9, 18, 11, -8, -14, 0] },
+        { x: [0, -18, -41, -53, -22, 9, 0], y: [0, -8, -14, -4, 14, 9, 0] },
+      ][index % 4];
+      return <motion.button key={agent.id} type="button" className={`office-agent ${agent.id === selectedId ? 'is-selected' : ''}`} style={{ left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)`, '--agent-accent': agent.color } as CSSProperties} animate={atMeeting ? { left: `${target.x}%`, top: `${target.y}%` } : { left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)` }} transition={{ duration: atMeeting ? 2.2 : agent.walking ? 5.2 : .5, ease: 'easeInOut' }}
+        onClick={() => onSelect(agent)} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}`}>
+        <motion.span className="office-walker" animate={moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}><Sprite agent={agent} working={agent.status === 'working' && !atMeeting} poseOverride={walkingToMeeting || agent.walking ? 'walk' : atMeeting && meeting?.arrived || agent.status === 'break' && !agent.walking ? 'sit' : undefined} /></motion.span>
+        <span className="office-agent-tag" title={`${agent.task} · ${agent.update}`}><i style={{ background: statusColor[agent.status] }} />{agent.name}<small>{agent.role}</small>{agent.status !== 'idle' && <em>{agent.status === 'working' ? 'Em tarefa' : agent.status === 'review' ? 'Revisão' : officeActivityLabel[agent.activity ?? 'rest']}</em>}</span>
+        {reviewIds.has(agent.id) && <span className="office-review-dot">Revisar</span>}
+      </motion.button>;
+    })}
+    <div className="office-pixel-note"><Sparkles size={13} /> um espaço de trabalho para o que vem a seguir</div>
+    {fullscreen && <button type="button" className="office-exit-fullscreen" onClick={onExitFullscreen} aria-label="Sair da tela cheia"><Minimize2 size={18}/></button>}
+  </div>;
+}
+
+export function FullscreenFloorBoard({ floors, agents, stationAgents, activeFloorId, simulation, meeting, selectedId, reviewIds, celebration, season, metrics, onSelectFloor, onSelectAgent }: {
+  floors: OfficeFloor[]; agents: OfficeAgent[]; stationAgents: OfficeAgent[]; activeFloorId: string; simulation: boolean; meeting?: OfficeMeeting | null; selectedId: string; reviewIds: Set<string>; celebration?: OfficeCelebration; season?: string; metrics: OfficeMetrics; onSelectFloor: (id: string) => void; onSelectAgent: (agent: OfficeAgent) => void;
+}) {
+  return <section className="office-floor-board" aria-label="Todos os andares desta operação">
+    <header><div><span className="office-kicker">VISÃO DA OPERAÇÃO</span><h2>Todos os andares</h2></div><span>{floors.length} {floors.length === 1 ? 'andar' : 'andares'} · {agents.length} personagens</span></header>
+    <div className="office-floor-board-grid">{floors.map((floor, index) => {
+      const floorAgents = getFloorAgents(agents, floor.id, meeting);
+      return <article key={floor.id} className={`office-floor-tile ${activeFloorId === floor.id ? 'is-active' : ''}`}>
+        <button type="button" className="office-floor-tile-heading" onClick={() => onSelectFloor(floor.id)}><span><i>{String(index + 1).padStart(2, '0')}</i><strong>{floor.name}<small>{floor.purpose ?? 'Operação geral'}</small></strong></span><small>{floorAgents.filter(agent => agent.status === 'working').length} trabalhando · {floorAgents.filter(agent => agent.status === 'review').length} revisões</small></button>
+        <div className="office-floor-preview"><OfficeRoom agents={floorAgents} stationAgents={stationAgents} areas={floor.areas} props={floor.props ?? []} floorId={floor.id} floorStyle={floor.floorStyle} floorColor={floor.floorColor} meeting={meeting} selectedId={selectedId} simulation={simulation} fullscreen={false} editingLayout={false} onMoveProp={() => undefined} onSelect={onSelectAgent} onExitFullscreen={() => undefined} reviewIds={reviewIds} celebration={celebration} season={season} metrics={metrics}/></div>
+      </article>;
+    })}</div>
+  </section>;
+}

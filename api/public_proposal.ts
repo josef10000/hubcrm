@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from './_utils/firebase.js';
+import { isOpenProposal, publicProposalId } from './_logic/proposals/publicAccess.js';
 
 function asText(value: unknown, limit: number): string {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
@@ -14,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
 
   const proposalId = typeof req.query.id === 'string' ? req.query.id : '';
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(proposalId)) {
+  if (!publicProposalId.test(proposalId)) {
     return res.status(400).json({ error: 'ID da proposta inválido' });
   }
 
@@ -23,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!proposalSnapshot.exists) return res.status(404).json({ error: 'Proposta não encontrada' });
 
     const proposal = proposalSnapshot.data() || {};
-    if (!['sent', 'viewed', 'approved'].includes(proposal.status)) {
+    if (proposal.status !== 'approved' && !isOpenProposal(proposal)) {
       return res.status(404).json({ error: 'Proposta não encontrada' });
     }
 
@@ -59,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         description: asText(proposal.description, 4000),
         status: proposal.status,
         items,
-        checkoutUrl: asHttpsUrl(proposal.checkoutUrl),
+        checkoutUrl: proposal.status === 'approved' ? asHttpsUrl(proposal.checkoutUrl) : null,
       },
     });
   } catch (error) {

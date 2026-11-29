@@ -254,7 +254,7 @@ export default function AnalyticsView() {
                   <Tooltip 
                     contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
                     itemStyle={{ color: '#fff' }}
-                    formatter={(value: number) => [`R$ ${value.toLocaleString('pt-BR')}`, 'MRR']}
+                    formatter={(value: number | undefined) => [`R$ ${(value ?? 0).toLocaleString('pt-BR')}`, 'MRR']}
                   />
                   <Area type="monotone" dataKey="mrr" stroke="#f97316" strokeWidth={3} fillOpacity={1} fill="url(#colorMrr)" />
                 </AreaChart>
@@ -273,7 +273,7 @@ export default function AnalyticsView() {
                   <Tooltip 
                     cursor={{ fill: 'rgba(255,255,255,0.05)' }}
                     contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    formatter={(value: number) => [value, 'Novos Clientes']}
+                    formatter={(value: number | undefined) => [value ?? 0, 'Novos Clientes']}
                   />
                   <Bar dataKey="novos" fill="#10b981" radius={[4, 4, 0, 0]} barSize={30} />
                 </BarChart>
@@ -295,7 +295,7 @@ export default function AnalyticsView() {
                   <Tooltip 
                     cursor={{ fill: 'rgba(255,255,255,0.05)' }}
                     contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    formatter={(value: number) => [`R$ ${value.toLocaleString('pt-BR')}`, 'Receita Prevista']}
+                    formatter={(value: number | undefined) => [`R$ ${(value ?? 0).toLocaleString('pt-BR')}`, 'Receita Prevista']}
                   />
                   <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={30} />
                 </BarChart>

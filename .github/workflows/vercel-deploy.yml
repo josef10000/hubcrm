@@ -19,10 +19,17 @@ on:
       - 'LICENSE'
   workflow_dispatch:
 
+concurrency:
+  group: hub-central-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
+  firebase_rules:
+    uses: ./.github/workflows/firebase-rules.yml
+
   validate:
     name: Validate source and production build
     runs-on: ubuntu-latest
@@ -32,19 +39,16 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Strict typecheck for public checkout and proposal APIs
-        run: npm run typecheck:strict:public
+      - name: Typecheck application with strict mode
+        run: npm run typecheck
 
-      - name: Lint public API projections
-        run: npm run lint:public-apis
-
-      - name: Typecheck application
+      - name: Lint application
         run: npm run lint
 
       - name: Run unit tests
@@ -53,10 +57,16 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Install Chromium for browser checks
+        run: npx playwright install --with-deps chromium
+
+      - name: Check public routes in Chromium
+        run: npm run test:browser
+
   deploy:
     name: Deploy production on main only
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    needs: validate
+    needs: [validate, firebase_rules]
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -66,7 +76,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install project dependencies
@@ -80,3 +90,24 @@ jobs:
 
       - name: Deploy to Vercel production
         run: vercel deploy --prod --archive=tgz
+
+
+  deploy_firestore:
+    name: Publish Firestore configuration after the application
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Publish Firestore indexes and rules
+        run: npx --yes firebase-tools@15.37.0 deploy --only firestore:indexes,firestore:rules --project gassistant-83242 --non-interactive

@@ -7,7 +7,7 @@ export interface Chat {
   orgId: string;                      // Isolamento multi-tenant
   members: string[];                  // UIDs permitidos (máx ~40)
   adminIds: string[];                 // Quem pode editar nome, adicionar/remover membros
-  avatarUrl?: string;                 // Foto do grupo (opcional)
+  avatarUrl?: string | null;          // Foto do grupo (opcional)
 
   // === CAMPOS DE CANAL ===
   isPublic?: boolean;                 // Se o canal é visível para todos da org

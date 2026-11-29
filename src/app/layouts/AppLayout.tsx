@@ -1,8 +1,27 @@
-import React from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import LiquidGlassDock from '@shared/components/LiquidGlassDock';
 import { Header } from './Header';
-import RadioPlayer from '@shared/components/RadioPlayer/RadioPlayer';
+import { useRadioStore } from '@/store/useRadioStore';
+
+const RadioPlayer = lazy(() => import('@shared/components/RadioPlayer/RadioPlayer'));
+
+function FocusStation() {
+  const isMinimized = useRadioStore(state => state.isMinimized);
+  const isPlaying = useRadioStore(state => state.isPlaying);
+  const [opened, setOpened] = useState(false);
+  const requested = !isMinimized || isPlaying;
+
+  useEffect(() => {
+    if (requested) setOpened(true);
+  }, [requested]);
+
+  return (opened || requested) && (
+    <Suspense fallback={null}>
+      <RadioPlayer />
+    </Suspense>
+  );
+}
 
 /**
  * AppLayout define a estrutura full-width de comando com Dock Liquid Glass inferior.
@@ -33,7 +52,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {!isStandaloneChat && <LiquidGlassDock />}
 
       {/* Reprodutor de Rádio e Focus Station Integrado à Dock */}
-      <RadioPlayer />
+      <FocusStation />
     </>
   );
 }

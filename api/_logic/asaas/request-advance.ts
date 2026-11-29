@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { asaasRequest, safeErrorResponse } from '../../_utils/asaas.js';
-import { verifyAuth } from '../../_utils/authMiddleware.js';
+import { verifyHubOwner } from '../../_utils/authMiddleware.js';
 import { db } from '../../_utils/firebase.js';
 import { logActivity } from '../../_utils/audit.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Auth check - Qualquer colaborador autenticado pode solicitar
-  const uid = await verifyAuth(req, res);
+  // Saídas do gateway de pagamentos exigem a conta proprietária.
+  const uid = await verifyHubOwner(req, res);
   if (!uid) return;
 
   if (req.method !== 'POST') {

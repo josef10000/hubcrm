@@ -405,10 +405,11 @@ export default function AvailabilityCalendar({ userId, isOwner }: AvailabilityCa
                   </button>
                   <button
                     onClick={() => {
-                      handleRequestAppointment(requestData);
+                      if (!userProfile?.uid) return;
+                      void handleRequestAppointment(requestData, userProfile.uid);
                       setIsRequestModalOpen(false);
                     }}
-                    disabled={!requestData.meetingName}
+                    disabled={!requestData.meetingName || !userProfile?.uid}
                     className="flex-1 py-4 bg-blue-600 text-white font-bold rounded-2xl hover:bg-blue-700 shadow-lg shadow-blue-600/20 transition-all disabled:opacity-50"
                   >
                     Enviar Solicitação

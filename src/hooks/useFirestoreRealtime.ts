@@ -1,7 +1,34 @@
-import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient, QueryKey, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { hashKey, useQuery, useQueryClient, QueryClient, QueryKey, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import { onSnapshot, Query, DocumentReference, DocumentSnapshot, QuerySnapshot, FirestoreError } from 'firebase/firestore';
 import { Logger } from '@/lib/logger';
+
+interface RealtimeSubscription {
+  subscribers: number;
+  stop: () => void;
+}
+
+const subscriptions = new WeakMap<QueryClient, Map<string, RealtimeSubscription>>();
+
+function retainSubscription(queryClient: QueryClient, key: string, start: () => () => void) {
+  let active = subscriptions.get(queryClient);
+  if (!active) {
+    active = new Map();
+    subscriptions.set(queryClient, active);
+  }
+
+  const subscription = active.get(key) ?? { subscribers: 0, stop: start() };
+  subscription.subscribers += 1;
+  active.set(key, subscription);
+
+  return () => {
+    subscription.subscribers -= 1;
+    if (subscription.subscribers === 0) {
+      subscription.stop();
+      active.delete(key);
+    }
+  };
+}
 
 /**
  * Hook para buscar dados do Firestore mantendo a sincronização em tempo real via onSnapshot
@@ -16,15 +43,12 @@ export function useFirestoreQuery<T>(
   options?: Omit<UseQueryOptions<T[], Error>, 'queryKey' | 'queryFn'>
 ): UseQueryResult<T[], Error> {
   const queryClient = useQueryClient();
-  const [unsubscribe, setUnsubscribe] = useState<(() => void) | null>(null);
+  const key = hashKey(queryKey);
+  const enabled = Boolean(query) && options?.enabled !== false;
 
   useEffect(() => {
-    // Se a query for nula (ex: não temos o ID do usuário ainda), não fazemos nada
-    if (!query) return;
-
-    Logger.info(`[ReactQuery] Subscribing to query: ${queryKey.join('-')}`);
-
-    const unsub = onSnapshot(
+    if (!query || !enabled) return;
+    return retainSubscription(queryClient, key, () => onSnapshot(
       query,
       (snapshot: QuerySnapshot) => {
         const data = snapshot.docs.map(doc => ({
@@ -37,16 +61,12 @@ export function useFirestoreQuery<T>(
       },
       (error: FirestoreError) => {
         Logger.error(`[ReactQuery] Error on query ${queryKey.join('-')}:`, error);
+        if (error.code === 'permission-denied' || error.code === 'unauthenticated') {
+          queryClient.setQueryData<T[]>(queryKey, []);
+        }
       }
-    );
-
-    setUnsubscribe(() => unsub);
-
-    return () => {
-      Logger.info(`[ReactQuery] Unsubscribing from query: ${queryKey.join('-')}`);
-      unsub();
-    };
-  }, [queryKey.join('-'), queryClient]); // Dependemos do serialize da chave, a instância `query` deve ser memoizada no consumer ou recriada apenas quando necessário
+    ));
+  }, [key, query, queryClient, enabled]);
 
   // O React Query lida com o estado, loading, caching, etc.
   // A queryFn apenas aguarda os dados caso ainda não estejam no cache.
@@ -58,6 +78,7 @@ export function useFirestoreQuery<T>(
       return queryClient.getQueryData<T[]>(queryKey) || [];
     },
     ...options,
+    enabled: enabled ? options?.enabled : false,
     // Prevenimos que o refetch natural sobrescreva nosso estado em tempo real
     staleTime: Infinity, 
   });

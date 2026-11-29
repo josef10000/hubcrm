@@ -2,26 +2,17 @@ import React, { useState } from 'react';
 import { Mail, Clock, CheckCircle2, AlertCircle, Send, Loader2, Calendar, UserCheck, FileText, AlertTriangle, ChevronDown, ChevronUp, Bell, BellOff } from 'lucide-react';
 import { Client } from '@/types';
 import { useCRM } from '@crm/contexts/CRMContext';
-import { toast } from 'sonner';
+import { useClientNotifications } from '../../hooks/useClientNotifications';
 
 interface ClientNotificationCardProps {
   client: Client;
 }
 
 export default function ClientNotificationCard({ client }: ClientNotificationCardProps) {
-  const { triggerManualEmail, isEmailLoading, toggleAsaasNotifications } = useCRM();
+  const { effectiveOrgId } = useCRM();
+  const { triggerManualEmail, isEmailLoading, toggleAsaasNotifications, isUpdatingNotifications } =
+    useClientNotifications(effectiveOrgId);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-
-  const handleSendEmail = async (type: 'WELCOME' | 'INVOICE' | 'OVERDUE' | 'WELCOME_SUBSCRIPTION' | 'WELCOME_LINK') => {
-    try {
-      const success = await triggerManualEmail(client.id, type);
-      if (success) {
-        toast.success(`E-mail enviado com sucesso!`);
-      }
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao disparar e-mail');
-    }
-  };
 
   const emailOptions = [
     {
@@ -62,7 +53,7 @@ export default function ClientNotificationCard({ client }: ClientNotificationCar
       <div className="p-5 border-b border-gray-200 dark:border-white/10 flex items-center justify-between bg-gray-50/50 dark:bg-white/[0.02]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary-500/20 to-primary-400/10 flex items-center justify-center text-primary-500 font-bold border border-primary-500/20">
-            {client.name[0].toUpperCase()}
+            {client.name.charAt(0).toUpperCase()}
           </div>
           <div>
             <h4 className="font-bold text-gray-900 dark:text-white leading-tight">{client.name}</h4>
@@ -72,7 +63,8 @@ export default function ClientNotificationCard({ client }: ClientNotificationCar
 
         {/* Toggle Asaas */}
         <button 
-          onClick={() => toggleAsaasNotifications(client.id, !client.asaasNotificationsEnabled)}
+          onClick={() => toggleAsaasNotifications(client, !client.asaasNotificationsEnabled)}
+          disabled={isUpdatingNotifications || !effectiveOrgId}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all border ${
             client.asaasNotificationsEnabled 
             ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
@@ -97,8 +89,8 @@ export default function ClientNotificationCard({ client }: ClientNotificationCar
             return (
               <button
                 key={opt.type}
-                onClick={() => handleSendEmail(opt.type)}
-                disabled={!!isEmailLoading || isManualDisabled}
+                onClick={() => triggerManualEmail(client.id, opt.type)}
+                disabled={!effectiveOrgId || !!isEmailLoading || isManualDisabled}
                 className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all active:scale-95 group/btn ${
                   isLoading 
                   ? 'bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 opacity-50' 

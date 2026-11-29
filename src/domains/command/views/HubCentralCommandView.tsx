@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { lazy, Suspense, useMemo } from 'react';
 import {
   TrendingUp,
   DollarSign,
@@ -19,7 +19,6 @@ import {
   GitFork,
   Bell
 } from 'lucide-react';
-import { InteractiveSalesGlobe } from '../components/InteractiveSalesGlobe';
 import { useNavigate } from 'react-router-dom';
 import { useClients } from '@/hooks/queries/useClients';
 import { useTransactions } from '@/hooks/queries/useFinance';
@@ -28,6 +27,19 @@ import { useCRM } from '@crm/contexts/CRMContext';
 import { useUI } from '@/contexts/UIContext';
 import { getThemePalette } from '@shared/utils/themePalette';
 import { getPlanPrice } from '@/helpers';
+
+const InteractiveSalesGlobe = lazy(() =>
+  import('../components/InteractiveSalesGlobe').then(({ InteractiveSalesGlobe }) => ({ default: InteractiveSalesGlobe }))
+);
+
+function LoadingGlobe() {
+  return (
+    <div className="grid h-[405px] w-full place-items-center xl:h-[455px]" role="status">
+      <span className="sr-only">Carregando mapa de vendas</span>
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-primary-500/20 border-t-primary-500" />
+    </div>
+  );
+}
 
 export default function HubCentralCommandView() {
   const navigate = useNavigate();
@@ -341,7 +353,9 @@ export default function HubCentralCommandView() {
 
         {/* COLUNA CENTRAL (6 COLS) — GLOBO 3D REALISTA THREE.JS INTERATIVO */}
         <div className="col-span-12 lg:col-span-6 flex flex-col items-center justify-center relative">
-          <InteractiveSalesGlobe clients={clients} />
+          <Suspense fallback={<LoadingGlobe />}>
+            <InteractiveSalesGlobe clients={clients} />
+          </Suspense>
         </div>
 
         {/* COLUNA DIREITA (3 COLS) — DAVINCI IA & ATALHOS */}

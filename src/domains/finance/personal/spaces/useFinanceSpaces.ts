@@ -44,7 +44,6 @@ function useDocuments<T>(
       });
     });
   // Key identifies both the user and the query.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, waitForServer]);
   return state.key === key ? { ...state, loading: false } : { data: [] as T[], error: null, loading: Boolean(key) };
 }

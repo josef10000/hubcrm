@@ -4,10 +4,45 @@ import { useCRM } from '@crm/contexts/CRMContext';
 import { getPlanPrice } from '@/helpers';
 import BankReconciliation from '@finance/components/BankReconciliation';
 import CategoryManager from '@finance/components/CategoryManager';
+import { useCommissions } from '@/hooks/queries/useFinance';
+import { useDialog } from '@auth/contexts/DialogContext';
+import { usePermissions } from '@auth/hooks/usePermissions';
+import { toast } from 'sonner';
+import { deleteCommission, markCommissionPaid } from '../services/commissionService';
 
 export default function BillingView() {
-  const { clients, commissions, handlePayCommission, handleDeleteCommission } = useCRM();
+  const { clients, effectiveOrgId } = useCRM();
+  const { confirm } = useDialog();
+  const { hasPermission } = usePermissions();
   const [activeTab, setActiveTab] = useState<'inadimplencia' | 'comissoes' | 'conciliacao' | 'categorias'>('inadimplencia');
+  const { data: commissions = [] } = useCommissions(activeTab === 'comissoes');
+
+  async function handlePayCommission(commissionId: string) {
+    if (!effectiveOrgId || !hasPermission('MANAGE_FINANCE')) return;
+    try {
+      await markCommissionPaid(effectiveOrgId, commissionId);
+      toast.success('Comissão marcada como paga.');
+    } catch {
+      toast.error('Não foi possível atualizar a comissão.');
+    }
+  }
+
+  async function handleDeleteCommission(commissionId: string) {
+    if (!effectiveOrgId || !hasPermission('MANAGE_FINANCE')) return;
+    const confirmed = await confirm({
+      title: 'Excluir comissão',
+      message: 'O registro da comissão será excluído.',
+      confirmText: 'Excluir',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteCommission(effectiveOrgId, commissionId);
+      toast.success('Comissão excluída.');
+    } catch {
+      toast.error('Não foi possível excluir a comissão.');
+    }
+  }
 
   // Cálculo de Inadimplência
   const delinquentClients = clients.filter(c => c.status === 'Inadimplente' || c.paymentStatus === 'OVERDUE');

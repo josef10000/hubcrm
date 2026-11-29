@@ -1,6 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
 import { collection, doc, setDoc, deleteDoc, updateDoc, query, where, getDocs } from 'firebase/firestore';
-import { z } from 'zod';
 import { toast } from 'sonner';
 import { auth, db } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
@@ -25,33 +24,6 @@ export function useClients(opts: UseClientsOptions) {
   } = opts;
 
   const [isSyncing, setIsSyncing] = useState(false);
-  const [isEmailLoading, setIsEmailLoading] = useState<string | null>(null);
-
-  const triggerManualEmail = async (clientId: string, emailType: 'WELCOME' | 'INVOICE' | 'OVERDUE' | 'WELCOME_SUBSCRIPTION' | 'WELCOME_LINK') => {
-    setIsEmailLoading(`${clientId}:${emailType}`);
-    try {
-      const res = await authFetch('/api/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, clientId, emailType }),
-      });
-      if (res.ok) {
-        toast.success(`E-mail ${emailType} enviado com sucesso!`);
-        return true;
-      } else {
-        const err = await res.json();
-        toast.error(`Erro ao enviar e-mail: ${err.error || 'Erro desconhecido'}`);
-        return false;
-      }
-    } catch (e: any) {
-      console.error('Error triggering manual email:', e);
-      toast.error('Erro ao conectar com o serviço de e-mail.');
-      return false;
-    } finally {
-      setIsEmailLoading(null);
-    }
-  };
-
 
   // ═══ Helpers ═══
   const isChurnRisk = useCallback((client: Client) => {
@@ -147,19 +119,16 @@ export function useClients(opts: UseClientsOptions) {
 
   // ═══ Save Client ═══
   const handleSaveClient = async (clientData: Partial<Client>) => {
-    try {
-      clientSchema.parse(clientData);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        error.issues.forEach((err) => toast.error(err.message));
-        return;
-      }
+    const validation = clientSchema.safeParse(clientData);
+    if (!validation.success) {
+      validation.error.issues.forEach((err) => toast.error(err.message));
+      return;
     }
 
     const isNew = !clientData.id;
     const clientRef = isNew ? doc(collection(db, 'organizations', userId, 'clients')) : doc(db, 'organizations', userId, 'clients', clientData.id!);
     const generatedToken = clientData.publicToken || editingClient?.publicToken || (crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, ''));
-    const client: Client = {
+    const client: Omit<Client, 'planPrice' | 'setupPrice'> & Partial<Pick<Client, 'planPrice' | 'setupPrice'>> = {
       ...(editingClient || {}),
       assignedTo: isNew ? (auth.currentUser?.uid || undefined) : (editingClient?.assignedTo || undefined),
       id: clientRef.id,
@@ -181,7 +150,7 @@ export function useClients(opts: UseClientsOptions) {
       stages: clientData.stages || (isNew ? defaultStages.map((s) => ({ ...s, completed: false, approvedAt: null })) : undefined),
       createdAt: clientData.createdAt || Date.now(),
       cpfCnpj: clientData.cpfCnpj,
-      email: clientData.email ? clientData.email.toLowerCase().trim() : undefined,
+      email: validation.data.email.toLowerCase().trim(),
       cep: clientData.cep,
       endereco: clientData.endereco,
       bairro: clientData.bairro,
@@ -222,10 +191,10 @@ export function useClients(opts: UseClientsOptions) {
       // Handle Update Subscription
       if (!isNew && !client.isCourtesy && client.asaasSubscriptionId && editingClient && (editingClient.recurringPaymentDay !== client.recurringPaymentDay || editingClient.billingType !== client.billingType || editingClient.billingCycle !== client.billingCycle || editingClient.plan !== client.plan)) {
         let monthlyValue = getPlanPrice(client.plan, client.billingCycle, client);
-        monthlyValue -= calculateDiscount(client as Client, clients);
+        monthlyValue -= calculateDiscount(client, clients);
 
         let nextSubDateStr = client.nextDueDate;
-        if (editingClient.recurringPaymentDay !== client.recurringPaymentDay) {
+        if (client.recurringPaymentDay && editingClient.recurringPaymentDay !== client.recurringPaymentDay) {
           const today = new Date();
           let nextSubDate = new Date(today.getFullYear(), today.getMonth(), client.recurringPaymentDay, 12, 0, 0);
           if (nextSubDate.getTime() < today.getTime()) nextSubDate.setMonth(nextSubDate.getMonth() + 1);
@@ -376,7 +345,7 @@ export function useClients(opts: UseClientsOptions) {
           const today = new Date();
           const firstPaymentDate = client.firstPaymentDate || today.toISOString().split('T')[0];
           let monthlyValue = getPlanPrice(client.plan, client.billingCycle, client);
-          monthlyValue -= calculateDiscount(client as Client, clients);
+          monthlyValue -= calculateDiscount(client, clients);
           let setupValue = getSetupPrice(client.plan, client);
           const selectedOffer = offers.find((o) => o.id === client.offerId) || offers.find((o) => o.name === client.plan);
           const isSinglePayment = selectedOffer?.type === 'SINGLE';
@@ -602,11 +571,19 @@ export function useClients(opts: UseClientsOptions) {
 
   // ═══ Export CSV ═══
   const handleExportCSV = (dataToExport: Client[]) => {
+    const cell = (value: string | undefined) => {
+      const text = value ?? '';
+      const safe = /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const headers = ['Nome', 'WhatsApp', 'CPF/CNPJ', 'Email', 'Plano', 'Status', 'Status Pagamento', 'Vencimento'];
     const csvContent = [
       headers.join(','),
       ...dataToExport.map((c) =>
-        [`"${c.name}"`, `"${c.whatsapp}"`, `"${c.cpfCnpj || ''}"`, `"${c.email || ''}"`, `"${c.plan}"`, `"${c.status}"`, `"${c.paymentStatus || 'N/A'}"`, `"${c.nextDueDate ? new Date(c.nextDueDate).toLocaleDateString('pt-BR') : ''}"`].join(',')
+        [
+          c.name, c.whatsapp, c.cpfCnpj, c.email, c.plan, c.status, c.paymentStatus ?? 'N/A',
+          c.nextDueDate ? new Date(c.nextDueDate).toLocaleDateString('pt-BR') : '',
+        ].map(cell).join(',')
       ),
     ].join('\n');
 
@@ -619,36 +596,8 @@ export function useClients(opts: UseClientsOptions) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
     toast.success('Lista de clientes exportada com sucesso!');
-  };
-
-  const toggleAsaasNotifications = async (clientId: string, enabled: boolean) => {
-    const client = clients.find(c => c.id === clientId);
-    if (!client) return;
-
-    try {
-      // Update in Firestore
-      await updateDoc(doc(db, 'organizations', userId, 'clients', clientId), {
-        asaasNotificationsEnabled: enabled
-      });
-
-      // Update in Asaas API if customer ID exists
-      if (client.asaasCustomerId) {
-        await authFetch('/api/asaas/update-customer', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            asaasCustomerId: client.asaasCustomerId, 
-            notificationDisabled: !enabled 
-          }),
-        });
-      }
-      
-      toast.success(`Notificações do Asaas ${enabled ? 'ativadas' : 'desativadas'}`);
-    } catch (error: any) {
-      console.error('Error toggling notifications:', error);
-      toast.error('Erro ao atualizar configurações de notificação');
-    }
   };
 
   return {
@@ -656,9 +605,6 @@ export function useClients(opts: UseClientsOptions) {
     handleSaveClient,
     handleDeleteClient,
     handleExportCSV,
-    triggerManualEmail,
-    isEmailLoading,
-    toggleAsaasNotifications,
     syncPayments,
     isChurnRisk,
     isComboNearRenewal,
