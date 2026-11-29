@@ -180,7 +180,7 @@ export function AppRouter() {
                       <Route path="/personal-finance" element={<PersonalFinanceView />} />
                       <Route path="/workspace" element={<MyWorkspaceView />} />
                       <Route path="/workspace/office" element={<AgentOfficeView />} />
-                      <Route path="/ideas" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <IdeaBankView /> : <Navigate to="/" />} />
+                      <Route path="/ideas" element={<Navigate to="/ideas-studio" replace />} />
                       <Route path="/arena" element={<Navigate to="/" replace />} />
                       <Route path="/shop" element={<Navigate to="/" replace />} />
                       <Route path="/hub-ads" element={<HubAdsView />} />
