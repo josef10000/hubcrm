@@ -37,6 +37,7 @@ async function seedWorkspace(api: APIRequestContext) {
     }),
     put(`organizations/${orgId}`, { name: stringValue('Organização de teste') }),
     put(`organizations/${orgId}/settings/preferences`, { operatingMode: stringValue('solo') }),
+    put(`organizations/${orgId}/offers/sample-product`, { name: stringValue('Produto de teste'), type: stringValue('SINGLE'), price: { doubleValue: 10 }, active: { booleanValue: true }, createdAt: { integerValue: '1' } }),
     put(`organizations/${orgId}/canvases/sample`, {
       title: stringValue('Quadro de teste'), document: stringValue('{}'), createdBy: stringValue(uid),
       isPublic: { booleanValue: false },
@@ -50,6 +51,7 @@ async function seedWorkspace(api: APIRequestContext) {
 }
 
 test('loads protected workspace routes and opens only authorized Canvas documents', async ({ page, request, baseURL }) => {
+  test.setTimeout(120_000);
   const { orgId, email, password } = await seedWorkspace(request);
   const pageErrors: Error[] = [];
   const failedRequests: string[] = [];
@@ -118,5 +120,53 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', { name: 'Segundo quadro' })).toBeVisible();
   await expect(page.locator('.tl-container')).toBeVisible();
   await expect(page.locator('.tl-shape')).toHaveCount(0);
+  await page.goto('/operation-desk');
+  await expect(page.getByRole('heading', {name:'Lançamentos e aprovações'})).toBeVisible();
+  await page.getByLabel('Título', {exact:true}).fill('Lançamento de teste');
+  await page.getByLabel('Produto', {exact:true}).selectOption('sample-product');
+  await page.getByRole('button', {name:'Criar',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Lançamento de teste'})).toBeVisible();
+  await expect(page.getByRole('checkbox').first()).toBeEnabled();
+  await page.getByRole('checkbox').first().click();
+  await expect(page.getByRole('checkbox').first()).toBeChecked();
+  await expect(page.getByText('1/7 etapas concluídas')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('checkbox').first()).toBeChecked();
+  await page.getByRole('button', {name:/Aprovações \(/}).click();
+  await page.getByLabel('Título', {exact:true}).fill('Revisar página');
+  await page.getByLabel('Conteúdo para revisão').fill('Página preparada para revisão humana.');
+  await page.getByRole('button', {name:'Criar',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Revisar página'})).toBeVisible();
+  await expect(page.getByRole('button', {name:'Aprovar',exact:true})).toBeEnabled();
+  await page.getByRole('button', {name:'Aprovar',exact:true}).click();
+  await page.getByLabel('Filtrar decisões').selectOption('approved');
+  await expect(page.getByRole('heading', {name:'Revisar página'})).toBeVisible();
+  await expect(page.getByRole('button', {name:'Aprovar',exact:true})).toHaveCount(0);
+
+  // Visual contracts: full central graph, independently scrolling inspector, and normal Hub Chat.
+  for (const viewport of [{width:1440,height:900}, {width:1280,height:720}]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/ideas-studio');
+    const graph = page.locator('.ideas-studio-graph-panel');
+    await expect(graph.locator('canvas')).toBeVisible();
+    const workspace = await page.locator('.ideas-studio-workspace').boundingBox();
+    const bounds = await graph.boundingBox();
+    expect(bounds!.width).toBeGreaterThan(workspace!.width * .65);
+    expect(bounds!.height).toBeGreaterThan(300);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:`test-results/studio-${viewport.width}.png`});
+  }
+  await page.goto('/workspace/office');
+  await expect(page.locator('.office-room').first()).toBeVisible();
+  await page.screenshot({path:'test-results/office-layout.png'});
+  await page.getByRole('button', { name: /Conversar diretamente com/ }).click();
+  await expect(page).toHaveURL(/\/chat\?agentId=/);
+  await expect(page.getByText('Agente · conversa direta', {exact:true})).toBeVisible();
+  await expect(page.getByText('Contexto do Hub Office', {exact:true})).toHaveCount(0);
+  await expect(page.getByPlaceholder('Escreva uma mensagem...')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:'test-results/chat-agent-layout.png'});
+
   expect(pageErrors, `${failedRequests.join('\n')}\n${pageErrors.map(error => error.stack).join('\n\n')}`).toEqual([]);
 });

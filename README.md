@@ -66,3 +66,7 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 - [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md)
 - [Avaliação Geral da Qualidade](docs/AVALIACAO_GERAL_DA_QUALIDADE.md)
 - [Hub Office: dados, simulação e contrato futuro dos agentes](docs/HUB_OFFICE.md)
+
+### Lançamentos e aprovações
+
+Em Produtos, abra **Checklists de lançamento e aprovações**, ou encontre a opção pela busca de comandos. A área `/operation-desk` guarda checklists por produto (próprio ou afiliado) e solicitações de revisão com decisões registradas. Requer gestão da operação. A conexão com agentes na VPS será responsável pela futura execução; aprovar hoje apenas registra a decisão. Veja [o contrato e o funcionamento](docs/LANCAMENTOS_E_APROVACOES.md).

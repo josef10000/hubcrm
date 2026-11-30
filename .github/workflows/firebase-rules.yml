@@ -36,3 +36,12 @@ jobs:
 
       - name: Validar o Hub autenticado com Firebase Emulator
         run: npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore --project demo-hub-workspace "npm run test:browser:workspace"
+
+      - name: Guardar capturas e traces do workspace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-visual-checks
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore

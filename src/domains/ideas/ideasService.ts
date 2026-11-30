@@ -19,11 +19,15 @@ export interface IdeaRecord {
   updatedAt?: Date;
 }
 const path = (orgId: string) => collection(db, 'organizations', orgId, 'ideas');
-const clean = (item: any): IdeaRecord => ({
-  id: item.id, title: String(item.title || ''), body: String(item.body || ''), url: String(item.url || ''), imageUrl: String(item.imageUrl || ''),
-  tags: Array.isArray(item.tags) ? item.tags : [], collection: String(item.collection || ''), status: item.status || 'inbox',
-  relations: Array.isArray(item.relations) ? item.relations : [], canvasIds: Array.isArray(item.canvasIds) ? item.canvasIds : [], createdBy: String(item.createdBy || ''),
-  createdAt: item.createdAt?.toDate?.(), updatedAt: item.updatedAt?.toDate?.(),
+const dateValue = (value: unknown): Date | undefined => {
+  if (value && typeof value === 'object' && 'toDate' in value && typeof value.toDate === 'function') { const date: unknown = value.toDate(); return date instanceof Date ? date : undefined; }
+  return undefined;
+};
+const clean = (item: Record<string, unknown>): IdeaRecord => ({
+  id: String(item.id || ''), title: String(item.title || ''), body: String(item.body || ''), url: String(item.url || ''), imageUrl: String(item.imageUrl || ''),
+  tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [], collection: String(item.collection || ''), status: ['inbox','exploring','chosen','archived'].includes(String(item.status)) ? item.status as IdeaStatus : 'inbox',
+  relations: Array.isArray(item.relations) ? item.relations.filter((relation): relation is IdeaRelation => Boolean(relation) && typeof relation === 'object' && typeof relation.id === 'string' && typeof relation.label === 'string') : [], canvasIds: Array.isArray(item.canvasIds) ? item.canvasIds.filter((id): id is string => typeof id === 'string') : [], createdBy: String(item.createdBy || ''),
+  createdAt: dateValue(item.createdAt), updatedAt: dateValue(item.updatedAt),
 });
 export const ideasService = {
   async get(orgId: string, id: string): Promise<IdeaRecord | null> {

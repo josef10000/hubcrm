@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Package, Edit2, Trash2, Plus, RefreshCw, Link as LinkIcon, Copy } from 'lucide-react';
 import { useCRM } from '@crm';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
@@ -95,7 +95,7 @@ export default function ProductsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto"><Link to="/operation-desk" className="mb-4 inline-flex rounded-xl bg-teal-400/10 px-4 py-3 text-teal-300">Checklists de lançamento e aprovações →</Link>
         <div className="bg-black/20 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg mb-8">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">
             <Package className="mr-2 text-primary-500" size={20} />

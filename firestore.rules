@@ -605,6 +605,23 @@ service cloud.firestore {
       }
 
       // Hub Canvas (agora dentro da organização)
+      // Human decisions are immutable. Agent workers create requests with server credentials.
+      match /launch_plans/{planId} {
+        allow read, create, update, delete: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
+      }
+      match /operation_approvals/{approvalId} {
+        allow read: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
+        allow create: if (isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS'))
+          && request.resource.data.status == 'pending'
+          && !request.resource.data.keys().hasAny(['decidedAt', 'decidedBy', 'decisionNote']);
+        allow update: if (isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS'))
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.decidedBy == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decidedAt','decidedBy','decisionNote']);
+        allow delete: if false;
+      }
+
       match /canvases/{canvasId} {
         allow read: if isOwnerEmail() || belongsToOrg(orgId);
         allow write: if isOwnerEmail() || belongsToOrg(orgId);
@@ -631,6 +648,9 @@ service cloud.firestore {
 
       // 🟢 HUB CHAT — Regras de Colaboração em Tempo Real
       match /chats/{chatId} {
+        // Transactions may check whether a thread exists before creating it.
+        // Existing conversations still require membership.
+        allow get: if belongsToOrg(orgId) && !exists(/databases/$(database)/documents/organizations/$(orgId)/chats/$(chatId));
         // Membros podem ler o chat e atualizar dados de denormalização (lastMessage, unreadCount, etc)
         allow read, update: if isOwnerEmail() || (belongsToOrg(orgId) && request.auth.uid in resource.data.members);
         

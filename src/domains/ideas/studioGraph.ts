@@ -1,3 +1,4 @@
+import type { StudioSourceRecord } from './studioSources';
 import type { IdeaRecord, IdeaRelation } from './ideasService';
 
 export type StudioNodeKind = 'idea' | 'product' | 'icp' | 'offer-blueprint' | 'funnel' | 'creative' | 'canvas' | 'checkout';
@@ -10,12 +11,12 @@ export interface StudioGraphNode extends IdeaRecord {
 }
 export interface StudioGraphSources {
   ideas: IdeaRecord[];
-  products: Array<Record<string, any>>;
-  icps: Array<Record<string, any>>;
-  blueprints: Array<Record<string, any>>;
-  funnels: Array<Record<string, any>>;
-  creatives: Array<Record<string, any>>;
-  canvases: Array<Record<string, any>>;
+  products: StudioSourceRecord[];
+  icps: StudioSourceRecord[];
+  blueprints: StudioSourceRecord[];
+  funnels: StudioSourceRecord[];
+  creatives: StudioSourceRecord[];
+  canvases: Array<{ id: string; title: string }>;
   orgId: string;
   standalone: boolean;
 }
@@ -45,8 +46,8 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
     a.relations = [...a.relations, { id: b.id, label } satisfies IdeaRelation];
     b.relations = [...b.relations, { id: a.id, label } satisfies IdeaRelation];
   };
-  const productById = new Map(products.map(item => [item.id, lookup.get(key('product', item.id))!]));
-  const icpById = new Map(icps.map(item => [item.id, lookup.get(key('icp', item.id))!]));
+  const productById = new Map<string | undefined, StudioGraphNode>(products.map(item => [item.id, lookup.get(key('product', item.id))!]));
+  const icpById = new Map<string | undefined, StudioGraphNode>(icps.map(item => [item.id, lookup.get(key('icp', item.id))!]));
   products.forEach(product => connect(productById.get(product.id), icpById.get(product.icpId)));
   icps.forEach(icp => (icp.linkedOfferIds || []).forEach((id: string) => connect(icpById.get(icp.id), productById.get(id))));
   blueprints.forEach(blueprint => {
@@ -60,7 +61,7 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
       connect(current, productById.get(funnelNode.offerId));
       connect(current, icpById.get(funnelNode.icpId));
       if (funnelNode.subType === 'checkout' && funnelNode.offerId) {
-        connect(current, lookup.get(key('checkout', funnelNode.offerId)));
+        connect(current, lookup.get(key('checkout', funnelNode.offerId || '')));
       }
     }
   });
@@ -85,7 +86,7 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
     add(checkout);
     connect(checkout, productById.get(product.id));
   });
-  funnels.forEach(funnel => (funnel.nodes || []).filter((funnelNode: any) => funnelNode.subType === 'checkout' && funnelNode.offerId).forEach((funnelNode: any) => connect(lookup.get(key('funnel', funnel.id)), lookup.get(key('checkout', funnelNode.offerId)))));
+  funnels.forEach(funnel => (funnel.nodes || []).filter((funnelNode) => funnelNode.subType === 'checkout' && funnelNode.offerId).forEach((funnelNode) => connect(lookup.get(key('funnel', funnel.id)), lookup.get(key('checkout', funnelNode.offerId || '')))));
 
   return nodes;
 }

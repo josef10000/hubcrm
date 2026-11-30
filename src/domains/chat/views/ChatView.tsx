@@ -16,7 +16,7 @@ export default function ChatView() {
   const { chats, loading } = useChatList();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, userProfile } = useAuth();
-  const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
+  const [selectedChatId, setSelectedChatId] = useState<string | null>(() => searchParams.get('chatId'));
   const [agents, setAgents] = useState<AgentRecipient[]>([]);
   const [openingAgent, setOpeningAgent] = useState(false);
   useEffect(() => {

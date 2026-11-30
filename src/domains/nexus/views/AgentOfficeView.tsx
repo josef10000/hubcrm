@@ -1,3 +1,4 @@
+import { openAgentConversation } from '@/domains/chat';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -301,9 +302,12 @@ export default function AgentOfficeView() {
 
   }
 
-  function openAgentChat(recipient = selected) {
-    if (!recipient) return;
-    navigate(`/chat?agentId=${encodeURIComponent(recipient.id)}`);
+  async function openAgentChat(recipient = selected) {
+    if (!recipient || !orgId || !user) return;
+    try {
+      const chatId = await openAgentConversation(orgId, user.uid, recipient);
+      navigate(`/chat?agentId=${encodeURIComponent(recipient.id)}&chatId=${encodeURIComponent(chatId)}`);
+    } catch { toast.error('Não foi possível abrir a conversa do agente.'); }
   }
 
   return <div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} ${quietOffice ? 'office-quiet-mode' : ''}`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>

@@ -271,4 +271,28 @@ describe('Firestore security rules', () => {
     await assertFails(getDoc(doc(clientDb, 'blog_posts/article-a')));
     await assertFails(getDoc(doc(anonymousDb, 'blog_posts/article-a')));
   });
+
+it('keeps approval decisions immutable and isolated from unauthorized members', async () => {
+  const owner = authenticatedDb('owner','jfs102019@hotmail.com');
+  const readonly = authenticatedDb('readonly-user','readonly@example.com');
+  const ref = doc(owner,'organizations/org-a/operation_approvals/request');
+  await assertSucceeds(setDoc(ref,{title:'Revisão',detail:'Conteúdo',status:'pending',createdAt:1}));
+  await assertFails(getDoc(doc(readonly,'organizations/org-a/operation_approvals/request')));
+  await assertFails(updateDoc(ref,{status:'approved',decidedBy:'someone-else',decidedAt:2,decisionNote:''}));
+  await assertSucceeds(updateDoc(ref,{status:'approved',decidedBy:'owner',decidedAt:2,decisionNote:'OK'}));
+  await assertFails(updateDoc(ref,{status:'rejected',decidedBy:'owner',decidedAt:3}));
+  await assertFails(deleteDoc(ref));
+});
+
+  it('allows checking a missing chat before creation without exposing existing private threads', async () => {
+    const staff = authenticatedDb('staff-user','staff@example.com');
+    const foreign = authenticatedDb('foreign-staff','foreign@example.com');
+    await assertSucceeds(getDoc(doc(staff,'organizations/org-a/chats/missing-agent-chat')));
+    await assertFails(getDoc(doc(foreign,'organizations/org-a/chats/missing-agent-chat')));
+    await environment.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(),'organizations/org-a/chats/private-thread'),{members:['someone-else']});
+    });
+    await assertFails(getDoc(doc(staff,'organizations/org-a/chats/private-thread')));
+  });
+
 });

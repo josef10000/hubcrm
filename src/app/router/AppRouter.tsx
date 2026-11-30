@@ -1,3 +1,4 @@
+
 import React, { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@auth';
@@ -36,6 +37,7 @@ const BillingView = lazy(() => import('@finance/views/BillingView'));
 const AdministrativeView = lazy(() => import('@core/admin/views/AdministrativeView'));
 const MyWorkspaceView = lazy(() => import('@nexus/views/MyWorkspaceView'));
 const AgentOfficeView = lazy(() => import('@nexus/views/AgentOfficeView'));
+const OperationDeskView = lazy(() => import('@/domains/command/views/OperationDeskView'));
 const ProjectsView = lazy(() => import('@crm/views/ProjectsView'));
 const ContractsView = lazy(() => import('@crm/views/ContractsView'));
 const ProductsView = lazy(() => import('@crm/views/ProductsView'));
@@ -144,6 +146,7 @@ export function AppRouter() {
                           />
                       } />
                       <Route path="/referrals" element={<ReferralsView clients={clients} user={user!} />} />
+                      <Route path="/operation-desk" element={<OperationDeskView />} />
                       <Route path="/products" element={<ProductsView />} />
                       <Route path="/icp" element={<ICPView />} />
                       <Route path="/offers" element={<OfferLabListView />} />

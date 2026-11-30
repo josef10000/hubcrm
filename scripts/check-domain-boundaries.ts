@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = path.join(projectRoot, 'src');
 const domainNames = [
-  'chat', 'command', 'commercial', 'crm', 'finance', 'hubads', 'nexus',
+  'ideas', 'chat', 'command', 'commercial', 'crm', 'finance', 'hubads', 'nexus',
   'people', 'screens', 'support', 'wiki',
 ] as const;
 const domainNameSet = new Set<string>(domainNames);
