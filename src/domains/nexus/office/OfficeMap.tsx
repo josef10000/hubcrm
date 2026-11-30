@@ -1,3 +1,4 @@
+import { useOfficeLife } from './useOfficeLife';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Minimize2, Move, PartyPopper, Sparkles, Trash2, Users } from 'lucide-react';
@@ -81,6 +82,7 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
     dragging.current = null;
     setDragPositions({});
   };
+  const lifePoses = useOfficeLife(agents, areas, props, !editingLayout && (simulation || liveAgents));
   const meetingSeat = (agent: OfficeAgent) => {
     if (!meeting) return { x: 50, y: 50, angle: 0 };
     const area = areas.find(item => item.id === meeting.areaId);
@@ -136,7 +138,8 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
     {agents.map((agent, index) => {
       const atMeeting = !!meeting && meeting.participants.includes(agent.id) && meeting.floorId === floorId;
       const homeArea = agent.floorId === floorId ? areas.find(area => area.id === agent.areaId) : undefined;
-      const base = homeArea ?? { x: 91, y: 83, color: agent.color };
+      const life = !atMeeting ? lifePoses.get(agent.id) : undefined;
+      const base = life ?? homeArea ?? { x: 91, y: 83, color: agent.color };
       const destination = atMeeting ? areas.find(area => area.id === meeting?.areaId) : undefined;
       const seat = atMeeting ? meetingSeat(agent) : undefined;
       const target = seat ?? destination ?? base;
@@ -145,18 +148,19 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
         { x: 0, y: 0 }, { x: 7, y: 3 }, { x: -7, y: 6 }, { x: 7, y: 9 }, { x: -7, y: 11 },
       ][Math.max(0, inAreaIndex) % 5];
       const walkingToMeeting = atMeeting && !meeting?.arrived;
-      const ambientIdle = agent.status === 'idle' && !atMeeting && (simulation || liveAgents);
-      const moving = agent.walking === true || (simulation && agent.status === 'working' && !atMeeting) || walkingToMeeting || ambientIdle;
+      const ambientIdle = Boolean(life?.moving);
+      const moving = agent.walking === true || walkingToMeeting || ambientIdle;
       const wander = [
         { x: [0, 18, 42, 52, 24, -7, 0], y: [0, -4, 5, 15, 21, 8, 0] },
         { x: [0, -16, -38, -52, -27, 4, 0], y: [0, 5, 13, 2, -12, -8, 0] },
         { x: [0, 14, 34, 48, 19, -12, 0], y: [0, 9, 18, 11, -8, -14, 0] },
         { x: [0, -18, -41, -53, -22, 9, 0], y: [0, -8, -14, -4, 14, 9, 0] },
       ][index % 4];
-      return <motion.button key={agent.id} type="button" className={`office-agent ${agent.id === selectedId ? 'is-selected' : ''}`} style={{ left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)`, '--agent-accent': agent.color } as CSSProperties} animate={atMeeting ? { left: `${target.x}%`, top: `${target.y}%` } : { left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)` }} transition={{ duration: atMeeting ? 2.2 : agent.walking ? 5.2 : .5, ease: 'easeInOut' }}
+      return <motion.button key={agent.id} type="button" className={`office-agent ${agent.id === selectedId ? 'is-selected' : ''}`} style={{ left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)`, '--agent-accent': agent.color } as CSSProperties} animate={atMeeting ? { left: `${target.x}%`, top: `${target.y}%` } : { left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)` }} transition={{ duration: prefersReducedMotion ? 0 : atMeeting ? 2.2 : agent.walking || life ? 6.5 : .5, ease: 'easeInOut' }}
         onClick={() => onSelect(agent)} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}${agent.accessibility && agent.accessibility !== 'none' ? `, ${accessibilityLabels[agent.accessibility]}` : ''}`}>
-        <motion.span className={`office-walker ${moving && !prefersReducedMotion || walkingToMeeting ? 'is-moving' : ''} ${agent.accessibility === 'wheelchair' ? 'has-wheelchair' : ''}`} animate={moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}>{agent.accessibility && agent.accessibility !== 'none' && <AccessibilityAid type={agent.accessibility}/>}<Sprite agent={agent} working={agent.status === 'working' && !atMeeting} poseOverride={walkingToMeeting || agent.walking || ambientIdle ? 'walk' : atMeeting && meeting?.arrived || agent.status === 'break' && !agent.walking ? 'sit' : undefined} /></motion.span>
+        <motion.span className={`office-walker ${moving && !prefersReducedMotion || walkingToMeeting ? 'is-moving' : ''} ${agent.accessibility === 'wheelchair' ? 'has-wheelchair' : ''}`} animate={life ? { x: 0, y: 0 } : moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}>{agent.accessibility && agent.accessibility !== 'none' && <AccessibilityAid type={agent.accessibility}/>}<Sprite agent={agent} working={agent.status === 'working' && !atMeeting && (!life || life.seated) && !moving} poseOverride={walkingToMeeting || agent.walking || ambientIdle ? 'walk' : atMeeting && meeting?.arrived || life?.seated && agent.status !== 'working' || agent.status === 'break' && !agent.walking && !life ? 'sit' : undefined} /></motion.span>
         <span className="office-agent-tag" title={`${agent.task} · ${agent.update}`}><i style={{ background: statusColor[agent.status] }} />{agent.name}<small>{agent.role}</small>{agent.status !== 'idle' && <em>{agent.status === 'working' ? 'Em tarefa' : agent.status === 'review' ? 'Revisão' : officeActivityLabel[agent.activity ?? 'rest']}</em>}</span>
+        {life && !life.moving && <span className={`office-life-bubble ${life.social ? 'is-social' : ''}`}>{life.social ? '•••' : life.label}<span className="sr-only">{life.label}</span></span>}
         {reviewIds.has(agent.id) && <span className="office-review-dot">Revisar</span>}
       </motion.button>;
     })}
