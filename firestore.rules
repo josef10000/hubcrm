@@ -417,7 +417,7 @@ service cloud.firestore {
           let payment = getAfter(/databases/$(database)/documents/personalFinance/$(userId)/entries/$(paymentId)).data;
           return data.diff(resource.data).affectedKeys().hasOnly(['paidDate', 'paymentAccountId']) &&
                  validDate(data.paidDate) && data.paymentAccountId is string &&
-                 payment.kind == 'invoicePayment' && payment.amountCents == data.totalCents &&
+                 payment.kind == 'invoicePayment' && payment.get('deletedAt', '') == '' && payment.amountCents == data.totalCents &&
                  payment.date == data.paidDate && payment.bankAccountId == data.paymentAccountId;
         }
 

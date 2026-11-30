@@ -255,6 +255,7 @@ describe('Firestore security rules', () => {
     const undo = writeBatch(localDb);
     undo.set(doc(localDb, paymentPath), deleted); undo.set(doc(localDb, invoicePath), open);
     await assertSucceeds(undo.commit());
+    await assertFails(setDoc(doc(localDb, invoicePath), paid));
     await assertFails(setDoc(doc(localDb, paymentPath), payment));
     const restore = writeBatch(localDb);
     restore.set(doc(localDb, paymentPath), payment); restore.set(doc(localDb, invoicePath), paid);
