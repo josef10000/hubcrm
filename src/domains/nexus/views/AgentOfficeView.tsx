@@ -303,13 +303,7 @@ export default function AgentOfficeView() {
 
   function openAgentChat(recipient = selected) {
     if (!recipient) return;
-    sessionStorage.setItem('hub-office-chat-context-v1', JSON.stringify({
-      agentId: recipient.id,
-      agentName: recipient.name,
-      role: recipient.role,
-      task: recipient.task,
-    }));
-    navigate(`/chat?agentId=${encodeURIComponent(recipient.id)}&officeContext=1`);
+    navigate(`/chat?agentId=${encodeURIComponent(recipient.id)}`);
   }
 
   return <div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} ${quietOffice ? 'office-quiet-mode' : ''}`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>

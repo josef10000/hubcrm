@@ -33,6 +33,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const isStandaloneChat =
     pathname === '/chat' && window.location.search.includes('standalone=true');
   const isDashboard = pathname === '/';
+  const isChat = pathname === '/chat';
 
   return (
     <>
@@ -40,8 +41,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         {!isStandaloneChat && <Header currentPath={pathname} navigate={navigate} />}
 
         <div
-          className={`flex-1 overflow-auto custom-scrollbar ${
-            !isStandaloneChat && !isDashboard ? 'pb-24' : ''
+          className={`flex-1 min-h-0 ${isChat ? 'flex flex-col overflow-hidden' : 'overflow-auto custom-scrollbar'} ${
+            !isStandaloneChat && !isDashboard && !isChat ? 'pb-24' : ''
           }`}
         >
           {children}

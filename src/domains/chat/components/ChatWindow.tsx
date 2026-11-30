@@ -402,7 +402,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
 
   return (
     <>
-      <div className="flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 relative">
+      <div className="flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 min-h-0 relative">
       {/* Header do Chat */}
       <div className="p-4 border-b border-gray-100 dark:border-white/10 flex items-center justify-between min-h-[73px]">
         <div className="flex items-center gap-3">
@@ -439,7 +439,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
                     'bg-gray-400'
                   }`} />
                   <p className="text-xs text-gray-400 font-medium uppercase tracking-widest">
-                    {chat.type === 'self' ? 'Suas Anotações Privadas' : 
+                    {chat.agentId ? 'Agente · conversa direta' : chat.type === 'self' ? 'Suas Anotações Privadas' :
                      chat.type === 'direct' ? (
                        isOnline ? 'Online agora' : 
                        status === 'away' ? 'Ausente' : 
@@ -631,7 +631,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
             setShowScrollToBottom(!isNearBottom);
           }
         }}
-        className="flex-1 overflow-y-auto overscroll-contain p-6 custom-scrollbar bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] dark:bg-none"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 custom-scrollbar bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] dark:bg-none"
       >
         {loading ? (
           <div className="flex flex-col items-center justify-center h-full opacity-20">
