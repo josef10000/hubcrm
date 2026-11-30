@@ -440,7 +440,7 @@ export default function AssetsPanel({ data, finance, month }: { data: Data; fina
         for (const asset of quotedAssets.filter(item => batch.includes(item.ticker!))) {
           const quote = payload.results?.find((item: { ticker: string }) => item.ticker === asset.ticker);
           if (!quote || !Number.isInteger(quote.priceCents) || quote.priceCents <= 0) continue;
-          const { id, maintenance: _maintenance, ...savedAsset } = asset;
+          const { id, maintenance: _maintenance, quoteChangePercent: _previousChange, ...savedAsset } = asset;
           await data.saveAsset({
             ...savedAsset, quotePriceCents: quote.priceCents,
             ...(typeof quote.changePercent === 'number' ? { quoteChangePercent: quote.changePercent } : {}),

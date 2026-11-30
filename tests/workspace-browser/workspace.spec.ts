@@ -253,7 +253,7 @@ test('opens and saves investments from the personal finance patrimony action', a
   let quoteRequests = 0;
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/api/system_handler' && url.searchParams.get('action') === 'market-quote') { quoteRequests++; return route.fulfill({ json: { results: [{ ticker: 'PETR4', name: 'Petrobras de teste', priceCents: 6000, changePercent: null, updatedAt: new Date().toISOString() }] } }); }
+    if (url.pathname === '/api/system_handler' && url.searchParams.get('action') === 'market-quote') { quoteRequests++; return route.fulfill({ json: { results: [{ ticker: 'PETR4', name: 'Petrobras de teste', priceCents: 6000, changePercent: quoteRequests === 1 ? 1 : null, updatedAt: new Date().toISOString() }] } }); }
     if (url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname)) return route.continue();
     return route.abort();
   });
@@ -297,8 +297,9 @@ test('opens and saves investments from the personal finance patrimony action', a
   await expect(page.getByText('1 cotação atualizada.', { exact: true })).toBeVisible();
   const records = await request.get(`${emulatorPaths}/personalFinance/${uid}/assets`, { headers: adminHeaders });
   await expect(records).toBeOK();
-  const saved = await records.json() as { documents?: Array<{fields?: { ticker?: {stringValue?: string} }}> };
+  const saved = await records.json() as { documents?: Array<{fields?: { ticker?: {stringValue?: string}; quoteChangePercent?: unknown }}> };
   expect(saved.documents?.some(asset => asset.fields?.ticker?.stringValue === 'PETR4')).toBe(true);
+  expect(saved.documents?.[0].fields?.quoteChangePercent).toBeUndefined();
   expect(errors).toEqual([]);
 });
 
