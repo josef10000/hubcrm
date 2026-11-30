@@ -170,7 +170,9 @@ export const BookCard = React.memo(({
 
     return (
       <div className="group relative">
-        <div className="flex justify-center items-center py-4 aspect-[3/4] relative cursor-pointer" onClick={() => onView(book.id)}>
+        <div className="flex justify-center items-center py-4 aspect-[3/4] relative cursor-pointer" role="button" tabIndex={0} aria-label={`Abrir detalhes de ${book.title}`}
+        onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onView(book.id); } }}
+        onClick={() => onView(book.id)}>
           {aura && (
             <div 
               className={`absolute inset-4 rounded-r-md ${aura.glow} opacity-60 group-hover:opacity-90 transition-all duration-500 animate-pulse -z-10`}
@@ -302,6 +304,8 @@ export const BookCard = React.memo(({
   return (
     <div className="group relative" style={{ perspective: is3DEnabled || isParallaxEnabled ? '1200px' : undefined }}>
       <motion.div 
+        role="button" tabIndex={0} aria-label={`Abrir detalhes de ${book.title}`}
+        onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onView(book.id); } }}
         onClick={() => onView(book.id)}
         onMouseMove={animationMode === 'new' || isParallaxEnabled ? handleMouseMove : undefined}
         onMouseLeave={animationMode === 'new' || isParallaxEnabled ? handleMouseLeave : undefined}

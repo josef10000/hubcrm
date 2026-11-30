@@ -1,0 +1,6 @@
+import { expect, it } from 'vitest';
+import { generateProductionPrompt, type PromptInput } from './generateProductionPrompt';
+const input: PromptInput = { selectedTemplate:{ id:'t',niche:'Saúde',type:'Landing Page',colors:[],htmlContent:'',createdAt:1,customVariables:['{GANCHO}'] }, prompts:[{id:'p',name:'Base',content:'{NOME_CLIENTE} | {CLIENT_NAME} | {NICHO_CLIENTE} | {GANCHO}',createdAt:1}], selectedPromptId:'p', clients:[], selectedClientId:'', customAnswers:{'{NOME_CLIENTE}':'Nome manual','{GANCHO}':'Ideia original'}, promptMode:'full' };
+it('preserves manual variables and aliases when generating a prompt',()=>{ expect(generateProductionPrompt(input)).toBe('Nome manual | Nome manual | Saúde | Ideia original'); });
+it('requires a selected template and a valid library prompt',()=>{ expect(generateProductionPrompt({...input,selectedTemplate:null})).toBe(''); expect(generateProductionPrompt({...input,selectedPromptId:'missing'})).toContain('selecione um prompt'); });
+it('keeps the structural and copy instructions without mutating the source',()=>{ expect(generateProductionPrompt({...input,promptMode:'copy'})).toContain('copywriting'); expect(generateProductionPrompt({...input,promptMode:'structural'})).toContain('design visual'); expect(input.prompts[0].content).toContain('{GANCHO}'); });

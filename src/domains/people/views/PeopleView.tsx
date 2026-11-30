@@ -1,29 +1,7 @@
+import { useLegacyPeopleAttendance } from '../hooks/useLegacyPeopleAttendance';
+import { formatToBrasiliaTime, formatLocalDateStr, getMonthOptions, formatDuration } from '@/shared/legacy/attendanceFormatting';
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  HeartHandshake, 
-  Users, 
-  Calendar, 
-  Target, 
-  TrendingUp, 
-  Cake, 
-  CheckCircle2, 
-  Circle, 
-  Clock, 
-  Smile, 
-  MessageSquare,
-  Sparkles,
-  ChevronRight,
-  UserPlus,
-  PlusCircle,
-  Trash2,
-  ChevronDown,
-  AlertTriangle,
-  Settings,
-  Plus,
-  X,
-  Package,
-  Globe
-} from 'lucide-react';
+import { HeartHandshake, Users, Calendar, Target, TrendingUp, Cake, CheckCircle2, Circle, Clock, Smile, MessageSquare, Sparkles, Trash2, AlertTriangle, Settings, X, Package, Globe } from 'lucide-react';
 import { usePermissions } from '@auth';
 import AssetManager from '@people/components/AssetManager';
 import FeedbackBoard from '@people/components/FeedbackBoard';
@@ -38,49 +16,14 @@ import { UserProfile, OnboardingTask } from '@/types';
 import { format, differenceInYears, parseISO, isSameDay, addDays } from 'date-fns';
 import { useCRM } from '@crm';
 import { useCRMStore } from '@/store/useCRMStore';
-import { TimeLog, calculateNetDuration, getLocalDateString } from '@/store/slices/timeTrackingSlice';
-import { ptBR } from 'date-fns/locale';
+import { calculateNetDuration, getLocalDateString } from '@/store/slices/timeTrackingSlice';
+
 import { toast } from 'sonner';
 import { VacationPeriod, PDICategory, PDIAction } from '@/types/people';
 import { PDIKanban } from '@people/components/PDIKanban';
 import { EnergyScoreCard } from '@people/components/EnergyScoreCard';
 
 type PeopleSubTab = 'dashboard' | 'onboarding' | 'development' | 'career' | 'mural' | 'assets' | 'vacations' | 'climate' | 'expediente';
-
-const formatToBrasiliaTime = (timestamp: number, formatStr: 'HH:mm:ss' | 'HH:mm' | 'dd/MM/yyyy'): string => {
-  const date = new Date(timestamp);
-  if (formatStr === 'HH:mm:ss') {
-    return new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).format(date);
-  }
-  if (formatStr === 'HH:mm') {
-    return new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).format(date);
-  }
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  }).format(date);
-};
-
-const formatLocalDateStr = (dateStr: string): string => {
-  const parts = dateStr.split('-');
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return dateStr;
-};
 
 const timeToMinutes = (timeStr: string): number => {
   const [hours, minutes] = timeStr.split(':').map(Number);
@@ -108,67 +51,9 @@ export default function PeopleView() {
   const [selectedMemberForAttendance, setSelectedMemberForAttendance] = useState<UserProfile | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string>(() => format(new Date(), 'yyyy-MM'));
 
-  const getMonthOptions = () => {
-    const options = [];
-    const currentDate = new Date();
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
-      const value = format(d, 'yyyy-MM');
-      const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-      const capitalizedLabel = label.charAt(0).toUpperCase() + label.slice(1);
-      options.push({ value, label: capitalizedLabel });
-    }
-    return options;
-  };
 
-  const allLogs = useCRMStore(s => s.allLogs);
-  const loadAllLogs = useCRMStore(s => s.loadAllLogs);
-  const [elapsedTimes, setElapsedTimes] = useState<{ [userId: string]: number }>({});
+  const { allLogs, elapsedTimes } = useLegacyPeopleAttendance(activeTab, effectiveOrgId);
 
-  const allLogsRef = useRef(allLogs);
-  useEffect(() => {
-    allLogsRef.current = allLogs;
-  }, [allLogs]);
-
-  // Efeito 1: Assinatura estável dos logs do Firestore
-  useEffect(() => {
-    if (activeTab !== 'expediente' || !effectiveOrgId) return;
-    const unsub = loadAllLogs();
-    return () => unsub();
-  }, [activeTab, effectiveOrgId]);
-
-  // Efeito 2: Timer reativo independente de re-assinatura
-  useEffect(() => {
-    if (activeTab !== 'expediente' || !effectiveOrgId) return;
-
-    const timer = setInterval(() => {
-      const todayStr = getLocalDateString();
-      const newElapsed: { [userId: string]: number } = {};
-
-      allLogsRef.current.forEach(log => {
-        if (log.date === todayStr) {
-          if (log.status === 'active') {
-            newElapsed[log.userId] = calculateNetDuration(log.startTime, undefined, log.pauses);
-          } else {
-            newElapsed[log.userId] = log.totalDuration;
-          }
-        }
-      });
-
-      setElapsedTimes(newElapsed);
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [activeTab, effectiveOrgId]);
-
-  const formatDuration = (ms: number) => {
-    const totalSecs = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSecs / 3600);
-    const minutes = Math.floor((totalSecs % 3600) / 60);
-    const seconds = totalSecs % 60;
-    return `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
-  };
-  
   // Estados para Gestão Local e Interatividade
   const [teamMembers, setTeamMembers] = useState<UserProfile[]>([]);
   const [selectedMember, setSelectedMember] = useState<UserProfile | null>(null);

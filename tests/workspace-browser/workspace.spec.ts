@@ -48,12 +48,12 @@ async function seedWorkspace(api: APIRequestContext) {
       isPublic: { booleanValue: false },
     }),
   ]);
-  return { orgId, email, password };
+  return { orgId, uid, email, password };
 }
 
 test('loads protected workspace routes and opens only authorized Canvas documents', async ({ page, request, baseURL }) => {
   test.setTimeout(120_000);
-  const { orgId, email, password } = await seedWorkspace(request);
+  const { orgId, uid, email, password } = await seedWorkspace(request);
   const pageErrors: Error[] = [];
   const failedRequests: string[] = [];
   const resourceUrls: string[] = [];
@@ -121,6 +121,23 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', { name: 'Segundo quadro' })).toBeVisible();
   await expect(page.locator('.tl-container')).toBeVisible();
   await expect(page.locator('.tl-shape')).toHaveCount(0);
+  await page.goto('/people');
+  await expect(page).toHaveURL('/');
+  await page.goto(`/profile/${uid}`);
+  await expect(page).toHaveURL('/settings');
+  await page.goto('/workspace');
+  await page.getByRole('button', {name:'Biblioteca',exact:true}).click();
+  await page.getByRole('button', {name:'Catalogar',exact:true}).click();
+  await page.getByRole('button', {name:'Livro Físico',exact:true}).click();
+  await page.getByLabel('Título do livro').fill('Livro modular');
+  await page.getByRole('button', {name:'Confirmar Catalogação',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Novo Livro',exact:true})).toHaveCount(0);
+  await page.getByRole('button', {name:'Abrir detalhes de Livro modular',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Livro modular',exact:true,level:2})).toBeVisible();
+  await page.getByRole('button', {name:'Ler no CRM',exact:true}).click();
+  await expect(page.getByText('Registro Físico', {exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Voltar à biblioteca',exact:true}).click();
+
   await page.goto('/projects');
   await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
   await page.getByRole('button', {name:'Novo Template',exact:true}).click();
@@ -190,6 +207,18 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByPlaceholder('Escreva uma mensagem...')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/chat-agent-layout.png'});
+  await page.getByPlaceholder('Escreva uma mensagem...').fill('Mensagem de regressão modular');
+  await page.getByPlaceholder('Escreva uma mensagem...').press('Enter');
+  await expect(page.getByText('Mensagem de regressão modular', {exact:true}).first()).toBeVisible();
+  await page.getByTitle('Templates Rápidos', {exact:true}).click();
+  await expect(page.getByText('Templates de Resposta', {exact:true})).toBeVisible();
+  await page.getByRole('button', {name:/Boas-vindas/}).click();
+  await expect(page.getByPlaceholder('Escreva uma mensagem...')).not.toBeEmpty();
+  await page.getByPlaceholder('Escreva uma mensagem...').fill('');
+  await page.getByTitle('Gravar Mensagem de Voz', {exact:true}).click();
+  await expect(page.getByTitle('Cancelar gravação', {exact:true})).toBeVisible();
+  await page.getByTitle('Cancelar gravação', {exact:true}).click();
+  await expect(page.getByTitle('Gravar Mensagem de Voz', {exact:true})).toBeVisible();
   await page.getByRole('button', {name:'Tarefas Rápidas',exact:true}).click();
   await expect(page.getByPlaceholder('Nova tarefa rápida...')).toBeVisible();
 

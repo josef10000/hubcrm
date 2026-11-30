@@ -1,8 +1,11 @@
+import { generateProductionPrompt } from '../production/generateProductionPrompt';
+import { saveProductionTemplate, saveProductionPrompt, deleteProductionTemplate, deleteProductionPrompt } from '../production/productionRepository';
+import { ProductionPromptGenerator } from '../components/ProductionPromptGenerator';
 import { useProductionCatalog } from '../hooks/useProductionCatalog';
 import { ProductionTemplateEditor } from '../components/ProductionTemplateEditor';
 import { ProductionPromptEditor } from '../components/ProductionPromptEditor';
 import React, { useState, useEffect, useRef } from 'react';
-import { LayoutTemplate, Search, Plus, Trash2, Edit3, Copy, Check, X, Palette, Maximize2, Globe, FileText, Sparkles, User, Upload, Eye } from 'lucide-react';
+import { LayoutTemplate, Search, Plus, Trash2, Edit3, Copy, Palette, Maximize2, FileText, Sparkles, Upload, Eye } from 'lucide-react';
 // Imports do HeroUI removidos para evitar erros de tipo
 
 import { EllipsisVertical, Pencil, TrashBin, Heart } from '@gravity-ui/icons';
@@ -10,9 +13,9 @@ import { useCRM } from '@crm';
 import { useAuth } from '@auth';
 import { usePermissions } from '@auth';
 import { useDialog } from '@auth';
-import { db } from '@/lib/firebase';
+
 import { uploadToCloudinary } from '@/lib/cloudinary';
-import { collection, doc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+
 import { toast } from 'sonner';
 
 import type { AIPrompt, ProductionTemplate } from '../components/productionTemplateTypes';
@@ -215,28 +218,8 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
     }
 
     try {
-      const dataToSave = {
-        niche: editingTemplate.niche,
-        type: editingTemplate.type || 'Landing Page',
-        colors: editingTemplate.colors || ['#3b82f6'],
-        previewImageUrl: editingTemplate.previewImageUrl || '',
-        htmlContent: editingTemplate.htmlContent,
-        customVariables: editingTemplate.customVariables || [],
-        updatedAt: Date.now()
-      };
-
-      if (editingTemplate.id) {
-        const docRef = doc(db, 'organizations', effectiveOrgId, 'production_templates', editingTemplate.id);
-        await updateDoc(docRef, dataToSave);
-        toast.success("Template atualizado com sucesso!");
-      } else {
-        const colRef = collection(db, 'organizations', effectiveOrgId, 'production_templates');
-        await addDoc(colRef, {
-          ...dataToSave,
-          createdAt: Date.now()
-        });
-        toast.success("Template criado com sucesso!");
-      }
+      await saveProductionTemplate(effectiveOrgId, editingTemplate);
+      toast.success(editingTemplate.id ? "Template atualizado com sucesso!" : "Template criado com sucesso!");
 
       setIsTemplateModalOpen(false);
       setEditingTemplate(null);
@@ -259,8 +242,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
     if (!ok) return;
 
     try {
-      const docRef = doc(db, 'organizations', effectiveOrgId, 'production_templates', id);
-      await deleteDoc(docRef);
+      await deleteProductionTemplate(effectiveOrgId, id);
       toast.success("Template excluído com sucesso!");
     } catch (err) {
       console.error("Erro ao excluir template:", err);
@@ -386,23 +368,8 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
     }
 
     try {
-      const dataToSave = {
-        name: editingPrompt.name,
-        content: editingPrompt.content,
-      };
-
-      if (editingPrompt.id) {
-        const docRef = doc(db, 'organizations', effectiveOrgId, 'prompt_library', editingPrompt.id);
-        await updateDoc(docRef, dataToSave);
-        toast.success("Prompt atualizado!");
-      } else {
-        const colRef = collection(db, 'organizations', effectiveOrgId, 'prompt_library');
-        await addDoc(colRef, {
-          ...dataToSave,
-          createdAt: Date.now()
-        });
-        toast.success("Prompt cadastrado!");
-      }
+      await saveProductionPrompt(effectiveOrgId, editingPrompt);
+      toast.success(editingPrompt.id ? "Prompt atualizado!" : "Prompt cadastrado!");
 
       setIsPromptModalOpen(false);
       setEditingPrompt(null);
@@ -424,8 +391,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
     if (!ok) return;
 
     try {
-      const docRef = doc(db, 'organizations', effectiveOrgId, 'prompt_library', id);
-      await deleteDoc(docRef);
+      await deleteProductionPrompt(effectiveOrgId, id);
       toast.success("Prompt excluído!");
     } catch (err) {
       console.error("Erro ao excluir prompt:", err);
@@ -532,45 +498,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
     }
   };
 
-  const getGeneratedPrompt = () => {
-    if (!selectedTemplate) return '';
-
-    const promptObj = prompts.find(p => p.id === selectedPromptId);
-    if (!promptObj) return 'Por favor, selecione um prompt de IA no painel ao lado para gerar o conteúdo.';
-
-    let prompt = promptObj.content;
-
-    const client = clients.find(c => c.id === selectedClientId);
-    const clientName = client?.name || customAnswers['{NOME_CLIENTE}'] || 'Cliente Exemplo';
-    const whatsapp = client?.whatsapp || customAnswers['{WHATSAPP_CLIENTE}'] || 'Contato do cliente';
-    const email = client?.email || customAnswers['{EMAIL_CLIENTE}'] || 'E-mail do cliente';
-    const niche = client?.niche || customAnswers['{NICHO_CLIENTE}'] || selectedTemplate.niche;
-
-    prompt = prompt
-      .replace(/{CLIENT_NAME}/g, clientName)
-      .replace(/{NOME_CLIENTE}/g, clientName)
-      .replace(/{CLIENT_WHATSAPP}/g, whatsapp)
-      .replace(/{WHATSAPP_CLIENTE}/g, whatsapp)
-      .replace(/{CLIENT_EMAIL}/g, email)
-      .replace(/{EMAIL_CLIENTE}/g, email)
-      .replace(/{CLIENT_NICHO}/g, niche)
-      .replace(/{NICHO_CLIENTE}/g, niche);
-
-    if (selectedTemplate.customVariables) {
-      selectedTemplate.customVariables.forEach(v => {
-        const replacement = customAnswers[v] || `[Preencha ${v}]`;
-        prompt = prompt.split(v).join(replacement);
-      });
-    }
-
-    if (promptMode === 'structural') {
-      prompt = `Apenas foque no design visual moderno, layout de componentes responsivos e código HTML/CSS limpo usando o seguinte template como referência de dados:\n\n${prompt}`;
-    } else if (promptMode === 'copy') {
-      prompt = `Apenas foque no copywriting de alta conversão, redação profissional para o nicho, chamadas de ação (CTAs) estratégicas e otimização SEO com base no seguinte escopo:\n\n${prompt}`;
-    }
-
-    return prompt;
-  };
+  const getGeneratedPrompt = () => generateProductionPrompt({ selectedTemplate, prompts, selectedPromptId, clients, selectedClientId, customAnswers, promptMode });
 
   const handleCopyPrompt = () => {
     const text = getGeneratedPrompt();
@@ -1040,221 +968,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
       {isPromptModalOpen && editingPrompt && <ProductionPromptEditor editingPrompt={editingPrompt} onClose={() => setIsPromptModalOpen(false)} onChange={setEditingPrompt} onSave={handleSavePrompt} onInsert={handleInsertVariableInCrudPrompt} promptCrudTextareaRef={promptCrudTextareaRef} suggestedVariables={SUGGESTED_VARIABLES}/>}
 
       {/* MODAL: PAINEL DE GERAÇÃO (SPLIT SCREEN - COM DROP DOWN DO PROMPT E DADOS DO CLIENTE) */}
-      {isPromptPanelOpen && selectedTemplate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-6xl bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-3xl shadow-2xl p-6 md:p-8 animate-fadeIn my-8 flex flex-col max-h-[90vh]">
-            
-            <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-white/10">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary-500" />
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                  Gerador de Prompts: Site {selectedTemplate.type} — {selectedTemplate.niche}
-                </h3>
-              </div>
-              <button 
-                onClick={() => setIsPromptPanelOpen(false)}
-                className="p-1.5 hover:bg-white/5 text-gray-400 hover:text-white rounded-lg transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6 overflow-y-auto flex-1 pr-2">
-              
-              {/* Lado Esquerdo: Formulário */}
-              <div className="lg:col-span-2 space-y-6">
-                
-                {/* Selecionar Prompt da IA */}
-                <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-                  <label className="block text-xs font-bold text-primary-400 mb-1.5 uppercase tracking-wide flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5" />
-                    Selecionar Prompt de IA *
-                  </label>
-                  <select 
-                    value={selectedPromptId}
-                    onChange={(e) => setSelectedPromptId(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-xl text-white text-xs outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
-                  >
-                    <option value="" className="bg-[#0c0d0f] text-gray-500">-- Selecionar Prompt da Biblioteca --</option>
-                    {prompts.map(p => (
-                      <option key={p.id} value={p.id} className="bg-[#0c0d0f] text-white">{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* CRM Client Dropdown */}
-                <div className="bg-white/5 p-4 rounded-2xl border border-white/5">
-                  <label className="block text-xs font-bold text-primary-400 mb-1.5 uppercase tracking-wide flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5" />
-                    Puxar Cliente do CRM
-                  </label>
-                  <select 
-                    value={selectedClientId}
-                    onChange={(e) => handleClientChange(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-xl text-white text-xs outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
-                  >
-                    <option value="" className="bg-[#0c0d0f] text-gray-500">-- Selecionar Cliente do CRM --</option>
-                    {clients.map(c => (
-                      <option key={c.id} value={c.id} className="bg-[#0c0d0f] text-white">{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Variáveis Ficha */}
-                <div className="space-y-4">
-                  <h4 className="text-xs font-bold text-gray-300 uppercase tracking-wider">Dados e Variáveis:</h4>
-                  
-                  <div>
-                    <label className="block text-[10px] font-semibold text-gray-500 mb-1 uppercase">Nome da Empresa / Cliente</label>
-                    <input 
-                      type="text"
-                      value={customAnswers['{NOME_CLIENTE}'] || ''}
-                      onChange={(e) => setCustomAnswers(prev => ({ ...prev, '{NOME_CLIENTE}': e.target.value }))}
-                      className="w-full px-4 py-2 bg-black/40 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl text-gray-900 dark:text-white outline-none text-xs"
-                      placeholder="Ex: Consultório Dr. João"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-semibold text-gray-500 mb-1 uppercase">Contato WhatsApp</label>
-                    <input 
-                      type="text"
-                      value={customAnswers['{WHATSAPP_CLIENTE}'] || ''}
-                      onChange={(e) => setCustomAnswers(prev => ({ ...prev, '{WHATSAPP_CLIENTE}': e.target.value }))}
-                      className="w-full px-4 py-2 bg-black/40 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl text-gray-900 dark:text-white outline-none text-xs"
-                      placeholder="Ex: (11) 99999-9999"
-                    />
-                  </div>
-
-                  {/* Inputs Customizados */}
-                  {(selectedTemplate.customVariables || []).map(v => (
-                    <div key={v}>
-                      <label className="block text-[10px] font-semibold text-gray-500 mb-1 uppercase flex items-center justify-between">
-                        {v.replace(/{|}/g, '').replace(/_/g, ' ')}
-                        {customAnswers[v] === undefined && (
-                          <button 
-                            type="button" 
-                            onClick={() => handleInsertVariableInCustomPrompt(v)}
-                            className="text-primary-500 text-[9px] font-bold hover:underline"
-                          >
-                            Ativar campo
-                          </button>
-                        )}
-                      </label>
-                      {customAnswers[v] !== undefined && (
-                        <input 
-                          type="text"
-                          value={customAnswers[v] || ''}
-                          onChange={(e) => setCustomAnswers(prev => ({ ...prev, [v]: e.target.value }))}
-                          className="w-full px-4 py-2 bg-black/40 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl text-gray-900 dark:text-white outline-none text-xs animate-scaleUp"
-                          placeholder={`Preencher valor para ${v}`}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Ações Demo Personalizada */}
-                <div className="bg-white/5 p-4 rounded-2xl border border-white/5 space-y-3">
-                  <h4 className="text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1">
-                    <Globe className="w-4 h-4 text-primary-500 animate-pulse" />
-                    Preview Dinâmico do Cliente
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenDemo(selectedTemplate.htmlContent, customAnswers)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#3b82f6]/10 hover:bg-[#3b82f6]/20 border border-[#3b82f6]/35 text-[#3b82f6] rounded-xl font-bold text-xs transition-all"
-                  >
-                    <Eye className="w-4 h-4" />
-                    Ver Demo Personalizada
-                  </button>
-                </div>
-
-                {/* Alternador de Perfil */}
-                <div className="space-y-2 border-t border-white/5 pt-4">
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-wide">
-                    Modo do Prompt Otimizado
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'full', label: 'Completo', icon: Sparkles },
-                      { id: 'structural', label: 'Design (CSS)', icon: Palette },
-                      { id: 'copy', label: 'Copy / SEO', icon: FileText }
-                    ].map(mode => {
-                      const IconComp = mode.icon;
-                      return (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          onClick={() => setPromptMode(mode.id as any)}
-                          className={`flex flex-col items-center justify-center p-2 rounded-xl border text-center transition-all ${
-                            promptMode === mode.id
-                              ? 'bg-primary-500/15 border-primary-500 text-primary-400'
-                              : 'bg-black/40 dark:bg-black/20 text-gray-400 border-gray-200 dark:border-white/10 hover:bg-white/5'
-                          }`}
-                        >
-                          <IconComp className="w-3.5 h-3.5 mb-1" />
-                          <span className="text-[8px] font-bold uppercase tracking-wide">{mode.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Lado Direito: Prompt */}
-              <div className="lg:col-span-3 flex flex-col h-full space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-primary-500" />
-                    Prompt Otimizado para IA:
-                  </h4>
-                </div>
-
-                <div className="flex-1 min-h-[300px] max-h-[500px] overflow-y-auto bg-black/60 border border-gray-200 dark:border-white/10 rounded-2xl p-5 font-mono text-xs text-gray-300 whitespace-pre-wrap leading-relaxed select-all">
-                  {getGeneratedPrompt()}
-                </div>
-
-                <button
-                  onClick={handleCopyPrompt}
-                  disabled={!selectedPromptId}
-                  className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 ${
-                    !selectedPromptId 
-                      ? 'bg-gray-800 text-gray-500 cursor-not-allowed border border-white/5' 
-                      : copied 
-                      ? 'bg-green-500 text-white shadow-lg shadow-green-500/20 scale-[0.99]' 
-                      : 'bg-primary-500 hover:bg-primary-600 text-white shadow-lg shadow-primary-500/10 hover:scale-[1.01]'
-                  }`}
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-5 h-5 animate-scaleUp" />
-                      Copiado!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-5 h-5" />
-                      Copiar Prompt do Template
-                    </>
-                  )}
-                </button>
-              </div>
-
-            </div>
-
-            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-gray-200 dark:border-white/10">
-              <button
-                onClick={() => setIsPromptPanelOpen(false)}
-                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-gray-900 dark:text-white rounded-xl font-semibold text-sm border border-gray-200 dark:border-white/10"
-              >
-                Fechar Painel
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
+      {isPromptPanelOpen && selectedTemplate && <ProductionPromptGenerator selectedTemplate={selectedTemplate} selectedPromptId={selectedPromptId} setSelectedPromptId={setSelectedPromptId} prompts={prompts} selectedClientId={selectedClientId} handleClientChange={handleClientChange} clients={clients} customAnswers={customAnswers} setCustomAnswers={setCustomAnswers} handleInsertVariableInCustomPrompt={handleInsertVariableInCustomPrompt} handleOpenDemo={handleOpenDemo} promptMode={promptMode} setPromptMode={setPromptMode} getGeneratedPrompt={getGeneratedPrompt} handleCopyPrompt={handleCopyPrompt} copied={copied} onClose={() => setIsPromptPanelOpen(false)}/>}
 
     </div>
   );

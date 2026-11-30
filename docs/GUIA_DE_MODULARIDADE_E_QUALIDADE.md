@@ -183,3 +183,15 @@ A tela compõe componentes e mantém seleção/navegação. Persistência com es
 | Chat | `ChatQuickTasksPanel`: painel de tarefas rápidas; conversa ativa e estado continuam no ChatWindow. |
 
 Na regressão autenticada do workspace, preservar: criação/persistência de template, gravação de funil com versão manual, recarga de documento e abertura do painel de tarefas. Evitar novas funcionalidades durante essa refatoração. Telas legadas de perfil e pessoas ainda exigem uma migração própria; esta etapa prioriza os fluxos ativos da operação individual.
+
+## Consolidação das responsabilidades — 30/11/2026
+
+- Chat: `useMessageVoice` cuida do microfone, transcrição e waveform; `useMessageAttachments` cuida de uploads e arraste de arquivos. Os contratos do compositor ficam em `messageInputTypes`. `MessageQuickTemplateMenu` contém o menu de respostas. `message-content` contém o áudio, classificação de anexos, renderização de mensagens tipadas e anexos.
+- Workspace: `WorkspaceReader` contém a leitura de PDF/físico/Kindle e o Companion; `WorkspaceBookForm` contém a catalogação e escolha de capas/categorias. Seleção e navegação permanecem na composição.
+- Funis: `useFunnelGestures` mantém pan, zoom, seleção, conexões e arraste/redimensionamento. Persistência permanece separada em `useFunnelDocument`.
+- Produção: `generateProductionPrompt` é uma transformação pura, testável sem React/Firebase. `productionRepository` é o ponto de gravação de templates e prompts. `ProductionPromptGenerator` contém o painel de geração.
+- Legado: os hooks de expediente de Perfil e Pessoas ficam explicitamente identificados como legados; os formatadores históricos compartilhados ficam em `shared/legacy`. A refatoração não altera os bloqueios dessas rotas no modo solo.
+
+### Verificação de publicação anterior
+
+O commit `dba2ec4dcfba6ef6c8c749a757745cd391726726` teve CI, deploy de produção e publicação das regras concluídos com sucesso no run [46452100313](https://github.com/josef10000/hubcrm/actions/runs/46452100313). A verificação é por commit, não uma garantia para alterações posteriores.

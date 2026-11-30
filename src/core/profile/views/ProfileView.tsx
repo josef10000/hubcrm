@@ -1,12 +1,8 @@
+import { useLegacyProfileAttendance } from '../hooks/useLegacyProfileAttendance';
+import { formatToBrasiliaTime, formatLocalDateStr, getMonthOptions, formatDuration } from '@/shared/legacy/attendanceFormatting';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  User as UserIcon, Mail, Phone, Instagram, Linkedin, 
-  ChevronLeft, Edit3, Save, X, Briefcase, Info, 
-  Shield, Globe, MapPin, Loader2, Camera, Cake, Calendar,
-  Target, ChevronDown, CheckCircle2, Circle, Star, Wallet, TrendingUp, Clock, Plane, AlertTriangle, CalendarDays, DollarSign, Pencil, Sparkles,
-  CheckSquare, Square, Layers, Zap, Check
-} from 'lucide-react';
+import { User as UserIcon, Mail, Phone, Instagram, Linkedin, ChevronLeft, Edit3, X, Briefcase, Info, Globe, MapPin, Loader2, Camera, Cake, Calendar, Target, CheckCircle2, Circle, Star, Wallet, TrendingUp, Clock, AlertTriangle, Pencil, Sparkles, CheckSquare, Square, Zap, Check } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useDialog } from '@auth';
 import { useCRM } from '@crm';
@@ -20,78 +16,30 @@ import { UserProfile } from '@/types';
 import type { input } from 'zod';
 import type { teamUpdateProfileSchema } from '../../../../shared/schemas';
 import { authFetch } from '@/lib/authFetch';
-import { PDICategory } from '@/types/people';
+
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { SaveButton } from '@/shared/components/SaveButton';
 import { getCleanPhotoURL } from '@/shared/utils/avatar';
 import { format } from 'date-fns';
-import { MoodTracker } from '@people';
+
 import { SkillRadarChart } from '@people';
 import { CareerTimeline } from '@people';
 import { FeedbackMural } from '@people';
 import { InventorySection } from '@people';
-import { EnergyScoreCard } from '@people';
+
 import ProfileContractsTab from './ProfileContractsTab';
 import { useCRMStore } from '@/store/useCRMStore';
 import { useCommissions } from '@/hooks/queries/useFinance';
-import { TimeLog, TimeLogPause, calculateNetDuration, getLocalDateString } from '@/store/slices/timeTrackingSlice';
+import { TimeLog, TimeLogPause, calculateNetDuration } from '@/store/slices/timeTrackingSlice';
 import { parseISO } from 'date-fns';
 import { PDIKanban } from '@people';
-import { 
-  Plus, 
-  Trash2, 
-  Heart, 
-  ShieldAlert, 
-  Wrench, 
-  Award,
-  Box,
-  MessageCircle,
-  History,
-  X as XIcon,
-  Inbox,
-  BellRing
-} from 'lucide-react';
+import { Plus, Trash2, ShieldAlert, Inbox, BellRing } from 'lucide-react';
 import { AddFeedbackModal } from '@people';
 import { AddAssetModal } from '@people';
 import { AddMilestoneModal } from '@people';
 import { EditSkillsModal } from '@people';
-import { updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 
-const formatToBrasiliaTime = (timestamp: number, formatStr: 'HH:mm:ss' | 'HH:mm' | 'dd/MM/yyyy'): string => {
-  const date = new Date(timestamp);
-  if (formatStr === 'HH:mm:ss') {
-    return new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).format(date);
-  }
-  if (formatStr === 'HH:mm') {
-    return new Intl.DateTimeFormat('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).format(date);
-  }
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  }).format(date);
-};
-
-const formatLocalDateStr = (dateStr: string): string => {
-  const parts = dateStr.split('-');
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return dateStr;
-};
 
 export default function ProfileView() {
   const { uid } = useParams();
@@ -117,66 +65,8 @@ export default function ProfileView() {
   const [superior, setSuperior] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'pdi' | 'comissoes' | 'inventory' | 'feedbacks' | 'history' | 'alerts' | 'vacations' | 'availability' | 'expediente' | 'contracts'>('info');
 
-  // Lógica de Ponto Eletrônico Individual (Meu Expediente)
-  const [myTimeLogs, setMyTimeLogs] = useState<TimeLog[]>([]);
-  const todayLocalDateStr = getLocalDateString();
-  const todayLog = myTimeLogs.find(l => l.date === todayLocalDateStr);
-  const [selectedMonth, setSelectedMonth] = useState<string>(() => format(new Date(), 'yyyy-MM'));
+  const { myTimeLogs, setMyTimeLogs, todayLocalDateStr, todayLog, selectedMonth, setSelectedMonth, elapsedToday, myMonthlyLogs } = useLegacyProfileAttendance(uid, currentUserProfile?.orgId);
 
-  const getMonthOptions = () => {
-    const options = [];
-    const currentDate = new Date();
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
-      const value = format(d, 'yyyy-MM');
-      const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-      const capitalizedLabel = label.charAt(0).toUpperCase() + label.slice(1);
-      options.push({ value, label: capitalizedLabel });
-    }
-    return options;
-  };
-  const [elapsedToday, setElapsedToday] = useState(0);
-  const myMonthlyLogs = myTimeLogs.filter(l => l && l.date && typeof l.date === 'string' && l.date.startsWith(selectedMonth));
-
-  useEffect(() => {
-    if (!uid || !currentUserProfile?.orgId) return;
-    const q = query(
-      collection(db, 'organizations', currentUserProfile.orgId, 'time_logs'),
-      where('userId', '==', uid)
-    );
-    const unsub = onSnapshot(q, (snap) => {
-      const logs = snap.docs.map(d => d.data() as TimeLog);
-      logs.sort((a, b) => b.startTime - a.startTime);
-      setMyTimeLogs(logs);
-    });
-    return () => unsub();
-  }, [uid, currentUserProfile?.orgId]);
-
-  useEffect(() => {
-    if (!todayLog || todayLog.status !== 'active') {
-      if (todayLog) {
-        setElapsedToday(todayLog.totalDuration);
-      } else {
-        setElapsedToday(0);
-      }
-      return;
-    }
-
-    const timer = setInterval(() => {
-      const duration = calculateNetDuration(todayLog.startTime, undefined, todayLog.pauses);
-      setElapsedToday(duration);
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [todayLog]);
-
-  const formatDuration = (ms: number) => {
-    const totalSecs = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSecs / 3600);
-    const minutes = Math.floor((totalSecs % 3600) / 60);
-    const seconds = totalSecs % 60;
-    return `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
-  };
   const { businessAlerts = [], unreadAlertsCount = 0, markAlertAsRead } = useAuth();
   const { data: commissions = [] } = useCommissions(activeTab === 'comissoes' && user?.uid === uid);
   const [showVacationModal, setShowVacationModal] = useState(false);

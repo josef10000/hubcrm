@@ -25,6 +25,7 @@ export function WorkspaceBookDetails({ books, communityBooks, viewingBookDetails
               className="relative w-full max-w-4xl bg-[#0a0c12] border border-white/10 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col md:flex-row h-full max-h-[600px]"
             >
               <button 
+                aria-label="Fechar detalhes do livro"
                 onClick={() => setViewingBookDetailsId(null)}
                 className="absolute top-6 right-6 w-10 h-10 bg-white/5 rounded-full flex items-center justify-center text-gray-400 hover:text-white transition-all z-50"
               >
