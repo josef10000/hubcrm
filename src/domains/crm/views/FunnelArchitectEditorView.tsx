@@ -1,16 +1,14 @@
+import { FunnelSelectionToolbar } from '../funnel-editor/components/FunnelSelectionToolbar';
+import { FunnelExitDialog } from '../funnel-editor/components/FunnelExitDialog';
+import { useFunnelDocument } from '../funnel-editor/hooks/useFunnelDocument';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Save, RefreshCw, Trash2, Sparkles, AlertTriangle,
-  ZoomIn, ZoomOut, Maximize2, ArrowDownRight, X, BoxSelect,
-  MousePointer, ArrowRightLeft, ArrowUpDown, Minimize2, Scan, Hand, Copy,
-  Compass,
-} from 'lucide-react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { Save, RefreshCw, Trash2, Sparkles, AlertTriangle, ZoomIn, ZoomOut, Maximize2, ArrowDownRight, X, BoxSelect, MousePointer, ArrowRightLeft, ArrowUpDown, Minimize2, Scan, Hand, Copy, Compass } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { useICPs } from '../hooks/useICPs';
-import { funnelService, type FunnelVersion } from '@/services/funnelService';
+import { funnelService } from '@/services/funnelService';
 import type {
   FunnelBlueprint, FunnelNode, FunnelConnection, FunnelFrame,
   FunnelNodeType, FunnelNodeSubType,
@@ -33,34 +31,24 @@ export default function FunnelArchitectEditorView() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const isNew = searchParams.get('isNew') === 'true';
-  const navigate = useNavigate();
   const { userProfile } = useAuth();
   const { offers, effectiveOrgId } = useCRM();
   const { icps } = useICPs();
   const orgId = userProfile?.orgId || effectiveOrgId;
-
-  // Estado do Funil
-  const [funnel, setFunnel] = useState<FunnelBlueprint | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
-  const [versions, setVersions] = useState<FunnelVersion[]>([]);
-  const [versionsOpen, setVersionsOpen] = useState(false);
-  const [versionsLoading, setVersionsLoading] = useState(false);
-
-  // Modal de Confirmação para Salvar Rascunho ao Sair
-  const [showExitModal, setShowExitModal] = useState(false);
-  const [discarding, setDiscarding] = useState(false);
+  const {
+    funnel, setFunnel, loading, saving,
+    versions, versionsOpen, setVersionsOpen, versionsLoading,
+    showExitModal, setShowExitModal, discarding, availableFunnels,
+    previewSubFunnel, setPreviewSubFunnel, loadingSubFunnel, routingStyle,
+    setRoutingStyle, initialTrafficInput, setInitialTrafficInput, handleInspectSubFunnel,
+    handleManualSave, handleOpenVersions, handleRestoreVersion, handleBackNavigation,
+    handleDiscardAndExit,
+  } = useFunnelDocument(orgId, id, isNew);
 
   // Seleção e UI Múltipla
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const [nodeEditDraft, setNodeEditDraft] = useState<FunnelNode | null>(null);
-  // Sub-funis & Funis Vinculados
-  const [availableFunnels, setAvailableFunnels] = useState<FunnelBlueprint[]>([]);
-  const [previewSubFunnel, setPreviewSubFunnel] = useState<FunnelBlueprint | null>(null);
-  const [loadingSubFunnel, setLoadingSubFunnel] = useState(false);
-
   // Clipboard (Copiar e Colar)
   const [copiedNodesBuffer, setCopiedNodesBuffer] = useState<{
     nodes: FunnelNode[];
@@ -77,9 +65,6 @@ export default function FunnelArchitectEditorView() {
   // Modo Foco & Destaque de Trilha Inteligente
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
-
-  // Roteamento de Linhas (Bézier vs Ortogonal)
-  const [routingStyle, setRoutingStyle] = useState<'bezier' | 'orthogonal'>('bezier');
 
   // Ferramenta de Canvas (Pan vs Seleção por Área)
   const [canvasTool, setCanvasTool] = useState<'pan' | 'select'>('pan');
@@ -106,7 +91,6 @@ export default function FunnelArchitectEditorView() {
   const [frameResizeStart, setFrameResizeStart] = useState<{ x: number; y: number; initialWidth: number; initialHeight: number }>({ x: 0, y: 0, initialWidth: 480, initialHeight: 320 });
 
   // Simulador de Tráfego
-  const [initialTrafficInput, setInitialTrafficInput] = useState<number>(3000);
   const [isSimulationActive, setIsSimulationActive] = useState(true);
 
   // Estados de Super Espaço & Navegação Avançada
@@ -124,168 +108,6 @@ export default function FunnelArchitectEditorView() {
 
   // O nó selecionado principal (para o inspetor lateral)
   const selectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
-
-  useEffect(() => {
-    if (orgId && id) {
-      loadFunnel();
-    }
-  }, [orgId, id]);
-
-  const loadAvailableFunnels = async () => {
-    if (!orgId) return;
-    try {
-      const list = await funnelService.getFunnels(orgId);
-      setAvailableFunnels(list.filter(f => f.id !== id));
-    } catch (e) {
-      console.error('Erro ao carregar funis da organização:', e);
-    }
-  };
-
-  const loadFunnel = async () => {
-    if (!orgId || !id) return;
-    setLoading(true);
-    try {
-      const data = await funnelService.getFunnel(orgId, id);
-      if (data) {
-        setFunnel(data);
-        if (data.routingStyle) {
-          setRoutingStyle(data.routingStyle);
-        }
-        if (data.metrics?.initialTraffic) {
-          setInitialTrafficInput(data.metrics.initialTraffic);
-        }
-      } else {
-        toast.error('Funil não encontrado.');
-        navigate('/funnels');
-      }
-      // Carregar outros funis para vinculação
-      loadAvailableFunnels();
-    } catch (error) {
-      console.error('Erro ao carregar funil:', error);
-      toast.error('Erro ao carregar o funil.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleInspectSubFunnel = async (targetFunnelId?: string) => {
-    if (!orgId || !targetFunnelId) {
-      toast.info('Nenhum funil operacional vinculado a este bloco ainda. Selecione um no painel de configurações.');
-      return;
-    }
-    setLoadingSubFunnel(true);
-    try {
-      const data = await funnelService.getFunnel(orgId, targetFunnelId);
-      if (data) {
-        setPreviewSubFunnel(data);
-      } else {
-        toast.error('Sub-funil não encontrado.');
-      }
-    } catch (error) {
-      console.error('Erro ao buscar sub-funil:', error);
-      toast.error('Erro ao carregar o raio-x do sub-funil.');
-    } finally {
-      setLoadingSubFunnel(false);
-    }
-  };
-
-  // Auto-Save Silencioso Debounced
-  const autoSave = async () => {
-    if (!orgId || !id || !funnel) return;
-    try {
-      await funnelService.updateFunnel(orgId, id, { ...funnel, routingStyle });
-    } catch (err) {
-      console.error('Erro no auto-save do funil:', err);
-    }
-  };
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (funnel && !loading) {
-        setIsDirty(true);
-        autoSave();
-      }
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [funnel, routingStyle]);
-
-  const handleManualSave = async (andExit = false) => {
-    if (!orgId || !id || !funnel) {
-      toast.error('Dados incompletos para salvar.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const snapshot = { ...funnel, routingStyle };
-      await funnelService.createFunnelVersion(orgId, id, snapshot);
-      await funnelService.updateFunnel(orgId, id, snapshot);
-      setIsDirty(false);
-      toast.success('Funil salvo com sucesso!');
-      if (andExit) navigate('/funnels');
-    } catch (error: any) {
-      console.error('Erro ao salvar funil:', error);
-      toast.error(`Erro ao salvar funil: ${error?.message || 'Falha de comunicação'}`);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleOpenVersions = async () => {
-    if (!orgId || !id) return;
-    setVersionsOpen(true);
-    setVersionsLoading(true);
-    try {
-      setVersions(await funnelService.getFunnelVersions(orgId, id));
-    } catch (error) {
-      console.error('Erro ao carregar versões do funil:', error);
-      toast.error('Não foi possível carregar o histórico do funil.');
-    } finally {
-      setVersionsLoading(false);
-    }
-  };
-
-  const handleRestoreVersion = async (version: FunnelVersion) => {
-    if (!orgId || !id || !funnel) return;
-    setSaving(true);
-    try {
-      await funnelService.createFunnelVersion(orgId, id, { ...funnel, routingStyle });
-      const restored = { ...version.snapshot, id, orgId } as FunnelBlueprint;
-      await funnelService.updateFunnel(orgId, id, { ...restored, routingStyle: restored.routingStyle || routingStyle });
-      setFunnel(restored);
-      if (restored.routingStyle) setRoutingStyle(restored.routingStyle);
-      setIsDirty(false);
-      setVersionsOpen(false);
-      toast.success('Versão restaurada. A versão atual foi guardada no histórico.');
-    } catch (error) {
-      console.error('Erro ao restaurar versão do funil:', error);
-      toast.error('Não foi possível restaurar essa versão.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleBackNavigation = () => {
-    if (isDirty || isNew) {
-      setShowExitModal(true);
-    } else {
-      navigate('/funnels');
-    }
-  };
-
-  const handleDiscardAndExit = async () => {
-    setDiscarding(true);
-    try {
-      if (isNew && orgId && id) {
-        await funnelService.deleteFunnel(orgId, id);
-        toast.info('Rascunho descartado e não criado.');
-      }
-      navigate('/funnels');
-    } catch {
-      navigate('/funnels');
-    } finally {
-      setDiscarding(false);
-    }
-  };
 
   // Modo Tela Cheia Imersivo (Zen Mode Híbrido CSS + Native)
   const toggleFullscreen = () => {
@@ -1300,85 +1122,7 @@ export default function FunnelArchitectEditorView() {
           </div>
 
           {/* ── ⚡ BARRA FLUTUANTE DE AÇÃO EM GRUPO (MULTI-SELECTION TOOLBAR) ────── */}
-          {selectedNodeIds.length >= 2 && (
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-[#0c1427]/95 border border-indigo-500/40 p-2 px-4 rounded-2xl shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-4">
-              <span className="text-xs font-black text-indigo-300 pr-2 border-r border-white/10 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-400" />
-                {selectedNodeIds.length} blocos selecionados
-              </span>
-
-              {/* Botão de Criar Moldura neste Grupo */}
-              <button
-                onClick={handleCreateFrameAroundSelection}
-                className="px-3 py-1.5 bg-indigo-600/30 hover:bg-indigo-600 text-white border border-indigo-500/40 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
-                title="Criar uma moldura visual ao redor dos blocos selecionados"
-              >
-                <BoxSelect className="w-3.5 h-3.5 text-indigo-300" />
-                <span>Criar Moldura</span>
-              </button>
-
-              {/* Botão de Duplicar Seleção */}
-              <button
-                onClick={handleDuplicateSelection}
-                className="px-2.5 py-1.5 bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 hover:text-white border border-indigo-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                title="Duplicar blocos selecionados (Ctrl+D)"
-              >
-                <Copy className="w-3.5 h-3.5 text-indigo-300" />
-                <span>Duplicar</span>
-              </button>
-
-              {/* Botão de Copiar Seleção */}
-              <button
-                onClick={handleCopySelection}
-                className="px-2.5 py-1.5 bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
-                title="Copiar para a área de transferência (Ctrl+C)"
-              >
-                <Copy className="w-3.5 h-3.5 text-gray-400" />
-                <span>Copiar</span>
-              </button>
-
-              {/* Alinhar em Linha Horizontal */}
-              <button
-                onClick={() => handleAlignNodes('horizontal')}
-                className="px-2.5 py-1.5 bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
-                title="Alinhar em Linha Horizontal (com espaçamento harmônico sem sobreposição)"
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Linha</span>
-              </button>
-
-              {/* Alinhar em Coluna Vertical */}
-              <button
-                onClick={() => handleAlignNodes('vertical')}
-                className="px-2.5 py-1.5 bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
-                title="Alinhar em Coluna Vertical (com espaçamento harmônico sem sobreposição)"
-              >
-                <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Coluna</span>
-              </button>
-
-              <div className="w-px h-4 bg-white/10"></div>
-
-              {/* Excluir Grupo */}
-              <button
-                onClick={handleDeleteSelectedNodes}
-                className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                title="Excluir todos os blocos selecionados (Delete)"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Excluir Todos</span>
-              </button>
-
-              {/* Limpar Seleção */}
-              <button
-                onClick={() => setSelectedNodeIds([])}
-                className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl text-xs transition-colors"
-                title="Limpar Seleção (Esc)"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+          {selectedNodeIds.length >= 2 && <FunnelSelectionToolbar selectedNodeIds={selectedNodeIds} handleCreateFrameAroundSelection={handleCreateFrameAroundSelection} handleDuplicateSelection={handleDuplicateSelection} handleCopySelection={handleCopySelection} handleAlignNodes={handleAlignNodes} handleDeleteSelectedNodes={handleDeleteSelectedNodes} setSelectedNodeIds={setSelectedNodeIds}/>}
 
           {isMinimapOpen && (
             <FunnelMinimap funnel={funnel} canvasRef={canvasRef} pan={pan} zoom={zoom}
@@ -1537,52 +1281,7 @@ export default function FunnelArchitectEditorView() {
         )}
 
         {/* ── 💾 MODAL DE CONFIRMAÇÃO PARA SALVAR RASCUNHO AO SAIR ── */}
-        {showExitModal && (
-          <div
-            onClick={() => setShowExitModal(false)}
-            className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#0b1024] border border-white/10 rounded-3xl shadow-2xl p-6 space-y-6 text-white text-center"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
-                <AlertTriangle className="w-7 h-7" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-lg font-black">Deseja salvar o funil antes de sair?</h3>
-                <p className="text-xs text-gray-300 leading-relaxed">
-                  Você tem alterações neste funil. Se sair sem salvar, as modificações serão perdidas
-                  {isNew && ' e nenhum rascunho em branco ficará na sua lista'}.
-                </p>
-              </div>
-              <div className="space-y-2.5 pt-2">
-                <button
-                  onClick={() => handleManualSave(true)}
-                  disabled={saving}
-                  className="w-full py-3.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Salvar e Sair</span>
-                </button>
-                <button
-                  onClick={handleDiscardAndExit}
-                  disabled={discarding}
-                  className="w-full py-3.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>{isNew ? 'Descartar e Não Criar Rascunho' : 'Sair sem Salvar'}</span>
-                </button>
-                <button
-                  onClick={() => setShowExitModal(false)}
-                  className="w-full py-2.5 text-xs text-gray-400 hover:text-white transition-colors"
-                >
-                  Continuar Editando
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {showExitModal && <FunnelExitDialog setShowExitModal={setShowExitModal} isNew={isNew} handleManualSave={handleManualSave} saving={saving} handleDiscardAndExit={handleDiscardAndExit} discarding={discarding}/>}
 
       </div>
     </div>

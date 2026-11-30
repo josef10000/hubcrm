@@ -170,3 +170,16 @@ As próximas mudanças devem manter essas fronteiras, preservar os gates do CI e
 - Nesta revisão, `npm run typecheck:strict:public`, `npm run lint:public-apis`, `npm run lint` (que executa somente `tsc --noEmit`), `npm run build`, os 127 testes unitários e os 9 testes no Emulator passaram. O TypeScript global continua sem `strict`.
 
 Essa lista é o ponto de partida para priorizar trabalho; não substitui métricas de incidentes, tempo de carregamento, erros de produção e regressões observadas por versão.
+
+## Separação das telas de uso diário — 30/11/2026
+
+A tela compõe componentes e mantém seleção/navegação. Persistência com estados de carregamento e histórico pertence a hooks do próprio domínio. Formulários recebem dados, refs de edição e callbacks tipados; não duplicam a persistência da tela.
+
+| Fluxo | Responsabilidade extraída |
+|---|---|
+| Funis | `useFunnelDocument`: carregamento, autosave, versões, restauração e saída. `FunnelSelectionToolbar` e `FunnelExitDialog`: interface de seleção e confirmação. |
+| Produção | `useProductionCatalog`: assinaturas do catálogo. `ProductionTemplateEditor`: formulário, cores, HTML e variáveis, mantendo os callbacks de gravação na composição. |
+| Workspace | `WorkspaceBookDetails`: detalhes, progresso e ações do livro; seleção continua no Workspace. |
+| Chat | `ChatQuickTasksPanel`: painel de tarefas rápidas; conversa ativa e estado continuam no ChatWindow. |
+
+Na regressão autenticada do workspace, preservar: criação/persistência de template, gravação de funil com versão manual, recarga de documento e abertura do painel de tarefas. Evitar novas funcionalidades durante essa refatoração. Telas legadas de perfil e pessoas ainda exigem uma migração própria; esta etapa prioriza os fluxos ativos da operação individual.

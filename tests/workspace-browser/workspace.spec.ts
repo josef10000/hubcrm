@@ -37,6 +37,7 @@ async function seedWorkspace(api: APIRequestContext) {
     }),
     put(`organizations/${orgId}`, { name: stringValue('Organização de teste') }),
     put(`organizations/${orgId}/settings/preferences`, { operatingMode: stringValue('solo') }),
+    put(`organizations/${orgId}/funnels/modular-test`, { title: stringValue('Funil de regressão'), orgId: stringValue(orgId), status: stringValue('draft'), category: stringValue('custom'), nodes: { arrayValue: { values: [] } }, connections: { arrayValue: { values: [] } } }),
     put(`organizations/${orgId}/offers/sample-product`, { name: stringValue('Produto de teste'), type: stringValue('SINGLE'), price: { doubleValue: 10 }, active: { booleanValue: true }, createdAt: { integerValue: '1' } }),
     put(`organizations/${orgId}/canvases/sample`, {
       title: stringValue('Quadro de teste'), document: stringValue('{}'), createdBy: stringValue(uid),
@@ -120,6 +121,28 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', { name: 'Segundo quadro' })).toBeVisible();
   await expect(page.locator('.tl-container')).toBeVisible();
   await expect(page.locator('.tl-shape')).toHaveCount(0);
+  await page.goto('/projects');
+  await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
+  await page.getByRole('button', {name:'Novo Template',exact:true}).click();
+  await page.getByPlaceholder('Ex: Clínicas, Advocacia, Varejo').fill('Template modular');
+  await page.getByPlaceholder('Cole o código HTML/CSS/JS do site completo aqui (copiado do Gemini Canvas, por exemplo)...').fill('<main>Template de regressão</main>');
+  await page.getByRole('button', {name:'Cadastrar Template',exact:true}).click();
+  await expect(page.getByText('Template criado com sucesso!', {exact:true})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
+
+  await page.goto('/funnels/modular-test');
+  await page.locator('input[value="Funil de regressão"]').fill('Funil refatorado');
+  await page.getByRole('button', {name:'Salvar Funil',exact:true}).click();
+  await expect(page.getByText('Funil salvo com sucesso!', {exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Histórico',exact:true}).click();
+  await expect(page.getByRole('dialog').getByText('Funil refatorado', {exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Fechar histórico'}).click();
+  await page.reload();
+  await expect(page.locator('input[value="Funil refatorado"]')).toBeVisible();
+
   await page.goto('/operation-desk');
   await expect(page.getByRole('heading', {name:'Lançamentos e aprovações'})).toBeVisible();
   await page.getByLabel('Título', {exact:true}).fill('Lançamento de teste');
@@ -167,6 +190,8 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByPlaceholder('Escreva uma mensagem...')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/chat-agent-layout.png'});
+  await page.getByRole('button', {name:'Tarefas Rápidas',exact:true}).click();
+  await expect(page.getByPlaceholder('Nova tarefa rápida...')).toBeVisible();
 
   expect(pageErrors, `${failedRequests.join('\n')}\n${pageErrors.map(error => error.stack).join('\n\n')}`).toEqual([]);
 });
