@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Target, Plus, Search, Briefcase, AlertCircle, Sparkles, Tag, Layers, Edit2, Trash2, BookOpen, Users, DollarSign, ArrowRight, Building2, UserCheck, User } from 'lucide-react';
 import { useICPs } from '../hooks/useICPs';
 import { useOffers } from '@/hooks/queries/useCRMQueries';
@@ -8,6 +9,7 @@ import ICPDetailsModal from '../components/ICPDetailsModal';
 import { ICP } from '@/types';
 
 export default function ICPView() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { icps, isLoading, saveICP, deleteICP } = useICPs();
   const { data: offers } = useOffers();
 
@@ -17,6 +19,14 @@ export default function ICPView() {
   const [searchTerm, setSearchTerm] = useState('');
   const [icpToDelete, setIcpToDelete] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<'ALL' | 'B2B' | 'B2C'>('ALL');
+
+  useEffect(() => {
+    const icpId = searchParams.get('icpId');
+    const match = icpId ? icps.find(item => item.id === icpId) : undefined;
+    if (!match) return;
+    setViewingDetailsICP(match);
+    const next = new URLSearchParams(searchParams); next.delete('icpId'); setSearchParams(next, { replace: true });
+  }, [icps, searchParams, setSearchParams]);
 
   const filteredICPs = icps.filter(icp => {
     const search = searchTerm.toLowerCase();

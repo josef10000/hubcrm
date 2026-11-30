@@ -118,3 +118,25 @@
   .ideas-studio-graph-panel { position: relative; top: auto; left: auto; height: min(100%, calc(100vw - 16px)) !important; max-width: 100%; transform: none; }
   .ideas-studio-detail-panel { position: relative; top: auto; right: auto; bottom: auto; width: 100%; height: 100%; }
 }
+
+/* O mapa usa o maior quadrado que cabe na área principal; o inspetor ocupa sua própria coluna. */
+.ideas-studio-shell { z-index: 40; }
+.ideas-studio-content { display: flex; flex-direction: column; min-height: 0; }
+.ideas-studio-idea-page { display: flex; flex: 1 1 auto; min-height: 0 !important; height: auto; }
+.ideas-studio-layout { display: flex; flex: 1 1 auto; height: auto; min-height: 0 !important; }
+.ideas-studio-workspace { flex: 1 1 auto; display: block; min-height: 0 !important; }
+.ideas-studio-graph-panel { width: min(calc(100% - 360px), calc(100dvh - 200px)); height: min(100%, calc(100dvh - 200px)) !important; max-width: calc(100% - 360px); max-height: 100%; left: calc((100% - 360px) / 2); top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1 / 1; }
+.ideas-studio-detail-panel { width: 340px; max-width: 34vw; }
+.ideas-studio-graph-panel:fullscreen { width: 100vw; height: 100dvh !important; max-width: none; max-height: none; }
+
+@media (max-width: 760px) {
+  .ideas-studio-idea-page { overflow-y: auto; }
+  .ideas-studio-layout { height: auto; min-height: 100%; }
+  .ideas-studio-workspace { display: grid; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(300px, 1fr) minmax(240px, 35vh); overflow-y: auto; }
+  .ideas-studio-graph-panel { position: relative; left: 50%; top: auto; width: min(100%, calc(100vw - 32px)); height: auto !important; max-width: 100%; max-height: none; aspect-ratio: 1; transform: translateX(-50%); }
+  .ideas-studio-detail-panel { position: relative; width: 100%; max-width: none; height: 100%; }
+}
+
+@media (min-width: 761px) and (max-height: 760px) {
+  .ideas-studio-graph-panel { width: min(calc(100% - 360px), calc(100dvh - 194px)); height: min(100%, calc(100dvh - 194px)) !important; }
+}

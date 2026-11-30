@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Package, Edit2, Trash2, Plus, RefreshCw, Link as LinkIcon, Copy } from 'lucide-react';
 import { useCRM } from '@crm';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
@@ -18,6 +19,7 @@ interface ProductOrder {
 }
 
 export default function ProductsView() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { isOwner, can } = useOrgQueryScope();
   const { 
     offers, 
@@ -31,6 +33,16 @@ export default function ProductsView() {
   const [isRestoringOffers, setIsRestoringOffers] = useState(false);
   const canReadOrders = can('MANAGE_FINANCE');
   const canManageProducts = can('MANAGE_CLIENTS');
+
+  useEffect(() => {
+    const offerId = searchParams.get('offerId');
+    if (!offerId) return;
+    const offer = offers.find(item => item.id === offerId);
+    if (!offer) return;
+    setEditingOffer(offer);
+    setIsOfferModalOpen(true);
+    const next = new URLSearchParams(searchParams); next.delete('offerId'); setSearchParams(next, { replace: true });
+  }, [offers, searchParams, setEditingOffer, setIsOfferModalOpen, setSearchParams]);
 
   useEffect(() => {
     if (!effectiveOrgId || !canReadOrders) { setOrders([]); return; }

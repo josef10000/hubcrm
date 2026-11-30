@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Megaphone, Plus, Search, Filter, RefreshCw, Layers, 
   HelpCircle, AlertCircle, Sparkles, SlidersHorizontal
@@ -15,6 +16,7 @@ import { CreativeCard } from '../components/CreativeCard';
 import { CreativeModal } from '../components/CreativeModal';
 
 export default function HubAdsView() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const orgId = useCRMStore((state) => state.effectiveOrgId);
   const { offers: products = [] } = useCRM();
   const { user } = useAuth();
@@ -27,6 +29,14 @@ export default function HubAdsView() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCreative, setSelectedCreative] = useState<CreativeEntity | null>(null);
+
+  useEffect(() => {
+    const creativeId = searchParams.get('creativeId');
+    const match = creativeId ? creatives.find(item => item.id === creativeId && item.origin === 'own') : undefined;
+    if (!match) return;
+    setActiveCollection('campaigns'); setSelectedCreative(match); setIsModalOpen(true);
+    const next = new URLSearchParams(searchParams); next.delete('creativeId'); setSearchParams(next, { replace: true });
+  }, [creatives, searchParams, setSearchParams]);
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState('');
