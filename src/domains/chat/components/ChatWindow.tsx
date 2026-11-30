@@ -1,6 +1,6 @@
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
 import React, { useState, useRef, useEffect } from 'react';
-import { ExternalLink, MoreVertical, Phone, Video, Search, MessageSquare, Megaphone, Info, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ExternalLink, MoreVertical, Phone, Video, Search, MessageSquare, Info, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Chat, ChatMessage } from '@/types/chat.types';
 import { useChat } from '@/hooks/useChat';
@@ -29,9 +29,10 @@ import ThreadSidebar from './ThreadSidebar';
 interface ChatWindowProps {
   chatId: string | null;
   chat: Chat | null;
+  onBack?: () => void;
 }
 
-export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
+export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
   const navigate = useNavigate();
   const { userProfile } = useAuth();
   const { teamProfiles, effectiveOrgId } = useCRM();
@@ -264,42 +265,11 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
 
   if (!chatId || !chat) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-12 bg-gray-50/50 dark:bg-black/20 relative overflow-hidden">
-        {/* Elementos Decorativos de Fundo */}
-        <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-primary-500/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-amber-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="w-24 h-24 bg-white dark:bg-zinc-900 rounded-[2.5rem] shadow-2xl flex items-center justify-center mb-8 border border-gray-100 dark:border-white/10 group hover:scale-110 transition-transform duration-500">
-            <div className="w-16 h-16 bg-primary-500 rounded-[1.5rem] flex items-center justify-center text-white shadow-xl shadow-primary-500/20 group-hover:rotate-12 transition-transform">
-              <MessageSquare size={32} />
-            </div>
-          </div>
-          
-          <h2 className="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter mb-4 text-center">
-            Bem-vindo ao <span className="text-primary-500">Hub Chat</span>
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm text-center font-medium leading-relaxed mb-10">
-            Conecte-se com sua equipe em tempo real. Troque ideias, compartilhe arquivos e mantenha o foco no que importa.
-          </p>
-
-          <div className="grid grid-cols-2 gap-4 w-full max-w-md">
-            <div className="p-4 bg-white dark:bg-white/5 rounded-3xl border border-gray-100 dark:border-white/5 hover:border-primary-500/30 transition-all">
-              <div className="w-8 h-8 bg-emerald-500/10 text-emerald-600 rounded-xl flex items-center justify-center mb-3">
-                <Megaphone size={16} />
-              </div>
-              <h4 className="text-xs font-bold text-gray-900 dark:text-white mb-1">Criptografado</h4>
-              <p className="text-[10px] text-gray-500">Suas conversas são seguras e privadas.</p>
-            </div>
-            <div className="p-4 bg-white dark:bg-white/5 rounded-3xl border border-gray-100 dark:border-white/5 hover:border-primary-500/30 transition-all">
-              <div className="w-8 h-8 bg-amber-500/10 text-amber-600 rounded-xl flex items-center justify-center mb-3">
-                <Search size={16} />
-              </div>
-              <h4 className="text-xs font-bold text-gray-900 dark:text-white mb-1">Busca Rápida</h4>
-              <p className="text-[10px] text-gray-500">Encontre qualquer mensagem no histórico.</p>
-            </div>
-          </div>
-        </div>
+      <div className="hub-chat-welcome flex-1 min-w-0 flex flex-col items-center justify-center p-8 text-center bg-gray-50/50 dark:bg-black/20">
+        <MessageSquare size={36} className="text-primary-500 mb-5" aria-hidden="true" />
+        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-3">Hub Chat</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300 max-w-sm leading-relaxed">Escolha uma conversa para retomar suas ideias, compartilhar arquivos ou falar diretamente com um agente.</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mt-4">As respostas automáticas dos agentes dependem da conexão ao runtime.</p>
       </div>
     );
   }
@@ -403,10 +373,11 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
 
   return (
     <>
-      <div className="flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 min-h-0 relative">
+      <div className="hub-chat-window flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 min-h-0 relative">
       {/* Header do Chat */}
-      <div className="p-4 border-b border-gray-100 dark:border-white/10 flex items-center justify-between min-h-[73px]">
-        <div className="flex items-center gap-3">
+      <div className="hub-chat-header px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between gap-3 min-h-[72px]">
+        <div className="hub-chat-identity flex items-center gap-3 min-w-0">
+          {onBack && <button type="button" onClick={onBack} className="hub-chat-back p-2 rounded-xl text-gray-600 dark:text-gray-300" aria-label="Voltar às conversas"><ArrowLeft size={20} /></button>}
           <div 
             className={`w-10 h-10 rounded-xl flex items-center justify-center border overflow-hidden ${
               chat?.type === 'channel'
@@ -423,8 +394,8 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
             )}
           </div>
           {!isSearchOpen ? (
-            <div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white leading-none mb-1">{displayName}</h3>
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-bold text-gray-900 dark:text-white leading-none mb-1">{displayName}</h3>
               {typing.length > 0 ? (
                 <p className="text-xs text-primary-500 font-bold animate-pulse">
                   {typing.map(t => t.displayName).join(', ')} {typing.length > 1 ? 'estão digitando...' : 'está digitando...'}
@@ -438,7 +409,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
                     status === 'meeting' ? 'bg-purple-500' :
                     'bg-gray-400'
                   }`} />
-                  <p className="text-xs text-gray-400 font-medium uppercase tracking-widest">
+                  <p className="text-xs text-gray-600 dark:text-gray-400 font-medium truncate">
                     {chat.agentId ? 'Agente · conversa direta' : chat.type === 'self' ? 'Suas Anotações Privadas' :
                      chat.type === 'direct' ? (
                        isOnline ? 'Online agora' : 
@@ -459,7 +430,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
               <input 
                 autoFocus
                 type="text"
-                placeholder="Buscar na conversa..."
+                aria-label="Buscar na conversa" placeholder="Buscar na conversa..."
                 className="bg-transparent border-none text-xs focus:outline-none dark:text-white w-32 md:w-56"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -493,14 +464,14 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
                   </button>
                 </div>
               )}
-              <button onClick={() => { setIsSearchOpen(false); setSearchTerm(''); }} className="text-gray-400 hover:text-gray-600 transition-colors ml-1">
+              <button aria-label="Fechar busca" onClick={() => { setIsSearchOpen(false); setSearchTerm(''); }} className="text-gray-400 hover:text-gray-600 transition-colors ml-1">
                 <X size={14} />
               </button>
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="hub-chat-actions flex items-center gap-1">
           {chat?.type === 'direct' && otherUserId && !isSearchOpen && (
             <>
               <button 
@@ -521,6 +492,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
           )}
           {!isSearchOpen && (
             <button 
+              aria-label="Buscar na conversa"
               onClick={() => setIsSearchOpen(true)}
               className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
             >
@@ -530,6 +502,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
           <button 
             onClick={() => { setIsMediaOpen(!isMediaOpen); setIsTasksOpen(false); }}
             className={`p-2.5 rounded-xl transition-all ${isMediaOpen ? 'text-primary-500 bg-primary-500/10' : 'text-gray-400 hover:text-primary-500 hover:bg-primary-500/5'}`}
+            aria-pressed={isMediaOpen}
             title="Mídia Compartilhada"
           >
             <Folder size={24} />
@@ -537,6 +510,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
           <button 
             onClick={() => { setIsTasksOpen(!isTasksOpen); setIsMediaOpen(false); }}
             className={`p-2.5 rounded-xl transition-all ${isTasksOpen ? 'text-teal-500 bg-teal-500/10' : 'text-gray-400 hover:text-teal-500 hover:bg-teal-500/5'}`}
+            aria-pressed={isTasksOpen}
             title="Tarefas Rápidas"
           >
             <CheckSquare size={24} />
@@ -557,6 +531,7 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
           </button>
           <div className="relative">
             <button 
+              aria-label="Mais opções da conversa" aria-expanded={isMenuOpen}
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
             >
@@ -631,17 +606,18 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
             setShowScrollToBottom(!isNearBottom);
           }
         }}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 custom-scrollbar bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] dark:bg-none"
+        className="hub-chat-history flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 custom-scrollbar"
       >
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-full opacity-20">
+          <div role="status" className="flex flex-col items-center justify-center h-full text-gray-600 dark:text-gray-300">
              <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mb-4" />
              <p className="text-xs font-bold uppercase tracking-widest">Carregando mensagens...</p>
           </div>
         ) : filteredMessages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center mt-20 opacity-40">
-            <Search size={40} className="mb-4" />
-            <p className="text-sm font-medium">{searchTerm ? 'Nenhum resultado para sua busca' : 'Nenhuma mensagem ainda...'}</p>
+          <div className="flex flex-col items-center justify-center h-full text-center text-gray-600 dark:text-gray-300 px-4">
+            <MessageSquare size={32} className="mb-4 text-primary-500" aria-hidden="true" />
+            <p className="text-sm font-medium">{searchTerm ? 'Nenhum resultado para sua busca' : 'A conversa começa aqui'}</p>
+            {!searchTerm && <p className="text-xs mt-2 max-w-sm text-gray-500 dark:text-gray-400">Envie uma mensagem, um arquivo ou um áudio pelo campo abaixo.</p>}
           </div>
         ) : (
           <div className="space-y-1">

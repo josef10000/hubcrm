@@ -19,6 +19,7 @@
   --finance-accent-ink: #0b1220;
   --finance-border: #2a384f;
   color-scheme: dark;
+  font-variant-numeric: tabular-nums;
 }
 
 .theme-branco-elite .personal-finance {

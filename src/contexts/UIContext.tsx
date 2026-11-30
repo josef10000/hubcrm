@@ -90,6 +90,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     const themeClasses = Array.from(root.classList).filter(c => c.startsWith('theme-'));
     themeClasses.forEach(c => root.classList.remove(c));
     root.classList.add(`theme-${themeColor}`);
+    root.classList.toggle('dark', themeColor !== 'branco-elite');
     localStorage.setItem('hubcrm-theme', themeColor);
   }, [themeColor]);
 

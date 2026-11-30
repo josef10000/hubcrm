@@ -5,17 +5,17 @@
 
 export const HUB_TOKENS = {
   colors: {
-    background: '#030712', // Black Absolute
-    surface: 'rgba(17, 24, 39, 0.7)', // Glassmorphism surface
-    border: 'rgba(255, 255, 255, 0.1)',
+    background: 'var(--surface-bg)', // Black Absolute
+    surface: 'var(--surface-glass)', // Glassmorphism surface
+    border: 'var(--hub-border)',
     primary: {
-      DEFAULT: '#3b82f6',
-      hover: '#2563eb',
-      glow: 'rgba(59, 130, 246, 0.5)',
+      DEFAULT: 'var(--primary-500)',
+      hover: 'var(--primary-600)',
+      glow: 'color-mix(in srgb, var(--primary-500) 50%, transparent)',
     },
-    success: '#10b981',
-    warning: '#f59e0b',
-    error: '#ef4444',
+    success: 'var(--color-success)',
+    warning: 'var(--color-warning)',
+    error: 'var(--color-error)',
   },
   
   blur: {
@@ -33,7 +33,7 @@ export const HUB_TOKENS = {
 
   shadows: {
     glass: '0 8px 32px 0 rgba(0, 0, 0, 0.37)',
-    glow: '0 0 15px rgba(59, 130, 246, 0.3)',
+    glow: '0 0 15px color-mix(in srgb, var(--primary-500) 30%, transparent)',
   },
 
   spacing: {
@@ -51,7 +51,7 @@ export const GLASS_STYLES = {
     boxShadow: HUB_TOKENS.shadows.glass,
   },
   hover: {
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    backgroundColor: 'rgba(17, 24, 39, 0.8)',
+    borderColor: 'color-mix(in srgb, var(--text-muted) 40%, transparent)',
+    backgroundColor: 'var(--surface-elevated)',
   }
 };

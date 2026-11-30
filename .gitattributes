@@ -1,0 +1,2 @@
+# Preserve the vendored Windows launcher's native checkout line endings.
+.agents/skills/impeccable/scripts/impeccable.cmd text eol=crlf

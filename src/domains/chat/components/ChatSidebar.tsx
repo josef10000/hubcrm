@@ -248,14 +248,14 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
   const totalMentionsChannels = filteredChannels.reduce((acc, c) => acc + (c.unreadMentions?.[userProfile?.uid || ''] || 0), 0);
 
   return (
-    <div className="w-80 border-r border-gray-100 dark:border-white/10 flex flex-col bg-gray-50/50 dark:bg-black/20">
+    <div className="hub-chat-sidebar w-80 shrink-0 min-h-0 border-r border-gray-100 dark:border-white/10 flex flex-col bg-gray-50/50 dark:bg-black/20">
       {/* Header da Sidebar */}
-      <div className="p-6">
-        <div className="mb-6">
+      <div className="hub-chat-sidebar-heading p-4">
+        <div className="mb-4">
           <UserStatusSelector />
         </div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white uppercase tracking-tighter">Mensagens</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Mensagens</h2>
           <div className="flex gap-2">
             <button 
               onClick={() => setIsNewChatModalOpen(true)}
@@ -279,7 +279,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           <input 
             type="text" 
-            placeholder="Buscar conversas..."
+            aria-label="Buscar conversas" placeholder="Buscar conversas..."
             className="w-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 pl-10 pr-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:border-primary-500 transition-all dark:text-white"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -288,8 +288,9 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
       </div>
 
       {/* Tabs */}
-      <div className="px-6 pb-2 flex gap-4 border-b border-gray-100 dark:border-white/5 mb-2">
+      <div className="px-4 pb-2 flex gap-4 border-b border-gray-100 dark:border-white/5 mb-2">
         <button 
+          aria-pressed={activeTab === 'chats'}
           onClick={() => setActiveTab('chats')}
           className={`pb-2 text-xs font-bold uppercase tracking-widest transition-all relative flex items-center gap-2 ${
             activeTab === 'chats' ? 'text-primary-500' : 'text-gray-400 hover:text-gray-600'
@@ -302,6 +303,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
           {activeTab === 'chats' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />}
         </button>
         <button 
+          aria-pressed={activeTab === 'saved'}
           onClick={() => setActiveTab('saved')}
           className={`pb-2 text-xs font-bold uppercase tracking-widest transition-all relative ${
             activeTab === 'saved' ? 'text-primary-500' : 'text-gray-400 hover:text-gray-600'
@@ -311,6 +313,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
           {activeTab === 'saved' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />}
         </button>
         <button 
+          aria-pressed={activeTab === 'channels'}
           onClick={() => setActiveTab('channels')}
           className={`pb-2 text-xs font-bold uppercase tracking-widest transition-all relative flex items-center gap-2 ${
             activeTab === 'channels' ? 'text-violet-500' : 'text-gray-400 hover:text-gray-600'
@@ -326,9 +329,9 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
 
       {/* Lista de Chats */}
       <div className="flex-1 overflow-y-auto custom-scrollbar px-3 space-y-1">
-        {activeTab === 'chats' ? (
+        {loading ? (<div role="status" className="p-6 text-sm text-gray-600 dark:text-gray-300">Carregando conversas…</div>) : activeTab === 'chats' ? (
           sortedChats.length === 0 ? (
-            <div className="p-8 text-center opacity-40">
+            <div className="p-6 text-center text-gray-600 dark:text-gray-300">
               <MessageCircle size={32} className="mx-auto mb-2" />
               <p className="text-xs font-medium">Nenhuma conversa encontrada</p>
             </div>
@@ -359,12 +362,13 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
               }
               
               return (
+                <div key={chat.id} className="hub-chat-list-item group relative">
                 <button
-                  key={chat.id}
+                  aria-current={isSelected ? 'true' : undefined}
                   onClick={() => onSelect(chat.id)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-2xl transition-all relative group ${
+                  className={`hub-chat-conversation w-full flex items-center gap-3 p-3 rounded-xl transition-colors relative ${
                     isSelected 
-                      ? 'bg-primary-500 text-white shadow-xl shadow-primary-500/20 scale-[1.02]' 
+                      ? 'hub-chat-conversation-selected ring-1 ring-inset ring-primary-500/40'
                       : 'hover:bg-white dark:hover:bg-white/5 text-gray-600 dark:text-gray-400'
                   }`}
                   onContextMenu={(e) => {
@@ -380,7 +384,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                       {displayPhoto ? (
                         <img src={displayPhoto} alt="" className="w-full h-full object-cover" />
                       ) : chat.type === 'self' ? (
-                        <Star size={18} className={isSelected ? 'text-white' : 'text-amber-500'} />
+                        <Star size={18} className={isSelected ? 'text-gray-900 dark:text-white' : 'text-amber-500'} />
                       ) : chat.type === 'direct' ? (
                         <User size={18} />
                       ) : (
@@ -431,34 +435,15 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                   <div className="flex-1 text-left min-w-0">
                     <div className="flex justify-between items-start mb-0.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <h3 className={`text-base font-semibold truncate ${isSelected ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+                        <h3 className="hub-chat-conversation-title text-base font-semibold truncate">
                           {displayName}
                         </h3>
-                        {/* ToggleButton de Favorito */}
-                        <ToggleButton
-                          isIconOnly
-                          aria-label="Favoritar"
-                          variant="ghost"
-                          className={`p-1 h-auto min-w-0 rounded-lg transition-all ${
-                            favoriteChats.includes(chat.id)
-                              ? 'text-amber-500 opacity-100 scale-110'
-                              : isSelected
-                                ? 'text-white/40 hover:text-white/80 hover:bg-white/10 group-hover:opacity-100 opacity-0'
-                                : 'text-gray-400 hover:text-amber-500 hover:bg-amber-500/10 group-hover:opacity-100 opacity-0'
-                          }`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavoriteChat(chat.id);
-                          }}
-                        >
-                          <GHeart style={{ width: '14px', height: '14px', fill: favoriteChats.includes(chat.id) ? '#F59E0B' : 'none' }} />
-                        </ToggleButton>
                       </div>
-                      <span className={`text-xs font-medium shrink-0 ${isSelected ? 'text-white/60' : 'text-gray-400'}`}>
+                      <span className={`text-xs font-medium shrink-0 ${isSelected ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400'}`}>
                         {chat.lastMessage?.createdAt?.toMillis ? formatChatTime(chat.lastMessage.createdAt?.toMillis ? chat.lastMessage.createdAt.toMillis() : 0) : ''}
                       </span>
                     </div>
-                    <p className={`text-sm truncate leading-tight ${isSelected ? 'text-white/80' : 'text-gray-500 dark:text-gray-400'}`}>
+                    <p className="hub-chat-conversation-preview text-sm truncate leading-tight">
                       {chat.lastMessage ? (
                         <>
                           <span className="font-bold mr-1">{chat.lastMessage.senderId === userProfile?.uid ? 'Você:' : chat.lastMessage.senderName.split(' ')[0] + ':'}</span>
@@ -470,7 +455,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
 
                   {/* Badges de Notificação */}
                   {(unread > 0 || mention > 0) && !isSelected && (
-                    <div className="flex flex-col gap-1 absolute right-2 top-1/2 -translate-y-1/2">
+                    <div className="flex flex-col gap-1 shrink-0">
                       {mention > 0 && (
                         <div className="h-5 min-w-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-lg animate-pulse border-2 border-white dark:border-zinc-900">
                           @
@@ -484,6 +469,20 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                     </div>
                   )}
                 </button>
+                <ToggleButton
+                          isIconOnly
+                          aria-label={`${favoriteChats.includes(chat.id) ? 'Desfavoritar' : 'Favoritar'} ${chat.name}`}
+                          aria-pressed={favoriteChats.includes(chat.id)}
+                          variant="ghost"
+                          className={`hub-chat-favorite p-1 min-w-0 rounded-lg transition-colors ${favoriteChats.includes(chat.id) ? 'text-amber-500' : 'text-gray-500 dark:text-gray-400'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavoriteChat(chat.id);
+                          }}
+                        >
+                          <GHeart style={{ width: '14px', height: '14px', fill: favoriteChats.includes(chat.id) ? '#F59E0B' : 'none' }} />
+                        </ToggleButton>
+                </div>
               );
             })
           )
@@ -510,7 +509,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
             </div>
 
             {sortedChannels.length === 0 ? (
-              <div className="p-8 text-center opacity-40">
+              <div className="p-6 text-center text-gray-600 dark:text-gray-300">
                 <Hash size={32} className="mx-auto mb-2" />
                 <p className="text-xs font-medium">Nenhum canal encontrado</p>
                 <p className="text-[10px] mt-1">Explore para encontrar canais disponíveis</p>
@@ -522,12 +521,13 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                 const mention = channel.unreadMentions?.[userProfile?.uid || ''] || 0;
 
                 return (
-                  <button
-                    key={channel.id}
+                  <div key={channel.id} className="hub-chat-list-item group relative">
+                <button
+                  aria-current={isSelected ? 'true' : undefined}
                     onClick={() => onSelect(channel.id)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-2xl transition-all relative group ${
+                    className={`hub-chat-conversation w-full flex items-center gap-3 p-3 rounded-xl transition-colors relative ${
                       isSelected 
-                        ? 'bg-violet-500 text-white shadow-xl shadow-violet-500/20 scale-[1.02]' 
+                        ? 'hub-chat-conversation-selected hub-chat-channel-selected ring-1 ring-inset ring-violet-500/40'
                         : 'hover:bg-white dark:hover:bg-white/5 text-gray-600 dark:text-gray-400'
                     }`}
                     onContextMenu={(e) => {
@@ -560,38 +560,18 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                     {/* Conteúdo */}
                     <div className="flex-1 min-w-0 text-left">
                       <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className={`text-sm font-black tracking-tight truncate ${isSelected ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+                        <span className="hub-chat-conversation-title text-sm font-semibold truncate">
                           #{channel.name}
                         </span>
                         {channel.category && (
                           <span className={`text-[7px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full ${
-                            isSelected ? 'bg-white/20 text-white' : 'bg-violet-500/10 text-violet-500'
+                            isSelected ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300' : 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
                           }`}>
                             {channel.category}
                           </span>
                         )}
-
-                        {/* ToggleButton de Favorito */}
-                        <ToggleButton
-                          isIconOnly
-                          aria-label="Favoritar"
-                          variant="ghost"
-                          className={`p-1 h-auto min-w-0 rounded-lg transition-all ${
-                            favoriteChats.includes(channel.id)
-                              ? 'text-amber-500 opacity-100 scale-110'
-                              : isSelected
-                                ? 'text-white/40 hover:text-white/80 hover:bg-white/10 group-hover:opacity-100 opacity-0'
-                                : 'text-gray-400 hover:text-amber-500 hover:bg-amber-500/10 group-hover:opacity-100 opacity-0'
-                          }`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavoriteChat(channel.id);
-                          }}
-                        >
-                          <GHeart style={{ width: '14px', height: '14px', fill: favoriteChats.includes(channel.id) ? '#F59E0B' : 'none' }} />
-                        </ToggleButton>
                       </div>
-                      <p className={`text-[11px] truncate ${isSelected ? 'text-white/70' : 'text-gray-500'}`}>
+                      <p className="hub-chat-conversation-preview text-xs truncate">
                         {channel.lastMessage ? channel.lastMessage.text : (channel.description || `${channel.members.length} membros`)}
                       </p>
                     </div>
@@ -610,6 +590,20 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                       )}
                     </div>
                   </button>
+                <ToggleButton
+                          isIconOnly
+                          aria-label={`${favoriteChats.includes(channel.id) ? 'Desfavoritar' : 'Favoritar'} ${channel.name}`}
+                          aria-pressed={favoriteChats.includes(channel.id)}
+                          variant="ghost"
+                          className={`hub-chat-favorite p-1 min-w-0 rounded-lg transition-colors ${favoriteChats.includes(channel.id) ? 'text-amber-500' : 'text-gray-500 dark:text-gray-400'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavoriteChat(channel.id);
+                          }}
+                        >
+                          <GHeart style={{ width: '14px', height: '14px', fill: favoriteChats.includes(channel.id) ? '#F59E0B' : 'none' }} />
+                        </ToggleButton>
+                </div>
                 );
               })
             )}
@@ -622,7 +616,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                 <p className="text-[10px] uppercase font-bold text-gray-400">Carregando salvos...</p>
               </div>
             ) : bookmarks.length === 0 ? (
-              <div className="p-8 text-center opacity-40">
+              <div className="p-6 text-center text-gray-600 dark:text-gray-300">
                 <Bookmark size={32} className="mx-auto mb-2" />
                 <p className="text-xs font-medium uppercase tracking-widest">Itens Salvos</p>
                 <p className="text-[10px] mt-2 leading-relaxed">Você ainda não salvou nenhuma mensagem para acesso rápido.</p>

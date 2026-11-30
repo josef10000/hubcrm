@@ -14,6 +14,12 @@ O produto segue o modelo de operação individual com agentes de IA. Os módulos
 
 O portal do cliente está descontinuado. Checkout e links públicos de pagamento continuam disponíveis como fluxos separados do CRM autenticado.
 
+## Padrões visuais
+
+A identidade aprovada e as regras para novas telas estão em [DESIGN.md](DESIGN.md); contexto de produto em [PRODUCT.md](PRODUCT.md). Os tokens de interação compartilhados respeitam o tema escolhido. Studio mantém o acento turquesa; Office preserva cenários e sprites.
+
+Impeccable 4.12.1 está disponível como ferramenta de desenvolvimento local, sem hooks ou injeção no aplicativo. Execute `npm run design:audit` para obter sugestões em JSON (o primeiro uso baixa o engine verificado). Os alertas precisam de revisão: materiais pixel art e a fonte aprovada não devem ser alterados apenas por uma heurística. Consulte a [origem e licença](.agents/skills/impeccable/UPSTREAM.md).
+
 ## Arquitetura
 
 O frontend usa React, TypeScript e Vite. Firebase Auth e Firestore fornecem autenticação e persistência; APIs serverless em `api/` fazem as integrações com Asaas, e-mail, armazenamento e serviços externos. O estado remoto usa React Query e o estado local de interface usa Zustand.

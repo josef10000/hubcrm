@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Check, ChevronLeft,
   ChevronRight, CreditCard as CreditCardIcon, Eye, EyeOff, Landmark, LayoutDashboard, LineChart, LockKeyhole,
-  Pencil, PiggyBank, Plus, ReceiptText, Search, SlidersHorizontal, Trash2, Users, Wallet,
+  Pencil, PiggyBank, Plus, ReceiptText, Search, SlidersHorizontal, Trash2, TrendingUp, Users, Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@auth';
@@ -24,11 +24,12 @@ const PlanningView = lazy(() => import('./planning/PlanningView'));
 const FinanceToolsView = lazy(() => import('./tools/FinanceToolsView'));
 const SpacesView = lazy(() => import('./spaces/SpacesView'));
 
-type Section = 'overview' | 'statement' | 'wallet' | 'calendar' | 'planning' | 'reports' | 'tools' | 'spaces';
+type Section = 'overview' | 'statement' | 'wallet' | 'calendar' | 'planning' | 'reports' | 'investments' | 'tools' | 'spaces';
 const sections = [
   { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
   { id: 'statement', label: 'Extrato', icon: ReceiptText },
   { id: 'wallet', label: 'Carteira', icon: Wallet },
+  { id: 'investments', label: 'Investimentos', icon: TrendingUp },
   { id: 'calendar', label: 'Agenda', icon: CalendarDays },
   { id: 'planning', label: 'Planejamento', icon: PiggyBank },
   { id: 'reports', label: 'Relatórios', icon: LineChart },
@@ -504,7 +505,8 @@ function PersonalFinance({ uid }: { uid: string }) {
                 : <FinanceRecurrences finance={finance} month={month} />}
             </>}
             {section === 'planning' && <PlanningView uid={uid} finance={finance} month={month} />}
-            {section === 'reports' && <AnalysisView uid={uid} finance={finance} month={month} />}
+            {section === 'investments' && <AnalysisView key="investments" investmentsOnly uid={uid} finance={finance} month={month} />}
+            {section === 'reports' && <AnalysisView key="reports" uid={uid} finance={finance} month={month} />}
             {section === 'tools' && <FinanceToolsView uid={uid} finance={finance} month={month} />}
             {section === 'spaces' && <SpacesView uid={uid} finance={finance} month={month} />}
           </Suspense>

@@ -341,7 +341,7 @@ export default function MessageInput({
       onDragOver={handleDrag}
       onDragLeave={handleDrag}
       onDrop={handleDrop}
-      className={`p-4 pb-4 bg-white dark:bg-black/20 border-t border-gray-100 dark:border-white/10 relative transition-all ${
+      className={`hub-chat-composer p-3 sm:p-4 bg-white dark:bg-black/20 border-t border-gray-100 dark:border-white/10 relative transition-all ${
         isDragActive ? 'bg-primary-500/10 border-t-primary-500 scale-[1.01]' : ''
       }`}
     >
@@ -362,7 +362,7 @@ export default function MessageInput({
             <span className="text-xs font-bold text-primary-500 uppercase block mb-1">Respondendo a {replyTo.senderName}</span>
             <p className="text-sm text-gray-500 break-words line-clamp-1 italic leading-tight">"{replyTo.text}"</p>
           </div>
-          <button onClick={onCancelReply} className="p-1 hover:bg-gray-200 dark:hover:bg-white/10 rounded-full transition-colors">
+          <button aria-label="Cancelar resposta" onClick={onCancelReply} className="p-1 hover:bg-gray-200 dark:hover:bg-white/10 rounded-full transition-colors">
             <X size={16} className="text-gray-400" />
           </button>
         </div>
@@ -375,7 +375,7 @@ export default function MessageInput({
             <span className="text-xs font-bold text-amber-600 dark:text-amber-500 uppercase block mb-1">Editando mensagem</span>
             <p className="text-sm text-amber-700 dark:text-amber-400 break-words line-clamp-1 italic leading-tight">"{editingMessage.text}"</p>
           </div>
-          <button onClick={onCancelEdit} className="p-1 hover:bg-amber-200 dark:hover:bg-white/10 rounded-full transition-colors">
+          <button aria-label="Cancelar edição" onClick={onCancelEdit} className="p-1 hover:bg-amber-200 dark:hover:bg-white/10 rounded-full transition-colors">
             <X size={16} className="text-amber-600" />
           </button>
         </div>
@@ -391,7 +391,7 @@ export default function MessageInput({
         />
         
         {/* Barra de Ferramentas Superior */}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="hub-chat-tools flex flex-wrap items-center gap-1">
           <button 
             type="button" 
             disabled={uploading}
@@ -449,7 +449,9 @@ export default function MessageInput({
                 ? 'text-red-500 bg-red-500/10 animate-pulse' 
                 : 'text-gray-400 hover:text-red-500 hover:bg-red-500/10'
             }`}
-            title="Marcar como URGENTE 🚨"
+            aria-label={priority === 'urgent' ? 'Desativar prioridade urgente' : 'Marcar mensagem como urgente'}
+            aria-pressed={priority === 'urgent'}
+            title="Prioridade urgente"
           >
             <AlertTriangle size={18} />
           </button>
@@ -464,6 +466,8 @@ export default function MessageInput({
                 ? 'text-emerald-500 bg-emerald-500/15 shadow-sm shadow-emerald-500/20 ring-1 ring-emerald-500/30 animate-pulse' 
                 : 'text-gray-400 hover:text-emerald-500 hover:bg-emerald-500/10'
             }`}
+            aria-label={isDictating ? 'Parar ditado' : 'Ditar por voz'}
+            aria-pressed={isDictating}
             title={isDictating ? 'Parar Ditado' : 'Ditar por Voz'}
           >
             {isDictating ? <MicOff size={18} /> : <Mic size={18} />}
@@ -479,7 +483,7 @@ export default function MessageInput({
                   <span className="absolute inline-flex h-3.5 w-3.5 rounded-full bg-primary-500 opacity-75 animate-ping" />
                   <span className="relative inline-flex rounded-full h-3 w-3 bg-primary-500 shadow-md shadow-primary-500/50" />
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-primary-500 to-primary-600">GRAVAÇÃO ATIVA</span>
+                <span className="text-xs font-semibold text-primary-600 dark:text-primary-400">GRAVAÇÃO ATIVA</span>
                 <span className="text-sm font-mono font-black px-3 py-1 bg-primary-500/10 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full border border-primary-500/15 shadow-inner">
                   {formatTime(recordingTime)}
                 </span>
@@ -554,7 +558,7 @@ export default function MessageInput({
               <textarea 
                 ref={textareaRef}
                 rows={1}
-                placeholder="Escreva uma mensagem..."
+                aria-label="Escreva uma mensagem" placeholder="Escreva uma mensagem..."
                 className={`w-full p-3 pr-12 rounded-2xl text-sm focus:outline-none transition-all dark:text-white resize-none max-h-32 custom-scrollbar ${
                   priority === 'urgent'
                     ? 'bg-red-500/5 border-2 border-red-500 focus:border-red-600 shadow-[0_0_12px_rgba(239,68,68,0.2)] animate-pulse'
@@ -566,6 +570,7 @@ export default function MessageInput({
               />
               <button 
                 type="button" 
+                aria-label="Escolher emoji" aria-expanded={isEmojiOpen}
                 onClick={() => setIsEmojiOpen(!isEmojiOpen)}
                 className="absolute right-3 bottom-3 text-gray-400 hover:text-amber-500 transition-colors"
               >
@@ -606,7 +611,8 @@ export default function MessageInput({
               </button>
 
               <button 
-                type="submit" 
+                type="submit"
+                aria-label={editingMessage ? "Salvar edição" : "Enviar mensagem"}
                 disabled={!text.trim() || uploading}
                 className={`p-3 rounded-2xl shadow-lg transition-all h-[46px] w-[46px] flex items-center justify-center shrink-0 ${
                   text.trim() && !uploading

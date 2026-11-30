@@ -76,3 +76,40 @@
   .ideas-studio-layout { padding: 8px; gap: 8px; }
   .ideas-studio-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 28%); gap: 8px; }
 }
+
+/* Refinement layer: preserve the full central graph and independent inspector. */
+.ideas-studio-brand small,
+.ideas-studio-account > span { color: var(--studio-muted, #a3b2c7); font-size: 12px; }
+.ideas-studio-nav a,
+.ideas-studio-account a { min-height: 40px; font-size: 13px; }
+.ideas-studio-nav a.active { color: #99f6e4; border: 1px solid rgba(94, 234, 212, .2); }
+.ideas-studio-nav a:not(.active) { border: 1px solid transparent; }
+.ideas-studio-page-header > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
+.ideas-studio-filters { border-color: var(--studio-border); }
+.ideas-studio-filters :is(input, select) { min-height: 40px; font-size: 13px; }
+.ideas-studio-filters button { min-height: 36px; }
+.ideas-studio-detail-panel { border-radius: 20px; border-color: var(--studio-border); scrollbar-gutter: stable; }
+.ideas-studio-detail-panel > * { flex-shrink: 0; }
+.ideas-studio-detail-panel :is(.text-\[10px\], .text-\[11px\]) { font-size: 12px; line-height: 1.5; }
+.ideas-studio-detail-panel h2 { overflow-wrap: anywhere; }
+.ideas-studio-detail-panel :is(p, a) { overflow-wrap: anywhere; }
+.ideas-studio-detail-panel :is(button, select) { min-height: 36px; }
+.ideas-studio-detail-panel > .flex > a.mt-auto { margin-top: 24px; }
+.ideas-studio-detail-panel > .flex > div.space-y-1\.5 { flex-shrink: 0; }
+.ideas-studio-workspace > .ideas-studio-graph-panel { box-shadow: none; }
+.ideas-studio-workspace > .ideas-studio-graph-panel > .idea-empty { min-height: 0; }
+@media (max-width: 760px) {
+  .ideas-studio-topbar { gap: 6px; }
+  .ideas-studio-nav a { min-height: 36px; }
+  .ideas-studio-page-header { min-height: 40px; }
+  .ideas-studio-filters > .relative { flex-basis: 100%; }
+  .ideas-studio-filters > select { flex: 1; min-width: 0; width: 0; padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  .ideas-studio-filters > div:last-child button { min-width: 36px; padding-left: 8px; padding-right: 8px; }
+  .ideas-studio-detail-panel { padding: 14px; border-radius: 16px; }
+  .ideas-studio-workspace { grid-template-rows: minmax(0, 1fr) minmax(0, 28%); }
+}
+@media (max-width: 400px) {
+  .ideas-studio-brand strong { font-size: 13px; }
+  .ideas-studio-mark { width: 34px; height: 34px; }
+  .ideas-studio-page-header button { font-size: 12px; padding-left: 12px; padding-right: 12px; }
+}

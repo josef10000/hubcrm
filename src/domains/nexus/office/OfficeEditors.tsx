@@ -1,9 +1,11 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Copy, Layers, PartyPopper, Plus, Save, Trash2, Users, X } from 'lucide-react';
+import { useOfficeDialog } from './useOfficeDialog';
 import { currency, floorTemplates, operationKinds, propCatalog, roomKinds, starterAgents } from './officeModel';
 import type { CelebrationDuration, CelebrationTheme, OfficeAccessibility, OfficeAgent, OfficeArea, OfficeEventSettings, OfficeFloor, OfficeFloorStyle, OfficeFloorTemplate, OfficeMetrics, OfficeMilestone, OfficeOperation, OfficeOperationKind, OfficeProp, OfficePropKind, OfficeRoomKind, OfficeWorkstationModel } from './officeModel';
 
 export function MeetingEditor({ agents, onStart, onClose }: { agents: OfficeAgent[]; onStart: (agenda: string, participants: OfficeAgent[]) => void; onClose: () => void }) {
+  const dialogRef = useOfficeDialog(onClose);
   const [selectedIds, setSelectedIds] = useState(() => new Set(agents.map(agent => agent.id)));
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -12,9 +14,9 @@ export function MeetingEditor({ agents, onStart, onClose }: { agents: OfficeAgen
     const participants = agents.filter(agent => selectedIds.has(agent.id));
     if (agenda && participants.length) onStart(agenda, participants);
   }
-  return <div className="office-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <form className="office-editor office-meeting-editor" onSubmit={submit}>
-      <div className="office-editor-heading"><div><span className="office-kicker">REUNIÃO DO ESCRITÓRIO</span><h2>Defina a pauta</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
+  return <div ref={dialogRef} className="office-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <form className="office-editor office-meeting-editor" role="dialog" aria-modal="true" aria-labelledby="office-meeting-title" onSubmit={submit}>
+      <div className="office-editor-heading"><div><h2 id="office-meeting-title">Defina a pauta da reunião</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
       <label>Pauta<textarea name="agenda" required maxLength={240} rows={3} placeholder="Ex.: revisar o calendário de conteúdo da semana"/></label>
       <div className="office-meeting-participants"><strong><Users size={15}/> Participantes</strong>{agents.map(agent => <label key={agent.id}><input type="checkbox" checked={selectedIds.has(agent.id)} onChange={event => setSelectedIds(current => { const next = new Set(current); if (event.target.checked) next.add(agent.id); else next.delete(agent.id); return next; })}/><span>{agent.name}<small>{agent.role}</small></span></label>)}</div>
       <p className="office-editor-note">A reunião é uma prévia enquanto os agentes reais não estiverem conectados. O resumo ficará marcado como demonstrativo.</p>
@@ -24,6 +26,7 @@ export function MeetingEditor({ agents, onStart, onClose }: { agents: OfficeAgen
 }
 
 export function AgentEditor({ agent, agents, floors, defaultFloorId, onSave, onClose }: { agent?: OfficeAgent; agents: OfficeAgent[]; floors: OfficeFloor[]; defaultFloorId: string; onSave: (agent: OfficeAgent) => void; onClose: () => void }) {
+  const dialogRef = useOfficeDialog(onClose);
   const [randomLook] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0]);
   const outfitPalette = ['#45c5d8', '#54bb82', '#cc83d8', '#d7a44c', '#ec806e', '#668ce0', '#e59db2', '#94b56c'];
   const [randomColor] = useState(() => outfitPalette[Math.floor(Math.random() * outfitPalette.length)]);
@@ -36,9 +39,9 @@ export function AgentEditor({ agent, agents, floors, defaultFloorId, onSave, onC
     onSave({ ...(agent ?? starterAgents[0]), id: agent?.id ?? crypto.randomUUID(), name: String(form.get('name')).trim(), role: String(form.get('role')).trim(), task: String(form.get('task')).trim(), floorId, areaId: String(form.get('areaId')), color: String(form.get('color')), look: agent?.look ?? randomLook, accessibility: String(form.get('accessibility') ?? 'none') as OfficeAccessibility, workstationModel: String(form.get('workstationModel') ?? 'desktop') as OfficeWorkstationModel, personality: String(form.get('personality') ?? 'balanced') as OfficeAgent['personality'], status: agent?.status ?? 'idle', update: agent?.update ?? 'Disponível para receber uma tarefa' });
     onClose();
   }
-  return <div className="office-modal-backdrop office-agent-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <form className="office-editor office-agent-modal" onSubmit={submit}>
-      <div className="office-editor-heading"><div><span className="office-kicker">CONFIGURAÇÃO DO ESCRITÓRIO</span><h2>{agent ? 'Editar agente' : 'Adicionar agente'}</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
+  return <div ref={dialogRef} className="office-modal-backdrop office-agent-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <form className="office-editor office-agent-modal" role="dialog" aria-modal="true" aria-labelledby="office-agent-title" onSubmit={submit}>
+      <div className="office-editor-heading"><div><h2 id="office-agent-title">{agent ? 'Editar agente' : 'Adicionar agente'}</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
       <label>Nome<input name="name" defaultValue={agent?.name} required maxLength={36} placeholder="Ex. Nina" /></label>
       <label>Especialidade<input name="role" defaultValue={agent?.role} required maxLength={48} placeholder="Ex. Pesquisa de mercado" /></label>
       <label>Tarefa de demonstração<input name="task" defaultValue={agent?.task} required maxLength={100} placeholder="O que este agente fará" /></label>
@@ -74,6 +77,7 @@ export function SpaceEditor({ operations, activeOperationId, floors, selectedFlo
   onDuplicateProp: (floorId: string, prop: OfficeProp) => void;
   onClose: () => void;
 }) {
+  const dialogRef = useOfficeDialog(onClose);
   const operation = operations.find(item => item.id === activeOperationId) ?? operations[0];
   const operationFloors = floors.filter(item => item.operationId === operation?.id);
   const floor = operationFloors.find(item => item.id === selectedFloorId) ?? operationFloors[0];
@@ -88,11 +92,11 @@ export function SpaceEditor({ operations, activeOperationId, floors, selectedFlo
     onAddArea(floor.id, areaName.trim(), newRoomKind);
     setAreaName('');
   }
-  return <div className="office-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div ref={dialogRef} className="office-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="office-space-editor" role="dialog" aria-modal="true" aria-labelledby="office-space-title">
-      <div className="office-editor-heading"><div><span className="office-kicker">PERSONALIZE SUAS OPERAÇÕES</span><h2 id="office-space-title">Operações e andares</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
+      <div className="office-editor-heading"><div><h2 id="office-space-title">Operações e andares</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
       <div className="office-operation-tabs">{operations.map(item => <button type="button" key={item.id} className={item.id === operation?.id ? 'is-active' : ''} onClick={() => onSelectOperation(item.id)}><Layers size={14}/>{item.name}<small>{operationKinds.find(kind => kind.id === item.kind)?.label}</small></button>)}</div>
-      <form className="office-add-operation-form" onSubmit={event => { event.preventDefault(); if (!operationName.trim()) return; onAddOperation(operationName.trim(), operationKind); setOperationName(''); }}><input value={operationName} onChange={event => setOperationName(event.target.value)} maxLength={36} placeholder="Nome da nova operação" required/><select value={operationKind} onChange={event => setOperationKind(event.target.value as OfficeOperationKind)} aria-label="Tipo de operação">{operationKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}</select><button type="submit" className="office-secondary"><Plus size={14}/> Nova operação</button></form>
+      <form className="office-add-operation-form" onSubmit={event => { event.preventDefault(); if (!operationName.trim()) return; onAddOperation(operationName.trim(), operationKind); setOperationName(''); }}><input value={operationName} onChange={event => setOperationName(event.target.value)} maxLength={36} placeholder="Nome da nova operação" aria-label="Nome da nova operação" required/><select value={operationKind} onChange={event => setOperationKind(event.target.value as OfficeOperationKind)} aria-label="Tipo de operação">{operationKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}</select><button type="submit" className="office-secondary"><Plus size={14}/> Nova operação</button></form>
       <div className="office-floor-tabs">{operationFloors.map(item => <button type="button" key={item.id} className={item.id === floor?.id ? 'is-active' : ''} onClick={() => onSelectFloor(item.id)}><Layers size={14}/>{item.name}</button>)}<label className="office-template-select">Modelo<select value={floorTemplate} onChange={event => setFloorTemplate(event.target.value as OfficeFloorTemplate)}>{floorTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label><button type="button" className="office-add-floor" onClick={() => onAddFloor(floorTemplate)}><Plus size={15}/> Novo andar</button></div>
       {floor && <div className="office-space-content">
         <div className="office-operation-name-row"><label className="office-space-name">Nome da operação<input value={operation?.name ?? ''} onChange={event => operation && onRenameOperation(operation.id, event.target.value)} maxLength={36} /></label><button type="button" className="office-delete-space" disabled={operations.length <= 1} onClick={() => operation && onDeleteOperation(operation.id)}><Trash2 size={14}/> Excluir operação</button></div>
@@ -105,10 +109,10 @@ export function SpaceEditor({ operations, activeOperationId, floors, selectedFlo
           <label className="office-room-kind">Tipo<select value={area.kind ?? 'bay'} onChange={event => onUpdateArea(floor.id, area.id, { kind: event.target.value as OfficeRoomKind })}>{roomKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}</select></label>
           <label className="office-area-coordinate">X<input type="number" min={12} max={88} value={area.x} onChange={event => onUpdateArea(floor.id, area.id, { x: Math.max(12, Math.min(88, Number(event.target.value))) })}/></label>
           <label className="office-area-coordinate">Y<input type="number" min={25} max={75} value={area.y} onChange={event => onUpdateArea(floor.id, area.id, { y: Math.max(25, Math.min(75, Number(event.target.value))) })}/></label>
-          <label className="office-area-color" title="Cor da área"><input type="color" value={area.color} onChange={event => onUpdateArea(floor.id, area.id, { color: event.target.value })}/></label>
+          <label className="office-area-color" title="Cor da área"><input aria-label={`Cor da área ${area.name}`} type="color" value={area.color} onChange={event => onUpdateArea(floor.id, area.id, { color: event.target.value })}/></label>
           <button type="button" className="office-icon-button office-remove-area" disabled={floor.areas.length <= 1} onClick={() => onDeleteArea(floor.id, area.id)} aria-label={`Excluir área ${area.name}`}><Trash2 size={15}/></button>
         </div>)}</div>
-        <form className="office-add-area-form" onSubmit={addArea}><input value={areaName} onChange={event => setAreaName(event.target.value)} maxLength={32} required placeholder="Nome da nova sala"/><select value={newRoomKind} onChange={event => setNewRoomKind(event.target.value as OfficeRoomKind)} aria-label="Tipo da nova sala">{roomKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}</select><button type="submit" className="office-primary"><Plus size={15}/> Criar sala</button></form>
+        <form className="office-add-area-form" onSubmit={addArea}><input value={areaName} onChange={event => setAreaName(event.target.value)} maxLength={32} required aria-label="Nome da nova sala" placeholder="Nome da nova sala"/><select value={newRoomKind} onChange={event => setNewRoomKind(event.target.value as OfficeRoomKind)} aria-label="Tipo da nova sala">{roomKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}</select><button type="submit" className="office-primary"><Plus size={15}/> Criar sala</button></form>
         <div className="office-space-list-heading"><div><h3>Móveis e acessos</h3><p>Posicione os itens no mapa e redimensione as mesas de reunião.</p></div></div>
         <div className="office-prop-editor-list">{(floor.props ?? []).filter(prop => !prop.hidden).map(prop => <div key={prop.id} className="office-prop-editor-row"><strong>{prop.name}</strong><label>X<input type="number" min={4} max={96} value={prop.x} onChange={event => onUpdateProp(floor.id, prop.id, { x: Math.max(4, Math.min(96, Number(event.target.value))) })}/></label><label>Y<input type="number" min={18} max={92} value={prop.y} onChange={event => onUpdateProp(floor.id, prop.id, { y: Math.max(18, Math.min(92, Number(event.target.value))) })}/></label><label>Tamanho<input type="number" min={36} max={180} value={prop.size} onChange={event => onUpdateProp(floor.id, prop.id, { size: Math.max(36, Math.min(180, Number(event.target.value))) })}/></label><button type="button" className="office-icon-button" onClick={() => onDuplicateProp(floor.id, prop)} aria-label={`Duplicar ${prop.name}`}><Copy size={14}/></button><button type="button" className="office-icon-button office-remove-area" onClick={() => onDeleteProp(floor.id, prop.id)} aria-label={`Excluir ${prop.name}`}><Trash2 size={15}/></button></div>)}</div>
         <div className="office-prop-add-list">{propCatalog.map(item => <button type="button" key={item.kind} onClick={() => onAddProp(floor.id, item.kind)}><Plus size={13}/>{item.name}</button>)}</div>
@@ -119,11 +123,12 @@ export function SpaceEditor({ operations, activeOperationId, floors, selectedFlo
 }
 
 export function EventSettingsEditor({ settings, metrics, onUpdate, onPreview, onPreviewSeason, onClose }: { settings: OfficeEventSettings; metrics: OfficeMetrics; onUpdate: (settings: OfficeEventSettings) => void; onPreview: (milestone: OfficeMilestone) => void; onPreviewSeason: () => void; onClose: () => void }) {
+  const dialogRef = useOfficeDialog(onClose);
   const setMilestone = (id: string, values: Partial<OfficeMilestone>) => onUpdate({ ...settings, milestones: settings.milestones.map(item => item.id === id ? { ...item, ...values } : item) });
   const addMilestone = () => onUpdate({ ...settings, milestones: [...settings.milestones, { id: crypto.randomUUID(), name: 'Nova meta', metric: 'sales', target: 100, enabled: true }] });
   const removeMilestone = (id: string) => onUpdate({ ...settings, milestones: settings.milestones.filter(item => item.id !== id) });
-  return <div className="office-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className="office-space-editor office-event-editor" role="dialog" aria-modal="true" aria-labelledby="office-event-title">
-    <div className="office-editor-heading"><div><span className="office-kicker">METAS E CELEBRAÇÕES</span><h2 id="office-event-title">Deixe o escritório comemorar</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
+  return <div ref={dialogRef} className="office-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className="office-space-editor office-event-editor" role="dialog" aria-modal="true" aria-labelledby="office-event-title">
+    <div className="office-editor-heading"><div><h2 id="office-event-title">Deixe o escritório comemorar</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
     <p className="office-editor-note">Vendas, faturamento e pendências vêm das transações reais do checkout/ADMS. A movimentação e as tarefas atuais são uma prévia temporária; quando os agentes forem conectados, os eventos reais assumirão o lugar dela.</p>
     <div className="office-event-section"><div className="office-space-list-heading"><div><h3>Indicadores reais de hoje</h3><p>Os monitores dos andares acompanham o feed financeiro do checkout/ADMS em tempo real.</p></div></div><div className="office-daily-metrics"><span>Vendas pagas<strong>{metrics.sales}</strong></span><span>Faturamento pago<strong>{currency(metrics.income)}</strong></span><span>Despesas pagas<strong>{currency(metrics.expenses)}</strong></span><span>Resultado<strong>{currency(metrics.result)}</strong></span><span>Investimento em anúncios<strong>{currency(metrics.adSpend)}</strong></span><span>Cobranças pendentes<strong>{metrics.pendingSales}</strong></span><span>Receita gerada<strong>{currency(metrics.generatedIncome)}</strong></span></div></div>
     <div className="office-event-section"><div className="office-space-list-heading"><div><h3>Metas da operação</h3><p>Uma meta alcançada ativa a comemoração pela duração escolhida.</p></div></div>

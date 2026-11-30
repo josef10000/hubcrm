@@ -52,7 +52,7 @@ async function seedWorkspace(api: APIRequestContext) {
 }
 
 test('loads protected workspace routes and opens only authorized Canvas documents', async ({ page, request, baseURL }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const { orgId, uid, email, password } = await seedWorkspace(request);
   const pageErrors: Error[] = [];
   const failedRequests: string[] = [];
@@ -200,8 +200,15 @@ test('loads protected workspace routes and opens only authorized Canvas document
     expect(bounds!.height).toBeGreaterThan(300);
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
     await page.screenshot({path:`test-results/studio-${viewport.width}.png`});
   }
+  await page.getByRole('button', {name:'Expandir gráfico',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  const expandedGraph = await page.locator('.ideas-studio-graph-panel').boundingBox();
+  expect(expandedGraph!.width).toBeGreaterThan(1278);
+  await page.getByRole('button', {name:'Sair da tela cheia',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   await page.goto('/workspace/office');
   await expect(page.locator('.office-room').first()).toBeVisible();
   await page.screenshot({path:'test-results/office-layout.png'});
@@ -241,6 +248,36 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByTitle('Gravar Mensagem de Voz', {exact:true})).toBeVisible();
   await page.getByRole('button', {name:'Tarefas Rápidas',exact:true}).click();
   await expect(page.getByPlaceholder('Nova tarefa rápida...')).toBeVisible();
+  await page.getByRole('button', {name:'Fechar tarefas rápidas',exact:true}).click();
+
+  await page.evaluate(() => localStorage.setItem('hubcrm-theme','branco-elite'));
+  await page.reload();
+  await expect(composer).toBeVisible();
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  await expect(page.getByText('Mensagem de regressão modular', {exact:true}).first()).toHaveCSS('color','rgb(255, 255, 255)');
+  await page.screenshot({path:'test-results/chat-light.png'});
+
+  await page.setViewportSize({width:390,height:844});
+  await expect(composer).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:'test-results/chat-mobile.png'});
+  await page.getByRole('button', {name:'Voltar às conversas',exact:true}).click();
+  await expect(page.getByPlaceholder('Buscar conversas...')).toBeVisible();
+  await expect(composer).toBeHidden();
+
+  await page.evaluate(() => localStorage.setItem('hubcrm-theme','orange'));
+  await page.goto('/ideas-studio');
+  await expect(page.locator('.ideas-studio-graph-panel canvas')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  await page.screenshot({path:'test-results/studio-mobile.png'});
+  await page.getByRole('button', {name:/Guardar ideia/}).click();
+  const ideaDialog = page.getByRole('dialog');
+  await expect(ideaDialog).toBeVisible();
+  await page.keyboard.press('Tab');
+  expect(await ideaDialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(ideaDialog).toHaveCount(0);
 
   expect(pageErrors, `${failedRequests.join('\n')}\n${pageErrors.map(error => error.stack).join('\n\n')}`).toEqual([]);
 });
@@ -261,12 +298,15 @@ test('opens and saves investments from the personal finance patrimony action', a
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
-  await page.getByRole('button', { name: 'Relatórios', exact: true }).click();
-  await page.getByRole('button', { name: 'Patrimônio', exact: true }).click();
+  await page.getByRole('button', { name: 'Investimentos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Patrimônio e investimentos', exact: true })).toBeVisible();
+  await page.screenshot({path:'test-results/finance-investments.png'});
   await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toBeVisible();
   const dialog = page.getByRole('dialog', { name: 'Adicionar ao patrimônio', exact: true });
   await expect(dialog).toBeVisible();
+  await page.mouse.move(640,719);
+  await expect(page.getByTestId('navigation-dock')).toHaveAttribute('data-hidden','true');
   await expect(dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true })).toBeFocused();
   await expect(dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true })).toBeInViewport();
   await page.keyboard.press('Escape');

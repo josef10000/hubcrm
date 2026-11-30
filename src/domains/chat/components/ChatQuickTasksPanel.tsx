@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckSquare, X, Check, Trash } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,7 +8,23 @@ interface Props {
  newTaskText: string; setNewTaskText: (value: string) => void;
  nexusTasks: NexusTask[]; setNexusTasks: (tasks: NexusTask[]) => Promise<void>;
 }
-export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskText, nexusTasks, setNexusTasks }: Props) { return (
+export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskText, nexusTasks, setNexusTasks }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [isMobilePanel, setIsMobilePanel] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)');
+    const update = () => setIsMobilePanel(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (!isMobilePanel) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    return () => previous?.focus();
+  }, [isMobilePanel]);
+  return (
           <>
             {/* Backdrop para mobile (clique fora para fechar) */}
             <motion.div 
@@ -17,13 +34,27 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
               onClick={() => setIsTasksOpen(false)}
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
             />
-            <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-80 lg:relative lg:inset-auto lg:z-0 border-l border-gray-100 dark:border-white/10 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
+            <div ref={panelRef}
+              role={isMobilePanel ? 'dialog' : 'complementary'}
+              aria-modal={isMobilePanel || undefined}
+              aria-label="Tarefas rápidas"
+              data-dock-suppress={isMobilePanel ? 'true' : undefined}
+              onKeyDown={event => {
+                if (event.key === 'Escape') { event.stopPropagation(); setIsTasksOpen(false); }
+                if (event.key !== 'Tab' || !isMobilePanel) return;
+                const items = panelRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex="0"]');
+                if (!items?.length) return;
+                const first = items[0], last = items[items.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+              }}
+              className="fixed inset-y-0 right-0 z-50 w-full sm:w-80 lg:relative lg:inset-auto lg:z-0 border-l border-gray-100 dark:border-white/10 bg-white dark:bg-zinc-950 lg:bg-white/50 lg:dark:bg-zinc-950/50 lg:backdrop-blur-xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
               <div className="p-4 border-b border-gray-100 dark:border-white/10 flex justify-between items-center bg-white/10">
                 <div className="flex items-center gap-2">
                   <CheckSquare size={16} className="text-teal-500" />
                   <h4 className="text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white">Tarefas Rápidas</h4>
                 </div>
-                <button onClick={() => setIsTasksOpen(false)} className="p-1 hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors">
+                <button ref={closeRef} aria-label="Fechar tarefas rápidas" onClick={() => setIsTasksOpen(false)} className="p-2 hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors">
                   <X size={16} className="text-gray-400" />
                 </button>
               </div>
@@ -32,7 +63,7 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
               <div className="p-4 border-b border-gray-100 dark:border-white/5 bg-white/5 flex gap-2">
                 <input
                   type="text"
-                  placeholder="Nova tarefa rápida..."
+                  aria-label="Nova tarefa rápida" placeholder="Nova tarefa rápida..."
                   value={newTaskText}
                   onChange={(e) => setNewTaskText(e.target.value)}
                   onKeyDown={async (e) => {
@@ -48,9 +79,11 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
                       toast.success("Tarefa rápida adicionada!");
                     }
                   }}
-                  className="flex-1 bg-white/5 border border-white/10 text-xs rounded-xl px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-teal-500/50"
+                  className="flex-1 min-w-0 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm rounded-xl px-3 py-2 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:border-teal-500/50"
                 />
                 <button
+                  aria-label="Adicionar tarefa rápida"
+                  disabled={!newTaskText.trim()}
                   onClick={async () => {
                     if (!newTaskText.trim()) return;
                     const newTask = {
@@ -63,7 +96,7 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
                     setNewTaskText('');
                     toast.success("Tarefa rápida adicionada!");
                   }}
-                  className="px-3 bg-teal-500 hover:bg-teal-600 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-teal-500/20"
+                  className="px-3 min-w-10 disabled:opacity-50 bg-teal-600 hover:bg-teal-600 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-teal-500/20"
                 >
                   +
                 </button>
@@ -76,6 +109,8 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
                     className="flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/5 hover:border-teal-500/20 transition-all group/task"
                   >
                     <button
+                      aria-label={task.completed ? `Reabrir ${task.label}` : `Concluir ${task.label}`}
+                      aria-pressed={task.completed}
                       onClick={async () => {
                         const updated = nexusTasks.map(t => t.id === task.id ? { ...t, completed: !t.completed } : t);
                         await setNexusTasks(updated);
@@ -104,7 +139,8 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
                         await setNexusTasks(filtered);
                         toast.info("Tarefa removida.");
                       }}
-                      className="opacity-0 group-hover/task:opacity-100 p-1.5 hover:bg-red-500/10 text-zinc-500 hover:text-red-500 rounded-lg transition-all"
+                      aria-label={`Excluir ${task.label}`}
+                      className="opacity-70 hover:opacity-100 focus-visible:opacity-100 p-1.5 hover:bg-red-500/10 text-zinc-500 hover:text-red-500 rounded-lg transition-all"
                       title="Excluir"
                     >
                       <Trash size={12} />
@@ -113,7 +149,7 @@ export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskTex
                 ))}
 
                 {nexusTasks.length === 0 && (
-                  <div className="flex flex-col items-center justify-center mt-20 opacity-30 text-center px-4">
+                  <div className="flex flex-col items-center justify-center mt-12 text-gray-600 dark:text-gray-300 text-center px-4">
                     <CheckSquare size={40} className="mb-4 text-zinc-400" />
                     <p className="text-xs font-bold uppercase tracking-widest leading-relaxed">Nenhuma tarefa rápida pendente.</p>
                   </div>

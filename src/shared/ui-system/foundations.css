@@ -1,0 +1,31 @@
+/* Interaction tokens extend the user's theme; scenes keep their own art palette. */
+:root {
+  --hub-text: var(--text-main);
+  --hub-text-muted: var(--text-muted);
+  --hub-surface: var(--surface-elevated);
+  --hub-border: color-mix(in srgb, var(--text-muted) 24%, transparent);
+  --hub-control-height: 40px;
+  --hub-radius-control: 10px;
+  --hub-radius-panel: 16px;
+  --hub-focus-ring: var(--primary-400);
+  --hub-motion-duration: 160ms;
+  --hub-shadow-panel: 0 12px 32px rgb(0 0 0 / 16%);
+}
+
+@layer base {
+  :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--hub-focus-ring);
+    outline-offset: 3px;
+  }
+  :where(input, textarea) { caret-color: var(--primary-400); }
+  ::selection { background: color-mix(in srgb, var(--primary-400) 32%, transparent); }
+}
+
+@media (pointer: coarse) {
+  .hub-button { min-height: 44px; min-width: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-button { transition: none; }
+  .hub-button:active { transform: none; }
+}

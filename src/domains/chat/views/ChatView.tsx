@@ -1,3 +1,4 @@
+import '../chat-polish.css';
 import { useAuth } from '@auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -55,10 +56,10 @@ export default function ChatView() {
   const selectedChat = chats.find(c => c.id === selectedChatId) || null;
 
   return (
-    <div className="m-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-2xl animate-in fade-in duration-500 dark:border-white/10 dark:bg-black/40 dark:backdrop-blur-xl">
+    <div data-conversation-open={Boolean(selectedChatId)} className="hub-chat m-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-2xl animate-in fade-in duration-500 dark:border-white/10 dark:bg-black/40 dark:backdrop-blur-xl">
       <div className="flex min-h-0 flex-1">
         <ChatSidebar chats={chats} loading={loading} selectedId={selectedChatId} onSelect={setSelectedChatId} />
-        <ChatWindow chatId={selectedChatId} chat={selectedChat} />
+        <ChatWindow chatId={selectedChatId} chat={selectedChat} onBack={() => { setSelectedChatId(null); setSearchParams({}, { replace: true }); }} />
       </div>
     </div>
   );

@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./shared/ui-system/foundations.css";
+
+/* The application's theme selection, rather than the operating system, owns dark mode. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -55,15 +59,15 @@
     color: var(--text-main);
   }
 
-  /* Global Selects & Inputs for Premium Dark Look */
+  /* Native controls follow the active theme, including light themes. */
   select, select option {
-    background-color: #030712 !important;
-    color: #ffffff !important;
+    background-color: var(--surface-elevated);
+    color: var(--text-main);
   }
   
   input, textarea {
-    background-color: rgba(0, 0, 0, 0.2);
-    color: #ffffff;
+    background-color: var(--surface-glass);
+    color: var(--text-main);
   }
 
   /* Themes */
@@ -340,7 +344,6 @@
     border-color: rgba(15, 23, 42, 0.08) !important;
   }
 
-  .theme-branco-elite .text-white,
   .theme-branco-elite .text-gray-900,
   .theme-branco-elite .text-gray-100 {
     color: #0f172a !important;
@@ -464,16 +467,7 @@
     z-index: 10;
   }
 
-  /* Garantia de Contraste Global - Elementos Selecionados e Botões Primários */
-  .bg-primary-500,
-  [class*="bg-primary-500"] {
-    color: #ffffff !important;
-  }
-
-  .bg-primary-500 *,
-  [class*="bg-primary-500"] * {
-    color: #ffffff !important;
-  }
+  /* Foreground belongs to each component; translucent accents must keep semantic text. */
 }
 
 

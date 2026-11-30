@@ -28,11 +28,11 @@ export function OfficeFullscreenControls({
       onMouseEnter={() => onOpenChange(true)} onMouseLeave={() => onOpenChange(false)}>
       <div className="office-fullscreen-edge">
         <button type="button" onClick={() => onOpenChange(!open)}
-          aria-label={open ? 'Ocultar opções do escritório' : 'Mostrar opções do escritório'} aria-expanded={open}>
+          aria-label={open ? 'Ocultar opções do escritório' : 'Mostrar opções do escritório'} aria-expanded={open} aria-controls="office-fullscreen-toolbar">
           <Eye size={13}/><span>Opções</span>
         </button>
       </div>
-      <nav className="office-fullscreen-toolbar" aria-label="Visualizações em tela cheia">
+      <nav id="office-fullscreen-toolbar" className="office-fullscreen-toolbar" aria-label="Visualizações em tela cheia">
         <div>
           <span className="office-live-badge"><i/> {live ? 'Agentes conectados' : simulation ? 'Prévia temporária' : 'Prévia pausada'}</span>
           <label className="office-fullscreen-operation">
@@ -41,13 +41,13 @@ export function OfficeFullscreenControls({
               {operations.map(operation => <option key={operation.id} value={operation.id}>{operation.name}</option>)}
             </select>
           </label>
-          <button type="button" className={mode === 'floor' ? 'is-active' : ''} onClick={() => onModeChange('floor')}>
+          <button type="button" aria-pressed={mode === 'floor'} className={mode === 'floor' ? 'is-active' : ''} onClick={() => onModeChange('floor')}>
             <Eye size={15}/> Um andar
           </button>
-          <button type="button" className={mode === 'all-floors' ? 'is-active' : ''} onClick={() => onModeChange('all-floors')}>
+          <button type="button" aria-pressed={mode === 'all-floors'} className={mode === 'all-floors' ? 'is-active' : ''} onClick={() => onModeChange('all-floors')}>
             <LayoutGrid size={15}/> Todos os andares
           </button>
-          <button type="button" className={mode === 'rotate-floors' ? 'is-active' : ''} onClick={() => onModeChange('rotate-floors')}>
+          <button type="button" aria-pressed={mode === 'rotate-floors'} className={mode === 'rotate-floors' ? 'is-active' : ''} onClick={() => onModeChange('rotate-floors')}>
             <RotateCw size={15}/> Alternar andares
           </button>
           {mode === 'rotate-floors' && <>

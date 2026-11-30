@@ -12,6 +12,7 @@ import {
 import AssetsPanel from './AssetsPanel';
 
 interface AnalysisProps {
+  investmentsOnly?: boolean;
   uid: string;
   finance: ReturnType<typeof usePersonalFinance>;
   month: string;
@@ -364,21 +365,21 @@ function TaxReport({ finance, year }: { finance: AnalysisProps['finance']; year:
   );
 }
 
-export default function AnalysisView({ uid, finance, month }: AnalysisProps) {
-  const [tab, setTab] = useState<Tab>('monthly');
+export default function AnalysisView({ uid, finance, month, investmentsOnly = false }: AnalysisProps) {
+  const [tab, setTab] = useState<Tab>(investmentsOnly ? 'patrimony' : 'monthly');
   const data = useAnalysisData(uid);
   const year = month.slice(0, 4);
 
   return (
     <div className="min-w-0 space-y-4">
-      <nav aria-label="Relatórios de finanças pessoais" className="flex max-w-full flex-wrap gap-1.5">
+      {investmentsOnly ? <p className="px-1 text-sm text-text-muted">Acompanhe seus ativos e cotações. Os investimentos são cadastrados por você; nenhuma corretora está conectada.</p> : <nav aria-label="Relatórios de finanças pessoais" className="flex max-w-full flex-wrap gap-1.5">
         {tabs.map(({ id, icon: Icon, label }) => (
           <Button key={id} size="sm" variant={tab === id ? 'secondary' : 'ghost'} onClick={() => setTab(id)}
             aria-pressed={tab === id} className={'min-h-10 gap-1.5 ' + (tab === id ? '!text-primary-500' : '')}>
             <Icon size={15} aria-hidden="true" />{label}
           </Button>
         ))}
-      </nav>
+      </nav>}
       {tab === 'monthly' && <Monthly entries={finance.entries} month={month} />}
       {tab === 'annual' && <Annual entries={finance.entries} year={year} />}
       {tab === 'tax' && <TaxReport finance={finance} year={year} />}

@@ -18,7 +18,8 @@
     "test:browser": "playwright test",
     "typecheck": "tsc --noEmit",
     "test:browser:workspace": "playwright test --config playwright.workspace.config.ts",
-    "check:domain-boundaries": "tsx scripts/check-domain-boundaries.ts"
+    "check:domain-boundaries": "tsx scripts/check-domain-boundaries.ts",
+    "design:audit": "node scripts/design-audit.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.750.0",
