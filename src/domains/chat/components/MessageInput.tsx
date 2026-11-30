@@ -336,7 +336,7 @@ export default function MessageInput({
   }, []);
 
   return (
-    <div 
+    <div data-chat-composer="true"
       onDragEnter={handleDrag}
       onDragOver={handleDrag}
       onDragLeave={handleDrag}

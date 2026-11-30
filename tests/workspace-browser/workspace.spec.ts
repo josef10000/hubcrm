@@ -207,6 +207,21 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByPlaceholder('Escreva uma mensagem...')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/chat-agent-layout.png'});
+  const composer = page.getByPlaceholder('Escreva uma mensagem...');
+  const dock = page.getByTestId('navigation-dock');
+  await composer.hover();
+  await expect(dock).toHaveAttribute('data-hidden','true');
+  await composer.focus();
+  const viewport = page.viewportSize()!;
+  await page.mouse.move(viewport.width / 2, viewport.height - 1);
+  await expect(dock).toHaveAttribute('data-hidden','true');
+  await composer.blur();
+  await page.mouse.move(viewport.width / 2, 30);
+  await page.mouse.move(viewport.width / 2, viewport.height - 1);
+  await expect(dock).toHaveAttribute('data-hidden','false');
+  await page.locator('[data-chat-composer]').hover({position:{x:20,y:20}});
+  await expect(dock).toHaveAttribute('data-hidden','true');
+
   await page.getByPlaceholder('Escreva uma mensagem...').fill('Mensagem de regressão modular');
   await page.getByPlaceholder('Escreva uma mensagem...').press('Enter');
   await expect(page.getByText('Mensagem de regressão modular', {exact:true}).first()).toBeVisible();

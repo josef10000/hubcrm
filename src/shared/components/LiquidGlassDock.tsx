@@ -73,6 +73,7 @@ export default function LiquidGlassDock() {
   const [dockHoverCapable, setDockHoverCapable] = useState(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   const [dockRevealed, setDockRevealed] = useState(false);
   const [dockHasKeyboardFocus, setDockHasKeyboardFocus] = useState(false);
+  const [composerFocused, setComposerFocused] = useState(false);
 
   const dockContainerRef = useRef<HTMLDivElement>(null);
   const hideTimerRef = useRef<number | undefined>(undefined);
@@ -89,14 +90,16 @@ export default function LiquidGlassDock() {
     if (!dockHoverCapable) return;
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
-      if (document.querySelector('[data-dock-suppress="true"]')) {
+      const overComposer = event.target instanceof Element && Boolean(event.target.closest('[data-chat-composer]'));
+      if (overComposer || composerFocused || document.querySelector('[data-dock-suppress="true"]')) {
         window.clearTimeout(hideTimerRef.current);
         hideTimerRef.current = undefined;
-        setDockRevealed(false);
+        dismissDock();
         return;
       }
       const distanceFromBottom = window.innerHeight - event.clientY;
-      if (distanceFromBottom <= 88) {
+      const nearCenter = Math.abs(event.clientX - window.innerWidth / 2) <= 192;
+      if (distanceFromBottom <= 10 && nearCenter) {
         window.clearTimeout(hideTimerRef.current);
         hideTimerRef.current = undefined;
         setDockRevealed(true);
@@ -106,7 +109,28 @@ export default function LiquidGlassDock() {
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, [dockHoverCapable, dockHasKeyboardFocus]);
+  }, [dockHoverCapable, dockHasKeyboardFocus, composerFocused]);
+
+  useEffect(() => {
+    const insideComposer = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('[data-chat-composer]'));
+    const onFocusIn = (event: FocusEvent) => {
+      const focused = insideComposer(event.target);
+      setComposerFocused(focused);
+      if (focused) dismissDock();
+    };
+    const onFocusOut = (event: FocusEvent) => setComposerFocused(insideComposer(event.relatedTarget));
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+
+  useEffect(() => {
+    setComposerFocused(Boolean(document.activeElement?.closest('[data-chat-composer]')));
+    dismissDock();
+  }, [location.pathname]);
 
   function dismissDock() {
     window.clearTimeout(hideTimerRef.current);
@@ -119,7 +143,7 @@ export default function LiquidGlassDock() {
   }
 
   function revealDock(event: React.PointerEvent) {
-    if (!dockHoverCapable || event.pointerType === 'touch') return;
+    if (!dockHoverCapable || event.pointerType === 'touch' || composerFocused) return;
     window.clearTimeout(hideTimerRef.current);
     setDockRevealed(true);
   }
@@ -238,7 +262,7 @@ export default function LiquidGlassDock() {
     return { scale: 1, y: 0 };
   };
 
-  const isDockHidden = dockHoverCapable && !dockRevealed && !dockHasKeyboardFocus;
+  const isDockHidden = composerFocused || (dockHoverCapable && !dockRevealed && !dockHasKeyboardFocus);
 
   // Estilo Liquid Glass adaptativo para temas escuros e claros (ex: Branco Elite)
   const glassSurfaceStyle: React.CSSProperties = palette.isLight
@@ -285,6 +309,8 @@ export default function LiquidGlassDock() {
 
       <div
         ref={dockContainerRef}
+        data-testid="navigation-dock"
+        data-hidden={isDockHidden ? 'true' : 'false'}
         onPointerEnter={revealDock}
         onPointerLeave={scheduleDismiss}
         onPointerDownCapture={() => setDockHasKeyboardFocus(false)}
