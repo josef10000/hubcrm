@@ -244,3 +244,53 @@ test('loads protected workspace routes and opens only authorized Canvas document
 
   expect(pageErrors, `${failedRequests.join('\n')}\n${pageErrors.map(error => error.stack).join('\n\n')}`).toEqual([]);
 });
+
+test('opens and saves investments from the personal finance patrimony action', async ({ page, request, baseURL }) => {
+  test.setTimeout(90_000);
+  const { uid, email, password } = await seedWorkspace(request);
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname)) return route.continue();
+    return route.abort();
+  });
+  await page.goto('/personal-finance');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: 'Relatórios', exact: true }).click();
+  await page.getByRole('button', { name: 'Patrimônio', exact: true }).click();
+  await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Adicionar ao patrimônio', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('Nome', { exact: true })).toBeFocused();
+  await expect(dialog.getByLabel('Nome', { exact: true })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Nome', { exact: true }).fill('Ações para teste');
+  await page.getByLabel('Valor de aquisição (R$)', { exact: true }).fill('100,00');
+  await page.getByLabel('Valor atual (R$)', { exact: true }).fill('100,00');
+  await page.getByLabel('Ticker (B3)', { exact: true }).fill('PETR4');
+  await page.getByLabel('Quantidade', { exact: true }).fill('2');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Atualizar cotações', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Relatórios', exact: true }).click();
+  await page.getByRole('button', { name: 'Patrimônio', exact: true }).click();
+  await expect(page.getByText('Ações para teste', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
+  const editDialog = page.getByRole('dialog', { name: 'Editar bem ou investimento', exact: true });
+  await expect(editDialog.getByLabel('Nome', { exact: true })).toHaveValue('Ações para teste');
+  await editDialog.getByRole('button', { name: 'Fechar cadastro de patrimônio' }).click();
+  await expect(editDialog).toHaveCount(0);
+  const records = await request.get(`${emulatorPaths}/personalFinance/${uid}/assets`, { headers: adminHeaders });
+  await expect(records).toBeOK();
+  const saved = await records.json() as { documents?: Array<{fields?: { ticker?: {stringValue?: string} }}> };
+  expect(saved.documents?.some(asset => asset.fields?.ticker?.stringValue === 'PETR4')).toBe(true);
+  expect(errors).toEqual([]);
+});

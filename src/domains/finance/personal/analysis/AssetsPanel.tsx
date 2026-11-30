@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, ChartNoAxesCombined, House, Plus, RefreshCw, Wrench } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, ChartNoAxesCombined, House, Plus, RefreshCw, Wrench, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge, Button } from '@shared/design-system';
@@ -38,9 +38,16 @@ function AssetEditor({ asset, onSave, onClose }: {
   onSave: (asset: Omit<Asset, 'id' | 'maintenance'>, id?: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const modal = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const [kind, setKind] = useState<Asset['kind']>(asset?.kind ?? 'investment');
   const [busy, setBusy] = useState(false);
   const investment = kind === 'investment';
+  useEffect(() => {
+    const element = modal.current;
+    if (!element?.open) element?.showModal();
+    element?.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+  }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -69,8 +76,14 @@ function AssetEditor({ asset, onSave, onClose }: {
   }
 
   return (
-    <form className={reportPanel + ' grid gap-4 p-4 sm:p-6'} onSubmit={submit}>
-      <h3 className={reportHeading}>{asset ? 'Editar bem ou investimento' : 'Adicionar ao patrimônio'}</h3>
+    <dialog ref={modal} aria-labelledby={titleId} data-dock-suppress="true"
+      onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
+      className="personal-finance-panel m-auto max-h-[85dvh] w-[min(calc(100%-2rem),44rem)] max-w-none overflow-y-auto overscroll-contain text-text-main shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm">
+    <form className="grid gap-4 p-4 sm:p-6" onSubmit={submit}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={titleId} className={reportHeading}>{asset ? 'Editar bem ou investimento' : 'Adicionar ao patrimônio'}</h2>
+        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose} aria-label="Fechar cadastro de patrimônio"><X size={18} /></Button>
+      </div>
       <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
         <Field label="Nome"><input name="name" className={reportControl} required maxLength={100} defaultValue={asset?.name} /></Field>
         <Field label="Tipo"><select value={kind} name="kind" onChange={event => setKind(event.target.value as Asset['kind'])} className={reportControl}>
@@ -96,6 +109,7 @@ function AssetEditor({ asset, onSave, onClose }: {
         <Button type="submit" isLoading={busy}>Salvar</Button>
       </div>
     </form>
+    </dialog>
   );
 }
 
@@ -441,7 +455,7 @@ export default function AssetsPanel({ data, finance, month }: { data: Data; fina
             <p className="mt-1 text-sm text-text-muted">Acompanhe seus bens e posições de investimento em um só lugar.</p></div>
           <div className="flex flex-wrap gap-2">
             {quotedAssets.length > 0 && <Button size="sm" variant="secondary" className="gap-1.5" disabled={updatingQuotes} onClick={refreshQuotes}><RefreshCw size={15} className={updatingQuotes ? 'animate-spin' : ''} /> Atualizar cotações</Button>}
-            <Button size="sm" className="gap-1.5" onClick={() => setEditing(null)}><Plus size={16} /> Adicionar patrimônio</Button>
+            <Button type="button" size="sm" className="gap-1.5" onClick={() => setEditing(null)}><Plus size={16} /> Adicionar patrimônio</Button>
           </div>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
