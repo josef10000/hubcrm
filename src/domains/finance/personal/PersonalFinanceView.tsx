@@ -79,13 +79,12 @@ function MonthControl({ month, change }: { month: string; change: (month: string
   );
 }
 
-function EntryList({ entries, nameFor, onStatus, onEdit, onTrash, isLocked }: {
+function EntryList({ entries, nameFor, onStatus, onEdit, onTrash }: {
   entries: LedgerEntry[];
   nameFor: (entry: LedgerEntry) => string;
   onStatus?: (entry: LedgerEntry, status: 'paid' | 'pending') => Promise<void>;
   onEdit?: (entry: LedgerEntry) => void;
   onTrash?: (entry: LedgerEntry) => void;
-  isLocked?: (entry: LedgerEntry) => boolean;
 }) {
   const [saving, setSaving] = useState<string | null>(null);
   async function changeStatus(entry: LedgerEntry, status: 'paid' | 'pending') {
@@ -147,15 +146,15 @@ function EntryList({ entries, nameFor, onStatus, onEdit, onTrash, isLocked }: {
               {entry.reimbursement && <Badge variant={entry.reimbursement === 'received' ? 'success' : 'warning'}>
                 {entry.reimbursement === 'received' ? 'Reembolsado' : 'A reembolsar'}
               </Badge>}
-              {entry.kind !== 'invoicePayment' && (onEdit || onTrash) && (
+              {(onEdit || onTrash) && (
                 <div className="flex items-center gap-1">
                   {onEdit && ['income', 'expense', 'transfer', 'purchase'].includes(entry.kind) && (
                     <Button type="button" size="sm" variant="ghost" aria-label={`Editar ${entry.description}`} onClick={() => onEdit(entry)}>
                       <Pencil size={14} aria-hidden="true" />
                     </Button>
                   )}
-                  {onTrash && !isLocked?.(entry) && <Button type="button" size="sm" variant="ghost" aria-label={`Enviar ${entry.description} à lixeira`} onClick={() => onTrash(entry)}>
-                    <Trash2 size={14} aria-hidden="true" />
+                  {onTrash && <Button type="button" size="sm" variant="ghost" aria-label={`Enviar ${entry.description} à lixeira`} onClick={() => onTrash(entry)}>
+                    <Trash2 size={14} aria-hidden="true" /><span className="ml-1">Excluir</span>
                   </Button>}
                 </div>
               )}
@@ -267,14 +266,13 @@ function Overview({ balance, accountCount, summary, invoices, cardNames, entries
   );
 }
 
-function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, isLocked, focusSignal }: {
+function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, focusSignal }: {
   entries: LedgerEntry[];
   allEntries: LedgerEntry[];
   nameFor: (entry: LedgerEntry) => string;
   onStatus: (entry: LedgerEntry, status: 'paid' | 'pending') => Promise<void>;
   onEdit: (entry: LedgerEntry) => void;
   onTrash: (entry: LedgerEntry) => void;
-  isLocked: (entry: LedgerEntry) => boolean;
   focusSignal: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -315,7 +313,7 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, is
           </label>
         </div>
       </div>
-      <EntryList entries={filtered} nameFor={nameFor} onStatus={onStatus} onEdit={onEdit} onTrash={onTrash} isLocked={isLocked} />
+      <EntryList entries={filtered} nameFor={nameFor} onStatus={onStatus} onEdit={onEdit} onTrash={onTrash} />
     </section>
   );
 }
@@ -478,8 +476,7 @@ function PersonalFinance({ uid }: { uid: string }) {
             onStatus={(entry, status) => finance.setEntryStatus(entry.id, status)}
             onEdit={entry => setDialog({ type: 'entry', entry,
               settled: Boolean(entry.cardId && entry.invoiceMonth && paidInvoices.has(`${entry.cardId}-${entry.invoiceMonth}`)) })}
-            onTrash={entry => setDialog({ type: 'trashEntry', entry })}
-            isLocked={entry => Boolean(entry.cardId && entry.invoiceMonth && paidInvoices.has(`${entry.cardId}-${entry.invoiceMonth}`))}
+            onTrash={entry => setDialog({ type: 'trashEntry', entry, settled: Boolean(entry.cardId && entry.invoiceMonth && paidInvoices.has(`${entry.cardId}-${entry.invoiceMonth}`)) })}
             focusSignal={focusSignal} />}
           {section === 'wallet' && <PersonalWallet accounts={accounts} cards={cards} balances={balances} discreet={device.discreet}
             invoices={invoices} selectedMonth={month}

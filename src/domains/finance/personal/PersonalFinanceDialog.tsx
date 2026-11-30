@@ -13,7 +13,7 @@ export type FinanceDialog =
   | { type: 'account'; account?: BankAccount }
   | { type: 'card'; card?: CreditCard }
   | { type: 'entry'; entry?: LedgerEntry; settled?: boolean }
-  | { type: 'trashEntry'; entry: LedgerEntry }
+  | { type: 'trashEntry'; entry: LedgerEntry; settled?: boolean }
   | { type: 'payment'; card: CreditCard; invoice: CardInvoice }
   | { type: 'credit'; card: CreditCard; month: string }
   | { type: 'reconcile'; account: BankAccount; balance: number }
@@ -480,6 +480,7 @@ export default function PersonalFinanceDialog({ uid, dialog, finance, onClose, o
             cards={finance.cards.filter(card => !card.archived || card.id === dialog.entry?.cardId)} />}
           {dialog.type === 'trashEntry' && <p className="text-sm text-text-muted">
             {dialog.entry.description} será removido dos totais. Você pode restaurá-lo em Ferramentas, na lixeira.
+            {(dialog.entry.kind === 'invoicePayment' || dialog.settled) && <span className="mt-2 block">A fatura será reaberta e o débito do pagamento será removido do saldo no Hub. Isso altera somente seus registros; não solicita estorno ao banco.</span>}
           </p>}
           {dialog.type === 'payment' && (
             <>

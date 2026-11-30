@@ -26,6 +26,7 @@ export interface Asset {
   dividendCents: number;
   dividendDay: number;
   maintenance: Maintenance[];
+  costBasisEstimated?: boolean;
   ticker?: string;
   quantity?: number;
   averageCostCents?: number;
@@ -91,6 +92,7 @@ export function validAsset(value: unknown): value is Omit<Asset, 'id'> {
     date(row.acquiredOn) && date(row.maturityOn, true) && text(row.note, 1200) &&
     text(row.issuer, 100) && boolMoney(row.dividendCents) && day(row.dividendDay) &&
     Array.isArray(row.maintenance) && row.maintenance.length <= 250 && row.maintenance.every(validMaintenance) &&
+    (row.costBasisEstimated === undefined || typeof row.costBasisEstimated === 'boolean') &&
     (row.ticker === undefined || (typeof row.ticker === 'string' && /^[A-Z0-9.]{1,12}$/.test(row.ticker))) &&
     validOptionalNumber('quantity', 0.000001, 1_000_000_000) && validOptionalMoney('averageCostCents') &&
     validOptionalMoney('quotePriceCents') && validOptionalNumber('quoteChangePercent', -100, 10000) &&

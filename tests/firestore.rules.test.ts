@@ -15,6 +15,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const projectId = 'demo-hubcrm-rules';
@@ -234,6 +235,32 @@ describe('Firestore security rules', () => {
     await assertFails(getDoc(doc(otherDb, path)));
     await assertFails(updateDoc(doc(otherDb, path), { amountCents: 1 }));
     await assertFails(updateDoc(doc(localDb, path), { kind: 'income' }));
+  });
+
+  it('requires an atomic invoice reopen when removing a payment and permits restoring it', async () => {
+    const uid = 'payment-owner';
+    const invoicePath = `personalFinance/${uid}/invoices/card-2026-11`;
+    const paymentPath = `personalFinance/${uid}/entries/payment-card-2026-11`;
+    const open = { cardId: 'card', month: '2026-11', dueDate: '2026-11-25', totalCents: 1000 };
+    const paid = { ...open, paidDate: '2026-11-20', paymentAccountId: 'bank' };
+    const payment = { kind: 'invoicePayment', description: 'Pagamento', date: '2026-11-20', amountCents: 1000, status: 'paid', bankAccountId: 'bank', cardId: 'card', invoiceMonth: '2026-11', invoiceDueDate: '2026-11-25' };
+    await environment.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), invoicePath), paid);
+      await setDoc(doc(context.firestore(), paymentPath), payment);
+    });
+    const localDb = authenticatedDb(uid, 'payment-owner@example.com');
+    const deleted = { ...payment, deletedAt: '2026-11-30T12:00:00.000Z' };
+    await assertFails(setDoc(doc(localDb, paymentPath), deleted));
+    await assertFails(setDoc(doc(localDb, invoicePath), open));
+    const undo = writeBatch(localDb);
+    undo.set(doc(localDb, paymentPath), deleted); undo.set(doc(localDb, invoicePath), open);
+    await assertSucceeds(undo.commit());
+    await assertFails(setDoc(doc(localDb, paymentPath), payment));
+    const restore = writeBatch(localDb);
+    restore.set(doc(localDb, paymentPath), payment); restore.set(doc(localDb, invoicePath), paid);
+    await assertSucceeds(restore.commit());
+    const foreignDb = authenticatedDb('outsider', 'outsider@example.com');
+    await assertFails(updateDoc(doc(foreignDb, paymentPath), { deletedAt: deleted.deletedAt }));
   });
 
   it('limits shared expense creation to editors and approval to the owner', async () => {

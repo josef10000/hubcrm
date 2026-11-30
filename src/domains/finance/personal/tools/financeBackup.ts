@@ -40,7 +40,7 @@ const exportKeys: Record<BackupCollection, readonly string[]> = {
   tools: ['kind', 'pattern', 'category', 'matchMode', 'activityType', 'createdAt', 'name', 'content', 'mime', 'dataUrl', 'entryId'],
   planning: ['kind', 'name', 'month', 'amountCents', 'savedCents', 'date', 'emergency', 'paid', 'installments', 'paidInstallments', 'debtType',
     'percentBps', 'goalId', 'createdAt', 'decision', 'note', 'allocatedCents'],
-  assets: ['name', 'kind', 'category', 'purchaseCents', 'currentCents', 'acquiredOn', 'note', 'maturityOn', 'issuer', 'dividendCents', 'dividendDay', 'maintenance'],
+  assets: ['name', 'kind', 'category', 'purchaseCents', 'currentCents', 'acquiredOn', 'note', 'maturityOn', 'issuer', 'dividendCents', 'dividendDay', 'maintenance', 'ticker', 'quantity', 'averageCostCents', 'costBasisEstimated', 'quotePriceCents', 'quoteChangePercent', 'quoteUpdatedAt'],
   reportSettings: ['annualIpcaPercent', 'essentialExpenseCents', 'monthlyContributionCents', 'annualRealReturnPercent', 'withdrawalPercent'],
 };
 

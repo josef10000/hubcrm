@@ -17,6 +17,16 @@ describe('importação de backups pessoais', () => {
     expect(backup.records.cards[0]).not.toHaveProperty('cc');
   });
 
+  it('preserves investment identity, quote and estimated cost flags in a backup', () => {
+    const backup = readFinanceBackup(JSON.stringify({ format: 'hub-personal-finance', version: 1, collections: {
+      assets: [{ id: 'investment', name: 'Petrobras', kind: 'investment', ticker: 'PETR4', quantity: 2,
+        averageCostCents: 4000, costBasisEstimated: true, quotePriceCents: 4100,
+        quoteChangePercent: 1, quoteUpdatedAt: '2026-11-30T12:00:00.000Z', secret: 'drop' }],
+    } }));
+    expect(backup.records.assets[0]).toMatchObject({ ticker: 'PETR4', quantity: 2, costBasisEstimated: true, quotePriceCents: 4100 });
+    expect(backup.records.assets[0]).not.toHaveProperty('secret');
+  });
+
   it('converte centavos, campos vinculados e provisões do FamíliaFin', () => {
     const backup = readFinanceBackup(JSON.stringify({
       exportedAt: '2026-11-26T10:25:18.000Z',

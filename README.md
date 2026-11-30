@@ -74,3 +74,7 @@ Em Produtos, abra **Checklists de lançamento e aprovações**, ou encontre a op
 A separação de responsabilidades das telas ativas (Chat, Workspace, Funis e Produção) e a remoção das antigas áreas de funcionários estão registrados em [Refatoração das telas](docs/REFATORACAO_TELAS_2026_11_30.md). Novas mudanças devem seguir o [guia de modularidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md).
 
 A remoção definitiva dos módulos antigos está descrita em [Remoção de áreas legadas](docs/REMOCAO_MODULOS_LEGADOS.md).
+
+Investimentos: cadastro por busca de ativo e integração brapi v2 com `BRAPI_TOKEN`, cache e teto conservador de 250 consultas mensais UTC. Veja [Investimentos pessoais](docs/modules/Financas_Pessoais_Investimentos.md).
+
+O autocomplete dos investimentos usa catálogo local com atribuição à Lummios; digitar não consome a API. Lançamentos pessoais, inclusive pagamentos e compras de faturas pagas, podem ir para a lixeira. A remoção do pagamento reabre a fatura e ajusta o saldo registrado no Hub, sem movimentar dinheiro no banco.

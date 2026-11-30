@@ -261,6 +261,13 @@ service cloud.firestore {
                  invoice.paymentAccountId == data.bankAccountId;
         }
 
+        function validPaymentChange(before, after) {
+          return after.diff(before).affectedKeys().hasOnly(['deletedAt']) && (
+            (after.get('deletedAt', '') != '' && invoiceIsOpenAfter(after)) ||
+            (before.get('deletedAt', '') != '' && after.get('deletedAt', '') == '' && validInvoicePayment(after))
+          );
+        }
+
         allow read: if ownsLedger();
         allow create: if ownsLedger() && validBasicEntry(request.resource.data) && (
           (request.resource.data.kind in ['income', 'expense', 'transfer', 'adjustment'] && validBankEntry(request.resource.data)) ||
@@ -270,6 +277,7 @@ service cloud.firestore {
         allow update: if ownsLedger() && resource.data.kind == request.resource.data.kind &&
           resource.data.get('recurrenceId', '') == request.resource.data.get('recurrenceId', '') &&
           validBasicEntry(request.resource.data) && (
+            (resource.data.kind == 'invoicePayment' && validPaymentChange(resource.data, request.resource.data)) ||
             (resource.data.kind in ['income', 'expense', 'transfer', 'adjustment'] && validBankEntry(request.resource.data)) ||
             (resource.data.kind in ['purchase', 'cardCredit'] && validCardEntry(request.resource.data) &&
               validCardEdit(resource.data, request.resource.data) &&
@@ -362,13 +370,14 @@ service cloud.firestore {
           return data.keys().hasOnly([
             'name', 'kind', 'category', 'purchaseCents', 'currentCents', 'acquiredOn', 'note',
             'maturityOn', 'issuer', 'dividendCents', 'dividendDay', 'maintenance', 'ticker', 'quantity',
-            'averageCostCents', 'quotePriceCents', 'quoteChangePercent', 'quoteUpdatedAt'
+            'averageCostCents', 'costBasisEstimated', 'quotePriceCents', 'quoteChangePercent', 'quoteUpdatedAt'
           ]) && shortText(data.name, 100) && data.name.size() > 0 && data.kind in ['investment', 'property', 'vehicle', 'other'] &&
           shortText(data.category, 65) && validMoney(data.purchaseCents, 0) && validMoney(data.currentCents, 0) &&
           validDate(data.acquiredOn) && shortText(data.note, 1200) && optionalDate(data.maturityOn) &&
           shortText(data.issuer, 100) && validMoney(data.dividendCents, 0) &&
           data.dividendDay is int && data.dividendDay >= 1 && data.dividendDay <= 31 &&
           data.maintenance is list && data.maintenance.size() <= 250 &&
+          (!('costBasisEstimated' in data) || data.costBasisEstimated is bool) &&
           (!('ticker' in data) || (data.ticker is string && data.ticker.matches('^[A-Z0-9.]{1,12}$'))) &&
           (!('quantity' in data) || (data.quantity is number && data.quantity > 0 && data.quantity <= 1000000000)) &&
           (!('averageCostCents' in data) || validMoney(data.averageCostCents, 0)) &&
@@ -400,7 +409,7 @@ service cloud.firestore {
         function validInvoice(data) {
           return data.keys().hasOnly(['cardId', 'month', 'dueDate', 'totalCents', 'paidDate', 'paymentAccountId']) &&
                  data.cardId is string && validMonth(data.month) && invoiceId == data.cardId + '-' + data.month &&
-                 validDate(data.dueDate) && validMoney(data.totalCents, 0);
+                 validDate(data.dueDate) && validMoney(data.totalCents, -999999999999);
         }
 
         function marksPaid(data) {
@@ -412,14 +421,22 @@ service cloud.firestore {
                  payment.date == data.paidDate && payment.bankAccountId == data.paymentAccountId;
         }
 
+        function reopensPaidInvoice(data) {
+          let payment = getAfter(/databases/$(database)/documents/personalFinance/$(userId)/entries/$('payment-' + invoiceId)).data;
+          return resource.data.keys().hasAny(['paidDate']) &&
+            !data.keys().hasAny(['paidDate', 'paymentAccountId']) &&
+            data.diff(resource.data).affectedKeys().hasOnly(['paidDate', 'paymentAccountId', 'totalCents']) &&
+            payment.get('deletedAt', '') != '';
+        }
+
         allow read: if ownsLedger();
         allow create: if ownsLedger() && validInvoice(request.resource.data) &&
           !request.resource.data.keys().hasAny(['paidDate', 'paymentAccountId']);
         allow update: if ownsLedger() && validInvoice(request.resource.data) &&
-          !resource.data.keys().hasAny(['paidDate', 'paymentAccountId']) && (
+          (reopensPaidInvoice(request.resource.data) || (!resource.data.keys().hasAny(['paidDate', 'paymentAccountId']) && (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalCents']) ||
             marksPaid(request.resource.data)
-          );
+          )));
       }
     }
 

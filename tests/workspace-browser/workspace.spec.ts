@@ -250,8 +250,10 @@ test('opens and saves investments from the personal finance patrimony action', a
   const { uid, email, password } = await seedWorkspace(request);
   const errors: Error[] = [];
   page.on('pageerror', error => errors.push(error));
+  let quoteRequests = 0;
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
+    if (url.pathname === '/api/system_handler' && url.searchParams.get('action') === 'market-quote') { quoteRequests++; return route.fulfill({ json: { results: [{ ticker: 'PETR4', name: 'Petrobras de teste', priceCents: 6000, changePercent: null, updatedAt: new Date().toISOString() }] } }); }
     if (url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname)) return route.continue();
     return route.abort();
   });
@@ -265,32 +267,91 @@ test('opens and saves investments from the personal finance patrimony action', a
   await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toBeVisible();
   const dialog = page.getByRole('dialog', { name: 'Adicionar ao patrimônio', exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Nome', { exact: true })).toBeFocused();
-  await expect(dialog.getByLabel('Nome', { exact: true })).toBeInViewport();
+  await expect(dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true })).toBeFocused();
+  await expect(dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true })).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Nome', { exact: true }).fill('Ações para teste');
-  await page.getByLabel('Valor de aquisição (R$)', { exact: true }).fill('100,00');
-  await page.getByLabel('Valor atual (R$)', { exact: true }).fill('100,00');
-  await page.getByLabel('Ticker (B3)', { exact: true }).fill('PETR4');
-  await page.getByLabel('Quantidade', { exact: true }).fill('2');
+  await dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true }).fill('H');
+  await expect(dialog.getByRole('button', { name: /HGLG11/ })).toBeVisible();
+  expect(quoteRequests).toBe(0);
+  await dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true }).fill('Petrobras');
+  await dialog.getByRole('button', { name: /PETR4 · PETROBRAS/ }).click();
+  await expect(dialog.getByText('Valor da posição:')).toBeVisible();
+  await expect.poll(() => quoteRequests).toBe(1);
+  await dialog.getByLabel('Quantidade', { exact: true }).fill('2');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Atualizar cotações', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Relatórios', exact: true }).click();
   await page.getByRole('button', { name: 'Patrimônio', exact: true }).click();
-  await expect(page.getByText('Ações para teste', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Petrobras de teste', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
   const editDialog = page.getByRole('dialog', { name: 'Editar bem ou investimento', exact: true });
-  await expect(editDialog.getByLabel('Nome', { exact: true })).toHaveValue('Ações para teste');
+  await expect(editDialog.getByLabel('Quantidade', { exact: true })).toHaveValue('2');
   await editDialog.getByRole('button', { name: 'Fechar cadastro de patrimônio' }).click();
   await expect(editDialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Atualizar cotações', exact: true }).click();
+  await expect(page.getByText('1 cotação atualizada.', { exact: true })).toBeVisible();
   const records = await request.get(`${emulatorPaths}/personalFinance/${uid}/assets`, { headers: adminHeaders });
   await expect(records).toBeOK();
   const saved = await records.json() as { documents?: Array<{fields?: { ticker?: {stringValue?: string} }}> };
   expect(saved.documents?.some(asset => asset.fields?.ticker?.stringValue === 'PETR4')).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('removes all personal entry kinds and reopens paid invoices atomically', async ({ page, request, baseURL }) => {
+  test.setTimeout(90_000);
+  const { uid, email, password } = await seedWorkspace(request);
+  const month = new Date().toISOString().slice(0, 7);
+  const date = month + '-01';
+  const root = `personalFinance/${uid}`;
+  const field = (value: unknown): unknown => typeof value === 'string' ? { stringValue: value }
+    : typeof value === 'boolean' ? { booleanValue: value } : { integerValue: String(value) };
+  async function put(path: string, data: Record<string, unknown>) {
+    await expect(await request.patch(`${emulatorPaths}/${root}/${path}`, { headers: adminHeaders,
+      data: { fields: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, field(value)])) },
+    })).toBeOK();
+  }
+  for (const id of ['a', 'b']) {
+    await put(`accounts/${id}`, { name: `Conta ${id}`, bank: '', initialBalanceCents: 100000, ledgerRevision: 0, archived: false });
+    await put(`cards/${id}`, { name: `Cartão ${id}`, bank: '', archived: false, limitCents: 100000, closingDay: 20, dueDay: 25 });
+    await put(`invoices/${id}-${month}`, { cardId: id, month, dueDate: month + '-25', totalCents: 1000, paidDate: date, paymentAccountId: 'a' });
+    await put(`entries/payment-${id}-${month}`, { kind: 'invoicePayment', description: `Pagamento ${id}`, date, amountCents: 1000, status: 'paid', bankAccountId: 'a', cardId: id, invoiceMonth: month, invoiceDueDate: month + '-25' });
+    await put(`entries/purchase-${id}`, { kind: 'purchase', description: `Compra ${id}`, date, amountCents: 1000, cardId: id, invoiceMonth: month, invoiceDueDate: month + '-25', groupId: `group-${id}`, installment: 1, installmentCount: 1 });
+  }
+  for (const kind of ['income', 'expense', 'transfer', 'adjustment']) await put(`entries/${kind}`, {
+    kind, description: `Teste ${kind}`, date, amountCents: 1000, bankAccountId: 'a', status: 'paid', ...(kind === 'transfer' ? { targetBankAccountId: 'b' } : {}),
+  });
+  await put('cards/c', { name: 'Cartão c', bank: '', archived: false, limitCents: 100000, closingDay: 20, dueDay: 25 });
+  await put(`invoices/c-${month}`, { cardId: 'c', month, dueDate: month + '-25', totalCents: 0 });
+  await put('entries/purchase-c', { kind: 'purchase', description: 'Compra c', date, amountCents: 1000, cardId: 'c', invoiceMonth: month, invoiceDueDate: month + '-25', groupId: 'group-c', installment: 1, installmentCount: 1 });
+  await put('entries/credit', { kind: 'cardCredit', description: 'Teste crédito', date, amountCents: 1000, cardId: 'c', invoiceMonth: month, invoiceDueDate: month + '-25' });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname)) return route.continue();
+    return route.abort();
+  });
+  await page.goto('/personal-finance');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: 'Extrato', exact: true }).click();
+  for (const description of ['Teste income', 'Teste expense', 'Teste transfer', 'Teste adjustment', 'Compra c', 'Teste crédito', 'Pagamento a', 'Compra a', 'Compra b']) {
+    await page.getByRole('button', { name: `Enviar ${description} à lixeira`, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Mover para a lixeira', exact: true });
+    await dialog.getByRole('button', { name: 'Mover para lixeira', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: `Enviar ${description} à lixeira`, exact: true })).toHaveCount(0);
+  }
+  for (const id of ['a', 'b']) {
+    const invoice = await request.get(`${emulatorPaths}/${root}/invoices/${id}-${month}`, { headers: adminHeaders });
+    const value = await invoice.json();
+    expect(value.fields.paidDate).toBeUndefined();
+    expect(value.fields.totalCents.integerValue).toBe('0');
+    const payment = await request.get(`${emulatorPaths}/${root}/entries/payment-${id}-${month}`, { headers: adminHeaders });
+    expect((await payment.json()).fields.deletedAt.stringValue).toBeTruthy();
+  }
 });

@@ -308,9 +308,9 @@ export function getBankBalance(account: BankAccount, entries: LedgerEntry[], asO
 }
 
 export function getUsedLimit(cardId: string, invoices: CardInvoice[]) {
-  return invoices.reduce((total, invoice) => (
+  return Math.max(0, invoices.reduce((total, invoice) => (
     invoice.cardId === cardId && !invoice.paidDate ? total + invoice.totalCents : total
-  ), 0);
+  ), 0));
 }
 
 export function getMonthlySummary(month: string, entries: LedgerEntry[]) {

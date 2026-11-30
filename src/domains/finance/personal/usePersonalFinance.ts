@@ -282,7 +282,7 @@ export function usePersonalFinance(uid: string) {
         const invoice = snapshot.exists() ? fromSnapshot<CardInvoice>(snapshot) : null;
         if (invoice?.paidDate) throw new Error(`A fatura de ${entry.invoiceMonth} já foi paga.`);
         const totalCents = (invoice?.totalCents ?? 0) + entry.amountCents;
-        assertCents(totalCents);
+        assertCents(Math.abs(totalCents), 0);
         const dueDate = invoice?.dueDate ?? entry.invoiceDueDate!;
         return { entry, target, totalCents, dueDate };
       }));
@@ -427,13 +427,18 @@ export function usePersonalFinance(uid: string) {
       const snapshot = await transaction.get(ref);
       const invoice = snapshot.exists() ? fromSnapshot<CardInvoice>(snapshot) : null;
       const metadataOnly = delta === 0 && previous?.date === next.date && previous?.amountCents === next.amountCents;
-      if (invoice?.paidDate && !metadataOnly) throw new Error(`A fatura de ${entry.invoiceMonth} já foi paga.`);
+      const reopen = Boolean(invoice?.paidDate && next.deletedAt && !previous?.deletedAt);
+      if (invoice?.paidDate && !metadataOnly && !reopen) throw new Error(`A fatura de ${entry.invoiceMonth} já foi paga.`);
+      const paymentRef = reopen ? entryRef(`payment-${id}`) : null;
+      const payment = paymentRef ? await transaction.get(paymentRef) : null;
+      if (reopen && (!payment?.exists() || payment.data()?.deletedAt)) throw new Error('O pagamento desta fatura não está disponível.');
+      if (payment?.data()?.bankAccountId) accounts.add(payment.data()!.bankAccountId);
       if (!invoice && entry.kind === 'cardCredit') throw new Error('Selecione uma fatura em aberto para aplicar o crédito.');
       const totalCents = (invoice?.totalCents ?? 0) + delta;
-      if (totalCents < 0) throw new Error('A alteração deixaria a fatura com valor negativo. Verifique os créditos da fatura.');
-      assertCents(totalCents, 0);
+      // Removing a purchase can leave a genuine credit balance; retain it for later purchases.
+      assertCents(Math.abs(totalCents), 0);
       return {
-        ref, cardId: entry.cardId!, month: entry.invoiceMonth!,
+        ref, paymentRef, reopen, cardId: entry.cardId!, month: entry.invoiceMonth!,
         dueDate: invoice?.dueDate ?? entry.invoiceDueDate!, totalCents, needsWrite: !invoice || delta !== 0,
       };
     }));
@@ -442,8 +447,9 @@ export function usePersonalFinance(uid: string) {
       ? invoiceChanges.find(item => item.ref.id === makeInvoiceId(next.cardId!, next.invoiceMonth!)) : undefined;
     const withDueDate = nextInvoice ? { ...next, invoiceDueDate: nextInvoice.dueDate } : next;
     transaction.set(entryRef(next.id), withoutId(withDueDate));
-    for (const { ref, needsWrite, ...invoice } of invoiceChanges) {
-      if (needsWrite) transaction.set(ref, invoice);
+    for (const { ref, paymentRef, reopen, needsWrite, ...invoice } of invoiceChanges) {
+      if (reopen && paymentRef) transaction.update(paymentRef, { deletedAt: new Date().toISOString() });
+      if (needsWrite || reopen) transaction.set(ref, invoice);
     }
     for (const id of accounts) transaction.update(accountRef(id), { ledgerRevision: increment(1) });
   }
@@ -453,7 +459,24 @@ export function usePersonalFinance(uid: string) {
       const snapshot = await transaction.get(entryRef(id));
       if (!snapshot.exists()) throw new Error('Este lançamento não está disponível.');
       const entry = fromSnapshot<LedgerEntry>(snapshot);
-      if (entry.kind === 'invoicePayment') throw new Error('Pagamentos de fatura são registros permanentes.');
+      if (entry.kind === 'invoicePayment') {
+        if (action === 'edit') throw new Error('Para alterar um pagamento, exclua o registro e pague a fatura novamente.');
+        if ((action === 'trash') === Boolean(entry.deletedAt)) return;
+        const ref = invoiceRef(makeInvoiceId(entry.cardId!, entry.invoiceMonth!));
+        const invoiceSnapshot = await transaction.get(ref);
+        if (!invoiceSnapshot.exists()) throw new Error('A fatura deste pagamento não está disponível.');
+        const invoice = fromSnapshot<CardInvoice>(invoiceSnapshot);
+        if (action === 'restore' && (invoice.paidDate || invoice.totalCents !== entry.amountCents)) {
+          throw new Error('A fatura mudou. Registre um novo pagamento pelo valor atual.');
+        }
+        const { deletedAt: _deletedAt, ...active } = entry;
+        const { paidDate: _paidDate, paymentAccountId: _paymentAccountId, ...openInvoice } = invoice;
+        transaction.set(entryRef(id), withoutId(action === 'trash' ? { ...active, deletedAt: new Date().toISOString() } : active));
+        transaction.set(ref, withoutId(action === 'trash' ? openInvoice : { ...openInvoice, paidDate: entry.date, paymentAccountId: entry.bankAccountId! }));
+        transaction.update(accountRef(entry.bankAccountId!), { ledgerRevision: increment(1) });
+        logAudit(transaction, action, 'entry', id, entry.description);
+        return;
+      }
       if (action === 'trash' && entry.deletedAt) return;
       if (action === 'restore' && !entry.deletedAt) return;
       if (action === 'edit' && entry.deletedAt) throw new Error('Restaure o lançamento antes de editar.');
@@ -561,8 +584,9 @@ export function usePersonalFinance(uid: string) {
       ]);
       if (!invoiceSnapshot.exists()) throw new Error('Esta fatura não está disponível.');
       const invoice = fromSnapshot<CardInvoice>(invoiceSnapshot);
-      if (invoice.paidDate && paymentSnapshot.exists()) return;
-      if (invoice.paidDate || paymentSnapshot.exists()) throw new Error('O registro desta fatura está inconsistente.');
+      const activePayment = paymentSnapshot.exists() && !paymentSnapshot.data()?.deletedAt;
+      if (invoice.paidDate && activePayment) return;
+      if (invoice.paidDate || activePayment) throw new Error('O registro desta fatura está inconsistente.');
       if (invoice.totalCents <= 0) throw new Error('Esta fatura está sem valor a pagar.');
       if (expectedTotalCents !== undefined && invoice.totalCents !== expectedTotalCents) {
         throw new Error('O total da fatura mudou. Confira o novo valor antes de registrar o pagamento.');
@@ -592,7 +616,7 @@ export function usePersonalFinance(uid: string) {
       if (!(error instanceof FirebaseError) || error.code !== 'permission-denied') throw error;
       // Rules may evaluate against the concurrent committed payment before Firestore checks the read version.
       const committed = await Promise.all([getDocFromServer(invoiceDocument), getDocFromServer(paymentDocument)])
-        .then(([invoice, payment]) => Boolean(invoice.data()?.paidDate && payment.exists()), () => false);
+        .then(([invoice, payment]) => Boolean(invoice.data()?.paidDate && payment.exists() && !payment.data()?.deletedAt), () => false);
       if (!committed) throw error;
     }
   }

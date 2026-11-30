@@ -7,6 +7,7 @@ import { getBankBalance, money, parseMoney, shiftMonth, today, type BankAccount,
 import { importDocumentId, type usePersonalFinance } from '../usePersonalFinance';
 import { assetKinds, type Asset, type Maintenance, type ReportSettings, type useAnalysisData } from './analysisData';
 import { monthDay, monthDayCount, monthName, numberForInput, percent, reportControl, reportHeading, reportPanel, shortDate, simulateIndependence } from './analysisUtils';
+import { InvestmentFields } from './InvestmentFields';
 import { authFetch } from '@/lib/authFetch';
 
 const kindLabel: Record<Asset['kind'], string> = { investment: 'Investimento', property: 'Imóvel', vehicle: 'Veículo', other: 'Outro bem' };
@@ -43,16 +44,19 @@ function AssetEditor({ asset, onSave, onClose }: {
   const [kind, setKind] = useState<Asset['kind']>(asset?.kind ?? 'investment');
   const [busy, setBusy] = useState(false);
   const investment = kind === 'investment';
+  const [marketMode, setMarketMode] = useState(!asset || Boolean(asset.ticker));
+  const quoted = investment && marketMode;
   useEffect(() => {
     const element = modal.current;
     if (!element?.open) element?.showModal();
-    element?.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+    element?.querySelector<HTMLInputElement>('input:not([type="hidden"])')?.focus();
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
     const field = (key: string) => String(data.get(key) ?? '').trim();
+    if (quoted && !field('ticker')) { toast.error('Busque e selecione um investimento antes de salvar.'); return; }
     setBusy(true);
     try {
       await onSave({
@@ -61,6 +65,10 @@ function AssetEditor({ asset, onSave, onClose }: {
         maturityOn: investment ? field('maturityOn') : '', issuer: investment ? field('issuer') : '',
         dividendCents: investment ? amount(data, 'dividendCents', 0) : 0,
         dividendDay: investment ? Number(field('dividendDay') || '1') : 1,
+        ...(quoted ? { costBasisEstimated: field('costBasisEstimated') === 'true',
+          ...(field('quotePriceCents') && field('quoteUpdatedAt') ? { quotePriceCents: Number(field('quotePriceCents')), quoteUpdatedAt: field('quoteUpdatedAt') } : {}),
+          ...(field('quoteChangePercent') ? { quoteChangePercent: Number(field('quoteChangePercent')) } : {}),
+        } : {}),
         ...(investment && field('ticker') ? {
           ticker: field('ticker').toUpperCase(), quantity: Number(field('quantity')),
           averageCostCents: amount(data, 'averageCostCents', 0),
@@ -85,10 +93,16 @@ function AssetEditor({ asset, onSave, onClose }: {
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose} aria-label="Fechar cadastro de patrimônio"><X size={18} /></Button>
       </div>
       <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome"><input name="name" className={reportControl} required maxLength={100} defaultValue={asset?.name} /></Field>
         <Field label="Tipo"><select value={kind} name="kind" onChange={event => setKind(event.target.value as Asset['kind'])} className={reportControl}>
           {assetKinds.map(key => <option key={key} value={key}>{kindLabel[key]}</option>)}
         </select></Field>
+        {investment && <label className="grid gap-1.5 text-xs font-medium text-text-muted">Cadastro do investimento<select value={marketMode ? 'market' : 'manual'} onChange={event => setMarketMode(event.target.value === 'market')} className={reportControl}>
+          <option value="market">B3 · buscar ativo automaticamente</option><option value="manual">Renda fixa ou cadastro manual</option>
+        </select></label>}
+        {quoted ? <InvestmentFields asset={asset} /> : <>
+
+        <Field label="Nome"><input name="name" className={reportControl} required maxLength={100} defaultValue={asset?.name} /></Field>
+
         <Field label="Categoria"><input name="category" className={reportControl} maxLength={65} defaultValue={asset?.category} placeholder={investment ? 'Ex.: Renda fixa' : 'Ex.: Residencial'} /></Field>
         <Field label="Data de aquisição"><input name="acquiredOn" type="date" className={reportControl} defaultValue={asset?.acquiredOn ?? today()} required /></Field>
         <MoneyField name="purchaseCents" label="Valor de aquisição (R$)" cents={asset?.purchaseCents} />
@@ -103,6 +117,7 @@ function AssetEditor({ asset, onSave, onClose }: {
           <Field label="Dia estimado do provento"><input name="dividendDay" type="number" min={1} max={31} className={reportControl} defaultValue={asset?.dividendDay ?? 1} /></Field>
         </>}
         <div className="sm:col-span-2"><Field label="Observações"><textarea name="note" rows={2} className={reportControl} maxLength={1200} defaultValue={asset?.note} /></Field></div>
+        </>}
       </fieldset>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" type="button" disabled={busy} onClick={onClose}>Cancelar</Button>
@@ -253,7 +268,7 @@ function AssetCard({ asset, data, edit, finance, month }: {
       </div>
       <div className="grid grid-cols-2 gap-2 rounded-xl border border-text-muted/10 bg-surface-bg p-3">
         <div><p className="text-xs text-text-muted">Valor atual</p><p className="mt-1 break-words text-base font-semibold tabular-nums text-text-main">{money(asset.currentCents)}</p></div>
-        <div><p className="text-xs text-text-muted">Variação desde a compra</p><p className={'mt-1 flex items-center gap-1 text-sm font-semibold tabular-nums ' + (gain < 0 ? 'text-accent-error' : 'text-accent-success')}>
+        <div><p className="text-xs text-text-muted">{asset.costBasisEstimated ? 'Variação desde o cadastro (referência)' : 'Variação desde a compra'}</p><p className={'mt-1 flex items-center gap-1 text-sm font-semibold tabular-nums ' + (gain < 0 ? 'text-accent-error' : 'text-accent-success')}>
           {gain < 0 ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{money(gain)}
         </p></div>
       </div>
@@ -416,18 +431,27 @@ export default function AssetsPanel({ data, finance, month }: { data: Data; fina
     setUpdatingQuotes(true);
     let updated = 0;
     try {
-      for (const asset of quotedAssets) {
-        const response = await authFetch(`/api/system_handler?action=market-quote&ticker=${encodeURIComponent(asset.ticker!)}`);
+      const symbols = [...new Set(quotedAssets.map(asset => asset.ticker!))];
+      for (let offset = 0; offset < symbols.length; offset += 20) {
+        const batch = symbols.slice(offset, offset + 20);
+        const response = await authFetch(`/api/system_handler?action=market-quote&symbols=${encodeURIComponent(batch.join(','))}`);
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Não foi possível consultar as cotações.');
-        const { id, maintenance: _maintenance, ...savedAsset } = asset;
-        await data.saveAsset({
-          ...savedAsset, quotePriceCents: payload.priceCents, quoteChangePercent: payload.changePercent,
-          quoteUpdatedAt: payload.updatedAt, currentCents: Math.round(asset.quantity! * payload.priceCents),
-        }, id);
-        updated++;
+        for (const asset of quotedAssets.filter(item => batch.includes(item.ticker!))) {
+          const quote = payload.results?.find((item: { ticker: string }) => item.ticker === asset.ticker);
+          if (!quote || !Number.isInteger(quote.priceCents) || quote.priceCents <= 0) continue;
+          const { id, maintenance: _maintenance, ...savedAsset } = asset;
+          await data.saveAsset({
+            ...savedAsset, quotePriceCents: quote.priceCents,
+            ...(typeof quote.changePercent === 'number' ? { quoteChangePercent: quote.changePercent } : {}),
+            quoteUpdatedAt: quote.updatedAt, currentCents: Math.round(asset.quantity! * quote.priceCents),
+          }, id);
+          updated++;
+        }
       }
-      toast.success(`${updated} ${updated === 1 ? 'cotação atualizada' : 'cotações atualizadas'}.`);
+      if (!updated) throw new Error('A fonte não informou cotações válidas para os ativos selecionados.');
+      if (updated < quotedAssets.length) toast.warning(`${updated} de ${quotedAssets.length} posições atualizadas. Os ativos sem cotação mantiveram seus valores anteriores.`);
+      else toast.success(`${updated} ${updated === 1 ? 'cotação atualizada' : 'cotações atualizadas'}.`);
     } catch (error) {
       toast.error(message(error));
     } finally {
@@ -483,12 +507,12 @@ export default function AssetsPanel({ data, finance, month }: { data: Data; fina
             ? result / (1 + dailyChange / 100)
             : undefined;
           const dayGain = result !== undefined && previousValue !== undefined ? result - previousValue : undefined;
-          const costBasis = asset.averageCostCents && asset.quantity ? Math.round(asset.averageCostCents * asset.quantity) : undefined;
+          const costBasis = asset.purchaseCents;
           const totalGain = result !== undefined && costBasis !== undefined ? result - costBasis : undefined;
           const updatedAt = asset.quoteUpdatedAt ? new Date(asset.quoteUpdatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Ainda sem cotação';
           return <div className="grid gap-1 py-3 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-5" key={asset.id}>
             <div><p className="font-medium text-text-main">{asset.ticker} <span className="font-normal text-text-muted">· {asset.name}</span></p><p className="text-xs text-text-muted">{asset.quantity} unidades · {updatedAt}</p></div>
-            <div className="text-sm text-text-main">{result === undefined ? 'Sem cotação' : <>{money(result)}{totalGain !== undefined && <p className={'text-xs ' + (totalGain >= 0 ? 'text-emerald-500' : 'text-rose-500')}>Total: {totalGain >= 0 ? '+' : ''}{money(totalGain)}</p>}</>}</div>
+            <div className="text-sm text-text-main">{result === undefined ? 'Sem cotação' : <>{money(result)}{totalGain !== undefined && <p className={'text-xs ' + (totalGain >= 0 ? 'text-emerald-500' : 'text-rose-500')}>{asset.costBasisEstimated ? 'Desde o cadastro' : 'Total'}: {totalGain >= 0 ? '+' : ''}{money(totalGain)}</p>}</>}</div>
             <div className={'text-sm font-medium tabular-nums ' + ((dayGain ?? 0) >= 0 ? 'text-emerald-500' : 'text-rose-500')}>
               {asset.quoteChangePercent === undefined ? '—' : `${asset.quoteChangePercent >= 0 ? '+' : ''}${asset.quoteChangePercent.toFixed(2)}% · ${money(Math.round(dayGain ?? 0))}`}
             </div>

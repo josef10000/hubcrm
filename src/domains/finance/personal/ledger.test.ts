@@ -159,3 +159,9 @@ describe('programação de recorrências', () => {
     expect(() => normalizeRecurrence({ ...weekly, endDate: '2024-01-30' })).toThrow();
   });
 });
+
+describe('credit balance after removing a purchase', () => {
+  it('does not expose a negative used card limit when only a credit remains', () => {
+    expect(getUsedLimit('card', [{ id: 'card-2026-11', cardId: 'card', month: '2026-11', dueDate: '2026-11-20', totalCents: -1000 }])).toBe(0);
+  });
+});
