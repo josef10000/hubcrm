@@ -19,10 +19,11 @@ export function useOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props:
 export function planOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props: OfficeProp[], enabled: boolean, now: number) {
   const poses = new Map<string, OfficeLifePose>();
   const socialAgents = agents.filter(agent => agent.status === 'idle' || agent.status === 'break').sort((a, b) => a.id.localeCompare(b.id));
-  for (const agent of agents) {
+  const occupied = new Map<string, number>();
+  for (const agent of [...agents].sort((a, b) => a.id.localeCompare(b.id))) {
     if (!enabled || agent.status === 'offline' || agent.status === 'blocked' || agent.status === 'review' || agent.walking) continue;
     const seed = hash(agent.id);
-    const period = 28000 + seed % 17000;
+    const period = (agent.personality === 'active' ? 20000 : agent.personality === 'calm' ? 45000 : 28000) + seed % 17000;
     const cycle = Math.floor((now + seed % period) / period);
     const elapsed = (now + seed % period) % period;
     const home = areas.find(area => area.id === agent.areaId) ?? areas[0] ?? { x: 50, y: 55 };
@@ -31,21 +32,22 @@ export function planOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props
     const atDesk = agent.status === 'working' && cycle % 3 !== 1;
     const socialIndex = socialAgents.findIndex(item => item.id === agent.id);
     const partner = socialIndex >= 0 ? socialAgents[socialIndex % 2 ? socialIndex - 1 : socialIndex + 1] : undefined;
-    const social = Boolean(partner && Math.floor(now / 45000) % 3 === 1);
+    const social = Boolean(partner && (agent.personality === 'social' || Math.floor(now / 45000) % 3 === 1));
     const preferred = ['coffee-table', 'pool-table', 'pouf', 'bookshelf', 'kitchen-counter', 'whiteboard'][(seed + cycle) % 6];
-    const furniture = props.find(prop => prop.kind === preferred);
+    const furniture = props.find(prop => prop.kind === preferred && (occupied.get(prop.id) || 0) < (prop.kind === 'pool-table' ? 2 : 1));
+    if (furniture) occupied.set(furniture.id, (occupied.get(furniture.id) || 0) + 1);
     const area = areas[(seed + cycle) % Math.max(areas.length, 1)] ?? home;
     let x = atDesk ? station?.x ?? home.x : social ? 43 + (socialIndex % 2) * 10 : furniture?.x ?? area.x;
     let y = atDesk ? (station?.y ?? home.y) + 5 : social ? 65 + Math.floor(socialIndex / 2) * 9 : (furniture?.y ?? area.y) + 9;
     if (!atDesk && !social) {
-      x += (seed % 3 - 1) * 7;
+      x += furniture?.kind === 'pool-table' ? ((occupied.get(furniture.id) || 1) === 1 ? -8 : 8) : (seed % 3 - 1) * 7;
       // Pick an unoccupied standing spot around furniture instead of standing inside it.
       for (let attempt = 0; attempt < 8 && props.some(prop => Math.abs(prop.x - x) < 5 && Math.abs(prop.y - y) < 6); attempt++) {
         x += attempt % 2 ? -9 : 7; y += 3;
       }
     }
     const label = atDesk ? 'Na estação' : social ? 'Conversando · ambiente' : preferred === 'coffee-table' || preferred === 'kitchen-counter' ? 'Pausa para café' : preferred === 'pool-table' ? 'Na sinuca' : preferred === 'pouf' ? 'Descansando' : preferred === 'bookshelf' ? 'Lendo' : preferred === 'whiteboard' ? 'No quadro de ideias' : 'Passeando';
-    poses.set(agent.id, { x: clamp(x, 9, 88), y: clamp(y, 31, 86), moving: !atDesk && elapsed < 6500, label, seated: atDesk || preferred === 'pouf' && !social, social });
+    poses.set(agent.id, { x: clamp(x, 9, 88), y: clamp(y, 31, 86), moving: !atDesk && elapsed < 6500, label: !atDesk && !social && !furniture ? 'Passeando' : label, seated: atDesk || preferred === 'pouf' && Boolean(furniture) && !social, social });
   }
   return poses;
 }

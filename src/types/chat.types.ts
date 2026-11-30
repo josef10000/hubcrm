@@ -7,6 +7,9 @@ export interface Chat {
   orgId: string;                      // Isolamento multi-tenant
   members: string[];                  // UIDs permitidos (máx ~40)
   adminIds: string[];                 // Quem pode editar nome, adicionar/remover membros
+  agentId?: string;
+  agentRole?: string;
+  routingMode?: 'agent';
   avatarUrl?: string | null;          // Foto do grupo (opcional)
 
   // === CAMPOS DE CANAL ===

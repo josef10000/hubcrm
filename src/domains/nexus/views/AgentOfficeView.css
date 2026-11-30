@@ -624,3 +624,10 @@
 
 .office-life-bubble { position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%); padding:4px 8px; border-radius:10px 10px 10px 2px; border:1px solid #ffffff30; background:#172638eb; color:#e1f3ee; font-size:9px; white-space:nowrap; pointer-events:none; box-shadow:0 3px 12px #0002; }
 .office-life-bubble.is-social { color:#68e1c4; letter-spacing:3px; font-size:13px; }
+.office-quiet-mode .office-life-bubble, .office-quiet-mode .office-agent-tag small { display: none; }
+.office-quiet-mode .office-agent:not(.is-selected) .office-agent-tag { opacity: .6; }
+.office-activity-list p[role="button"] { cursor:pointer; }
+.office-activity-list p[role="button"]:hover { background:#ffffff10; }
+.office-agent-context { position:absolute; right:16px; top:90px; z-index:90; display:flex; flex-direction:column; gap:6px; min-width:190px; padding:14px; border:1px solid #ffffff30; border-radius:16px; background:#142330f5; color:white; box-shadow:0 12px 36px #0005; }
+.office-agent-context button { text-align:left; padding:8px; border-radius:8px; font-size:12px; }
+.office-agent-context button:hover { background:#ffffff15; }

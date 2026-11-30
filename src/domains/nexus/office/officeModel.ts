@@ -68,6 +68,7 @@ export interface OfficeAgent {
   color: string;
   look: number;
   accessibility?: OfficeAccessibility;
+  personality?: 'balanced' | 'social' | 'calm' | 'active';
   workstationModel?: OfficeWorkstationModel;
   status: AgentStatus;
   update: string;

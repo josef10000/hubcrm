@@ -39,12 +39,14 @@ export function Sprite({ agent, working, poseOverride }: { agent: OfficeAgent; w
   return <HabblaudCharacter seed={agent.look} outfit={agent.color} pose={pose} className={working ? 'office-sprite-working' : ''} />;
 }
 
-export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, floorStyle, floorColor, meeting, selectedId, simulation, liveAgents = false, fullscreen, editingLayout, onMoveProps, onDeleteProp, onSelect, onExitFullscreen, reviewIds, celebration, season, metrics }: {
+export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, floorStyle, floorColor, meeting, selectedId, simulation, liveAgents = false, fullscreen, editingLayout, onMoveProps, onDeleteProp, onSelect, onAgentAction, onExitFullscreen, reviewIds, celebration, season, metrics }: {
+  onAgentAction?: (agent: OfficeAgent, action: 'chat' | 'follow' | 'edit' | 'station') => void;
   agents: OfficeAgent[]; stationAgents: OfficeAgent[]; areas: OfficeArea[]; props?: OfficeProp[]; floorId: string; floorStyle: OfficeFloorStyle; floorColor: string; meeting?: OfficeMeeting | null; selectedId: string; simulation: boolean; liveAgents?: boolean; fullscreen: boolean; editingLayout: boolean; onMoveProps: (positions: Array<{ id: string; x: number; y: number }>) => void; onDeleteProp: (id: string) => void; onSelect: (agent: OfficeAgent) => void; onExitFullscreen: () => void; reviewIds: Set<string>; celebration?: OfficeCelebration; season?: string; metrics: OfficeMetrics;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const roomRef = useRef<HTMLDivElement>(null);
   const dragging = useRef<{ id: string; ids: string[]; pointer: { x: number; y: number }; origin: Record<string, { x: number; y: number }> } | null>(null);
+  const [agentMenu, setAgentMenu] = useState<OfficeAgent | null>(null);
   const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [selectedProps, setSelectedProps] = useState<Set<string>>(new Set());
   const [localHour, setLocalHour] = useState(() => new Date().getHours());
@@ -157,13 +159,14 @@ export function OfficeRoom({ agents, stationAgents, areas, props = [], floorId, 
         { x: [0, -18, -41, -53, -22, 9, 0], y: [0, -8, -14, -4, 14, 9, 0] },
       ][index % 4];
       return <motion.button key={agent.id} type="button" className={`office-agent ${agent.id === selectedId ? 'is-selected' : ''}`} style={{ left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)`, '--agent-accent': agent.color } as CSSProperties} animate={atMeeting ? { left: `${target.x}%`, top: `${target.y}%` } : { left: `calc(${base.x}% + ${spots.x}px)`, top: `calc(${base.y}% + ${spots.y}px)` }} transition={{ duration: prefersReducedMotion ? 0 : atMeeting ? 2.2 : agent.walking || life ? 6.5 : .5, ease: 'easeInOut' }}
-        onClick={() => onSelect(agent)} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}${agent.accessibility && agent.accessibility !== 'none' ? `, ${accessibilityLabels[agent.accessibility]}` : ''}`}>
+        onContextMenu={event => { event.preventDefault(); onSelect(agent); setAgentMenu(agent); }} onClick={() => { setAgentMenu(null); onSelect(agent); }} aria-label={`${agent.name}, ${agent.role}, ${statusLabel[agent.status]}${agent.accessibility && agent.accessibility !== 'none' ? `, ${accessibilityLabels[agent.accessibility]}` : ''}`}>
         <motion.span className={`office-walker ${moving && !prefersReducedMotion || walkingToMeeting ? 'is-moving' : ''} ${agent.accessibility === 'wheelchair' ? 'has-wheelchair' : ''}`} animate={life ? { x: 0, y: 0 } : moving && !prefersReducedMotion && !walkingToMeeting ? wander : { x: 0, y: 0 }} transition={moving && !prefersReducedMotion && !walkingToMeeting ? { duration: 8 + index, repeat: Infinity, ease: 'easeInOut' } : { duration: .6 }}>{agent.accessibility && agent.accessibility !== 'none' && <AccessibilityAid type={agent.accessibility}/>}<Sprite agent={agent} working={agent.status === 'working' && !atMeeting && (!life || life.seated) && !moving} poseOverride={walkingToMeeting || agent.walking || ambientIdle ? 'walk' : atMeeting && meeting?.arrived || life?.seated && agent.status !== 'working' || agent.status === 'break' && !agent.walking && !life ? 'sit' : undefined} /></motion.span>
         <span className="office-agent-tag" title={`${agent.task} · ${agent.update}`}><i style={{ background: statusColor[agent.status] }} />{agent.name}<small>{agent.role}</small>{agent.status !== 'idle' && <em>{agent.status === 'working' ? 'Em tarefa' : agent.status === 'review' ? 'Revisão' : officeActivityLabel[agent.activity ?? 'rest']}</em>}</span>
         {life && !life.moving && <span className={`office-life-bubble ${life.social ? 'is-social' : ''}`}>{life.social ? '•••' : life.label}<span className="sr-only">{life.label}</span></span>}
         {reviewIds.has(agent.id) && <span className="office-review-dot">Revisar</span>}
       </motion.button>;
     })}
+    {agentMenu && onAgentAction && <div className="office-agent-context" role="dialog" aria-label={`Ações de ${agentMenu.name}`}><strong>{agentMenu.name}</strong>{([['chat','Conversar no Hub'],['follow','Acompanhar'],['station','Localizar estação'],['edit','Editar personagem']] as const).map(([action,label]) => <button key={action} type="button" onClick={() => { onAgentAction(agentMenu, action); setAgentMenu(null); }}>{label}</button>)}<button type="button" onClick={() => setAgentMenu(null)}>Fechar</button></div>}
     <div className="office-pixel-note"><Sparkles size={13} /> um espaço de trabalho para o que vem a seguir</div>
     {fullscreen && <button type="button" className="office-exit-fullscreen" onClick={onExitFullscreen} aria-label="Sair da tela cheia"><Minimize2 size={18}/></button>}
   </div>;
