@@ -35,7 +35,6 @@ export function Header({ currentPath, navigate }: HeaderProps) {
       case '/finance': return 'Financeiro Estratégico';
       case '/personal-finance': return 'Finanças Pessoais';
       case '/billing': return 'Cobrança & Asaas';
-      case '/contracts': return 'Contratos Digitais';
       case '/projects': return 'Projetos & Sites';
       case '/settings': return 'Configurações';
       case '/referrals': return 'Programa de Indicações';

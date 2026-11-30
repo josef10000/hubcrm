@@ -1283,48 +1283,6 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
     }
   },
 
-  // ── 👥 RH & PROCESSOS INTERNOS ───────────────────────────
-  {
-    type: 'hr',
-    subType: 'hr_recruitment',
-    name: 'Triagem & Recrutamento de Talentos',
-    categoryLabel: 'RH & Processos Internos',
-    iconName: 'UserCheck',
-    badgeColor: 'bg-pink-500/10 text-pink-400 border-pink-500/30',
-    bgGradient: 'from-pink-500/20 to-rose-700/10',
-    defaultConversion: 25.0,
-    strategicGuide: {
-      title: 'Funil de Atração & Seleção de Candidatos',
-      description: 'Etapa de divulgação de vagas, recebimento de currículos e triagem dos melhores perfis.',
-      goldenRules: [
-        'Descrição da vaga clara com requisitos indispensáveis e diferenciais.',
-        'Formulário com perguntas de teste prático antes da primeira entrevista.',
-        'Feedback transparente para todos os candidatos em cada fase.'
-      ],
-      actionItems: ['Publicar página da vaga', 'Configurar formulário de inscrição', 'Criar scorecard de avaliação']
-    }
-  },
-  {
-    type: 'hr',
-    subType: 'team_training',
-    name: 'Treinamento & Capacitação de Equipe',
-    categoryLabel: 'RH & Processos Internos',
-    iconName: 'GraduationCap',
-    badgeColor: 'bg-sky-500/10 text-sky-400 border-sky-500/30',
-    bgGradient: 'from-sky-500/20 to-indigo-700/10',
-    defaultConversion: 85.0,
-    strategicGuide: {
-      title: 'Onboarding Interno & Treinamento de Colaboradores',
-      description: 'Trilha de vídeos, procedimentos operacionais padrão (POPs) e manuais para novos membros do time.',
-      goldenRules: [
-        'Divida o treinamento nos primeiros 15 e 30 dias com metas de aprendizagem.',
-        'Designe um padrinho/mentor na equipe para tirar dúvidas diárias.',
-        'Aplique um mini-quiz de fixação ao final de cada módulo crítico.'
-      ],
-      actionItems: ['Organizar trilha de vídeos e manuais', 'Atribuir padrinho ao novo colaborador', 'Agendar avaliação de 30 dias']
-    }
-  },
-
   // ── 🎯 INTELIGÊNCIA DO CRM & NOTAS LIVRES ─────────────────
   {
     type: 'icp',

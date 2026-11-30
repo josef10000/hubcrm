@@ -9,9 +9,8 @@ import { useUI } from '@/contexts/UIContext';
 // Layouts & Shell
 import { AppLayout } from '../layouts/AppLayout';
 import { WorkspaceShell } from '../shell/WorkspaceShell';
-import { AuthGuard, PendingInviteGuard } from './RouteGuards';
+import { AuthGuard, AccountAccessGuard } from './RouteGuards';
 
-const MorningFeedView = lazy(() => import('@crm/views/MorningFeedView'));
 const HubCentralCommandView = lazy(() => import('@/domains/command/views/HubCentralCommandView'));
 
 // Lazy Loaded Core Views
@@ -20,9 +19,6 @@ const ChatView = lazy(() => import('@chat/views/ChatView'));
 const NotificationsView = lazy(() => import('@core/notifications/views/NotificationsView'));
 const WikiView = lazy(() => import('@wiki/views/WikiView'));
 const SettingsView = lazy(() => import('@core/settings/views/SettingsView'));
-const ProfileView = lazy(() => import('@core/profile/views/ProfileView'));
-const ComplianceOuvidoriaView = lazy(() => import('@/views/ComplianceOuvidoriaView'));
-const ComplianceAdminView = lazy(() => import('@/views/ComplianceAdminView'));
 
 // Shared / Infrastructure (Lazy Loaded)
 const CalendarView = lazy(() => import('@shared/components/CalendarView'));
@@ -39,7 +35,6 @@ const MyWorkspaceView = lazy(() => import('@nexus/views/MyWorkspaceView'));
 const AgentOfficeView = lazy(() => import('@nexus/views/AgentOfficeView'));
 const OperationDeskView = lazy(() => import('@/domains/command/views/OperationDeskView'));
 const ProjectsView = lazy(() => import('@crm/views/ProjectsView'));
-const ContractsView = lazy(() => import('@crm/views/ContractsView'));
 const ProductsView = lazy(() => import('@crm/views/ProductsView'));
 const OfferLabListView = lazy(() => import('@crm/views/OfferLabListView'));
 const OfferLabEditorView = lazy(() => import('@crm/views/OfferLabEditorView'));
@@ -47,8 +42,6 @@ const FunnelArchitectListView = lazy(() => import('@crm/views/FunnelArchitectLis
 const FunnelArchitectEditorView = lazy(() => import('@crm/views/FunnelArchitectEditorView'));
 const VSLStudioEditorView = lazy(() => import('@crm/views/VSLStudioEditorView'));
 const PageQuizEditorView = lazy(() => import('@crm/views/PageQuizEditorView'));
-const TeamManagementView = lazy(() => import('@people/views/TeamManagementView'));
-const PeopleView = lazy(() => import('@people/views/PeopleView'));
 const CanvasListView = lazy(() => import('@chat/views/CanvasListView'));
 const CanvasEditorView = lazy(() => import('@chat/views/CanvasEditorView'));
 
@@ -67,23 +60,16 @@ const IdeaBankView = lazy(() => import('@/domains/ideas/views/IdeaBankView'));
 const PublicCheckoutPage = lazy(() => import('@finance/views/PublicCheckoutPage'));
 const CheckoutPayView = lazy(() => import('@finance/views/CheckoutPayView'));
 const ProposalPublicView = lazy(() => import('@commercial/views/ProposalPublicView'));
-const AcceptInviteView = lazy(() => import('@auth/views/AcceptInviteView'));
-const AssetPublicView = lazy(() => import('@people/views/AssetPublicView'));
 import { GlobalModals } from '../shell/GlobalModals';
 import { useAppTitle } from './useAppTitle';
-import { useOperatingMode } from '@/hooks/useOperatingMode';
 import { IdeasStudioGate, IdeasStudioShell } from '@/domains/ideas/components/IdeasStudioShell';
 
-function OperatingModeLoading() {
-  return <div className="flex-1 min-h-40 flex items-center justify-center text-xs text-gray-500">Carregando configuração da organização…</div>;
-}
 
 export function AppRouter() {
   const { user, userProfile, isBirthday } = useAuth();
   const { clients, setEditingClient } = useCRM();
   const { isModalOpen, setIsModalOpen, setFocusMode } = useUI();
   const { hasPermission } = usePermissions();
-  const { isSolo, ready: operatingModeReady } = useOperatingMode();
   const location = useLocation();
 
   // Gerencia o título dinâmico da aba (notificações)
@@ -118,8 +104,6 @@ export function AppRouter() {
         <Route path="/contratar/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout-pay/:orgId/:clientId/:paymentId" element={<CheckoutPayView />} />
-        <Route path="/invite/:id" element={<AcceptInviteView />} />
-        <Route path="/p/asset/:orgId/:assetId" element={<AuthGuard><AssetPublicView /></AuthGuard>} />
 
         {/* Dedicated Standalone Multi-Screen / War Room Routes */}
         <Route path="/screen/financial" element={<AuthGuard><FinancialScreenView /></AuthGuard>} />
@@ -129,12 +113,11 @@ export function AppRouter() {
         {/* Private Workspace Routes */}
         <Route path="/*" element={
           <AuthGuard>
-            <PendingInviteGuard>
+            <AccountAccessGuard>
                 <WorkspaceShell isBirthday={isBirthday}>
                   <AppLayout>
                     <Routes>
                       <Route path="/" element={<HubCentralCommandView />} />
-                      <Route path="/morning" element={<MorningFeedView />} />
                       <Route path="/support" element={<SupportView />} />
                       <Route path="/chat" element={<ChatView />} />
                       <Route path="/notifications" element={<NotificationsView />} />
@@ -164,14 +147,11 @@ export function AppRouter() {
                           />
                       } />
                       <Route path="/billing" element={<BillingView />} />
-                      <Route path="/contracts" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo ? <ContractsView /> : <Navigate to="/" />} />
                       <Route path="/projects" element={<ProjectsView />} />
 
                       {/* Permission Based Routes */}
                       <Route path="/analytics" element={hasPermission('VIEW_REPORTS') ? <AnalyticsView /> : <Navigate to="/" />} />
                       <Route path="/finance" element={hasPermission('MANAGE_FINANCE') ? <FinanceView /> : <Navigate to="/" />} />
-                      <Route path="/team" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo && hasPermission('MANAGE_TEAM') ? <TeamManagementView /> : <Navigate to="/" />} />
-                      <Route path="/people" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo && hasPermission('MANAGE_TEAM') ? <PeopleView /> : <Navigate to="/" />} />
                       <Route path="/admin" element={hasPermission('MANAGE_SETTINGS') ? <AdministrativeView /> : <Navigate to="/" />} />
                       <Route path="/canvas" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <CanvasListView /> : <Navigate to="/" />} />
                       <Route path="/canvas/:id" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <CanvasEditorView /> : <Navigate to="/" />} />
@@ -179,7 +159,7 @@ export function AppRouter() {
                       {/* General Workspace Routes */}
                       <Route path="/wiki" element={<WikiView />} />
                       <Route path="/settings" element={<SettingsView />} />
-                      <Route path="/profile/:uid" element={!operatingModeReady ? <OperatingModeLoading /> : !isSolo ? <ProfileView /> : <Navigate to="/settings" />} />
+                      <Route path="/profile/:uid" element={<Navigate to="/settings" replace />} />
                       <Route path="/personal-finance" element={<PersonalFinanceView />} />
                       <Route path="/workspace" element={<MyWorkspaceView />} />
                       <Route path="/workspace/office" element={<AgentOfficeView />} />
@@ -187,8 +167,6 @@ export function AppRouter() {
                       <Route path="/arena" element={<Navigate to="/" replace />} />
                       <Route path="/shop" element={<Navigate to="/" replace />} />
                       <Route path="/hub-ads" element={<HubAdsView />} />
-                      <Route path="/ouvidoria" element={<ComplianceOuvidoriaView />} />
-                      <Route path="/compliance-admin" element={<ComplianceAdminView />} />
                       
                       {/* Security Based Route */}
                       <Route path="/compliance" element={hasPermission('MANAGE_SETTINGS') ? <AuditDashboard /> : <Navigate to="/" />} />
@@ -198,7 +176,7 @@ export function AppRouter() {
                   </AppLayout>
                   <GlobalModals />
                 </WorkspaceShell>
-            </PendingInviteGuard>
+            </AccountAccessGuard>
           </AuthGuard>
         } />
       </Routes>

@@ -65,7 +65,7 @@ service cloud.firestore {
     // Perfis Individuais
     // Leitura: apenas o dono ou membros da mesma organização (necessário para chat, equipe, etc.)
     // O usuário pode editar campos pessoais, mas identidade, organização, papel e dados de folha são protegidos.
-    // Perfis de novos usuários só podem nascer como pendentes e somente leitura; convites são criados pelo backend.
+    // Perfis de contas não autorizadas permanecem sem acesso à operação.
     match /profiles/{userId} {
       allow read: if isOwnerEmail() || (request.auth != null && request.auth.uid == userId) || 
                     (isAuthenticated() && resource != null && resource.data != null &&
@@ -749,13 +749,9 @@ service cloud.firestore {
         allow write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
       }
 
-      match /team_invites/{id} {
-        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_TEAM');
-      }
+      match /team_invites/{id} { allow read, write: if false; }
 
-      match /assets/{assetId} {
-        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_TEAM');
-      }
+      match /assets/{assetId} { allow read: if isOwnerEmail(); allow write: if false; }
 
       // Configurações podem conter credenciais e preferências internas.
       // A página pública usa uma projeção allowlisted da API.
@@ -812,30 +808,21 @@ service cloud.firestore {
       }
 
       // Registros históricos de equipe ficam acessíveis somente ao proprietário.
-      match /availabilityBlocks/{blockId} { allow read, write: if isOwnerEmail(); }
-      match /contract_templates/{templateId} { allow read, write: if isOwnerEmail(); }
-      match /documents/{documentId} { allow read, write: if isOwnerEmail(); }
-      match /feedbackRequests/{requestId} { allow read, write: if isOwnerEmail(); }
-      match /feedbacks/{feedbackId} { allow read, write: if isOwnerEmail(); }
+      match /availabilityBlocks/{blockId} { allow read: if isOwnerEmail(); allow write: if false; }
+      match /contract_templates/{templateId} { allow read: if isOwnerEmail(); allow write: if false; }
+      match /documents/{documentId} { allow read: if isOwnerEmail(); allow write: if false; }
+      match /feedbackRequests/{requestId} { allow read: if isOwnerEmail(); allow write: if false; }
+      match /feedbacks/{feedbackId} { allow read: if isOwnerEmail(); allow write: if false; }
       match /okrs/{okrId} { allow read, write: if isOwnerEmail(); }
-      match /users/{userId} { allow read, write: if isOwnerEmail(); }
-      match /vacations/{vacationId} { allow read, write: if isOwnerEmail(); }
+      match /users/{userId} { allow read: if isOwnerEmail(); allow write: if false; }
+      match /vacations/{vacationId} { allow read: if isOwnerEmail(); allow write: if false; }
       match /services/{serviceId} { allow read, write: if false; }
       
-      // 🛡️ HUB COMPLIANCE — Ouvidoria e Linha Ética
+      // Arquivos históricos de ouvidoria: nenhuma nova operação é permitida.
       match /compliance_tickets/{ticketId} {
-        allow create: if isOwnerEmail() || (
-          belongsToOrg(orgId) && 
-          (request.resource.data.isAnonymous == false || request.resource.data.userId == null)
-        );
-        allow get: if isOwnerEmail() || belongsToOrg(orgId);
-        allow list, delete: if isOwnerEmail() || isOrgAdmin(orgId) || hasPermission(orgId, 'MANAGE_TEAM');
-        allow update: if isOwnerEmail() || isOrgAdmin(orgId) || hasPermission(orgId, 'MANAGE_TEAM');
-        
-        match /messages/{messageId} {
-          allow read, create: if isOwnerEmail() || belongsToOrg(orgId);
-          allow delete: if isOwnerEmail() || isOrgAdmin(orgId) || hasPermission(orgId, 'MANAGE_TEAM');
-        }
+        allow read: if isOwnerEmail();
+        allow write: if false;
+        match /messages/{messageId} { allow read: if isOwnerEmail(); allow write: if false; }
       }
 
       // 🟢 TEMPLATES DE PRODUÇÃO — Módulo de Templates de Sites e Prompts
@@ -849,13 +836,8 @@ service cloud.firestore {
         allow write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_TEAM') || hasPermission(orgId, 'MANAGE_SETTINGS');
       }
 
-      // Ponto Eletrônico (Time Logs)
-      match /time_logs/{logId} {
-        allow read: if isOwnerEmail() || belongsToOrg(orgId);
-        allow create: if belongsToOrg(orgId) && request.resource.data.userId == request.auth.uid;
-        allow update: if belongsToOrg(orgId) && (resource.data.userId == request.auth.uid || isOrgAdmin(orgId));
-        allow delete: if isOwnerEmail() || isOrgAdmin(orgId);
-      }
+      // Histórico de ponto descontinuado.
+      match /time_logs/{logId} { allow read: if isOwnerEmail(); allow write: if false; }
 
       // 🟢 AGENDA E SERVIÇOS DO CLIENTE
       match /appointments/{appointmentId} {
@@ -884,12 +866,8 @@ service cloud.firestore {
         allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_FINANCE');
       }
 
-      // eNPS Results - Qualquer membro da organização pode cadastrar respostas
-      match /enps_results/{resultId} {
-        allow read: if isOwnerEmail() || belongsToOrg(orgId);
-        allow create: if belongsToOrg(orgId);
-        allow update, delete: if isOwnerEmail() || isOrgAdmin(orgId);
-      }
+      // Histórico de pesquisas de funcionários.
+      match /enps_results/{resultId} { allow read: if isOwnerEmail(); allow write: if false; }
     }
 
     // Solicitações de suporte restritas ao operador interno.
@@ -915,12 +893,8 @@ service cloud.firestore {
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'viewedAt']));
     }
 
-    // Convites de equipe podem ser consultados somente pelo e-mail convidado;
-    // criação, aceite e revogação usam Firebase Admin no backend.
-    match /convites/{inviteId} {
-      allow read: if isAuthenticated() && resource.data.email == request.auth.token.email;
-      allow create, update, delete: if false;
-    }
+    // Convites de funcionários foram descontinuados.
+    match /convites/{inviteId} { allow read, write: if false; }
 
     // Sinalização WebRTC contém oferta SDP e candidates de rede; só os dois
     // participantes da chamada podem consultar ou alterar o documento.

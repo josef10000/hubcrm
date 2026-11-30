@@ -89,6 +89,17 @@ describe('Firestore security rules', () => {
     await environment?.cleanup();
   });
 
+  it('preserves owner access to staff history but rejects all new HR writes', async () => {
+    const ownerDb = authenticatedDb('owner', 'jfs102019@hotmail.com');
+    const staffDb = authenticatedDb('staff-user', 'staff@example.com');
+    await assertSucceeds(getDoc(doc(ownerDb, 'organizations/org-a/time_logs/log-a')));
+    await assertFails(getDoc(doc(staffDb, 'organizations/org-a/time_logs/log-a')));
+    for (const collectionName of ['time_logs', 'vacations', 'contract_templates', 'enps_results', 'compliance_tickets', 'documents', 'assets', 'team_invites']) {
+      await assertFails(setDoc(doc(ownerDb, `organizations/org-a/${collectionName}/new`), { userId: 'owner' }));
+    }
+    await assertFails(setDoc(doc(ownerDb, 'convites/new'), { email: 'person@example.com' }));
+  });
+
   it('permits staff profile edits while disabling writes from legacy client accounts', async () => {
     const staffDb = authenticatedDb('staff-user', 'staff@example.com');
     const clientDb = authenticatedDb('client-user', 'client@example.com');

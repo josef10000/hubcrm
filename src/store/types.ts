@@ -3,16 +3,14 @@ import {
   Transaction, TransactionCategory, Budget, CommissionEntry,
   SupportRequest, OnboardingQuestion
 } from '@/types';
-import { VacationPeriod, Appointment, AvailabilityBlock } from '@/types/people';
 import { CRMSlice } from './slices/crmSlice';
 import { WikiSlice } from './slices/wikiSlice';
 import { FinanceSlice } from './slices/financeSlice';
-import { PeopleSlice } from './slices/peopleSlice';
+import { OperationsSlice } from './slices/operationsSlice';
 import { SupportSlice } from './slices/supportSlice';
 import { SystemSlice } from './slices/systemSlice';
 
 import { PreferencesSlice } from './slices/preferencesSlice';
-import { TimeTrackingSlice } from './slices/timeTrackingSlice';
 
 export interface BaseState {
   currentUserId: string | null;
@@ -28,7 +26,6 @@ export interface BaseActions {
   subscribeToFinance: (orgId: string) => () => void;
   subscribeToWiki: (orgId: string) => () => void;
   subscribeToSupport: (orgId: string) => () => void;
-  subscribeToPeople: (orgId: string) => () => void;
   setLoading: (loading: boolean) => void;
   setNewTransaction: (transaction: Partial<Transaction>) => void;
 }
@@ -40,4 +37,4 @@ export interface ConfigState {
   errorMsg: string | null;
 }
 
-export type CRMStoreState = BaseState & BaseActions & ConfigState & CRMSlice & WikiSlice & FinanceSlice & PeopleSlice & SupportSlice & SystemSlice & PreferencesSlice & TimeTrackingSlice;
+export type CRMStoreState = BaseState & BaseActions & ConfigState & CRMSlice & WikiSlice & FinanceSlice & OperationsSlice & SupportSlice & SystemSlice & PreferencesSlice;

@@ -10,7 +10,6 @@ import {
   LayoutTemplate,
   CreditCard,
   Wallet,
-  Shield,
   BarChart3,
   BookOpen,
   Bell,
@@ -103,7 +102,6 @@ export const navGroups: NavigationGroup[] = [
       { icon: Wallet, label: 'Finanças Pessoais', path: '/personal-finance' },
       { icon: DollarSign, label: 'Financeiro Estratégico', path: '/finance', permission: 'MANAGE_FINANCE' },
       { icon: CreditCard, label: 'Cobrança & Asaas', path: '/billing', permission: 'MANAGE_FINANCE' },
-      { icon: Shield, label: 'Contratos Digitais', path: '/contracts', permission: 'MANAGE_FINANCE' },
       { icon: BarChart3, label: 'Analytics de Vendas', path: '/analytics', permission: 'VIEW_REPORTS' }
     ]
   },

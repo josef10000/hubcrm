@@ -152,7 +152,7 @@ async function request<T = any>(
  * const data = await apiClient.get<PaymentData[]>('/api/asaas/payments?customer=asaas_customer_id');
  * 
  * // POST com body
- * const result = await apiClient.post('/api/team_handler?action=broadcast', {
+ * const result = await apiClient.post('/api/asaas_handler?action=payments', {
  *   uids: ['uid1', 'uid2'],
  *   hasButton: true
  * });

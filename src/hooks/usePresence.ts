@@ -1,184 +1,60 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@auth';
-import { useCRMStore } from '@/store/useCRMStore';
-import { getLocalDateString } from '@/store/slices/timeTrackingSlice';
-import { toast } from 'sonner';
 
-export function usePresence(enabled = true) {
+type PresenceStatus = 'online' | 'away' | 'offline' | 'lunch' | 'meeting';
+
+/** Chat availability is independent of employee attendance or working hours. */
+export function usePresence(enabled = false) {
   const { userProfile } = useAuth();
-  const store = useCRMStore();
-  const effectiveOrgId = useCRMStore(state => state.effectiveOrgId);
-  const inactivityTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
-  // Ref para garantir que os listeners sempre tenham acesso ao estado mais recente do perfil
-  const userProfileRef = useRef(userProfile);
-  useEffect(() => {
-    userProfileRef.current = userProfile;
-  }, [userProfile]);
+  const profileRef = useRef(userProfile);
+  useEffect(() => { profileRef.current = userProfile; }, [userProfile]);
 
-  const INACTIVITY_LIMIT = 5 * 60 * 1000; // 5 minutos
-
-  const updateStatus = async (status: 'online' | 'away' | 'offline' | 'lunch' | 'meeting', isManual = false) => {
-    if (!userProfileRef.current?.uid) return;
-
-    const currentStore = useCRMStore.getState();
-
-    // Se o ponto ainda está carregando do Firestore, bloqueamos qualquer alteração para evitar race conditions
-    if (currentStore.loadingTimeLog) return;
-
-    const log = currentStore.todayLog;
-
-    // Se o expediente do dia já foi concluído, o colaborador deve permanecer offline no chat.
-    // Ignoramos qualquer transição automática ou manual para outro status.
-    if (log?.status === 'completed' && status !== 'offline') {
-      return;
-    }
-
+  const updateStatus = useCallback(async (status: PresenceStatus, isManual = false) => {
+    const profile = profileRef.current;
+    if (!profile?.uid) return;
     try {
-      const profileDocRef = doc(db, 'profiles', userProfileRef.current.uid);
-      await updateDoc(profileDocRef, {
-        presenceStatus: status,
-        isManualStatus: isManual,
-        lastSeen: Date.now()
+      await updateDoc(doc(db, 'profiles', profile.uid), {
+        presenceStatus: status, isManualStatus: isManual, lastSeen: Date.now(),
       });
-
-      // Sincronização com o Módulo de Ponto Eletrônico
-      if (status === 'lunch') {
-        if (log && log.status === 'active') {
-          await currentStore.registerPause('lunch');
-        }
-      } else if (status === 'meeting') {
-        if (log && log.status === 'active') {
-          await currentStore.registerPause('meeting');
-        }
-      } else if (status === 'online') {
-        if (log && log.status === 'paused') {
-          // Se estava pausado e voltou, retoma contagem de horas
-          await currentStore.resumeExpediente();
-        }
-      }
     } catch (error) {
-      console.error('Error updating presence:', error);
+      console.error('Error updating chat presence:', error);
     }
-  };
+  }, []);
 
-  const manualSetStatus = (status: 'online' | 'away' | 'offline' | 'lunch' | 'meeting') => {
-    updateStatus(status, true);
-  };
-
-  const resetInactivityTimer = () => {
-    if (inactivityTimeoutRef.current) clearTimeout(inactivityTimeoutRef.current);
-    
-    const currentStore = useCRMStore.getState();
-
-    // Se o ponto ainda está carregando, não faz nada
-    if (currentStore.loadingTimeLog) return;
-
-    // Se o expediente já foi concluído hoje, abortamos o timer de inatividade
-    if (currentStore.todayLog?.status === 'completed') return;
-    
-    const currentProfile = userProfileRef.current;
-    
-    // Se for um status manual (Almoço/Reunião/etc), não voltamos para Online automaticamente
-    if (!currentProfile?.isManualStatus) {
-      if (currentProfile?.presenceStatus !== 'online') {
-        updateStatus('online', false);
-      }
-
-      inactivityTimeoutRef.current = setTimeout(() => {
-        // Verifica novamente se continua não sendo manual antes de marcar away
-        if (!userProfileRef.current?.isManualStatus) {
-          updateStatus('away', false);
-        }
-      }, INACTIVITY_LIMIT);
-    }
-  };
+  const manualSetStatus = useCallback((status: PresenceStatus) => updateStatus(status, true), [updateStatus]);
 
   useEffect(() => {
-    if (!enabled || !userProfile?.uid || !effectiveOrgId) return;
-
-    // Assina em tempo real o log de hoje para mantê-lo sincronizado no Zustand
-    const unsubLog = store.loadTodayLog(userProfile.uid);
-
-    const initPresence = async () => {
-      const currentStore = useCRMStore.getState();
-
-      // Se ainda está carregando o log do Firestore, não faz nada e tenta novamente mais tarde
-      if (currentStore.loadingTimeLog) {
-        setTimeout(initPresence, 200);
-        return;
-      }
-
-      const currentLog = currentStore.todayLog;
-      if (currentLog?.status === 'completed') {
-        await updateStatus('offline', false);
-      } else if (!userProfile.presenceStatus || userProfile.presenceStatus === 'offline') {
-        await updateStatus('online', false);
-      }
+    if (!enabled || !userProfile?.uid) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onActivity = () => {
+      if (timer) clearTimeout(timer);
+      const profile = profileRef.current;
+      if (profile?.isManualStatus) return;
+      if (profile?.presenceStatus !== 'online') void updateStatus('online');
+      timer = setTimeout(() => {
+        if (!profileRef.current?.isManualStatus) void updateStatus('away');
+      }, 5 * 60 * 1000);
     };
-
-    const handleUserInteraction = () => {
-      const currentStore = useCRMStore.getState();
-      if (currentStore.todayLog?.status === 'completed') return;
-      resetInactivityTimer();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') onActivity();
+      else if (!profileRef.current?.isManualStatus) void updateStatus('away');
     };
-
-    initPresence();
-    resetInactivityTimer();
-
-    const handleVisibilityChange = () => {
-      const currentStore = useCRMStore.getState();
-      if (currentStore.todayLog?.status === 'completed') return;
-      
-      // Só alteramos automaticamente se não for um status manual
-      if (!userProfileRef.current?.isManualStatus) {
-        if (document.visibilityState === 'visible') {
-          updateStatus('online', false);
-          resetInactivityTimer();
-        } else {
-          updateStatus('away', false);
-        }
-      }
-    };
-
-    const handleBeforeUnload = () => {
-      // Ao fechar a aba/janela, marcamos offline independente de ser manual ou não
-      updateStatus('offline', false);
-    };
-
-    // Monitoramento inteligente de expiração de horas extras para CLT
-    const overtimeCheckInterval = setInterval(async () => {
-      const currentStore = useCRMStore.getState();
-      const log = currentStore.todayLog;
-      if (
-        log?.status === 'active' && 
-        log.overtimeExpiresAt && 
-        Date.now() >= log.overtimeExpiresAt
-      ) {
-        toast.warning('O seu período de hora extra autorizada expirou! Seu expediente foi encerrado automaticamente.');
-        await currentStore.endExpediente();
-      }
-    }, 10000); // Roda a cada 10 segundos
-
-    window.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    window.addEventListener('mousemove', handleUserInteraction);
-    window.addEventListener('keydown', handleUserInteraction);
-    window.addEventListener('click', handleUserInteraction);
-
+    const onClose = () => { void updateStatus('offline'); };
+    onActivity();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointerdown', onActivity);
+    window.addEventListener('keydown', onActivity);
+    window.addEventListener('beforeunload', onClose);
     return () => {
-      window.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      window.removeEventListener('mousemove', handleUserInteraction);
-      window.removeEventListener('keydown', handleUserInteraction);
-      window.removeEventListener('click', handleUserInteraction);
-      if (inactivityTimeoutRef.current) clearTimeout(inactivityTimeoutRef.current);
-      clearInterval(overtimeCheckInterval);
-      unsubLog();
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointerdown', onActivity);
+      window.removeEventListener('keydown', onActivity);
+      window.removeEventListener('beforeunload', onClose);
     };
-  }, [enabled, userProfile?.uid, effectiveOrgId]);
+  }, [enabled, userProfile?.uid, updateStatus]);
 
   return { updateStatus, manualSetStatus };
 }

@@ -17,7 +17,7 @@ interface ExploreChannelsModalProps {
 const CATEGORY_COLORS: { [key: string]: string } = {
   geral: 'bg-blue-500',
   vendas: 'bg-emerald-500',
-  rh: 'bg-amber-500',
+  operations: 'bg-amber-500',
   financeiro: 'bg-violet-500',
   suporte: 'bg-rose-500',
   social: 'bg-pink-500',

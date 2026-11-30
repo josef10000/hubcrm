@@ -54,8 +54,6 @@ export default function AdministrativeView() {
     setDefaultStages,
     onboardingQuestions,
     setOnboardingQuestions,
-    defaultContractText,
-    setDefaultContractText,
     checkoutTitle,
     setCheckoutTitle,
     checkoutDescription,
@@ -369,28 +367,7 @@ export default function AdministrativeView() {
                 </div>
               </div>
 
-              <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left flex flex-col">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">
-                  <FileText className="mr-2 text-primary-500" size={20} />
-                  Contrato Padrão (Base)
-                </h3>
-                <p className="text-xs text-gray-400 mb-4 italic">Defina as cláusulas gerais do contrato gerado automaticamente para novos clientes.</p>
-                <textarea
-                  value={defaultContractText}
-                  onChange={(e) => setDefaultContractText(e.target.value)}
-                  className="w-full h-64 px-4 py-3 bg-black/40 border border-white/10 rounded-xl resize-none text-xs text-gray-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 outline-none transition-all custom-scrollbar font-mono leading-relaxed"
-                  placeholder="Cláusula 1...\nCláusula 2..."
-                />
-                <button
-                  onClick={async () => {
-                    await setDoc(doc(db, 'organizations', effectiveOrgId, 'settings', 'preferences'), { defaultContractText }, { merge: true });
-                    toast.success('Contrato padrão salvo com sucesso!');
-                  }}
-                  className="w-full mt-4 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl font-bold active:scale-95 transition-all shadow-lg shadow-primary-500/20"
-                >
-                  Salvar Contrato
-                </button>
-              </div>
+
             </div>
           )}
 

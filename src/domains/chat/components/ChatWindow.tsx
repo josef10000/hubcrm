@@ -408,7 +408,6 @@ export default function ChatWindow({ chatId, chat }: ChatWindowProps) {
       <div className="p-4 border-b border-gray-100 dark:border-white/10 flex items-center justify-between min-h-[73px]">
         <div className="flex items-center gap-3">
           <div 
-            onClick={() => otherUserId && navigate(`/profile/${otherUserId}`)}
             className={`w-10 h-10 rounded-xl flex items-center justify-center border overflow-hidden ${
               chat?.type === 'channel'
                 ? 'bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 border-violet-500/20'

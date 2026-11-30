@@ -24,7 +24,7 @@ A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela 
 
 - Removemos do produto o painel de folha, adiantamento salarial Pix, comparativo de contratação CLT/PJ, templates de contrato de funcionários, gestão de equipe/RH e acesso ao modo de equipe. A rota legada de adiantamento retorna `410 Gone`; regras do Firestore não permitem mais acesso cliente às coleções de folha/adiantamento/férias. Registros históricos são preservados sem exclusão. O README agora descreve apenas o escopo atual.
 
-- Criamos entradas públicas para `@auth`, `@crm`, `@support`, `@people` e `@nexus`; migramos consumidores externos e removemos os imports internos profundos entre domínios encontrados na auditoria. Um verificador arquitetural agora roda junto do lint.
+- Criamos entradas públicas para `@auth`, `@crm`, `@support` e `@nexus`; migramos consumidores externos e removemos os imports internos profundos entre domínios encontrados na auditoria. Um verificador arquitetural agora roda junto do lint.
 - Decompusemos `PageQuizEditorView`: 1.473 para 661 linhas na view principal, com `PageQuizCanvas`, `PageQuizSectionCatalog`, `PageQuizSimulatorModal` e `SalesPagePreviewModal` como componentes próprios.
 - Atualizamos o README para documentar o modelo de operação atual, os pontos de entrada e o fluxo entre domínios.
 

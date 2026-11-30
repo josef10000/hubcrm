@@ -76,7 +76,6 @@ export function FunnelBlockLibrary({
               automation: '⚡ E-mail & Multicanal',
               b2b: '🏢 Vendas B2B Corporativas',
               cs: '💎 Sucesso do Cliente (CS)',
-              hr: '👥 RH & Equipe'
             };
 
           const isOpen = openCategories[catKey] !== false;

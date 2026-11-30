@@ -17,7 +17,7 @@ import { usePermissions } from '@auth';
 const ITEMS_PER_PAGE = 6;
 
 const CATEGORY_MAP = [
-  { id: 'RH', icon: Briefcase, color: 'text-pink-500', bg: 'bg-pink-500/10', border: 'border-pink-500/20' },
+  { id: 'Operação', icon: Briefcase, color: 'text-pink-500', bg: 'bg-pink-500/10', border: 'border-pink-500/20' },
   { id: 'Vendas', icon: Layout, color: 'text-orange-500', bg: 'bg-orange-500/10', border: 'border-orange-500/20' },
   { id: 'Técnico', icon: Code, color: 'text-blue-500', bg: 'bg-blue-500/10', border: 'border-blue-500/20' },
   { id: 'Atendimento', icon: Headphones, color: 'text-green-500', bg: 'bg-green-500/10', border: 'border-green-500/20' },

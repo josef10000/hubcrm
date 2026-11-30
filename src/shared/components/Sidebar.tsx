@@ -10,13 +10,10 @@ import { usePermissions } from '@auth';
 import { useGlobalChatAlerts } from '@/hooks/useGlobalChatAlerts';
 import NavItem from './NavItem';
 import { getCleanPhotoURL } from '@shared/utils/avatar';
-import ProfileHoverCard from './ProfileHoverCard';
 import { navGroups } from '@/constants/navigation';
-import { usePresence } from '@/hooks/usePresence';
 import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { toast } from 'sonner';
-import { useOperatingMode } from '@/hooks/useOperatingMode';
 
 
 // Mapeador de Ícones Premium (Phosphor Duotone)
@@ -86,9 +83,7 @@ export default function Sidebar() {
   const { supportRequests = [], wikiArticles = [] } = useCRM();
   const { hasPermission } = usePermissions();
   const { totalUnread: chatUnreadCount } = useGlobalChatAlerts();
-  const { isSolo } = useOperatingMode();
   
-  const { manualSetStatus } = usePresence(!isSolo);
 
   const isRouteActive = (itemPath: string) => {
     const currentPath = location.pathname;
@@ -118,25 +113,6 @@ export default function Sidebar() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  // Cores de status reativas
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'online': return 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]';
-      case 'away': return 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]';
-      case 'lunch': return 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.4)]';
-      case 'meeting': return 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.4)]';
-      default: return 'bg-gray-500';
-    }
-  };
-
-  const statuses = [
-    { id: 'online', label: 'Online', color: 'bg-emerald-500', icon: <Globe size={14} /> },
-    { id: 'away', label: 'Ausente', color: 'bg-amber-500', icon: <Clock size={14} /> },
-    { id: 'lunch', label: 'Almoço', color: 'bg-rose-500', icon: <Coffee size={14} /> },
-    { id: 'meeting', label: 'Em Reunião', color: 'bg-blue-500', icon: <Users size={14} /> },
-    { id: 'offline', label: 'Offline', color: 'bg-gray-500', icon: <Circle size={14} /> },
-  ];
 
   // Estado local para o tema Dark/Light
   const [isDark, setIsDark] = useState(() => {
@@ -175,17 +151,17 @@ export default function Sidebar() {
   };
 
   const pinnedNavItems = useMemo(() => {
-    const allItems = navGroups.flatMap(g => g.items).filter(item => !isSolo || item.path !== '/contracts');
+    const allItems = navGroups.flatMap(g => g.items);
     return allItems.filter(item => pinnedItems.includes(item.path));
-  }, [pinnedItems, isSolo]);
+  }, [pinnedItems]);
 
   const visibleGroups = useMemo(() => {
     return navGroups.map(group => ({
       ...group,
-      items: group.items.filter(item => (!isSolo || item.path !== '/contracts') && (!item.permission || hasPermission(item.permission as any))),
+      items: group.items.filter(item => (!item.permission || hasPermission(item.permission as any))),
       totalBadges: group.items.reduce((acc, item) => acc + (getBadgeForPath(item.path) || 0), 0)
     })).filter(g => g.items.length > 0);
-  }, [hasPermission, openTicketCount, chatUnreadCount, newWikiCount, isSolo]);
+  }, [hasPermission, openTicketCount, chatUnreadCount, newWikiCount]);
 
   const activeGroupData = useMemo(() => {
     if (activeGroupId === 'favorites') return { label: 'Favoritos', items: pinnedNavItems };
@@ -286,27 +262,7 @@ export default function Sidebar() {
           </div>
 
           <div ref={avatarMenuRef} className="relative z-10 mt-auto flex flex-col items-center gap-4">
-            {userProfile?.uid && userProfile?.orgId && !isSolo ? (
-              <ProfileHoverCard userId={userProfile.uid} orgId={userProfile.orgId} disabled={statusMenuOpen}>
-                <div 
-                  onClick={() => setStatusMenuOpen(!statusMenuOpen)}
-                  className="relative cursor-pointer group"
-                >
-                  <>
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-400 flex items-center justify-center text-gray-900 font-bold shrink-0 shadow-lg overflow-hidden group-hover:scale-105 transition-transform">
-                      {isValidPhotoURL(userProfile?.photoURL) ? (
-                        <img src={getCleanPhotoURL(userProfile!.photoURL)} alt={userProfile?.displayName || 'Avatar'} className="w-full h-full object-cover" />
-                      ) : (
-                        (userProfile?.displayName || user?.displayName || 'U')[0].toUpperCase()
-                      )}
-                    </div>
-                  </>
-                  {!isSolo && <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#05070a] shadow-lg transition-colors duration-300 ${
-                    getStatusColor(userProfile?.presenceStatus || 'offline')
-                  }`} />}
-                </div>
-              </ProfileHoverCard>
-            ) : (
+            {(
               <div 
                 onClick={() => setStatusMenuOpen(!statusMenuOpen)}
                 className="relative cursor-pointer group"
@@ -320,9 +276,6 @@ export default function Sidebar() {
                       )}
                     </div>
                   </>
-                {!isSolo && <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#05070a] shadow-lg transition-colors duration-300 ${
-                  getStatusColor(userProfile?.presenceStatus || 'offline')
-                }`} />}
               </div>
             )}
 
@@ -349,39 +302,9 @@ export default function Sidebar() {
                       </div>
                       <div className="flex-1 min-w-0 text-left">
                         <p className="text-xs font-bold text-white truncate">{userProfile?.displayName}</p>
-                        {!isSolo && <p className="text-[10px] text-gray-400 font-mono truncate">
-                          {statuses.find(s => s.id === (userProfile?.presenceStatus || 'offline'))?.label || 'Offline'}
-                        </p>}
                       </div>
                     </div>
 
-                    {!isSolo && <div className="w-full h-[1px] bg-white/10" />}
-
-                    {/* Lista de Status Rápidos */}
-                    {!isSolo && <div className="flex flex-col gap-1">
-                      {statuses.map((status) => {
-                        const isActive = userProfile?.presenceStatus === status.id || (!userProfile?.presenceStatus && status.id === 'offline');
-                        return (
-                          <button
-                            key={status.id}
-                            onClick={() => {
-                              manualSetStatus(status.id as any);
-                              setStatusMenuOpen(false);
-                              toast.success(`Status alterado para ${status.label}`);
-                            }}
-                            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all ${
-                              isActive 
-                                ? 'bg-white/10 text-white border border-white/10 shadow-[0_0_15px_rgba(255,255,255,0.05)]' 
-                                : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
-                            }`}
-                          >
-                            <div className={`w-2.5 h-2.5 rounded-full ${status.color}`} />
-                            <span className="flex-1 text-left">{status.label}</span>
-                            <span className="opacity-60">{status.icon}</span>
-                          </button>
-                        );
-                      })}
-                    </div>}
 
                     <div className="w-full h-[1px] bg-white/10" />
 
@@ -390,7 +313,7 @@ export default function Sidebar() {
                       <button
                         onClick={() => {
                           setStatusMenuOpen(false);
-                          navigate(isSolo ? '/settings' : `/profile/${user?.uid || userProfile?.uid}`);
+                          navigate('/settings');
                         }}
                         className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition-all border border-transparent text-left"
                       >

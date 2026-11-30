@@ -50,7 +50,7 @@ export interface AuthenticatedRequest extends VercelRequest {
   uid?: string;
 }
 
-type AuthOptions = { allowPendingInvite?: boolean; requireOwner?: boolean };
+type AuthOptions = { requireOwner?: boolean };
 
 /**
  * Verifies Firebase ID token from Authorization header.
@@ -98,7 +98,7 @@ export async function verifyAuth(
     }
 
     if ((profile?.email === SUPER_ADMIN_EMAIL && !isOwner) ||
-      (!options.allowPendingInvite && !isOwner && (typeof profile?.orgId !== 'string' || !profile.orgId || profile.orgId === 'pending'))) {
+      (!isOwner && (typeof profile?.orgId !== 'string' || !profile.orgId || profile.orgId === 'pending'))) {
       res.status(403).json({ error: 'Sua conta não tem acesso ao Hub Central.' });
       return null;
     }

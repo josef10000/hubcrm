@@ -6,7 +6,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { auth } from '@/lib/firebase';
 import { IdeasStudioLogo } from '@shared/components/IdeasStudioLogo';
 import Auth from '@auth/components/Auth';
-import WaitingInviteView from '@auth/views/WaitingInviteView';
+import AccountAccessView from '@auth/views/AccountAccessView';
 import { isLegacyClientProfile } from '../../../../shared/access';
 import '../ideas-studio.css';
 
@@ -18,7 +18,7 @@ export function IdeasStudioGate({ children }: { children: React.ReactNode }) {
   if (errorMsg) return <div className="ideas-studio-auth"><div className="ideas-studio-message"><AlertTriangle size={26}/><h1>Não foi possível validar sua sessão</h1><p>{errorMsg}</p><button onClick={() => window.location.reload()}>Tentar novamente</button></div></div>;
   if (!user) return <Auth brand="Ideas Studio" />;
   if (isLegacyClientProfile(userProfile)) return <div className="ideas-studio-auth"><div className="ideas-studio-message"><AlertTriangle size={26}/><h1>Esta conta não tem acesso</h1><p>Entre com sua conta do Hub Central para abrir o Ideas Studio.</p><button onClick={() => void signOut(auth)}>Sair da conta</button></div></div>;
-  if (userProfile?.orgId === 'pending') return <WaitingInviteView />;
+  if (userProfile?.orgId === 'pending') return <AccountAccessView />;
   if (!hasPermission('MANAGE_TEAM') && !hasPermission('MANAGE_SETTINGS')) return <Navigate to="/" replace />;
   return <>{children}</>;
 }

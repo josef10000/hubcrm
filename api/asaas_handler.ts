@@ -23,8 +23,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await balanceHandler(req, res);
       case 'transfer':
         return await transferHandler(req, res);
-      case 'request-advance':
-        return res.status(410).json({ error: 'Adiantamento salarial foi descontinuado.' });
 
       // Clientes
       case 'customers':

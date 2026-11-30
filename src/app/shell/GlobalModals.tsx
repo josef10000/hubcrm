@@ -4,15 +4,12 @@ import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
 import ConfirmationModal from '@shared/components/ConfirmationModal';
 import { ScreenRecorderWidget } from './ScreenRecorderWidget';
-import { useOperatingMode } from '@/hooks/useOperatingMode';
 
 const ClientModal = lazy(() => import('@crm/components/ClientModal'));
 const OfferModal = lazy(() => import('@crm/components/OfferModal'));
-const EmployeeSurveyModal = lazy(() => import('@shared/components/EmployeeSurveyModal'));
 
 export function GlobalModals() {
   const { user } = useAuth();
-  const { isSolo } = useOperatingMode();
   const { isModalOpen, setIsModalOpen } = useUI();
   const { 
     isOfferModalOpen, setIsOfferModalOpen,
@@ -72,11 +69,6 @@ export function GlobalModals() {
         confirmText="Excluir"
         cancelText="Cancelar"
       />
-      {!isSolo && (
-        <Suspense fallback={null}>
-          <EmployeeSurveyModal />
-        </Suspense>
-      )}
       <ScreenRecorderWidget />
     </>
   );

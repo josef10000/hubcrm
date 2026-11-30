@@ -47,15 +47,6 @@ export interface AuditLogEntry {
   timestamp?: number;
 }
 
-// ── Perfil de Usuário ───────────────────────────────────────────────────────────
-
-export interface OnboardingTask {
-  id: string;
-  task: string;
-  completed: boolean;
-  completedAt?: number;
-}
-
 export interface UserProfile {
   uid: string;
   email: string;
@@ -73,25 +64,9 @@ export interface UserProfile {
   phoneNumber?: string;
   instagram?: string;
   linkedin?: string;
-  reportsTo?: string;
-  birthDate?: string; 
-  startDate?: string;
-  onboardingTasks?: OnboardingTask[];
-  pdiCategories?: { id: string; title: string; actions: { id: string; description: string; completed: boolean; completedAt?: number; }[]; }[];
-  onboardingTemplateId?: string;
-  lastEnpsResponse?: number;
+  birthDate?: string;
   viewedWikiArticles?: string[];
   readAlerts?: string[];
-  acceptedInviteAt?: number;
-
-  // People & Culture Ecosystem
-  inventory?: ToolAsset[];
-  skills?: SkillMatrix;
-  careerTimeline?: CareerMilestone[];
-  feedbacks?: FeedbackItem[];
-  moodLogs?: MoodLog[];
-  lastBirthdayEmailYear?: number;
-  pdiItems?: PDIItem[];
 
   // Personalization & Well-being
   wallpaperUrl?: string;
@@ -106,26 +81,6 @@ export interface UserProfile {
   presenceStatus?: 'online' | 'away' | 'offline' | 'lunch' | 'meeting';
   isManualStatus?: boolean;
   lastSeen?: number;
-
-  // Contract & Work Schedule Systems
-  contractType?: 'CLT' | 'PJ';
-  workSchedule?: {
-    daysOfWeek: number[]; // 0 = Domingo, 1 = Segunda, etc.
-    entryTime: string;    // "HH:MM"
-    exitTime: string;     // "HH:MM"
-  };
-
-  // Financial / Compensation (visível apenas para Admin/RH)
-  salary?: number;           // Salário base ou pró-labore
-  healthInsurance?: number;  // Plano de saúde
-  mealVoucher?: number;      // Vale-refeição
-  transportVoucher?: number; // Vale-transporte
-  homeOfficeAux?: number;    // Auxílio home-office
-  benefitDeductions?: {
-    healthInsuranceCopay?: number;
-    mealVoucherDiscount?: number;
-    transportVoucherDiscount?: number;
-  };
   pixKeyType?: 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'RANDOM';
   pixKey?: string;
   bankAccount?: {
@@ -138,49 +93,11 @@ export interface UserProfile {
     holderName: string;
     holderCpfCnpj: string;
   };
-  resignationDetails?: {
-    resignationDate: string;
-    reason: 'dismissal_without_cause' | 'dismissal_with_cause' | 'employee_resignation' | 'pj_termination';
-    noticeType: 'worked' | 'indemnified' | 'none';
-    penaltyPercentage?: number;
-  };
-
-  // Ecossistema de Contratos Digitais (Legal)
-  contracts?: UserContract[];
 
   // Library Integration
   readingProgress?: Record<string, { currentPage: number; totalPages: number }>;
 
   department?: string;
-}
-
-export interface UserContract {
-  id: string;                 // ID único do contrato gerado
-  templateId: string;         // ID do template de origem
-  title: string;              // Título do documento
-  bodyText: string;           // Texto final gerado (com as variáveis resolvidas)
-  status: 'pending' | 'signed';
-  createdAt: number;          // Data de envio
-  signedAt?: number;          // Data da assinatura
-  ip?: string;                // IP registrado no client
-  userAgent?: string;         // Dispositivo/Browser
-  signatureText?: string;     // Nome completo digitado
-  cpfCnpj?: string;           // Documento inserido pelo usuário
-  rg?: string;                // RG inserido pelo usuário
-  hash?: string;              // Hash de segurança SHA-256 do texto + metadados
-  type?: 'work_clt' | 'work_pj' | 'asset_term'; // Tipo do documento (CLT, PJ vs Termo)
-  assetId?: string;           // ID do ativo patrimonial vinculado (se for termo)
-}
-
-export interface ContractTemplate {
-  id: string;
-  title: string;              // Ex: "Contrato de Prestação de Serviços PJ"
-  bodyText: string;           // Conteúdo em Markdown com tags dinâmicas
-  associatedRoleId?: string;  // Vinculado a um cargo específico (opcional)
-  createdAt: number;
-  updatedAt: number;
-  createdBy: string;
-  type?: 'work_clt' | 'work_pj' | 'asset_term'; // Tipo do modelo (CLT, PJ vs Termo)
 }
 
 export type UserProfileBase = UserProfile;
@@ -608,7 +525,7 @@ export interface WikiComment {
   likedBy: string[];
 }
 
-export type WikiCategory = 'RH' | 'Vendas' | 'Técnico' | 'Atendimento' | 'Suporte' | 'Geral';
+export type WikiCategory = 'RH' | 'Operação' | 'Vendas' | 'Técnico' | 'Atendimento' | 'Suporte' | 'Geral';
 
 export interface WikiArticle {
   id: string;
@@ -628,82 +545,9 @@ export interface WikiArticle {
   relatedBookId?: string;
 }
 
-// ── Pessoas & Cultura (Sub-entidades) ───────────────────────────────────────────
-
-export interface ToolAsset {
-  id: string;
-  name: string;
-  category: 'Notebook' | 'Monitor' | 'Celular' | 'Cadeira' | 'Periférico' | 'Outro' | 'Hardware' | 'Software' | 'Acesso';
-  serialNumber?: string;
-  condition: 'Novo' | 'Bom' | 'Desgastado' | 'Danificado';
-  assignedAt: number;
-  purchaseDate?: string;
-  specifications?: string;
-  assetCode?: string;
-  assignedTo?: string;
-  assignedToName?: string;
-  assignedToJobTitle?: string;
-  status?: 'Em uso' | 'Devolvido' | 'Manutenção' | 'Estoque';
-}
-
 export interface Skill {
   name: string;
   level: number; 
-}
-
-export interface SkillMatrix {
-  hard: Skill[];
-  soft: Skill[];
-}
-
-export interface CareerMilestone {
-  id: string;
-  type: 'hired' | 'promotion' | 'milestone' | 'certification';
-  title: string;
-  date: number;
-  description?: string;
-}
-
-export interface FeedbackItem {
-  id: string;
-  fromId: string;
-  fromName: string;
-  type: 'kudo' | 'feedback';
-  text: string;
-  date: number;
-  isPrivate: boolean;
-  tags?: string[];
-}
-
-export interface FeedbackRequest {
-  id: string;
-  requesterId: string;
-  requesterName: string;
-  targetId: string;
-  targetName: string;
-  message?: string;
-  status: 'pending' | 'completed' | 'declined';
-  createdAt: number;
-  completedAt?: number;
-}
-
-export interface MoodLog {
-  id: string;
-  score: number;
-  date: number;
-  emoji: string;
-}
-
-export interface PDIItem {
-  id: string;
-  title: string;
-  description?: string;
-  status: 'todo' | 'doing' | 'done';
-  priority: 'low' | 'medium' | 'high';
-  createdAt: number;
-  completedAt?: number;
-  dueDate?: number;
-  category?: string;
 }
 
 // ── OKRs e Metas ───────────────────────────────────────────────────────────────
@@ -741,23 +585,6 @@ export interface Organization {
 
 export type InviteStatus = 'pending' | 'accepted' | 'expired';
 
-export interface Invitation {
-  id: string;
-  email: string;
-  orgId: string;
-  role: CustomRole | string;
-  token: string;
-  status: InviteStatus;
-  createdAt: number;
-  expiresAt: number;
-  invitedBy: string;
-  acceptedBy?: string;
-  acceptedAt?: number;
-  templateId?: string; // ID do template de contrato atrelado a este convite
-}
-
-export type InvitationBase = Invitation;
-
 export interface BusinessAlert {
   id: string;
   title: string;
@@ -794,39 +621,6 @@ export interface ApiErrorResponse {
 }
 
 export type ApiResponse<T = any> = ApiSuccessResponse<T> | ApiErrorResponse;
-
-export interface TeamListResponse {
-  success: true;
-  members: UserProfile[];
-  invites: Invitation[];
-}
-
-export interface TeamInvitePayload {
-  email: string;
-  role: string;
-  collaboratorName: string;
-}
-
-export interface TeamRemovePayload {
-  targetUid: string;
-  deleteAllData: boolean;
-}
-
-export interface TeamUpdateProfilePayload {
-  targetUid: string;
-  profileData: {
-    jobTitle?: string;
-    roleId?: string;
-    reportsTo?: string | null;
-    birthDate?: string | null;
-  };
-}
-
-export interface BroadcastPayload {
-  uids: string[];
-  hasButton: boolean;
-  buttonUrl?: string;
-}
 
 // ── Laboratório de Ofertas ──────────────────────────────────────────────────────
 

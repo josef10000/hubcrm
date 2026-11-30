@@ -72,12 +72,12 @@ describe('verifyAuth', () => {
     expect(response.statusCode).toBe(403);
   });
 
-  it('allows an authenticated identity to reach invite checks before profile creation', async () => {
+  it('rejects an identity without a profile after retirement of team invitations', async () => {
     mockProfileGet.mockResolvedValue({ data: () => undefined });
     const response = createResponse();
 
-    expect(await verifyAuth(makeRequest() as any, response, { allowPendingInvite: true })).toBe('user-1');
-    expect(response.statusCode).toBe(200);
+    expect(await verifyAuth(makeRequest() as any, response)).toBeNull();
+    expect(response.statusCode).toBe(403);
   });
 
   it('rejects profiles that claim the owner email without the matching verified identity', async () => {

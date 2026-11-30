@@ -165,7 +165,7 @@ export default function AnnouncementManager({ effectiveOrgId }: AnnouncementMana
                 value={author}
                 onChange={e => setAuthor(e.target.value)}
                 className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 text-sm text-white"
-                placeholder="Ex: RH / Diretoria / Comercial"
+                placeholder="Ex: Operação / Conteúdo / Comercial"
               />
             </div>
           </div>

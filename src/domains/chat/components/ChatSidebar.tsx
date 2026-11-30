@@ -258,13 +258,6 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
           <h2 className="text-lg font-bold text-gray-900 dark:text-white uppercase tracking-tighter">Mensagens</h2>
           <div className="flex gap-2">
             <button 
-              onClick={() => navigate('/ouvidoria')}
-              title="Ouvidoria & Canal Ético"
-              className="p-2 bg-white dark:bg-white/10 text-rose-500 dark:text-rose-400 border border-gray-200 dark:border-white/10 rounded-xl shadow-sm hover:scale-105 transition-transform flex items-center justify-center"
-            >
-              <Shield size={18} />
-            </button>
-            <button 
               onClick={() => setIsNewChatModalOpen(true)}
               title="Nova Conversa 1:1"
               className="p-2 bg-white dark:bg-white/10 text-gray-600 dark:text-white border border-gray-200 dark:border-white/10 rounded-xl shadow-sm hover:scale-105 transition-transform"
@@ -441,20 +434,6 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                         <h3 className={`text-base font-semibold truncate ${isSelected ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
                           {displayName}
                         </h3>
-                        {chat.type === 'direct' && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const otherUserId = chat.members.find(id => id !== userProfile?.uid);
-                              if (otherUserId) window.location.href = `/profile/${otherUserId}?tab=availability`;
-                            }}
-                            className={`p-1 rounded-lg transition-colors ${isSelected ? 'text-white/40 hover:text-white/80 hover:bg-white/10' : 'text-gray-400 hover:text-primary-500 hover:bg-primary-500/10'}`}
-                            title="Ver Disponibilidade"
-                          >
-                            <Calendar size={14} />
-                          </button>
-                        )}
-                        
                         {/* ToggleButton de Favorito */}
                         <ToggleButton
                           isIconOnly

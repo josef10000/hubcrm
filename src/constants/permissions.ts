@@ -66,14 +66,6 @@ export const defaultRoles: CustomRole[] = [
     createdAt: Date.now()
   },
   {
-    id: 'ROLE_PEOPLE',
-    name: 'People & Culture',
-    level: 4,
-    permissions: ['VIEW_DASHBOARD', 'MANAGE_TEAM', 'MANAGE_WIKI'],
-    isDefault: true,
-    createdAt: Date.now()
-  },
-  {
     id: 'ROLE_READONLY',
     name: 'Só Leitura',
     level: 10,

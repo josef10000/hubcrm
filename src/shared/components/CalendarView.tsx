@@ -13,8 +13,6 @@ import { ptBR } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, DollarSign, Package, Calendar as CalendarIcon, X, AlertTriangle, Users } from 'lucide-react';
 import { getPlanPrice } from '@/helpers';
 import { Client, UserProfile } from '@/types';
-import { VacationPeriod } from '@/types/people';
-import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
 
 interface CalendarViewProps {
@@ -23,7 +21,7 @@ interface CalendarViewProps {
   role?: string;
 }
 
-type CalendarMode = 'finance' | 'production' | 'people';
+type CalendarMode = 'finance' | 'production';
 
 interface Holiday {
   date: string;
@@ -32,10 +30,8 @@ interface Holiday {
 }
 
 export default function CalendarView({ clients, onClientClick, role }: CalendarViewProps) {
-  const { vacations, teamProfiles } = useCRM();
   const { hasPermission } = usePermissions();
   const canSeeFinance = hasPermission('MANAGE_FINANCE');
-  const canSeePeople = hasPermission('MANAGE_TEAM');
   const [currentDate, setCurrentDate] = useState(new Date());
   const [mode, setMode] = useState<CalendarMode>(canSeeFinance ? 'finance' : 'production');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -64,38 +60,9 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
     const dayString = format(day, 'yyyy-MM-dd');
     if (mode === 'finance') {
       return (clients || []).filter(client => client.nextDueDate === dayString);
-    } else if (mode === 'production') {
-      return (clients || []).filter(client => client.deliveryDate === dayString);
     } else {
-      // People Mode combine vacations and anniversaries
-      return []; // We handle this separately in render because they are different types
+      return (clients || []).filter(client => client.deliveryDate === dayString);
     }
-  };
-
-  const getDayPeopleEvents = (day: Date) => {
-    // Normaliza para garantir que comparamos apenas data local, sem risco de deslocamento UTC
-    const dayOfMonth = day.getDate();
-    const month = day.getMonth() + 1;
-    const monthDayStr = `${month.toString().padStart(2, '0')}-${dayOfMonth.toString().padStart(2, '0')}`;
-    const dayStr = format(day, 'yyyy-MM-dd');
-    
-    const dayVacations = (vacations || []).filter(v => v.status === 'Aprovado' && dayStr >= v.start && dayStr <= v.end);
-    
-    const dayAnniversaries = (teamProfiles || []).filter(p => {
-      if (!p.birthDate) return false;
-      // Garante que pegamos os últimos 5 caracteres (MM-DD) independente do prefixo
-      const bDate = p.birthDate.includes('/') ? p.birthDate.split('/').reverse().join('-') : p.birthDate;
-      return bDate.endsWith(monthDayStr);
-    });
-
-    const dayWorkAnniversaries = (teamProfiles || []).filter(p => {
-      if (!p.startDate) return false;
-      const sDate = p.startDate.includes('/') ? p.startDate.split('/').reverse().join('-') : p.startDate;
-      // Compara MM-dd e ignora o ano da contratação (só mostra se não for o ano atual)
-      return sDate.endsWith(monthDayStr) && sDate.substring(0, 4) !== format(day, 'yyyy');
-    });
-    
-    return { vacations: dayVacations, anniversaries: dayAnniversaries, workAnniversaries: dayWorkAnniversaries };
   };
 
   const getHolidayForDay = (day: Date): Holiday | undefined => {
@@ -104,8 +71,6 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
   };
 
   const renderDaySummary = (day: Date, dayEvents: Client[]) => {
-    const { vacations: dayVacations, anniversaries, workAnniversaries } = getDayPeopleEvents(day);
-    const hasPeopleEvents = dayVacations.length > 0 || anniversaries.length > 0 || workAnniversaries.length > 0;
 
     if (mode === 'finance') {
       const expected = dayEvents.reduce((acc, c) => acc + getPlanPrice(c.plan, c.billingCycle, c.customMonthlyPrice, c.customSetupPrice), 0);
@@ -114,13 +79,7 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
 
       return (
         <div className="mt-2 flex flex-col gap-1.5 w-full">
-          {hasPeopleEvents && (
-            <div className="flex gap-1 mb-1 px-1">
-              {anniversaries.length > 0 && <span title="Aniversário do Time" className="text-xs">🎂</span>}
-              {workAnniversaries.length > 0 && <span title="Membro do Time faz anos de empresa" className="text-xs">🚀</span>}
-              {dayVacations.length > 0 && <span title="Colaborador Ausente" className="text-xs">🏖️</span>}
-            </div>
-          )}
+
           <div className="text-xs font-bold text-primary-700 dark:text-primary-400 bg-primary-100 dark:bg-primary-900/30 px-2 py-1 rounded-md text-center">
             {dayEvents.length} {dayEvents.length === 1 ? 'cobrança' : 'cobranças'}
           </div>
@@ -149,13 +108,7 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
 
       return (
         <div className="mt-2 flex flex-col gap-1.5 w-full">
-          {hasPeopleEvents && (
-            <div className="flex gap-1 mb-1 px-1">
-              {anniversaries.length > 0 && <span title="Aniversário do Time" className="text-xs">🎂</span>}
-              {workAnniversaries.length > 0 && <span title="Membro do Time faz anos de empresa" className="text-xs">🚀</span>}
-              {dayVacations.length > 0 && <span title="Colaborador Ausente" className="text-xs">🏖️</span>}
-            </div>
-          )}
+
           <div className="text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-md text-center">
             {dayEvents.length} {dayEvents.length === 1 ? 'entrega' : 'entregas'}
           </div>
@@ -171,40 +124,6 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
               <span>{ativos}</span>
             </div>
           )}
-        </div>
-      );
-    } else {
-      // People mode summary
-      if (dayVacations.length === 0 && anniversaries.length === 0 && workAnniversaries.length === 0) return null;
-
-      return (
-        <div className="mt-2 flex flex-col gap-1 w-full">
-          {anniversaries.map((p, i) => (
-            <div key={`anniv-${i}`} className="text-[10px] font-bold text-pink-600 dark:text-pink-400 bg-pink-100 dark:bg-pink-900/30 px-1.5 py-0.5 rounded-md truncate" title={`Aniversário de ${p.displayName}`}>
-              🎂 {p.displayName.split(' ')[0]}
-            </div>
-          ))}
-          {workAnniversaries.map((p, i) => (
-            <div key={`work-anniv-${i}`} className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-1.5 py-0.5 rounded-md truncate" title={`Aniversário de Empresa: ${p.displayName}`}>
-              🚀 {p.displayName.split(' ')[0]}
-            </div>
-          ))}
-          {dayVacations.map((v, i) => {
-             const user = teamProfiles.find(p => p.uid === v.userId);
-             let typeIcon = '⚠️';
-             if (v.type === 'Férias') typeIcon = '🏖️';
-             else if (v.reason === 'Falta') typeIcon = '❌';
-             else if (v.reason === 'Motivo Médico') typeIcon = '🏥';
-             else if (v.reason === 'Licença Maternidade/Paternidade') typeIcon = '👶';
-             else if (v.type === 'Folga') typeIcon = '🏠';
-
-             const displayName = !canSeePeople && v.type !== 'Férias' ? 'Indisponível' : (user?.displayName.split(' ')[0] || 'Membro');
-             return (
-               <div key={`vac-${i}`} className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 px-1.5 py-0.5 rounded-md truncate" title={`${v.type}: ${user?.displayName}`}>
-                 {typeIcon} {displayName}
-               </div>
-             );
-          })}
         </div>
       );
     }
@@ -223,7 +142,7 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
               {format(currentDate, 'MMMM yyyy', { locale: ptBR })}
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Visão geral de {mode === 'finance' ? 'recebimentos e cobranças' : mode === 'production' ? 'entregas e produção' : 'férias e aniversários da equipe'}
+              Visão geral de {mode === 'finance' ? 'recebimentos e cobranças' : 'entregas e produção'}
             </p>
           </div>
         </div>
@@ -254,19 +173,7 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
                 <Package size={18} />
                 <span>Produção</span>
               </button>
-              {canSeePeople && (
-                <button
-                  onClick={() => setMode('people')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center space-x-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-                    mode === 'people' 
-                      ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/30' 
-                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-primary-500/20'
-                  }`}
-                >
-                  <Users size={18} />
-                  <span>People</span>
-                </button>
-              )}
+
             </div>
           )}
 
@@ -313,9 +220,8 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
           {/* Days of the month */}
           {daysInMonth.map(day => {
             const dayEvents = getEventsForDay(day);
-            const { vacations: dayVacations, anniversaries, workAnniversaries } = getDayPeopleEvents(day);
             const isCurrentDay = isToday(day);
-            const hasEvents = mode === 'people' ? (dayVacations.length > 0 || anniversaries.length > 0 || workAnniversaries.length > 0) : dayEvents.length > 0;
+            const hasEvents = dayEvents.length > 0;
             
             return (
               <div 
@@ -363,7 +269,7 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
             <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-white/10 bg-white dark:bg-[#1a1a1a]">
               <div>
                 <h3 className="text-xl font-bold text-gray-900 dark:text-white">
-                  {mode === 'finance' ? 'Cobranças' : mode === 'people' ? 'Eventos de Equipe' : 'Entregas'}
+                  {mode === 'finance' ? 'Cobranças' : 'Entregas'}
                 </h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   {format(selectedDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
@@ -375,8 +281,7 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
             <div className="p-6 overflow-y-auto custom-scrollbar flex flex-col gap-3">
               {(() => {
                 const deliveryEvents = getEventsForDay(selectedDate);
-                const { vacations: dayVacations, anniversaries, workAnniversaries } = getDayPeopleEvents(selectedDate);
-                const hasNoEvents = deliveryEvents.length === 0 && dayVacations.length === 0 && anniversaries.length === 0 && workAnniversaries.length === 0;
+                const hasNoEvents = deliveryEvents.length === 0;
 
                 if (hasNoEvents) {
                   return <div className="text-center text-gray-500 py-8">Nenhum registro para este dia.</div>;
@@ -384,44 +289,6 @@ export default function CalendarView({ clients, onClientClick, role }: CalendarV
 
                 return (
                   <>
-                    {/* People Events Section */}
-                    {(anniversaries.length > 0 || workAnniversaries.length > 0 || dayVacations.length > 0) && (
-                      <div className="flex flex-col gap-2 mb-4">
-                        <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">People & Culture</h4>
-                        {anniversaries.map((p, i) => (
-                          <div key={`anniv-modal-${i}`} className="flex items-center gap-3 p-3 rounded-xl bg-pink-100/50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-800/30">
-                            <span className="text-xl">🎂</span>
-                            <div>
-                              <div className="font-bold text-pink-700 dark:text-pink-300">Aniversário: {p.displayName}</div>
-                              <div className="text-xs text-pink-600/70 dark:text-pink-400/70">Parabéns pelo seu dia! 🎉</div>
-                            </div>
-                          </div>
-                        ))}
-                        {workAnniversaries.map((p, i) => (
-                          <div key={`work-anniv-modal-${i}`} className="flex items-center gap-3 p-3 rounded-xl bg-blue-100/50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/30">
-                            <span className="text-xl">🚀</span>
-                            <div>
-                              <div className="font-bold text-blue-700 dark:text-blue-300">Aniversário de Empresa: {p.displayName}</div>
-                              <div className="text-xs text-blue-600/70 dark:text-blue-400/70">Celebrando mais um ano de jornada!</div>
-                            </div>
-                          </div>
-                        ))}
-                        {dayVacations.map((v, i) => {
-                          const user = teamProfiles.find(p => p.uid === v.userId);
-                          const typeIcon = v.type === 'Férias' ? '🏖️' : v.reason === 'Falta' ? '❌' : v.reason === 'Motivo Médico' ? '🏥' : '⚠️';
-                          return (
-                            <div key={`vac-modal-${i}`} className="flex items-center gap-3 p-3 rounded-xl bg-amber-100/50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/30">
-                              <span className="text-xl">{typeIcon}</span>
-                              <div>
-                                <div className="font-bold text-amber-700 dark:text-amber-300">{v.type}: {user?.displayName || 'Membro'}</div>
-                                <div className="text-xs text-amber-600/70 dark:text-amber-400/70">{v.status} • Até {format(parseISO(v.end), 'dd/MM', { locale: ptBR })}</div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
                     {/* Deliveries/Finance Section */}
                     {deliveryEvents.length > 0 && (
                       <div className="flex flex-col gap-2">

@@ -17,7 +17,6 @@ import BudgetPanel from '@finance/components/BudgetPanel';
 import ROIAnalysis from '@finance/components/ROIAnalysis';
 import ConciliationPanel from '../components/ConciliationPanel';
 import { usePermissions } from '@auth';
-import { useOperatingMode } from '@/hooks/useOperatingMode';
 
 export default function FinanceView() {
   const { user } = useAuth();
@@ -41,13 +40,12 @@ export default function FinanceView() {
   
   const { data: budgetsData } = useBudgets();
   const budgets = budgetsData || [];
-  const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'saas' | 'conciliation'>('resumo');
+  const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'conciliation'>('resumo');
 
   // subscribeToFinance and CRMStore listener initialization are now handled by React Query
   // Removing manual store subscriptions for finance data
 
   const { hasPermission } = usePermissions();
-  const { isSolo } = useOperatingMode();
 
   if (!hasPermission('MANAGE_FINANCE')) {
     return (
@@ -70,15 +68,6 @@ export default function FinanceView() {
   const pendingConciliationCount = (transactions || []).filter(
     t => t.type === 'EXPENSE' && t.categoryName === 'A Categorizar'
   ).length;
-
-  // --- CÁLCULO DE RATEIO DE CUSTOS FIXOS (CSP) ---
-  const activeClientsCount = (clients || []).filter(c => c.status === 'Ativo').length;
-  const infraExpenses = (transactions || []).filter(t => 
-    t.type === 'EXPENSE' && String(t.status || '').toUpperCase() === 'PAID' &&
-    (t.categoryName === 'Infraestrutura' || t.categoryName === 'Infraestrutura / Hospedagem')
-  ).reduce((acc, t) => acc + t.amount, 0);
-  
-  const cspUnitario = activeClientsCount > 0 ? infraExpenses / activeClientsCount : 0;
 
   // Calculo de Saúde do Orçamento (Mês Atual)
   const currentMonthSpent = (transactions || []).filter(t => 
@@ -203,13 +192,6 @@ export default function FinanceView() {
             <PieChart size={18} />
             ROI por Oferta
           </button>
-          {!isSolo && <button
-            onClick={() => setActiveTab('saas')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'saas' ? 'bg-primary-500 text-gray-900 shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-400 hover:bg-black/20'}`}
-          >
-            <Activity size={18} />
-            Métricas de Recorrência
-          </button>}
           <button
             onClick={() => setActiveTab('conciliation')}
             className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'conciliation' ? 'bg-primary-500 text-gray-900 shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
@@ -302,58 +284,12 @@ export default function FinanceView() {
             <div className="lg:col-span-2">
               <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg h-full">
                 <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{isSolo ? 'Desempenho da operação' : 'Custos e Margem Real (BI)'}</h3>
-                  {!isSolo && <div className="px-3 py-1 bg-primary-500/10 border border-primary-500/20 rounded-lg text-[10px] text-primary-400">CSP Unitário: R$ {cspUnitario.toFixed(2)}</div>}
-                </div>
-                {isSolo ? <div className="grid sm:grid-cols-2 gap-4">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Desempenho da operação</h3>
+                        </div>
+                {<div className="grid sm:grid-cols-2 gap-4">
                   <div className="rounded-2xl bg-emerald-500/5 border border-emerald-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Receitas registradas</p><p className="text-xl font-bold text-emerald-400">R$ {totalIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p><p className="mt-2 text-[11px] text-gray-500">Baseado nas entradas registradas como pagas no financeiro.</p></div>
-                  <div className="rounded-2xl bg-rose-500/5 border border-rose-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Despesas registradas</p><p className="text-xl font-bold text-rose-400">R$ {totalExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p><p className="mt-2 text-[11px] text-gray-500">Inclui despesas lançadas no caixa; folha não é estimada a partir de perfis.</p></div>
+                  <div className="rounded-2xl bg-rose-500/5 border border-rose-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Despesas registradas</p><p className="text-xl font-bold text-rose-400">R$ {totalExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p><p className="mt-2 text-[11px] text-gray-500">Inclui despesas lançadas no caixa..</p></div>
                   <div className="sm:col-span-2 rounded-2xl bg-white/5 border border-white/10 p-5"><p className="text-sm font-medium text-gray-200">Acompanhe o resultado por produto e campanha</p><p className="text-xs text-gray-500 mt-1">Use ROI por Oferta e Analytics de Vendas para comparar as vendas e os canais da operação.</p></div>
-                </div> : <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-white/10 text-gray-500 dark:text-gray-400 text-sm">
-                        <th className="pb-3 font-medium">Cliente</th>
-                        <th className="pb-3 font-medium text-right">MRR</th>
-                        <th className="pb-3 font-medium text-right">Markup</th>
-                        <th className="pb-3 font-medium text-right">ROI</th>
-                        <th className="pb-3 font-medium text-right">Margem</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(clients || []).filter(c => c.status === 'Ativo' || (transactions || []).some(t => t.clientId === c.id) || (commissions || []).some(comm => comm.clientId === c.id)).map(client => {
-                        const clientExpenses = (transactions || []).filter(t => t.clientId === client.id && t.type === 'EXPENSE').reduce((acc, t) => acc + t.amount, 0);
-                        const clientCommissions = (commissions || []).filter(comm => comm.clientId === client.id).reduce((acc, comm) => acc + comm.amount, 0);
-                        const mrr = client.status === 'Ativo' ? getPlanPrice(client.plan, client.billingCycle, client) : 0;
-                        
-                        // Custo Total = Custos Diretos + Rateio de Infra (CSP)
-                        const totalCosts = clientExpenses + clientCommissions + cspUnitario;
-                        const profit = mrr - totalCosts;
-                        const margin = mrr > 0 ? (profit / mrr) * 100 : 0;
-                        const roi = totalCosts > 0 ? (profit / totalCosts) * 100 : profit > 0 ? 100 : 0;
-                        const markup = totalCosts > 0 ? (mrr / totalCosts) : 0;
-                        
-                        return (
-                          <tr key={client.id} className="border-b border-white/5 hover:bg-primary-500/10 transition-colors group">
-                            <td className="py-4">
-                              <div className="text-gray-900 dark:text-white font-medium">{client.name}</div>
-                              <div className="text-[10px] text-gray-500">{client.plan || 'Sem Plano'}</div>
-                            </td>
-                            <td className="py-4 text-emerald-400 font-medium text-right">R$ {mrr.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-                            <td className="py-4 text-blue-400 font-bold text-right">{markup.toFixed(1)}x</td>
-                            <td className={`py-4 text-right text-xs font-medium ${roi >= 100 ? 'text-emerald-400' : roi > 0 ? 'text-blue-400' : 'text-red-400'}`}>
-                              {roi.toFixed(0)}%
-                            </td>
-                            <td className="py-4 text-right">
-                              <span className={`px-2 py-1 rounded-md border text-[10px] font-bold ${margin >= 40 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : margin >= 15 ? 'bg-yellow-500/10 border-yellow-500/20 text-yellow-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
-                                {margin.toFixed(1)}%
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
                 </div>}
               </div>
             </div>
@@ -375,91 +311,6 @@ export default function FinanceView() {
         ) : activeTab === 'roi' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <ROIAnalysis />
-          </div>
-        ) : !isSolo && activeTab === 'saas' ? (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                  <TrendingUp className="text-emerald-400" size={20} />
-                  LTV (Lifetime Value) - Ranking
-                </h3>
-                <div className="space-y-4">
-                  {(clients || []).map(client => ({
-                    ...client,
-                    ltv: (transactions || []).filter(t => t.clientId === client.id && t.type === 'INCOME').reduce((acc, t) => acc + t.amount, 0)
-                  })).sort((a, b) => b.ltv - a.ltv).slice(0, 5).map((c, i) => (
-                    <div key={c.id} className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary-500/20 text-primary-500 flex items-center justify-center font-bold text-xs">{i+1}</div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900 dark:text-white">{c.name}</p>
-                          <p className="text-[10px] text-gray-500">{c.plan}</p>
-                        </div>
-                      </div>
-                      <p className="text-emerald-400 font-bold text-sm">R$ {c.ltv.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                  <TrendingDown className="text-red-400" size={20} />
-                  Churn Rate (30 dias móveis)
-                </h3>
-                <div className="flex flex-col items-center justify-center py-8">
-                  {(() => {
-                    const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
-                    const cancelledLastMonth = (clients || []).filter(c => c.status === 'Cancelado' && c.updatedAt && c.updatedAt > thirtyDaysAgo).length;
-                    const totalBaseStart = (clients || []).filter(c => c.status === 'Ativo').length + cancelledLastMonth;
-                    const churnRate = totalBaseStart > 0 ? (cancelledLastMonth / totalBaseStart) * 100 : 0;
-                    
-                    return (
-                      <>
-                        <div className="relative w-32 h-32 mb-4">
-                          <svg className="w-full h-full transform -rotate-90">
-                            <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" className="text-white/5" />
-                            <circle cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={364.4} strokeDashoffset={364.4 - (364.4 * churnRate) / 100} className="text-red-500" strokeLinecap="round" />
-                          </svg>
-                          <div className="absolute inset-0 flex items-center justify-center flex-col">
-                            <span className="text-2xl font-bold text-gray-900 dark:text-white">{churnRate.toFixed(1)}%</span>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 w-full">
-                          <div className="text-center p-3 bg-white/5 rounded-xl border border-white/5">
-                            <p className="text-xs text-gray-500 mb-1">Cancelamentos</p>
-                            <p className="text-lg font-bold text-red-400">{cancelledLastMonth}</p>
-                          </div>
-                          <div className="text-center p-3 bg-white/5 rounded-xl border border-white/5">
-                            <p className="text-xs text-gray-500 mb-1">Base Total</p>
-                            <p className="text-lg font-bold text-gray-900 dark:text-white">{totalBaseStart}</p>
-                          </div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-            
-            <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Sugestões de Growth (IA Financeira)</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 bg-primary-500/5 border border-primary-500/10 rounded-2xl">
-                  <p className="text-primary-400 text-xs font-bold mb-1 uppercase tracking-wider">Margem Baixa</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Há 3 clientes com margem inferior a 15%. Considere reajuste no plano ou redução de custos diretos.</p>
-                </div>
-                <div className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl">
-                  <p className="text-emerald-400 text-xs font-bold mb-1 uppercase tracking-wider">Oportunidade LTV</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Clientes no plano "Ecossistema Essencial" têm ROI 40% superior. Focar em aquisição nesta faixa.</p>
-                </div>
-                <div className="p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
-                  <p className="text-blue-400 text-xs font-bold mb-1 uppercase tracking-wider">Otimização CSP</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Seu CSP Unitário caiu 12% este mês devido ao aumento da base de clientes. Ganho de escala saudável.</p>
-                </div>
-              </div>
-            </div>
           </div>
         ) : activeTab === 'conciliation' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">

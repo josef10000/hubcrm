@@ -21,14 +21,13 @@ export default defineConfig(
   },
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/core/auth/**', 'src/domains/crm/**', 'src/domains/support/**', 'src/domains/people/**', 'src/domains/nexus/**'],
+    ignores: ['src/core/auth/**', 'src/domains/crm/**', 'src/domains/support/**', 'src/domains/nexus/**'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
           { group: ['@auth/contexts/*', '@auth/hooks/*'], message: 'Importe pela API pública @auth.' },
           { group: ['@crm/contexts/*'], message: 'Importe pela API pública @crm.' },
           { group: ['@support/components/*'], message: 'Importe pela API pública @support.' },
-          { group: ['@people/components/*'], message: 'Importe pela API pública @people.' },
           { group: ['@nexus/officeRoomSync'], message: 'Importe pela API pública @nexus.' },
           { group: ['@crm/components/notifications/*', '@/domains/crm/services/clientService'], message: 'Importe pela API pública @crm.' },
           { group: ['@/domains/nexus/officeRoomSync'], message: 'Importe pela API pública @nexus.' },

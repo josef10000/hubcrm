@@ -164,7 +164,6 @@ export default function MessageBubble({
         {/* Avatar */}
         {!isMine && (
           <div 
-            onClick={() => !isBot && navigate(`/profile/${message.senderId}`)}
             className={`w-8 h-8 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 shadow-sm mb-1 transition-transform ${
               isBot 
                 ? 'bg-gradient-to-br from-violet-500 to-fuchsia-500 border-violet-500/30 shadow-violet-500/20 shadow-lg' 

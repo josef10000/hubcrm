@@ -5,11 +5,10 @@ import { db } from '@/lib/firebase';
 import { createCRMSlice } from './slices/crmSlice';
 import { createWikiSlice } from './slices/wikiSlice';
 import { createFinanceSlice } from './slices/financeSlice';
-import { createPeopleSlice } from './slices/peopleSlice';
+import { createOperationsSlice } from './slices/operationsSlice';
 import { createSupportSlice } from './slices/supportSlice';
 import { createSystemSlice } from './slices/systemSlice';
 import { churnRiskDaysSchema, createPreferencesSlice, parseOrganizationPreferences } from './slices/preferencesSlice';
-import { createTimeTrackingSlice } from './slices/timeTrackingSlice';
 import { CRMStoreState } from './types';
 import { Logger } from '@/lib/logger';
 
@@ -56,11 +55,10 @@ export const useCRMStore = create<CRMStoreState>()(
       ...createCRMSlice(set, get, api),
       ...createWikiSlice(set, get, api),
       ...createFinanceSlice(set, get, api),
-      ...createPeopleSlice(set, get, api),
+      ...createOperationsSlice(set, get, api),
       ...createSupportSlice(set, get, api),
       ...createSystemSlice(set, get, api),
       ...createPreferencesSlice(set, get, api),
-      ...createTimeTrackingSlice(set, get, api),
 
       // Base Actions
       setLoading: (loading) => set({ loading }),
@@ -130,16 +128,6 @@ export const useCRMStore = create<CRMStoreState>()(
         return () => unsubscribers.forEach(unsub => unsub());
       },
 
-      subscribeToPeople: (orgId) => {
-        const unsubscribers: (() => void)[] = [];
-        unsubscribers.push(createListener(orgId, 'vacations', (data) => set({ vacations: data })));
-        unsubscribers.push(createListener(orgId, 'appointments', (data) => set({ appointments: data }), (a, b) => b.startTime - a.startTime));
-        unsubscribers.push(createListener(orgId, 'availabilityBlocks', (data) => set({ availabilityBlocks: data })));
-        unsubscribers.push(createListener(orgId, 'onboarding_questions', (data) => set({ onboardingQuestions: data }), (a, b) => (a.order || 0) - (b.order || 0)));
-        unsubscribers.push(createListener(orgId, 'okrs', (data) => set({ okrs: data }), (a, b) => b.createdAt - a.createdAt));
-        unsubscribers.push(createListener(orgId, 'feedbackRequests', (data) => set({ feedbackRequests: data }), (a, b) => b.createdAt - a.createdAt));
-        return () => unsubscribers.forEach(unsub => unsub());
-      },
     }),
     {
       name: 'hubcrm-crm-storage',

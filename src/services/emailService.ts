@@ -29,10 +29,6 @@ const TEMPLATE_IDS = {
   FATURA_EMITIDA: 'nova-fatura-disponvel',
   PAGAMENTO_RECEBIDO: 'pagamento-recebido',
   AVISO_VENCIMENTO: 'fatura-vencimento',
-  CONVITE_EQUIPE: 'team-settings',
-  BROADCAST_SIMPLE: 'internal-announcement',
-  BROADCAST_ACTION: 'internal-communication',
-  ANIVERSARIO: 'birthday-greeting'
 };
 
 /**
@@ -228,120 +224,6 @@ export async function sendFaturaVencimentoEmail(
     return data;
   } catch (error) {
     console.error('Erro ao enviar email Fatura Vencimento:', error);
-    throw error;
-  }
-}
-
-export async function sendTeamInviteEmail(
-  email: string,
-  collaboratorName: string,
-  role: string,
-  inviteLink: string,
-  customSubject?: string
-) {
-  try {
-    const subject = customSubject || `Você foi convidado para o Hub Central`;
-
-    // @ts-ignore
-    const data = await (resend.emails.send as any)({
-      from: FROM_EMAIL,
-      to: [email],
-      reply_to: REPLY_TO_EMAIL,
-      subject: subject,
-      template: {
-        id: TEMPLATE_IDS.CONVITE_EQUIPE,
-        variables: {
-          nome_do_colaborador: collaboratorName,
-          cargo: role,
-          link_acesso: inviteLink
-        },
-      },
-    });
-    console.log(`Email de Convite enviado! ID: ${(data as any).id || (data as any).data?.id}`);
-    return data;
-  } catch (error) {
-    console.error('Erro ao enviar email de convite:', error);
-    throw error;
-  }
-}
-
-export async function sendTeamBroadcastEmail(
-  recipients: {email: string; name: string}[],
-  payload: { hasButton: boolean; buttonUrl?: string }
-) {
-  try {
-    const templateId = payload.hasButton ? TEMPLATE_IDS.BROADCAST_ACTION : TEMPLATE_IDS.BROADCAST_SIMPLE;
-    
-    // We send emails in batches of up to 100 to avoid rate limits and memory issues,
-    // sending them individually via Promise.all so each gets their personalized names.
-    const batchSize = 100;
-    const allResults = [];
-    
-    for (let i = 0; i < recipients.length; i += batchSize) {
-      const chunk = recipients.slice(i, i + batchSize);
-      
-      const promises = chunk.map(recipient => {
-        const variables: any = {
-          nome_do_colaborador: recipient.name,
-        };
-        
-        if (payload.hasButton) {
-          variables.link_informacao = payload.buttonUrl;
-        }
-
-        // @ts-ignore
-        return (resend.emails.send as any)({
-          from: FROM_EMAIL,
-          to: recipient.email,
-          reply_to: REPLY_TO_EMAIL,
-          subject: 'Comunicado Interno', // Será ignorado se o template do Resend tiver o assunto pré-configurado
-          template: {
-            id: templateId,
-            variables: variables,
-          },
-        });
-      });
-
-      const chunkResults = await Promise.all(promises);
-      allResults.push(...chunkResults);
-    }
-    
-    console.log(`Emails de Broadcast disparados! Qtd: ${recipients.length}`);
-    return allResults;
-  } catch (error) {
-    console.error('Erro ao disparar broadcast:', error);
-    throw error;
-  }
-}
-
-/**
- * Envia e-mail de parabéns pelo aniversário do colaborador
- */
-export async function sendBirthdayGreetingEmail(
-  email: string,
-  name: string,
-  customSubject?: string
-) {
-  try {
-    const subject = customSubject || `Parabéns pelo seu dia, ${name}! 🎉`;
-
-    // @ts-ignore
-    const data = await (resend.emails.send as any)({
-      from: FROM_EMAIL,
-      to: [email],
-      reply_to: REPLY_TO_EMAIL,
-      subject: subject,
-      template: {
-        id: TEMPLATE_IDS.ANIVERSARIO,
-        variables: {
-          nome_do_colaborador: name
-        },
-      },
-    });
-    console.log(`Email de Aniversário enviado para ${name}! ID: ${(data as any).id || (data as any).data?.id}`);
-    return data;
-  } catch (error) {
-    console.error('Erro ao enviar email de aniversário:', error);
     throw error;
   }
 }

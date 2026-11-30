@@ -196,7 +196,7 @@ export function LearningPathsPanel() {
       };
       await setDoc(progressRef, initialProgress);
 
-      // 3. Busca e clona os livros da trilha para a biblioteca pessoal do colaborador
+      // 3. Busca e clona os livros da trilha para a biblioteca pessoal
       const booksCol = collection(db, 'organizations', orgId, 'communityBooks');
       const booksSnap = await getDocs(booksCol);
       const communityBooksMap = booksSnap.docs.map(d => ({ id: d.id, ...d.data() } as NexusBook));
@@ -879,7 +879,7 @@ export function LearningPathsPanel() {
                   <div className="space-y-1">
                     <span className="text-[8px] font-black text-red-400 uppercase tracking-widest">Aviso de Impacto</span>
                     <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
-                      Esta ação é irreversível. O progresso de leitura e as auras neon de todos os colaboradores associados a esta trilha serão arquivados ou suspensos permanentemente.
+                      Esta ação é irreversível. A trilha será removida do catálogo. Revise os livros e o progresso associado antes de continuar.
                     </p>
                   </div>
                 </div>

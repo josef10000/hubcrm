@@ -2,7 +2,6 @@ import { useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
-import { usePermissions } from '@auth';
 import { useGlobalChatAlerts } from '@/hooks/useGlobalChatAlerts';
 
 /**
@@ -11,8 +10,7 @@ import { useGlobalChatAlerts } from '@/hooks/useGlobalChatAlerts';
  */
 export function useAppTitle() {
   const { userProfile, unreadAlertsCount } = useAuth();
-  const { supportRequests, wikiArticles, pendingVacationsCount } = useCRM();
-  const { hasPermission } = usePermissions();
+  const { supportRequests, wikiArticles } = useCRM();
   const { totalUnread: chatUnreadCount } = useGlobalChatAlerts();
   const location = useLocation();
 
@@ -26,9 +24,8 @@ export function useAppTitle() {
   }, [wikiArticles, userProfile?.viewedWikiArticles]);
 
   const titleCount = useMemo(() => {
-    const isManagement = hasPermission('MANAGE_TEAM');
-    return (unreadAlertsCount || 0) + openTicketCount + (isManagement ? (pendingVacationsCount || 0) : 0) + newWikiCount + (chatUnreadCount || 0);
-  }, [unreadAlertsCount, openTicketCount, pendingVacationsCount, newWikiCount, chatUnreadCount, hasPermission]);
+    return (unreadAlertsCount || 0) + openTicketCount + newWikiCount + (chatUnreadCount || 0);
+  }, [unreadAlertsCount, openTicketCount, newWikiCount, chatUnreadCount]);
 
   useEffect(() => {
     const prefix = titleCount > 0 ? `(${titleCount}) ` : '';

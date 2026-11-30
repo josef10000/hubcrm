@@ -504,7 +504,7 @@ export default function LiquidGlassDock() {
                   <button
                     onClick={() => {
                       setProfileMenuOpen(false);
-                      navigate(`/profile/${user?.uid || userProfile?.uid || 'me'}`);
+                      navigate('/settings');
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer text-left"
                   >

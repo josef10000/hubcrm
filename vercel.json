@@ -30,12 +30,6 @@
     { "source": "/api/asaas/delete-subscription", "destination": "/api/asaas_handler?action=delete-subscription" },
     { "source": "/api/asaas/subscriptions/:id", "destination": "/api/asaas_handler?action=subscriptions&id=:id" },
     
-    { "source": "/api/team/list", "destination": "/api/team_handler?action=list" },
-    { "source": "/api/team/invite", "destination": "/api/team_handler?action=invite" },
-    { "source": "/api/team/remove", "destination": "/api/team_handler?action=remove" },
-    { "source": "/api/team/accept", "destination": "/api/team_handler?action=accept" },
-    { "source": "/api/team/cancel-invite", "destination": "/api/team_handler?action=cancel-invite" },
-    { "source": "/api/team/update-profile", "destination": "/api/team_handler?action=update-profile" },
     { "source": "/api/storage/upload-url", "destination": "/api/storage_handler?action=upload-url" },
 
     { "source": "/api/email/manual-trigger", "destination": "/api/system_handler?action=email" },

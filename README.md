@@ -2,7 +2,7 @@
 
 Central privada para o proprietário acompanhar e operar a empresa: CRM, vendas de produtos digitais, projetos, suporte, marketing, financeiro real, chat e Hub Office. A atividade dos agentes no Office pode ser simulada enquanto as integrações ainda não estão conectadas; dados financeiros não são simulados.
 
-O produto segue o modelo de operação individual com agentes de IA. Não há fluxo ativo de RH, ponto, folha, adiantamento salarial, férias de funcionários ou comparação de contratação CLT/PJ. Dados legados dessas áreas podem continuar armazenados no Firestore, mas não são apagados por esta limpeza.
+O produto segue o modelo de operação individual com agentes de IA. Os módulos de funcionários, gestão de pessoas, perfis profissionais, ponto, férias, pesquisas internas, ouvidoria de equipe e contratos digitais foram removidos do código, das rotas e da navegação. Dados legados dessas áreas podem continuar armazenados no Firestore, mas não são apagados por esta limpeza.
 
 ## Áreas do produto
 
@@ -18,7 +18,7 @@ O portal do cliente está descontinuado. Checkout e links públicos de pagamento
 
 O frontend usa React, TypeScript e Vite. Firebase Auth e Firestore fornecem autenticação e persistência; APIs serverless em `api/` fazem as integrações com Asaas, e-mail, armazenamento e serviços externos. O estado remoto usa React Query e o estado local de interface usa Zustand.
 
-Os domínios expõem entradas públicas como `@crm`, `@auth`, `@finance`, `@support`, `@people` e `@nexus`. Consumidores externos devem importar por essas entradas, sem depender de caminhos internos de outros domínios. A regra é verificada pelo comando de lint.
+Os domínios expõem entradas públicas como `@crm`, `@auth`, `@finance`, `@support` e `@nexus`. Consumidores externos devem importar por essas entradas, sem depender de caminhos internos de outros domínios. A regra é verificada pelo comando de lint.
 
 Consulte o [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md) para critérios de arquitetura e novas implementações. A [Avaliação Geral](docs/AVALIACAO_GERAL_DA_QUALIDADE.md) registra a revisão técnica e as verificações disponíveis.
 
@@ -71,4 +71,6 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 
 Em Produtos, abra **Checklists de lançamento e aprovações**, ou encontre a opção pela busca de comandos. A área `/operation-desk` guarda checklists por produto (próprio ou afiliado) e solicitações de revisão com decisões registradas. Requer gestão da operação. A conexão com agentes na VPS será responsável pela futura execução; aprovar hoje apenas registra a decisão. Veja [o contrato e o funcionamento](docs/LANCAMENTOS_E_APROVACOES.md).
 
-A separação de responsabilidades das telas ativas (Chat, Workspace, Funis e Produção) e o isolamento das rotas legadas estão registrados em [Refatoração das telas](docs/REFATORACAO_TELAS_2026_11_30.md). Novas mudanças devem seguir o [guia de modularidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md).
+A separação de responsabilidades das telas ativas (Chat, Workspace, Funis e Produção) e a remoção das antigas áreas de funcionários estão registrados em [Refatoração das telas](docs/REFATORACAO_TELAS_2026_11_30.md). Novas mudanças devem seguir o [guia de modularidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md).
+
+A remoção definitiva dos módulos antigos está descrita em [Remoção de áreas legadas](docs/REMOCAO_MODULOS_LEGADOS.md).

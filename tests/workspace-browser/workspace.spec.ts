@@ -121,8 +121,13 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', { name: 'Segundo quadro' })).toBeVisible();
   await expect(page.locator('.tl-container')).toBeVisible();
   await expect(page.locator('.tl-shape')).toHaveCount(0);
-  await page.goto('/people');
-  await expect(page).toHaveURL('/');
+  for (const retiredPath of ['/people', '/team', '/contracts', '/ouvidoria', '/compliance-admin', '/morning']) {
+    await page.goto(retiredPath);
+    await expect(page).toHaveURL('/');
+  }
+  await page.goto('/calendar');
+  await expect(page.getByRole('button', {name: 'People', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Financeiro', exact: true})).toBeVisible();
   await page.goto(`/profile/${uid}`);
   await expect(page).toHaveURL('/settings');
   await page.goto('/workspace');

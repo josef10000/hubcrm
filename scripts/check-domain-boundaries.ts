@@ -6,7 +6,7 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const sourceRoot = path.join(projectRoot, 'src');
 const domainNames = [
   'ideas', 'chat', 'command', 'commercial', 'crm', 'finance', 'hubads', 'nexus',
-  'people', 'screens', 'support', 'wiki',
+  'screens', 'support', 'wiki',
 ] as const;
 const domainNameSet = new Set<string>(domainNames);
 const importPattern = /(?:\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/g;

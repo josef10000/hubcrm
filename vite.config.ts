@@ -19,7 +19,6 @@ export default defineConfig(({mode}) => {
         '@nexus': path.resolve(__dirname, './src/domains/nexus'),
         '@wiki': path.resolve(__dirname, './src/domains/wiki'),
         '@finance': path.resolve(__dirname, './src/domains/finance'),
-        '@people': path.resolve(__dirname, './src/domains/people'),
         '@shared': path.resolve(__dirname, './src/shared'),
         '@core': path.resolve(__dirname, './src/core'),
         '@auth': path.resolve(__dirname, './src/core/auth'),

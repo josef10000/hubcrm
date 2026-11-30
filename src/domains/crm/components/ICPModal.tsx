@@ -263,7 +263,7 @@ export default function ICPModal({ isOpen, onClose, onSave, editingICP, offers =
                         type="text"
                         value={formData.companySize}
                         onChange={e => setFormData(prev => ({ ...prev, companySize: e.target.value }))}
-                        placeholder="Ex: 5 a 20 funcionários / R$ 50k - R$ 200k/mês"
+                        placeholder="Ex: Iniciantes no mercado digital / renda de R$ 3k a R$ 8k"
                         className="w-full px-4 py-2.5 bg-black/50 border border-white/10 rounded-xl text-white text-xs outline-none focus:border-amber-500 transition-colors"
                       />
                     </div>

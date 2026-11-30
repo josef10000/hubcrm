@@ -2,7 +2,7 @@ import { db } from '../../../_utils/firebase.js';
 
 /**
  * 💸 Handler de Webhooks de Transferências do Asaas
- * Captura conciliações de pagamento e falhas nas transferências do RH.
+ * Captura conciliações de pagamento e falhas nas transferências da operação.
  */
 export async function handleTransferEvent(transferData: any, event: string) {
   const transferId = transferData.id;

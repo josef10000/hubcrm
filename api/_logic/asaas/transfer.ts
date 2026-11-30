@@ -19,9 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       pixAddressKey, 
       pixAddressKeyType, 
       bankAccount, 
-      description,
-      targetUserId,
-      type // 'salary' | 'advance' | 'vacation'
+      description
     } = req.body;
 
     if (!value || value <= 0) {
@@ -72,9 +70,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       userId: uid,
       userName: editorProfile?.displayName || 'Financeiro',
       action: 'ASAAS_TRANSFER_SENT',
-      targetId: targetUserId || 'asaas',
+      targetId: 'asaas',
       targetType: 'transaction',
-      details: `Transferência Asaas de R$ ${Number(value).toFixed(2)} enviada com sucesso. Tipo: ${type || 'finance'}. ID Asaas: ${data.id}`
+      details: `Transferência Asaas de R$ ${Number(value).toFixed(2)} enviada com sucesso. ID Asaas: ${data.id}`
     });
 
     return res.status(200).json(data);

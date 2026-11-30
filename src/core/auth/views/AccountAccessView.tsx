@@ -4,7 +4,7 @@ import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { toast } from 'sonner';
 
-export default function WaitingInviteView() {
+export default function AccountAccessView() {
   const handleLogout = async () => {
     try {
       await signOut(auth);
@@ -29,24 +29,24 @@ export default function WaitingInviteView() {
         </div>
 
         <div className="space-y-4">
-          <h1 className="text-3xl font-bold text-white tracking-tight">Acesso Pendente</h1>
+          <h1 className="text-3xl font-bold text-white tracking-tight">Conta sem acesso</h1>
           <p className="text-gray-400 text-sm leading-relaxed">
-            Olá! Identificamos que você ainda não faz parte de nenhuma organização no Hub Central.
+            O Hub Central é uma central privada do proprietário. Entre com a conta autorizada para continuar.
           </p>
           
           <div className="bg-white/5 backdrop-blur-sm border border-white/5 rounded-2xl p-6 text-left space-y-4">
             <div className="flex items-start gap-3">
               <Clock className="text-primary-500 shrink-0 mt-1" size={18} />
               <p className="text-xs text-gray-300">
-                <span className="font-bold block text-white mb-1">Aguarde o Convite</span>
-                Peça ao administrador da sua empresa para enviar um convite para o seu e-mail de cadastro.
+                <span className="font-bold block text-white mb-1">Use sua conta autorizada</span>
+                O cadastro de funcionários e os convites de equipe foram descontinuados.
               </p>
             </div>
             <div className="flex items-start gap-3">
               <Mail className="text-primary-500 shrink-0 mt-1" size={18} />
               <p className="text-xs text-gray-300">
-                <span className="font-bold block text-white mb-1">Verifique seu E-mail</span>
-                Assim que convidado, você receberá um link de acesso oficial.
+                <span className="font-bold block text-white mb-1">Verifique sua conta</span>
+                Se você entrou com outro e-mail, saia e use a conta do proprietário.
               </p>
             </div>
           </div>

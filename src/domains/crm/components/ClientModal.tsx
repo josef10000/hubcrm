@@ -24,7 +24,6 @@ import StagesTab from './client-modal/StagesTab';
 import CredentialsTab from './client-modal/CredentialsTab';
 import OnboardingTab from './client-modal/OnboardingTab';
 import ReferralsTab from './client-modal/ReferralsTab';
-import ContractsTab from './client-modal/ContractsTab';
 import PlansTab from './client-modal/PlansTab';
 import PurchasesTab from './client-modal/PurchasesTab';
 
@@ -40,7 +39,7 @@ function ClientModal({
 }) {
   const { userProfile } = useAuth();
   const { hasPermission } = usePermissions();
-  const { defaultContractText, effectiveOrgId, tags } = useCRM();
+  const { effectiveOrgId, tags } = useCRM();
   const activeOffers = offers.filter(o => o.active);
   const defaultOffer = activeOffers.length > 0 ? activeOffers[0] : null;
 
@@ -74,7 +73,7 @@ function ClientModal({
   });
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [activeTab, setActiveTab] = useState<'details' | 'history' | 'stages' | 'credentials' | 'onboarding' | 'contracts' | 'referrals' | 'emails' | 'plans' | 'purchases'>('details');
+  const [activeTab, setActiveTab] = useState<'details' | 'history' | 'stages' | 'credentials' | 'onboarding' | 'referrals' | 'emails' | 'plans' | 'purchases'>('details');
   const [cepLoading, setCepLoading] = useState(false);
   const [cpfCnpjStatus, setCpfCnpjStatus] = useState<'idle' | 'valid' | 'invalid' | 'loading'>('idle');
   const [newLogText, setNewLogText] = useState('');
@@ -254,7 +253,6 @@ function ClientModal({
     { key: 'credentials', label: 'Credenciais' },
     { key: 'onboarding', label: 'Briefing' },
     { key: 'referrals', label: 'Indicações' },
-    { key: 'contracts', label: 'Contratos' },
     { key: 'plans', label: 'Assinaturas' },
     { key: 'purchases', label: 'Compras' },
   ] as Array<{ key: typeof activeTab; label: string }>;
@@ -762,8 +760,6 @@ function ClientModal({
               <OnboardingTab onboardingAnswers={formData.onboardingAnswers} onboardingQuestions={onboardingQuestions} />
             ) : activeTab === 'referrals' && initialData ? (
               <ReferralsTab client={initialData} />
-            ) : activeTab === 'contracts' && initialData ? (
-              <ContractsTab client={initialData} user={user} formData={formData} setFormData={setFormData} defaultContractText={defaultContractText} orgId={effectiveOrgId} />
             ) : null}
           </div>
 

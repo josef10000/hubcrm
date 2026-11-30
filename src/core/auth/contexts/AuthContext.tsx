@@ -144,36 +144,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               clearTimeout(timeoutId);
             } else {
               // --- BLOCO BOOTSTRAP / NOVO USUÁRIO ---
-              // (Mantemos a lógica original de convite e criação de perfil pendente)
               try {
-                // 1. Verificar se existe convite pendente para este e-mail
-                const invitesRef = query(collection(db, 'convites'), 
-                  where('email', '==', u.email), 
-                  where('status', '==', 'pending'),
-                  limit(1)
-                );
-                
-                const inviteSnap = await getDocs(invitesRef);
-                
-                if (!inviteSnap.empty) {
-                  const idToken = await u.getIdToken();
-                  const acceptRes = await fetch('/api/team/accept', {
-                    method: 'POST',
-                    headers: {
-                      'Authorization': `Bearer ${idToken}`,
-                      'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({}) // Sem token, a API usa o e-mail
-                  });
-                  
-                  if (acceptRes.ok) {
-                    // O onSnapshot lidará com o novo documento assim que for criado pela API
-                    return;
-                  }
-                }
-
-                // 2. Se não houver convite, entra em modo AGUARDANDO CONVITE
-                const readOnlyRole = defaultRoles.find(r => r.id === 'ROLE_READONLY') || defaultRoles[6] || defaultRoles[defaultRoles.length - 1];
+                // Contas novas não ingressam em equipes: somente o proprietário recebe acesso.
+                const readOnlyRole = defaultRoles.find(r => r.id === 'ROLE_READONLY') || defaultRoles[defaultRoles.length - 1];
                 
                 // EXCEÇÃO PARA PROPRIETÁRIO NO BOOTSTRAP
                 const isOwner = u.email === 'jfs102019@hotmail.com';

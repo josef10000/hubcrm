@@ -25,7 +25,6 @@ import { NexusHub } from '@nexus/components/NexusHub';
 const LibraryTab = React.lazy(() => import('@nexus/components/LibraryTab').then(m => ({ default: m.LibraryTab })));
 
 import { OKRWidget } from '@nexus/components/OKRWidget';
-import { KudosWall } from '@nexus/components/KudosWall';
 import { ReadingCompanion } from '@nexus/components/ReadingCompanion';
 import { LearningPathsPanel } from '@nexus/components/LearningPathsPanel';
 
@@ -57,7 +56,7 @@ const getUrlIcon = (url: string) => {
 
 export default function MyWorkspaceView() {
   const { userProfile, user } = useAuth();
-  const { teamProfiles, vacations, appointments, leads, clients } = useCRM();
+  const { teamProfiles, leads, clients } = useCRM();
   const { confirm, alert } = useDialog();
   
   // Zustand Store - Seletores
@@ -87,7 +86,7 @@ export default function MyWorkspaceView() {
   const deleteBookCategory = useNexusStore(state => state.deleteBookCategory);
 
   // Estados Locais
-  const [activeTab, setActiveTab] = useState<'hub' | 'library' | 'culture'>('hub');
+  const [activeTab, setActiveTab] = useState<'hub' | 'library' | 'learning'>('hub');
   const [librarySubTab, setLibrarySubTab] = useState<'my' | 'shared' | 'community' | 'stats' | 'clubs'>('my');
   const [communityBooks, setCommunityBooks] = useState<NexusBook[]>([]);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -307,19 +306,6 @@ export default function MyWorkspaceView() {
   const isSyncing = loading && books.length === 0;
 
 
-  // Data: Agenda & Stats
-  const todayStr = format(new Date(), 'yyyy-MM-dd');
-  const monthDayStr = format(new Date(), 'MM-dd');
-
-  const todayBirthdays = teamProfiles.filter(p => {
-    if (!p.birthDate) return false;
-    const bDate = p.birthDate.includes('/') ? p.birthDate.split('/').reverse().join('-') : p.birthDate;
-    return bDate.endsWith(monthDayStr);
-  });
-
-  const todayAbsences = vacations.filter(v => v.status === 'Aprovado' && todayStr >= v.start && todayStr <= v.end);
-  const todayAppointments = appointments.filter(a => isToday(new Date(a.startTime)) && a.status === 'approved');
-
   const myLeads = leads.filter(l => l.assignedTo === user?.uid && !['Convertido', 'Perdido'].includes(l.status || ''));
   const myOverdueClients = clients.filter(c => c.assignedTo === user?.uid && c.paymentStatus === 'OVERDUE');
 
@@ -495,35 +481,6 @@ export default function MyWorkspaceView() {
             </h1>
             
             <div className="flex flex-wrap gap-4 mt-6">
-              {/* Widget: Agenda do Dia */}
-              <div className="p-4 bg-white/[0.03] border border-white/5 rounded-3xl min-w-[240px] flex-1">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3 flex items-center gap-2">
-                  <i className="ph-bold ph-calendar text-primary-500" />
-                  Agenda de Hoje
-                </h4>
-                <div className="space-y-2">
-                  {todayBirthdays.length === 0 && todayAbsences.length === 0 && todayAppointments.length === 0 && (
-                    <p className="text-xs text-gray-600 font-medium italic">Nenhum evento para hoje.</p>
-                  )}
-                  {todayBirthdays.map(p => (
-                    <div key={p.uid} className="flex items-center gap-2 text-xs font-bold text-pink-400">
-                      <span>🎂</span> Aniversário: {p.displayName.split(' ')[0]}
-                    </div>
-                  ))}
-                  {todayAbsences.map(v => (
-                    <div key={v.id} className="flex items-center gap-2 text-xs font-bold text-amber-400">
-                      <span>🏖️</span> {v.type}: {teamProfiles.find(tp => tp.uid === v.userId)?.displayName.split(' ')[0]}
-                    </div>
-                  ))}
-                  {todayAppointments.map(a => (
-                    <div key={a.id} className="flex items-center gap-2 text-xs font-bold text-blue-400">
-                      <span>🤝</span> {format(new Date(a.startTime), 'HH:mm')} - {a.meetingName}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-
               {/* Widget: Frase do Dia */}
               {dailyQuote && (
                 <div className="p-4 bg-white/[0.03] border border-white/5 rounded-3xl min-w-[300px] flex-[2]">
@@ -541,7 +498,7 @@ export default function MyWorkspaceView() {
           {[
             { id: 'hub', label: 'Hub Intelligence', icon: 'ph-brain' },
             { id: 'library', label: 'Biblioteca', icon: 'ph-books' },
-            { id: 'culture', label: 'Cultura', icon: 'ph-star' }
+            { id: 'learning', label: 'Aprendizado & Metas', icon: 'ph-star' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -624,12 +581,11 @@ export default function MyWorkspaceView() {
               </motion.section>
             )}
 
-            {activeTab === 'culture' && (
-              <motion.section key="culture" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-12 animate-in fade-in duration-500">
+            {activeTab === 'learning' && (
+              <motion.section key="learning" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-12 animate-in fade-in duration-500">
                 <LearningPathsPanel />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <OKRWidget />
-                  <KudosWall />
                 </div>
               </motion.section>
             )}

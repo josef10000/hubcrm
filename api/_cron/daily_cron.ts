@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from '../_utils/firebase.js';
 import { asaasRequest } from '../_utils/asaas.js';
-import { sendBirthdayGreetingEmail } from '../../src/services/emailService.js';
 
 export async function runDailyCron(req: VercelRequest, res: VercelResponse) {
   try {
@@ -14,7 +13,6 @@ export async function runDailyCron(req: VercelRequest, res: VercelResponse) {
     console.log(`[Daily Cron] Iniciando Auditoria do Sistema para ${currentDay}/${currentMonth}/${currentYear}`);
 
     const results: any = {
-      birthdays: 0,
       financialAlerts: 0,
       supportAlerts: 0,
       processedOrgs: 0
@@ -25,48 +23,7 @@ export async function runDailyCron(req: VercelRequest, res: VercelResponse) {
     
     const orgPromises = orgsSnapshot.docs.map(async (orgDoc) => {
       const orgId = orgDoc.id;
-      const orgData = orgDoc.data();
       results.processedOrgs++;
-
-      //--- MÓDULO A: ANIVERSÁRIOS ---
-      const profilesSnapshot = await db.collection('profiles').where('orgId', '==', orgId).get();
-      const birthDayBuddies: any[] = [];
-      
-      profilesSnapshot.forEach(doc => {
-        const profile = doc.data();
-        if (!profile.birthDate) return;
-        const [year, month, day] = profile.birthDate.split('-').map(Number);
-        if (day === currentDay && month === currentMonth && profile.lastBirthdayEmailYear !== currentYear) {
-          birthDayBuddies.push({
-            uid: doc.id,
-            email: profile.email,
-            name: profile.displayName || 'Colaborador'
-          });
-        }
-      });
-
-      for (const buddy of birthDayBuddies) {
-        if (!buddy.email) continue;
-        try {
-          await sendBirthdayGreetingEmail(buddy.email, buddy.name);
-          await db.collection('profiles').doc(buddy.uid).update({ lastBirthdayEmailYear: currentYear });
-          results.birthdays++;
-        } catch (err) {
-          console.error(`[Cron] Erro no aniversário de ${buddy.name} (Org: ${orgId}):`, err);
-        }
-      }
-
-      if (birthDayBuddies.length > 0) {
-        await db.collection('system_alerts').add({
-          title: '🎂 Celebrações de Hoje',
-          message: `${birthDayBuddies.length} e-mail(s) de aniversário enviados para a equipe da ${orgData.name || 'sua empresa'}.`,
-          type: 'cron',
-          targetRoles: ['Administrador', 'Gerente', 'People & Culture'],
-          createdAt: Date.now(),
-          link: '/team',
-          orgId: orgId
-        });
-      }
 
       //--- MÓDULO B: AUDITORIA FINANCEIRA (ASZAS) ---
       // Pegar a chave do Asaas nas preferências da organização

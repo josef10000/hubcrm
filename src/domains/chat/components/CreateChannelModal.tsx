@@ -19,7 +19,7 @@ const CHANNEL_ICONS = ['📢', '💬', '💰', '☕', '🎯', '📊', '🛠️',
 const CHANNEL_CATEGORIES = [
   { id: 'geral', label: 'Geral', color: 'bg-blue-500' },
   { id: 'vendas', label: 'Vendas', color: 'bg-emerald-500' },
-  { id: 'rh', label: 'RH & Pessoas', color: 'bg-amber-500' },
+  { id: 'operations', label: 'Operação & Agentes', color: 'bg-amber-500' },
   { id: 'financeiro', label: 'Financeiro', color: 'bg-violet-500' },
   { id: 'suporte', label: 'Suporte', color: 'bg-rose-500' },
   { id: 'social', label: 'Social', color: 'bg-pink-500' },

@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { doc, onSnapshot } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Coffee, Shield, Globe, Users, Circle, Calendar } from 'lucide-react';
-import { db } from '@/lib/firebase';
 import { useCRM } from '@crm';
 import { useAuth } from '@auth';
 import { getCleanPhotoURL } from '@shared/utils/avatar';
@@ -14,17 +12,6 @@ interface ProfileHoverCardProps {
   children: React.ReactNode;
   disabled?: boolean;
 }
-
-// Auxiliar local para obter a data no Horário de Brasília
-const getLocalDateString = (): string => {
-  const formatter = new Intl.DateTimeFormat('fr-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  });
-  return formatter.format(new Date());
-};
 
 // Auxiliar local para validar URLs de imagem
 const isValidPhotoURL = (url: any) => {
@@ -40,7 +27,6 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
   const { teamProfiles = [], orgRoles = [] } = useCRM();
   const { user, userProfile: currentUserProfile } = useAuth();
   const [isVisible, setIsVisible] = useState(false);
-  const [todayLog, setTodayLog] = useState<any>(null);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
   
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -83,30 +69,6 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
   };
 
   const roleName = getRoleName(profile);
-
-  // Escuta expediente no Firestore apenas quando o card estiver visível (Lazy Loading)
-  useEffect(() => {
-    if (!isVisible || !userId || !orgId) {
-      setTodayLog(null);
-      return;
-    }
-
-    const dateStr = getLocalDateString();
-    const docId = `${dateStr}_${userId}`;
-    const docRef = doc(db, 'organizations', orgId, 'time_logs', docId);
-
-    const unsubscribe = onSnapshot(docRef, (snap) => {
-      if (snap.exists()) {
-        setTodayLog(snap.data());
-      } else {
-        setTodayLog(null);
-      }
-    }, (err) => {
-      console.error('[ProfileHoverCard] Erro ao escutar log de expediente:', err);
-    });
-
-    return () => unsubscribe();
-  }, [isVisible, userId, orgId]);
 
   // Fecha o hover card imediatamente quando disabled muda para true
   useEffect(() => {
@@ -185,48 +147,6 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
     }
   };
 
-  // Componente interno para exibir o relógio em tempo real do expediente
-  const LiveDuration = ({ startTime, pauses = [] }: { startTime: number; pauses: any[] }) => {
-    const [duration, setDuration] = useState(0);
-
-    useEffect(() => {
-      const calculateDuration = () => {
-        const now = Date.now();
-        let totalTime = now - startTime;
-        let totalPauseTime = 0;
-        const pausesList = pauses || [];
-        pausesList.forEach(p => {
-          if (p && p.startTime) {
-            const pEnd = p.endTime || now;
-            totalPauseTime += (pEnd - p.startTime);
-          }
-        });
-        const net = totalTime - totalPauseTime;
-        setDuration(net > 0 ? net : 0);
-      };
-
-      calculateDuration();
-      const interval = setInterval(calculateDuration, 1000);
-      return () => clearInterval(interval);
-    }, [startTime, pauses]);
-
-    const formatDuration = (ms: number) => {
-      const totalSeconds = Math.floor(ms / 1000);
-      const hours = Math.floor(totalSeconds / 3600);
-      const minutes = Math.floor((totalSeconds % 3600) / 60);
-      const seconds = totalSeconds % 60;
-      
-      const parts = [];
-      if (hours > 0) parts.push(`${hours}h`);
-      if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
-      parts.push(`${seconds}s`);
-      
-      return parts.join(' ');
-    };
-
-    return <span className="font-mono text-emerald-400 font-bold">{formatDuration(duration)}</span>;
-  };
-
   return (
     <>
       <div 
@@ -282,7 +202,7 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
 
             <div className="w-full h-[1px] bg-white/10 relative z-10" />
 
-            {/* Seção de Status e Detalhes do Expediente */}
+            {/* Disponibilidade no chat */}
             <div className="space-y-3 relative z-10 text-left">
               {/* Presença */}
               <div className="flex items-center justify-between text-xs">
@@ -293,52 +213,6 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
                 </span>
               </div>
 
-              {/* Detalhes de Expediente Ponto */}
-              <div className="bg-white/5 border border-white/5 rounded-2xl p-3.5 space-y-2">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <Clock size={13} className="text-primary-400" />
-                  <span className="text-[9px] font-black uppercase tracking-wider text-gray-400">Expediente de Hoje</span>
-                </div>
-
-                {!todayLog ? (
-                  <p className="text-[11px] text-gray-500 italic">Expediente não iniciado ou offline.</p>
-                ) : (
-                  <div className="space-y-1.5 text-[11px] text-gray-300">
-                    <div className="flex justify-between">
-                      <span>Início:</span>
-                      <span className="font-mono text-white">
-                        {new Date(todayLog.startTime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-
-                    {/* Situação do Ponto */}
-                    <div className="flex justify-between">
-                      <span>Status do Ponto:</span>
-                      <span className={`font-bold uppercase tracking-wide text-[9px] px-1.5 py-0.5 rounded-md ${
-                        todayLog.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' :
-                        todayLog.status === 'paused' ? 'bg-amber-500/10 text-amber-400' :
-                        'bg-gray-500/10 text-gray-400'
-                      }`}>
-                        {todayLog.status === 'active' ? 'Ativo' :
-                         todayLog.status === 'paused' ? 'Em Pausa' :
-                         'Encerrado'}
-                      </span>
-                    </div>
-
-                    {/* Duração Acumulada */}
-                    <div className="flex justify-between pt-1 border-t border-white/5 mt-1">
-                      <span>Tempo Ativo:</span>
-                      {todayLog.status === 'active' ? (
-                        <LiveDuration startTime={todayLog.startTime} pauses={todayLog.pauses || []} />
-                      ) : (
-                        <span className="font-mono text-gray-400">
-                          {Math.floor(todayLog.totalDuration / 3600000)}h {Math.floor((todayLog.totalDuration % 3600000) / 60000)}m
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
             </div>
           </motion.div>
         </AnimatePresence>,

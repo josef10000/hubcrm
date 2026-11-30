@@ -8,25 +8,25 @@ describe('organização das preferências do CRM', () => {
       currentUserId: 'outra-conta',
       setCheckoutTitle: 'não é uma ação',
       asaasApiKey: 'não pertence ao estado do CRM',
+      enpsQuestion: 'configuração antiga',
+      defaultContractText: 'modelo antigo',
     });
 
     expect(preferences.checkoutTitle).toBe('Pagamento');
     expect(preferences).not.toHaveProperty('currentUserId');
     expect(preferences).not.toHaveProperty('setCheckoutTitle');
     expect(preferences).not.toHaveProperty('asaasApiKey');
+    expect(preferences).not.toHaveProperty('enpsQuestion');
+    expect(preferences).not.toHaveProperty('defaultContractText');
   });
 
-  it('preserva etapas antigas válidas e normaliza frequências e prazos inválidos', () => {
+  it('preserva etapas antigas válidas e normaliza prazos inválidos', () => {
     const preferences = parseOrganizationPreferences({
       churnRiskDays: -1,
-      enpsFrequency: 'anual',
       defaultStages: [{ id: 'etapa-1', name: 'Briefing' }, { id: 2 }],
-      softSkillsPool: ['Comunicação', false],
     });
 
     expect(preferences.churnRiskDays).toBe(30);
-    expect(preferences.enpsFrequency).toBe('mensal');
     expect(preferences.defaultStages).toEqual([{ id: 'etapa-1', name: 'Briefing', completed: false }]);
-    expect(preferences.softSkillsPool).toEqual(['Comunicação']);
   });
 });
