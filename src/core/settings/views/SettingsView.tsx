@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Settings, LogOut } from 'lucide-react';
 import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
@@ -42,6 +43,10 @@ export default function SettingsView() {
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
       <div className="max-w-3xl mx-auto">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-8">Configurações</h2>
+        {hasPermission('MANAGE_SETTINGS') && <Link to="/operations" className="mb-6 block rounded-xl border border-text-muted/20 bg-surface-elevated p-4 text-text-main hover:border-primary-400">
+          <span className="block font-semibold">Integrações e Agentes</span>
+          <span className="mt-1 block text-sm text-text-muted">Gerencie Hermes, OpenCode Go, WhatsApp, tarefas e a conexão com a VPS.</span>
+        </Link>}
 
         <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg mb-8">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">

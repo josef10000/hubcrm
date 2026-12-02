@@ -25,6 +25,7 @@
       "@/*": ["./src/*"],
       "@crm/*": ["./src/domains/crm/*"],
       "@chat/*": ["./src/domains/chat/*"],
+      "@chat": ["./src/domains/chat/index.ts"],
       "@nexus/*": ["./src/domains/nexus/*"],
       "@wiki/*": ["./src/domains/wiki/*"],
       "@finance/*": ["./src/domains/finance/*"],

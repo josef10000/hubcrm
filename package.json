@@ -13,6 +13,7 @@
     "lint:public-apis": "eslint api/_handlers/publicCheckoutMetadata.ts api/_handlers/publicProposal.ts",
     "typecheck:strict:public": "tsc --noEmit -p tsconfig.strict-public.json",
     "test": "vitest run",
+    "test:gateway": "npm --prefix deploy/operations-gateway test",
     "test:rules": "vitest run --config vitest.rules.config.ts",
     "start": "tsx server.ts",
     "test:browser": "playwright test",

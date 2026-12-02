@@ -1,0 +1,69 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { z } from 'zod';
+import { verifyHubOwner } from '../_utils/authMiddleware.js';
+import { db } from '../_utils/firebase.js';
+import { executionResultSchema, heartbeatSchema, runtimeToolCallSchema } from '../../src/shared/operations/contracts.js';
+import { OperationsError, parseInput, record, safeId } from '../_operations/errors.js';
+import { ownerOperation } from '../_operations/owner.js';
+import { claimExecution, finishExecution, isLeaseActive } from '../_operations/executions.js';
+import { acknowledgeDelivery, incomingWhatsApp, pendingDeliveries, recordHeartbeat, runtimeConfiguration, runtimeEvent, verifyGateway } from '../_operations/runtime.js';
+import { executionRef } from '../_operations/store.js';
+import { executeOperationTool, OperationToolError } from '../_operations/tools.js';
+
+const machineOps = new Set(['runtime-config', 'heartbeat', 'claim', 'result', 'tool', 'webhook-event', 'lease-state', 'runtime-event', 'delivery-result', 'pending-deliveries']);
+const leaseStateSchema = z.object({ executionId: z.string().max(200), leaseToken: z.string().min(16).max(256) }).strict();
+const workerSchema = z.object({ workerId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/) }).strict();
+
+/** Single multiplexed endpoint preserves the Hobby function budget; every operation has explicit owner or gateway authentication. */
+export async function handleOperations(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  try {
+    const op = typeof req.query.op === 'string' ? req.query.op : '';
+    if (!['GET', 'POST'].includes(req.method || '')) { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'Método não permitido.' }); }
+    const body = record(req.body);
+    if (JSON.stringify(body).length > 100_000) throw new OperationsError(413, 'payload_too_large', 'A requisição excede o tamanho permitido.');
+    if ((op === 'overview' && req.method !== 'GET') || (op !== 'overview' && req.method !== 'POST')) {
+      throw new OperationsError(405, 'method_not_allowed', 'Método não permitido para essa operação.');
+    }
+    const providedOrg = req.method === 'GET' ? req.query.orgId : body.orgId;
+    if (machineOps.has(op)) {
+      const orgId = safeId(providedOrg, 'Organização');
+      await verifyGateway(orgId, req.headers.authorization);
+      const { orgId: _org, ...input } = body;
+      if (op === 'runtime-config') return res.status(200).json(await runtimeConfiguration(orgId));
+      if (op === 'heartbeat') return res.status(200).json(await recordHeartbeat(orgId, parseInput(heartbeatSchema, input)));
+      if (op === 'claim') return res.status(200).json(await claimExecution(orgId, parseInput(workerSchema, input).workerId));
+      if (op === 'result') return res.status(200).json(await finishExecution(orgId, parseInput(executionResultSchema, input)));
+      if (op === 'lease-state') {
+        const parsed = parseInput(leaseStateSchema, input);
+        return res.status(200).json({ active: await isLeaseActive(orgId, safeId(parsed.executionId), parsed.leaseToken) });
+      }
+      if (op === 'tool') {
+        const parsed = parseInput(runtimeToolCallSchema, input);
+        const snapshot = await executionRef(orgId, safeId(parsed.executionId)).get();
+        const agentId = snapshot.data()?.agentId;
+        if (typeof agentId !== 'string') throw new OperationsError(404, 'execution_not_found', 'Execução não encontrada.');
+        return res.status(200).json(await executeOperationTool({ ...parsed, orgId, agentId }));
+      }
+      if (op === 'webhook-event') return res.status(200).json(await incomingWhatsApp(orgId, input));
+      if (op === 'runtime-event') return res.status(200).json(await runtimeEvent(orgId, input));
+      if (op === 'delivery-result') return res.status(200).json(await acknowledgeDelivery(orgId, input));
+      if (op === 'pending-deliveries') { parseInput(workerSchema, input); return res.status(200).json(await pendingDeliveries(orgId)); }
+    }
+    const uid = await verifyHubOwner(req, res);
+    if (!uid) return;
+    const profile = (await db.collection('profiles').doc(uid).get()).data();
+    const profileOrg = typeof profile?.orgId === 'string' && profile.orgId !== 'pending' ? profile.orgId : undefined;
+    const orgId = safeId(providedOrg || profileOrg || uid, 'Organização');
+    if (orgId !== uid && orgId !== profileOrg) throw new OperationsError(403, 'organization_forbidden', 'A organização não pertence à sessão atual.');
+    return res.status(200).json(await ownerOperation(orgId, uid, op, body));
+  } catch (error) {
+    if (error instanceof OperationsError) return res.status(error.status).json({ error: error.message, code: error.code });
+    if (error instanceof OperationToolError) return res.status(error.status).json({ error: error.message, code: error.code });
+    console.error('[operations] Request failed without exposing credentials or provider payloads.');
+    return res.status(500).json({ error: 'Não foi possível concluir a operação. Tente novamente.', code: 'operations_unavailable' });
+  }
+}
+
+export default handleOperations;

@@ -75,6 +75,7 @@ export function CommandPalette() {
 
   // Lista de destinos completa e detalhada baseada nas rotas internas
   const allDestinations: CommandItem[] = useMemo(() => [
+    { id: 'cmd-operations', name: 'Integrações & Agentes', description: 'Conexões, Hermes, OpenCode Go, WhatsApp e VPS', path: '/operations', shortcut: 'co', icon: Bot, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-operation-desk', name: 'Lançamentos e aprovações', description: 'Checklists de produtos e decisões da operação', path: '/operation-desk', shortcut: 'la', icon: LayoutDashboard },
     { id: 'cmd-home', name: 'Visão Executiva (Hub Central)', description: 'Central de comando executiva em tempo real', path: '/', shortcut: 'hc', icon: LayoutDashboard },
     { id: 'cmd-screens', name: 'Sala de Comando (3 Monitores)', description: 'Visualização dedicada em tempo real para 3 telas / TVs', path: '/screens', shortcut: 'sc', icon: Tv },

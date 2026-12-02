@@ -282,6 +282,43 @@ test('loads protected workspace routes and opens only authorized Canvas document
   expect(pageErrors, `${failedRequests.join('\n')}\n${pageErrors.map(error => error.stack).join('\n\n')}`).toEqual([]);
 });
 
+test('shows truthful VPS setup and protects credential entry in the operations center', async ({ page, request, baseURL }) => {
+  const {email,password}=await seedWorkspace(request);
+  const connections=['vps','hermes','opencode-go','evolution','auxiliary','github','vercel','n8n','telegram'].map(id=>({
+    id,label:id,url:'',enabled:false,model:'',instance:'',allowedNumbers:[],autoReply:false,status:'not_configured',
+    note:'Aguardando configuração.',credentialConfigured:false,
+  }));
+  const overview={connections,agents:[],executions:[],policy:{monthlyBudgetCents:2000,dailyBudgetCents:500,perTaskBudgetCents:100,maxConcurrent:1,maxTaskMinutes:15,requireReview:true,paused:false},
+    usage:{month:'2026-12',day:'2026-12-02',monthlySpentCents:0,monthlyReservedCents:0,dailySpentCents:0,dailyReservedCents:0},
+    server:{encryptionReady:false,allowedHostsConfigured:false,contractVersion:'1'},officeAgents:[],runtime:null,events:[]};
+  await page.route('**/api/system_handler**', async route=>{
+    const url=new URL(route.request().url());
+    if(url.searchParams.get('action')==='operations'&&url.searchParams.get('op')==='overview') return route.fulfill({json:overview});
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByText('Visão Executiva',{exact:true})).toBeVisible();
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/operations');
+  await expect(page.getByRole('heading',{name:'Integrações e agentes',exact:true})).toBeVisible();
+  await expect(page.getByText('Prepare sua operação para conectar')).toBeVisible();
+  await expect(page.getByText('Aguardando servidor',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Conexões',exact:true}).click();
+  await page.getByRole('button',{name:/VPS e gateway/}).click();
+  await expect(page.locator('.ops-detail .ops-section-heading .ops-status')).toHaveAttribute('data-state','not_configured');
+  const addKey=page.getByRole('button',{name:'Cadastrar chave'});
+  await expect(addKey).toBeDisabled();
+  await expect(page.getByText('A proteção de credenciais precisa ser configurada no servidor antes de cadastrar chaves.')).toBeVisible();
+  await page.getByRole('button',{name:'Instalação'}).click();
+  await expect(page.getByRole('heading',{name:'Instalação e ativação'})).toBeVisible();
+  await expect(page.getByText('Aguardando servidor',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+});
+
 test('opens and saves investments from the personal finance patrimony action', async ({ page, request, baseURL }) => {
   test.setTimeout(90_000);
   const { uid, email, password } = await seedWorkspace(request);

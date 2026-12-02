@@ -1,0 +1,107 @@
+import { useState, type FormEvent } from 'react';
+import { Check, KeyRound, Link2, QrCode, Save, ShieldCheck } from 'lucide-react';
+import { Button } from '@shared/design-system';
+import { connectionInputSchema, type Connection, type ConnectionInput, type Overview, type ProviderId } from '@/shared/operations/contracts';
+import { providerMeta, formatDate } from '../operationsMeta';
+import type { OperationsController } from '../useOperationsCenter';
+import { Field, Modal, Status } from './OperationsElements';
+
+function publicFields(connection: Connection): ConnectionInput {
+  return {id:connection.id,label:connection.label,url:connection.url,enabled:connection.enabled,model:connection.model,
+    instance:connection.instance,allowedNumbers:connection.allowedNumbers,agentId:connection.agentId || '',autoReply:connection.autoReply};
+}
+
+export default function ConnectionsPanel({data,controller}: {data:Overview;controller:OperationsController}) {
+  const [selected,setSelected] = useState<ProviderId>('vps');
+  const connection = data.connections.find(item => item.id === selected) || data.connections[0];
+  return <div className="ops-split">
+    <div className="ops-record-list" aria-label="Conexões disponíveis">
+      {data.connections.map(item => {
+        const meta = providerMeta[item.id]; const Icon = meta.icon;
+        return <button key={item.id} className="ops-record" aria-pressed={connection?.id === item.id} onClick={() => setSelected(item.id)}>
+          <Icon size={20} aria-hidden="true"/><span><strong>{meta.name}</strong><Status value={item.status}/></span>
+        </button>;
+      })}
+    </div>
+    {connection && <ConnectionEditor key={connection.id} connection={connection} data={data} controller={controller}/>}
+  </div>;
+}
+
+function ConnectionEditor({connection,data,controller}: {connection:Connection;data:Overview;controller:OperationsController}) {
+  const [draft,setDraft] = useState(() => publicFields(connection));
+  const [validation,setValidation] = useState('');
+  const [secretOpen,setSecretOpen] = useState(false);
+  const [secret,setSecret] = useState('');
+  const [pairing,setPairing] = useState<{base64?:string;pairingCode?:string} | null>(null);
+  const meta = providerMeta[connection.id];
+  const busy = Boolean(controller.busy);
+  function change<K extends keyof ConnectionInput>(key:K,value:ConnectionInput[K]) {setDraft(current => ({...current,[key]:value}));}
+  async function save(event:FormEvent) {
+    event.preventDefault(); setValidation('');
+    const parsed = connectionInputSchema.safeParse({...draft,allowedNumbers:draft.allowedNumbers.map(value=>value.trim()).filter(Boolean)});
+    if (!parsed.success) {setValidation(parsed.error.issues[0]?.message || 'Confira os campos da conexão.');return;}
+    if (await controller.mutate('save-connection',{connection:parsed.data})) setDraft(parsed.data);
+  }
+  const canConnectEvolution = connection.id === 'evolution' && connection.enabled && connection.credentialConfigured && data.server.allowedHostsConfigured;
+  return <div className="ops-detail">
+    <div className="ops-section-heading"><div><h2>{meta.name}</h2><p>{meta.description}</p></div><Status value={connection.status}/></div>
+    {connection.note && <p className="ops-callout">{connection.note}</p>}
+    {meta.preparationOnly && <p className="ops-note">Configuração reservada. O adaptador desta integração será ativado em uma etapa posterior.</p>}
+    <form onSubmit={save} className="ops-form">
+      <Field label="Nome da conexão"><input aria-label="Nome da conexão" required maxLength={80} value={draft.label} onChange={event => change('label',event.target.value)}/></Field>
+      <Field label="Endereço do serviço" hint={connection.id === 'opencode-go' ? 'Deixe em branco para usar o endpoint oficial do provedor.' : 'Informe a URL HTTPS do serviço. O servidor valida o destino antes de testar.'}>
+        <input aria-label="Endereço do serviço" type="url" maxLength={500} placeholder="https://servico.seudominio.com" value={draft.url} onChange={event => change('url',event.target.value)}/>
+      </Field>
+      {['opencode-go','auxiliary','hermes'].includes(connection.id) && <Field label="Modelo padrão" hint="Use o identificador disponibilizado pelo seu provedor. A disponibilidade será conferida na conexão real.">
+        <input aria-label="Modelo padrão" value={draft.model} onChange={event => change('model',event.target.value)} maxLength={120} placeholder="Identificador do modelo"/>
+      </Field>}
+      {connection.id === 'evolution' && <>
+        <Field label="Instância do WhatsApp"><input aria-label="Instância do WhatsApp" maxLength={80} pattern="[a-zA-Z0-9_-]*" value={draft.instance} onChange={event => change('instance',event.target.value)} placeholder="hub-central"/></Field>
+        <Field label="Agente responsável"><select aria-label="Agente responsável" value={draft.agentId || ''} onChange={event => change('agentId',event.target.value)}>
+          <option value="">Escolha um agente</option>{data.agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name} · {agent.role}</option>)}
+        </select></Field>
+        <Field label="Números autorizados" hint="Um número por linha, com código do país. Ex.: +5511999999999.">
+          <textarea aria-label="Números autorizados" rows={3} value={draft.allowedNumbers.join('\n')} onChange={event => change('allowedNumbers',event.target.value.split('\n'))}/>
+        </Field>
+        <label className="ops-check"><input type="checkbox" checked={draft.autoReply} onChange={event => change('autoReply',event.target.checked)}/><span>Permitir respostas automáticas aos números autorizados</span></label>
+      </>}
+      <label className="ops-check"><input type="checkbox" checked={draft.enabled} onChange={event => change('enabled',event.target.checked)}/><span>Habilitar esta conexão após a configuração</span></label>
+      {validation && <p role="alert" className="ops-error">{validation}</p>}
+      <div className="ops-actions"><Button type="submit" className="gap-2" disabled={busy}><Save size={16}/> Salvar conexão</Button>
+        <Button type="button" variant="secondary" className="gap-2" disabled={busy || Boolean(meta.preparationOnly)} onClick={() => void controller.mutate('test-connection',{connectionId:connection.id})}><Link2 size={16}/> Testar conexão</Button>
+      </div>
+    </form>
+    <section className="ops-credentials" aria-label="Credencial da conexão">
+      <div><h3><ShieldCheck size={17} aria-hidden="true"/> Credencial</h3><p>{connection.credentialConfigured ? 'Existe uma credencial protegida no servidor.' : 'Nenhuma credencial cadastrada.'}</p></div>
+      <Button type="button" variant="secondary" size="sm" className="gap-2" onClick={() => setSecretOpen(true)} disabled={busy || !data.server.encryptionReady}><KeyRound size={15}/>{connection.credentialConfigured ? 'Substituir chave' : 'Cadastrar chave'}</Button>
+      {!data.server.encryptionReady && <p className="ops-note">A proteção de credenciais precisa ser configurada no servidor antes de cadastrar chaves.</p>}
+    </section>
+    {connection.id === 'evolution' && <div className="ops-actions ops-divider">
+      <Button type="button" variant="secondary" disabled={busy || !canConnectEvolution} className="gap-2" onClick={async () => {
+        const result = await controller.mutate<{qrcode?:{base64?:string;pairingCode?:string}}>('evolution-connect',{connectionId:'evolution'});
+        if (result?.qrcode) setPairing(result.qrcode);
+      }}><QrCode size={16}/> Parear WhatsApp</Button>
+      <Button type="button" variant="ghost" disabled={busy || !canConnectEvolution} onClick={() => void controller.mutate('evolution-webhook')}>Configurar webhook</Button>
+    </div>}
+    <p className="ops-note ops-divider">Último teste: {formatDate(connection.lastCheckedAtMs)}{connection.version ? ` · Versão ${connection.version}` : ''}</p>
+    {secretOpen && <Modal title={`Credencial · ${meta.name}`} busy={busy} onClose={() => {setSecretOpen(false);setSecret('');}}>
+      <form className="ops-form" onSubmit={async event => {event.preventDefault();const result=await controller.mutate('store-secret',{connectionId:connection.id,secret});if(result){setSecret('');setSecretOpen(false);}}}>
+        <p className="ops-note">A chave será enviada ao servidor por conexão autenticada e não será exibida novamente nesta tela.</p>
+        <Field label="Chave da conexão"><input aria-label="Chave da conexão" type="password" autoComplete="new-password" required maxLength={8000} value={secret} onChange={event => setSecret(event.target.value)}/></Field>
+        <Button type="submit" disabled={busy || !secret.trim()} className="gap-2"><Check size={16}/> Proteger credencial</Button>
+      </form>
+    </Modal>}
+    {pairing && <Modal title="Parear WhatsApp" onClose={() => setPairing(null)}>
+      <PairingCode value={pairing}/>
+    </Modal>}
+  </div>;
+}
+
+function PairingCode({value}: {value:{base64?:string;pairingCode?:string}}) {
+  const raw = value.base64 || '';
+  const image = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(raw) ? raw : /^[A-Za-z0-9+/=\r\n]+$/.test(raw) && raw ? `data:image/png;base64,${raw}` : '';
+  return <div className="ops-pairing">{image && <img src={image} alt="QR Code para parear a instância do WhatsApp"/>}{value.pairingCode && <code>{value.pairingCode}</code>}
+    <p>Use o WhatsApp para vincular o aparelho. Solicite um novo pareamento se o código expirar.</p>
+    {!image && !value.pairingCode && <p role="status">A instância ainda não retornou um código de pareamento.</p>}
+  </div>;
+}

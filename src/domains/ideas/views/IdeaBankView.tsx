@@ -68,6 +68,10 @@ export default function IdeaBankView({ standalone = false }: { standalone?: bool
   }), [graphNodes, search, collectionFilter, statusFilter]);
   const selectedGraphNode = graphNodes.find(node => node.id === selectedId) || null;
   const selected = selectedGraphNode?.nodeKind === 'idea' ? ideas.find(i => i.id === selectedGraphNode.sourceId) || null : null;
+  useEffect(() => {
+    const ideaId = queryParams.get('ideaId');
+    if (ideaId && ideas.some(idea => idea.id === ideaId)) setSelectedId(ideaId);
+  }, [queryParams, ideas]);
   function openCreate() { previousFocusRef.current = document.activeElement as HTMLElement | null; setEditing(null); setForm(initialForm); setShowForm(true); }
   function openEdit(idea: IdeaRecord) { previousFocusRef.current = document.activeElement as HTMLElement | null; setEditing(idea); setForm({ title: idea.title, body: idea.body, url: idea.url, imageUrl: idea.imageUrl, tags: idea.tags.join(', '), collection: idea.collection, status: idea.status }); setShowForm(true); }
   async function saveIdea(e: FormEvent) { e.preventDefault(); if (!orgId || !form.title.trim() || !form.body.trim()) { toast.error('Preencha o título e o texto da ideia.'); return; } setSaving(true); try { const data = { title: form.title.trim(), body: form.body.trim(), url: form.url.trim(), imageUrl: form.imageUrl, tags: [...new Set(form.tags.split(',').map(t => t.trim()).filter(Boolean))], collection: form.collection.trim(), status: form.status, relations: editing?.relations || [], canvasIds: editing?.canvasIds || [], createdBy: editing?.createdBy || userId }; if (editing) await ideasService.update(orgId, editing.id, data); else { const id = await ideasService.create(orgId, data); setSelectedId(id); } setShowForm(false); await reload(); toast.success(editing ? 'Ideia atualizada.' : 'Ideia guardada.'); } catch { toast.error('Não foi possível salvar. Verifique o link e tente novamente.'); } finally { setSaving(false); } }

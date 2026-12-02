@@ -37,8 +37,8 @@ O diagrama é uma direção de projeto, não um retrato de integrações já con
 |---|---|---|
 | **Hub Central** | Interface, regras do produto, permissões e leitura dos dados operacionais. | Continua como centro da operação. Não duplicar regras de negócio no n8n ou no agente. |
 | **Firebase Auth / Firestore** | Login e dados persistentes já usados pelo Hub. | Permanecem como fonte de verdade durante a primeira migração. Avaliar troca só com motivo mensurável e plano de dados específico. |
-| **Vercel / backend atual** | Frontend e APIs serverless atuais. | Mantidos enquanto atendem aos limites e à operação. A migração de uma API é decisão separada, não consequência de instalar VPS. |
-| **VPS** | Processos contínuos, workers, filas, conectores persistentes, runtime de agentes e OpenCode; n8n pode rodar aqui se a operação e o backup estiverem preparados. | Recebe primeiro serviços novos e isolados, sem retirar o Hub do ar. |
+| **Vercel / backend atual** | Frontend e APIs serverless existentes. | Mantém o app e as rotas curtas enquanto forem úteis. Não é requisito manter integrações futuras em uma função única nem deixar na Vercel processos longos. |
+| **VPS** | Processos contínuos, workers, filas, runtime de agentes, ferramentas de execução, webhooks persistentes, mídia/transcrição e OpenCode; n8n pode rodar aqui se houver backup e isolamento. | Pode hospedar serviços HTTP separados e assumir APIs do Hub gradualmente. Cada rota migrada precisa de autenticação equivalente, contrato compatível, teste e plano de retorno. |
 | **Cloudflare** | DNS, proxy/WAF, CDN e R2 para mídia; Workers para tarefas curtas de borda quando forem adequados. | Complementa hospedagem e VPS. Não é banco de dados operacional nem substituto automático para backend, autenticação ou worker de longa duração. |
 | **n8n** | Orquestração de workflows: gatilhos, chamadas a APIs, notificações, transformações simples e encaminhamento de eventos. | Fluxos versionados/exportáveis, credenciais protegidas e operações críticas idempotentes. Não deve ser a única implementação de regra financeira ou regra central do domínio. |
 | **Provedores de IA** | Inferência dos modelos escolhidos por API. | Chaves e limites ficam no servidor; custo, quota e provedor ficam configuráveis. Só hospedar modelo localmente se houver requisito e hardware que justifiquem. |
@@ -51,7 +51,7 @@ Neste plano, “E8N” é entendido como **n8n**. O n8n serve para conectar serv
 
 Antes de implementar uma funcionalidade, registrar uma decisão curta respondendo:
 
-1. **Quem é a fonte de verdade?** Dados do produto ficam no Hub/Firestore até existir decisão justificada de migração. Não manter cópias editáveis concorrentes na VPS e no Hub.
+1. **Quem é a fonte de verdade?** Dados do produto ficam no Hub/Firestore até existir decisão justificada de migração. A VPS pode hospedar processamento e APIs, sem manter cópias editáveis concorrentes.
 2. **Precisa ficar executando continuamente?** Se sim (agente, listener, worker, fila, sessão persistente), avaliar VPS. Se a ação termina em uma requisição curta, avaliar API serverless atual ou Worker Cloudflare conforme contexto.
 3. **É orquestração ou regra do produto?** Sequenciar APIs pode ser n8n; validação, autorização, cálculo financeiro e transições críticas pertencem ao backend do Hub, em código testável.
 4. **É trabalho de borda ou trabalho pesado/long-running?** Cache, roteamento e resposta curta podem usar Cloudflare. Processamento longo, browser automation ou processo que precisa de estado persistente deve ser avaliado para VPS.
@@ -70,13 +70,15 @@ Registrar a resposta junto à documentação do domínio ou em uma decisão arqu
 - Registrar volumes, limites, custos atuais, latência e falhas conhecidas.
 - Mapear quais coleções e operações são críticas (checkout, pagamentos e finanças) e quais são demonstrativas (atividade simulada do Office).
 
-### Fase 1 — Preparar a VPS sem mover a fonte de verdade
+### Fase 1 — Preparar a VPS e transferir primeiro o trabalho contínuo
 
 - Escolher sistema operacional suportado e manter patches de segurança.
 - Provisionar acesso SSH por chave, firewall com portas mínimas, usuário sem privilégio administrativo e acesso administrativo controlado.
 - Usar Docker/Compose ou outro runtime versionado; fixar versões de imagens e configurar reinício, limites de recursos e health checks.
 - Preparar TLS, subdomínios, logs, alertas, backups externos e teste de restauração.
 - Separar ambientes de teste e produção e cadastrar segredos no cofre/ambiente do servidor.
+- Priorizar workers, filas, agentes, ferramentas, webhooks e transcrição, que precisam de processo persistente e não devem depender da duração de uma execução serverless.
+- Manter temporariamente no Hub as rotas de autenticação/configuração e gravações de domínio; decompor essas APIs quando volume, custo ou limites justificarem, sem uma restrição artificial de “um endpoint”.
 
 ### Fase 2 — Piloto reversível
 
@@ -97,7 +99,7 @@ Registrar a resposta junto à documentação do domínio ou em uma decisão arqu
 - Migrar uma rotina por vez, com contrato de API estável e consumidor compatível.
 - Fazer deploy em paralelo ou modo sombra quando possível; comparar resultados sem duplicar efeitos externos.
 - Validar autorização, dados de entrada, idempotência, métricas, alertas e comportamento sob falha.
-- Mover rotinas longas ou persistentes para VPS apenas se houver ganho operacional comprovado.
+- Mover rotinas longas e persistentes para VPS; depois avaliar rotas curtas da Vercel uma a uma quando houver ganho de custo, limite ou confiabilidade.
 
 ### Fase 5 — Revisão de arquitetura e custos
 

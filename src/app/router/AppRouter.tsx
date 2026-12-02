@@ -12,6 +12,7 @@ import { WorkspaceShell } from '../shell/WorkspaceShell';
 import { AuthGuard, AccountAccessGuard } from './RouteGuards';
 
 const HubCentralCommandView = lazy(() => import('@/domains/command/views/HubCentralCommandView'));
+const OperationsCenterView = lazy(() => import('@/domains/operations/views/OperationsCenterView'));
 
 // Lazy Loaded Core Views
 const SupportView = lazy(() => import('@support/views/SupportView'));
@@ -130,6 +131,7 @@ export function AppRouter() {
                       } />
                       <Route path="/referrals" element={<ReferralsView clients={clients} user={user!} />} />
                       <Route path="/operation-desk" element={<OperationDeskView />} />
+                      <Route path="/operations" element={<OperationsCenterView />} />
                       <Route path="/products" element={<ProductsView />} />
                       <Route path="/icp" element={<ICPView />} />
                       <Route path="/offers" element={<OfferLabListView />} />

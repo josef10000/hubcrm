@@ -100,6 +100,7 @@ Handler fino → validação Zod → autenticação/autorização → caso de us
 - Simulações devem estar explicitamente identificadas e isoladas do modelo real, com origem e estado visíveis.
 - A futura integração de agentes deve consumir um contrato de eventos/tarefas. O Office não será a fonte de verdade do trabalho do agente; ele apenas apresenta o estado publicado pelo serviço de execução.
 - Integrações futuras (VPS, modelos, mensageria) entram por adaptadores, sem acoplar o domínio a um fornecedor específico.
+- A Central de Integrações e Agentes segue contrato versionado em `src/shared/operations/contracts.ts`; serviços persistentes ficam atrás do gateway VPS e não recebem acesso direto ao Firestore do navegador. Consulte [segurança, ferramentas e ativação](./CENTRAL_INTEGRACOES_AGENTES.md) antes de alterar esse fluxo.
 
 ## 8. Padrão de testes e verificações
 

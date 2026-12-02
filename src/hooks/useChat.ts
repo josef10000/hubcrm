@@ -45,12 +45,11 @@ export function useChat(chatId: string | null) {
     checklist?: ChatMessage['checklist'],
     transcription?: string
   ) => {
-    console.log("[useChat] Chamando sendMessage:", { text, type, chatId, orgId: effectiveOrgId });
     if (!effectiveOrgId || !chatId || !userProfile) {
       console.warn("[useChat] Abortando envio: dados insuficientes", { effectiveOrgId, chatId, userProfile: !!userProfile });
       return;
     }
-    await store.sendMessage(
+    return await store.sendMessage(
       effectiveOrgId, chatId, userProfile.uid, 
       userProfile.displayName || 'Membro', userProfile.photoURL || '',
       text, mentions, attachments, replyTo, type, poll, approval, richPreview, parentMessageId, scheduledAt, priority, checklist, transcription

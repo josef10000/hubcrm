@@ -48,7 +48,7 @@ interface ChatState {
     priority?: ChatMessage['priority'],
     checklist?: ChatMessage['checklist'],
     transcription?: string
-  ) => Promise<void>;
+  ) => Promise<string | undefined>;
 
   // Seleção e lote (Fase 2)
   selectedMessageIds: string[];
@@ -290,6 +290,7 @@ export const useChatStore = create<ChatState>()(
       }
 
       await batch.commit();
+      return newMsgRef.id;
     } catch (err: any) {
       Logger.error("[ChatStore] Error sending message:", err);
       toast.error(`Erro ao enviar: ${err.message || 'Erro desconhecido'}`);

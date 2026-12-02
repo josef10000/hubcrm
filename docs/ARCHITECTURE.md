@@ -4,6 +4,8 @@ Este documento registra a arquitetura em uso e a direção técnica do ecossiste
 
 Para decidir onde novas integrações e serviços futuros devem rodar, consulte o [Plano Estratégico de Infraestrutura e Migração](./PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md). A VPS é complementar; Firebase Auth/Firestore, checkout e backend atual permanecem até uma decisão específica de migração.
 
+Para OpenCode Go, Hermes, Evolution e o worker persistente, consulte também a [Central de Integrações e Agentes](./CENTRAL_INTEGRACOES_AGENTES.md). O domínio usa contratos compartilhados e API autenticada para operações curtas; a VPS executa filas, agentes e webhooks persistentes. A implantação atual não transforma o número de funções Vercel em requisito para futuras APIs: rotas podem ser separadas e transferidas para a VPS com contrato, autenticação e rollback próprios.
+
 ## 🏗️ 1. Princípios de Design
 O sistema é construído sobre três pilares fundamentais:
 - **Módulos por domínio:** CRM, Financeiro, Wiki e Suporte têm áreas próprias; ainda existem imports cruzados e pontes de compatibilidade em migração.

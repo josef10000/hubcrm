@@ -33,6 +33,8 @@ export function useAppTitle() {
 
     if (currentPath === '/chat') {
       document.title = `${prefix}Chat — Hub Central`;
+    } else if (currentPath === '/operations') {
+      document.title = `${prefix}Integrações e Agentes — Hub Central`;
     } else if (currentPath === '/ideas-studio' || currentPath.startsWith('/ideas-studio/')) {
       document.title = `${prefix}Ideas Studio`;
     } else if (currentPath === '/wiki') {

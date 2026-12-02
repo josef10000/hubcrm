@@ -1,4 +1,6 @@
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
+import { AgentDispatchStatus } from './AgentDispatchStatus';
+import { useAgentDispatch } from '../hooks/useAgentDispatch';
 import React, { useState, useRef, useEffect } from 'react';
 import { ArrowLeft, ExternalLink, MoreVertical, Phone, Video, Search, MessageSquare, Info, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +38,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
   const navigate = useNavigate();
   const { userProfile } = useAuth();
   const { teamProfiles, effectiveOrgId } = useCRM();
+  const agentDispatch = useAgentDispatch(effectiveOrgId, chatId);
   const { 
     messages, typing, sendMessage, setTypingStatus, loading, deleteMessage, 
     toggleReaction, votePoll, togglePin, unpinMessage, toggleBookmark, respondApproval,
@@ -296,7 +299,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
     if (type === 'bot_response') {
       await sendBotMessage('HubBot', text, 'bot_response', parentMessageId);
     } else {
-      await sendMessage(
+      const savedMessageId = await sendMessage(
         text, 
         mentions, 
         attachments, 
@@ -312,6 +315,9 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
         checklist,
         transcription
       );
+      if (savedMessageId && chat.agentId && !scheduledAt && (type === 'text' || !type)) {
+        await agentDispatch.dispatch({agentId:chat.agentId,chatId:chat.id,messageId:savedMessageId,text,transcription,attachments});
+      }
     }
     
     setReplyingTo(null);
@@ -784,7 +790,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
           </div>
         </div>
       ) : (
-        <MessageInput 
+        <>{chat.agentId && <AgentDispatchStatus state={agentDispatch} />}<MessageInput
           onSend={(text, mentions, att, reply, membersList, type, poll, approval, richPreview, parentMessageId, scheduledAt, priority, checklist, transcription) => 
             handleSend(text, mentions, att, reply, membersList, type, poll, approval, richPreview, parentMessageId, scheduledAt, priority, checklist, transcription)
           } 
@@ -797,7 +803,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
           members={chat.members}
           chatId={chatId}
           onEdit={setEditingMessage}
-        />
+        /></>
       )}
 
       {/* Scroll Rápido Estilo Teams */}

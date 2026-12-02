@@ -616,6 +616,11 @@ service cloud.firestore {
     }
 
     // Organizações e seus dados (Multi-Tenant)
+    // Credentials and gateway pairing hashes are exclusively server-owned.
+    // Even the owner's browser must use the authenticated operations API.
+    match /operationsSecrets/{document=**} { allow read, write: if false; }
+    match /operationsGateways/{document=**} { allow read, write: if false; }
+
     match /organizations/{orgId} {
       allow read: if isOwnerEmail() || belongsToOrg(orgId);
       allow update: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
@@ -627,6 +632,15 @@ service cloud.firestore {
         allow read: if isOwnerEmail() || belongsToOrg(orgId);
         allow write: if configId == 'config' && (isOwnerEmail() || belongsToOrg(orgId));
       }
+
+      // Runtime state, leases, budgets and connection health cannot be supplied
+      // by a client. These collections are accessed only through Admin SDK.
+      match /operationConnections/{document=**} { allow read, write: if false; }
+      match /operationAgents/{document=**} { allow read, write: if false; }
+      match /operationExecutions/{document=**} { allow read, write: if false; }
+      match /operationUsage/{document=**} { allow read, write: if false; }
+      match /operationEvents/{document=**} { allow read, write: if false; }
+      match /operations/{document=**} { allow read, write: if false; }
 
       // Hub Canvas (agora dentro da organização)
       // Human decisions are immutable. Agent workers create requests with server credentials.

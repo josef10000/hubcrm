@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
+import { useAuth } from '@auth';
+import { useCRM } from '@crm';
+import { Button } from '@shared/design-system';
+import { useOperationsCenter } from '../useOperationsCenter';
+import ConnectionsPanel from '../components/ConnectionsPanel';
+import AgentsPanel from '../components/AgentsPanel';
+import ExecutionsPanel from '../components/ExecutionsPanel';
+import PolicyPanel from '../components/PolicyPanel';
+import InstallationPanel from '../components/InstallationPanel';
+import OverviewPanel from '../components/OverviewPanel';
+import '../operations.css';
+
+const tabs=[
+  {id:'overview',label:'Visão geral',icon:Activity}, {id:'connections',label:'Conexões',icon:Cable},
+  {id:'agents',label:'Agentes',icon:Bot}, {id:'executions',label:'Execuções',icon:Server},
+  {id:'policies',label:'Consumo e políticas',icon:CircleDollarSign}, {id:'installation',label:'Instalação',icon:Rocket},
+] as const;
+type Tab=typeof tabs[number]['id'];
+
+export default function OperationsCenterView() {
+  const {user,userProfile}=useAuth();
+  const {effectiveOrgId}=useCRM();
+  const orgId=effectiveOrgId || (userProfile?.orgId!=='pending'?userProfile?.orgId:'') || user?.uid;
+  const controller=useOperationsCenter(orgId);
+  const {data,loading,error,notice,busy}=controller;
+  const [searchParams]=useSearchParams();
+  const executionId=searchParams.get('executionId') || undefined;
+  const [tab,setTab]=useState<Tab>(executionId?'executions':'overview');
+  useEffect(()=>{if(executionId)setTab('executions');},[executionId]);
+  const [requestSignal,setRequestSignal]=useState(0);
+  return <div className="ops-center">
+    <header className="ops-header"><div><h1>Integrações e agentes</h1><p>Configure suas conexões, acompanhe as tarefas e prepare a operação real.</p></div>
+      <div className="ops-actions"><Button type="button" variant="secondary" size="sm" className="gap-2" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)} aria-label="Atualizar central"><RefreshCw size={16}/><span>Atualizar</span></Button>
+        <Button type="button" size="sm" className="gap-2" disabled={!data} onClick={()=>{setTab('executions');setRequestSignal(value=>value+1);}}><Plus size={16}/> Novo pedido</Button></div>
+    </header>
+    {error&&<div className="ops-feedback ops-feedback-error" role="alert"><span>{error}</span><Button type="button" variant="ghost" size="sm" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)}>Tentar novamente</Button></div>}
+    {notice&&<div className="ops-feedback" role="status"><span>{notice}</span><button type="button" aria-label="Dispensar confirmação" onClick={controller.clearNotice}><X size={16}/></button></div>}
+    <div className="ops-layout">
+      <nav className="ops-nav" aria-label="Central de integrações">{tabs.map(({id,label,icon:Icon})=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}><Icon size={18} aria-hidden="true"/><span>{label}</span>{id==='executions'&&Boolean(data?.executions.filter(item=>item.status==='awaiting_review').length)&&<small>{data?.executions.filter(item=>item.status==='awaiting_review').length}</small>}</button>)}<p>Hermes · OpenCode Go<br/>Evolution · VPS</p></nav>
+      <main className="ops-content" aria-busy={loading}>
+        {loading&&!data?<div className="ops-loading" role="status"><span/><span/><span/><p>Carregando configurações da operação…</p></div>:!data?<div className="ops-empty"><h2>Não foi possível abrir a central</h2><p>{error?'Confira a mensagem acima e tente novamente.':'Aguardando sua organização e as configurações do servidor.'}</p></div>:<>
+          {tab==='overview'&&<OverviewPanel data={data} onTab={setTab}/>}
+          {tab==='connections'&&<ConnectionsPanel data={data} controller={controller}/>}
+          {tab==='agents'&&orgId&&user&&<AgentsPanel data={data} controller={controller} orgId={orgId} uid={user.uid}/>}
+          {tab==='executions'&&<ExecutionsPanel data={data} controller={controller} requestSignal={requestSignal} selectedExecutionId={executionId}/>}
+          {tab==='policies'&&<PolicyPanel data={data} controller={controller}/>}
+          {tab==='installation'&&<InstallationPanel data={data} controller={controller}/>}
+        </>}
+      </main>
+    </div>
+  </div>;
+}

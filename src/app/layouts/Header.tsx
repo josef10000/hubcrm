@@ -37,6 +37,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
       case '/billing': return 'Cobrança & Asaas';
       case '/projects': return 'Projetos & Sites';
       case '/settings': return 'Configurações';
+      case '/operations': return 'Integrações e Agentes';
       case '/referrals': return 'Programa de Indicações';
       case '/products': return 'Catálogo de Produtos';
       case '/icp': return 'Perfis de ICP';

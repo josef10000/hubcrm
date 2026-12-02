@@ -1,0 +1,5 @@
+# Install Caddy on the host, with DNS already pointing to the VPS.
+gateway.example.com {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:8787
+}

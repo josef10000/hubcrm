@@ -60,6 +60,7 @@ export const navGroups: NavigationGroup[] = [
     items: [
       { icon: Bot, label: 'Davinci & Especialistas', path: '/chat?mode=davinci' },
       { icon: MessageCircle, label: 'Central de Mensagens', path: '/chat' },
+      { icon: Cpu, label: 'Integrações & Agentes', path: '/operations', permission: 'MANAGE_SETTINGS' },
       { icon: Cpu, label: 'Automações & Uptime', path: '/monitoring' }
     ]
   },

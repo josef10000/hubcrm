@@ -90,6 +90,65 @@ describe('Firestore security rules', () => {
     await environment?.cleanup();
   });
 
+  it('keeps operations configuration, leases and budget state behind the server API for every client identity', async () => {
+    const serverCollections = ['operationConnections', 'operationAgents', 'operationExecutions', 'operationUsage', 'operationEvents', 'operations'];
+    await environment.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, 'profiles/operations-admin'), { orgId: 'org-a', permissions: ['MANAGE_SETTINGS'] });
+      await Promise.all(serverCollections.map(name => setDoc(doc(db, `organizations/org-a/${name}/server-record`), {
+        status: 'running', reservedCents: 100, leaseTokenHash: 'test-only-hash',
+      })));
+    });
+    const clients = [
+      authenticatedDb('owner', 'jfs102019@hotmail.com', { email_verified: true }),
+      authenticatedDb('operations-admin', 'operations-admin@example.com'),
+      authenticatedDb('staff-user', 'staff@example.com'),
+      authenticatedDb('foreign-staff', 'foreign@example.com'),
+      environment.unauthenticatedContext().firestore(),
+    ];
+    for (const client of clients) {
+      for (const name of serverCollections) {
+        const path = `organizations/org-a/${name}`;
+        await Promise.all([
+          assertFails(getDoc(doc(client, `${path}/server-record`))),
+          assertFails(getDocs(collection(client, path))),
+          assertFails(setDoc(doc(client, `${path}/forged`), { status: 'connected', reservedCents: 0 })),
+        ]);
+      }
+    }
+    const owner = clients[0];
+    for (const name of serverCollections) {
+      await assertFails(updateDoc(doc(owner, `organizations/org-a/${name}/server-record`), { reservedCents: 0 }));
+      await assertFails(deleteDoc(doc(owner, `organizations/org-a/${name}/server-record`)));
+    }
+  });
+
+  it('never exposes encrypted operations secrets or pairing hashes, including nested records and owner requests', async () => {
+    const privatePaths = [
+      'operationsSecrets/org-a_opencode-go', 'operationsGateways/org-a',
+      'operationsSecrets/org-a_opencode-go/history/previous',
+      'operationsGateways/org-a/tokens/previous',
+      'organizations/org-a/operationExecutions/server-record/events/private',
+    ];
+    await environment.withSecurityRulesDisabled(async context => {
+      await Promise.all(privatePaths.map(path => setDoc(doc(context.firestore(), path), { sealed: 'test-only-opaque-value' })));
+    });
+    const clients = [
+      authenticatedDb('owner', 'jfs102019@hotmail.com', { email_verified: true }),
+      authenticatedDb('staff-user', 'staff@example.com'),
+      authenticatedDb('foreign-staff', 'foreign@example.com'),
+      environment.unauthenticatedContext().firestore(),
+    ];
+    for (const client of clients) {
+      for (const path of privatePaths) {
+        await assertFails(getDoc(doc(client, path)));
+        await assertFails(setDoc(doc(client, path), { sealed: 'forged' }));
+      }
+      await assertFails(getDocs(collection(client, 'operationsSecrets')));
+      await assertFails(getDocs(collection(client, 'operationsGateways')));
+    }
+  });
+
   it('preserves owner access to staff history but rejects all new HR writes', async () => {
     const ownerDb = authenticatedDb('owner', 'jfs102019@hotmail.com');
     const staffDb = authenticatedDb('staff-user', 'staff@example.com');

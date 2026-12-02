@@ -7,6 +7,7 @@ import { verifyAuth } from './_utils/authMiddleware.js';
 import { processSingleOrgReconciliation } from './_cron/finance_reconciler.js';
 import { processOrganizationFinance } from './_cron/finance_engine.js';
 import { handleMarketQuote } from './_handlers/marketData.js';
+import operationsHandler from './_handlers/operations.js';
 import morningFeedHandler from './_logic/morningFeed.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -14,6 +15,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'operations':
+        return await operationsHandler(req, res);
       case 'feed':
         return await morningFeedHandler(req, res);
       case 'weather':

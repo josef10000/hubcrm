@@ -74,6 +74,7 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 
 - [Roadmap Direct Response e WhatsApp](docs/ROADMAP_DIRECT_RESPONSE_WHATSAPP.md)
 - [Plano de Infraestrutura e Migração para VPS, Cloudflare e n8n](docs/PLANO_MIGRACAO_VPS_CLOUDFLARE_N8N.md)
+- [Central de Integrações e Agentes: contratos, segurança e ativação da VPS](docs/CENTRAL_INTEGRACOES_AGENTES.md)
 - [Plano de Evolução da Operação Diária](docs/ROADMAP_OPERACAO_DIARIA.md)
 - [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md)
 - [Avaliação Geral da Qualidade](docs/AVALIACAO_GERAL_DA_QUALIDADE.md)
