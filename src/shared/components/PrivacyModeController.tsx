@@ -202,7 +202,7 @@ export function PrivacyModeController() {
       {active && (
         <>
           <div className="fixed inset-0 z-[1000001] pointer-events-none" aria-hidden="true" data-privacy-ui="true">
-            {maskRects.map((rect, index) => <span key={`${index}-${rect.left}-${rect.top}`} className="fixed rounded-[3px] bg-[#050812] shadow-[0_0_5px_rgba(0,0,0,.55)]" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height, backdropFilter: 'blur(8px)' }}/>) }
+            {maskRects.map((rect, index) => <span key={`${index}-${rect.left}-${rect.top}`} className="fixed flex items-center justify-center overflow-hidden rounded-[3px] bg-[#050812] font-mono font-bold leading-none tracking-[1px] text-white" style={{ left: rect.left, top: rect.top, width: Math.max(rect.width, 25), height: Math.max(rect.height, 11), fontSize: Math.min(11, Math.max(7, rect.height * 0.62)) }}>****</span>)}
           </div>
           <div className="fixed right-3 top-3 z-[1000002] flex items-center gap-2 rounded-xl border border-teal-200/20 bg-[#07120f]/95 px-3 py-2 text-xs text-teal-100 shadow-xl backdrop-blur-xl" data-privacy-ui="true">
             <EyeOff size={14}/><span>Privacidade ativa</span>

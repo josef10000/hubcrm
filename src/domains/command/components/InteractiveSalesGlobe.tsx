@@ -117,6 +117,7 @@ export function InteractiveSalesGlobe() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
+    renderer.domElement.dataset.privacyMotion = 'keep';
     container.appendChild(renderer.domElement);
 
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);

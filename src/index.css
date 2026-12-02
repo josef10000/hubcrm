@@ -484,7 +484,7 @@ html[data-hub-privacy='active'] #root :is(input, textarea)::placeholder {
   -webkit-text-fill-color: transparent !important;
 }
 
-html[data-hub-privacy='active'] #root canvas {
+html[data-hub-privacy='active'] #root canvas:not([data-privacy-motion='keep']) {
   filter: blur(14px) brightness(0.35) !important;
   opacity: 0.16 !important;
 }
