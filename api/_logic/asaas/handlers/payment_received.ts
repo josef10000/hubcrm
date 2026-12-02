@@ -2,6 +2,7 @@ import { db } from '../../../_utils/firebase.js';
 import { sendPagamentoRecebidoEmail } from '../../../../src/services/emailService.js';
 import { logEmailHistory } from '../../../_utils/emailLogger.js';
 import type { WebhookPayment } from '../webhookPayload.js';
+import { getBrazilStateRegion } from './brazilRegion.js';
 
 export async function handlePaymentReceived(
   doc: FirebaseFirestore.QueryDocumentSnapshot,
@@ -53,6 +54,7 @@ export async function handlePaymentReceived(
     const updatedAt = Date.now();
     const paidOn = paymentData.paymentDate || paymentData.confirmedDate;
     const paidAt = paidOn ? Date.parse(`${paidOn}T12:00:00-03:00`) : updatedAt;
+    const region = getBrazilStateRegion(clientData.estado);
 
     await db.collection(`organizations/${orgId}/transactions`).doc(transactionId).set({
       id: transactionId,
@@ -72,13 +74,17 @@ export async function handlePaymentReceived(
     });
 
     await db.collection(`organizations/${orgId}/orders`).doc(String(paymentData.id)).set({
+      id: String(paymentData.id),
       paymentId: paymentData.id,
       clientId: doc.id,
       offerId: clientData.offerId || '',
       productName: clientData.plan || 'Produto digital',
+      amount,
+      currency: 'BRL',
       status: 'paid',
       paidAt,
       updatedAt,
+      ...(region ? { regionName: region.name, regionLat: region.lat, regionLon: region.lon } : {}),
       attribution: clientData.attribution || {},
     }, { merge: true });
   }

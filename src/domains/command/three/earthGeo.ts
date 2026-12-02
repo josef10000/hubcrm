@@ -1,23 +1,63 @@
 import * as THREE from 'three';
 
-export function createEarthFallbackTexture(color1: string, color2: string): THREE.CanvasTexture {
+export function createEarthFallbackTexture(
+  color1: string,
+  color2: string,
+  variant: 'day' | 'night' | 'bump' = 'day'
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color1;
+  canvas.width = 2048;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Não foi possível criar a textura alternativa do globo.');
+
+  const palette = variant === 'night'
+    ? { ocean: '#020817', land: '#12243b', coast: '#213856' }
+    : variant === 'bump'
+      ? { ocean: '#171717', land: '#b0b0b0', coast: '#d3d3d3' }
+      : { ocean: color1, land: '#527e7c', coast: color2 };
+  const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  ocean.addColorStop(0, variant === 'day' ? '#193c58' : palette.ocean);
+  ocean.addColorStop(0.52, palette.ocean);
+  ocean.addColorStop(1, variant === 'day' ? '#0d2b45' : palette.ocean);
+  ctx.fillStyle = ocean;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = color2;
-  for (let i = 0; i < 60; i++) {
+
+  // Silhuetas determinísticas: mantêm a esfera reconhecível se o CDN de textura cair.
+  const continents: number[][][] = [
+    [[0.055,0.20],[0.09,0.13],[0.15,0.12],[0.18,0.16],[0.22,0.15],[0.25,0.20],[0.23,0.27],[0.20,0.30],[0.19,0.38],[0.15,0.42],[0.12,0.37],[0.10,0.31],[0.07,0.28]],
+    [[0.20,0.39],[0.24,0.40],[0.27,0.45],[0.27,0.53],[0.25,0.62],[0.24,0.71],[0.21,0.82],[0.19,0.76],[0.18,0.65],[0.17,0.55],[0.18,0.46]],
+    [[0.28,0.12],[0.31,0.09],[0.34,0.12],[0.34,0.18],[0.31,0.20],[0.28,0.17]],
+    [[0.39,0.22],[0.42,0.18],[0.47,0.19],[0.51,0.16],[0.56,0.18],[0.60,0.17],[0.65,0.20],[0.69,0.23],[0.73,0.22],[0.78,0.27],[0.77,0.33],[0.72,0.34],[0.68,0.31],[0.63,0.33],[0.59,0.29],[0.55,0.32],[0.52,0.30],[0.48,0.33],[0.45,0.31],[0.42,0.34],[0.39,0.30]],
+    [[0.45,0.34],[0.49,0.35],[0.52,0.41],[0.52,0.49],[0.49,0.58],[0.47,0.67],[0.44,0.65],[0.42,0.57],[0.41,0.48],[0.42,0.40]],
+    [[0.52,0.33],[0.56,0.34],[0.59,0.40],[0.59,0.46],[0.56,0.48],[0.54,0.43]],
+    [[0.74,0.58],[0.78,0.56],[0.82,0.59],[0.84,0.64],[0.81,0.69],[0.77,0.68],[0.74,0.64]],
+    [[0.85,0.38],[0.87,0.35],[0.90,0.38],[0.92,0.43],[0.90,0.47],[0.87,0.44]],
+  ];
+  ctx.fillStyle = palette.land;
+  ctx.strokeStyle = palette.coast;
+  ctx.lineWidth = 3;
+  for (const polygon of continents) {
     ctx.beginPath();
-    ctx.arc(
-      Math.random() * canvas.width,
-      Math.random() * canvas.height,
-      Math.random() * 80 + 20,
-      0,
-      Math.PI * 2
-    );
+    polygon.forEach(([x, y], index) => {
+      const px = x * canvas.width;
+      const py = y * canvas.height;
+      if (index === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+  }
+
+  if (variant === 'night') {
+    ctx.fillStyle = '#ffd78a';
+    const cityLights = [[.16,.24],[.18,.28],[.20,.25],[.46,.24],[.48,.25],[.50,.24],[.52,.25],[.58,.25],[.62,.24],[.67,.25],[.70,.26],[.76,.28],[.79,.31],[.51,.43],[.49,.46],[.78,.63],[.20,.53]];
+    for (const [x,y] of cityLights) {
+      ctx.beginPath();
+      ctx.arc(x * canvas.width, y * canvas.height, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -1,10 +1,10 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Client } from '@/types';
-import { getPlanPrice } from '@/helpers';
+import { Globe2, Radar } from 'lucide-react';
 import { useUI } from '@/contexts/UIContext';
 import { getThemePalette } from '@shared/utils/themePalette';
+import { useGlobeSales, type GlobeSaleNotice } from '../hooks/useGlobeSales';
 import {
   createEarthShaderMaterial,
   createInnerAtmosphereMaterial,
@@ -17,10 +17,6 @@ import {
   latLonToVector3
 } from '../three/earthGeo';
 
-interface InteractiveSalesGlobeProps {
-  clients?: Client[];
-}
-
 const TEXTURE_URLS = {
   day: 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg',
   night: 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg',
@@ -30,15 +26,37 @@ const TEXTURE_URLS = {
 const EARTH_RADIUS = 1;
 const OUTER_ATMOSPHERE_RADIUS = 1.034;
 const INNER_ATMOSPHERE_RADIUS = 1.005;
-const AUTO_ROTATE_SPEED = 0.00075;
+const AUTO_ROTATE_SPEED = 0.045;
 
 const _localSunPos = new THREE.Vector3();
 
-export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobeProps) {
+export function InteractiveSalesGlobe() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'satellite' | 'operations'>('satellite');
   const { themeColor } = useUI();
   const palette = getThemePalette(themeColor);
+  const { sales, notice, loading: salesLoading, unavailable: salesUnavailable } = useGlobeSales();
+  const salePulseRef = useRef(0);
+  const saleEffectRef = useRef<((sale: GlobeSaleNotice) => void) | null>(null);
+  const modeMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
+  const operationsOverlayRef = useRef<THREE.Group | null>(null);
+  const viewModeRef = useRef(viewMode);
+
+  const dailyTotal = useMemo(() => sales.reduce((sum, sale) => sum + sale.amount, 0), [sales]);
+  const lastSale = sales[0];
+
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+    if (modeMaterialRef.current) modeMaterialRef.current.uniforms.uTheme.value = viewMode === 'operations' ? 1 : 0;
+    if (operationsOverlayRef.current) operationsOverlayRef.current.visible = viewMode === 'operations';
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (!notice) return;
+    salePulseRef.current = 1;
+    saleEffectRef.current?.(notice);
+  }, [notice]);
 
   // Refs para atualização reativa de cores 3D ao trocar o tema do sistema
   const themeMaterialsRef = useRef<{
@@ -51,16 +69,6 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
     outerAtmMat?: THREE.ShaderMaterial;
     innerAtmMat?: THREE.ShaderMaterial;
   }>({});
-
-  // Computa métricas reais do Hub Central
-  const activeClients = (clients || []).filter(
-    c => c.status === 'Ativo' || c.paymentStatus === 'RECEIVED'
-  );
-  const totalRevenue = activeClients.reduce(
-    (acc, c) => acc + getPlanPrice(c.plan, c.billingCycle, c),
-    0
-  );
-  const totalCount = activeClients.length;
 
   // Sincroniza materiais 3D instantaneamente quando o usuário muda o tema do sistema
   useEffect(() => {
@@ -150,8 +158,20 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
     earthGroup.rotation.y = -0.7;
     scene.add(earthGroup);
 
+    const activeSaleEffects: Array<{
+      startedAt: number;
+      line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+      marker: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+      geometry: THREE.BufferGeometry;
+      material: THREE.LineBasicMaterial;
+      markerGeometry: THREE.SphereGeometry;
+      markerMaterial: THREE.MeshBasicMaterial;
+    }> = [];
+
     // 5. Subtle Sci-Fi Orbital Rings & Tactical Grid (synced with system theme)
     const futuristicGroup = new THREE.Group();
+    futuristicGroup.visible = viewModeRef.current === 'operations';
+    operationsOverlayRef.current = futuristicGroup;
     earthGroup.add(futuristicGroup);
 
     const disposableGeometries: THREE.BufferGeometry[] = [];
@@ -301,6 +321,34 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
     disposableGeometries.push(markerGeo, markerRingGeo);
     disposableMaterials.push(markerMat, markerRingMat);
 
+    saleEffectRef.current = sale => {
+      salePulseRef.current = 1;
+      if (typeof sale.regionLat !== 'number' || typeof sale.regionLon !== 'number') return;
+      const regionStart = latLonToVector3(-15.8267, -47.9218, EARTH_RADIUS + 0.009);
+      const regionEnd = latLonToVector3(sale.regionLat, sale.regionLon, EARTH_RADIUS + 0.012);
+      const control = regionStart.clone().add(regionEnd).normalize().multiplyScalar(EARTH_RADIUS + 0.19);
+      const curve = new THREE.QuadraticBezierCurve3(regionStart, control, regionEnd);
+      const geometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(72));
+      geometry.setDrawRange(0, 1);
+      const paletteNow = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
+      const material = new THREE.LineBasicMaterial({
+        color: new THREE.Color(paletteNow.lightHex), transparent: true, opacity: 0.9, depthWrite: false
+      });
+      const line = new THREE.Line(geometry, material);
+      earthGroup.add(line);
+
+      const markerGeometry = new THREE.SphereGeometry(0.016, 18, 18);
+      const markerMaterial = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(paletteNow.primaryHex), transparent: true, opacity: 1
+      });
+      const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+      marker.position.copy(regionEnd);
+      earthGroup.add(marker);
+      activeSaleEffects.push({
+        startedAt: performance.now(), line, marker, geometry, material, markerGeometry, markerMaterial
+      });
+    };
+
     // 8. Load High-Resolution NASA Earth Textures & Custom Shaders
     let earthMat: THREE.ShaderMaterial | null = null;
     let outerAtmMat: THREE.ShaderMaterial | null = null;
@@ -310,13 +358,13 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
     Promise.all([
       textureLoader
         .loadAsync(TEXTURE_URLS.day)
-        .catch(() => createEarthFallbackTexture('#1b4965', '#62b6cb')),
+        .catch(() => createEarthFallbackTexture('#1b4965', '#62b6cb', 'day')),
       textureLoader
         .loadAsync(TEXTURE_URLS.night)
-        .catch(() => createEarthFallbackTexture('#03071e', '#370617')),
+        .catch(() => createEarthFallbackTexture('#03071e', '#370617', 'night')),
       textureLoader
         .loadAsync(TEXTURE_URLS.bump)
-        .catch(() => createEarthFallbackTexture('#101010', '#909090'))
+        .catch(() => createEarthFallbackTexture('#101010', '#909090', 'bump'))
     ]).then(([dayMap, nightMap, bumpMap]) => {
       if (disposed) {
         dayMap.dispose();
@@ -336,7 +384,8 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
       const currentPalette = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
 
       const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 128, 128);
-      earthMat = createEarthShaderMaterial(dayMap, nightMap, bumpMap, true, 0);
+      earthMat = createEarthShaderMaterial(dayMap, nightMap, bumpMap, true, viewModeRef.current === 'operations' ? 1 : 0);
+      modeMaterialRef.current = earthMat;
       const earthMesh = new THREE.Mesh(earthGeo, earthMat);
       earthGroup.add(earthMesh);
 
@@ -373,6 +422,9 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
 
     // 10. Animation Loop
     const clock = new THREE.Clock();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let elapsed = 0;
+    let lastSolarMinute = -1;
     let frameId = 0;
     let isVisible = true;
     const visibilityObserver = new IntersectionObserver(([entry]) => {
@@ -391,20 +443,27 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
       if (!isVisible || document.hidden) return;
       frameId = requestAnimationFrame(animate);
 
-      const elapsed = clock.getElapsedTime();
-      controls.update();
+      const delta = Math.min(clock.getDelta(), 0.05);
+      elapsed += delta;
+      controls.update(delta);
 
-      if (!isInteracting) {
-        earthGroup.rotation.y += AUTO_ROTATE_SPEED;
+      if (!isInteracting && !reducedMotion) {
+        earthGroup.rotation.y += AUTO_ROTATE_SPEED * delta;
       }
 
-      // Subtle pulse on Brazil HQ marker
-      const pulse = 1 + Math.sin(elapsed * 2.5) * 0.14;
+      // Mantém o movimento ambiente discreto; a venda dispara um pulso claro no marcador central.
+      salePulseRef.current = Math.max(0, salePulseRef.current - delta * 0.72);
+      const ambientPulse = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.035;
+      const pulse = 1 + ambientPulse + salePulseRef.current * 0.55;
       hqMarker.scale.setScalar(pulse);
 
-      // Real-time astronomical solar illumination
-      const subsolar = calculateSubsolarPoint(new Date());
-      latLonToVector3(subsolar.lat, subsolar.lon, 1.0, _localSunPos).normalize();
+      // A posição solar muda de forma desprezível por quadro; atualize no máximo uma vez por minuto.
+      const solarMinute = Math.floor(Date.now() / 60_000);
+      if (solarMinute !== lastSolarMinute) {
+        const subsolar = calculateSubsolarPoint(new Date());
+        latLonToVector3(subsolar.lat, subsolar.lon, 1.0, _localSunPos).normalize();
+        lastSolarMinute = solarMinute;
+      }
 
       if (earthMat) {
         earthMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);
@@ -416,6 +475,24 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
         innerAtmMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);
       }
 
+      for (let index = activeSaleEffects.length - 1; index >= 0; index -= 1) {
+        const effect = activeSaleEffects[index];
+        const age = performance.now() - effect.startedAt;
+        const progress = reducedMotion ? 1 : Math.min(age / 2_200, 1);
+        effect.geometry.setDrawRange(0, Math.max(2, Math.ceil(73 * progress)));
+        effect.material.opacity = reducedMotion ? 0.9 : Math.max(0, 0.9 * (1 - progress));
+        effect.marker.scale.setScalar(reducedMotion ? 1 : 0.72 + Math.sin(progress * Math.PI) * 0.72);
+        effect.markerMaterial.opacity = reducedMotion ? 1 : Math.max(0, 1 - progress);
+        if (age >= 2_200) {
+          earthGroup.remove(effect.line, effect.marker);
+          effect.geometry.dispose();
+          effect.material.dispose();
+          effect.markerGeometry.dispose();
+          effect.markerMaterial.dispose();
+          activeSaleEffects.splice(index, 1);
+        }
+      }
+
       renderer.render(scene, camera);
     };
 
@@ -424,6 +501,9 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
     return () => {
       disposed = true;
       themeMaterialsRef.current = {};
+      modeMaterialRef.current = null;
+      operationsOverlayRef.current = null;
+      saleEffectRef.current = null;
       cancelAnimationFrame(frameId);
       if (resumeTimer !== null) {
         window.clearTimeout(resumeTimer);
@@ -438,6 +518,13 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
       disposableGeometries.forEach(g => g.dispose());
       disposableMaterials.forEach(m => m.dispose());
       disposableTextures.forEach(t => t.dispose());
+      activeSaleEffects.forEach(effect => {
+        earthGroup.remove(effect.line, effect.marker);
+        effect.geometry.dispose();
+        effect.material.dispose();
+        effect.markerGeometry.dispose();
+        effect.markerMaterial.dispose();
+      });
 
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
@@ -447,7 +534,7 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
   }, []);
 
   return (
-    <div className="relative w-full h-[405px] xl:h-[455px] flex items-center justify-center select-none overflow-hidden group">
+    <div className="relative w-full h-[405px] xl:h-[455px] flex items-center justify-center select-none overflow-hidden group" data-sales-count={sales.length} data-globe-mode={viewMode}>
       {/* Halo ambiente suave na cor do tema ativo */}
       <div
         className="absolute w-72 h-72 rounded-full blur-[90px] opacity-20 pointer-events-none transition-colors duration-700"
@@ -459,6 +546,17 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
         ref={mountRef}
         className="w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing relative z-10"
       />
+
+      <div className="absolute right-3 top-3 z-30 flex rounded-xl border border-white/10 bg-black/55 p-1 shadow-lg backdrop-blur-xl" role="group" aria-label="Modo do globo">
+        <button type="button" aria-pressed={viewMode === 'satellite'} onClick={() => setViewMode('satellite')}
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold transition-colors ${viewMode === 'satellite' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}`}>
+          <Globe2 size={13} aria-hidden="true" /> Satélite
+        </button>
+        <button type="button" aria-pressed={viewMode === 'operations'} onClick={() => setViewMode('operations')}
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold transition-colors ${viewMode === 'operations' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}`}>
+          <Radar size={13} aria-hidden="true" /> Operação
+        </button>
+      </div>
 
       {/* Spinner suave enquanto carrega as texturas em alta resolução */}
       {loading && (
@@ -472,33 +570,42 @@ export function InteractiveSalesGlobe({ clients = [] }: InteractiveSalesGlobePro
         🖱️ Arraste para girar • Scroll para zoom
       </div>
 
-      {/* Card Flutuante com Métricas Reais do Banco de Dados (Sincronizado com o Tema) */}
+      {notice && (
+        <div key={notice.id} role="status" aria-live="polite"
+          className="absolute left-3 top-12 z-30 max-w-[min(19rem,calc(100%-1.5rem))] animate-in fade-in slide-in-from-top-2 duration-300 rounded-xl border border-emerald-300/25 bg-[#061510]/90 px-3 py-2 shadow-xl backdrop-blur-xl motion-reduce:animate-none">
+          <p className="text-[11px] font-bold text-emerald-200">
+            {notice.count === 1 ? 'Venda confirmada' : `${notice.count} vendas confirmadas`}
+          </p>
+          <p className="mt-0.5 truncate text-[10px] text-white">
+            {notice.productName} · {notice.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {notice.channel}
+            {notice.regionName ? ` · ${notice.regionName}` : ''}
+          </p>
+        </div>
+      )}
+
+      {/* Resumo do dia usa pedidos pagos, sem somar contratos/plano ativo como venda. */}
       <div
-        className="absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.55)] flex items-center gap-3.5 z-20 whitespace-nowrap"
+        className="absolute bottom-2.5 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/10 bg-black/55 px-3.5 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl"
         style={{
           borderColor: `rgba(${palette.rgb}, 0.32)`
         }}
       >
-        <span className="text-2xl">🇧🇷</span>
-        <div className="flex flex-col text-left">
-          <span className="text-xs font-semibold text-gray-300">
-            Brasil • Centro Operacional
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-black text-white tracking-wide">
-              {totalRevenue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[.06] text-base" aria-hidden="true">🇧🇷</div>
+        <div className="min-w-0 text-left">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-[11px] font-semibold text-gray-300">Brasil · Centro operacional</span>
+            <span className="text-sm font-black tracking-wide text-white">
+              {salesLoading ? '…' : salesUnavailable ? '—' : `${sales.length.toLocaleString('pt-BR')} ${sales.length === 1 ? 'venda' : 'vendas'} hoje`}
             </span>
-            {totalCount > 0 && (
-              <span className="text-[10px] font-bold text-emerald-400">
-                {totalCount} {totalCount === 1 ? 'cliente ativo' : 'clientes ativos'}
-              </span>
-            )}
+            <span className="text-[11px] font-bold text-emerald-300" title="Soma bruta dos pedidos pagos hoje">
+              {salesLoading ? 'Sincronizando…' : salesUnavailable ? 'Acesso restrito' : dailyTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            </span>
           </div>
-          <span className="text-[10px] text-gray-400">
-            {totalCount === 0
-              ? 'Nenhuma transação externa confirmada no momento'
-              : 'Sincronizado em tempo real com Asaas e Firestore'}
-          </span>
+          <p className="max-w-[min(21rem,calc(100vw-6rem))] truncate text-[10px] text-gray-400">
+            {salesUnavailable ? 'Métricas restritas para esta conta' : salesLoading ? 'Carregando pedidos pagos…' : lastSale
+              ? `Última: ${lastSale.productName} · ${lastSale.channel} · ${new Date(lastSale.paidAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+              : 'Nenhuma venda confirmada hoje'}
+          </p>
         </div>
       </div>
     </div>

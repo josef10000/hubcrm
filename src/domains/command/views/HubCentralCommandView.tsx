@@ -353,7 +353,7 @@ export default function HubCentralCommandView() {
         {/* COLUNA CENTRAL (6 COLS) — GLOBO 3D REALISTA THREE.JS INTERATIVO */}
         <div className="col-span-12 lg:col-span-6 flex flex-col items-center justify-center relative">
           <Suspense fallback={<LoadingGlobe />}>
-            <InteractiveSalesGlobe clients={clients} />
+            <InteractiveSalesGlobe />
           </Suspense>
         </div>
 
