@@ -11,6 +11,7 @@ export interface BankAccountInput extends WalletAppearance {
   name: string;
   bank: string;
   bankPreset?: BankPresetId;
+  accountProductId?: string;
   initialBalanceCents: number;
   accountType?: BankAccountType;
 }
@@ -19,6 +20,7 @@ export interface CreditCardInput extends WalletAppearance {
   name: string;
   bank: string;
   bankPreset?: BankPresetId;
+  cardModelId?: string;
   brand: string;
   lastDigits: string;
   bankAccountId: string;
@@ -347,14 +349,26 @@ function cleanAppearance({ color, style }: WalletAppearance) {
   return { ...(color !== undefined ? { color } : {}), ...(style ? { style } : {}) };
 }
 
+function cleanCatalogId(value: string | undefined, label: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw new Error(`Escolha ${label} válido.`);
+  const id = value.trim();
+  if (id !== '' && !/^[a-z0-9][a-z0-9-]{0,79}$/.test(id)) {
+    throw new Error(`Escolha ${label} válido, com até 80 caracteres.`);
+  }
+  return id;
+}
+
 export function normalizeAccount(input: BankAccountInput): BankAccountInput {
   assertCents(input.initialBalanceCents, -MAX_AMOUNT_CENTS);
   if (input.bankPreset && !bankPresetIds.includes(input.bankPreset)) throw new Error('Escolha um banco válido.');
   if (input.accountType && !accountTypes.includes(input.accountType)) throw new Error('Escolha um tipo de conta válido.');
+  const accountProductId = cleanCatalogId(input.accountProductId, 'um tipo de conta');
   return {
     name: cleanName(input.name, 'o nome da conta'),
     bank: input.bank.trim(),
     ...(input.bankPreset ? { bankPreset: input.bankPreset } : {}),
+    ...(accountProductId !== undefined ? { accountProductId } : {}),
     initialBalanceCents: input.initialBalanceCents,
     ...(input.accountType ? { accountType: input.accountType } : {}),
     ...cleanAppearance(input),
@@ -364,6 +378,7 @@ export function normalizeAccount(input: BankAccountInput): BankAccountInput {
 export function normalizeCard(input: CreditCardInput): CreditCardInput {
   assertCents(input.limitCents, 0);
   if (input.bankPreset && !bankPresetIds.includes(input.bankPreset)) throw new Error('Escolha um banco válido.');
+  const cardModelId = cleanCatalogId(input.cardModelId, 'um modelo de cartão');
   assertCardDay(input.closingDay);
   assertCardDay(input.dueDay);
   if (input.lastDigits && !/^\d{4}$/.test(input.lastDigits)) throw new Error('Informe os quatro últimos dígitos do cartão.');
@@ -380,6 +395,7 @@ export function normalizeCard(input: CreditCardInput): CreditCardInput {
     name: cleanName(input.name, 'o nome do cartão'),
     bank: input.bank.trim(),
     ...(input.bankPreset ? { bankPreset: input.bankPreset } : {}),
+    ...(cardModelId !== undefined ? { cardModelId } : {}),
     brand: input.brand.trim(),
     lastDigits: input.lastDigits.trim(),
     bankAccountId: input.bankAccountId,

@@ -7,7 +7,7 @@ import {
 } from './ledger';
 import type { usePersonalFinance } from './usePersonalFinance';
 import { categorize, useFinanceRules } from './tools/financeToolData';
-import { bankPresets, inferBankPreset } from './walletBranding';
+import WalletIdentityFields from './WalletIdentityFields';
 
 export type FinanceDialog =
   | { type: 'account'; account?: BankAccount }
@@ -73,88 +73,11 @@ function AccountField({ accounts, label = 'Conta', name = 'bankAccountId', defau
   );
 }
 
-const finishes = [
-  ['gradient', 'Degradê'], ['solid', 'Sólido'], ['metallic', 'Metálico'],
-  ['brushed', 'Escovado'], ['glass', 'Vidro'], ['holographic', 'Holográfico'],
-] as const;
-
-function Appearance({ color, style }: { color?: string; style?: string }) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <Field label="Cor">
-        <select name="color" className={control} defaultValue={color || ''}>
-          <option value="">Tema do Hub</option>
-          {bankPresets.map(item => <option key={item.id} value={item.color}>{item.name}</option>)}
-          <option value="#6d28d9">Roxo</option>
-          <option value="#1d4ed8">Azul</option>
-          <option value="#047857">Verde</option>
-          <option value="#be123c">Rosa</option>
-          <option value="#b45309">Âmbar</option>
-          <option value="#374151">Grafite</option>
-        </select>
-      </Field>
-      <Field label="Acabamento">
-        <select name="style" className={control} defaultValue={style || 'gradient'}>
-          {finishes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </Field>
-    </div>
-  );
-}
-
-function BankIdentity({ bank, bankPreset }: { bank?: string; bankPreset?: BankAccount['bankPreset'] }) {
-  const preset = bankPreset || inferBankPreset(bank || '');
-  const [selected, setSelected] = useState(preset);
-  const [bankName, setBankName] = useState(bank || '');
-  const logo = bankPresets.find(item => item.id === selected);
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Logo do banco">
-        <select name="bankPreset" className={control} value={selected} onChange={event => {
-          const value = event.target.value as NonNullable<BankAccount['bankPreset']>;
-          setSelected(value);
-          if (value !== 'custom') setBankName(bankPresets.find(item => item.id === value)?.name || bankName);
-        }}>
-          {bankPresets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </Field>
-      {logo && <span className="-mt-2 inline-flex items-center gap-2 text-xs text-text-muted sm:col-span-2">
-        {logo.id !== 'custom' && <img className="personal-wallet-brand-logo" src={`/logos/banks/${logo.id}.svg`} alt="" />}
-        Identidade visual {logo.name} · acabamento {logo.style}
-      </span>}
-      <Field label="Banco ou instituição">
-        <input name="bank" className={control} required maxLength={80} value={bankName} onChange={event => setBankName(event.target.value)} placeholder="Nome do banco" />
-      </Field>
-    </div>
-  );
-}
-
 function AccountFields({ account }: { account?: BankAccount }) {
   return (
     <>
-      <BankIdentity bank={account?.bank} bankPreset={account?.bankPreset} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome da conta">
-          <input name="name" className={control} required maxLength={80} defaultValue={account?.name} placeholder="Conta do dia a dia" />
-        </Field>
-        <Field label="Banco ou instituição">
-          <input name="bank" className={control} required maxLength={80} defaultValue={account?.bank} placeholder="Nome do banco" />
-        </Field>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Tipo de conta">
-          <select name="accountType" className={control} defaultValue={account?.accountType || 'checking'}>
-            <option value="checking">Corrente</option>
-            <option value="digital">Digital</option>
-            <option value="savings">Poupança</option>
-            <option value="salary">Salário</option>
-            <option value="investment">Investimento</option>
-          </select>
-        </Field>
-        <Amount label="Saldo inicial (R$)" cents={account?.initialBalanceCents ?? 0} />
-      </div>
-      <Appearance color={account?.color || bankPresets.find(item => item.id === (account?.bankPreset || inferBankPreset(account?.bank || '')))?.color}
-        style={account?.style || bankPresets.find(item => item.id === (account?.bankPreset || inferBankPreset(account?.bank || '')))?.style} />
+      <WalletIdentityFields kind="account" instrument={account} />
+      <Amount label="Saldo inicial (R$)" cents={account?.initialBalanceCents ?? 0} />
     </>
   );
 }
@@ -162,26 +85,10 @@ function AccountFields({ account }: { account?: BankAccount }) {
 function CardFields({ card, accounts }: { card?: CreditCard; accounts: BankAccount[] }) {
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nome do cartão">
-          <input name="name" className={control} required maxLength={80} defaultValue={card?.name} placeholder="Meu cartão" />
-        </Field>
-        <BankIdentity bank={card?.bank} bankPreset={card?.bankPreset} />
-        <Field label="Bandeira">
-          <select name="brand" className={control} defaultValue={card?.brand || 'other'}>
-            <option value="other">Outra</option>
-            <option value="visa">Visa</option>
-            <option value="mastercard">Mastercard</option>
-            <option value="elo">Elo</option>
-            <option value="amex">American Express</option>
-            <option value="hipercard">Hipercard</option>
-          </select>
-        </Field>
-        <Field label="Quatro últimos dígitos">
-          <input name="lastDigits" className={control} inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
-            defaultValue={card?.lastDigits} placeholder="Opcional" />
-        </Field>
-      </div>
+      <WalletIdentityFields kind="card" instrument={card} />
+      <Field label="Quatro últimos dígitos">
+        <input name="lastDigits" className={control} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} defaultValue={card?.lastDigits} placeholder="Opcional" />
+      </Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Amount label="Limite (R$)" cents={card?.limitCents} />
         <Field label="Limite mensal (R$)">
@@ -200,8 +107,6 @@ function CardFields({ card, accounts }: { card?: CreditCard; accounts: BankAccou
       <AccountField accounts={accounts} label="Conta para pagamento" defaultValue={card?.bankAccountId}
         optional={!accounts.some(account => !account.archived)} />
       <p className="-mt-2 text-xs text-text-muted">Essa conta será sugerida ao registrar o pagamento da fatura. Você poderá escolher outra conta naquele momento.</p>
-      <Appearance color={card?.color || bankPresets.find(item => item.id === (card?.bankPreset || inferBankPreset(card?.bank || '')))?.color}
-        style={card?.style || bankPresets.find(item => item.id === (card?.bankPreset || inferBankPreset(card?.bank || '')))?.style} />
       <details open={Boolean(card?.cashbackPercent || card?.pointsPerDollar || card?.rewardProgramName)}
         className="rounded-xl border border-text-muted/20 p-3">
         <summary className="cursor-pointer text-sm font-semibold">Cashback e pontos</summary>
@@ -381,14 +286,14 @@ export default function PersonalFinanceDialog({ uid, dialog, finance, onClose, o
         case 'account':
           await finance.saveAccount({
             name: field('name'), bank: field('bank'), bankPreset: field('bankPreset') as BankAccount['bankPreset'], initialBalanceCents: amount(),
-            accountType: field('accountType') as NonNullable<BankAccount['accountType']>,
+            accountType: field('accountType') as NonNullable<BankAccount['accountType']>, accountProductId: field('accountProductId'),
             color: field('color'), style: style(),
           }, dialog.account?.id);
           break;
         case 'card':
           await finance.saveCard({
             name: field('name'), bank: field('bank'), bankPreset: field('bankPreset') as BankAccount['bankPreset'], brand: field('brand'), lastDigits: field('lastDigits'),
-            bankAccountId, limitCents: amount(), closingDay: Number(field('closingDay')), dueDay: Number(field('dueDay')),
+            cardModelId: field('cardModelId'), bankAccountId, limitCents: amount(), closingDay: Number(field('closingDay')), dueDay: Number(field('dueDay')),
             color: field('color'), style: style(), virtual: data.has('virtual'),
             monthlyLimitCents: field('monthlyLimit') ? amount('monthlyLimit') : undefined,
             rewardProgramName: field('rewardProgramName') || undefined,
@@ -465,7 +370,7 @@ export default function PersonalFinanceDialog({ uid, dialog, finance, onClose, o
   return (
     <dialog ref={element} aria-labelledby="personal-finance-dialog-title"
       onCancel={event => { event.preventDefault(); if (!saving.current) onClose(); }}
-      className="personal-finance-panel m-auto max-h-[90dvh] w-[min(calc(100%-2rem),34rem)] max-w-none overflow-y-auto text-text-main shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm">
+      className={`personal-finance-panel m-auto max-h-[90dvh] ${dialog.type === 'account' || dialog.type === 'card' ? 'w-[min(calc(100%-2rem),54rem)]' : 'w-[min(calc(100%-2rem),34rem)]'} max-w-none overflow-y-auto text-text-main shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm`}>
       <form onSubmit={submit} className="grid gap-4 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <h2 id="personal-finance-dialog-title" className="text-xl font-bold tracking-tight">{titleFor(dialog)}</h2>

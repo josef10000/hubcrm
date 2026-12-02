@@ -14,6 +14,12 @@ O produto segue o modelo de operação individual com agentes de IA. Os módulos
 
 O portal do cliente está descontinuado. Checkout e links públicos de pagamento continuam disponíveis como fluxos separados do CRM autenticado.
 
+A carteira pessoal oferece seleção por banco, produtos de conta e modelos de cartão,
+com prévia, bandeira e categoria, cores por modelo e movimento ao passar o mouse.
+O [catálogo da carteira](docs/CATALOGO_CARTEIRA.md) registra as fontes oficiais e os
+limites de reprodução visual. As referências são locais: abrir a carteira ou trocar
+de modelo não consulta APIs financeiras. Contas e cartões anteriores permanecem editáveis.
+
 ## Padrões visuais
 
 A identidade aprovada e as regras para novas telas estão em [DESIGN.md](DESIGN.md); contexto de produto em [PRODUCT.md](PRODUCT.md). Os tokens de interação compartilhados respeitam o tema escolhido. Studio mantém o acento turquesa; Office preserva cenários e sprites.

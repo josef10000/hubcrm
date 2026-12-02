@@ -2,7 +2,7 @@ import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction } 
 import { db } from '@/lib/firebase';
 import {
   assertCents, assertMonth, getFirstInvoiceMonth, monthOf, normalizeAccount, normalizeCard, normalizeRecurrence,
-  splitInstallments, TAX_DEDUCTION_CATEGORIES, today, type EntryInput, type LedgerEntry, type RecurringEntryInput,
+  splitInstallments, TAX_DEDUCTION_CATEGORIES, today, type BankPresetId, type EntryInput, type LedgerEntry, type RecurringEntryInput,
 } from '../ledger';
 import { importDocumentId, type usePersonalFinance } from '../usePersonalFinance';
 import { validAsset, validReportSettings, reportDefaults } from '../analysis/analysisData';
@@ -28,8 +28,8 @@ export interface RestorePreview {
 const snapshotLimit = 5000;
 
 const exportKeys: Record<BackupCollection, readonly string[]> = {
-  accounts: ['name', 'bank', 'bankPreset', 'initialBalanceCents', 'archived', 'accountType', 'color', 'style'],
-  cards: ['name', 'bank', 'bankPreset', 'brand', 'lastDigits', 'bankAccountId', 'limitCents', 'closingDay', 'dueDay', 'archived', 'color',
+  accounts: ['name', 'bank', 'bankPreset', 'accountProductId', 'initialBalanceCents', 'archived', 'accountType', 'color', 'style'],
+  cards: ['name', 'bank', 'bankPreset', 'cardModelId', 'brand', 'lastDigits', 'bankAccountId', 'limitCents', 'closingDay', 'dueDay', 'archived', 'color',
     'style', 'virtual', 'monthlyLimitCents', 'cashbackPercent', 'pointsPerDollar', 'rewardProgramName'],
   entries: ['kind', 'description', 'date', 'amountCents', 'status', 'bankAccountId', 'targetBankAccountId', 'cardId', 'invoiceMonth',
     'invoiceDueDate', 'groupId', 'installment', 'installmentCount', 'category', 'tags', 'warrantyUntil', 'reimbursement',
@@ -95,8 +95,15 @@ function isAccountType(value: unknown): value is 'checking' | 'digital' | 'savin
 function appearance(item: RecordValue) {
   return {
     color: typeof item.color === 'string' && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '',
+    ...(bankPresets.some(preset => preset.id === item.bankPreset) ? { bankPreset: item.bankPreset as BankPresetId } : {}),
     ...(isStyle(item.style) ? { style: item.style } : {}),
   };
+}
+
+function catalogId(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw new Error('Identificador do modelo inválido.');
+  return value;
 }
 
 export async function exportFinanceBackup(uid: string) {
@@ -251,6 +258,7 @@ export async function restoreFinanceBackup(uid: string, preview: RestorePreview,
       if (!id) throw new Error('Identificador da conta inválido.');
       const data = normalizeAccount({
         name, bank: string(item.bank, 80),
+        accountProductId: catalogId(item.accountProductId),
         initialBalanceCents: cents(item.initialBalanceCents, -999_999_999_999),
         ...appearance(item), ...(isAccountType(item.accountType) ? { accountType: item.accountType } : {}),
       });
@@ -269,6 +277,7 @@ export async function restoreFinanceBackup(uid: string, preview: RestorePreview,
       const linkedAccount = documentId(item.bankAccountId);
       const data = normalizeCard({
         name, bank: string(item.bank, 80), brand: string(item.brand, 30),
+        cardModelId: catalogId(item.cardModelId),
         lastDigits: string(item.lastDigits, 4),
         bankAccountId: linkedAccount ? matched(linkedAccount, accounts, 'Conta vinculada') : '',
         limitCents: cents(item.limitCents), closingDay: Number(item.closingDay), dueDay: Number(item.dueDay),

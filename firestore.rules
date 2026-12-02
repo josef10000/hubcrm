@@ -153,13 +153,19 @@ service cloud.firestore {
                validWalletStyle(data);
       }
 
+      function validWalletCatalogId(value) {
+        return value is string && value.size() <= 80 &&
+               value.matches('^([a-z0-9][a-z0-9-]{0,79})?$');
+      }
+
       match /accounts/{accountId} {
         allow read: if ownsLedger();
         allow create, update: if ownsLedger() &&
           request.resource.data.keys().hasOnly([
-            'name', 'bank', 'bankPreset', 'initialBalanceCents', 'archived', 'accountType', 'color', 'style', 'ledgerRevision'
+            'name', 'bank', 'bankPreset', 'accountProductId', 'initialBalanceCents', 'archived', 'accountType', 'color', 'style', 'ledgerRevision'
           ]) &&
           validWalletItem(request.resource.data) &&
+          validWalletCatalogId(request.resource.data.get('accountProductId', '')) &&
           validMoney(request.resource.data.initialBalanceCents, -999999999999) &&
           request.resource.data.ledgerRevision is int && request.resource.data.ledgerRevision >= 0 &&
           request.resource.data.get('accountType', 'checking') in ['checking', 'digital', 'savings', 'salary', 'investment'];
@@ -175,9 +181,10 @@ service cloud.firestore {
         allow create, update: if ownsLedger() &&
           request.resource.data.keys().hasOnly([
             'name', 'bank', 'brand', 'lastDigits', 'bankAccountId', 'limitCents', 'closingDay', 'dueDay',
-            'archived', 'color', 'style', 'virtual', 'monthlyLimitCents', 'cashbackPercent', 'pointsPerDollar', 'rewardProgramName', 'bankPreset'
+            'archived', 'color', 'style', 'virtual', 'monthlyLimitCents', 'cashbackPercent', 'pointsPerDollar', 'rewardProgramName', 'bankPreset', 'cardModelId'
           ]) &&
           validWalletItem(request.resource.data) &&
+          validWalletCatalogId(request.resource.data.get('cardModelId', '')) &&
           request.resource.data.brand is string && request.resource.data.brand.size() <= 30 &&
           request.resource.data.lastDigits is string &&
           request.resource.data.lastDigits.matches('^([0-9]{4})?$') &&

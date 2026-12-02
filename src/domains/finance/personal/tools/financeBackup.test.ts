@@ -1,9 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFinanceBackup } from './financeBackup';
+import { readFinanceBackup, restoreFinanceBackup } from './financeBackup';
 
 vi.mock('@/lib/firebase', () => ({ db: null }));
 
 describe('importação de backups pessoais', () => {
+  it('restores wallet models, issuer identity, appearance and the remapped payment account', async () => {
+    const backup = readFinanceBackup(JSON.stringify({format:'hub-personal-finance',version:1,collections:{
+      accounts:[{id:'original-account',name:'Conta Nu',bank:'Nubank',bankPreset:'nubank',accountProductId:'nubank-digital',
+        accountType:'digital',initialBalanceCents:10000,color:'#820ad1',style:'solid'}],
+      cards:[{id:'original-card',name:'Inter de uso diário',bank:'Inter',bankPreset:'inter',cardModelId:'inter-prime',
+        brand:'mastercard',lastDigits:'1234',bankAccountId:'original-account',limitCents:500000,closingDay:10,dueDay:20,
+        color:'#373737',style:'solid'}],
+    }}));
+    expect(backup.records.accounts[0].accountProductId).toBe('nubank-digital');
+    expect(backup.records.cards[0].cardModelId).toBe('inter-prime');
+    const saveAccount = vi.fn().mockResolvedValue('restored-account');
+    const saveCard = vi.fn().mockResolvedValue('restored-card');
+    const finance = {accounts:[],cards:[],entries:[],recurrences:[],saveAccount,saveCard} as unknown as Parameters<typeof restoreFinanceBackup>[2];
+    const status = await restoreFinanceBackup('owner',backup,finance);
+    expect(status).toMatchObject({verified:2,rejected:[]});
+    expect(saveAccount).toHaveBeenCalledWith(expect.objectContaining({bankPreset:'nubank',accountProductId:'nubank-digital',color:'#820ad1'}),undefined,'backup-Hub-original-account');
+    expect(saveCard).toHaveBeenCalledWith(expect.objectContaining({bankPreset:'inter',cardModelId:'inter-prime',color:'#373737',bankAccountId:'restored-account'}),undefined,'backup-Hub-original-card');
+  });
+
   it('mantém apenas os campos financeiros compatíveis antes da confirmação', () => {
     const backup = readFinanceBackup(JSON.stringify({
       format: 'hub-personal-finance', version: 1, collections: {

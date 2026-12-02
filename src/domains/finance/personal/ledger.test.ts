@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getBankBalance, getEntryMonth, getFirstInvoiceMonth, getMonthlySummary, getPurchaseInstallments,
-  getRecurrenceDates, getUsedLimit, invoiceDueDate, normalizeRecurrence, parseMoney, splitInstallments,
+  getRecurrenceDates, getUsedLimit, invoiceDueDate, normalizeAccount, normalizeCard, normalizeRecurrence, parseMoney, splitInstallments,
   type BankAccount, type CreditCard, type LedgerEntry, type RecurringEntryInput,
 } from './ledger';
 
@@ -25,6 +25,28 @@ const card: CreditCard = {
   dueDay: 5,
   archived: false,
 };
+
+describe('modelos de conta e cartão', () => {
+  it('preserva registros legados sem acrescentar metadados ausentes', () => {
+    expect(normalizeAccount(account)).not.toHaveProperty('accountProductId');
+    expect(normalizeCard(card)).not.toHaveProperty('cardModelId');
+  });
+
+  it('normaliza a seleção e mantém vazio explícito para limpar modelos existentes', () => {
+    expect(normalizeAccount({ ...account, accountProductId: '  nubank-digital  ' })).toHaveProperty('accountProductId', 'nubank-digital');
+    expect(normalizeCard({ ...card, cardModelId: '  nubank-ultravioleta  ' })).toHaveProperty('cardModelId', 'nubank-ultravioleta');
+    expect(normalizeAccount({ ...account, accountProductId: '' })).toHaveProperty('accountProductId', '');
+    expect(normalizeCard({ ...card, cardModelId: '' })).toHaveProperty('cardModelId', '');
+    expect(normalizeCard({ ...card, cardModelId: 'a'.repeat(80) })).toHaveProperty('cardModelId', 'a'.repeat(80));
+  });
+
+  it.each(['MODELO', 'modelo com espaço', '../modelo', 'a'.repeat(81), null, 42, false])(
+    'rejeita identificador inválido em ambos os instrumentos: %s', value => {
+      expect(() => normalizeAccount({ ...account, accountProductId: value as unknown as string })).toThrow(/tipo de conta/);
+      expect(() => normalizeCard({ ...card, cardModelId: value as unknown as string })).toThrow(/modelo de cartão/);
+    },
+  );
+});
 
 describe('valores monetários', () => {
   it('mantém centavos exatos e rejeita entradas ambíguas ou fora da escala', () => {

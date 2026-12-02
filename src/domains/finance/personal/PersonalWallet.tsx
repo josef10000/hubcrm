@@ -1,10 +1,12 @@
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { Archive, CreditCard as CreditCardIcon, Landmark, Pencil, Plus, RotateCw, Scale, Trash2 } from 'lucide-react';
+import { Archive, CreditCard as CreditCardIcon, Landmark, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { Button, Card } from '@shared/design-system';
 import { getUsedLimit, money, today, type BankAccount, type CardInvoice, type CreditCard } from './ledger';
 import WalletCardComparison from './WalletCardComparison';
 import './PersonalWallet.css';
-import { bankLogoPath, cardBrandLogo, inferBankPreset } from './walletBranding';
+import WalletInstrument from './WalletInstrument';
+import { walletArtwork } from './walletArtwork';
+import { getBankAccountOptions, getCardModel } from './walletCatalog';
+import { bankLogoPath, bankPresets, cardBrandLogo, inferBankPreset } from './walletBranding';
 
 export interface PersonalWalletProps {
   accounts: BankAccount[];
@@ -53,49 +55,6 @@ const percentFormatter = new Intl.NumberFormat('pt-BR', { style: 'percent', maxi
 function dateLabel(date: string) {
   const parsed = new Date(`${date}T12:00:00Z`);
   return Number.isFinite(parsed.getTime()) ? dateFormatter.format(parsed) : date;
-}
-
-function Instrument({ kind, name, color, finish, front, back, frontDescription, backDescription }: {
-  kind: 'bank' | 'credit';
-  name: string;
-  color?: string;
-  finish?: BankAccount['style'];
-  front: ReactNode;
-  back: ReactNode;
-  frontDescription: string;
-  backDescription: string;
-}) {
-  const [flipped, setFlipped] = useState(false);
-  const descriptionId = useId();
-  const accent = color && /^#[0-9a-f]{6}$/i.test(color) ? color : 'var(--primary-500)';
-
-  return (
-    <button
-      type="button"
-      className="personal-instrument block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-500"
-      data-kind={kind}
-      data-flipped={flipped}
-      data-finish={finish || 'gradient'}
-      style={{ '--instrument-accent': accent } as CSSProperties}
-      onClick={() => setFlipped(value => !value)}
-      aria-label={`Girar ${name}`}
-      aria-pressed={flipped}
-      aria-describedby={descriptionId}
-    >
-      <span className="sr-only" id={descriptionId}>{flipped ? backDescription : frontDescription}</span>
-      <span className="personal-instrument-rotation" aria-hidden="true">
-        <span className="personal-instrument-face">
-          {front}
-        </span>
-        <span className="personal-instrument-face personal-instrument-back">
-          {back}
-        </span>
-      </span>
-      <span className="personal-instrument-hint" aria-hidden="true">
-        <RotateCw size={13} /> {flipped ? 'Ver frente' : 'Ver verso'}
-      </span>
-    </button>
-  );
 }
 
 const actionClass = 'min-h-10 gap-1.5';
@@ -148,22 +107,25 @@ export default function PersonalWallet({
     const accountType = account.accountType ? accountTypes[account.accountType] : 'Conta bancária';
     const balanceLabel = amountLabel(balance);
     const initialBalanceLabel = amountLabel(account.initialBalanceCents);
-    const bankLogo = bankLogoPath(account.bankPreset || inferBankPreset(account.bank || ''));
+    const bankPreset = account.bankPreset || inferBankPreset(account.bank || '');
+    const bankLogo = bankLogoPath(bankPreset);
+    const accountProduct = getBankAccountOptions(bankPreset).find(item => item.id === account.accountProductId);
 
     return (
       <Card key={`account-${account.id}`} className="personal-wallet-item flex min-w-0 flex-col gap-3 p-3">
-        <Instrument
+        <WalletInstrument
           kind="bank"
           name={account.name}
-          color={account.color}
-          finish={account.style}
+          color={account.color || accountProduct?.color || bankPresets.find(item => item.id === bankPreset)?.color}
+          finish={account.style || accountProduct?.style}
+          modelLabel={accountProduct?.name}
           frontDescription={`Frente. ${account.bank || accountType}. ${discreet ? 'Saldo atual oculto.' : `Saldo atual de ${balanceLabel}.`}`}
           backDescription={`Verso. ${accountType}. ${discreet ? 'Saldo inicial oculto.' : `Saldo inicial de ${initialBalanceLabel}.`}`}
           front={<>
-            <span className="personal-instrument-issuer">{bankLogo ? <img className="personal-wallet-brand-logo" src={bankLogo} alt="" /> : <Landmark size={16} className="shrink-0" />}<span className="truncate">{account.bank || accountType}</span></span>
+            <span className="personal-instrument-issuer">{bankLogo ? <img className="personal-wallet-brand-logo" src={bankLogo} data-bank={bankPreset} alt="" /> : <Landmark size={16} className="shrink-0" />}<span className="truncate">{account.bank || accountType}</span></span>
             <span className="grid min-w-0 gap-1">
               <span className="personal-instrument-name">{account.name}</span>
-              <span className="personal-instrument-caption">Saldo atual</span>
+              <span className="personal-instrument-caption">{accountProduct?.name || accountType} · saldo atual</span>
               <span className="personal-instrument-balance">{balanceLabel}</span>
             </span>
           </>}
@@ -203,7 +165,10 @@ export default function PersonalWallet({
     const linkedAccountLabel = linkedAccount ? `${linkedAccount.name}${linkedAccount.archived ? ' (arquivada)' : ''}` : 'Sem vínculo';
     const cardType = card.virtual ? 'Cartão virtual' : 'Cartão físico';
     const brand = cardBrands[card.brand] ?? card.brand;
-    const issuerLogo = bankLogoPath(card.bankPreset || inferBankPreset(card.bank || ''));
+    const bankPreset = card.bankPreset || inferBankPreset(card.bank || '');
+    const issuerLogo = bankLogoPath(bankPreset);
+    const model = getCardModel(bankPreset, card.cardModelId);
+    const artwork = walletArtwork(model?.artworkUrl);
     const brandLogo = cardBrandLogo(card.brand);
     const lastDigits = !discreet && /^\d{4}$/.test(card.lastDigits) ? card.lastDigits : '';
     const invoiceAmount = invoice?.totalCents ?? 0;
@@ -216,21 +181,24 @@ export default function PersonalWallet({
 
     return (
       <Card key={`card-${card.id}`} className="personal-wallet-item flex min-w-0 flex-col gap-3 p-3">
-        <Instrument
+        <WalletInstrument
           kind="credit"
           name={card.name}
-          color={card.color}
-          finish={card.style}
+          color={card.color || model?.color || bankPresets.find(item => item.id === bankPreset)?.color}
+          finish={card.style || model?.style}
+          modelLabel={model?.name}
           frontDescription={['Frente', cardType, card.bank, brand, lastDigits && `final ${lastDigits}`].filter(Boolean).join('. ')}
           backDescription={`Verso. Fecha no dia ${card.closingDay}. Vence no dia ${card.dueDay}. Conta vinculada: ${linkedAccountLabel}.`}
           front={<>
+            {artwork && <img className="wallet-instrument-artwork" src={artwork} alt="" loading="lazy" />}
             <span className="flex items-center justify-between gap-2">
-              <span className="personal-instrument-issuer">{issuerLogo ? <img className="personal-wallet-brand-logo" src={issuerLogo} alt="" /> : <CreditCardIcon size={16} className="shrink-0" />}<span className="truncate">{card.bank || 'Crédito'}</span></span>
+              <span className="personal-instrument-issuer">{issuerLogo ? <img className="personal-wallet-brand-logo" src={issuerLogo} data-bank={bankPreset} alt="" /> : <CreditCardIcon size={16} className="shrink-0" />}<span className="truncate">{card.bank || 'Crédito'}</span></span>
               {brandLogo ? <img className="personal-wallet-card-brand" src={brandLogo.src} alt={brandLogo.alt} /> : brand && <span className="personal-instrument-brand truncate">{brand}</span>}
             </span>
             <span className="grid min-w-0 gap-1">
-              <span className="personal-instrument-name">{card.name}</span>
-              <span className="personal-instrument-caption">{cardType}</span>
+              <span className={`personal-instrument-name ${artwork ? 'wallet-instrument-with-artwork' : ''}`}>{model?.name || card.name}</span>
+              <span className={`personal-instrument-caption ${artwork ? 'wallet-instrument-with-artwork' : ''}`}>{[model?.category, cardType].filter(Boolean).join(' · ')}</span>
+              {model && card.name !== model.name && <span className={`personal-instrument-caption truncate ${artwork ? 'wallet-instrument-with-artwork' : ''}`}>{card.name}</span>}
               {lastDigits && <span className="font-mono text-xs tracking-widest">•••• {lastDigits}</span>}
             </span>
           </>}

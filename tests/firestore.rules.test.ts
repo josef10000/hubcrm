@@ -237,6 +237,39 @@ describe('Firestore security rules', () => {
     await assertFails(updateDoc(doc(localDb, path), { kind: 'income' }));
   });
 
+  it('persists optional wallet catalog selections without opening access or accepting malformed metadata', async () => {
+    const uid = 'wallet-catalog-owner';
+    const localDb = authenticatedDb(uid, 'catalog@example.com');
+    const foreignDb = authenticatedDb('other-wallet-owner', 'other-catalog@example.com');
+    const accountPath = `personalFinance/${uid}/accounts/catalog-account`;
+    const cardPath = `personalFinance/${uid}/cards/catalog-card`;
+    const accountData = {
+      name: 'Conta principal', bank: 'Nubank', bankPreset: 'nubank', initialBalanceCents: 0,
+      accountType: 'digital', archived: false, ledgerRevision: 0,
+    };
+    const cardData = {
+      name: 'Meu cartão', bank: 'Nubank', bankPreset: 'nubank', brand: 'mastercard',
+      lastDigits: '', bankAccountId: 'catalog-account', limitCents: 100000,
+      closingDay: 10, dueDay: 17, archived: false,
+    };
+    // Older clients and persisted records need no migration.
+    await assertSucceeds(setDoc(doc(localDb, accountPath), accountData));
+    await assertSucceeds(setDoc(doc(localDb, cardPath), cardData));
+    await assertSucceeds(updateDoc(doc(localDb, accountPath), { accountProductId: 'nubank-digital' }));
+    await assertSucceeds(updateDoc(doc(localDb, cardPath), { cardModelId: 'nubank-ultravioleta' }));
+    expect((await assertSucceeds(getDoc(doc(localDb, accountPath)))).data()?.accountProductId).toBe('nubank-digital');
+    expect((await assertSucceeds(getDoc(doc(localDb, cardPath)))).data()?.cardModelId).toBe('nubank-ultravioleta');
+    await assertFails(getDoc(doc(foreignDb, cardPath)));
+    await assertFails(updateDoc(doc(foreignDb, accountPath), { accountProductId: 'nubank-digital' }));
+    for (const invalid of ['INVALIDO', 'modelo com espaço', '../modelo', 'a'.repeat(81), null, 42]) {
+      await assertFails(updateDoc(doc(localDb, accountPath), { accountProductId: invalid }));
+      await assertFails(updateDoc(doc(localDb, cardPath), { cardModelId: invalid }));
+    }
+    await assertSucceeds(updateDoc(doc(localDb, accountPath), { accountProductId: '' }));
+    await assertSucceeds(updateDoc(doc(localDb, cardPath), { cardModelId: '' }));
+    expect((await assertSucceeds(getDoc(doc(localDb, cardPath)))).data()?.cardModelId).toBe('');
+  });
+
   it('requires an atomic invoice reopen when removing a payment and permits restoring it', async () => {
     const uid = 'payment-owner';
     const invoicePath = `personalFinance/${uid}/invoices/card-2026-11`;
