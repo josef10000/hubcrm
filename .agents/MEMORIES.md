@@ -1013,3 +1013,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Checkout próprio grava moeda BRL e `paidAt` quando a ordem nasce paga. O webhook Asaas grava valor, data, moeda e pode incluir região aproximada por UF já existente do cliente; nunca salvar/coletar localização precisa para o globo. Arcos aparecem apenas quando essa região grosseira está disponível.
 - A visualização tem modo Satélite e modo Operação; a textura fallback gera mapa determinístico de continentes em vez de formas aleatórias. Rotação/iluminação são atualizadas com custo menor, a aba fora de vista pausa a renderização e movimento respeita `prefers-reduced-motion`.
 - O índice composto `orders(status, paidAt desc)` dá suporte à consulta diária. Pedidos históricos sem `paidAt` não entram na métrica até receberem a data de confirmação; manter esse comportamento explícito para não contar registros incompletos.
+
+## 2026-12-02 — Refinamento Liquid Glass da dock
+- A dock recebeu camadas de reflexão local, gradientes de luz superior, bordas com brilho interno e sombras em níveis para separar a cápsula dos botões. O reflexo acompanha o ponteiro via variáveis CSS sem estado React por quadro.
+- Superfícies clara/escura mantêm translucidez legível e usam `backdrop-filter` com fallback por gradientes/sombras. Magnificação e abertura imediata continuam; sem nova demora de hover ou camada que captura cliques. Transições adicionadas respeitam `prefers-reduced-motion`.

@@ -174,6 +174,15 @@ export default function LiquidGlassDock() {
     }, 180);
   }
 
+  function trackDockReflection(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'touch') return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+    event.currentTarget.style.setProperty('--dock-glass-x', `${x}%`);
+    event.currentTarget.style.setProperty('--dock-glass-y', `${y}%`);
+  }
+
   useEffect(() => {
     const handleOutside = (event: PointerEvent) => {
       if (dockContainerRef.current?.contains(event.target as Node)) return;
@@ -283,30 +292,36 @@ export default function LiquidGlassDock() {
   // Estilo Liquid Glass adaptativo para temas escuros e claros (ex: Branco Elite)
   const glassSurfaceStyle: React.CSSProperties = palette.isLight
     ? {
-        background:
-          'linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 245, 249, 0.82) 100%)',
+        background: `radial-gradient(150px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.52), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.22) 24%, transparent 62%), linear-gradient(145deg, rgba(255, 255, 255, 0.89) 0%, rgba(241, 245, 249, 0.82) 100%)`,
         boxShadow:
-          '0 20px 50px rgba(15, 23, 42, 0.16), inset 0 1px 0.5px rgba(255, 255, 255, 0.95)',
-        borderColor: 'rgba(15, 23, 42, 0.12)'
+          '0 20px 50px rgba(15, 23, 42, 0.16), 0 3px 18px rgba(255, 255, 255, 0.16), inset 0 1px 0.75px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(15, 23, 42, 0.08)',
+        borderColor: 'rgba(255, 255, 255, 0.72)',
+        backdropFilter: 'blur(32px) saturate(185%)',
+        WebkitBackdropFilter: 'blur(32px) saturate(185%)'
       }
     : {
-        background: `linear-gradient(145deg, rgba(12, 18, 32, 0.84) 0%, rgba(8, 12, 24, 0.80) 58%, rgba(${palette.rgb}, 0.10) 100%)`,
-        boxShadow: `0 24px 60px rgba(0, 0, 0, 0.76), inset 0 1px 0.5px rgba(255, 255, 255, 0.30), inset 0 -1px 1px rgba(${palette.rgb}, 0.22)`,
-        borderColor: 'rgba(255, 255, 255, 0.18)'
+        background: `radial-gradient(150px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.20), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.035) 24%, transparent 62%), linear-gradient(145deg, rgba(16, 23, 38, 0.78) 0%, rgba(8, 12, 24, 0.76) 58%, rgba(${palette.rgb}, 0.10) 100%)`,
+        boxShadow: `0 24px 60px rgba(0, 0, 0, 0.72), 0 2px 18px rgba(0, 0, 0, 0.24), inset 0 1px 0.75px rgba(255, 255, 255, 0.38), inset 0 -1px 1px rgba(${palette.rgb}, 0.24)`,
+        borderColor: 'rgba(255, 255, 255, 0.22)',
+        backdropFilter: 'blur(34px) saturate(195%)',
+        WebkitBackdropFilter: 'blur(34px) saturate(195%)'
       };
 
   const dockBarStyle: React.CSSProperties = palette.isLight
     ? {
-        background:
-          'linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(248, 250, 252, 0.78) 100%)',
+        background: `radial-gradient(130px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.55), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.18) 26%, transparent 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 250, 252, 0.78) 100%)`,
         boxShadow:
-          '0 18px 44px rgba(15, 23, 42, 0.14), inset 0 1px 0.5px rgba(255, 255, 255, 0.95)',
-        borderColor: 'rgba(15, 23, 42, 0.12)'
+          '0 18px 44px rgba(15, 23, 42, 0.14), 0 3px 16px rgba(255, 255, 255, 0.22), inset 0 1px 0.75px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(15, 23, 42, 0.07)',
+        borderColor: 'rgba(255, 255, 255, 0.74)',
+        backdropFilter: 'blur(30px) saturate(190%)',
+        WebkitBackdropFilter: 'blur(30px) saturate(190%)'
       }
     : {
-        background: `linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 18, 32, 0.68) 50%, rgba(${palette.rgb}, 0.10) 100%)`,
-        boxShadow: `0 20px 50px rgba(0, 0, 0, 0.72), inset 0 1px 0.5px rgba(255, 255, 255, 0.36), inset 0 -1px 1px rgba(${palette.rgb}, 0.22)`,
-        borderColor: 'rgba(255, 255, 255, 0.18)'
+        background: `radial-gradient(130px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.22), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.035) 26%, transparent 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(12, 18, 32, 0.68) 50%, rgba(${palette.rgb}, 0.10) 100%)`,
+        boxShadow: `0 20px 50px rgba(0, 0, 0, 0.68), 0 2px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0.75px rgba(255, 255, 255, 0.40), inset 0 -1px 1px rgba(${palette.rgb}, 0.24)`,
+        borderColor: 'rgba(255, 255, 255, 0.24)',
+        backdropFilter: 'blur(32px) saturate(200%)',
+        WebkitBackdropFilter: 'blur(32px) saturate(200%)'
       };
 
   return (
@@ -329,6 +344,7 @@ export default function LiquidGlassDock() {
         data-hidden={isDockHidden ? 'true' : 'false'}
         inert={modalProtected}
         onPointerEnter={revealDock}
+        onPointerMove={trackDockReflection}
         onPointerLeave={scheduleDismiss}
         onPointerDownCapture={() => setDockHasKeyboardFocus(false)}
         onFocusCapture={event => {
@@ -606,7 +622,7 @@ export default function LiquidGlassDock() {
 
         {/* BARRA ÚNICA LIQUID GLASS DOCK */}
         <div
-          className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-[26px] border backdrop-blur-[28px] saturate-[190%] overflow-x-auto no-scrollbar max-w-full"
+          className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-[26px] border backdrop-blur-[32px] saturate-[195%] overflow-x-auto no-scrollbar max-w-full transition-[box-shadow,border-color] duration-200 motion-reduce:transition-none"
           style={dockBarStyle}
         >
           {/* Favoritos */}
@@ -622,7 +638,7 @@ export default function LiquidGlassDock() {
               }
             }}
             onClick={() => toggleGroupClick('favorites', 0)}
-            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border ${
+            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md ${
               activeGroupId === 'favorites'
                 ? 'bg-amber-400/20 border-amber-300/45 text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.25)]'
                 : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/10 text-gray-300 hover:text-amber-300'
@@ -670,7 +686,7 @@ export default function LiquidGlassDock() {
                     toggleGroupClick(group.id, dockIdx);
                   }
                 }}
-                className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border ${
+                className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md ${
                   active || isOpen
                     ? 'bg-primary-500/20 border-primary-500/45 text-primary-300'
                     : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/10 text-gray-300 hover:text-white'
@@ -725,7 +741,7 @@ export default function LiquidGlassDock() {
               setProfileMenuOpen(false);
               window.dispatchEvent(new CustomEvent('hub:open-command-palette'));
             }}
-            className="relative w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-gray-300 hover:text-primary-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="relative w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-gray-300 hover:text-primary-400 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md"
             aria-label="Busca Rápida"
           >
             <Search size={18} />
@@ -746,7 +762,7 @@ export default function LiquidGlassDock() {
               setProfileMenuOpen(false);
               toggleMinimize();
             }}
-            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border ${
+            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md ${
               isPlaying || !isMinimized
                 ? 'bg-emerald-400/20 border-emerald-300/45 text-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.28)]'
                 : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/10 text-gray-300 hover:text-white'
