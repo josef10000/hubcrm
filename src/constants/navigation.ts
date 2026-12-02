@@ -7,7 +7,6 @@ import {
   Calendar,
   MessageCircle,
   Globe,
-  LayoutTemplate,
   CreditCard,
   Wallet,
   BarChart3,
@@ -90,8 +89,7 @@ export const navGroups: NavigationGroup[] = [
     label: 'Ideias & Canvas',
     icon: Lightbulb,
     items: [
-      { icon: Lightbulb, label: 'Ideas Studio', path: '/ideas-studio', newTab: true },
-      { icon: LayoutTemplate, label: 'Pranchetas do Ideas Studio', path: '/ideas-studio/canvas', newTab: true }
+      { icon: Lightbulb, label: 'Ideas Studio', path: '/ideas-studio', newTab: true }
     ]
   },
   {

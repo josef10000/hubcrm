@@ -197,7 +197,7 @@ export default function FinanceView() {
             className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'conciliation' ? 'bg-primary-500 text-gray-900 shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
           >
             <Receipt size={18} />
-            Conciliação
+            Asaas · Categorizar
             {pendingConciliationCount > 0 && (
               <span className="ml-1 px-2 py-0.5 text-[10px] font-bold bg-red-500 text-white rounded-full animate-pulse">
                 {pendingConciliationCount}

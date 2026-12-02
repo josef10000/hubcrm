@@ -72,7 +72,7 @@ export default function BillingView() {
             className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'conciliacao' ? 'bg-emerald-500 text-gray-900 shadow-lg shadow-emerald-500/20' : 'bg-black/40 text-gray-400 hover:bg-black/20'}`}
           >
             <Activity size={18} />
-            Conciliação OFX
+            Importar OFX
           </button>
           <button
             onClick={() => setActiveTab('categorias')}
