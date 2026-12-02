@@ -4,7 +4,6 @@ import { getUsedLimit, money, today, type BankAccount, type CardInvoice, type Cr
 import WalletCardComparison from './WalletCardComparison';
 import './PersonalWallet.css';
 import WalletInstrument from './WalletInstrument';
-import { walletArtwork } from './walletArtwork';
 import { getBankAccountOptions, getCardModel } from './walletCatalog';
 import { bankLogoPath, bankPresets, cardBrandLogo, inferBankPreset } from './walletBranding';
 
@@ -168,7 +167,6 @@ export default function PersonalWallet({
     const bankPreset = card.bankPreset || inferBankPreset(card.bank || '');
     const issuerLogo = bankLogoPath(bankPreset);
     const model = getCardModel(bankPreset, card.cardModelId);
-    const artwork = walletArtwork(model?.artworkUrl);
     const brandLogo = cardBrandLogo(card.brand);
     const lastDigits = !discreet && /^\d{4}$/.test(card.lastDigits) ? card.lastDigits : '';
     const invoiceAmount = invoice?.totalCents ?? 0;
@@ -190,15 +188,14 @@ export default function PersonalWallet({
           frontDescription={['Frente', cardType, card.bank, brand, lastDigits && `final ${lastDigits}`].filter(Boolean).join('. ')}
           backDescription={`Verso. Fecha no dia ${card.closingDay}. Vence no dia ${card.dueDay}. Conta vinculada: ${linkedAccountLabel}.`}
           front={<>
-            {artwork && <img className="wallet-instrument-artwork" src={artwork} alt="" loading="lazy" />}
             <span className="flex items-center justify-between gap-2">
               <span className="personal-instrument-issuer">{issuerLogo ? <img className="personal-wallet-brand-logo" src={issuerLogo} data-bank={bankPreset} alt="" /> : <CreditCardIcon size={16} className="shrink-0" />}<span className="truncate">{card.bank || 'Crédito'}</span></span>
               {brandLogo ? <img className="personal-wallet-card-brand" src={brandLogo.src} alt={brandLogo.alt} /> : brand && <span className="personal-instrument-brand truncate">{brand}</span>}
             </span>
             <span className="grid min-w-0 gap-1">
-              <span className={`personal-instrument-name ${artwork ? 'wallet-instrument-with-artwork' : ''}`}>{model?.name || card.name}</span>
-              <span className={`personal-instrument-caption ${artwork ? 'wallet-instrument-with-artwork' : ''}`}>{[model?.category, cardType].filter(Boolean).join(' · ')}</span>
-              {model && card.name !== model.name && <span className={`personal-instrument-caption truncate ${artwork ? 'wallet-instrument-with-artwork' : ''}`}>{card.name}</span>}
+              <span className="personal-instrument-name">{model?.name || card.name}</span>
+              <span className="personal-instrument-caption">{[model?.category, cardType].filter(Boolean).join(' · ')}</span>
+              {model && card.name !== model.name && <span className="personal-instrument-caption truncate">{card.name}</span>}
               {lastDigits && <span className="font-mono text-xs tracking-widest">•••• {lastDigits}</span>}
             </span>
           </>}

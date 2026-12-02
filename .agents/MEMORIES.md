@@ -992,3 +992,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Teste browser cobre cadastro/edição/reload/modelo/cores/vínculo/hover/teclado/reduced-motion/mobile/dock e imagens locais carregadas. Testes de regras validam legado/salvar/ler/limpar/rejeitar inválidos/isolamento.
 - Validação concluída: 204 unitários, 20 testes de regras, 4 jornadas autenticadas e 4 públicas aprovadas; typecheck/lint/build passaram. Desktop1440×900 e edição390×844 conferidos; movimento+flip/reduced-motion e downloadreal de imagem local assertados. README e catálogo documentam fontes/manutenção/limites.
 - Backup export/restauração atualizado para preservar IDs dos modelos e bankPreset, além de remapear vínculo da conta; teste de ida/restauração passou. Total final:205 unitários aprovados.
+
+## 2026-12-02 — Correção da referência dentro do cartão
+- Removida a foto/miniatura sobreposta na face dos cartões da carteira: o usuário pediu um único cartão, sem outro cartão desenhado dentro. Removidas também as restrições de largura dos textos associadas à miniatura. Modelos, cores, logos, categorias, movimento e verso permanecem.
+- Imagens oficiais ficam somente no bloco separado de referência no editor de cadastro/edição; não devem voltar a ser sobrepostas na face do instrumento.

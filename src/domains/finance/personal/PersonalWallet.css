@@ -148,20 +148,6 @@
   --instrument-direction: 219deg;
 }
 
-.wallet-instrument-artwork {
-  position: absolute;
-  pointer-events: none;
-  right: 2%;
-  top: 24%;
-  width: 43%;
-  height: 60%;
-  object-fit: contain;
-}
-
-.wallet-instrument-with-artwork {
-  max-width: 60%;
-}
-
 .personal-instrument[data-kind='credit'][data-reference-model='true'] .personal-instrument-face::before {
   background: none;
 }
