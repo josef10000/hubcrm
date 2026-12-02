@@ -1,6 +1,6 @@
 
 import React, { lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
@@ -64,13 +64,6 @@ const ProposalPublicView = lazy(() => import('@commercial/views/ProposalPublicVi
 import { GlobalModals } from '../shell/GlobalModals';
 import { useAppTitle } from './useAppTitle';
 import { IdeasStudioGate, IdeasStudioShell } from '@/domains/ideas/components/IdeasStudioShell';
-
-function LegacyCanvasRedirect() {
-  const { id } = useParams<{ id?: string }>();
-  const location = useLocation();
-  const destination = id ? `/ideas-studio/canvas/${encodeURIComponent(id)}` : '/ideas-studio/canvas';
-  return <Navigate to={`${destination}${location.search}${location.hash}`} replace />;
-}
 
 export function AppRouter() {
   const { user, userProfile, isBirthday } = useAuth();
@@ -161,8 +154,8 @@ export function AppRouter() {
                       <Route path="/analytics" element={hasPermission('VIEW_REPORTS') ? <AnalyticsView /> : <Navigate to="/" />} />
                       <Route path="/finance" element={hasPermission('MANAGE_FINANCE') ? <FinanceView /> : <Navigate to="/" />} />
                       <Route path="/admin" element={hasPermission('MANAGE_SETTINGS') ? <AdministrativeView /> : <Navigate to="/" />} />
-                      <Route path="/canvas" element={<LegacyCanvasRedirect />} />
-                      <Route path="/canvas/:id" element={<LegacyCanvasRedirect />} />
+                      <Route path="/canvas" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <CanvasListView /> : <Navigate to="/" />} />
+                      <Route path="/canvas/:id" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <CanvasEditorView /> : <Navigate to="/" />} />
                       
                       {/* General Workspace Routes */}
                       <Route path="/wiki" element={<WikiView />} />
