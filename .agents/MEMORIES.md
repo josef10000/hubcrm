@@ -1017,3 +1017,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-02 — Refinamento Liquid Glass da dock
 - A dock recebeu camadas de reflexão local, gradientes de luz superior, bordas com brilho interno e sombras em níveis para separar a cápsula dos botões. O reflexo acompanha o ponteiro via variáveis CSS sem estado React por quadro.
 - Superfícies clara/escura mantêm translucidez legível e usam `backdrop-filter` com fallback por gradientes/sombras. Magnificação e abertura imediata continuam; sem nova demora de hover ou camada que captura cliques. Transições adicionadas respeitam `prefers-reduced-motion`.
+
+## 2026-12-02 — Zoom amplo no grafo do Ideas Studio
+- O mapa de `IdeaConstellation` permite afastar até 12% (antes o limite era 45%), aproximar até 250% e agora mostra controles visíveis de menos/mais zoom e enquadrar todos os nós.
+- Zoom pelo scroll preserva o ponto sob o cursor; o ajuste de enquadramento calcula os limites atuais dos nós e centraliza a nuvem. Em escalas abaixo de 52%, rótulos dos nós não selecionados somem para evitar sobreposição e manter os pontos legíveis; o nó selecionado permanece rotulado e clicável.

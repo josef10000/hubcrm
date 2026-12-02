@@ -1,13 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Maximize2, Minus, Plus } from 'lucide-react';
 import type { StudioGraphNode } from '../studioGraph';
 
 const colors = ['#64e6d1', '#8da7ff', '#efa8d7', '#ffc978', '#a9e48d', '#b5a0ff'];
 type Node = { id: string; x: number; y: number; vx: number; vy: number; radius: number; color: string };
 const kindColors: Record<string, string> = { idea: '#64e6d1', product: '#f7b955', icp: '#70a4ff', 'offer-blueprint': '#be9cff', funnel: '#ff8a75', creative: '#f18bc8', canvas: '#73d6bd', checkout: '#a6db73' };
 export type GraphBackdrop = 'deep' | 'black' | 'paper';
+const MIN_GRAPH_ZOOM = 0.12;
+const MAX_GRAPH_ZOOM = 2.5;
 
 export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'deep' }: { ideas: StudioGraphNode[]; selectedId: string; onSelect: (id: string) => void; backdrop?: GraphBackdrop }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [zoomLevel, setZoomLevel] = useState(1);
   const ideasRef = useRef(ideas); const selectedRef = useRef(selectedId); const callbackRef = useRef(onSelect);
   const backdropRef = useRef(backdrop);
   const nodesRef = useRef<Node[]>([]); const viewRef = useRef({ scale: 1, x: 0, y: 0 });
@@ -58,17 +62,68 @@ export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'dee
       }
       ctx.save(); ctx.translate(width / 2 + view.x, height / 2 + view.y); ctx.scale(view.scale, view.scale);
       for (const idea of current) for (const relation of idea.relations) { const a = byId.get(idea.id), b = byId.get(relation.id); if (!a || !b || idea.id > relation.id) continue; const focus = idea.id === selectedRef.current || relation.id === selectedRef.current; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = focus ? 'rgba(58,196,177,.82)' : theme === 'paper' ? 'rgba(45,61,70,.2)' : 'rgba(139,166,199,.2)'; ctx.lineWidth = focus ? 2 : 1; ctx.stroke(); }
-      for (const node of nodes) { const idea = ideaById.get(node.id); if (!idea) continue; ctx.shadowBlur = node.id === selectedRef.current ? 28 : 15; ctx.shadowColor = node.color; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2); ctx.fillStyle = node.id === selectedRef.current ? node.color : `${node.color}b8`; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius + 4, 0, Math.PI * 2); ctx.strokeStyle = node.id === selectedRef.current ? `${node.color}88` : `${node.color}24`; ctx.stroke(); ctx.font = `${node.id === selectedRef.current ? '600 13px' : '500 11px'} Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = theme === 'paper' ? '#23313a' : '#eef5ff'; const label = idea.title.length > 24 ? idea.title.slice(0, 23) + '…' : idea.title; ctx.fillText(label || 'Ideia sem título', node.x, node.y + node.radius + 18); }
+      for (const node of nodes) { const idea = ideaById.get(node.id); if (!idea) continue; ctx.shadowBlur = node.id === selectedRef.current ? 28 : 15; ctx.shadowColor = node.color; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2); ctx.fillStyle = node.id === selectedRef.current ? node.color : `${node.color}b8`; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius + 4, 0, Math.PI * 2); ctx.strokeStyle = node.id === selectedRef.current ? `${node.color}88` : `${node.color}24`; ctx.stroke(); if (view.scale < .52 && node.id !== selectedRef.current) continue; ctx.font = `${node.id === selectedRef.current ? '600 13px' : '500 11px'} Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = theme === 'paper' ? '#23313a' : '#eef5ff'; const label = idea.title.length > 24 ? idea.title.slice(0, 23) + '…' : idea.title; ctx.fillText(label || 'Ideia sem título', node.x, node.y + node.radius + 18); }
       ctx.restore(); frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     const point = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(), v = viewRef.current; return { x: (e.clientX - r.left - width / 2 - v.x) / v.scale, y: (e.clientY - r.top - height / 2 - v.y) / v.scale }; };
-    const down = (e: PointerEvent) => { const p = point(e); const n = [...nodesRef.current].reverse().find(node => Math.hypot(node.x - p.x, node.y - p.y) < node.radius + 10); dragging = n?.id ?? 'pan'; if (n) callbackRef.current(n.id); last = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); };
+    const down = (e: PointerEvent) => { const p = point(e), scale = viewRef.current.scale; const n = [...nodesRef.current].reverse().find(node => Math.hypot(node.x - p.x, node.y - p.y) < Math.max(node.radius + 10, 18 / scale)); dragging = n?.id ?? 'pan'; if (n) callbackRef.current(n.id); last = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); };
     const move = (e: PointerEvent) => { if (!dragging) return; if (dragging === 'pan') { viewRef.current.x += e.clientX - last.x; viewRef.current.y += e.clientY - last.y; } else { const n = nodesRef.current.find(node => node.id === dragging); if (n) { const p = point(e); n.x = p.x; n.y = p.y; n.vx = n.vy = 0; } } last = { x: e.clientX, y: e.clientY }; };
     const up = () => { dragging = null; };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); viewRef.current.scale = Math.max(.45, Math.min(2.5, viewRef.current.scale * (e.deltaY < 0 ? 1.08 : .92))); };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const view = viewRef.current;
+      const cursorX = e.clientX - rect.left - width / 2;
+      const cursorY = e.clientY - rect.top - height / 2;
+      const worldX = (cursorX - view.x) / view.scale;
+      const worldY = (cursorY - view.y) / view.scale;
+      const nextScale = Math.max(MIN_GRAPH_ZOOM, Math.min(MAX_GRAPH_ZOOM, view.scale * (e.deltaY < 0 ? 1.12 : .89)));
+      view.scale = nextScale;
+      view.x = cursorX - worldX * nextScale;
+      view.y = cursorY - worldY * nextScale;
+      setZoomLevel(nextScale);
+    };
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('wheel', wheel, { passive: false });
     return () => { cancelAnimationFrame(frame); observer.disconnect(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('wheel', wheel); };
   }, []);
-  return <canvas ref={canvasRef} className="h-full w-full touch-none cursor-grab active:cursor-grabbing" aria-label="Grafo de ideias: arraste os nós para explorar, clique para abrir e arraste o fundo para mover o mapa" />;
+
+  function changeZoom(factor: number) {
+    const view = viewRef.current;
+    view.scale = Math.max(MIN_GRAPH_ZOOM, Math.min(MAX_GRAPH_ZOOM, view.scale * factor));
+    setZoomLevel(view.scale);
+  }
+
+  function fitGraph() {
+    const canvas = canvasRef.current;
+    const nodes = nodesRef.current;
+    if (!canvas || nodes.length === 0) {
+      viewRef.current = { scale: 1, x: 0, y: 0 };
+      setZoomLevel(1);
+      return;
+    }
+    const { width, height } = canvas.getBoundingClientRect();
+    const minX = Math.min(...nodes.map(node => node.x - node.radius));
+    const maxX = Math.max(...nodes.map(node => node.x + node.radius));
+    const minY = Math.min(...nodes.map(node => node.y - node.radius));
+    const maxY = Math.max(...nodes.map(node => node.y + node.radius + 26));
+    const contentWidth = Math.max(maxX - minX, 1);
+    const contentHeight = Math.max(maxY - minY, 1);
+    const scale = Math.max(MIN_GRAPH_ZOOM, Math.min(MAX_GRAPH_ZOOM, Math.min((width - 88) / contentWidth, (height - 112) / contentHeight)));
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    viewRef.current = { scale, x: -centerX * scale, y: -centerY * scale };
+    setZoomLevel(scale);
+  }
+
+  return <div className="relative h-full w-full">
+    <canvas ref={canvasRef} className="h-full w-full touch-none cursor-grab active:cursor-grabbing" aria-label="Grafo de ideias: arraste os nós para explorar, clique para abrir e arraste o fundo para mover o mapa" />
+    <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-xl border border-white/10 bg-[#080d16]/80 p-1 shadow-lg backdrop-blur-xl" role="group" aria-label="Controles de zoom do grafo">
+      <button type="button" onClick={() => changeZoom(.8)} disabled={zoomLevel <= MIN_GRAPH_ZOOM} title="Afastar" aria-label="Afastar o grafo" className="grid h-8 w-8 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-35"><Minus size={15}/></button>
+      <span className="min-w-[3.25rem] text-center text-[10px] tabular-nums text-slate-400" aria-live="polite">{Math.round(zoomLevel * 100)}%</span>
+      <button type="button" onClick={() => changeZoom(1.25)} disabled={zoomLevel >= MAX_GRAPH_ZOOM} title="Aproximar" aria-label="Aproximar o grafo" className="grid h-8 w-8 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-35"><Plus size={15}/></button>
+      <span className="mx-0.5 h-5 w-px bg-white/10" aria-hidden="true" />
+      <button type="button" onClick={fitGraph} title="Enquadrar todos os nós" aria-label="Enquadrar todos os nós" className="grid h-8 w-8 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-teal-200"><Maximize2 size={14}/></button>
+    </div>
+  </div>;
 }
