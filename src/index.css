@@ -471,3 +471,20 @@
 }
 
 
+
+html[data-hub-privacy='active'] #root :is(input, textarea, select, [contenteditable='true']) {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  caret-color: transparent !important;
+}
+
+html[data-hub-privacy='active'] #root :is(input, textarea)::placeholder {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+html[data-hub-privacy='active'] #root canvas {
+  filter: blur(14px) brightness(0.35) !important;
+  opacity: 0.16 !important;
+}

@@ -10,7 +10,8 @@ import {
   Settings,
   Shield,
   LogOut,
-  X
+  X,
+  EyeOff
 } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
@@ -751,10 +752,10 @@ export default function LiquidGlassDock() {
           <motion.button
             type="button"
             data-dock-audio="true"
-            animate={getScaleForIdx(visibleGroups.length + 2)}
+            animate={getScaleForIdx(visibleGroups.length + 3)}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
             onMouseEnter={() => {
-              setHoveredIdx(visibleGroups.length + 2);
+              setHoveredIdx(visibleGroups.length + 3);
               setHoveredLabel('Focus Station (Áudio)');
             }}
             onClick={() => {
@@ -778,12 +779,33 @@ export default function LiquidGlassDock() {
             )}
           </motion.button>
 
-          {/* Avatar do Fundador */}
-          <motion.div
-            animate={getScaleForIdx(visibleGroups.length + 3)}
+          {/* Protege a tela com confirmação da conta atualmente conectada */}
+          <motion.button
+            type="button"
+            animate={getScaleForIdx(visibleGroups.length + 2)}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
             onMouseEnter={() => {
-              setHoveredIdx(visibleGroups.length + 3);
+              setHoveredIdx(visibleGroups.length + 2);
+              setHoveredLabel('Modo privacidade');
+            }}
+            onClick={() => {
+              setActiveGroupId(null);
+              setProfileMenuOpen(false);
+              window.dispatchEvent(new CustomEvent('hub:privacy-mode:request-toggle'));
+            }}
+            className="relative w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-teal-300/15 border border-white/10 text-gray-300 hover:text-teal-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md"
+            aria-label="Ativar ou desativar modo privacidade"
+            title="Modo privacidade"
+          >
+            <EyeOff size={18}/>
+          </motion.button>
+
+          {/* Avatar do Fundador */}
+          <motion.div
+            animate={getScaleForIdx(visibleGroups.length + 4)}
+            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+            onMouseEnter={() => {
+              setHoveredIdx(visibleGroups.length + 4);
               setHoveredLabel('Perfil & Configurações');
             }}
             onClick={() => {

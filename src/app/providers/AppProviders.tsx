@@ -7,6 +7,7 @@ import { UIProvider } from '@/contexts/UIContext';
 import { CRMProvider } from '@crm';
 import { DialogProvider } from '@auth';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { PrivacyModeController } from '@shared/components/PrivacyModeController';
 
 import { queryClient } from '@/lib/react-query';
 import { isFirebaseConfigured } from '@/lib/firebase';
@@ -35,6 +36,7 @@ export function AppProviders({ children }: AppProvidersProps) {
             <UIProvider>
               <CRMProvider>
                 {children}
+                <PrivacyModeController />
               </CRMProvider>
             </UIProvider>
           </AuthProvider>
