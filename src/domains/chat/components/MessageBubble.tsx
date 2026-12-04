@@ -1,3 +1,4 @@
+import {OfficeAvatar} from '../workspace/OfficeAvatar';
 import { MessageTypedContent } from '../message-content/MessageTypedContent';
 import { MessageAttachments } from '../message-content/MessageAttachments';
 import { AudioPlayer } from '../message-content/AudioPlayer';
@@ -172,7 +173,7 @@ export default function MessageBubble({
                 : 'bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 cursor-pointer hover:scale-105'
             }`}
           >
-            {isBot ? (
+            {deliveryAgentId ? <OfficeAvatar id={deliveryAgentId}/> : isBot ? (
               <Bot size={14} className="text-white" />
             ) : message.senderPhotoURL ? (
               <img src={message.senderPhotoURL} alt="" />

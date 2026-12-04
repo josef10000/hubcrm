@@ -219,6 +219,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByPlaceholder('Escreva uma mensagem...')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/chat-agent-layout.png'});
+  await expect(page.locator('.hub-chat-identity img[src^="data:image/png"]')).toBeVisible();
   const composer = page.getByPlaceholder('Escreva uma mensagem...');
   const dock = page.getByTestId('navigation-dock');
   await composer.hover();
@@ -237,6 +238,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByPlaceholder('Escreva uma mensagem...').fill('Mensagem de regressão modular');
   await page.getByPlaceholder('Escreva uma mensagem...').press('Enter');
   await expect(page.getByText('Mensagem de regressão modular', {exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Ferramentas da mensagem'}).click();
   await page.getByTitle('Templates Rápidos', {exact:true}).click();
   await expect(page.getByText('Templates de Resposta', {exact:true})).toBeVisible();
   await page.getByRole('button', {name:/Boas-vindas/}).click();
@@ -529,4 +531,44 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await edit.getByRole('button', {name:'Salvar',exact:true}).click();
   await expect(edit).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('uses the Office portrait in chat and opens Hub references without losing the conversation', async ({ page, request }) => {
+  const {email,password,orgId}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  await page.getByRole('button',{name:/Conversar diretamente com/}).click();
+  const portrait=page.locator('.hub-chat-identity img');
+  await expect(portrait).toHaveAttribute('src',/^data:image\/png/);
+  const image=await portrait.getAttribute('src');
+  const name = await portrait.getAttribute('alt');
+  await expect(page.locator('.hub-chat-sidebar').getByRole('img', { name: name!, exact: true }).first()).toHaveAttribute('src', image!);
+  const agentId = new URL(page.url()).searchParams.get('agentId');
+  expect(agentId).toBeTruthy();
+  const orgOffice = emulatorPaths + '/organizations/' + orgId + '/agent_office/config';
+  const updatedAgent = {
+    id: stringValue(agentId!), name: stringValue(name!), role: stringValue('Operações'),
+    look: { integerValue: '9' }, color: stringValue('#1901ee'),
+  };
+  await expect(await request.patch(orgOffice, {
+    headers: adminHeaders,
+    data: { fields: { agents: { arrayValue: { values: [{ mapValue: { fields: updatedAgent } }] } } } },
+  })).toBeOK();
+  await expect(portrait).not.toHaveAttribute('src', image!);
+  const input=page.getByPlaceholder('Escreva uma mensagem...');
+  await input.fill('@Produto');
+  await page.getByRole('button',{name:/Produto de teste produto/i}).click();
+  await input.press('Enter');
+  await page.getByRole('button',{name:'@Produto de teste',exact:true}).click();
+  await expect(page.getByRole('complementary',{name:'Prévia'})).toBeVisible();
+  await page.getByRole('button',{name:'Fechar prévia'}).click();
+  await page.getByTitle('Gravar Mensagem de Voz',{exact:true}).click();
+  await page.getByTitle('Revisar gravação',{exact:true}).click();
+  await expect(page.getByRole('button',{name:'Guardar no Ideas Studio'})).toBeVisible();
+  await page.getByRole('button',{name:'Descartar',exact:true}).click();
 });

@@ -1,10 +1,11 @@
 import { speechRecognitionConstructor, type SpeechRecognitionInstance, type SpeechResultEvent, type SpeechErrorEvent } from './speechRecognition';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from 'react';
-import { uploadFileToR2 } from '@/lib/r2';
+import type {Recording} from '../workspace/VoiceReview';
 import { toast } from 'sonner';
 import type { MessageInputProps } from '../components/messageInputTypes';
 interface Options { onSend: MessageInputProps['onSend']; members: string[]; parentMessageId?: string; chatId?: string | null; text: string; setText: Dispatch<SetStateAction<string>>; setDraft: (chatId: string, text: string) => void; textareaRef: RefObject<HTMLTextAreaElement | null>; setUploading: (value: boolean) => void }
 export function useMessageVoice({ onSend, members, parentMessageId, chatId, text, setText, setDraft, textareaRef, setUploading }: Options) {
+  const [pendingVoice,setPendingVoice]=useState<Recording|null>(null);
   // Estados para Digitação por Voz no input de texto
   const [isDictating, setIsDictating] = useState(false);
   const dictationRecognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -178,7 +179,7 @@ export function useMessageVoice({ onSend, members, parentMessageId, chatId, text
       audioChunksRef.current = [];
       isCancelledRef.current = false;
       audioTranscriptionRef.current = '';
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      const mediaRecorder = new MediaRecorder(stream, MediaRecorder.isTypeSupported('audio/webm') ? { mimeType:'audio/webm' } : undefined);
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
@@ -199,27 +200,14 @@ export function useMessageVoice({ onSend, members, parentMessageId, chatId, text
           return;
         }
         if (audioChunksRef.current.length === 0) { stream.getTracks().forEach(track => track.stop()); return; }
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioBlob = new Blob(audioChunksRef.current, { type: mediaRecorder.mimeType || 'audio/webm' });
 
         // Captura a transcrição acumulada antes de limpar
         const finalTranscription = audioTranscriptionRef.current.trim() || undefined;
         audioTranscriptionRef.current = '';
 
-        setUploading(true);
-        const id = toast.loading('Enviando mensagem de voz...');
-        try {
-          const file = new File([audioBlob], `audio-${Date.now()}_duration_${recordingSecondsRef.current}.webm`, { type: 'audio/webm' });
-          const activeChatId = chatId || 'general';
-          const url = await uploadFileToR2(file, activeChatId);
-          onSend('Enviou uma mensagem de voz 🎙️', [], [url], null, members, "text", undefined, undefined, undefined, parentMessageId, undefined, undefined, undefined, finalTranscription);
-          toast.success('Mensagem de voz enviada!', { id });
-        } catch (error: any) {
-          console.error('[AUDIO_RECORD_UPLOAD_ERROR]', error);
-          toast.error(`Erro ao enviar mensagem de voz: ${error.message || 'tente novamente'}`, { id });
-        } finally {
-          setUploading(false);
-        }
-
+        const file = new File([audioBlob], `audio-${Date.now()}_duration_${recordingSecondsRef.current}.${audioBlob.type.includes('mp4')?'m4a':'webm'}`, {type:audioBlob.type});
+        setPendingVoice({file,transcript:finalTranscription||''});
         stream.getTracks().forEach(track => track.stop());
       };
 
@@ -431,5 +419,5 @@ export function useMessageVoice({ onSend, members, parentMessageId, chatId, text
     textareaRef.current?.focus();
   };
 
-  return { analyserRef, isDictating, toggleDictation, isRecording, recordingTime, canvasRef, startRecording, stopRecording, cancelRecording, formatTime };
+  return { pendingVoice,setPendingVoice,analyserRef, isDictating, toggleDictation, isRecording, recordingTime, canvasRef, startRecording, stopRecording, cancelRecording, formatTime };
 }

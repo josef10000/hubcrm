@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext,useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   collection,
@@ -11,7 +11,11 @@ import {
 import { db } from "@/lib/firebase";
 import { usePermissions } from "@auth";
 
+import {PreviewContext} from '../workspace/HubReferences';
+import {ReviewActions} from '../workspace/ReviewActions';
+import {useCRM} from '@crm';
 interface Delivery {
+  detail:string; path:string; productId:string; agentId:string;version:string;note:string;
   id: string;
   title: string;
   status: string;
@@ -19,9 +23,10 @@ interface Delivery {
 const statusLabels: Record<string, string> = {
   pending: "Para revisar",
   approved: "Aprovada",
-  rejected: "Rejeitada",
+  rejected: "Devolvida",
 };
 export function AgentDeliveries({ org, chat }: { org: string; chat: string }) {
+  const open=useContext(PreviewContext); const {offers}=useCRM();
   const { hasPermission } = usePermissions();
   const allowed = hasPermission("MANAGE_SETTINGS");
   const [params] = useSearchParams();
@@ -43,6 +48,7 @@ export function AgentDeliveries({ org, chat }: { org: string; chat: string }) {
         setItems(
           snapshot.docs.map((item) => ({
             id: item.id,
+            detail:item.get("detail")||"",path:item.get("targetPath")||"",productId:item.get("productId")||"",agentId:item.get("agentId")||"",version:String(item.get("version")||item.id.slice(-6)),note:item.get("decisionNote")||"",
             title: item.get("title"),
             status: item.get("status"),
           })),
@@ -82,13 +88,7 @@ export function AgentDeliveries({ org, chat }: { org: string; chat: string }) {
         <details>
           <summary>Entregas desta conversa ({items.length})</summary>
           {items.map((item) => (
-            <Link
-              key={item.id}
-              className="block py-1 text-teal-400"
-              to={"/operation-desk?review=" + encodeURIComponent(item.id)}
-            >
-              {item.title} · {statusLabels[item.status]}
-            </Link>
+            <button key={item.id} className="block py-2 text-left text-teal-500" onClick={()=>open({title:item.title,detail:[offers.find(o=>o.id===item.productId)?.name, item.agentId, 'Versão '+item.version,item.detail,item.note].filter(Boolean).join('\n'),path:item.path,actions:item.status==='pending'?<ReviewActions key={item.id} org={org} id={item.id}/>:undefined})}>{item.title} · {statusLabels[item.status]} <small>Ver entrega</small></button>
           ))}
         </details>
       )}

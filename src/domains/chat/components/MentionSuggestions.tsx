@@ -1,6 +1,8 @@
 import { User, Globe, Users } from 'lucide-react';
 
+import {ReferenceOptions,type HubRef} from '../workspace/HubReferences';
 interface MentionSuggestionsProps {
+  org?:string; onReference:(ref:HubRef)=>void;
   query: string;
   members: Array<{ uid: string; displayName: string; photoURL?: string }>;
   roles?: Array<{ id: string; name: string }>;
@@ -8,7 +10,7 @@ interface MentionSuggestionsProps {
   onClose: () => void;
 }
 
-export default function MentionSuggestions({ query, members, roles = [], onSelect, onClose }: MentionSuggestionsProps) {
+export default function MentionSuggestions({ org,onReference,query, members, roles = [], onSelect, onClose }: MentionSuggestionsProps) {
   const filteredMembers = members.filter(m => 
     m.displayName.toLowerCase().includes(query.toLowerCase())
   );
@@ -29,12 +31,13 @@ export default function MentionSuggestions({ query, members, roles = [], onSelec
   return (
     <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50 animate-in slide-in-from-bottom-2">
       <div className="p-3 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5">
-        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Mencionar Alguém</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Mencionar no Hub</span>
       </div>
       <div className="max-h-60 overflow-y-auto custom-scrollbar">
+        {org&&<ReferenceOptions org={org} query={query} select={onReference}/>}
         {results.map((item: any) => (
           <button
-            key={item.uid}
+            type="button" key={item.uid}
             onClick={() => onSelect(item)}
             className="w-full flex items-center gap-3 p-3 hover:bg-primary-500 hover:text-white transition-all group border-b border-gray-50 dark:border-white/5 last:border-0"
           >

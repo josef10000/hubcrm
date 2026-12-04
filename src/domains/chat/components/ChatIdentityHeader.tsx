@@ -1,3 +1,4 @@
+import {OfficeAvatar} from '../workspace/OfficeAvatar';
 import React from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp, MessageSquare, Search, X } from 'lucide-react';
 import type { Chat, ChatMessage } from '@/types/chat.types';
@@ -49,7 +50,7 @@ export function ChatIdentityHeader({
             : 'bg-primary-500/10 border-primary-500/20'
         } ${otherUserId ? 'cursor-pointer hover:scale-105 transition-transform' : ''}`}
       >
-        {displayPhoto ? (
+        {chat?.agentId ? <OfficeAvatar id={chat?.agentId}/> : displayPhoto ? (
           <img src={displayPhoto} alt="" className="w-full h-full object-cover" />
         ) : chat?.type === 'channel' ? (
           <span className="text-xl">{chat.icon || '📢'}</span>

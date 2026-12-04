@@ -1,3 +1,6 @@
 /** Public adapter for cross-domain Office room synchronization. */
 export { queueOfficeRoomSync } from './officeRoomSync';
 export type { OfficeRoomSyncRequest, OfficeSyncedRoomKind } from './officeRoomSync';
+export {officePortrait} from './officeArt/officePortrait';
+export {readLocalOfficeConfiguration} from './office/officeConfiguration';
+export {useOfficeRuntime} from './office/useOfficeRuntime';

@@ -43,7 +43,7 @@ export function useMessageInputController({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout|null>(null);
 
-  const { analyserRef, isDictating, toggleDictation, isRecording, recordingTime, canvasRef, startRecording, stopRecording, cancelRecording, formatTime } = useMessageVoice({ onSend, members, parentMessageId, chatId, text, setText, setDraft, textareaRef, setUploading });
+  const { pendingVoice,setPendingVoice,analyserRef, isDictating, toggleDictation, isRecording, recordingTime, canvasRef, startRecording, stopRecording, cancelRecording, formatTime } = useMessageVoice({ onSend, members, parentMessageId, chatId, text, setText, setDraft, textareaRef, setUploading });
 
   const { isDragActive, fileInputRef, handleDrag, handleDrop, handleFileSelect } = useMessageAttachments({ onSend, members, chatId, setUploading });
 
@@ -258,13 +258,13 @@ export function useMessageInputController({
     }, 2000);
   };
 
-  const handleMentionSelect = (item: { uid: string; displayName: string }) => {
+  const handleMentionSelect = (item: { uid: string; displayName: string; token?:string }) => {
     const cursorPos = textareaRef.current?.selectionStart || 0;
     const lastAtPos = text.lastIndexOf('@', cursorPos - 1);
 
     const beforeAt = text.slice(0, lastAtPos);
     const afterAt = text.slice(cursorPos);
-    const mentionText = `@${item.displayName.replace(/\s/g, '')} `;
+    const mentionText = (item.token ?? `@${item.displayName.replace(/\s/g, '')}`)+' ';
     const newVal = beforeAt + mentionText + afterAt;
 
     setText(newVal);
@@ -366,7 +366,7 @@ export function useMessageInputController({
     setProcessingBot,
     textareaRef,
     typingTimeoutRef,
-    analyserRef,
+    pendingVoice,setPendingVoice,analyserRef,
     isDictating,
     toggleDictation,
     isRecording,

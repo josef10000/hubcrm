@@ -1,3 +1,4 @@
+import {ReferenceButton,type Kind} from '../workspace/HubReferences';
 import React from 'react';
 
 interface MarkdownTextProps {
@@ -48,6 +49,10 @@ export default function MarkdownText({ text, isMine }: MarkdownTextProps) {
         return (
           <React.Fragment key={index}>
             {lines.map((line, lineIndex) => {
+              if(line.startsWith(location.origin+'/chat?')){
+                const url=new URL(line);
+                if(url.searchParams.has('chatId')&&url.searchParams.has('messageId'))return <a key={lineIndex} href={url.href} target="_blank" rel="noreferrer" className="text-teal-500 underline">Abrir mensagem original</a>;
+              }
               // Tratar Citações (Blockquotes: começar com "> ")
               if (line.startsWith('>') && (line[1] === ' ' || line[1] === undefined)) {
                 const quoteContent = line.slice(1).trim();
@@ -91,11 +96,13 @@ function renderInlineStyles(text: string, isMine: boolean): React.ReactNode[] {
 
   // Regex para segmentar por menções (@nome), código inline (`código`), negrito (**negrito**) e itálico (*itálico* ou _itálico_)
   // Usamos grupos de captura para incluir os delimitadores no split e poder tratá-los
-  const inlineRegex = /(@todos|@everyone|@[a-zA-Z0-9_\u00C0-\u017F]+|`[^`\n]+`|\*\*[^*]+?\*\*|\*[^*]+?\*|_[^_]+?_)/g;
+  const inlineRegex = /(@\[[^\]\n]+\]\((?:produto|ideia|agente|criativo|funil):[^)\s]+\)|@todos|@everyone|@[a-zA-Z0-9_\u00C0-\u017F]+|`[^`\n]+`|\*\*[^*]+?\*\*|\*[^*]+?\*|_[^_]+?_)/g;
   
   const tokens = text.split(inlineRegex);
 
   return tokens.map((token, i) => {
+    const ref=token.match(/^@\[([^\]]+)\]\((produto|ideia|agente|criativo|funil):([^)]+)\)$/);
+    if(ref){try{return <ReferenceButton key={i} item={{name:ref[1],kind:ref[2] as Kind,id:decodeURIComponent(ref[3])}}/>;}catch{return token;}}
     // 1. Código Inline (delimitado por ` `)
     if (token.startsWith('`') && token.endsWith('`')) {
       const code = token.slice(1, -1);

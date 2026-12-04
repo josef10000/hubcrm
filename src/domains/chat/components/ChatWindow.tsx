@@ -21,7 +21,8 @@ import ImageLightbox from './ImageLightbox';
 import ThreadSidebar from './ThreadSidebar';
 
 
-export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
+import {AgentHandoff} from '../workspace/AgentHandoff';
+export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWindowProps) {
   const controller = useChatWindowController({ chatId, chat });
   const {
     messages,
@@ -329,6 +330,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
             >
               Copiar
             </button>
+            {onOpenChat&&<AgentHandoff agentId={chat.agentId} chatId={chat.id} messages={messages.filter(m=>selectedMessageIds.includes(m.id))} open={id=>{clearSelection();onOpenChat(id);}}/>}
             <button 
               onClick={() => setIsForwardBatchOpen(true)}
               className="px-4 py-2 bg-primary-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-primary-600 transition-all flex items-center gap-1.5 shadow-lg shadow-primary-500/20"

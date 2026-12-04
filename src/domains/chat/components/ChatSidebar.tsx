@@ -1,3 +1,4 @@
+import {OfficeAvatar} from '../workspace/OfficeAvatar';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, MessageCircle, User, Users, Star, Bookmark, Calendar, BellOff, Bell, ShieldOff, Hash, Compass } from 'lucide-react';
 import { ToggleButton } from '@heroui/react';
@@ -21,6 +22,7 @@ import { useDialog } from '@auth';
 import { usePermissions } from '@auth';
 import { useNavigate } from 'react-router-dom';
 
+import {AttentionInbox} from '../workspace/AttentionInbox';
 interface ChatSidebarProps {
   chats: Chat[];
   loading: boolean;
@@ -167,6 +169,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
         onNewChat={() => setIsNewChatModalOpen(true)}
         onNewGroup={() => setIsGroupModalOpen(true)}
       />
+      {effectiveOrgId && hasAnyPermission(['MANAGE_SETTINGS']) && <AttentionInbox chats={chats} uid={userProfile?.uid||''} onSelect={onSelect} key={effectiveOrgId} org={effectiveOrgId}/>}
       <ChatSidebarTabs
         activeTab={activeTab}
         onSelect={setActiveTab}
@@ -228,7 +231,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border border-gray-100 dark:border-white/10 overflow-hidden ${
                       isSelected ? 'bg-white/20' : 'bg-white dark:bg-white/10 shadow-sm'
                     }`}>
-                      {displayPhoto ? (
+                      {chat.agentId ? <OfficeAvatar id={chat.agentId}/> : displayPhoto ? (
                         <img src={displayPhoto} alt="" className="w-full h-full object-cover" />
                       ) : chat.type === 'self' ? (
                         <Star size={18} className={isSelected ? 'text-gray-900 dark:text-white' : 'text-amber-500'} />

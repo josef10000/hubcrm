@@ -1,4 +1,5 @@
 import '../chat-polish.css';
+import {readLocalOfficeConfiguration,useOfficeRuntime} from '@nexus';
 import { useAuth } from '@auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -12,21 +13,30 @@ import ChatWindow from '@chat/components/ChatWindow';
 import { Chat } from '@/types/chat.types';
 import { useSearchParams } from 'react-router-dom';
 
+import {PreviewContext,type Preview} from '../workspace/HubReferences';
+import {AgentsContext} from '../workspace/OfficeAvatar';
 export default function ChatView() {
   const { setFocusMode, focusMode, setSidebarOpen } = useUI();
   const { chats, loading } = useChatList();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, userProfile } = useAuth();
   const [selectedChatId, setSelectedChatId] = useState<string | null>(() => searchParams.get('chatId'));
-  const [agents, setAgents] = useState<AgentRecipient[]>([]);
+  const [configuredAgents, setAgents] = useState<AgentRecipient[]>([]);
+  const runtime=useOfficeRuntime(userProfile?.orgId);
+  const agents = React.useMemo(() => runtime.snapshot?.agents.map(incoming => ({
+    ...configuredAgents.find(configured => configured.id === incoming.id),
+    ...incoming,
+  })) ?? configuredAgents, [runtime.snapshot, configuredAgents]);
   const [openingAgent, setOpeningAgent] = useState(false);
   useEffect(() => {
-    if (!userProfile?.orgId) return;
+    if (!userProfile?.orgId) {setAgents([]);return;}
+    const local=readLocalOfficeConfiguration(localStorage,userProfile.uid).agents;
+    setAgents(local);
     return onSnapshot(doc(db, 'organizations', userProfile.orgId, 'agent_office', 'config'), snapshot => {
       const entries = snapshot.data()?.agents;
-      setAgents(Array.isArray(entries) ? entries.filter(item => typeof item.id === 'string' && typeof item.name === 'string') : []);
-    });
-  }, [userProfile?.orgId]);
+      setAgents(Array.isArray(entries) ? entries.filter(item => typeof item.id === 'string' && typeof item.name === 'string') : local);
+    },()=>setAgents(local));
+  }, [userProfile?.orgId,userProfile?.uid]);
   async function selectAgent(agentId: string) {
     const agent = agents.find(item => item.id === agentId);
     if (!agent || !userProfile?.orgId || !user || openingAgent) return;
@@ -53,14 +63,18 @@ export default function ChatView() {
     };
   }, []);
 
+  const [preview,setPreview]=useState<Preview|null>(null);
+  useEffect(()=>{setPreview(null);},[selectedChatId,userProfile?.orgId]);
+  useEffect(()=>{if(!preview)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setPreview(null);};window.addEventListener('keydown',close);return ()=>window.removeEventListener('keydown',close);},[preview]);
   const selectedChat = chats.find(c => c.id === selectedChatId) || null;
 
   return (
-    <div data-conversation-open={Boolean(selectedChatId)} className="hub-chat m-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-2xl animate-in fade-in duration-500 dark:border-white/10 dark:bg-black/40 dark:backdrop-blur-xl">
+    <AgentsContext.Provider value={agents}><PreviewContext.Provider value={setPreview}><div data-conversation-open={Boolean(selectedChatId)} className="hub-chat m-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-2xl animate-in fade-in duration-500 dark:border-white/10 dark:bg-black/40 dark:backdrop-blur-xl">
       <div className="flex min-h-0 flex-1">
         <ChatSidebar chats={chats} loading={loading} selectedId={selectedChatId} onSelect={setSelectedChatId} />
-        <ChatWindow chatId={selectedChatId} chat={selectedChat} onBack={() => { setSelectedChatId(null); setSearchParams({}, { replace: true }); }} />
+        <ChatWindow key={selectedChatId} chatId={selectedChatId} chat={selectedChat} onOpenChat={id=>{setSelectedChatId(id);setSearchParams({chatId:id},{replace:true});}} onBack={() => { setSelectedChatId(null); setSearchParams({}, { replace: true }); }} />
+        {preview&&<aside aria-label="Prévia" className="fixed inset-2 z-50 overflow-auto rounded-2xl bg-surface-elevated p-5 shadow-xl lg:static lg:w-80 lg:shrink-0"><button autoFocus onClick={()=>setPreview(null)}>Fechar prévia</button><h2 className="my-4 font-semibold">{preview.title}</h2><p className="mb-4 whitespace-pre-wrap">{preview.detail}</p>{/^\/[a-z0-9]/i.test(preview.path)&&!preview.path.includes('\\')&&<a className="block py-3 text-teal-500" href={preview.path} target="_blank" rel="noopener noreferrer">Abrir no Hub ↗</a>}{preview.actions}</aside>}
       </div>
-    </div>
+    </div></PreviewContext.Provider></AgentsContext.Provider>
   );
 }

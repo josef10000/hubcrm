@@ -1,5 +1,6 @@
 import { MessageQuickTemplateMenu } from './MessageQuickTemplateMenu';
-import React from 'react';
+import {VoiceReview} from '../workspace/VoiceReview';
+import React, {useState} from 'react';
 import { Send, Paperclip, Smile, X, Loader2, LayoutGrid, Image as ImageIcon, Clock, Mic, MicOff, Trash2, AlertTriangle } from 'lucide-react';
 import { ChatMessage } from '@/types/chat.types';
 import MentionSuggestions from './MentionSuggestions';
@@ -21,6 +22,8 @@ import { useMessageInputController } from '../hooks/useMessageInputController';
 import { filterCommands } from '@/helpers/botCommands';
 
 export default function MessageInput(props: MessageInputProps) {
+  const [toolsOpen,setToolsOpen]=useState(false);
+  React.useEffect(()=>{setToolsOpen(false);},[props.chatId]);
   const {
     drafts,
     setDraft,
@@ -67,7 +70,7 @@ export default function MessageInput(props: MessageInputProps) {
     setProcessingBot,
     textareaRef,
     typingTimeoutRef,
-    analyserRef,
+    pendingVoice,setPendingVoice,analyserRef,
     isDictating,
     toggleDictation,
     isRecording,
@@ -151,7 +154,7 @@ export default function MessageInput(props: MessageInputProps) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-6xl mx-auto w-full">
+      {pendingVoice ? <VoiceReview recording={pendingVoice} chatId={chatId||'general'} close={()=>setPendingVoice(null)} send={async(url,transcript)=>{await onSend('Mensagem de voz 🎙️',[],[url],replyTo,members,"text",undefined,undefined,undefined,parentMessageId,undefined,undefined,undefined,transcript);}}/> : <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-6xl mx-auto w-full">
         <input 
           type="file" 
           ref={fileInputRef} 
@@ -161,7 +164,7 @@ export default function MessageInput(props: MessageInputProps) {
         />
         
         {/* Barra de Ferramentas Superior */}
-        <div className="hub-chat-tools flex flex-wrap items-center gap-1">
+        {toolsOpen && <div className="hub-chat-tools flex flex-wrap items-center gap-1">
           <button 
             type="button" 
             disabled={uploading}
@@ -242,10 +245,23 @@ export default function MessageInput(props: MessageInputProps) {
           >
             {isDictating ? <MicOff size={18} /> : <Mic size={18} />}
           </button>
-        </div>
+              <button
+                type="button"
+                onClick={() => setIsSchedulerOpen(true)}
+                className={`p-3 rounded-2xl transition-all h-[46px] w-[46px] flex items-center justify-center shrink-0 ${
+                  scheduledAt
+                    ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/20'
+                    : 'text-gray-400 hover:text-amber-500 hover:bg-amber-500/10'
+                }`}
+                title="Agendar Mensagem"
+              >
+                <Clock size={20} />
+              </button>
+        </div>}
 
         {/* Área de Texto + Botão de Enviar */}
         <div className="flex items-end gap-2">
+          {!isRecording&&<button className="p-3 text-xl" type="button" aria-label="Ferramentas da mensagem" aria-expanded={toolsOpen} onClick={()=>setToolsOpen(!toolsOpen)}>+</button>}
           {isRecording ? (
             <div className="flex-1 flex flex-col md:flex-row items-center gap-4 bg-white/70 dark:bg-zinc-950/65 backdrop-blur-2xl border border-white/20 dark:border-white/10 p-4 rounded-[2rem] shadow-2xl shadow-primary-500/5 animate-in fade-in zoom-in-95 duration-300 min-h-[80px]">
               <div className="flex items-center gap-3 shrink-0">
@@ -300,10 +316,10 @@ export default function MessageInput(props: MessageInputProps) {
                   type="button" 
                   onClick={stopRecording}
                   className="px-5 py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl shadow-lg shadow-primary-500/20 hover:shadow-primary-500/30 border border-primary-600/10 hover:scale-[1.03] active:scale-95 transition-all duration-200 flex items-center gap-2 text-xs font-black uppercase tracking-wider"
-                  title="Enviar gravação"
+                  title="Revisar gravação"
                 >
                   <Send size={14} />
-                  Enviar
+                  Revisar áudio
                 </button>
               </div>
             </div>
@@ -311,7 +327,7 @@ export default function MessageInput(props: MessageInputProps) {
             <div className="flex-1 relative">
               {showMentions && (
                 <MentionSuggestions 
-                  query={mentionQuery} 
+                  org={effectiveOrgId||undefined} onReference={r=>handleMentionSelect({uid:r.id,displayName:r.name,token:'@['+r.name.replace(/[\]\n]/g,' ')+']('+r.kind+':'+encodeURIComponent(r.id)+')'})} query={mentionQuery}
                   members={teamProfiles.map(p => ({ uid: p.uid, displayName: p.displayName, photoURL: p.photoURL }))} 
                   roles={orgRoles.map(r => ({ id: r.id, name: r.name }))}
                   onSelect={handleMentionSelect} 
@@ -367,18 +383,7 @@ export default function MessageInput(props: MessageInputProps) {
                 <Mic size={20} />
               </button>
 
-              <button 
-                type="button" 
-                onClick={() => setIsSchedulerOpen(true)}
-                className={`p-3 rounded-2xl transition-all h-[46px] w-[46px] flex items-center justify-center shrink-0 ${
-                  scheduledAt 
-                    ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/20' 
-                    : 'text-gray-400 hover:text-amber-500 hover:bg-amber-500/10'
-                }`}
-                title="Agendar Mensagem"
-              >
-                <Clock size={20} />
-              </button>
+
 
               <button 
                 type="submit"
@@ -397,7 +402,7 @@ export default function MessageInput(props: MessageInputProps) {
             </div>
           )}
         </div>
-      </form>
+      </form>}
 
       <PollCreatorModal 
         isOpen={isPollModalOpen}
