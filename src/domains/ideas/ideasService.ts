@@ -11,6 +11,14 @@ export interface IdeaRecord {
   imageUrl: string;
   tags: string[];
   collection: string;
+  audience?: string;
+  problem?: string;
+  promise?: string;
+  hook?: string;
+  channel?: string;
+  nextStep?: string;
+  revisitAt?: Date | null;
+  draftType?: string;
   status: IdeaStatus;
   relations: IdeaRelation[];
   canvasIds: string[];
@@ -25,7 +33,9 @@ const dateValue = (value: unknown): Date | undefined => {
 };
 const clean = (item: Record<string, unknown>): IdeaRecord => ({
   id: String(item.id || ''), title: String(item.title || ''), body: String(item.body || ''), url: String(item.url || ''), imageUrl: String(item.imageUrl || ''),
-  tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [], collection: String(item.collection || ''), status: ['inbox','exploring','chosen','archived'].includes(String(item.status)) ? item.status as IdeaStatus : 'inbox',
+  tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [], collection: String(item.collection || ''),
+  audience: String(item.audience || ''), problem: String(item.problem || ''), promise: String(item.promise || ''), hook: String(item.hook || ''), channel: String(item.channel || ''), nextStep: String(item.nextStep || ''), draftType: String(item.draftType || ''), revisitAt: dateValue(item.revisitAt),
+  status: ['inbox','exploring','chosen','archived'].includes(String(item.status)) ? item.status as IdeaStatus : 'inbox',
   relations: Array.isArray(item.relations) ? item.relations.filter((relation): relation is IdeaRelation => Boolean(relation) && typeof relation === 'object' && typeof relation.id === 'string' && typeof relation.label === 'string') : [], canvasIds: Array.isArray(item.canvasIds) ? item.canvasIds.filter((id): id is string => typeof id === 'string') : [], createdBy: String(item.createdBy || ''),
   createdAt: dateValue(item.createdAt), updatedAt: dateValue(item.updatedAt),
 });

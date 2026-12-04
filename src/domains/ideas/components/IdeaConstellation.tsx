@@ -9,13 +9,14 @@ export type GraphBackdrop = 'deep' | 'black' | 'paper';
 const MIN_GRAPH_ZOOM = 0.12;
 const MAX_GRAPH_ZOOM = 2.5;
 
-export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'deep' }: { ideas: StudioGraphNode[]; selectedId: string; onSelect: (id: string) => void; backdrop?: GraphBackdrop }) {
+export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'deep', clustered = false }: { ideas: StudioGraphNode[]; selectedId: string; onSelect: (id: string) => void; backdrop?: GraphBackdrop; clustered?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [zoomLevel, setZoomLevel] = useState(1);
   const ideasRef = useRef(ideas); const selectedRef = useRef(selectedId); const callbackRef = useRef(onSelect);
   const backdropRef = useRef(backdrop);
+  const clusteredRef = useRef(clustered);
   const nodesRef = useRef<Node[]>([]); const viewRef = useRef({ scale: 1, x: 0, y: 0 });
-  useEffect(() => { ideasRef.current = ideas; }, [ideas]); useEffect(() => { selectedRef.current = selectedId; }, [selectedId]); useEffect(() => { callbackRef.current = onSelect; }, [onSelect]); useEffect(() => { backdropRef.current = backdrop; }, [backdrop]);
+  useEffect(() => { ideasRef.current = ideas; }, [ideas]); useEffect(() => { selectedRef.current = selectedId; }, [selectedId]); useEffect(() => { callbackRef.current = onSelect; }, [onSelect]); useEffect(() => { backdropRef.current = backdrop; }, [backdrop]); useEffect(() => { clusteredRef.current = clustered; }, [clustered]);
   useEffect(() => {
     const canvas = canvasRef.current; const ctx = canvas?.getContext('2d'); if (!canvas || !ctx) return;
     let width = 0, height = 0, frame = 0, dragging: string | 'pan' | null = null, last = { x: 0, y: 0 };
@@ -43,6 +44,19 @@ export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'dee
           }
         }
       }
+      if (clusteredRef.current) {
+        const kinds = [...new Set(current.map(item => (item as StudioGraphNode).nodeKind))].sort();
+        const clusterRadius = Math.max(90, Math.min(width, height) * .28);
+        for (const item of current) {
+          const node = byId.get(item.id); if (!node) continue;
+          const kind = (item as StudioGraphNode).nodeKind;
+          const index = kinds.indexOf(kind);
+          const angle = (Math.PI * 2 * index / Math.max(kinds.length, 1)) - Math.PI / 2;
+          const targetX = Math.cos(angle) * clusterRadius, targetY = Math.sin(angle) * clusterRadius;
+          node.vx += (targetX - node.x) * .0014;
+          node.vy += (targetY - node.y) * .0014;
+        }
+      }
       for (const idea of current) for (const relation of idea.relations) { const a = byId.get(idea.id), b = byId.get(relation.id); if (!a || !b || idea.id > relation.id) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, rest = Math.max(115, Math.min(width, height) * .28), f = (d - rest) * .0024; a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; }
       for (const node of nodes) { if (node.id !== dragging) { node.vx *= .88; node.vy *= .88; node.x += node.vx; node.y += node.vy; } node.radius = node.id === selectedRef.current ? 17 : 12; }
       ctx.clearRect(0, 0, width, height); const view = viewRef.current;
@@ -63,6 +77,23 @@ export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'dee
       ctx.save(); ctx.translate(width / 2 + view.x, height / 2 + view.y); ctx.scale(view.scale, view.scale);
       for (const idea of current) for (const relation of idea.relations) { const a = byId.get(idea.id), b = byId.get(relation.id); if (!a || !b || idea.id > relation.id) continue; const focus = idea.id === selectedRef.current || relation.id === selectedRef.current; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = focus ? 'rgba(58,196,177,.82)' : theme === 'paper' ? 'rgba(45,61,70,.2)' : 'rgba(139,166,199,.2)'; ctx.lineWidth = focus ? 2 : 1; ctx.stroke(); }
       for (const node of nodes) { const idea = ideaById.get(node.id); if (!idea) continue; ctx.shadowBlur = node.id === selectedRef.current ? 28 : 15; ctx.shadowColor = node.color; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2); ctx.fillStyle = node.id === selectedRef.current ? node.color : `${node.color}b8`; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius + 4, 0, Math.PI * 2); ctx.strokeStyle = node.id === selectedRef.current ? `${node.color}88` : `${node.color}24`; ctx.stroke(); if (view.scale < .52 && node.id !== selectedRef.current) continue; ctx.font = `${node.id === selectedRef.current ? '600 13px' : '500 11px'} Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = theme === 'paper' ? '#23313a' : '#eef5ff'; const label = idea.title.length > 24 ? idea.title.slice(0, 23) + '…' : idea.title; ctx.fillText(label || 'Ideia sem título', node.x, node.y + node.radius + 18); }
+      ctx.restore();
+      // Compact overview minimap: keeps the overall constellation visible while zoomed in.
+      const mapWidth = Math.min(148, Math.max(104, width * .22)), mapHeight = 78, mapX = 14, mapY = height - mapHeight - 14;
+      ctx.save(); ctx.fillStyle = 'rgba(5,10,17,.72)'; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(mapX, mapY, mapWidth, mapHeight, 10); ctx.fill(); ctx.stroke();
+      if (nodes.length) {
+        const minX = Math.min(...nodes.map(node => node.x)), maxX = Math.max(...nodes.map(node => node.x));
+        const minY = Math.min(...nodes.map(node => node.y)), maxY = Math.max(...nodes.map(node => node.y));
+        const scale = Math.min((mapWidth - 18) / Math.max(maxX - minX, 1), (mapHeight - 18) / Math.max(maxY - minY, 1));
+        const offsetX = mapX + (mapWidth - (maxX - minX) * scale) / 2, offsetY = mapY + (mapHeight - (maxY - minY) * scale) / 2;
+        for (const node of nodes) { ctx.beginPath(); ctx.arc(offsetX + (node.x - minX) * scale, offsetY + (node.y - minY) * scale, node.id === selectedRef.current ? 2.8 : 1.7, 0, Math.PI * 2); ctx.fillStyle = node.color; ctx.fill(); }
+        const worldLeft = (-width / 2 - view.x) / view.scale, worldRight = (width / 2 - view.x) / view.scale;
+        const worldTop = (-height / 2 - view.y) / view.scale, worldBottom = (height / 2 - view.y) / view.scale;
+        const left = offsetX + (worldLeft - minX) * scale, right = offsetX + (worldRight - minX) * scale;
+        const top = offsetY + (worldTop - minY) * scale, bottom = offsetY + (worldBottom - minY) * scale;
+        ctx.strokeStyle = 'rgba(94,234,212,.8)'; ctx.lineWidth = 1; ctx.strokeRect(Math.max(mapX, left), Math.max(mapY, top), Math.max(0, Math.min(mapX + mapWidth, right) - Math.max(mapX, left)), Math.max(0, Math.min(mapY + mapHeight, bottom) - Math.max(mapY, top)));
+      }
       ctx.restore(); frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

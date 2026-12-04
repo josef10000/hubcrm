@@ -24,7 +24,12 @@ export default function NavItem({ icon: Icon, label, path, onClick, badge, newTa
         to={path}
         target={newTab ? '_blank' : undefined}
         rel={newTab ? 'noopener noreferrer' : undefined}
-        onClick={onClick}
+        onClick={event => {
+          onClick?.();
+          if (!newTab || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          window.open(new URL(path, window.location.origin).toString(), '_blank', 'noopener,noreferrer');
+        }}
         aria-current={isActive ? 'page' : undefined}
         className={`flex-1 flex items-center justify-between px-4 py-2.5 rounded-xl transition-all ${
           themeColor === 'cyberpunk' ? 'glitch-hover' : ''

@@ -442,7 +442,12 @@ export default function LiquidGlassDock() {
                                 to={item.path}
                                 target={item.newTab ? '_blank' : undefined}
                                 rel={item.newTab ? 'noopener noreferrer' : undefined}
-                                onClick={() => setActiveGroupId(null)}
+                                onClick={event => {
+                                  setActiveGroupId(null);
+                                  if (!item.newTab || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                  event.preventDefault();
+                                  window.open(new URL(item.path, window.location.origin).toString(), '_blank', 'noopener,noreferrer');
+                                }}
                                 className="flex items-center gap-2.5 flex-1 min-w-0"
                               >
                                 <PremiumIcon
@@ -681,7 +686,9 @@ export default function LiquidGlassDock() {
                 }}
                 onClick={() => {
                   if (group.items.length === 1) {
-                    navigate(group.items[0].path);
+                    const item = group.items[0];
+                    if (item.newTab) window.open(new URL(item.path, window.location.origin).toString(), '_blank', 'noopener,noreferrer');
+                    else navigate(item.path);
                     setActiveGroupId(null);
                   } else {
                     toggleGroupClick(group.id, dockIdx);
