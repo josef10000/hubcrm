@@ -1,64 +1,45 @@
 # Avaliação geral da qualidade do Hub Central
 
-**Revisão:** 29/11/2026
-**Nota técnica ponderada:** **9,21/10**
-**Base avaliada:** implementação modular e retirada dos fluxos legados de RH/folha; typecheck, lint e build locais passaram. CI do commit `d09dcce` passou em `main`, incluindo testes unitários, Firestore Emulator, checagens no Chromium, deploy Vercel e publicação das regras.
-**Escopo:** revisão de regras, APIs, arquitetura e rotas; TypeScript estrito global; ESLint; testes unitários, de regras e de navegador; build de produção.
+**Revisão:** 04/12/2026
 
-A nota é uma avaliação de engenharia com critérios e pesos explícitos. Ela não garante ausência de defeitos nem substitui monitoramento de produção. O proprietário confirmou que testou e aprovou os fluxos no ambiente publicado e o desempenho geral; este agente não repetiu a inspeção manual, pois o domínio exige SSO. O pipeline de validação, deploy Vercel e publicação das regras passou após a consolidação das funções de 15 para 11.
+**Commit avaliado:** `e84884a` (`main`)
 
-## Nota por área
+**Nota técnica do código:** **8,77/10**
 
-| Área | Peso | Nota | Contribuição | Base da avaliação |
+**Nota geral do sistema:** **8,82/10**
+
+Esta avaliação substitui a nota 9,21 publicada em 29/11. A nota anterior superestimava tipagem e evidência de regressão para o estado atual: o projeto compila em modo estrito, mas ainda tem uso expressivo de `any`; as últimas mudanças ainda não têm execução de CI confirmada. A nota é uma estimativa ponderada, não uma garantia de ausência de defeitos.
+
+## Notas por área
+
+| Área | Peso | Nota | Contribuição | Evidência e limite |
 |---|---:|---:|---:|---|
-| Segurança e isolamento | 20% | 9,2 | 1,84 | Remoção de leituras públicas amplas, regras por operação, validações de tenant e acesso, tokens separados para pagamentos públicos, idempotência e cobertura negativa no Emulator. Ainda depende de monitoramento contínuo e revisão dos novos fluxos de integração. |
-| Modularidade e arquitetura | 20% | 9,0 | 1,80 | Entradas públicas para CRM, auth, suporte, pessoas e Nexus; checagem de fronteira integrada ao lint; imports cruzados profundos eliminados; editor de Quiz dividido em view/canvas/catálogo/simuladores. Outras views longas ficam em migração incremental. |
-| Tipagem e manutenção | 15% | 9,5 | 1,425 | `strict: true` global, JavaScript fora do typecheck e `npm run typecheck` cobrindo aplicação e testes; ESLint efetivo com regras React Hooks e verificações de código inseguro. |
-| Testabilidade e regressões | 15% | 9,5 | 1,425 | 170 testes unitários, 15 testes de Firestore Rules, 4 jornadas públicas em Chromium e 1 fluxo autenticado de Canvas com Auth/Firestore Emulators. Há cobertura adicional de Office, finanças pessoais, propostas, checkout e webhook. |
-| Desempenho | 10% | 9,2 | 0,92 | Entrada medida em 492.629 bytes gzip; Canvas começa em 3.414 bytes gzip e só carrega quando aberto. O proprietário confirmou teste de desempenho aprovado; o CI também bloqueia chunks acima do orçamento. Esta revisão não coletou métricas LCP/INP independentes. |
-| Operação e publicação | 10% | 9,0 | 0,90 | CI valida typecheck, lint, testes, navegador, Emulator, build e orçamento de funções; Vercel publicou em `main` e as regras foram publicadas depois. O domínio tem SSO, então a checagem das telas em produção precisa de sessão autorizada. |
-| Adequação funcional | 10% | 9,0 | 0,90 | Remove folha, adiantamento salarial, contratação CLT/PJ e telas de RH do produto; preserva CRM, vendas digitais, financeiro real, projetos, chat e Office alinhados ao uso individual com agentes. O proprietário confirmou a aceitação de produção e desempenho. |
-| **Total** | **100%** |  | **9,21/10** | Soma ponderada exata: 9,21. |
+| Segurança e isolamento | 20% | 9,2 | 1,84 | A revisão anterior documenta regras por operação, validações de tenant, proteção de rotas públicas e cobertura no Firestore Emulator. Nenhuma alteração recente de segurança; a suíte não foi reexecutada nesta revisão. |
+| Modularidade e arquitetura | 20% | 8,7 | 1,74 | A checagem atual não encontrou imports profundos entre domínios e o lint a executa. Ainda há telas/componentes extensos: por exemplo, `FunnelArchitectEditorView` (983 linhas), `ChatWindow` (939), `OfferModal` (903) e `ClientModal` (803). |
+| Tipagem e manutenção | 15% | 8,6 | 1,29 | `strict: true` global e typecheck passam. Uma busca estática encontrou 495 linhas com padrões de `any` explícito em `src`, `api` e `shared`; inclui declarações e usos que precisam de triagem, portanto não equivale a 495 defeitos. ESLint não aplica `no-explicit-any` globalmente. |
+| Testes e regressões | 15% | 8,7 | 1,305 | Há 38 arquivos de teste no repositório e CI anterior documentado. Não executei testes nesta revisão; não encontrei workflow associado aos commits mais recentes `b74952e` e `e84884a`. |
+| Desempenho | 10% | 8,8 | 0,88 | Build atual passou e mede a entrada inicial em cerca de 490 KB gzip; módulos pesados são divididos em chunks. A checagem do orçamento de funções passou em 10/11, com uma posição de margem. LCP/INP independentes não foram medidos. |
+| Operação e publicação | 10% | 8,4 | 0,84 | Typecheck, lint, build e orçamento passaram localmente. O commit está em `main`, mas não há confirmação de CI, deploy Vercel ou inspeção autenticada de produção para esses commits. |
+| Adequação funcional | 10% | 9,2 | 0,92 | Produto e módulos recentes estão alinhados à operação individual com produtos digitais, financeiro real, ideias e agentes; o proprietário já confirmou uso e aceite de fluxos anteriores. A atualização visual da marca não altera regras de negócio. |
+| **Total geral** | **100%** |  | **8,815 → 8,82/10** | Soma ponderada. A nota técnica do código, renormalizada sem adequação funcional, é **8,77/10**. |
 
-## Mudanças desta revisão
+## Verificações desta revisão
 
-- Removemos do produto o painel de folha, adiantamento salarial Pix, comparativo de contratação CLT/PJ, templates de contrato de funcionários, gestão de equipe/RH e acesso ao modo de equipe. A rota legada de adiantamento retorna `410 Gone`; regras do Firestore não permitem mais acesso cliente às coleções de folha/adiantamento/férias. Registros históricos são preservados sem exclusão. O README agora descreve apenas o escopo atual.
-
-- Criamos entradas públicas para `@auth`, `@crm`, `@support` e `@nexus`; migramos consumidores externos e removemos os imports internos profundos entre domínios encontrados na auditoria. Um verificador arquitetural agora roda junto do lint.
-- Decompusemos `PageQuizEditorView`: 1.473 para 661 linhas na view principal, com `PageQuizCanvas`, `PageQuizSectionCatalog`, `PageQuizSimulatorModal` e `SalesPagePreviewModal` como componentes próprios.
-- Atualizamos o README para documentar o modelo de operação atual, os pontos de entrada e o fluxo entre domínios.
-
-- Após o CI rejeitar o deploy por exceder o limite Hobby da Vercel, consolidamos endpoints públicos em handlers com ações, preservamos as URLs via rewrites e baixamos a contagem de funções descobertas de 15 para 11. Um gate de CI mantém o orçamento em 11, com margem de uma função para o teto de 12.
-
-- Ativamos TypeScript estrito em todo o projeto e ajustamos as fronteiras de API, Firestore e UI necessárias para resolver os diagnósticos.
-- Corrigimos regras de acesso a dados organizacionais, financeiros, perfis, comentários, propostas e Canvas, com cenários positivos e negativos no Firestore Emulator.
-- Validamos e limitamos campos de projeções públicas de checkout/proposta; melhoramos a idempotência e retomada de pagamentos, a validação de webhooks e a proteção das operações compartilhadas do Asaas.
-- Tornamos as consultas do CRM dependentes do escopo de usuário/organização e reduzimos listeners duplicados. Ajustamos permissões e persistência de operações.
-- Refatoramos o editor visual de funis e o Office em módulos menores, preservando o fluxo de edição e dados reais do financeiro.
-- Corrigimos chamadas condicionais de React Hooks em `BookCard`, que podiam alterar a ordem dos hooks entre renderizações.
-- Removemos as interfaces antigas de gamificação e portal sem apagar os dados históricos diretamente.
-- Dividimos a carga inicial e o Canvas em chunks sob um orçamento medido pelo build.
-- Corrigimos o servidor local para encaminhar as APIs e servir rotas da aplicação de forma compatível com os rewrites do deploy.
-- Adicionamos fluxos automatizados de navegador para checkout/proposta e um fluxo autenticado de Canvas; incluímos os testes de regra e emuladores no CI.
-
-## Verificações executadas
-
-- Nesta revisão após a retirada das funções legadas, `npm run typecheck`, `npm run lint`, `npm run build` e `git diff --check` passaram. Nenhuma suíte foi executada manualmente nesta etapa; o CI `46255604863` passou após o push, incluindo testes unitários, regras do Firestore Emulator, checagens públicas no Chromium, deploy e publicação das regras.
-
-- `npm run typecheck` — passou com `strict: true` global.
-- `npm run lint` — passou com ESLint e `react-hooks/rules-of-hooks` ativo.
-- Nesta rodada, `npm run typecheck`, `npm run lint` (checagem de fronteiras e ESLint) e `npm run build` passaram. A entrada mede 492.629 bytes gzip; o Canvas acrescenta 3.414 bytes gzip ao abrir.
-- Na revisão anterior (`5461e68`), `npm test` passou com 170 testes/23 arquivos; Firestore Rules passou com 15; Chromium público passou com 4 jornadas; workspace autenticado passou com 1. Essas suítes não foram reexecutadas localmente nesta rodada de modularidade.
-- `npm run check:function-budget` passou na revisão anterior: 11 funções no orçamento interno, mantendo margem de 1 para o teto Hobby de 12. O build atual continua com maior chunk em 714,3 kB e sem o aviso anterior de chunk excessivo.
+- `npm run typecheck` — passou.
+- `npm run lint` — passou, incluindo a checagem de fronteiras entre domínios.
+- `npm run build` — passou; entrada inicial medida em aproximadamente 490 KB gzip.
+- `npm run check:function-budget` — passou: 10/11 no orçamento configurado, com teto Hobby de 12.
 - `git diff --check` — passou.
-- `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:19329 FIRESTORE_EMULATOR_HOST=127.0.0.1:18329 npm run test:browser:workspace` — 1 jornada autenticada passou; as dependências CDN de tradução/fontes do tldraw foram atendidas por fixture local.
+- Busca manual por padrões de `any`, revisão dos maiores arquivos e conferência do estado da branch/commits.
+- Testes unitários, regras Firestore e navegador não foram executados nesta revisão. Há 38 arquivos de teste; os resultados anteriores permanecem históricos e não atestam os commits recentes.
 
-## Estado dos itens acompanhados
+## Prioridades para elevar a nota
 
-- Aceite de produção: confirmado pelo proprietário, que informou ter testado os fluxos; a verificação visual deste agente continua bloqueada pelo SSO da Vercel.
-- Modularidade: entradas públicas e checagem de fronteira implementadas; o editor de Quiz/Página foi dividido. Outras telas grandes permanecem como migrações incrementais, sem bloquear os fluxos atuais.
-- Desempenho: confirmado pelo proprietário como testado; métricas independentes LCP/INP não foram coletadas nesta rodada.
+1. Executar e registrar CI completo em `main` (unitários, regras Firestore e jornadas de navegador); confirmar o deploy associado aos commits atuais.
+2. Reduzir gradualmente `any` nos contratos de API, Firestore e estado compartilhado, começando pelos fluxos financeiros e de integrações.
+3. Continuar extraindo responsabilidades das telas extensas quando essas áreas forem alteradas, começando por Chat, funil, ofertas e clientes.
+4. Obter métricas reais de LCP/INP e erros de produção; o peso do bundle, isoladamente, não mede a experiência percebida.
 
-## Como interpretar a nota
+## Leitura da nota
 
-O valor ponderado de 9,21 mede a qualidade técnica e as evidências automatizadas do código nesta revisão. O pipeline de publicação passou na revisão anterior e o proprietário confirmou seu aceite dos fluxos. As views que continuam longas e as métricas LCP/INP independentes seguem como melhorias graduais; não há afirmação de que o sistema está perfeito. A próxima alteração precisa preservar os gates de TypeScript, ESLint, testes, Emulator, navegador, build, orçamento de bundle e teto de funções serverless.
+O sistema está em bom estado para uso e evolução, com TypeScript estrito, fronteiras de domínio verificáveis e build funcional. A nota fica abaixo de 9 porque ainda há contratos pouco tipados, telas grandes e falta de evidência automatizada recente após as últimas mudanças. A nota 9,21 da revisão de 29/11 foi substituída por esta avaliação mais conservadora e atualizada.
