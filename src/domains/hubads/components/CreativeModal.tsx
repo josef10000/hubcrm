@@ -1,131 +1,82 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { CreativePerformanceTab } from './CreativePerformanceTab';
+import { CreativeModalTabs } from './CreativeModalTabs';
 import { 
   X, Upload, Trash2, Globe, FileText, Image as ImageIcon, 
-  Layers, Play, Link, Calculator, Check, ArrowRight, AlertCircle, AlertTriangle
+  Layers, Play, Link, Check, ArrowRight, AlertCircle, AlertTriangle
 } from 'lucide-react';
+import type { CreativeEntity } from '../entities/creative.entity';
+
+import type { CreativeModalProps } from './creativeModalTypes';
+import { useCreativeModalController } from '../hooks/useCreativeModalController';
 import { uploadToCloudinary } from '@/lib/cloudinary';
-import { useDialog } from '@auth';
-import { CreativeEntity } from '../entities/creative.entity';
-
-interface CreativeModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSave: (data: any) => Promise<void>;
-  onDelete?: () => Promise<void>;
-  creative?: CreativeEntity | null; // se presente, é modo de edição
-  defaultOrigin?: CreativeEntity['origin'];
-  products?: Array<{ id: string; name: string }>;
-}
-
-type TabType = 'creative' | 'campaign' | 'performance';
 
 export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, defaultOrigin = 'own', products = [] }: CreativeModalProps) {
-  const { confirm } = useDialog();
-  const [activeTab, setActiveTab] = useState<TabType>('creative');
-  const [loading, setLoading] = useState(false);
-  const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Form states
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState<'image' | 'video' | 'carousel' | 'text' | 'reference'>('image');
-  const [category, setCategory] = useState<'headline' | 'copy' | 'visual' | 'cta' | 'landing_page' | 'full_ad'>('full_ad');
-  const [platform, setPlatform] = useState<string[]>([]);
-  const [status, setStatus] = useState<'draft' | 'approved' | 'active' | 'paused' | 'archived'>('draft');
-  const [origin, setOrigin] = useState<'own' | 'competitor' | 'inspiration'>('own');
-  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
-  const [mediaInput, setMediaInput] = useState('');
-  const [headline, setHeadline] = useState('');
-  const [copyText, setCopyText] = useState('');
-  const [ctaText, setCtaText] = useState('');
-  const [tagsInput, setTagsInput] = useState('');
-  const [campaignName, setCampaignName] = useState('');
-  const [productId, setProductId] = useState('');
-  const [productName, setProductName] = useState('');
-  const [productType, setProductType] = useState<'own' | 'affiliate' | 'unlinked'>('unlinked');
-  const [niche, setNiche] = useState('');
-  const [audienceGender, setAudienceGender] = useState('');
-  const [market, setMarket] = useState('');
-  const [sourceUrl, setSourceUrl] = useState('');
-  
-  // Performance states
-  const [investment, setInvestment] = useState(0);
-  const [impressions, setImpressions] = useState(0);
-  const [clicks, setClicks] = useState(0);
-  const [conversions, setConversions] = useState(0);
-  const [revenue, setRevenue] = useState(0);
-  const [score, setScore] = useState<'success' | 'average' | 'failure' | 'pending'>('pending');
-  const [notes, setNotes] = useState('');
-
-  // Sincroniza dados com o criativo passado (se houver) ao abrir o modal
-  useEffect(() => {
-    if (isOpen) {
-      setErrorMsg(null);
-      setActiveTab('creative');
-      if (creative) {
-        setTitle(creative.title || '');
-        setType(creative.type || 'image');
-        setCategory(creative.category || 'full_ad');
-        setPlatform(creative.platform || []);
-        setStatus(creative.status || 'draft');
-        setOrigin(creative.origin || 'own');
-        setMediaUrls(creative.mediaUrls || []);
-        setMediaInput('');
-        setHeadline(creative.headline || '');
-        setCopyText(creative.copyText || '');
-        setCtaText(creative.ctaText || '');
-        setTagsInput(creative.tags ? creative.tags.join(', ') : '');
-        setCampaignName(creative.campaignName || '');
-        setProductId(creative.productId || '');
-        setProductName(creative.productName || '');
-        setProductType(creative.productType || 'unlinked');
-        setNiche(creative.niche || '');
-        setAudienceGender(creative.audienceGender || '');
-        setMarket(creative.market || '');
-        setSourceUrl(creative.sourceUrl || '');
-        setInvestment(creative.investment || 0);
-        setImpressions(creative.impressions || 0);
-        setClicks(creative.clicks || 0);
-        setConversions(creative.conversions || 0);
-        setRevenue(creative.revenue || 0);
-        setScore(creative.score || 'pending');
-        setNotes(creative.notes || '');
-      } else {
-        // Reset form
-        setTitle('');
-        setType('image');
-        setCategory('full_ad');
-        setPlatform([]);
-        setStatus('draft');
-        setOrigin(defaultOrigin);
-        setMediaUrls([]);
-        setMediaInput('');
-        setHeadline('');
-        setCopyText('');
-        setCtaText('');
-        setTagsInput('');
-        setCampaignName('');
-        setProductId('');
-        setProductName('');
-        setProductType(defaultOrigin === 'own' ? 'own' : 'unlinked');
-        setNiche('');
-        setAudienceGender('');
-        setMarket('');
-        setSourceUrl('');
-        setInvestment(0);
-        setImpressions(0);
-        setClicks(0);
-        setConversions(0);
-        setRevenue(0);
-        setScore('pending');
-        setNotes('');
-      }
-    }
-  }, [isOpen, creative, defaultOrigin]);
-
-  useEffect(() => {
-    if (origin !== 'own' && activeTab === 'performance') setActiveTab('campaign');
-  }, [origin, activeTab]);
+  const {
+    confirm,
+    activeTab,
+    setActiveTab,
+    loading,
+    setLoading,
+    uploadingMedia,
+    setUploadingMedia,
+    errorMsg,
+    setErrorMsg,
+    title,
+    setTitle,
+    type,
+    setType,
+    category,
+    setCategory,
+    platform,
+    setPlatform,
+    status,
+    setStatus,
+    origin,
+    setOrigin,
+    mediaUrls,
+    setMediaUrls,
+    mediaInput,
+    setMediaInput,
+    headline,
+    setHeadline,
+    copyText,
+    setCopyText,
+    ctaText,
+    setCtaText,
+    tagsInput,
+    setTagsInput,
+    campaignName,
+    setCampaignName,
+    productId,
+    setProductId,
+    productName,
+    setProductName,
+    productType,
+    setProductType,
+    niche,
+    setNiche,
+    audienceGender,
+    setAudienceGender,
+    market,
+    setMarket,
+    sourceUrl,
+    setSourceUrl,
+    investment,
+    setInvestment,
+    impressions,
+    setImpressions,
+    clicks,
+    setClicks,
+    conversions,
+    setConversions,
+    revenue,
+    setRevenue,
+    score,
+    setScore,
+    notes,
+    setNotes
+  } = useCreativeModalController({ isOpen, onClose, onSave, onDelete, creative, defaultOrigin, products });
 
   if (!isOpen) return null;
 
@@ -282,42 +233,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
           </button>
         </div>
 
-        {/* Abas de Navegação */}
-        <div className="flex border-b border-white/10 bg-[#06090e]">
-          <button
-            onClick={() => setActiveTab('creative')}
-            className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'creative' 
-                ? 'border-primary-500 text-primary-400 bg-primary-500/5' 
-                : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <ImageIcon className="w-4 h-4" />
-            Criativo & Mídia
-          </button>
-          <button
-            onClick={() => setActiveTab('campaign')}
-            className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'campaign' 
-                ? 'border-primary-500 text-primary-400 bg-primary-500/5' 
-                : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <Globe className="w-4 h-4" />
-            Classificação & Produto
-          </button>
-          {origin === 'own' && <button
-            onClick={() => setActiveTab('performance')}
-            className={`flex-1 py-3 px-4 text-sm font-medium border-b-2 transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'performance' 
-                ? 'border-primary-500 text-primary-400 bg-primary-500/5' 
-                : 'border-transparent text-gray-400 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <Calculator className="w-4 h-4" />
-            Performance Financeira
-          </button>}
-        </div>
+        <CreativeModalTabs activeTab={activeTab} origin={origin} onSelect={setActiveTab} />
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
@@ -612,121 +528,17 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
 
           {/* ABA 3 — PERFORMANCE */}
           {activeTab === 'performance' && (
-            <div className="space-y-6">
-              {/* Entradas financeiras manuais */}
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Investimento (R$)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={investment}
-                    onChange={(e) => setInvestment(Number(e.target.value))}
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-primary-500 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Impressões</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={impressions}
-                    onChange={(e) => setImpressions(Number(e.target.value))}
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-primary-500 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Cliques</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={clicks}
-                    onChange={(e) => setClicks(Number(e.target.value))}
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-primary-500 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Leads (Manuais)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={conversions}
-                    onChange={(e) => setConversions(Number(e.target.value))}
-                    placeholder="Caso não use rastreio"
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-primary-500 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Receita (R$)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={revenue}
-                    onChange={(e) => setRevenue(Number(e.target.value))}
-                    placeholder="Faturamento manual"
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-primary-500 transition-colors"
-                  />
-                </div>
-              </div>
-
-              {/* Box de métricas calculadas em tempo real */}
-              <div className="bg-[#0c1017] border border-white/10 rounded-2xl p-5">
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-                  <Calculator className="w-4 h-4 text-primary-400" />
-                  Métricas Calculadas em Tempo Real
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-3 bg-slate-900/60 rounded-xl border border-white/5 text-left">
-                    <span className="text-[10px] text-gray-500 block uppercase font-bold tracking-wide">CTR</span>
-                    <span className="text-lg font-bold text-white font-mono">{ctr.toFixed(2)}%</span>
-                  </div>
-                  <div className="p-3 bg-slate-900/60 rounded-xl border border-white/5 text-left">
-                    <span className="text-[10px] text-gray-500 block uppercase font-bold tracking-wide">CPC</span>
-                    <span className="text-lg font-bold text-white font-mono">{formatCurrency(cpc)}</span>
-                  </div>
-                  <div className="p-3 bg-slate-900/60 rounded-xl border border-white/5 text-left">
-                    <span className="text-[10px] text-gray-500 block uppercase font-bold tracking-wide">CPL</span>
-                    <span className="text-lg font-bold text-white font-mono">{formatCurrency(cpl)}</span>
-                  </div>
-                  <div className="p-3 bg-slate-900/60 rounded-xl border border-white/5 text-left">
-                    <span className="text-[10px] text-gray-500 block uppercase font-bold tracking-wide">ROAS</span>
-                    <span className={`text-lg font-bold font-mono ${roas >= 2 ? 'text-emerald-400' : roas > 0 ? 'text-amber-400' : 'text-white'}`}>
-                      {roas.toFixed(2)}x
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Avaliação e Notas */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-white/5">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Classificação de Sucesso</label>
-                  <select
-                    value={score}
-                    onChange={(e: any) => setScore(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors"
-                  >
-                    <option value="pending">Pendente de Análise (Pending)</option>
-                    <option value="success">Criativo Vencedor (🟢 Success)</option>
-                    <option value="average">Criativo Mediano (🟡 Average)</option>
-                    <option value="failure">Criativo Ruim (🔴 Failure)</option>
-                  </select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Notas / Observações / Aprendizados</label>
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    rows={3}
-                    placeholder="Pontos positivos, negativos, feedbacks dos clientes no anúncio..."
-                    className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors resize-y"
-                  />
-                </div>
-              </div>
-            </div>
+            <CreativePerformanceTab
+              investment={investment} setInvestment={setInvestment}
+              impressions={impressions} setImpressions={setImpressions}
+              clicks={clicks} setClicks={setClicks}
+              conversions={conversions} setConversions={setConversions}
+              revenue={revenue} setRevenue={setRevenue}
+              ctr={ctr} cpc={cpc} cpl={cpl} roas={roas}
+              formatCurrency={formatCurrency}
+              score={score} setScore={setScore}
+              notes={notes} setNotes={setNotes}
+            />
           )}
           </div>
  

@@ -206,6 +206,23 @@ Na regressão autenticada do workspace, preservar: criação/persistência de te
 
 As telas restantes acima de 600 linhas continuam como backlog técnico; cada extração deve preservar o fluxo e passar por typecheck, lint e regressão adequada. Contagem de linhas serve como sinal para revisão, não como meta isolada.
 
+## Conclusão da divisão das telas extensas — 04/12/2026
+
+Na rodada posterior, a revisão da árvore `src/**/*.tsx` não encontrou mais telas acima de 600 linhas. As partes que ultrapassavam o limite foram movidas para componentes e hooks do mesmo domínio, preservando os fluxos existentes:
+
+| Tela | Divisão feita |
+|---|---|
+| Editor de funis | Separados seleção e ações em lote (`useFunnelSelectionController`), tela cheia (`useFunnelFullscreen`), camada de molduras, controles do canvas, histórico de versões e estado de carregamento. A página passou de 983 para 579 linhas; gestos e persistência continuam em hooks próprios. |
+| Cadastro de clientes | O formulário detalhado agora vive em `ClientDetailsTab`; o modal principal compõe essa ficha e as abas já existentes. |
+| Chat | A conversa separa o cabeçalho de ações, estado de tela, estado vazio e compositor de mensagem. |
+| Carteira pessoal | Regras automáticas, atividade, primitivas visuais e painéis da ferramenta financeira ficam em arquivos próprios. |
+| Globo de vendas | O resumo diário das vendas confirmadas foi isolado do componente Three.js. |
+| Biblioteca e Nexus | O fundo animado da biblioteca e os dados/ações de estatísticas foram separados da tela. |
+| Dock e rádio | O estado/efeitos da dock e o menu de perfil foram separados da composição visual; o estado das rádios também ficou em hook próprio. |
+| Checkout e CRM | Checkout, Quiz/Página de Vendas, editor VSL e lista de funis mantêm estado e responsabilidades de interface em hooks/componentes próprios. |
+
+Verificações desta rodada: `npm run typecheck`, `npm run lint`, `npm test` (240 testes) e `npm run build` passaram. O orçamento permanece em 10/11 funções da Vercel. O limite de 600 linhas é um alerta de revisão, não uma regra universal: futuras telas menores ainda devem ser divididas quando acumularem responsabilidades independentes.
+
 ### Verificação de publicação anterior
 
 O commit `dba2ec4dcfba6ef6c8c749a757745cd391726726` teve CI, deploy de produção e publicação das regras concluídos com sucesso no run [46452100313](https://github.com/josef10000/hubcrm/actions/runs/46452100313). A verificação é por commit, não uma garantia para alterações posteriores.

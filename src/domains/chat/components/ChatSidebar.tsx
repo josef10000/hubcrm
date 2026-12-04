@@ -1,17 +1,19 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Plus, MessageCircle, User, Users, Star, Bookmark, Calendar, BellOff, Bell, Trash2, ShieldOff, Hash, Compass, LogOut, AlertTriangle, Shield } from 'lucide-react';
-import { Switch, ToggleButton } from '@heroui/react';
-import { BellFill as GBellFill, BellSlash as GBellSlash, Bookmark as GBookmark, Heart as GHeart } from '@gravity-ui/icons';
-import { db } from '@/lib/firebase';
-import { doc, updateDoc, deleteDoc, collection, getDocs, writeBatch, setDoc } from 'firebase/firestore';
+import { Plus, MessageCircle, User, Users, Star, Bookmark, Calendar, BellOff, Bell, ShieldOff, Hash, Compass } from 'lucide-react';
+import { ToggleButton } from '@heroui/react';
+import { Bookmark as GBookmark, Heart as GHeart } from '@gravity-ui/icons';
 import { toast } from 'sonner';
 import { Chat } from '@/types/chat.types';
 import { formatChatTime } from '@/helpers/chatHelpers';
+import { clearChatHistory, deleteChatAndMessages, leaveChat, toggleChatMute } from './chatSidebarActions';
+import { filterChatList, sortChatList, type ChatSidebarTab } from './chatSidebarModel';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import CreateGroupModal from './CreateGroupModal';
 import NewChatModal from './NewChatModal';
-import UserStatusSelector from './UserStatusSelector';
+import { ChatSidebarHeader } from './ChatSidebarHeader';
+import { ChatSidebarContextMenu, type ChatSidebarContextMenuState } from './ChatSidebarContextMenu';
+import { ChatSidebarTabs } from './ChatSidebarTabs';
 import { useBookmarks } from '@/hooks/useBookmarks';
 import CreateChannelModal from './CreateChannelModal';
 import ExploreChannelsModal from './ExploreChannelsModal';
@@ -36,10 +38,10 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
   const [searchTerm, setSearchTerm] = useState('');
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [isNewChatModalOpen, setIsNewChatModalOpen] = useState(false);
-  const [activeTab, setActiveTab ] = useState<'chats' | 'channels' | 'saved'>('chats');
+  const [activeTab, setActiveTab] = useState<ChatSidebarTab>('chats');
   const [selectedCategory, setSelectedCategory] = useState<string>('todos');
   const { bookmarks, loading: bookmarksLoading, updateBookmark } = useBookmarks();
-  const [contextMenu, setContextMenu] = useState<{ x: number, y: number, chatId: string } | null>(null);
+  const [contextMenu, setContextMenu] = useState<ChatSidebarContextMenuState | null>(null);
   const [isChannelModalOpen, setIsChannelModalOpen] = useState(false);
   const [isExploreOpen, setIsExploreOpen] = useState(false);
   
@@ -74,50 +76,19 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
 
   const categories = ['todos', ...new Set(bookmarks.filter(b => b.category).map(b => b.category!))];
 
-  const filteredChats = chats.filter(c => 
-    c.type !== 'channel' && c.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const filteredChannels = chats.filter(c => 
-    c.type === 'channel' && c.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const sortedChats = useMemo(() => {
-    return [...filteredChats].sort((a, b) => {
-      const aFav = favoriteChats.includes(a.id);
-      const bFav = favoriteChats.includes(b.id);
-      if (aFav && !bFav) return -1;
-      if (!aFav && bFav) return 1;
-      const aTime = a.lastMessage?.createdAt?.toMillis ? a.lastMessage.createdAt.toMillis() : 0;
-      const bTime = b.lastMessage?.createdAt?.toMillis ? b.lastMessage.createdAt.toMillis() : 0;
-      return bTime - aTime;
-    });
-  }, [filteredChats, favoriteChats]);
-
-  const sortedChannels = useMemo(() => {
-    return [...filteredChannels].sort((a, b) => {
-      const aFav = favoriteChats.includes(a.id);
-      const bFav = favoriteChats.includes(b.id);
-      if (aFav && !bFav) return -1;
-      if (!aFav && bFav) return 1;
-      const aTime = a.lastMessage?.createdAt?.toMillis ? a.lastMessage.createdAt.toMillis() : 0;
-      const bTime = b.lastMessage?.createdAt?.toMillis ? b.lastMessage.createdAt.toMillis() : 0;
-      return bTime - aTime;
-    });
-  }, [filteredChannels, favoriteChats]);
+  const filteredChats = useMemo(() => filterChatList(chats, searchTerm, 'not-channel'), [chats, searchTerm]);
+  const filteredChannels = useMemo(() => filterChatList(chats, searchTerm, 'channel'), [chats, searchTerm]);
+  const sortedChats = useMemo(() => sortChatList(filteredChats, favoriteChats), [filteredChats, favoriteChats]);
+  const sortedChannels = useMemo(() => sortChatList(filteredChannels, favoriteChats), [filteredChannels, favoriteChats]);
 
   const isAdmin = userProfile?.role && typeof userProfile.role !== 'string' && (userProfile.role.id === 'ROLE_ADMIN' || userProfile.role.level === 0);
 
   const handleToggleMute = async (chat: Chat) => {
     if (!userProfile?.uid || !effectiveOrgId) return;
-    
-    const isMuted = chat.muted?.[userProfile.uid] || false;
     try {
-      await updateDoc(doc(db, 'organizations', effectiveOrgId, 'chats', chat.id), {
-        [`muted.${userProfile.uid}`]: !isMuted
-      });
-      toast.success(isMuted ? 'Notificações ativadas' : 'Conversa silenciada');
-    } catch (error) {
+      const wasMuted = await toggleChatMute(effectiveOrgId, userProfile.uid, chat);
+      toast.success(wasMuted ? 'Notificações ativadas' : 'Conversa silenciada');
+    } catch {
       toast.error('Erro ao alterar notificações');
     }
     setContextMenu(null);
@@ -134,32 +105,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
     if (!confirmed) return;
 
     try {
-      const messagesRef = collection(db, 'organizations', effectiveOrgId, 'chats', chat.id, 'messages');
-      const snap = await getDocs(messagesRef);
-
-      // Firestore batch delete (máx 500 por batch)
-      const batchSize = 450;
-      let batch = writeBatch(db);
-      let count = 0;
-
-      for (const docSnap of snap.docs) {
-        batch.delete(docSnap.ref);
-        count++;
-        if (count % batchSize === 0) {
-          await batch.commit();
-          batch = writeBatch(db);
-        }
-      }
-      if (count % batchSize !== 0) {
-        await batch.commit();
-      }
-
-      // Limpa lastMessage no documento do chat
-      await updateDoc(doc(db, 'organizations', effectiveOrgId, 'chats', chat.id), {
-        lastMessage: null,
-        pinnedMessages: []
-      });
-
+      const count = await clearChatHistory(effectiveOrgId, chat);
       toast.success(`Histórico de "${chat.name}" apagado (${count} mensagens).`);
     } catch (error) {
       console.error('Erro ao apagar histórico:', error);
@@ -179,40 +125,8 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
     });
     if (!confirmed) return;
     try {
-      // 1. Deselecionar IMEDIATAMENTE para evitar race conditions na UI
       onSelect(null);
-
-      // 2. Apagar o documento do chat primeiro para remover da barra lateral instantaneamente
-      const chatRef = doc(db, 'organizations', effectiveOrgId, 'chats', chat.id);
-      await deleteDoc(chatRef);
-      
-      // 3. Tentar apagar as mensagens em segundo plano (background cleanup)
-      // Se falhar aqui, o chat já foi removido da UI, então o usuário não verá erro crítico
-      try {
-        const messagesRef = collection(db, 'organizations', effectiveOrgId, 'chats', chat.id, 'messages');
-        const snap = await getDocs(messagesRef);
-        
-        if (!snap.empty) {
-          const batchSize = 450;
-          let batch = writeBatch(db);
-          let count = 0;
-
-          for (const docSnap of snap.docs) {
-            batch.delete(docSnap.ref);
-            count++;
-            if (count % batchSize === 0) {
-              await batch.commit();
-              batch = writeBatch(db);
-            }
-          }
-          if (count % batchSize !== 0) {
-            await batch.commit();
-          }
-        }
-      } catch (msgError) {
-        console.warn('Aviso: Algumas mensagens não puderam ser limpas, mas o chat foi excluído:', msgError);
-      }
-
+      await deleteChatAndMessages(effectiveOrgId, chat);
       toast.success(`${label.charAt(0).toUpperCase() + label.slice(1)} "${chat.name}" excluído.`);
     } catch (error) {
       console.error('Erro ao excluir chat:', error);
@@ -232,13 +146,10 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
     if (!confirmed) return;
 
     try {
-      const newMembers = chat.members.filter(m => m !== userProfile.uid);
-      await updateDoc(doc(db, 'organizations', effectiveOrgId, 'chats', chat.id), {
-        members: newMembers
-      });
+      await leaveChat(effectiveOrgId, userProfile.uid, chat);
       toast.success(`Você saiu de "${chat.name}".`);
       onSelect('');
-    } catch (error) {
+    } catch {
       toast.error('Erro ao sair do canal.');
     }
     setContextMenu(null);
@@ -246,86 +157,22 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
 
   const totalUnreadChats = filteredChats.reduce((acc, c) => acc + (c.unreadCount?.[userProfile?.uid || ''] || 0), 0);
   const totalMentionsChannels = filteredChannels.reduce((acc, c) => acc + (c.unreadMentions?.[userProfile?.uid || ''] || 0), 0);
+  const contextChat = contextMenu ? chats.find(chat => chat.id === contextMenu.chatId) : undefined;
 
   return (
     <div className="hub-chat-sidebar w-80 shrink-0 min-h-0 border-r border-gray-100 dark:border-white/10 flex flex-col bg-gray-50/50 dark:bg-black/20">
-      {/* Header da Sidebar */}
-      <div className="hub-chat-sidebar-heading p-4">
-        <div className="mb-4">
-          <UserStatusSelector />
-        </div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Mensagens</h2>
-          <div className="flex gap-2">
-            <button 
-              onClick={() => setIsNewChatModalOpen(true)}
-              title="Nova Conversa 1:1"
-              className="p-2 bg-white dark:bg-white/10 text-gray-600 dark:text-white border border-gray-200 dark:border-white/10 rounded-xl shadow-sm hover:scale-105 transition-transform"
-            >
-              <MessageCircle size={18} />
-            </button>
-            <button 
-              onClick={() => setIsGroupModalOpen(true)}
-              title="Criar Novo Grupo"
-              className="p-2 bg-primary-500 text-white rounded-xl shadow-lg shadow-primary-500/20 hover:scale-105 transition-transform"
-            >
-              <Plus size={18} />
-            </button>
-          </div>
-        </div>
-
-        {/* Busca */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-          <input 
-            type="text" 
-            aria-label="Buscar conversas" placeholder="Buscar conversas..."
-            className="w-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 pl-10 pr-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:border-primary-500 transition-all dark:text-white"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="px-4 pb-2 flex gap-4 border-b border-gray-100 dark:border-white/5 mb-2">
-        <button 
-          aria-pressed={activeTab === 'chats'}
-          onClick={() => setActiveTab('chats')}
-          className={`pb-2 text-xs font-bold uppercase tracking-widest transition-all relative flex items-center gap-2 ${
-            activeTab === 'chats' ? 'text-primary-500' : 'text-gray-400 hover:text-gray-600'
-          }`}
-        >
-          Conversas
-          {totalUnreadChats > 0 && (
-            <span className="w-1.5 h-1.5 bg-primary-500 rounded-full animate-pulse" />
-          )}
-          {activeTab === 'chats' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />}
-        </button>
-        <button 
-          aria-pressed={activeTab === 'saved'}
-          onClick={() => setActiveTab('saved')}
-          className={`pb-2 text-xs font-bold uppercase tracking-widest transition-all relative ${
-            activeTab === 'saved' ? 'text-primary-500' : 'text-gray-400 hover:text-gray-600'
-          }`}
-        >
-          Salvos
-          {activeTab === 'saved' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />}
-        </button>
-        <button 
-          aria-pressed={activeTab === 'channels'}
-          onClick={() => setActiveTab('channels')}
-          className={`pb-2 text-xs font-bold uppercase tracking-widest transition-all relative flex items-center gap-2 ${
-            activeTab === 'channels' ? 'text-violet-500' : 'text-gray-400 hover:text-gray-600'
-          }`}
-        >
-          Canais
-          {totalMentionsChannels > 0 && (
-            <span className="w-2 h-2 bg-red-500 rounded-full animate-bounce shadow-lg shadow-red-500/20" />
-          )}
-          {activeTab === 'channels' && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-500 rounded-full" />}
-        </button>
-      </div>
+      <ChatSidebarHeader
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        onNewChat={() => setIsNewChatModalOpen(true)}
+        onNewGroup={() => setIsGroupModalOpen(true)}
+      />
+      <ChatSidebarTabs
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        unreadChats={totalUnreadChats}
+        channelMentions={totalMentionsChannels}
+      />
 
       {/* Lista de Chats */}
       <div className="flex-1 overflow-y-auto custom-scrollbar px-3 space-y-1">
@@ -717,91 +564,22 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
         currentChats={chats}
       />
 
-      {/* Menu de Contexto */}
-      {contextMenu && (
-        <>
-          <div className="fixed inset-0 z-[110]" onClick={() => setContextMenu(null)} onContextMenu={(e) => { e.preventDefault(); setContextMenu(null); }} />
-          <div 
-            className="fixed z-[120] w-56 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-white/10 rounded-2xl shadow-2xl py-2 animate-in fade-in zoom-in-95 duration-200"
-            style={{ left: contextMenu.x, top: contextMenu.y }}
-          >
-            {(() => {
-              const chat = chats.find(c => c.id === contextMenu.chatId);
-              if (!chat) return null;
-              const isMuted = chat.muted?.[userProfile?.uid || ''] || false;
-
-                return (
-                <>
-                  <div className="px-4 py-2 mb-1 border-b border-gray-100 dark:border-white/5">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Opções de Conversa</p>
-                  </div>
-                  <div className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors">
-                    <span className="text-sm font-bold text-gray-700 dark:text-gray-300 flex items-center gap-3">
-                      {!isMuted ? <GBellFill className="w-4 h-4 text-primary-500" /> : <GBellSlash className="w-4 h-4 text-gray-400" />}
-                      Notificações
-                    </span>
-                    <Switch
-                      size="sm"
-                      isSelected={!isMuted}
-                      onValueChange={() => handleToggleMute(chat)}
-                    >
-                      {({ isSelected }) => (
-                        <Switch.Icon>
-                          {isSelected ? <GBellFill className="w-3.5 h-3.5" /> : <GBellSlash className="w-3.5 h-3.5" />}
-                        </Switch.Icon>
-                      )}
-                    </Switch>
-                  </div>
-
-                  <button 
-                    onClick={() => {
-                      toggleFavoriteChat(chat.id);
-                      setContextMenu(null);
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors"
-                  >
-                    <GHeart className="w-4 h-4" style={{ fill: favoriteChats.includes(chat.id) ? 'currentColor' : 'none' }} />
-                    {favoriteChats.includes(chat.id) ? 'Remover dos Favoritos' : 'Favoritar Conversa'}
-                  </button>
-
-                  {/* Sair do canal/grupo */}
-                  {(chat.type === 'channel' || chat.type === 'group') && (
-                    <button 
-                      onClick={() => handleLeaveChat(chat)}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-300 hover:bg-amber-500 hover:text-white transition-colors"
-                    >
-                      <LogOut size={16} />
-                      Sair do {chat.type === 'channel' ? 'Canal' : 'Grupo'}
-                    </button>
-                  )}
-
-                  <div className="h-px bg-gray-100 dark:bg-white/5 my-1" />
-
-                  {/* Apagar Histórico */}
-                  <button 
-                    onClick={() => handleClearHistory(chat)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-amber-600 hover:bg-amber-500 hover:text-white transition-colors"
-                  >
-                    <Trash2 size={16} />
-                    Apagar Histórico
-                  </button>
-
-                  {/* Excluir Chat/Canal (apenas admin) */}
-                  {isAdmin && (
-                    <button 
-                      onClick={() => handleDeleteChat(chat)}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-500 hover:text-white transition-colors"
-                    >
-                      <AlertTriangle size={16} />
-                      Excluir {chat.type === 'channel' ? 'Canal' : chat.type === 'group' ? 'Grupo' : 'Conversa'}
-                    </button>
-                  )}
-                </>
-              );
-            })()}
-          </div>
-        </>
-      )}
+      <ChatSidebarContextMenu
+        position={contextMenu}
+        chat={contextChat}
+        isAdmin={!!isAdmin}
+        isFavorite={!!contextChat && favoriteChats.includes(contextChat.id)}
+        isMuted={!!contextChat?.muted?.[userProfile?.uid || '']}
+        onDismiss={() => setContextMenu(null)}
+        onToggleFavorite={() => {
+          if (contextChat) toggleFavoriteChat(contextChat.id);
+          setContextMenu(null);
+        }}
+        onToggleMute={() => { if (contextChat) void handleToggleMute(contextChat); }}
+        onLeave={() => { if (contextChat) void handleLeaveChat(contextChat); }}
+        onClearHistory={() => { if (contextChat) void handleClearHistory(contextChat); }}
+        onDelete={() => { if (contextChat) void handleDeleteChat(contextChat); }}
+      />
 
     </div>
   );

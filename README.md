@@ -84,7 +84,7 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 
 Em Produtos, abra **Checklists de lançamento e aprovações**, ou encontre a opção pela busca de comandos. A área `/operation-desk` guarda checklists por produto (próprio ou afiliado) e solicitações de revisão com decisões registradas. Requer gestão da operação. A conexão com agentes na VPS será responsável pela futura execução; aprovar hoje apenas registra a decisão. Veja [o contrato e o funcionamento](docs/LANCAMENTOS_E_APROVACOES.md).
 
-A separação de responsabilidades das telas ativas (Chat, Workspace, Funis e Produção) e a remoção das antigas áreas de funcionários estão registrados em [Refatoração das telas](docs/REFATORACAO_TELAS_2026_11_30.md). Novas mudanças devem seguir o [guia de modularidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md).
+A separação de responsabilidades das telas ativas (Chat, Workspace, Funis, Produção, Financeiro e Nexus), a revisão das telas extensas e a remoção das antigas áreas de funcionários estão registrados em [Refatoração das telas](docs/REFATORACAO_TELAS_2026_11_30.md) e no [guia de modularidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md).
 
 A remoção definitiva dos módulos antigos está descrita em [Remoção de áreas legadas](docs/REMOCAO_MODULOS_LEGADOS.md).
 

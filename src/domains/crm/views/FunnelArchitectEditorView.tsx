@@ -1,11 +1,13 @@
 import { useFunnelGestures } from '../funnel-editor/hooks/useFunnelGestures';
+import { useFunnelSelectionController } from '../funnel-editor/hooks/useFunnelSelectionController';
+import { useFunnelFullscreen } from '../funnel-editor/hooks/useFunnelFullscreen';
 import { FunnelSelectionToolbar } from '../funnel-editor/components/FunnelSelectionToolbar';
 import { FunnelExitDialog } from '../funnel-editor/components/FunnelExitDialog';
 import { useFunnelDocument } from '../funnel-editor/hooks/useFunnelDocument';
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { RefreshCw, Trash2, ZoomIn, ZoomOut, Maximize2, ArrowDownRight, X, BoxSelect, MousePointer, Minimize2, Scan, Hand, Compass } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { useICPs } from '../hooks/useICPs';
@@ -23,7 +25,10 @@ import { FunnelEditorHeader } from '../funnel-editor/components/FunnelEditorHead
 import { FunnelMinimap } from '../funnel-editor/components/FunnelMinimap';
 import { SubFunnelPreview } from '../funnel-editor/components/SubFunnelPreview';
 import { FunnelNodeInspector, type FunnelInspectorTab } from '../funnel-editor/components/FunnelNodeInspector';
-import { FRAME_COLORS } from '../funnel-editor/components/appearance';
+import { FunnelFramesLayer } from '../funnel-editor/components/FunnelFramesLayer';
+import { FunnelCanvasToolbar } from '../funnel-editor/components/FunnelCanvasToolbar';
+import { FunnelVersionsDialog } from '../funnel-editor/components/FunnelVersionsDialog';
+import { FunnelEditorLoadingState } from '../funnel-editor/components/FunnelEditorLoadingState';
 import { getNodeDimensions } from '../funnel-editor/geometry';
 import { arrangeFunnelNodes } from '../funnel-editor/layout';
 import { simulateFunnelTraffic } from '../funnel-editor/simulation';
@@ -69,39 +74,12 @@ export default function FunnelArchitectEditorView() {
   const [isSimulationActive, setIsSimulationActive] = useState(true);
 
   // Estados de Super Espaço & Navegação Avançada
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const { isFullscreen, toggleFullscreen } = useFunnelFullscreen();
   const [isMinimapOpen, setIsMinimapOpen] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [isHandMode, setIsHandMode] = useState(false);
   const editorContainerRef = useRef<HTMLDivElement>(null);
 
-
-  // Modo Tela Cheia Imersivo (Zen Mode Híbrido CSS + Native)
-  const toggleFullscreen = () => {
-    const nextState = !isFullscreen;
-    setIsFullscreen(nextState);
-    if (nextState) {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      }
-      toast.success('Modo Tela Cheia ativado! Clique no ícone de restaurar para sair.');
-    } else {
-      if (document.fullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
-      }
-      toast.info('Modo Tela Cheia desativado.');
-    }
-  };
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement && isFullscreen) {
-        setIsFullscreen(false);
-      }
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, [isFullscreen]);
 
   // ── 📐 ENQUADRAR TUDO NO CANVAS (FIT TO SCREEN) ───────────────────────────
   const handleFitToScreen = () => {
@@ -204,199 +182,14 @@ export default function FunnelArchitectEditorView() {
     toast.success('⚡ Funil auto-organizado por estágios da jornada (Tráfego ➡️ Vendas ➡️ Fechamento ➡️ Pós-Venda)!');
   };
 
-  // ── 📋 CLIPBOARD & DUPLICAÇÃO DE BLOCOS (CTRL+C / CTRL+V / CTRL+D) ─────────
-  const handleCopySelection = useCallback(() => {
-    if (!funnel || selectedNodeIds.length === 0) {
-      toast.info('Selecione um ou mais blocos para copiar.');
-      return;
-    }
-    const nodesToCopy = funnel.nodes.filter(n => selectedNodeIds.includes(n.id));
-    const internalConnections = funnel.connections.filter(
-      c => selectedNodeIds.includes(c.fromNodeId) && selectedNodeIds.includes(c.toNodeId)
-    );
-    setCopiedNodesBuffer({ nodes: nodesToCopy, connections: internalConnections });
-    toast.info(`📋 ${nodesToCopy.length} ${nodesToCopy.length === 1 ? 'bloco copiado' : 'blocos copiados'}! Pressione Ctrl+V para colar.`);
-  }, [funnel, selectedNodeIds]);
-
-  const handlePasteSelection = useCallback((customOffset?: { x: number; y: number }) => {
-    if (!funnel || !copiedNodesBuffer || copiedNodesBuffer.nodes.length === 0) {
-      toast.info('Nenhum bloco copiado para colar.');
-      return;
-    }
-
-    const idMap: Record<string, string> = {};
-    const timestamp = Date.now();
-
-    copiedNodesBuffer.nodes.forEach((node, idx) => {
-      idMap[node.id] = `node_${timestamp}_${idx}_${Math.random().toString(36).substr(2, 5)}`;
-    });
-
-    const offsetX = customOffset?.x ?? 50;
-    const offsetY = customOffset?.y ?? 50;
-
-    const clonedNodes: FunnelNode[] = copiedNodesBuffer.nodes.map(n => ({
-      ...n,
-      id: idMap[n.id],
-      x: n.x + offsetX,
-      y: n.y + offsetY
-    }));
-
-    const clonedConnections: FunnelConnection[] = copiedNodesBuffer.connections.map((c, idx) => ({
-      ...c,
-      id: `conn_${timestamp}_${idx}_${Math.random().toString(36).substr(2, 5)}`,
-      fromNodeId: idMap[c.fromNodeId],
-      toNodeId: idMap[c.toNodeId]
-    }));
-
-    setFunnel(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        nodes: [...prev.nodes, ...clonedNodes],
-        connections: [...prev.connections, ...clonedConnections]
-      };
-    });
-
-    // Selecionar os novos nós colados para facilitar o arraste imediato
-    const newSelectedIds = Object.values(idMap);
-    setSelectedNodeIds(newSelectedIds);
-    toast.success(`📋 ${clonedNodes.length} ${clonedNodes.length === 1 ? 'bloco colado' : 'blocos colados'} com sucesso!`);
-  }, [funnel, copiedNodesBuffer]);
-
-  const handleDuplicateSelection = useCallback(() => {
-    if (!funnel || selectedNodeIds.length === 0) return;
-    const nodesToCopy = funnel.nodes.filter(n => selectedNodeIds.includes(n.id));
-    if (nodesToCopy.length === 0) return;
-
-    const internalConnections = funnel.connections.filter(
-      c => selectedNodeIds.includes(c.fromNodeId) && selectedNodeIds.includes(c.toNodeId)
-    );
-    const idMap: Record<string, string> = {};
-    const timestamp = Date.now();
-
-    nodesToCopy.forEach((node, idx) => {
-      idMap[node.id] = `node_${timestamp}_${idx}_${Math.random().toString(36).substr(2, 5)}`;
-    });
-
-    const clonedNodes: FunnelNode[] = nodesToCopy.map(n => ({
-      ...n,
-      id: idMap[n.id],
-      x: n.x + 50,
-      y: n.y + 50
-    }));
-
-    const clonedConnections: FunnelConnection[] = internalConnections.map((c, idx) => ({
-      ...c,
-      id: `conn_${timestamp}_${idx}_${Math.random().toString(36).substr(2, 5)}`,
-      fromNodeId: idMap[c.fromNodeId],
-      toNodeId: idMap[c.toNodeId]
-    }));
-
-    setFunnel(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        nodes: [...prev.nodes, ...clonedNodes],
-        connections: [...prev.connections, ...clonedConnections]
-      };
-    });
-
-    setSelectedNodeIds(Object.values(idMap));
-    toast.success(`✨ ${clonedNodes.length} ${clonedNodes.length === 1 ? 'bloco duplicado' : 'blocos duplicados'}!`);
-  }, [funnel, selectedNodeIds]);
-
-  // ── 🔍 DESTAQUE INTELIGENTE DE TRILHA (SMART DIMMING) ────────────────────
-  const activeFocusId = hoveredNodeId || (selectedNodeIds.length === 1 ? selectedNodeIds[0] : null);
-
-  const { connectedNodeIds, connectedConnectionIds } = useMemo(() => {
-    if (!activeFocusId || !funnel) {
-      return { connectedNodeIds: new Set<string>(), connectedConnectionIds: new Set<string>() };
-    }
-    const nodeSet = new Set<string>([activeFocusId]);
-    const connSet = new Set<string>();
-
-    funnel.connections.forEach(c => {
-      if (c.fromNodeId === activeFocusId) {
-        nodeSet.add(c.toNodeId);
-        connSet.add(c.id);
-      }
-      if (c.toNodeId === activeFocusId) {
-        nodeSet.add(c.fromNodeId);
-        connSet.add(c.id);
-      }
-    });
-
-    return { connectedNodeIds: nodeSet, connectedConnectionIds: connSet };
-  }, [activeFocusId, funnel]);
-
-  // ── 📦 GESTÃO DE GRUPOS & AÇÕES EM LOTE ───────────────────────────────────
-  const handleDeleteSelectedNodes = () => {
-    if (selectedNodeIds.length === 0 || !funnel) return;
-    const count = selectedNodeIds.length;
-    setFunnel(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        nodes: prev.nodes.filter(n => !selectedNodeIds.includes(n.id)),
-        connections: prev.connections.filter(c => !selectedNodeIds.includes(c.fromNodeId) && !selectedNodeIds.includes(c.toNodeId))
-      };
-    });
-    setSelectedNodeIds([]);
-    setNodeEditDraft(null);
-    setIsInspectorOpen(false);
-    toast.success(`${count} ${count === 1 ? 'bloco removido' : 'blocos removidos'} com sucesso!`);
-  };
-
-  const handleCreateFrameAroundSelection = () => {
-    if (!funnel || selectedNodeIds.length === 0) return;
-    const selectedNodes = funnel.nodes.filter(n => selectedNodeIds.includes(n.id));
-    if (selectedNodes.length === 0) return;
-
-    const minX = Math.min(...selectedNodes.map(n => n.x)) - 30;
-    const minY = Math.min(...selectedNodes.map(n => n.y)) - 55;
-    const maxX = Math.max(...selectedNodes.map(n => n.x + (n.subType === 'sticky_note' ? 256 : 224))) + 30;
-    const maxY = Math.max(...selectedNodes.map(n => n.y + (n.subType === 'sticky_note' ? 200 : 90))) + 30;
-
-    const newFrame: FunnelFrame = {
-      id: `frame_${Date.now()}`,
-      title: `Área (${selectedNodes.length} blocos)`,
-      color: 'indigo',
-      x: Math.round(minX),
-      y: Math.round(minY),
-      width: Math.max(300, Math.round(maxX - minX)),
-      height: Math.max(200, Math.round(maxY - minY))
-    };
-
-    setFunnel(prev => prev ? {
-      ...prev,
-      frames: [...(prev.frames || []), newFrame]
-    } : null);
-
-    toast.success('📦 Moldura criada automaticamente ao redor dos blocos selecionados!');
-  };
-
-  const handleAlignNodes = (type: 'horizontal' | 'vertical' | 'left' | 'top') => {
-    if (!funnel || selectedNodeIds.length < 2) return;
-    const selectedNodes = funnel.nodes.filter(n => selectedNodeIds.includes(n.id));
-    if (selectedNodes.length < 2) return;
-
-    const isHoriz = type === 'horizontal' || type === 'top';
-    const sorted = [...selectedNodes].sort((a, b) => isHoriz ? a.x - b.x : a.y - b.y);
-    const avgCross = Math.round(sorted.reduce((acc, n) => acc + (isHoriz ? n.y : n.x), 0) / sorted.length);
-    let curPos = isHoriz ? sorted[0].x : sorted[0].y;
-    const coords: Record<string, { x: number; y: number }> = {};
-
-    sorted.forEach(n => {
-      const size = isHoriz 
-        ? (n.subType === 'sticky_note' ? 256 : (n.subType === 'icp_persona' ? 240 : 224)) 
-        : (n.subType === 'sticky_note' ? 200 : (n.subType === 'icp_persona' ? 120 : 90));
-      coords[n.id] = isHoriz ? { x: curPos, y: avgCross } : { x: avgCross, y: curPos };
-      curPos += size + (isHoriz ? 80 : 45);
-    });
-
-    setFunnel(prev => prev ? { ...prev, nodes: prev.nodes.map(n => coords[n.id] ? { ...n, ...coords[n.id] } : n) } : null);
-    toast.success(`Blocos organizados em ${isHoriz ? 'linha horizontal' : 'coluna vertical'} com espaçamento harmônico!`);
-  };
+  const {
+    handleCopySelection, handlePasteSelection, handleDuplicateSelection,
+    activeFocusId, connectedNodeIds, connectedConnectionIds,
+    handleDeleteSelectedNodes, handleCreateFrameAroundSelection, handleAlignNodes,
+  } = useFunnelSelectionController({
+    funnel, setFunnel, selectedNodeIds, setSelectedNodeIds, hoveredNodeId,
+    copiedNodesBuffer, setCopiedNodesBuffer, setNodeEditDraft, setIsInspectorOpen,
+  });
 
   // ── 📝 EDIÇÃO DE NÓS (DRAFT BUFFER) ───────────────────────────────────────
   const updateCanvasNode = (nodeId: string, changes: Partial<FunnelNode>) => {
@@ -526,10 +319,7 @@ export default function FunnelArchitectEditorView() {
         }
       } else if (e.key === 'Escape') {
         if (isFullscreen) {
-          setIsFullscreen(false);
-          if (document.fullscreenElement) {
-            document.exitFullscreen?.().catch(() => {});
-          }
+          toggleFullscreen();
         }
         setSelectedNodeIds([]);
         setSelectedConnectionId(null);
@@ -588,12 +378,7 @@ export default function FunnelArchitectEditorView() {
   }, [selectedNodeIds, selectedConnectionId, funnel, isFullscreen, copiedNodesBuffer, handleCopySelection, handlePasteSelection, handleDuplicateSelection, handleDeleteSelectedNodes, handleDeleteSelectedConnection, handleFitToScreen, toggleFullscreen]);
 
   if (loading || !funnel) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#050914] text-white">
-        <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin mb-3" />
-        <p className="text-sm text-gray-400 font-medium">Carregando arquiteto de funis...</p>
-      </div>
-    );
+    return <FunnelEditorLoadingState />;
   }
 
   const editorContent = (
@@ -624,26 +409,7 @@ export default function FunnelArchitectEditorView() {
       />
 
       {/* ── CORPO PRINCIPAL DO EDITOR ────────────────────────────────────────────── */}
-      {versionsOpen && (
-        <div className="fixed inset-0 z-[1000000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={() => setVersionsOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="funnel-version-title" className="w-full max-w-xl overflow-hidden rounded-2xl border border-indigo-400/30 bg-[#090e1c] text-white shadow-2xl" onClick={event => event.stopPropagation()}>
-            <header className="flex items-center justify-between border-b border-white/10 p-5">
-              <div><h2 id="funnel-version-title" className="text-lg font-bold">Histórico de versões</h2><p className="mt-1 text-xs text-gray-400">Até 20 salvamentos manuais recentes</p></div>
-              <button type="button" onClick={() => setVersionsOpen(false)} className="rounded-lg p-2 text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Fechar histórico"><X size={18} /></button>
-            </header>
-            <div className="max-h-[60vh] space-y-2 overflow-y-auto p-4">
-              {versionsLoading ? <p className="py-8 text-center text-sm text-gray-400">Carregando versões…</p>
-                : versions.length === 0 ? <p className="py-8 text-center text-sm text-gray-400">Ainda não há versões salvas manualmente.</p>
-                  : versions.map(version => (
-                    <div key={version.id} className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                      <div><p className="text-sm font-semibold">{version.snapshot.title || 'Funil sem título'}</p><time className="mt-1 block text-xs text-gray-400">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(version.createdAt)}</time><p className="mt-1 text-xs text-gray-500">{version.snapshot.nodes?.length || 0} blocos · {version.snapshot.connections?.length || 0} conexões</p></div>
-                      <button type="button" disabled={saving} onClick={() => void handleRestoreVersion(version)} className="shrink-0 rounded-lg bg-indigo-500/20 px-3 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-500/30 disabled:opacity-50">{saving ? 'Restaurando…' : 'Restaurar'}</button>
-                    </div>
-                  ))}
-            </div>
-          </section>
-        </div>
-      )}
+      <FunnelVersionsDialog open={versionsOpen} versions={versions} loading={versionsLoading} saving={saving} onClose={() => setVersionsOpen(false)} onRestore={version => void handleRestoreVersion(version)} />
 
       <div className="flex-1 flex overflow-hidden relative">
 
@@ -688,73 +454,14 @@ export default function FunnelArchitectEditorView() {
             }}
           >
 
-            {/* ── 🔲 RENDERIZAÇÃO DE MOLDURAS (FRAMES) LIVRES ──────────────────── */}
-            {(funnel.frames || []).map(frame => {
-              const theme = FRAME_COLORS[frame.color] || FRAME_COLORS.indigo;
-              return (
-                <div
-                  key={frame.id}
-                  onMouseDown={(e) => handleFrameMouseDown(e, frame)}
-                  style={{
-                    left: `${frame.x}px`,
-                    top: `${frame.y}px`,
-                    width: `${frame.width}px`,
-                    height: `${frame.height}px`
-                  }}
-                  className={`absolute rounded-3xl border-2 pointer-events-auto transition-shadow group shadow-2xl backdrop-blur-sm z-10 ${theme.border} ${theme.bg} ${
-                    draggingFrameId === frame.id ? 'shadow-indigo-500/20 ring-2 ring-indigo-500/40' : ''
-                  }`}
-                >
-                  {/* Cabeçalho da Moldura */}
-                  <div className={`px-4 py-2 rounded-t-[22px] border-b flex items-center justify-between cursor-move select-none ${theme.header}`}>
-                    <div className="flex items-center gap-2 flex-1 mr-3">
-                      <span className={`w-2.5 h-2.5 rounded-full ${theme.activeDot} shrink-0`}></span>
-                      <input
-                        type="text"
-                        value={frame.title}
-                        onChange={(e) => handleUpdateFrame(frame.id, { title: e.target.value })}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        className={`bg-transparent font-black text-xs uppercase tracking-wider focus:outline-none focus:ring-1 focus:ring-white/20 rounded px-1.5 py-0.5 w-full ${theme.text}`}
-                        placeholder="Nome da Área..."
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {/* Seletor de Cor da Moldura */}
-                      <div className="flex items-center gap-1 bg-black/40 p-1 rounded-lg border border-white/10">
-                        {Object.keys(FRAME_COLORS).map(c => (
-                          <button
-                            key={c}
-                            onClick={(e) => { e.stopPropagation(); handleUpdateFrame(frame.id, { color: c as any }); }}
-                            className={`w-2.5 h-2.5 rounded-full ${FRAME_COLORS[c].activeDot} hover:scale-125 transition-transform ${
-                              frame.color === c ? 'ring-2 ring-white scale-110' : 'opacity-70'
-                            }`}
-                            title={FRAME_COLORS[c].label}
-                          />
-                        ))}
-                      </div>
-
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleDeleteFrame(frame.id); }}
-                        className="p-1 text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-md transition-colors"
-                        title="Excluir Moldura"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Alça de Redimensionamento no Canto Inferior Direito */}
-                  <div
-                    onMouseDown={(e) => handleFrameResizeMouseDown(e, frame)}
-                    className="absolute right-1 bottom-1 w-5 h-5 cursor-nwse-resize flex items-center justify-center opacity-60 group-hover:opacity-100 hover:scale-125 transition-all text-white/50 hover:text-white"
-                    title="Arrastar para Redimensionar Área"
-                  >
-                    <ArrowDownRight className="w-4 h-4" />
-                  </div>
-                </div>
-              );
-            })}
+            <FunnelFramesLayer
+              frames={funnel.frames || []}
+              draggingFrameId={draggingFrameId}
+              onFrameMouseDown={handleFrameMouseDown}
+              onFrameResizeMouseDown={handleFrameResizeMouseDown}
+              onUpdateFrame={handleUpdateFrame}
+              onDeleteFrame={handleDeleteFrame}
+            />
 
             <FunnelConnectionLayer
               funnel={funnel}
@@ -821,133 +528,19 @@ export default function FunnelArchitectEditorView() {
               onPan={setPan} onClose={() => setIsMinimapOpen(false)} />
           )}
 
-          {/* ── 🎛️ DOCK FLUTUANTE DE NAVEGAÇÃO ESPACIAL COM ÍCONES COMPLETOS ────────────────────── */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-[#090e1c]/95 border border-white/15 p-2 rounded-2xl shadow-2xl backdrop-blur-2xl ring-1 ring-white/10">
-            {/* Modo Ponteiro */}
-            <button
-              onClick={() => {
-                setIsHandMode(false);
-                setCanvasTool('pan');
-              }}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                !isHandMode && canvasTool === 'pan'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Modo Ponteiro: Mover e Selecionar Blocos Individuais"
-            >
-              <MousePointer className="w-4 h-4" />
-              <span className="hidden sm:inline">Ponteiro</span>
-            </button>
-
-            {/* Modo Seleção por Área (Marquee Box) */}
-            <button
-              onClick={() => {
-                setIsHandMode(false);
-                setCanvasTool('select');
-              }}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                !isHandMode && canvasTool === 'select'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Modo Seleção por Área: Arraste para selecionar múltiplos blocos (ou segure Shift)"
-            >
-              <BoxSelect className="w-4 h-4" />
-              <span className="hidden sm:inline">Selecionar Área</span>
-            </button>
-
-            {/* Modo Mãozinha (Arrastar Canvas) */}
-            <button
-              onClick={() => {
-                setIsHandMode(true);
-              }}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                isHandMode 
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Modo Mãozinha: Clicar e Arrastar o Canvas Livremente (ou segure Espaço)"
-            >
-              <Hand className="w-4 h-4" />
-              <span className="hidden sm:inline">Arrastar</span>
-            </button>
-
-            <div className="w-px h-5 bg-white/15 mx-0.5"></div>
-
-            {/* Zoom Out */}
-            <button
-              onClick={() => {
-                const newZoom = Math.max(0.1, Number((zoom - 0.15).toFixed(2)));
-                setZoom(newZoom);
-              }}
-              className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
-              title="Diminuir Zoom"
-            >
-              <ZoomOut className="w-4 h-4" />
-            </button>
-
-            {/* Reset 100% */}
-            <button
-              onClick={() => { setZoom(1); }}
-              className="text-xs font-black text-indigo-400 hover:text-white px-2 py-1 hover:bg-white/10 rounded-lg min-w-12 text-center transition-colors"
-              title="Voltar para 100%"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-
-            {/* Zoom In */}
-            <button
-              onClick={() => {
-                const newZoom = Math.min(3.0, Number((zoom + 0.15).toFixed(2)));
-                setZoom(newZoom);
-              }}
-              className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
-              title="Aumentar Zoom"
-            >
-              <ZoomIn className="w-4 h-4" />
-            </button>
-
-            <div className="w-px h-5 bg-white/15 mx-0.5"></div>
-
-            {/* Botão Enquadrar / Centralizar Funil na Tela */}
-            <button
-              onClick={handleFitToScreen}
-              className="px-2.5 py-1.5 bg-white/5 hover:bg-indigo-600/30 text-gray-300 hover:text-white border border-white/10 hover:border-indigo-500/40 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-              title="Centralizar e Enquadrar Todo o Funil na Tela"
-            >
-              <Scan className="w-4 h-4 text-indigo-400" />
-              <span className="hidden sm:inline">Centralizar</span>
-            </button>
-
-            {/* Botão Abrir / Fechar Mini-Mapa Radar */}
-            <button
-              onClick={() => setIsMinimapOpen(prev => !prev)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                isMinimapOpen 
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
-              }`}
-              title="Abrir / Fechar Radar do Funil"
-            >
-              <Compass className="w-4 h-4" />
-              <span className="hidden sm:inline">Radar</span>
-            </button>
-
-            {/* Botão Modo Tela Cheia Imersivo */}
-            <button
-              onClick={toggleFullscreen}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                isFullscreen 
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-500/30 ring-2 ring-purple-400/50' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/10 border border-white/10'
-              }`}
-              title="Alternar Modo Tela Cheia"
-            >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              <span className="hidden sm:inline">{isFullscreen ? 'Restaurar' : 'Tela Cheia'}</span>
-            </button>
-          </div>
+          <FunnelCanvasToolbar
+            canvasTool={canvasTool}
+            setCanvasTool={setCanvasTool}
+            isHandMode={isHandMode}
+            setIsHandMode={setIsHandMode}
+            zoom={zoom}
+            setZoom={setZoom}
+            handleFitToScreen={handleFitToScreen}
+            isMinimapOpen={isMinimapOpen}
+            setIsMinimapOpen={setIsMinimapOpen}
+            isFullscreen={isFullscreen}
+            toggleFullscreen={toggleFullscreen}
+          />
 
         </div>
 

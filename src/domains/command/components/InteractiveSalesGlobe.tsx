@@ -5,6 +5,7 @@ import { Globe2, Radar } from 'lucide-react';
 import { useUI } from '@/contexts/UIContext';
 import { getThemePalette } from '@shared/utils/themePalette';
 import { useGlobeSales, type GlobeSaleNotice } from '../hooks/useGlobeSales';
+import { SalesGlobeDailySummary } from './SalesGlobeDailySummary';
 import {
   createEarthShaderMaterial,
   createInnerAtmosphereMaterial,
@@ -44,7 +45,6 @@ export function InteractiveSalesGlobe() {
   const viewModeRef = useRef(viewMode);
 
   const dailyTotal = useMemo(() => sales.reduce((sum, sale) => sum + sale.amount, 0), [sales]);
-  const lastSale = sales[0];
 
   useEffect(() => {
     viewModeRef.current = viewMode;
@@ -584,31 +584,7 @@ export function InteractiveSalesGlobe() {
         </div>
       )}
 
-      {/* Resumo do dia usa pedidos pagos, sem somar contratos/plano ativo como venda. */}
-      <div
-        className="absolute bottom-2.5 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/10 bg-black/55 px-3.5 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl"
-        style={{
-          borderColor: `rgba(${palette.rgb}, 0.32)`
-        }}
-      >
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[.06] text-base" aria-hidden="true">🇧🇷</div>
-        <div className="min-w-0 text-left">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-[11px] font-semibold text-gray-300">Brasil · Centro operacional</span>
-            <span className="text-sm font-black tracking-wide text-white">
-              {salesLoading ? '…' : salesUnavailable ? '—' : `${sales.length.toLocaleString('pt-BR')} ${sales.length === 1 ? 'venda' : 'vendas'} hoje`}
-            </span>
-            <span className="text-[11px] font-bold text-emerald-300" title="Soma bruta dos pedidos pagos hoje">
-              {salesLoading ? 'Sincronizando…' : salesUnavailable ? 'Acesso restrito' : dailyTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-            </span>
-          </div>
-          <p className="max-w-[min(21rem,calc(100vw-6rem))] truncate text-[10px] text-gray-400">
-            {salesUnavailable ? 'Métricas restritas para esta conta' : salesLoading ? 'Carregando pedidos pagos…' : lastSale
-              ? `Última: ${lastSale.productName} · ${lastSale.channel} · ${new Date(lastSale.paidAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-              : 'Nenhuma venda confirmada hoje'}
-          </p>
-        </div>
-      </div>
+      <SalesGlobeDailySummary sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />
     </div>
   );
 }

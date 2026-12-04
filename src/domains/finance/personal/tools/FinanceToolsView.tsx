@@ -6,7 +6,8 @@ import {
 import { addDoc, collection, deleteDoc, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { db } from '@/lib/firebase';
-import { Button, Card } from '@shared/design-system';
+import { Button } from '@shared/design-system';
+import { Empty, Field, Panel, input, line, muted } from './FinanceToolPrimitives';
 import { getEntryMonth, money, parseMoney, today, type LedgerEntry } from '../ledger';
 import type { usePersonalFinance } from '../usePersonalFinance';
 import {
@@ -14,41 +15,22 @@ import {
   useFinanceRules, type CategoryRule, type ImportRow, type Receipt,
 } from './financeToolData';
 import { exportFinanceBackup, monthCsv, readFinanceBackup, restoreFinanceBackup, type RestorePreview, type RestoreStatus } from './financeBackup';
+import { RulesPanel } from './RulesPanel';
+import { ActivityPanel } from './ActivityPanel';
 
-type Finance = ReturnType<typeof usePersonalFinance>;
+export type Finance = ReturnType<typeof usePersonalFinance>;
 interface Props { uid: string; finance: Finance; month: string }
 type ToolTab = 'import' | 'rules' | 'receipts' | 'files' | 'activity';
 const tabs = [
   ['import', 'Importar', Upload], ['rules', 'Categorias automáticas', ListFilter], ['receipts', 'Comprovantes', FileCheck2],
   ['files', 'Exportar e restaurar', ArrowDownToLine], ['activity', 'Atividade', History],
 ] as const;
-const input = 'w-full min-w-0 rounded-xl border border-text-muted/25 bg-surface-bg px-3 py-2.5 text-sm text-text-main focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/30';
-const muted = 'text-sm leading-relaxed text-text-muted';
-const line = 'border-t border-text-muted/15';
 const formattedDate = (date: string) => date.split('-').reverse().join('/');
 const formattedAmount = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 const activityClock = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const periodLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const countOf = (count: number, singular: string, plural: string) => `${count} ${count === 1 ? singular : plural}`;
 const errorMessage = (cause: unknown, fallback: string) => cause instanceof Error ? cause.message : fallback;
-
-function Panel({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <Card glass className="!rounded-[20px] border-text-muted/20 p-4 sm:p-5">
-      <h3 className="text-base font-semibold text-text-main">{title}</h3>
-      {description && <p className={`mt-1 ${muted}`}>{description}</p>}
-      <div className="mt-4">{children}</div>
-    </Card>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="grid min-w-0 gap-1.5 text-sm font-medium text-text-main">{label}{children}</label>;
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-text-muted/25 p-4 text-center text-sm text-text-muted">{children}</p>;
-}
 
 function FilePicker({ label, accept, onFile, disabled }: { label: string; accept: string; onFile: (file: File) => void; disabled?: boolean }) {
   return (
@@ -299,55 +281,6 @@ function QuickTemplates({ uid, draft, onUse, disabled }: { uid: string; draft: s
   );
 }
 
-function RulesPanel({ uid, rules, ready, error }: { uid: string; rules: CategoryRule[]; ready: boolean; error: boolean }) {
-  const [busy, setBusy] = useState(false);
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const pattern = String(data.get('pattern') || '').trim();
-    const category = String(data.get('category') || '').trim();
-    const matchMode = String(data.get('mode') || 'contains');
-    const activityType = String(data.get('type') || 'all');
-    if (!pattern || !category) return;
-    setBusy(true);
-    try {
-      await addDoc(collection(db, 'personalFinance', uid, 'tools'), { kind: 'rule', pattern, category, matchMode, activityType, createdAt: Date.now() });
-      form.reset();
-      toast.success('Regra criada');
-    } catch { toast.error('Não foi possível salvar a regra.'); }
-    finally { setBusy(false); }
-  }
-
-  async function remove(id: string) {
-    try { await deleteDoc(doc(db, 'personalFinance', uid, 'tools', id)); toast.success('Regra removida'); }
-    catch { toast.error('Não foi possível remover a regra.'); }
-  }
-
-  return (
-    <Panel title="Categorias automáticas" description="Defina palavras que sugerem uma categoria na importação e no lançamento por texto.">
-      <form onSubmit={save} className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
-        <Field label="Termo da descrição"><input className={input} name="pattern" placeholder="Ex.: padaria central" maxLength={120} required /></Field>
-        <Field label="Categoria sugerida"><input className={input} name="category" placeholder="Ex.: Alimentação" maxLength={80} required /></Field>
-        <Field label="Correspondência"><select className={input} name="mode"><option value="contains">Contém</option><option value="startsWith">Começa com</option><option value="exact">Igual a</option></select></Field>
-        <Field label="Tipo de lançamento"><select className={input} name="type"><option value="all">Receitas e despesas</option><option value="income">Receitas</option><option value="expense">Despesas</option></select></Field>
-        <Button type="submit" disabled={busy || error} className="min-h-10">Criar regra</Button>
-      </form>
-      <div className={`mt-4 pt-4 ${line}`}>
-        {error ? <Empty>Erro ao carregar as regras.</Empty> : !ready ? <p className={muted}>Carregando regras…</p> : !rules.length ? <Empty>Nenhuma regra cadastrada.</Empty> : (
-          <ul className="divide-y divide-text-muted/15">
-            {[...rules].sort((a, b) => b.createdAt - a.createdAt).map(rule => (
-              <li key={rule.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
-                <p className="min-w-0 break-words text-sm text-text-main"><strong>{rule.pattern}</strong><span aria-hidden className="text-text-muted"> → </span><span className="text-text-muted">{rule.category}</span></p>
-                <Button variant="ghost" size="sm" aria-label={`Remover regra ${rule.pattern}`} onClick={() => void remove(rule.id)}><Trash2 size={16} /></Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </Panel>
-  );
-}
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const receiptTypes = [...imageTypes, 'application/pdf'];
@@ -612,57 +545,6 @@ function FilesPanel({ uid, month, finance }: Props) {
   );
 }
 
-const actionLabels: Record<string, string> = {
-  create: 'Criação', edit: 'Edição', status: 'Situação atualizada', trash: 'Enviado à lixeira', restore: 'Restaurado',
-  payInvoice: 'Pagamento registrado', reconcile: 'Conciliação', saveRecurrence: 'Recorrência salva',
-  archiveRecurrence: 'Recorrência pausada', generate: 'Lançamentos gerados',
-  delete: 'Item excluído',
-};
-
-function ActivityPanel({ finance }: { finance: Finance }) {
-  const [restoring, setRestoring] = useState('');
-  async function restore(id: string) {
-    setRestoring(id);
-    try { await finance.restoreEntry(id); toast.success('Lançamento restaurado'); }
-    catch (cause) { toast.error(errorMessage(cause, 'Não foi possível restaurar o lançamento.')); }
-    finally { setRestoring(''); }
-  }
-  const events = [...finance.audit].sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title="Lixeira" description="Restaure lançamentos que foram removidos do extrato.">
-        {!finance.trash.length ? <Empty>Lixeira vazia.</Empty> : (
-          <ul className="divide-y divide-text-muted/15">
-            {finance.trash.map(entry => (
-              <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-semibold text-text-main">{entry.description}</p>
-                  <p className="text-xs text-text-muted">{formattedDate(entry.date)} · {money(entry.amountCents)}</p>
-                </div>
-                <Button variant="secondary" size="sm" className="gap-2" disabled={!!restoring} onClick={() => void restore(entry.id)}><ArchiveRestore size={15} /> Restaurar</Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      <Panel title="Histórico de alterações">
-        {!events.length ? <Empty>Nenhuma atividade registrada.</Empty> : (
-          <ul className="max-h-[420px] divide-y divide-text-muted/15 overflow-auto pr-2">
-            {events.slice(0, 150).map(event => {
-              const time = new Date(event.at);
-              return (
-                <li key={event.id} className="py-3 first:pt-0">
-                  <p className="text-sm font-semibold text-text-main">{actionLabels[event.action] ?? event.action}</p>
-                  <p className="break-words text-xs text-text-muted">{event.label}{Number.isFinite(time.getTime()) ? ` · ${activityClock.format(time)}` : ''}</p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
-    </div>
-  );
-}
 
 export default function FinanceToolsView({ uid, finance, month }: Props) {
   const [tab, setTab] = useState<ToolTab>('import');

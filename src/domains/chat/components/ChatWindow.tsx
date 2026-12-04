@@ -1,280 +1,117 @@
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
-import { ChatIdentityHeader } from './ChatIdentityHeader';
+import { ChatWindowHeader } from './ChatWindowHeader';
 import { ChatMessageTimeline } from './ChatMessageTimeline';
 import { AgentDispatchStatus } from './AgentDispatchStatus';
-import { useAgentDispatch } from '../hooks/useAgentDispatch';
-import React, { useState, useRef, useEffect } from 'react';
-import { ExternalLink, MoreVertical, Phone, Video, Search, MessageSquare, Info, X, ChevronDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { Chat, ChatMessage } from '@/types/chat.types';
-import { useChat } from '@/hooks/useChat';
-import { useBookmarks } from '@/hooks/useBookmarks';
-import { useAuth } from '@auth';
-import { useCRM } from '@crm';
+import React from 'react';
+import { Search, Folder, X, ChevronDown } from 'lucide-react';
+import type { Chat, ChatMessage } from '@/types/chat.types';
+import { toast } from 'sonner';
+import type { Timestamp } from 'firebase/firestore';
+import { useChatWindowController } from '../hooks/useChatWindowController';
+import { ChatWindowEmptyState } from './ChatWindowEmptyState';
+import type { ChatWindowProps } from './chatWindowTypes';
 import MessageInput from './MessageInput';
 import ForwardMessageModal from './ForwardMessageModal';
 import GroupSettingsModal from './GroupSettingsModal';
 import { SupportRequestModal } from '@support';
-import { toast } from 'sonner';
-import { Pin, Folder, CheckSquare } from 'lucide-react';
-import { Timestamp } from 'firebase/firestore';
-import { doc, onSnapshot, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { Pin } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import ImageLightbox from './ImageLightbox';
 import ThreadSidebar from './ThreadSidebar';
 
-  import { useChatStore } from '@/store/useChatStore';
-  import { useWebRTC } from '@/hooks/useWebRTC';
-  import { useNexusStore } from '@store/useNexusStore';
-
-interface ChatWindowProps {
-  chatId: string | null;
-  chat: Chat | null;
-  onBack?: () => void;
-}
 
 export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
-  const navigate = useNavigate();
-  const { userProfile } = useAuth();
-  const { teamProfiles, effectiveOrgId } = useCRM();
-  const agentDispatch = useAgentDispatch(effectiveOrgId, chatId);
-  const { 
-    messages, typing, sendMessage, setTypingStatus, loading, deleteMessage, 
-    toggleReaction, votePoll, togglePin, unpinMessage, toggleBookmark, respondApproval,
-    editMessage, markMessageAsRead, setMessageReminder, sharedMedia, sendBotMessage 
-  } = useChat(chatId);
-  const { startCall } = useWebRTC();
-  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
-  const [pinnedMessagesData, setPinnedMessagesData] = useState<ChatMessage[]>([]);
-  const [liveChat, setLiveChat] = useState<Chat | null>(chat);
-  const { bookmarks } = useBookmarks();
-  const bookmarkedIds = bookmarks.map(b => b.messageId);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [initialTicketMessage, setInitialTicketMessage] = useState('');
-  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
-  const [isMediaOpen, setIsMediaOpen] = useState(false);
-  const [isTasksOpen, setIsTasksOpen] = useState(false);
-  const nexusTasks = useNexusStore(state => state.tasks);
-  const setNexusTasks = useNexusStore(state => state.setTasks);
-  const [newTaskText, setNewTaskText] = useState('');
-  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
-  const [activeThread, setActiveThread] = useState<ChatMessage | null>(null);
-  const [forwardingMessage, setForwardingMessage] = useState<ChatMessage | null>(null);
-  const [hasInteracted, setHasInteracted] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
-
-  const scrollToBottom = () => {
-    scrollRef.current?.scrollTo({
-      top: scrollRef.current.scrollHeight,
-      behavior: 'smooth'
-    });
-  };
-
-  const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
-  const [isForwardBatchOpen, setIsForwardBatchOpen] = useState(false);
-
-  const isSelectionMode = useChatStore(state => state.isSelectionMode);
-  const selectedMessageIds = useChatStore(state => state.selectedMessageIds);
-  const clearSelection = useChatStore(state => state.clearSelection);
-  const batchDelete = useChatStore(state => state.batchDelete);
-
-  // Resetar a interação quando mudar de chat para permitir exibir o divisor de novas mensagens novamente
-  useEffect(() => {
-    setHasInteracted(false);
-  }, [chatId]);
-
-  // Filtragem de Mensagens (Ocultar Threads do fluxo principal)
-  const mainMessages = messages.filter(m => !m.parentMessageId);
-  const filteredMessages = mainMessages;
-
-  const searchMatches = searchTerm 
-    ? mainMessages.filter(msg => 
-        msg.text?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        msg.senderName?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    : [];
-
-  // Foco inicial e rolagem para o primeiro match ao buscar
-  useEffect(() => {
-    if (searchMatches.length > 0) {
-      setCurrentMatchIndex(0);
-      scrollToMessage(searchMatches[0].id);
-    }
-  }, [searchTerm]);
-
-  // Atalho global de teclado Ctrl+Shift+F
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        setIsSearchOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
-
-  // Lógica de Identidade do Chat
-  let displayName = chat?.name || '';
-  let displayPhoto = '';
-  
-  if (chat?.type === 'direct') {
-    const otherUserId = chat.members.find(id => id !== userProfile?.uid);
-    const otherUser = teamProfiles.find(p => p.uid === otherUserId);
-    if (otherUser) {
-      displayName = otherUser.displayName;
-      displayPhoto = otherUser.photoURL || '';
-    }
-  } else if (chat?.type === 'self') {
-    displayName = 'Meu Espaço (Você)';
-    displayPhoto = userProfile?.photoURL || '';
-  } else if (chat?.type === 'group') {
-    displayPhoto = chat.avatarUrl || '';
-  } else if (chat?.type === 'channel') {
-    displayName = `#${chat.name}`;
-    displayPhoto = chat.avatarUrl || '';
-  }
-
-  // Lógica de Status (Presence)
-  const otherUserId = chat?.type === 'direct' ? chat.members.find(id => id !== userProfile?.uid) : null;
-  const otherUser = otherUserId ? teamProfiles.find(p => p.uid === otherUserId) : null;
-  const status = otherUser?.presenceStatus || 'offline';
-  const lastSeen = otherUser?.lastSeen;
-  const isOnline = status === 'online' && (Date.now() - (lastSeen || 0) < 120000); // 2 mins threshold
-
-  // Auto-scroll para o final ao receber mensagens
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTo({
-        top: scrollRef.current.scrollHeight,
-        behavior: 'smooth'
-      });
-    }
-  }, [messages]);
-
-  // Assinar o chat em tempo real para pins imediatos
-  useEffect(() => {
-    if (!chatId || !effectiveOrgId) return;
-    
-    const unsubscribe = onSnapshot(doc(db, 'organizations', effectiveOrgId, 'chats', chatId), (snap: any) => {
-      if (snap.exists()) {
-        setLiveChat({ id: snap.id, ...snap.data() } as Chat);
-      }
-    });
-    return () => unsubscribe();
-  }, [chatId, effectiveOrgId]);
-
-  // Sincronizar chat inicial mudado pela sidebar
-  useEffect(() => {
-    if (chat && (!liveChat || liveChat.id !== chat.id)) {
-      setLiveChat(chat);
-    }
-  }, [chat]);
-
-  // Listener para carregar TODAS as mensagens fixadas se não estiverem no buffer
-  useEffect(() => {
-    const pinnedList = liveChat?.pinnedMessages || [];
-    
-    if (pinnedList.length === 0) {
-      setPinnedMessagesData([]);
-      return;
-    }
-
-    const fetchPinnedMessages = async () => {
-      const orgId = effectiveOrgId;
-      if (!orgId) return;
-
-      const loaded: ChatMessage[] = [];
-      for (const pid of pinnedList) {
-        const msgInBuffer = messages.find(m => m.id === pid);
-        if (msgInBuffer) {
-          loaded.push(msgInBuffer);
-        } else {
-          try {
-            const msgRef = doc(db, 'organizations', orgId, 'chats', chatId!, 'messages', pid);
-            const snap = await getDoc(msgRef);
-            if (snap.exists()) {
-              loaded.push({ id: snap.id, ...snap.data() } as ChatMessage);
-            }
-          } catch (error) {
-            console.error("Erro ao buscar mensagem fixada:", error);
-          }
-        }
-      }
-      setPinnedMessagesData(loaded);
-    };
-
-    fetchPinnedMessages();
-  }, [liveChat?.pinnedMessages, messages, chatId, effectiveOrgId]);
-
-  const getPinnedMessageText = (msg: ChatMessage): string => {
-    if (!msg) return "Carregando...";
-    
-    // Se for enquete
-    if (msg.type === 'poll' || msg.poll) {
-      return `📊 Enquete: ${msg.poll?.question || msg.text || 'Nova Enquete'}`;
-    }
-    
-    // Se for aprovação
-    if (msg.type === 'approval' || msg.approval) {
-      return `🔑 Aprovação: ${msg.approval?.question || msg.text || 'Aprovação'}`;
-    }
-    
-    // Se for resposta de bot
-    if (msg.type === 'bot_response') {
-      return msg.text ? `🤖 ${msg.text}` : `🤖 Resposta de Assistente`;
-    }
-    
-    // Se tiver anexos
-    if (msg.attachments && msg.attachments.length > 0) {
-      const firstAttachment = msg.attachments[0];
-      if (firstAttachment.match(/\.(jpeg|jpg|gif|png|webp|svg)($|\?)/i) || firstAttachment.includes('/images/')) {
-        return "📷 Imagem / Foto";
-      }
-      if (firstAttachment.match(/\.(mp3|wav|ogg|m4a|webm)($|\?)/i) || firstAttachment.includes('/audios/')) {
-        return "🎙️ Mensagem de Voz / Áudio";
-      }
-      if (firstAttachment.match(/\.(mp4|mov|webm)($|\?)/i) || firstAttachment.includes('/videos/')) {
-        return "🎥 Vídeo Compartilhado";
-      }
-      return "📄 Arquivo Anexo";
-    }
-
-    if (msg.text && msg.text.trim()) {
-      return msg.text;
-    }
-
-    return "Mensagem de Mídia";
-  };
-
-  const scrollToMessage = (messageId: string) => {
-    const element = document.getElementById(`msg-${messageId}`);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      element.classList.add('animate-highlight-message');
-      setTimeout(() => {
-        element.classList.remove('animate-highlight-message');
-      }, 2500);
-    } else {
-      toast.info('Mensagem muito antiga, tente rolar para cima para carregar.');
-    }
-  };
+  const controller = useChatWindowController({ chatId, chat });
+  const {
+    messages,
+    typing,
+    sendMessage,
+    setTypingStatus,
+    loading,
+    deleteMessage,
+    toggleReaction,
+    votePoll,
+    togglePin,
+    unpinMessage,
+    toggleBookmark,
+    respondApproval,
+    editMessage,
+    markMessageAsRead,
+    setMessageReminder,
+    sharedMedia,
+    sendBotMessage,
+    navigate,
+    userProfile,
+    teamProfiles,
+    effectiveOrgId,
+    agentDispatch,
+    startCall,
+    replyingTo,
+    setReplyingTo,
+    pinnedMessagesData,
+    setPinnedMessagesData,
+    liveChat,
+    setLiveChat,
+    bookmarks,
+    bookmarkedIds,
+    isSettingsOpen,
+    setIsSettingsOpen,
+    isSearchOpen,
+    setIsSearchOpen,
+    isMenuOpen,
+    setIsMenuOpen,
+    searchTerm,
+    setSearchTerm,
+    initialTicketMessage,
+    setInitialTicketMessage,
+    editingMessage,
+    setEditingMessage,
+    isMediaOpen,
+    setIsMediaOpen,
+    isTasksOpen,
+    setIsTasksOpen,
+    nexusTasks,
+    setNexusTasks,
+    newTaskText,
+    setNewTaskText,
+    isSupportModalOpen,
+    setIsSupportModalOpen,
+    lightboxImage,
+    setLightboxImage,
+    activeThread,
+    setActiveThread,
+    forwardingMessage,
+    setForwardingMessage,
+    hasInteracted,
+    setHasInteracted,
+    scrollRef,
+    showScrollToBottom,
+    setShowScrollToBottom,
+    scrollToBottom,
+    currentMatchIndex,
+    setCurrentMatchIndex,
+    isForwardBatchOpen,
+    setIsForwardBatchOpen,
+    isSelectionMode,
+    selectedMessageIds,
+    clearSelection,
+    batchDelete,
+    mainMessages,
+    filteredMessages,
+    searchMatches,
+    displayName,
+    displayPhoto,
+    otherUserId,
+    otherUser,
+    status,
+    lastSeen,
+    isOnline,
+    getPinnedMessageText,
+    scrollToMessage
+  } = controller;
 
   if (!chatId || !chat) {
-    return (
-      <div className="hub-chat-welcome flex-1 min-w-0 flex flex-col items-center justify-center p-8 text-center bg-gray-50/50 dark:bg-black/20">
-        <MessageSquare size={36} className="text-primary-500 mb-5" aria-hidden="true" />
-        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-3">Hub Chat</h2>
-        <p className="text-sm text-gray-600 dark:text-gray-300 max-w-sm leading-relaxed">Escolha uma conversa para retomar suas ideias, compartilhar arquivos ou falar diretamente com um agente.</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mt-4">As respostas automáticas dos agentes dependem da conexão ao runtime.</p>
-      </div>
-    );
+    return <ChatWindowEmptyState />;
   }
 
   const handleSend = async (
@@ -380,117 +217,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
   return (
     <>
       <div className="hub-chat-window flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 min-h-0 relative">
-      {/* Header do Chat */}
-      <div className="hub-chat-header px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between gap-3 min-h-[72px]">
-        <ChatIdentityHeader
-          chat={chat}
-          onBack={onBack}
-          otherUserId={otherUserId || null}
-          displayName={displayName}
-          displayPhoto={displayPhoto}
-          typing={typing}
-          isOnline={isOnline}
-          status={status}
-          isSearchOpen={isSearchOpen}
-          setIsSearchOpen={setIsSearchOpen}
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          searchMatches={searchMatches}
-          currentMatchIndex={currentMatchIndex}
-          setCurrentMatchIndex={setCurrentMatchIndex}
-          scrollToMessage={scrollToMessage}
-        />
-
-        <div className="hub-chat-actions flex items-center gap-1">
-          {chat?.type === 'direct' && otherUserId && !isSearchOpen && (
-            <>
-              <button 
-                onClick={() => startCall(otherUserId, displayName, 'audio', displayPhoto)}
-                className="p-2.5 text-gray-400 hover:text-emerald-500 hover:bg-emerald-500/5 rounded-xl transition-all"
-                title="Chamada de Áudio"
-              >
-                <Phone size={24} />
-              </button>
-              <button 
-                onClick={() => startCall(otherUserId, displayName, 'video', displayPhoto)}
-                className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
-                title="Chamada de Vídeo"
-              >
-                <Video size={24} />
-              </button>
-            </>
-          )}
-          {!isSearchOpen && (
-            <button 
-              aria-label="Buscar na conversa"
-              onClick={() => setIsSearchOpen(true)}
-              className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
-            >
-              <Search size={24} />
-            </button>
-          )}
-          <button 
-            onClick={() => { setIsMediaOpen(!isMediaOpen); setIsTasksOpen(false); }}
-            className={`p-2.5 rounded-xl transition-all ${isMediaOpen ? 'text-primary-500 bg-primary-500/10' : 'text-gray-400 hover:text-primary-500 hover:bg-primary-500/5'}`}
-            aria-pressed={isMediaOpen}
-            title="Mídia Compartilhada"
-          >
-            <Folder size={24} />
-          </button>
-          <button 
-            onClick={() => { setIsTasksOpen(!isTasksOpen); setIsMediaOpen(false); }}
-            className={`p-2.5 rounded-xl transition-all ${isTasksOpen ? 'text-teal-500 bg-teal-500/10' : 'text-gray-400 hover:text-teal-500 hover:bg-teal-500/5'}`}
-            aria-pressed={isTasksOpen}
-            title="Tarefas Rápidas"
-          >
-            <CheckSquare size={24} />
-          </button>
-          <button 
-            onClick={() => setIsSettingsOpen(true)}
-            className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all" 
-            title="Dados do Grupo"
-          >
-            <Info size={24} />
-          </button>
-          <button 
-            onClick={() => window.open('/chat?standalone=true', '_blank')}
-            className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all" 
-            title="Abrir em Nova Aba"
-          >
-            <ExternalLink size={24} />
-          </button>
-          <div className="relative">
-            <button 
-              aria-label="Mais opções da conversa" aria-expanded={isMenuOpen}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
-            >
-              <MoreVertical size={24} />
-            </button>
-
-            {isMenuOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
-                <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-white/10 rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-200">
-                  <button onClick={() => { setIsSettingsOpen(true); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors">
-                    Dados do Grupo
-                  </button>
-                  <button onClick={() => setIsMenuOpen(false)} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors">
-                    Ver Membros
-                  </button>
-                  <button onClick={() => { handleExportConversation(); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors">
-                    Exportar Conversa (.txt)
-                  </button>
-                  <div className="h-px bg-gray-100 dark:bg-white/5 my-1" />
-                  <button onClick={() => setIsMenuOpen(false)} className="w-full text-left px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-500 hover:text-white transition-colors">
-                    Sair da Conversa
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+      <ChatWindowHeader chat={chat} onBack={onBack} controller={controller} onExportConversation={handleExportConversation} />
 
       {/* Banner de Mensagens Fixadas */}
       {pinnedMessagesData.length > 0 && (
