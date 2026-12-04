@@ -293,7 +293,7 @@ export default function LiquidGlassDock() {
   // Estilo Liquid Glass adaptativo para temas escuros e claros (ex: Branco Elite)
   const glassSurfaceStyle: React.CSSProperties = palette.isLight
     ? {
-        background: `radial-gradient(150px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.52), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.22) 24%, transparent 62%), linear-gradient(145deg, rgba(255, 255, 255, 0.89) 0%, rgba(241, 245, 249, 0.82) 100%)`,
+        background: `radial-gradient(120px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.20), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.18) 24%, transparent 62%), linear-gradient(145deg, rgba(255, 255, 255, 0.89) 0%, rgba(241, 245, 249, 0.82) 100%)`,
         boxShadow:
           '0 20px 50px rgba(15, 23, 42, 0.16), 0 3px 18px rgba(255, 255, 255, 0.16), inset 0 1px 0.75px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(15, 23, 42, 0.08)',
         borderColor: 'rgba(255, 255, 255, 0.72)',
@@ -301,7 +301,7 @@ export default function LiquidGlassDock() {
         WebkitBackdropFilter: 'blur(32px) saturate(185%)'
       }
     : {
-        background: `radial-gradient(150px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.20), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.035) 24%, transparent 62%), linear-gradient(145deg, rgba(16, 23, 38, 0.78) 0%, rgba(8, 12, 24, 0.76) 58%, rgba(${palette.rgb}, 0.10) 100%)`,
+        background: `radial-gradient(120px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.075), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.03) 24%, transparent 62%), linear-gradient(145deg, rgba(16, 23, 38, 0.78) 0%, rgba(8, 12, 24, 0.76) 58%, rgba(${palette.rgb}, 0.10) 100%)`,
         boxShadow: `0 24px 60px rgba(0, 0, 0, 0.72), 0 2px 18px rgba(0, 0, 0, 0.24), inset 0 1px 0.75px rgba(255, 255, 255, 0.38), inset 0 -1px 1px rgba(${palette.rgb}, 0.24)`,
         borderColor: 'rgba(255, 255, 255, 0.22)',
         backdropFilter: 'blur(34px) saturate(195%)',
@@ -310,7 +310,7 @@ export default function LiquidGlassDock() {
 
   const dockBarStyle: React.CSSProperties = palette.isLight
     ? {
-        background: `radial-gradient(130px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.55), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.18) 26%, transparent 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 250, 252, 0.78) 100%)`,
+        background: `radial-gradient(105px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.20), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.16) 26%, transparent 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 250, 252, 0.78) 100%)`,
         boxShadow:
           '0 18px 44px rgba(15, 23, 42, 0.14), 0 3px 16px rgba(255, 255, 255, 0.22), inset 0 1px 0.75px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(15, 23, 42, 0.07)',
         borderColor: 'rgba(255, 255, 255, 0.74)',
@@ -318,7 +318,7 @@ export default function LiquidGlassDock() {
         WebkitBackdropFilter: 'blur(30px) saturate(190%)'
       }
     : {
-        background: `radial-gradient(130px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.22), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.035) 26%, transparent 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(12, 18, 32, 0.68) 50%, rgba(${palette.rgb}, 0.10) 100%)`,
+        background: `radial-gradient(105px circle at var(--dock-glass-x, 50%) var(--dock-glass-y, 0%), rgba(255, 255, 255, 0.075), transparent 78%), linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 26%, transparent 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(12, 18, 32, 0.68) 50%, rgba(${palette.rgb}, 0.10) 100%)`,
         boxShadow: `0 20px 50px rgba(0, 0, 0, 0.68), 0 2px 16px rgba(0, 0, 0, 0.22), inset 0 1px 0.75px rgba(255, 255, 255, 0.40), inset 0 -1px 1px rgba(${palette.rgb}, 0.24)`,
         borderColor: 'rgba(255, 255, 255, 0.24)',
         backdropFilter: 'blur(32px) saturate(200%)',
@@ -641,7 +641,7 @@ export default function LiquidGlassDock() {
             onClick={() => toggleGroupClick('favorites', 0)}
             className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md ${
               activeGroupId === 'favorites'
-                ? 'bg-amber-400/20 border-amber-300/45 text-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.25)]'
+                ? 'bg-amber-400/20 border-amber-300/45 text-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.14)]'
                 : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/10 text-gray-300 hover:text-amber-300'
             }`}
             aria-label="Favoritos"
@@ -695,7 +695,7 @@ export default function LiquidGlassDock() {
                 style={
                   active || isOpen
                     ? {
-                        boxShadow: `0 0 20px rgba(${palette.rgb}, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25)`
+                        boxShadow: `0 0 16px rgba(${palette.rgb}, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.25)`
                       }
                     : undefined
                 }
@@ -765,7 +765,7 @@ export default function LiquidGlassDock() {
             }}
             className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors cursor-pointer shrink-0 border shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-md ${
               isPlaying || !isMinimized
-                ? 'bg-emerald-400/20 border-emerald-300/45 text-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.28)]'
+                ? 'bg-emerald-400/20 border-emerald-300/45 text-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.16)]'
                 : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/10 text-gray-300 hover:text-white'
             }`}
             aria-label="Hub Focus Station"
