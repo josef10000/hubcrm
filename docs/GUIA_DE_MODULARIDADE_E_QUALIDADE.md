@@ -153,7 +153,9 @@ A revisão desta rodada fechou os três itens operacionais anotados anteriorment
 
 As próximas mudanças devem manter essas fronteiras, preservar os gates do CI e extrair partes de telas grandes quando uma alteração funcional já exigir tocar nelas. Não reescreva telas estáveis só para reduzir linhas.
 
-### Situação registrada nesta revisão
+### Snapshot de segurança e modularidade — 30/11/2026
+
+Os itens abaixo registram a revisão das regras e refatorações feita nessa data; não são uma afirmação de que cada suíte foi repetida nos commits atuais. Para a avaliação vigente, datas e verificações recentes, consulte [`AVALIACAO_GERAL_DA_QUALIDADE.md`](./AVALIACAO_GERAL_DA_QUALIDADE.md).
 
 - As regras de permissão agora comparam a organização do perfil à organização solicitada, e o perfil de cliente não lê perfis internos da organização.
 - O cadastro próprio não pode promover o perfil, trocar sua organização ou editar permissões e campos sensíveis do perfil; convites deixam de ser graváveis pelo cliente diretamente.
@@ -168,7 +170,7 @@ As próximas mudanças devem manter essas fronteiras, preservar os gates do CI e
 - A rota de consulta de patrimônio via QR agora exige autenticação e permissão de equipe. As etiquetas existentes continuam válidas, mas não mostram número de série ou pessoa responsável a visitantes anônimos.
 - A revisão desta rodada fechou essas exposições, mas ainda exige auditar os acessos internos amplos e as rotas de pagamento, convites e integrações.
 - O build de produção aponta chunks acima de 1 MB no app principal (1,004 kB; 309 kB gzip) e no editor Canvas (1,590 kB; 474 kB gzip). Também sinaliza imports estáticos/dinâmicos mistos para Firebase. São prioridades de medição e divisão de carregamento, sem invalidar o lazy loading já existente das rotas.
-- Nesta revisão, `npm run typecheck:strict:public`, `npm run lint:public-apis`, `npm run lint` (que executa somente `tsc --noEmit`), `npm run build`, os 127 testes unitários e os 9 testes no Emulator passaram. O TypeScript global continua sem `strict`.
+- Naquele snapshot, os comandos `typecheck:strict:public`, `lint:public-apis`, `lint`, `build`, 127 testes unitários e 9 testes no Emulator passaram. A configuração atual usa `strict: true`; o `npm run lint` atual executa a checagem de fronteiras entre domínios e ESLint, não substitui `npm run typecheck`.
 
 Essa lista é o ponto de partida para priorizar trabalho; não substitui métricas de incidentes, tempo de carregamento, erros de produção e regressões observadas por versão.
 
