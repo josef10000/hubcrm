@@ -6,7 +6,7 @@
 **Nota geral do sistema:** **9,26/10**
 **Meta solicitada:** **9,8/10** — ainda não atingida.
 
-A nota é uma estimativa ponderada, não uma garantia de ausência de defeitos. Ela foi recalculada com os testes executados nesta revisão, o build de produção e os workflows concluídos no commit anterior. O workflow do commit `3c622d0` ainda está em execução no momento desta revisão.
+A nota é uma estimativa ponderada, não uma garantia de ausência de defeitos. Ela foi recalculada com os testes executados nesta revisão, o build de produção e os workflows concluídos no commit anterior. No workflow do commit `3c622d0`, typecheck, lint, testes, build, navegador público, regras e jornada autenticada passaram; o deploy de produção ainda está em andamento.
 
 ## Notas por área
 
@@ -32,7 +32,7 @@ A nota é uma estimativa ponderada, não uma garantia de ausência de defeitos. 
 - `npm run build` — passou; início em aproximadamente 490 KB gzip.
 - `npm run check:function-budget` — passou: 10/11 posições no orçamento configurado, com uma posição de margem.
 - Workflow `47313453869` do commit `9a8ee4e` — validação, regras Firestore, testes autenticados do workspace e deploy passaram.
-- Workflow do commit `3c622d0` — iniciado; resultado ainda não observado nesta revisão.
+- Workflow `47315412258` do commit `3c622d0` — validação, regras Firestore e testes autenticados passaram; deploy de produção estava em andamento na revisão.
 - A suíte de regras não pôde ser iniciada manualmente neste ambiente porque o download do JAR do Firebase Emulator falhou. O workflow remoto validou as regras no commit anterior.
 
 ## O que falta para chegar a 9,8
