@@ -4,7 +4,7 @@ O Hub Central é uma operação individual do proprietário com agentes de IA. F
 
 A limpeza remove arquivos, imports, rotas, opções de menu, busca de comandos e preferências antigas. Não usa uma opção para esconder módulos de equipe. A disponibilidade do chat é independente de ponto. O antigo link de perfil leva às configurações da conta; os demais endereços removidos caem no início do Hub.
 
-Agenda mantém cobranças, entregas e feriados. O Workspace mantém biblioteca, trilhas de aprendizado e metas da operação. Office, agentes, chat, Studio, financeiro pessoal e empresarial, investimentos, Asaas, transferências bancárias, checkout e suporte permanecem.
+Agenda mantém cobranças, entregas e feriados. O Workspace mantém a biblioteca e as metas pessoais; trilhas de onboarding e clubes de leitura por departamento foram removidos, incluindo suas sincronizações de equipe. Office, agentes, chat, Studio, financeiro pessoal e empresarial, investimentos, Asaas, transferências bancárias, checkout e suporte permanecem.
 
 Registros históricos não foram apagados do Firestore. As coleções descontinuadas de RH aceitam somente leitura pelo proprietário e bloqueiam novas gravações; convites de equipe estão bloqueados. Essa regra não se aplica aos ativos de investimento nem aos espaços compartilhados do financeiro pessoal.
 

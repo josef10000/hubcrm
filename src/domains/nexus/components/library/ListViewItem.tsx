@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useNexusStore } from '@store/useNexusStore';
 import type { NexusBook } from '@store/useNexusStore';
 import { NEON_AURA_MAP } from './BookCard';
 
@@ -19,28 +18,7 @@ export const ListViewItem = React.memo(({
   onUpdateProgress,
   isOwner 
 }: ListViewItemProps) => {
-  const learningPaths = useNexusStore(state => state.learningPaths || []);
-  const userPathsProgress = useNexusStore(state => state.userPathsProgress || {});
-
-  const activeNeonColor = (() => {
-    // 1. Se o próprio livro já tem um neon ativo associado a uma trilha na estante pessoal
-    if (book.learningPathId && book.neonColor) {
-      const progress = userPathsProgress[book.learningPathId];
-      if (progress && progress.status === 'ACTIVE') {
-        return book.neonColor;
-      }
-      return null;
-    }
-    
-    // 2. Se o livro está na comunidade (ou recomendação), busca se o originalBookId (ou id) faz parte de alguma trilha ativa do usuário logado
-    const bookOriginalId = book.originalBookId || book.id;
-    const activePath = learningPaths.find(path => {
-      const progress = userPathsProgress[path.id];
-      return progress && progress.status === 'ACTIVE' && path.bookIds.includes(bookOriginalId);
-    });
-    
-    return activePath ? activePath.neonColor : null;
-  })();
+  const activeNeonColor = book.neonColor || null;
 
   const aura = activeNeonColor && NEON_AURA_MAP[activeNeonColor] ? NEON_AURA_MAP[activeNeonColor] : null;
 

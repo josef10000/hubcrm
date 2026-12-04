@@ -195,6 +195,17 @@ Na regressão autenticada do workspace, preservar: criação/persistência de te
 - Produção: `generateProductionPrompt` é uma transformação pura, testável sem React/Firebase. `productionRepository` é o ponto de gravação de templates e prompts. `ProductionPromptGenerator` contém o painel de geração.
 - Legado: os hooks de expediente de Perfil e Pessoas ficam explicitamente identificados como legados; os formatadores históricos compartilhados ficam em `shared/legacy`. A refatoração não altera os bloqueios dessas rotas no modo solo.
 
+## Revisão das telas extensas e funções herdadas — 04/12/2026
+
+- Ofertas: `OfferModal` passou de 903 para cerca de 422 linhas. Navegação/formulário e seções de configuração ficam em `OfferFormTabs` e `OfferTabSections`.
+- Catálogo de produção: cartões e prompts foram isolados em `ProductionTemplateGrid` e `ProductionPromptGrid`; a view passou de 975 para cerca de 806 linhas. Ainda requer redução adicional em uma próxima rodada.
+- Chat: identidade/presença/busca ficam em `ChatIdentityHeader` e a linha do tempo, divisores de data/leitura e composição de `MessageBubble` ficam em `ChatMessageTimeline`; `ChatWindow` passou de 939 para cerca de 767 linhas.
+- Checkout público: resumo de oferta, benefícios, depoimento, bumps e selos ficam em `CheckoutOfferSummary`; `PublicCheckoutPage` passou de 882 para cerca de 731 linhas.
+- Nexus: removidas as Trilhas de Aprendizagem de onboarding e os Clubes de Leitura Coletivos baseados em departamentos/participantes. Também foram removidas suas assinaturas, gravações e sincronizações com o progresso da Biblioteca. Biblioteca pessoal, recomendações, comunidade, progresso e metas permanecem.
+- Administração: o antigo painel de consumo mostrava valores de uso padrão codificados como se fossem métricas reais, sem uma fonte operacional para coletá-los. Esse painel foi retirado. As rotinas reais de reconciliação e sincronização foram preservadas na aba Rotinas; os atalhos passaram a dizer Administração.
+
+As telas restantes acima de 600 linhas continuam como backlog técnico; cada extração deve preservar o fluxo e passar por typecheck, lint e regressão adequada. Contagem de linhas serve como sinal para revisão, não como meta isolada.
+
 ### Verificação de publicação anterior
 
 O commit `dba2ec4dcfba6ef6c8c749a757745cd391726726` teve CI, deploy de produção e publicação das regras concluídos com sucesso no run [46452100313](https://github.com/josef10000/hubcrm/actions/runs/46452100313). A verificação é por commit, não uma garantia para alterações posteriores.

@@ -7,6 +7,7 @@ import {
 import { toast, Toaster } from 'sonner';
 import { Offer } from '@/types';
 import InteractiveCreditCard from '../components/InteractiveCreditCard';
+import { CheckoutOfferSummary } from '../components/CheckoutOfferSummary';
 
 export default function PublicCheckoutPage() {
   const params = useParams<{ orgId?: string; id?: string }>();
@@ -389,167 +390,15 @@ export default function PublicCheckoutPage() {
         {/* LAYOUT DE 2 COLUNAS: RESUMO DA OFERTA (ESQUERDA) + CHECKOUT TRANSPARENTE (DIREITA) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
-          {/* COLUNA ESQUERDA: Detalhes do Produto, Benefícios & Prova Social */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="bg-[#0b0f19]/80 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl space-y-6">
-              
-              <div>
-                <span 
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3 border shadow-sm"
-                  style={{ backgroundColor: `${customAccentColor}20`, borderColor: `${customAccentColor}50`, color: customAccentColor }}
-                >
-                  <Sparkles size={12} />
-                  {activeOffer?.type === 'SUBSCRIPTION' ? 'Plano de Assinatura' : 'Pagamento Único'}
-                </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                  {activeOffer?.name || ownerSettings?.checkoutTitle || 'Abertura de Demanda'}
-                </h1>
-                <p className="text-gray-400 text-xs sm:text-sm mt-2 leading-relaxed">
-                  {activeOffer?.description || ownerSettings?.checkoutDescription || 'Preencha os dados ao lado para concluir o pagamento de forma rápida e segura.'}
-                </p>
-              </div>
-
-              {/* Preço em Destaque (recalculado dinamicamente com os Order Bumps) */}
-              <div 
-                className="p-5 rounded-2xl border backdrop-blur-xl flex items-baseline justify-between transition-all"
-                style={{ backgroundColor: `${customAccentColor}10`, borderColor: `${customAccentColor}30` }}
-              >
-                <div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block mb-0.5">
-                    {selectedBumpIds.length > 0 ? 'Valor Total do Pedido (com Bumps)' : 'Valor do Investimento'}
-                  </span>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-xs text-gray-400 font-medium">R$</span>
-                    <span className="text-3xl font-extrabold text-white tracking-tight">
-                      {totalPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </span>
-                    {activeOffer?.type === 'SUBSCRIPTION' && <span className="text-xs text-gray-400 font-medium">/mês</span>}
-                  </div>
-                </div>
-                {activeOffer?.setupPrice && activeOffer.setupPrice > 0 ? (
-                  <div className="text-right">
-                    <span className="text-[10px] text-gray-400 block font-medium">Taxa de Setup</span>
-                    <span className="text-sm font-bold text-gray-200">+ R$ {activeOffer.setupPrice.toLocaleString('pt-BR')}</span>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* SEÇÃO DE ORDER BUMPS DESTACADOS DE 1 CLIQUE */}
-              {activeOffer?.orderBumps && activeOffer.orderBumps.filter(b => b.active !== false).length > 0 && (
-                <div className="space-y-3 pt-1">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                    <Sparkles size={14} />
-                    Oferta Especial Complementar:
-                  </h4>
-                  <div className="space-y-2.5">
-                    {activeOffer.orderBumps.filter(b => b.active !== false).map(bump => {
-                      const isSelected = selectedBumpIds.includes(bump.id);
-                      return (
-                        <div
-                          key={bump.id}
-                          onClick={() => toggleBump(bump.id)}
-                          className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden select-none ${
-                            isSelected 
-                              ? 'bg-amber-500/15 border-amber-500/80 shadow-lg shadow-amber-500/10' 
-                              : 'bg-black/40 border-white/10 hover:border-white/20'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => {}}
-                              className="mt-1 w-4 h-4 rounded border-white/20 text-amber-500 focus:ring-0 cursor-pointer"
-                            />
-                            <div className="flex-1 space-y-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
-                                  SIM! Quero adicionar {bump.title}
-                                </span>
-                                <span className="text-xs font-bold text-amber-400 shrink-0">
-                                  + R$ {(bump.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-gray-300 leading-relaxed">{bump.description}</p>
-                              {bump.highlightTag && (
-                                <span className="inline-block text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 mt-1">
-                                  {bump.highlightTag}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Benefícios Inclusos */}
-              {activeOffer?.benefits && activeOffer.benefits.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-2">
-                    <ShieldCheck size={14} style={{ color: customAccentColor }} />
-                    O que está incluso:
-                  </h4>
-                  <div className="space-y-2">
-                    {activeOffer.benefits.map((benefit, idx) => (
-                      <div key={idx} className="flex items-start gap-2.5 text-xs text-gray-200">
-                        <div className="mt-0.5 rounded-full p-0.5 flex-shrink-0" style={{ backgroundColor: `${customAccentColor}30`, color: customAccentColor }}>
-                          <Check size={12} />
-                        </div>
-                        <span className="leading-snug">{benefit}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Selo de Garantia */}
-              {activeOffer?.guaranteeText && (
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-3">
-                  <div className="p-2.5 bg-amber-500/20 text-amber-400 rounded-xl flex-shrink-0">
-                    <Award size={20} />
-                  </div>
-                  <div>
-                    <h5 className="text-[10px] font-extrabold text-amber-300 uppercase tracking-wider">Garantia Assegurada</h5>
-                    <p className="text-xs text-gray-200 mt-0.5">{activeOffer.guaranteeText}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Depoimento de Prova Social */}
-              {activeOffer?.testimonials && activeOffer.testimonials.length > 0 && (
-                <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-primary-500/20 text-primary-300 border border-white/10 flex items-center justify-center font-bold text-xs overflow-hidden flex-shrink-0">
-                      {activeOffer.testimonials[0].avatarUrl ? (
-                        <img src={activeOffer.testimonials[0].avatarUrl} alt={activeOffer.testimonials[0].name} className="w-full h-full object-cover" />
-                      ) : (
-                        activeOffer.testimonials[0].name.charAt(0)
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white truncate">{activeOffer.testimonials[0].name}</span>
-                        <div className="flex text-amber-400"><Star size={10} fill="currentColor" /></div>
-                      </div>
-                      <span className="text-[10px] text-gray-400 block truncate">{activeOffer.testimonials[0].roleCompany}</span>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-gray-300 italic">"{activeOffer.testimonials[0].comment}"</p>
-                </div>
-              )}
-
-              {/* Selos de Confiança no Rodapé Esquerdo */}
-              <div className="pt-4 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-400">
-                <span className="flex items-center gap-1"><Lock size={12} className="text-emerald-400" /> SSL 256-bit</span>
-                <span className="flex items-center gap-1"><QrCode size={12} className="text-emerald-400" /> Pix / Cartão</span>
-                <span className="flex items-center gap-1"><ShieldCheck size={12} className="text-primary-400" /> Asaas</span>
-              </div>
-
-            </div>
-          </div>
+          <CheckoutOfferSummary
+            offer={activeOffer}
+            checkoutTitle={ownerSettings?.checkoutTitle}
+            checkoutDescription={ownerSettings?.checkoutDescription}
+            accentColor={customAccentColor}
+            selectedBumpIds={selectedBumpIds}
+            totalPrice={totalPrice}
+            onToggleBump={toggleBump}
+          />
 
           {/* COLUNA DIREITA: Checkout Transparente Direto de 1 Tela */}
           <div className="lg:col-span-7">

@@ -18,8 +18,6 @@ export interface BookCardProps {
   isOwner: boolean;
   isInLibrary: boolean;
   animationMode: 'new' | 'fixed_3d' | 'zoom' | 'none' | 'parallax_2.5d' | 'realist_3d';
-  learningPaths: any[];
-  userPathsProgress: Record<string, any>;
 }
 
 export const NEON_AURA_MAP: Record<string, { gradient: string; glow: string; border: string }> = {
@@ -69,9 +67,7 @@ export const BookCard = React.memo(({
   onUpdateProgress,
   isOwner,
   isInLibrary,
-  animationMode,
-  learningPaths,
-  userPathsProgress
+  animationMode
 }: BookCardProps) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -94,25 +90,7 @@ export const BookCard = React.memo(({
 
   if (!book) return null;
 
-  const activeNeonColor = (() => {
-    // 1. Se o próprio livro já tem um neon ativo associado a uma trilha na estante pessoal
-    if (book.learningPathId && book.neonColor) {
-      const progress = userPathsProgress[book.learningPathId];
-      if (progress && progress.status === 'ACTIVE') {
-        return book.neonColor;
-      }
-      return null;
-    }
-    
-    // 2. Se o livro está na comunidade (ou recomendação), busca se o originalBookId (ou id) faz parte de alguma trilha ativa do usuário logado
-    const bookOriginalId = book.originalBookId || book.id || '';
-    const activePath = learningPaths.find(path => {
-      const progress = userPathsProgress[path.id];
-      return progress && progress.status === 'ACTIVE' && Array.isArray(path.bookIds) && path.bookIds.includes(bookOriginalId);
-    });
-    
-    return activePath ? activePath.neonColor : null;
-  })();
+  const activeNeonColor = book.neonColor || null;
 
   const aura = activeNeonColor && NEON_AURA_MAP[activeNeonColor] ? NEON_AURA_MAP[activeNeonColor] : null;
 

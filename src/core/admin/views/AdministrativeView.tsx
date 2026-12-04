@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   Shield, CheckCircle, Trash2, Plus, FileText, Image as ImageIcon, 
   Copy, Globe, Star, BookOpen, Settings, Calculator, Megaphone,
-  HardDrive, Mail, Activity, RefreshCw, Briefcase
+  Activity, RefreshCw
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useCRM } from '@crm';
@@ -65,8 +65,6 @@ export default function AdministrativeView() {
     beginnerGuideArticleId,
     setBeginnerGuideArticleId,
     effectiveOrgId,
-    clients = [],
-    leads = [],
   } = useCRM();
 
   // Fallbacks para evitar erro de .map() em undefined
@@ -76,23 +74,10 @@ export default function AdministrativeView() {
   const { userProfile } = useAuth();
   const { hasPermission } = usePermissions();
   const { confirm, alert } = useDialog();
-  type AdminTab = 'workflows' | 'sales' | 'cfo' | 'announcements' | 'resources';
+  type AdminTab = 'workflows' | 'sales' | 'cfo' | 'announcements' | 'operations';
   const [activeAdminTab, setActiveAdminTab] = React.useState<AdminTab>('workflows');
 
-  // Estado para armazenar os dados dinâmicos de consumo de recursos
-  const [usageData, setUsageData] = React.useState<any>({
-    firestoreUsedBytes: 350 * 1024 * 1024, // 350 MB default
-    firestoreLimitBytes: 1024 * 1024 * 1024, // 1 GB default
-    r2UsedBytes: 193.93 * 1024 * 1024, // 193.93 MB default
-    r2LimitBytes: 10 * 1024 * 1024 * 1024, // 10 GB default
-    r2OpsA: 7,
-    r2OpsB: 1790,
-    cloudinaryUsedBytes: 1.2 * 1024 * 1024 * 1024, // 1.2 GB default
-    cloudinaryLimitBytes: 25 * 1024 * 1024 * 1024, // 25 GB default
-    resendEmailsSent: 12,
-    firestoreReads: 14230,
-    firestoreWrites: 3280,
-    firestoreDeletes: 120,
+  const [usageData, setUsageData] = React.useState<{ lastBillingScan: unknown; lastCfoSync: unknown }>({
     lastBillingScan: null,
     lastCfoSync: null
   });
@@ -104,24 +89,12 @@ export default function AdministrativeView() {
       if (docSnap.exists()) {
         const data = docSnap.data();
         setUsageData({
-          firestoreUsedBytes: data.firestoreUsedBytes ?? 350 * 1024 * 1024,
-          firestoreLimitBytes: data.firestoreLimitBytes ?? 1024 * 1024 * 1024,
-          r2UsedBytes: data.r2UsedBytes ?? 193.93 * 1024 * 1024,
-          r2LimitBytes: data.r2LimitBytes ?? 10 * 1024 * 1024 * 1024,
-          r2OpsA: data.r2OpsA ?? 7,
-          r2OpsB: data.r2OpsB ?? 1790,
-          cloudinaryUsedBytes: data.cloudinaryUsedBytes ?? 1.2 * 1024 * 1024 * 1024,
-          cloudinaryLimitBytes: data.cloudinaryLimitBytes ?? 25 * 1024 * 1024 * 1024,
-          resendEmailsSent: data.resendEmailsSent ?? 12,
-          firestoreReads: data.firestoreReads ?? 14230,
-          firestoreWrites: data.firestoreWrites ?? 3280,
-          firestoreDeletes: data.firestoreDeletes ?? 120,
           lastBillingScan: data.lastBillingScan ?? null,
           lastCfoSync: data.lastCfoSync ?? null
         });
       }
     }, (error) => {
-      console.error("Erro ao escutar dados de consumo:", error);
+      console.error("Erro ao escutar execução das rotinas:", error);
     });
     return () => unsub();
   }, [effectiveOrgId]);
@@ -150,28 +123,6 @@ export default function AdministrativeView() {
     }
   };
 
-  // Função auxiliar para formatar bytes de maneira legível (MB, GB)
-  const formatBytes = (bytes: number, decimals = 2) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-  };
-
-  const firestorePct = usageData.firestoreLimitBytes > 0 
-    ? (usageData.firestoreUsedBytes / usageData.firestoreLimitBytes) * 100
-    : 0;
-
-  const r2Pct = usageData.r2LimitBytes > 0 
-    ? (usageData.r2UsedBytes / usageData.r2LimitBytes) * 100
-    : 0;
-
-  const cloudinaryPct = usageData.cloudinaryLimitBytes > 0 
-    ? (usageData.cloudinaryUsedBytes / usageData.cloudinaryLimitBytes) * 100
-    : 0;
-  
   if (!hasPermission('MANAGE_SETTINGS')) {
     return (
       <div className="flex-1 flex items-center justify-center p-12">
@@ -284,14 +235,14 @@ export default function AdministrativeView() {
             </span>
           </button>
           <button
-            onClick={() => setActiveAdminTab('resources')}
+            onClick={() => setActiveAdminTab('operations')}
             className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
-              activeAdminTab === 'resources'
+              activeAdminTab === 'operations'
                 ? 'text-white'
                 : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
-            {activeAdminTab === 'resources' && (
+            {activeAdminTab === 'operations' && (
               <motion.div
                 layoutId="activeAdminTab"
                 className="absolute inset-0 bg-primary-500 rounded-xl shadow-lg shadow-primary-500/20"
@@ -299,8 +250,8 @@ export default function AdministrativeView() {
               />
             )}
             <span className="relative z-10 flex items-center gap-2">
-              <HardDrive size={16} />
-              <span>Consumo de Recursos</span>
+              <Activity size={16} />
+              <span>Rotinas</span>
             </span>
           </button>
         </div>
@@ -481,228 +432,33 @@ export default function AdministrativeView() {
           {activeAdminTab === 'announcements' && (
             <AnnouncementManager effectiveOrgId={effectiveOrgId} />
           )}
-          {activeAdminTab === 'resources' && (
-            <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left space-y-8">
+          {activeAdminTab === 'operations' && (
+            <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left space-y-6">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 flex items-center">
-                  <HardDrive className="mr-2 text-primary-500" size={20} />
-                  Consumo de Capacidade e APIs
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                  <Activity className="text-primary-500" size={20} />
+                  Rotinas operacionais
                 </h3>
-                <p className="text-xs text-gray-400">Verifique em tempo real a integridade do armazenamento e das requisições utilizadas no ecossistema da Hub Symples.</p>
+                <p className="text-xs text-gray-400">Consulte a última execução registrada e dispare manualmente as rotinas de reconciliação e sincronização financeira.</p>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Firebase (Firestore) */}
-                <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col gap-4">
-                  <div className="w-full">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-bold text-gray-200">Firebase Firestore</span>
-                      <span className="text-xs text-gray-400 font-bold">{Math.round(firestorePct)}%</span>
-                    </div>
-                    <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${firestorePct}%` }} />
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-black/20 border border-white/5 rounded-2xl p-5 flex items-center justify-between gap-4">
+                  <div className="space-y-1 min-w-0">
+                    <h4 className="font-bold text-white text-sm">Reconciliação de cobranças</h4>
+                    <p className="text-xs text-gray-400">Última execução: <span className="text-gray-200 font-medium font-mono">{formatExecutionDate(usageData.lastBillingScan)}</span></p>
                   </div>
-                  <div className="text-xs text-gray-400 leading-relaxed">
-                    Uso de coleções do banco de dados (perfis, clientes, logs, chats e leads).
-                    <span className="block mt-2 font-mono text-[10px] text-emerald-400 font-bold">Consumido: {formatBytes(usageData.firestoreUsedBytes)} / {formatBytes(usageData.firestoreLimitBytes)} (Spark Free)</span>
-                  </div>
+                  <button onClick={() => handleForceTaskExecution('lastBillingScan', 'Reconciliação de cobranças')} className="p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded-xl transition-all cursor-pointer active:scale-90 flex items-center justify-center" title="Executar reconciliação agora">
+                    <RefreshCw size={14} />
+                  </button>
                 </div>
-
-                {/* Cloudflare R2 */}
-                <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col gap-4">
-                  <div className="w-full">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-bold text-gray-200">Cloudflare R2</span>
-                      <span className="text-xs text-gray-400 font-bold">{r2Pct.toFixed(2)}%</span>
-                    </div>
-                    <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                      <div className="h-full bg-amber-500 rounded-full" style={{ width: `${r2Pct}%` }} />
-                    </div>
+                <div className="bg-black/20 border border-white/5 rounded-2xl p-5 flex items-center justify-between gap-4">
+                  <div className="space-y-1 min-w-0">
+                    <h4 className="font-bold text-white text-sm">Sincronização financeira</h4>
+                    <p className="text-xs text-gray-400">Última execução: <span className="text-gray-200 font-medium font-mono">{formatExecutionDate(usageData.lastCfoSync)}</span></p>
                   </div>
-                  <div className="text-xs text-gray-400 leading-relaxed">
-                    Arquivos estáticos de templates, anexos do chat de suporte e mídias de projetos.
-                    <span className="block mt-2 font-mono text-[10px] text-amber-400 font-bold">Consumido: {formatBytes(usageData.r2UsedBytes)} / {formatBytes(usageData.r2LimitBytes)} ({r2Pct.toFixed(2)}% de uso)</span>
-                    <span className="block font-mono text-[10px] text-amber-400/80 font-bold">Classe A: {usageData.r2OpsA} | Classe B: {usageData.r2OpsB >= 1000 ? (usageData.r2OpsB / 1000).toFixed(2) + 'k' : usageData.r2OpsB}</span>
-                  </div>
-                </div>
-
-                {/* Cloudinary Media */}
-                <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col gap-4">
-                  <div className="w-full">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm font-bold text-gray-200">Cloudinary API</span>
-                      <span className="text-xs text-gray-400 font-bold">{cloudinaryPct.toFixed(1)}%</span>
-                    </div>
-                    <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 rounded-full" style={{ width: `${cloudinaryPct}%` }} />
-                    </div>
-                  </div>
-                  <div className="text-xs text-gray-400 leading-relaxed">
-                    Imagens de preview de templates, logotipos e avatares dinâmicos com transformações.
-                    <span className="block mt-2 font-mono text-[10px] text-blue-400 font-bold">Consumido: {formatBytes(usageData.cloudinaryUsedBytes)} / {formatBytes(usageData.cloudinaryLimitBytes)}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Seção 1: Limites do Plano do Workspace */}
-              <div className="pt-4 border-t border-white/10 space-y-6">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Briefcase className="text-primary-500" size={18} />
-                    Limites de Uso do Workspace (Plano Atual)
-                  </h3>
-                  <p className="text-xs text-gray-400">Monitore o volume de dados ativos no seu ambiente em relação aos limites contratados no plano.</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Clientes Cadastrados */}
-                  {(() => {
-                    const pct = Math.min((clients.length / 50) * 100, 100);
-                    const barColor = pct >= 95 ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]' : pct >= 80 ? 'bg-amber-500' : 'bg-primary-500';
-                    return (
-                      <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col justify-between gap-4">
-                        <div className="w-full">
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm font-bold text-gray-200">Clientes Cadastrados</span>
-                            <span className="text-xs text-gray-400 font-bold">{clients.length} / 50</span>
-                          </div>
-                          <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                        <p className="text-xs text-gray-400">Cards de clientes ativos e inativos na base do CRM de atendimento e cobrança.</p>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Leads na Base */}
-                  {(() => {
-                    const pct = Math.min((leads.length / 100) * 100, 100);
-                    const barColor = pct >= 95 ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]' : pct >= 80 ? 'bg-amber-500' : 'bg-primary-500';
-                    return (
-                      <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col justify-between gap-4">
-                        <div className="w-full">
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm font-bold text-gray-200">Leads em Negociação</span>
-                            <span className="text-xs text-gray-400 font-bold">{leads.length} / 100</span>
-                          </div>
-                          <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                        <p className="text-xs text-gray-400">Leads e oportunidades registradas nos funis comerciais do CRM de vendas.</p>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Seção 2: Cotas Diárias e Consumo de APIs */}
-              <div className="pt-4 border-t border-white/10 space-y-6">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Mail className="text-primary-500" size={18} />
-                    Consumo Diário de APIs Gratuitas
-                  </h3>
-                  <p className="text-xs text-gray-400">Acompanhe as requisições enviadas hoje para serviços externos integrados.</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Resend E-mails */}
-                  {(() => {
-                    const pct = Math.min((usageData.resendEmailsSent / 100) * 100, 100);
-                    const barColor = pct >= 90 ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]' : pct >= 75 ? 'bg-amber-500' : 'bg-primary-500';
-                    return (
-                      <div className="bg-black/20 border border-white/5 rounded-2xl p-6 flex flex-col justify-between gap-4">
-                        <div className="w-full">
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="text-sm font-bold text-gray-200">Envios de E-mail Diários (Resend API)</span>
-                            <span className="text-xs text-gray-400 font-bold">{usageData.resendEmailsSent} / 100</span>
-                          </div>
-                          <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                        <p className="text-xs text-gray-400">Emails transacionais de boas-vindas, cobrança automática de faturas e comunicados disparados hoje (Resend Free Tier).</p>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Operações Firestore */}
-                  <div className="bg-black/20 border border-white/5 rounded-2xl p-6 space-y-4">
-                    <span className="text-sm font-bold text-gray-200 block">Operações Diárias Firestore (Cota Spark Free)</span>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="bg-white/5 border border-white/5 p-3 rounded-xl text-center">
-                        <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-1">Leituras</span>
-                        <span className="text-xs font-black text-white font-mono">{usageData.firestoreReads.toLocaleString('pt-BR')}</span>
-                        <span className="text-[8px] text-gray-400 block mt-0.5">Limite: 50k</span>
-                      </div>
-                      <div className="bg-white/5 border border-white/5 p-3 rounded-xl text-center">
-                        <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-1">Gravações</span>
-                        <span className="text-xs font-black text-white font-mono">{usageData.firestoreWrites.toLocaleString('pt-BR')}</span>
-                        <span className="text-[8px] text-gray-400 block mt-0.5">Limite: 20k</span>
-                      </div>
-                      <div className="bg-white/5 border border-white/5 p-3 rounded-xl text-center">
-                        <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-1">Exclusões</span>
-                        <span className="text-xs font-black text-white font-mono">{usageData.firestoreDeletes.toLocaleString('pt-BR')}</span>
-                        <span className="text-[8px] text-gray-400 block mt-0.5">Limite: 20k</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Seção 3: Monitor de Execução (Sincronizações) */}
-              <div className="pt-4 border-t border-white/10 space-y-6">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Activity className="text-primary-500" size={18} />
-                    Monitor de Execução e Sincronizações de Background
-                  </h3>
-                  <p className="text-xs text-gray-400">Verifique o status das rotinas agendadas e force execuções manuais do ecossistema.</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Varredura de Faturas */}
-                  <div className="bg-black/20 border border-white/5 rounded-2xl p-5 flex items-center justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <h4 className="font-bold text-white text-sm">Varredura de Faturas & Vencimentos</h4>
-                      <p className="text-xs text-gray-400">
-                        Última Execução: <span className="text-gray-200 font-medium font-mono">{formatExecutionDate(usageData.lastBillingScan)}</span>
-                      </p>
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                        ATIVO / SUCESSO
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => handleForceTaskExecution('lastBillingScan', 'Varredura de Faturas & Vencimentos')}
-                      className="p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded-xl transition-all cursor-pointer active:scale-90 flex items-center justify-center"
-                      title="Forçar execução agora"
-                    >
-                      <RefreshCw size={14} />
-                    </button>
-                  </div>
-
-                  {/* Sincronização do Financeiro (CFO) */}
-                  <div className="bg-black/20 border border-white/5 rounded-2xl p-5 flex items-center justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <h4 className="font-bold text-white text-sm">Sincronização Contábil (CFO Engine)</h4>
-                      <p className="text-xs text-gray-400">
-                        Última Execução: <span className="text-gray-200 font-medium font-mono">{formatExecutionDate(usageData.lastCfoSync)}</span>
-                      </p>
-                      <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                        ATIVO / SUCESSO
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => handleForceTaskExecution('lastCfoSync', 'Sincronização Contábil (CFO)')}
-                      className="p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded-xl transition-all cursor-pointer active:scale-90 flex items-center justify-center"
-                      title="Forçar execução agora"
-                    >
-                      <RefreshCw size={14} />
-                    </button>
-                  </div>
+                  <button onClick={() => handleForceTaskExecution('lastCfoSync', 'Sincronização financeira')} className="p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded-xl transition-all cursor-pointer active:scale-90 flex items-center justify-center" title="Executar sincronização agora">
+                    <RefreshCw size={14} />
+                  </button>
                 </div>
               </div>
             </div>

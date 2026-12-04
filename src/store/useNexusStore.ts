@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { doc, onSnapshot, updateDoc, getDoc, getDocs, setDoc, collection, addDoc, deleteDoc, query, orderBy, writeBatch } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, getDoc, setDoc, collection, addDoc, deleteDoc, query, orderBy, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Logger } from '@/lib/logger';
 import { toast } from 'sonner';
@@ -79,27 +79,6 @@ export const DEFAULT_BOOK_CATEGORIES = [
 export type BookCategory = string;
 export type ReadingStatus = 'reading' | 'finished' | 'want_to_read' | 'dropped';
 
-export interface LearningPath {
-  id: string;
-  name: string;
-  description: string;
-  benefit: string;
-  neonColor: string;
-  bookIds: string[];
-  createdAt: number;
-  createdBy: string;
-}
-
-export interface UserPathProgress {
-  pathId: string;
-  userId: string;
-  status: 'ACTIVE' | 'COMPLETED' | 'PAUSED' | 'NOT_STARTED';
-  startedAt: number;
-  completedAt: number | null;
-  completedBookIds: string[];
-  progressPercentage: number;
-}
-
 export interface NexusBook {
   id: string;
   title: string;
@@ -120,7 +99,7 @@ export interface NexusBook {
   isFavorite?: boolean;
   linkedNoteId?: string;
   format?: 'pdf' | 'kindle' | 'physical';
-  learningPathId?: string;
+  /** Cor legada de livros já associados a trilhas antigas. */
   neonColor?: string;
 }
 
@@ -137,8 +116,6 @@ export interface NexusData {
 interface NexusState extends NexusData {
   notes: NexusNote[];
   activityLogs: ActivityLog[];
-  learningPaths: LearningPath[];
-  userPathsProgress: Record<string, UserPathProgress>;
   loading: boolean;
   initialized: boolean;
   error: string | null;
@@ -208,8 +185,6 @@ export const useNexusStore = create<NexusState>()(
       activityLogs: [],
       noteFolders: [],
       bookCategories: [],
-      learningPaths: [],
-      userPathsProgress: {},
       loading: true,
       initialized: false,
       error: null,
@@ -228,39 +203,10 @@ export const useNexusStore = create<NexusState>()(
     const logsColRef = collection(db, 'profiles', uid, 'activity_logs');
     const logsQuery = query(logsColRef, orderBy('timestamp', 'desc'));
     
-    let unsubPaths: (() => void) | null = null;
-    let unsubProgress: (() => void) | null = null;
-    let pathsSubscribed = false;
-    
     // === Subscription 1: Perfil (folders, links, goals, tasks, books) ===
     const unsubProfile = onSnapshot(profileRef, async (snap) => {
       if (snap.exists()) {
         const profileData = snap.data();
-        const orgId = profileData.orgId;
-        
-        if (orgId && !pathsSubscribed) {
-          pathsSubscribed = true;
-          
-          const pathsCol = collection(db, 'organizations', orgId, 'learningPaths');
-          const qPaths = query(pathsCol, orderBy('createdAt', 'desc'));
-          unsubPaths = onSnapshot(qPaths, (snap) => {
-            const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as LearningPath));
-            set({ learningPaths: list });
-          }, (err) => {
-            console.warn('[useNexusStore] Firestore: escuta de trilhas desativada:', err.message);
-          });
-
-          const progressCol = collection(db, 'organizations', orgId, 'users', uid, 'learningPaths');
-          unsubProgress = onSnapshot(progressCol, (snap) => {
-            const map: Record<string, UserPathProgress> = {};
-            snap.docs.forEach(d => {
-              map[d.id] = d.data() as UserPathProgress;
-            });
-            set({ userPathsProgress: map });
-          }, (err) => {
-            console.warn('[useNexusStore] Firestore: escuta de progressos desativada:', err.message);
-          });
-        }
         const nexus = profileData.nexusData || null;
 
         if (nexus) {
@@ -361,8 +307,6 @@ export const useNexusStore = create<NexusState>()(
       unsubProfile();
       unsubNotes();
       unsubLogs();
-      if (unsubPaths) unsubPaths();
-      if (unsubProgress) unsubProgress();
     };
   },
 
@@ -545,113 +489,8 @@ export const useNexusStore = create<NexusState>()(
         });
       }
 
-      // Sincronização com o Clube de Leitura correspondente (Biblioteca ➡️ Clube)
-      const uid = get().uid;
-      if (uid) {
-        try {
-          const profileRef = doc(db, 'profiles', uid);
-          const profileSnap = await getDoc(profileRef);
-          if (profileSnap.exists()) {
-            const orgId = profileSnap.data().orgId;
-            if (orgId) {
-              const clubsColRef = collection(db, 'organizations', orgId, 'readingClubs');
-              const clubsSnap = await getDocs(clubsColRef);
-              
-              // Localiza o clube correspondente
-              const matchingClubDoc = clubsSnap.docs.find(d => {
-                const data = d.data();
-                return data.bookId === book.id || 
-                       data.bookId === book.originalBookId ||
-                       (book.originalBookId && data.bookId === book.originalBookId) ||
-                       data.bookTitle.toLowerCase().trim() === book.title.toLowerCase().trim();
-              });
 
-              if (matchingClubDoc) {
-                const clubData = matchingClubDoc.data();
-                const clubRef = doc(db, 'organizations', orgId, 'readingClubs', matchingClubDoc.id);
-                
-                // Só atualiza se o progresso gravado for estritamente divergente
-                const currentClubPage = clubData.progress?.[uid] || 0;
-                if (currentClubPage !== page) {
-                  const newProgressMap = {
-                    ...clubData.progress,
-                    [uid]: page
-                  };
 
-                  const targetPages = Number(clubData.targetPages) || 200;
-                  const participantsList = (clubData.participants as string[]) || [];
-                  const totalTarget: number = targetPages * Math.max(1, participantsList.length);
-                  const currentRead: number = Object.values(newProgressMap).reduce((acc: number, p: any) => acc + (parseInt(p) || 0), 0) as number;
-                  const metaCompleted = currentRead >= totalTarget;
-
-                  await updateDoc(clubRef, {
-                    progress: newProgressMap,
-                    metaCompleted
-                  });
-                  Logger.info('[NexusStore] Progresso sincronizado com o Clube de Leitura corporativo.');
-                }
-              }
-            }
-          }
-        } catch (err) {
-          Logger.error('[NexusStore] Falha ao sincronizar progresso com o Clube de Leitura:', err);
-        }
-      }
-
-      // 📚 Sincronização e Reatividade de Trilhas de Conhecimento
-      if (uid && book.learningPathId && updates.status === 'finished' && book.status !== 'finished') {
-        try {
-          const profileRef = doc(db, 'profiles', uid);
-          const profileSnap = await getDoc(profileRef);
-          if (profileSnap.exists()) {
-            const orgId = profileSnap.data().orgId;
-            if (orgId) {
-              const pathRef = doc(db, 'organizations', orgId, 'learningPaths', book.learningPathId);
-              const pathSnap = await getDoc(pathRef);
-              
-              if (pathSnap.exists()) {
-                const pathData = pathSnap.data();
-                const progressRef = doc(db, 'organizations', orgId, 'users', uid, 'learningPaths', book.learningPathId);
-                const progressSnap = await getDoc(progressRef);
-                
-                if (progressSnap.exists()) {
-                  const progressData = progressSnap.data();
-                  const completedBookIds = progressData.completedBookIds || [];
-                  const bookOriginalId = book.originalBookId || book.id;
-                  
-                  if (!completedBookIds.includes(bookOriginalId)) {
-                    const newCompletedList = [...completedBookIds, bookOriginalId];
-                    const totalBooks = pathData.bookIds?.length || 1;
-                    const progressPercentage = Math.min(Math.round((newCompletedList.length / totalBooks) * 100), 100);
-                    const isCompleted = progressPercentage >= 100;
-                    
-                    const progressUpdate: any = {
-                      completedBookIds: newCompletedList,
-                      progressPercentage,
-                      status: isCompleted ? 'COMPLETED' : 'ACTIVE'
-                    };
-                    
-                    if (isCompleted) {
-                      progressUpdate.completedAt = Date.now();
-                    }
-                    
-                    await updateDoc(progressRef, progressUpdate);
-                    
-                    // Se concluiu a trilha agora
-                    if (isCompleted && progressData.status !== 'COMPLETED') {
-                      toast.success(`Trilha concluída: ${pathData.name}.`);
-                    } else {
-                      toast.success(`Livro concluído! Progresso na trilha "${pathData.name}": ${progressPercentage}% 📚`);
-                    }
-                  }
-                }
-              }
-            }
-          }
-        } catch (err) {
-          Logger.error('[NexusStore] Falha ao sincronizar progresso com a Trilha de Conhecimento:', err);
-        }
-      }
     }
   },
 

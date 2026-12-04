@@ -1,16 +1,16 @@
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
+import { ChatIdentityHeader } from './ChatIdentityHeader';
+import { ChatMessageTimeline } from './ChatMessageTimeline';
 import { AgentDispatchStatus } from './AgentDispatchStatus';
 import { useAgentDispatch } from '../hooks/useAgentDispatch';
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, ExternalLink, MoreVertical, Phone, Video, Search, MessageSquare, Info, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { ExternalLink, MoreVertical, Phone, Video, Search, MessageSquare, Info, X, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Chat, ChatMessage } from '@/types/chat.types';
 import { useChat } from '@/hooks/useChat';
 import { useBookmarks } from '@/hooks/useBookmarks';
-import { isSameDay, formatChatDividerDate } from '@/helpers/chatHelpers';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
-import MessageBubble from './MessageBubble';
 import MessageInput from './MessageInput';
 import ForwardMessageModal from './ForwardMessageModal';
 import GroupSettingsModal from './GroupSettingsModal';
@@ -382,100 +382,24 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
       <div className="hub-chat-window flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 min-h-0 relative">
       {/* Header do Chat */}
       <div className="hub-chat-header px-4 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between gap-3 min-h-[72px]">
-        <div className="hub-chat-identity flex items-center gap-3 min-w-0">
-          {onBack && <button type="button" onClick={onBack} className="hub-chat-back p-2 rounded-xl text-gray-600 dark:text-gray-300" aria-label="Voltar às conversas"><ArrowLeft size={20} /></button>}
-          <div 
-            className={`w-10 h-10 rounded-xl flex items-center justify-center border overflow-hidden ${
-              chat?.type === 'channel'
-                ? 'bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 border-violet-500/20'
-                : 'bg-primary-500/10 border-primary-500/20'
-            } ${otherUserId ? 'cursor-pointer hover:scale-105 transition-transform' : ''}`}
-          >
-            {displayPhoto ? (
-              <img src={displayPhoto} alt="" className="w-full h-full object-cover" />
-            ) : chat?.type === 'channel' ? (
-              <span className="text-xl">{chat.icon || '📢'}</span>
-            ) : (
-              <MessageSquare size={20} className="text-primary-500" />
-            )}
-          </div>
-          {!isSearchOpen ? (
-            <div className="min-w-0">
-              <h3 className="truncate text-base font-bold text-gray-900 dark:text-white leading-none mb-1">{displayName}</h3>
-              {typing.length > 0 ? (
-                <p className="text-xs text-primary-500 font-bold animate-pulse">
-                  {typing.map(t => t.displayName).join(', ')} {typing.length > 1 ? 'estão digitando...' : 'está digitando...'}
-                </p>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <div className={`w-1.5 h-1.5 rounded-full ${
-                    isOnline ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 
-                    status === 'away' ? 'bg-amber-500' : 
-                    status === 'lunch' ? 'bg-blue-500' :
-                    status === 'meeting' ? 'bg-purple-500' :
-                    'bg-gray-400'
-                  }`} />
-                  <p className="text-xs text-gray-600 dark:text-gray-400 font-medium truncate">
-                    {chat.agentId ? 'Agente · conversa direta' : chat.type === 'self' ? 'Suas Anotações Privadas' :
-                     chat.type === 'direct' ? (
-                       isOnline ? 'Online agora' : 
-                       status === 'away' ? 'Ausente' : 
-                       status === 'lunch' ? 'Em Almoço' :
-                       status === 'meeting' ? 'Em Reunião' :
-                       'Offline'
-                     ) :
-                     chat.type === 'channel' ? (chat.description || `${chat.members.length} membros • Canal ${chat.isPublic ? 'Público' : 'Privado'}`) :
-                     `${chat.members.length} Membros`}
-                  </p>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center bg-gray-100 dark:bg-white/5 rounded-xl px-3 py-1.5 animate-in slide-in-from-left-2 duration-300">
-              <Search size={14} className="text-gray-400 mr-2" />
-              <input 
-                autoFocus
-                type="text"
-                aria-label="Buscar na conversa" placeholder="Buscar na conversa..."
-                className="bg-transparent border-none text-xs focus:outline-none dark:text-white w-32 md:w-56"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              {searchMatches.length > 0 && (
-                <div className="flex items-center gap-1 border-l border-gray-200 dark:border-white/10 pl-2 mr-2">
-                  <span className="text-[10px] font-bold text-gray-500 whitespace-nowrap">
-                    {currentMatchIndex + 1}/{searchMatches.length}
-                  </span>
-                  <button 
-                    onClick={() => {
-                      const nextIndex = (currentMatchIndex - 1 + searchMatches.length) % searchMatches.length;
-                      setCurrentMatchIndex(nextIndex);
-                      scrollToMessage(searchMatches[nextIndex].id);
-                    }}
-                    className="p-1 hover:bg-gray-200 dark:hover:bg-white/10 rounded-lg text-gray-500 transition-colors"
-                    title="Anterior"
-                  >
-                    <ChevronUp size={12} />
-                  </button>
-                  <button 
-                    onClick={() => {
-                      const nextIndex = (currentMatchIndex + 1) % searchMatches.length;
-                      setCurrentMatchIndex(nextIndex);
-                      scrollToMessage(searchMatches[nextIndex].id);
-                    }}
-                    className="p-1 hover:bg-gray-200 dark:hover:bg-white/10 rounded-lg text-gray-500 transition-colors"
-                    title="Próxima"
-                  >
-                    <ChevronDown size={12} />
-                  </button>
-                </div>
-              )}
-              <button aria-label="Fechar busca" onClick={() => { setIsSearchOpen(false); setSearchTerm(''); }} className="text-gray-400 hover:text-gray-600 transition-colors ml-1">
-                <X size={14} />
-              </button>
-            </div>
-          )}
-        </div>
+        <ChatIdentityHeader
+          chat={chat}
+          onBack={onBack}
+          otherUserId={otherUserId || null}
+          displayName={displayName}
+          displayPhoto={displayPhoto}
+          typing={typing}
+          isOnline={isOnline}
+          status={status}
+          isSearchOpen={isSearchOpen}
+          setIsSearchOpen={setIsSearchOpen}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          searchMatches={searchMatches}
+          currentMatchIndex={currentMatchIndex}
+          setCurrentMatchIndex={setCurrentMatchIndex}
+          scrollToMessage={scrollToMessage}
+        />
 
         <div className="hub-chat-actions flex items-center gap-1">
           {chat?.type === 'direct' && otherUserId && !isSearchOpen && (
@@ -601,147 +525,51 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
         </div>
       )}
 
-      {/* Janela de Mensagens */}
-      <div 
-        ref={scrollRef}
-        onScroll={(e) => {
-          if (!hasInteracted) setHasInteracted(true);
-          const el = e.currentTarget;
-          if (el) {
-            const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 350;
-            setShowScrollToBottom(!isNearBottom);
-          }
+      {/* Histórico de mensagens */}
+      <ChatMessageTimeline
+        messages={filteredMessages}
+        loading={loading}
+        searchTerm={searchTerm}
+        chat={chat}
+        userUid={userProfile?.uid}
+        teamProfiles={teamProfiles}
+        hasInteracted={hasInteracted}
+        setHasInteracted={setHasInteracted}
+        setShowScrollToBottom={setShowScrollToBottom}
+        scrollRef={scrollRef}
+        pinnedMessageIds={liveChat?.pinnedMessages || []}
+        bookmarkedIds={bookmarkedIds}
+        actions={{
+          onDelete: deleteMessage,
+          onReply: setReplyingTo,
+          onReact: toggleReaction,
+          onVote: votePoll,
+          onPin: togglePin,
+          onUnpin: unpinMessage,
+          onBookmark: toggleBookmark,
+          onApprove: respondApproval,
+          onEdit: setEditingMessage,
+          onImageClick: setLightboxImage,
+          onThreadOpen: setActiveThread,
+          onSetReminder: setMessageReminder,
+          onForward: setForwardingMessage,
         }}
-        className="hub-chat-history flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 custom-scrollbar"
-      >
-        {loading ? (
-          <div role="status" className="flex flex-col items-center justify-center h-full text-gray-600 dark:text-gray-300">
-             <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mb-4" />
-             <p className="text-xs font-bold uppercase tracking-widest">Carregando mensagens...</p>
-          </div>
-        ) : filteredMessages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center text-gray-600 dark:text-gray-300 px-4">
-            <MessageSquare size={32} className="mb-4 text-primary-500" aria-hidden="true" />
-            <p className="text-sm font-medium">{searchTerm ? 'Nenhum resultado para sua busca' : 'A conversa começa aqui'}</p>
-            {!searchTerm && <p className="text-xs mt-2 max-w-sm text-gray-500 dark:text-gray-400">Envie uma mensagem, um arquivo ou um áudio pelo campo abaixo.</p>}
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {(() => {
-              // Função ultra-segura para extrair milissegundos
-              const getSafeMillis = (ts: any) => {
-                if (!ts) return 0;
-                if (typeof ts.toMillis === 'function') return ts.toMillis();
-                if (ts.seconds) return ts.seconds * 1000;
-                if (ts instanceof Date) return ts.getTime();
-                if (typeof ts === 'number') return ts;
-                return 0;
-              };
-
-              const myLastReadTs = chat.lastRead?.[userProfile?.uid || ''];
-              const myLastReadMillis = getSafeMillis(myLastReadTs);
-              let showedNewMessagesDivider = false;
-
-              return filteredMessages.map((msg, index) => {
-                // Lógica de divisor de data (Teams Style)
-                const currentDate = (msg.createdAt as any)?.toDate?.() || null;
-                const previousDate = index > 0 ? (filteredMessages[index - 1].createdAt as any)?.toDate?.() || null : null;
-                const showDivider = index === 0 || (currentDate && previousDate && !isSameDay(currentDate, previousDate));
-
-                const msgMillis = getSafeMillis(msg.createdAt);
-
-                // Lógica do divisor de novas mensagens
-                const isNewMessage = myLastReadMillis > 0 && msgMillis > myLastReadMillis && msg.senderId !== userProfile?.uid;
-                const showNewMessagesDivider = isNewMessage && !showedNewMessagesDivider && !hasInteracted;
-
-                if (showNewMessagesDivider) {
-                  showedNewMessagesDivider = true;
-                }
-
-                // Calcular se a mensagem foi lida por ALGUÉM além de mim
-                const isRead = Object.entries(chat.lastRead || {})
-                  .filter(([uid]) => uid !== userProfile?.uid)
-                  .some(([_, lastReadTs]) => {
-                    const lrMillis = getSafeMillis(lastReadTs);
-                    return lrMillis >= msgMillis && msgMillis > 0;
-                  });
-
-                // Calcular a lista de usuários específicos que leram esta mensagem
-                const readByUsers = Object.entries(chat.lastRead || {})
-                  .filter(([uid]) => uid !== msg.senderId)
-                  .filter(([_, lastReadTs]) => {
-                    const lrMillis = getSafeMillis(lastReadTs);
-                    return lrMillis >= msgMillis && msgMillis > 0;
-                  })
-                  .map(([uid]) => {
-                    const profile = teamProfiles.find(p => p.uid === uid);
-                    return {
-                      uid,
-                      displayName: profile?.displayName || 'Membro do CRM',
-                      photoURL: profile?.photoURL || ''
-                    };
-                  });
-
-                return (
-                  <React.Fragment key={msg.id}>
-                    {showDivider && currentDate && (
-                      <div className="flex items-center gap-4 py-6 px-2">
-                        <span className="text-sm font-medium text-gray-500 dark:text-gray-400 capitalize whitespace-nowrap">
-                          {formatChatDividerDate(currentDate)}
-                        </span>
-                      </div>
-                    )}
-                    {showNewMessagesDivider && (
-                      <div className="flex items-center gap-4 py-4 px-2 my-2 select-none animate-in fade-in duration-300">
-                        <div className="h-[2px] flex-1 bg-gradient-to-r from-transparent to-red-500/50" />
-                        <span className="text-[10px] font-black uppercase tracking-widest text-red-500 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20 shadow-[0_0_8px_rgba(239,68,68,0.2)]">
-                          Novas Mensagens
-                        </span>
-                        <div className="h-[2px] flex-1 bg-gradient-to-r from-red-500/50 to-transparent" />
-                      </div>
-                    )}
-                    <MessageBubble 
-                      message={msg} 
-                      isRead={isRead} 
-                      isPinned={liveChat?.pinnedMessages?.includes(msg.id)}
-                      isBookmarked={bookmarkedIds.includes(msg.id)}
-                      onDelete={deleteMessage}
-                      onReply={setReplyingTo}
-                      onReact={toggleReaction}
-                      onVote={votePoll}
-                      onPin={togglePin}
-                      onUnpin={unpinMessage}
-                      onBookmark={toggleBookmark}
-                      onApprove={respondApproval}
-                      onEdit={setEditingMessage}
-                      onCreateTicket={(text) => {
-                        setInitialTicketMessage(text);
-                        setIsSupportModalOpen(true);
-                      }}
-                      onImageClick={(url) => setLightboxImage(url)}
-                      onThreadOpen={setActiveThread}
-                      onSetReminder={setMessageReminder}
-                      onForward={setForwardingMessage}
-                      onConvertToTask={async (message) => {
-                        const newTask = {
-                          id: crypto.randomUUID(),
-                          label: `${message.text.replace(/^\[AVISO\]\s*/i, '')} (Chat de ${message.senderName})`,
-                          completed: false,
-                          createdAt: Date.now()
-                        };
-                        await setNexusTasks([...nexusTasks, newTask]);
-                        toast.success("Mensagem convertida em Tarefa Rápida com sucesso!");
-                        setIsTasksOpen(true);
-                      }}
-                      readByUsers={readByUsers}
-                    />
-                  </React.Fragment>
-                );
-              });
-            })()}
-          </div>
-        )}
-      </div>
+        onCreateTicket={(text) => {
+          setInitialTicketMessage(text);
+          setIsSupportModalOpen(true);
+        }}
+        onConvertToTask={async (message) => {
+          const newTask = {
+            id: crypto.randomUUID(),
+            label: `${message.text.replace(/^\[AVISO\]\s*/i, '')} (Chat de ${message.senderName})`,
+            completed: false,
+            createdAt: Date.now()
+          };
+          await setNexusTasks([...nexusTasks, newTask]);
+          toast.success("Mensagem convertida em Tarefa Rápida com sucesso!");
+          setIsTasksOpen(true);
+        }}
+      />
 
       {/* Input de Mensagem / Barra de Seleção em Lote */}
       {isSelectionMode ? (

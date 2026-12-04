@@ -6,11 +6,10 @@ import { toast } from 'sonner';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { NexusStats } from './NexusStats';
 import { BookCard, ListViewItem } from './library';
-import { ReadingClubsPanel } from './ReadingClubsPanel';
 
 interface LibraryTabProps {
-  librarySubTab: 'my' | 'shared' | 'community' | 'stats' | 'clubs';
-  setLibrarySubTab: (tab: 'my' | 'shared' | 'community' | 'stats' | 'clubs') => void;
+  librarySubTab: 'my' | 'shared' | 'community' | 'stats';
+  setLibrarySubTab: (tab: 'my' | 'shared' | 'community' | 'stats') => void;
   librarySearchQuery: string;
   setLibrarySearchQuery: (query: string) => void;
   libraryPage: number;
@@ -65,8 +64,6 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
   const addBookAction = useNexusStore(state => state.addBook);
 
   const animationMode = useNexusStore(state => state.bookAnimationMode || 'new');
-  const learningPaths = useNexusStore(state => state.learningPaths || []);
-  const userPathsProgress = useNexusStore(state => state.userPathsProgress || {});
   
   const [categoryFilter, setCategoryFilter] = React.useState<string>('all');
   const [statusFilter, setStatusFilter] = React.useState<ReadingStatus | 'all'>('all');
@@ -272,7 +269,6 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
             { id: 'my', label: 'Minha Estante', icon: 'ph-book' },
             { id: 'shared', label: 'Recomendações', icon: 'ph-share-network' },
             { id: 'community', label: 'Comunidade', icon: 'ph-users-three' },
-            { id: 'clubs', label: 'Clubes de Leitura', icon: 'ph-users-four' },
             { id: 'stats', label: 'Estatísticas', icon: 'ph-chart-line-up' }
           ].map(tab => (
             <button
@@ -462,8 +458,6 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
 
       {librarySubTab === 'stats' ? (
         <NexusStats />
-      ) : librarySubTab === 'clubs' ? (
-        <ReadingClubsPanel userUid={userUid} orgId={orgId} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-4">
@@ -682,8 +676,6 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                             isOwner={librarySubTab === 'my' || (librarySubTab === 'community' && (book as any).ownerId === userUid)}
                             isInLibrary={safeBooks.some(b => b && (b.id === book.id || (book.pdfUrl && b.pdfUrl === book.pdfUrl)))}
                             animationMode={animationMode}
-                            learningPaths={learningPaths}
-                            userPathsProgress={userPathsProgress}
                           />
                         ))}
                       </motion.div>
@@ -723,8 +715,6 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                                 isOwner={librarySubTab === 'my' || (librarySubTab === 'community' && (book as any).ownerId === userUid)}
                                 isInLibrary={safeBooks.some(b => b && (b.id === book.id || (book.pdfUrl && b.pdfUrl === book.pdfUrl)))}
                                 animationMode={animationMode}
-                                learningPaths={learningPaths}
-                                userPathsProgress={userPathsProgress}
                               />
                             </motion.div>
                           ))}

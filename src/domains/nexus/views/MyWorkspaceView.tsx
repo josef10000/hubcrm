@@ -26,7 +26,6 @@ const LibraryTab = React.lazy(() => import('@nexus/components/LibraryTab').then(
 
 import { OKRWidget } from '@nexus/components/OKRWidget';
 import { ReadingCompanion } from '@nexus/components/ReadingCompanion';
-import { LearningPathsPanel } from '@nexus/components/LearningPathsPanel';
 
 // Interfaces importadas da Store
 import { useNexusStore } from '@store/useNexusStore';
@@ -86,8 +85,8 @@ export default function MyWorkspaceView() {
   const deleteBookCategory = useNexusStore(state => state.deleteBookCategory);
 
   // Estados Locais
-  const [activeTab, setActiveTab] = useState<'hub' | 'library' | 'learning'>('hub');
-  const [librarySubTab, setLibrarySubTab] = useState<'my' | 'shared' | 'community' | 'stats' | 'clubs'>('my');
+  const [activeTab, setActiveTab] = useState<'hub' | 'library' | 'goals'>('hub');
+  const [librarySubTab, setLibrarySubTab] = useState<'my' | 'shared' | 'community' | 'stats'>('my');
   const [communityBooks, setCommunityBooks] = useState<NexusBook[]>([]);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [sharingBook, setSharingBook] = useState<NexusBook | null>(null);
@@ -498,7 +497,7 @@ export default function MyWorkspaceView() {
           {[
             { id: 'hub', label: 'Hub Intelligence', icon: 'ph-brain' },
             { id: 'library', label: 'Biblioteca', icon: 'ph-books' },
-            { id: 'learning', label: 'Aprendizado & Metas', icon: 'ph-star' }
+            { id: 'goals', label: 'Metas', icon: 'ph-target' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -581,9 +580,8 @@ export default function MyWorkspaceView() {
               </motion.section>
             )}
 
-            {activeTab === 'learning' && (
-              <motion.section key="learning" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-12 animate-in fade-in duration-500">
-                <LearningPathsPanel />
+            {activeTab === 'goals' && (
+              <motion.section key="goals" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-12 animate-in fade-in duration-500">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <OKRWidget />
                 </div>
