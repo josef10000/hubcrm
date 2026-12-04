@@ -302,7 +302,7 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
-  await expect(page.getByText('Visão Executiva',{exact:true})).toHaveCount(0);
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.setViewportSize({width:390,height:844});
   await page.goto('/operations');
   await expect(page.getByRole('heading',{name:'Integrações e agentes',exact:true})).toBeVisible();
