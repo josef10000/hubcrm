@@ -7,6 +7,7 @@ import { offerService } from '@/services/offerService';
 import { OfferBlueprint } from '@/types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { timestampToDate } from '@shared/timestamps';
 
 const STATUS_COLORS = {
   draft: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
@@ -191,7 +192,7 @@ export default function OfferLabListView() {
                 
                 <div className="mt-auto flex items-center justify-between text-xs text-gray-400">
                   <span>
-                    Atualizado em {offer.updatedAt ? format(offer.updatedAt, "dd MMM yyyy", { locale: ptBR }) : 'Recentemente'}
+                    Atualizado em {offer.updatedAt ? format(timestampToDate(offer.updatedAt), "dd MMM yyyy", { locale: ptBR }) : 'Recentemente'}
                   </span>
                   <Edit3 className="w-4 h-4" />
                 </div>

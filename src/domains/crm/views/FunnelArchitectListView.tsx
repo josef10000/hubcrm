@@ -15,6 +15,7 @@ import { DEFAULT_VSL_BLOCKS, DEFAULT_SALES_PAGE_SECTIONS, DEFAULT_QUIZ_SECTIONS 
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { timestampToDate } from '@shared/timestamps';
 
 export default function FunnelArchitectListView() {
   const [funnels, setFunnels] = useState<FunnelBlueprint[]>([]);
@@ -582,7 +583,7 @@ export default function FunnelArchitectListView() {
                   <div className="flex items-center justify-between pt-4 border-t border-white/10 text-xs text-gray-400">
                     <span className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-gray-500" />
-                      {funnel.updatedAt ? format(new Date(funnel.updatedAt), "dd 'de' MMM", { locale: ptBR }) : 'Recente'}
+                      {funnel.updatedAt ? format(timestampToDate(funnel.updatedAt), "dd 'de' MMM", { locale: ptBR }) : 'Recente'}
                     </span>
                     <span className="font-semibold text-indigo-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                       {isVSL ? 'Abrir VSL' : isPageQuiz ? 'Abrir Editor' : 'Abrir Quadro'} <ArrowRight className="w-3.5 h-3.5" />

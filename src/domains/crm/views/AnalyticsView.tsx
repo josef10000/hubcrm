@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { useCRM } from '@crm';
 import { getPlanPrice } from '@/helpers';
+import { timestampToDate, timestampToMillis } from '@shared/timestamps';
 
 export default function AnalyticsView() {
   const { clients = [] } = useCRM();
@@ -35,7 +36,7 @@ export default function AnalyticsView() {
   const ticketMedio = activeClients > 0 ? mrr / activeClients : 0;
   
   const novosClientesMesList = (clients || []).filter(c => {
-    const d = new Date(c.createdAt);
+    const d = timestampToDate(c.createdAt);
     return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
   });
   const novosClientesMes = novosClientesMesList.length;
@@ -50,7 +51,7 @@ export default function AnalyticsView() {
   const clientsWithDelivery = (clients || []).filter(c => c.deliveryDate && c.createdAt);
   const tempoMedioEntrega = clientsWithDelivery.length > 0 
     ? clientsWithDelivery.reduce((acc, c) => {
-        const start = new Date(c.createdAt).getTime();
+    const start = timestampToMillis(c.createdAt);
         const end = new Date(c.deliveryDate!).getTime();
         return acc + Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
       }, 0) / clientsWithDelivery.length
@@ -63,7 +64,7 @@ export default function AnalyticsView() {
   // Cohorts
   const cohortsMap: Record<string, { total: number, retained: number, mrr: number, channels: Record<string, number> }> = {};
   clients.forEach(c => {
-    const d = new Date(c.createdAt);
+    const d = timestampToDate(c.createdAt);
     const cohortKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     if (!cohortsMap[cohortKey]) {
       cohortsMap[cohortKey] = { total: 0, retained: 0, mrr: 0, channels: {} };
@@ -163,8 +164,8 @@ export default function AnalyticsView() {
 
   const now = Date.now();
   const oneWeek = 7 * 24 * 60 * 60 * 1000;
-  const thisWeekCount = clients.filter(c => now - c.createdAt <= oneWeek).length;
-  const lastWeekCount = clients.filter(c => (now - c.createdAt > oneWeek) && (now - c.createdAt <= 2 * oneWeek)).length;
+  const thisWeekCount = clients.filter(c => now - timestampToMillis(c.createdAt) <= oneWeek).length;
+  const lastWeekCount = clients.filter(c => (now - timestampToMillis(c.createdAt) > oneWeek) && (now - timestampToMillis(c.createdAt) <= 2 * oneWeek)).length;
   
   let weeklyGrowth = 0;
   if (lastWeekCount > 0) {
@@ -177,12 +178,12 @@ export default function AnalyticsView() {
 
   const monthlyData = months.map((m, i) => {
     const monthClients = clients.filter(c => {
-      const d = new Date(c.createdAt);
+      const d = timestampToDate(c.createdAt);
       return d.getFullYear() === currentYear && d.getMonth() === i;
     });
     
     const mrrUpToThisMonth = activeClientsList.filter(c => {
-      const d = new Date(c.createdAt);
+      const d = timestampToDate(c.createdAt);
       return d.getFullYear() < currentYear || (d.getFullYear() === currentYear && d.getMonth() <= i);
     }).reduce((acc, c) => {
       return acc + getPlanPrice(c.plan, c.billingCycle, c);

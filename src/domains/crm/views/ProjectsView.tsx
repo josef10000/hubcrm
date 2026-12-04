@@ -7,6 +7,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import ProductionTemplatesView from './ProductionTemplatesView';
 import { Table, Avatar, Chip } from '@heroui/react';
+import { timestampToDate, timestampToMillis } from '@shared/timestamps';
+import type { TimestampValue } from '@/types';
 
 type ProjectTab = 'running' | 'delivered' | 'overdue';
 type ActiveSection = 'projects' | 'templates' | 'prompts';
@@ -26,8 +28,8 @@ export default function ProjectsView() {
 
   // Lógica de SLA: Consideramos atrasado se estiver "Em Desenvolvimento" há mais de 20 dias
   // ou se não houver movimentação nos logs/estágios recentemente (simplificado para v4.0)
-  const isOverdue = (createdAt: number) => {
-    const days = (Date.now() - createdAt) / (1000 * 60 * 60 * 24);
+  const isOverdue = (createdAt: TimestampValue) => {
+    const days = (Date.now() - timestampToMillis(createdAt)) / (1000 * 60 * 60 * 24);
     return days > 20;
   };
 
@@ -221,7 +223,7 @@ export default function ProjectsView() {
                               </div>
                               
                               <div className={`px-3 py-1 bg-black/20 rounded-full border border-white/5 text-[10px] font-bold ${activeTab === 'overdue' ? 'text-red-400 italic animate-pulse' : 'text-gray-500'}`}>
-                                {formatDistanceToNow(project.createdAt, { locale: ptBR, addSuffix: true })}
+                                {formatDistanceToNow(timestampToDate(project.createdAt), { locale: ptBR, addSuffix: true })}
                               </div>
                             </div>
 
@@ -316,7 +318,7 @@ export default function ProjectsView() {
                                   </div>
                                 </Table.Cell>
                                 <Table.Cell className="text-xs text-gray-400">
-                                  {new Date(project.createdAt).toLocaleDateString('pt-BR')}
+                                  {timestampToDate(project.createdAt).toLocaleDateString('pt-BR')}
                                 </Table.Cell>
                                 <Table.Cell>
                                   <button

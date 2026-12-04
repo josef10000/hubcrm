@@ -3,6 +3,7 @@ import ScreenLayout from '../layouts/ScreenLayout';
 import { useClients } from '@/hooks/queries/useClients';
 import { useTransactions } from '@/hooks/queries/useFinance';
 import { useCRM } from '@crm';
+import { timestampToMillis } from '@shared/timestamps';
 import { 
   Users, 
   UserPlus, 
@@ -37,7 +38,7 @@ export default function ClientsScreenView() {
   // Novos Clientes Criados Hoje
   const todayClients = useMemo(() => {
     return clientsData.filter(c => {
-      const createdTime = c.createdAt ? new Date(c.createdAt).getTime() : 0;
+      const createdTime = timestampToMillis(c.createdAt);
       return createdTime >= todayRange.start && createdTime <= todayRange.end;
     });
   }, [clientsData, todayRange]);
@@ -218,7 +219,7 @@ export default function ClientsScreenView() {
               ) : (
                 clientsData.slice(0, 12).map(client => {
                   const isAsaasClient = !!client.asaasCustomerId || !!client.asaasSubscriptionId;
-                  const isToday = client.createdAt ? new Date(client.createdAt).getTime() >= todayRange.start : false;
+                  const isToday = timestampToMillis(client.createdAt) >= todayRange.start;
 
                   return (
                     <div

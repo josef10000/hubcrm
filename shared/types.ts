@@ -5,6 +5,16 @@
  * Apenas tipos puros e interfaces.
  */
 
+/** Representação de data aceita pelos modelos que cruzam a fronteira do Firestore. */
+export interface FirestoreTimestampValue {
+  seconds: number;
+  nanoseconds: number;
+  toDate?: () => Date;
+  toMillis?: () => number;
+}
+
+export type TimestampValue = number | string | Date | FirestoreTimestampValue;
+
 // ── Permissões ──────────────────────────────────────────────────────────────────
 
 export type AppPermission = 
@@ -43,7 +53,7 @@ export interface AuditLogEntry {
   targetId: string;
   targetType: AuditTargetType;
   details: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   timestamp?: number;
 }
 
@@ -217,7 +227,7 @@ export interface Client {
   referralConfirmed?: boolean;
   npsScore?: number;
   npsComment?: string;
-  npsSubmittedAt?: any;
+  npsSubmittedAt?: TimestampValue;
   comboRenewalDate?: string;
   leadSource?: 'Indicação' | 'Google Ads' | 'Tráfego Orgânico' | 'Prospecção Manual' | 'Instagram' | 'WhatsApp Direto' | 'Parceiro';
   customMonthlyPrice?: number;
@@ -232,7 +242,7 @@ export interface Client {
   assignedTo?: string;
   tagIds?: string[];
   updatedAt?: number;
-  createdAt: number | any;
+  createdAt: TimestampValue;
   siteLink?: string;
   niche?: string;
   notes?: string;
@@ -305,7 +315,7 @@ export interface BlogPost {
     avatarUrl: string;
   };
   blocks: ArticleBlock[];
-  createdAt: any;
+  createdAt: TimestampValue;
   status?: 'draft' | 'published';
   featured?: boolean;
   audioUrl?: string;
@@ -500,16 +510,16 @@ export interface SupportRequest {
   category: string;
   message: string;
   status: 'aberto' | 'em_analise' | 'concluido';
-  createdAt: any;
+  createdAt: TimestampValue;
   priority?: 'baixa' | 'media' | 'alta';
   assignedTo?: string;
   assignedName?: string;
   reply?: string;
-  repliedAt?: any;
+  repliedAt?: TimestampValue;
   csatScore?: number;
   csatComment?: string;
-  csatAt?: any;
-  slaDeadline?: any;
+  csatAt?: TimestampValue;
+  slaDeadline?: TimestampValue;
   origin?: 'portal' | 'whatsapp' | 'interno';
   whatsappContext?: string;
   imageUrl?: string;
@@ -606,7 +616,7 @@ export interface Tag {
 
 // ── Contratos de Resposta da API ────────────────────────────────────────────────
 
-export interface ApiSuccessResponse<T = any> {
+export interface ApiSuccessResponse<T = unknown> {
   success: true;
   data?: T;
   message?: string;
@@ -620,7 +630,7 @@ export interface ApiErrorResponse {
   status?: number;
 }
 
-export type ApiResponse<T = any> = ApiSuccessResponse<T> | ApiErrorResponse;
+export type ApiResponse<T = unknown> = ApiSuccessResponse<T> | ApiErrorResponse;
 
 // ── Laboratório de Ofertas ──────────────────────────────────────────────────────
 
@@ -642,8 +652,8 @@ export interface OfferBlueprint {
   pricingAnchoring: string;
   scratchpad: string;
 
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: TimestampValue;
+  updatedAt?: TimestampValue;
   createdBy?: string;
 }
 
@@ -839,8 +849,8 @@ export interface FunnelBlueprint {
   
   orgId: string;
   createdBy?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: TimestampValue;
+  updatedAt?: TimestampValue;
 }
 
 export type FunnelNodeType = 'traffic' | 'page' | 'offer' | 'automation' | 'b2b' | 'cs' | 'hr' | 'icp' | 'note' | 'journey';
@@ -954,7 +964,7 @@ export interface FunnelBlueprint {
   
   orgId: string;
   createdBy?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: TimestampValue;
+  updatedAt?: TimestampValue;
 }
 

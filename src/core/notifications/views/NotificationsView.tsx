@@ -4,6 +4,7 @@ import { useCRM } from '@crm';
 import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 import { ClientNotificationCard } from '@crm';
+import { timestampToMillis } from '@shared/timestamps';
 
 export default function NotificationsView() {
   const { clients, isSyncing, syncPayments } = useCRM();
@@ -20,7 +21,7 @@ export default function NotificationsView() {
       const matchesStatus = statusFilter === 'Todos' || client.status === statusFilter;
       
       return matchesSearch && matchesStatus && client.status !== 'Cancelado';
-    }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }).sort((a, b) => timestampToMillis(b.createdAt) - timestampToMillis(a.createdAt));
   }, [clients, searchTerm, statusFilter]);
 
   const stats = useMemo(() => {

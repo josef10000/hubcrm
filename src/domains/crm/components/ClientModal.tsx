@@ -15,6 +15,7 @@ import { useCRM } from '@crm';
 import { useAuth } from '@auth';
 import { usePermissions } from '@auth';
 import { Tag as LucideTag } from 'lucide-react';
+import { timestampToDate } from '@shared/timestamps';
 // Elementos de formulários nativos são usados para evitar problemas de tipos do HeroUI
 
 
@@ -739,7 +740,7 @@ function ClientModal({
                         <div>
                           <p className="text-sm text-gray-900 dark:text-white font-medium">{formData.npsScore >= 9 ? 'Promotor' : formData.npsScore >= 7 ? 'Passivo' : 'Detrator'}</p>
                           {formData.npsComment && <p className="text-xs text-gray-500 italic mt-1 leading-relaxed">"{formData.npsComment}"</p>}
-                          {formData.npsSubmittedAt && <p className="text-[10px] text-gray-400 mt-1">Recebido em: {new Date(formData.npsSubmittedAt.toMillis ? formData.npsSubmittedAt.toMillis() : formData.npsSubmittedAt).toLocaleDateString('pt-BR')}</p>}
+                          {formData.npsSubmittedAt && <p className="text-[10px] text-gray-400 mt-1">Recebido em: {timestampToDate(formData.npsSubmittedAt).toLocaleDateString('pt-BR')}</p>}
                         </div>
                       </div>
                     </div>

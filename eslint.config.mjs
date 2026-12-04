@@ -7,7 +7,10 @@ export default defineConfig(
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tseslint.parser },
-    plugins: { 'react-hooks': reactHooks },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
+      'react-hooks': reactHooks,
+    },
     rules: {
       'no-debugger': 'error',
       'no-unreachable': 'error',
@@ -33,6 +36,17 @@ export default defineConfig(
           { group: ['@/domains/nexus/officeRoomSync'], message: 'Importe pela API pública @nexus.' },
         ],
       }],
+    },
+  },
+  {
+    files: [
+      'src/domains/ideas/**/*.{ts,tsx}',
+      'src/domains/finance/personal/**/*.{ts,tsx}',
+      'src/domains/chat/agentConversations.ts',
+      'src/domains/chat/agentDispatch.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
     },
   },
   {

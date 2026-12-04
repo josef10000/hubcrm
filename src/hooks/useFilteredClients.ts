@@ -1,6 +1,7 @@
 import { useMemo, useDeferredValue } from 'react';
 import { Client, SiteStatus } from '@/types';
 import { getPlanPrice } from '@/helpers';
+import { timestampToMillis } from '@shared/timestamps';
 
 export function useFilteredClients(
   clients: Client[],
@@ -37,7 +38,7 @@ export function useFilteredClients(
     result.sort((a, b) => {
       if (sortBy === 'alphabetical') return a.name.localeCompare(b.name);
       if (sortBy === 'value') return getPlanPrice(b.plan, b.billingCycle, b) - getPlanPrice(a.plan, a.billingCycle, a);
-      return b.createdAt - a.createdAt;
+      return timestampToMillis(b.createdAt) - timestampToMillis(a.createdAt);
     });
 
     return result;

@@ -19,6 +19,7 @@ import {
   Bell
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { timestampToMillis } from '@shared/timestamps';
 import { useClients } from '@/hooks/queries/useClients';
 import { useTransactions } from '@/hooks/queries/useFinance';
 import { useAuth } from '@auth';
@@ -106,7 +107,7 @@ export default function HubCentralCommandView() {
     );
     const staleProjects = clientsList.filter(client => {
       if (client.status !== 'Em Desenvolvimento' || !client.createdAt) return false;
-      return Date.now() - client.createdAt > 20 * 24 * 60 * 60 * 1000;
+      return Date.now() - timestampToMillis(client.createdAt) > 20 * 24 * 60 * 60 * 1000;
     });
 
     const netEstimated = income - expense;
