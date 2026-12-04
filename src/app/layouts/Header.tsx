@@ -80,7 +80,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
               onClick={() => navigate('/')}
               className="flex items-center gap-2.5 mr-6 cursor-pointer group shrink-0"
             >
-              <HubCentralLogo size={34} nameSize="md" nameClassName="hidden sm:inline" className="group-hover:scale-[1.03] transition-transform" />
+              <HubCentralLogo size={34} nameSize="sm" nameClassName="sm:text-xl" className="group-hover:scale-[1.03] transition-transform" />
             </div>
           )}
 

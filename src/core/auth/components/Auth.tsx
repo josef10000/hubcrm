@@ -110,17 +110,19 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
       </style>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center px-4">
-        <div className="flex justify-center mb-6">
-          {brand === 'Hub Central' ? <HubCentralLogo size={112} showName={false} className="drop-shadow-[0_0_24px_rgba(45,212,191,.18)] hover:scale-105 transition-transform duration-500" /> : <IdeasStudioLogo className="h-24 w-24 drop-shadow-[0_12px_32px_rgba(45,212,191,.18)]" />}
-        </div>
-        <div className="flex items-baseline justify-center gap-2 mb-2">
-          {brand === 'Hub Central' ? <><h1 className="text-4xl font-black tracking-tighter text-white uppercase">Hub</h1><p className="text-4xl font-light text-primary-400 tracking-tight uppercase">Central</p></> : <h1 className="text-4xl font-black tracking-tighter text-white">{brand}</h1>}
-        </div>
-        <p className="text-xs font-black uppercase tracking-[0.4em] text-primary-500/60">
-          {mode === 'login' ? brand :
-           mode === 'register' ? 'Admin Access Request' :
-           'Credential Recovery System'}
-        </p>
+        {brand === 'Hub Central' ? (
+          <h1 className="mb-2 flex justify-center"><HubCentralLogo size={68} nameSize="lg" /></h1>
+        ) : (
+          <>
+            <div className="mb-6 flex justify-center"><IdeasStudioLogo className="h-24 w-24 drop-shadow-[0_12px_32px_rgba(45,212,191,.18)]" /></div>
+            <h1 className="mb-2 text-4xl font-black tracking-tighter text-white">{brand}</h1>
+          </>
+        )}
+        {(mode !== 'login' || brand !== 'Hub Central') && (
+          <p className="text-xs font-black uppercase tracking-[0.4em] text-primary-500/60">
+            {mode === 'login' ? brand : mode === 'register' ? 'Admin Access Request' : 'Credential Recovery System'}
+          </p>
+        )}
       </div>
 
       <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-md relative z-10 px-4 sm:px-0">
