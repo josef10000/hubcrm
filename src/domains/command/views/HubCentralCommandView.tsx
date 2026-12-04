@@ -6,20 +6,14 @@ import {
   Bot,
   Rocket,
   ChevronRight,
-  Tv,
   SlidersHorizontal,
-  Layers,
-  Activity,
-  FolderKanban,
   AlertCircle,
   LifeBuoy,
   Plus,
   BarChart3,
-  GitFork,
-  Bell
+  GitFork
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { timestampToMillis } from '@shared/timestamps';
 import { useClients } from '@/hooks/queries/useClients';
 import { useTransactions } from '@/hooks/queries/useFinance';
 import { useAuth } from '@auth';
@@ -43,7 +37,7 @@ function LoadingGlobe() {
 
 export default function HubCentralCommandView() {
   const navigate = useNavigate();
-  const { userProfile, unreadAlertsCount = 0 } = useAuth();
+  const { userProfile } = useAuth();
   const { supportRequests = [] } = useCRM();
   const { themeColor } = useUI();
   const palette = getThemePalette(themeColor);
@@ -98,18 +92,9 @@ export default function HubCentralCommandView() {
     const overdueTransactions = validTransactions.filter(
       t => String(t.status || '').toUpperCase() === 'OVERDUE'
     );
-    const pendingFinanceCount = validTransactions.filter(t =>
-      ['PENDING', 'OVERDUE'].includes(String(t.status || '').toUpperCase())
-    ).length;
-
     const openTickets = (supportRequests || []).filter(
       (s: any) => s.status === 'aberto' || s.status === 'em_analise'
     );
-    const staleProjects = clientsList.filter(client => {
-      if (client.status !== 'Em Desenvolvimento' || !client.createdAt) return false;
-      return Date.now() - timestampToMillis(client.createdAt) > 20 * 24 * 60 * 60 * 1000;
-    });
-
     const netEstimated = income - expense;
     const margin = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
 
@@ -117,9 +102,7 @@ export default function HubCentralCommandView() {
       activeCount: activeClients.length,
       totalClients: clientsList.length,
       overdueCount: overdueClients.length + overdueTransactions.length,
-      pendingFinanceCount,
       openTicketsCount: openTickets.length,
-      staleProjectsCount: staleProjects.length,
       mrr: totalMrr,
       averageTicket,
       income,
@@ -136,72 +119,6 @@ export default function HubCentralCommandView() {
 
   return (
     <div className="min-h-full bg-transparent text-white flex flex-col font-sans select-none overflow-x-hidden px-5 pt-3 pb-24 relative z-10">
-      {/* BARRA COMPACTA DE MODOS RÁPIDOS (Acompanha o tema ativo do sistema) */}
-      <div className="max-w-[1720px] mx-auto w-full flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            className="px-3 py-1.5 rounded-xl bg-primary-500/15 border border-primary-500/35 text-primary-400 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
-            style={{ boxShadow: `0 0 14px rgba(${palette.rgb}, 0.16)` }}
-          >
-            <Activity className="w-3.5 h-3.5" />
-            Visão Executiva
-          </button>
-
-          <button
-            onClick={() => navigate('/screens')}
-            className="px-3 py-1.5 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 text-gray-400 hover:text-white hover:border-primary-500/40 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all"
-          >
-            <Tv className="w-3.5 h-3.5 text-primary-400" />
-            Sala de Comando
-          </button>
-
-          <button
-            onClick={() => navigate('/workspace')}
-            className="px-3 py-1.5 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 text-gray-400 hover:text-white hover:border-primary-500/40 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all"
-          >
-            <FolderKanban className="w-3.5 h-3.5 text-primary-400" />
-            Hub Office
-          </button>
-
-          <button
-            onClick={() => navigate('/growth-hub')}
-            className="px-3 py-1.5 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 text-gray-400 hover:text-white hover:border-primary-500/40 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all"
-          >
-            <Layers className="w-3.5 h-3.5 text-primary-400" />
-            Galeria
-          </button>
-        </div>
-
-        <button
-          onClick={() => navigate('/notifications')}
-          className="px-3 py-1.5 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 hover:border-primary-500/40 text-gray-400 hover:text-white text-xs font-medium flex items-center gap-2 cursor-pointer transition-all"
-          title="Central de Notificações"
-        >
-          <Bell className="w-3.5 h-3.5 text-primary-400" />
-          <span className="hidden sm:inline">Alertas</span>
-          {unreadAlertsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-primary-500/20 text-primary-300 text-[10px] font-bold">
-              {unreadAlertsCount}
-            </span>
-          )}
-        </button>
-      </div>
-
-      <section className="max-w-[1720px] mx-auto w-full mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Prioridades da operação">
-        <button onClick={() => navigate('/billing')} className="rounded-2xl border border-white/10 bg-black/35 px-4 py-3 text-left transition hover:border-rose-400/40">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Financeiro a conferir</span>
-          <span className="mt-1 block text-sm text-white">{metrics.pendingFinanceCount} cobrança(s) pendente(s) ou vencida(s)</span>
-        </button>
-        <button onClick={() => navigate('/support')} className="rounded-2xl border border-white/10 bg-black/35 px-4 py-3 text-left transition hover:border-amber-400/40">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Atendimento</span>
-          <span className="mt-1 block text-sm text-white">{metrics.openTicketsCount} chamado(s) aguardando resolução</span>
-        </button>
-        <button onClick={() => navigate('/projects')} className="rounded-2xl border border-white/10 bg-black/35 px-4 py-3 text-left transition hover:border-sky-400/40">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-300">Implantações sem avanço</span>
-          <span className="mt-1 block text-sm text-white">{metrics.staleProjectsCount} cliente(s) em desenvolvimento há mais de 20 dias</span>
-        </button>
-      </section>
-
       {/* CORPO PRINCIPAL COM GLOBO 3D REALISTA THREE.JS E PAINÉIS LATERAIS */}
       <div className="flex-1 grid grid-cols-12 gap-5 max-w-[1720px] mx-auto w-full items-center">
         {/* COLUNA ESQUERDA (3 COLS) — VENDAS REAIS & FINANCEIRO */}
