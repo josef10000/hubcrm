@@ -78,6 +78,7 @@ A branch `main` aciona o pipeline do GitHub Actions para validação, build e pu
 - [Plano de Evolução da Operação Diária](docs/ROADMAP_OPERACAO_DIARIA.md)
 - [Guia de Modularidade e Qualidade](docs/GUIA_DE_MODULARIDADE_E_QUALIDADE.md)
 - [Avaliação Geral da Qualidade](docs/AVALIACAO_GERAL_DA_QUALIDADE.md)
+- [Desempenho e Core Web Vitals](docs/DESEMPENHO_E_WEB_VITALS.md)
 - [Hub Office: dados, simulação e contrato futuro dos agentes](docs/HUB_OFFICE.md)
 
 ### Lançamentos e aprovações

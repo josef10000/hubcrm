@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib';
 import type { Plugin } from 'vite';
 
 const MAX_JAVASCRIPT_CHUNK_BYTES = 800_000;
-const MAX_STARTUP_GZIP_BYTES = 530_000;
+const MAX_STARTUP_GZIP_BYTES = 465_000;
 const MAX_CANVAS_ENTRY_GZIP_BYTES = 15_000;
 
 export function bundleBudget(): Plugin {

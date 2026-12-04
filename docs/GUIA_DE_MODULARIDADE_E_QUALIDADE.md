@@ -149,7 +149,7 @@ A revisão desta rodada fechou os três itens operacionais anotados anteriorment
 
 1. **Aceite no ambiente publicado — confirmado pelo proprietário.** O proprietário informou que já testou e aprovou os fluxos. Este agente não repetiu o aceite visual porque o domínio de produção está protegido pelo SSO da Vercel.
 2. **Modularidade — endereçada nas fronteiras de maior acoplamento.** Os imports cruzados profundos atuais foram substituídos por entradas públicas; `npm run lint` agora executa um verificador arquitetural para evitar regressões. `PageQuizEditorView` passou de 1.473 para 661 linhas, com canvas, catálogo, simulador e visualização em componentes separados. Outras telas legadas extensas seguem como refatoração incremental quando forem trabalhadas, sem serem bloqueio para a operação atual.
-3. **Desempenho — confirmado pelo proprietário.** O proprietário informou que testou e aprovou o desempenho no uso. O projeto também mantém o orçamento de bundle no build; esta revisão não produziu medições independentes de LCP/INP.
+3. **Desempenho — instrumentado e com orçamento.** A entrada está em 450.518 bytes gzip, com limite de 465.000 bytes no build. O Sentry é carregado após a renderização inicial e o Vercel Speed Insights coleta Web Vitals; métricas reais ainda dependem de tráfego depois do deploy. Consulte [`DESEMPENHO_E_WEB_VITALS.md`](./DESEMPENHO_E_WEB_VITALS.md).
 
 As próximas mudanças devem manter essas fronteiras, preservar os gates do CI e extrair partes de telas grandes quando uma alteração funcional já exigir tocar nelas. Não reescreva telas estáveis só para reduzir linhas.
 

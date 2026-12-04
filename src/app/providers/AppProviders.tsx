@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { AuthProvider } from '@auth';
 import { UIProvider } from '@/contexts/UIContext';
 import { CRMProvider } from '@crm';
@@ -31,6 +32,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         )}
         <Toaster position="top-right" theme="dark" />
         <Analytics />
+        <SpeedInsights />
         <DialogProvider>
           <AuthProvider>
             <UIProvider>
