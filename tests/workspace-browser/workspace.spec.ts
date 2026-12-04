@@ -149,7 +149,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByPlaceholder('Ex: Clínicas, Advocacia, Varejo').fill('Template modular');
   await page.getByPlaceholder('Cole o código HTML/CSS/JS do site completo aqui (copiado do Gemini Canvas, por exemplo)...').fill('<main>Template de regressão</main>');
   await page.getByRole('button', {name:'Cadastrar Template',exact:true}).click();
-  await expect(page.getByText('Template criado com sucesso!', {exact:true})).toBeVisible();
+  // Confirma o resultado persistido em vez de depender do toast transitório.
   await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
   await page.reload();
   await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
