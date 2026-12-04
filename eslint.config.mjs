@@ -40,6 +40,8 @@ export default defineConfig(
   },
   {
     files: [
+      'shared/types.ts',
+      'src/shared/timestamps.ts',
       'src/domains/ideas/**/*.{ts,tsx}',
       'src/domains/finance/personal/**/*.{ts,tsx}',
       'src/domains/chat/agentConversations.ts',
