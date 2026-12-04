@@ -1,45 +1,46 @@
 # Avaliação geral da qualidade do Hub Central
 
 **Revisão:** 04/12/2026
+**Commit avaliado:** `3c622d0` (`main`)
+**Nota técnica do código:** **9,24/10**
+**Nota geral do sistema:** **9,26/10**
+**Meta solicitada:** **9,8/10** — ainda não atingida.
 
-**Commit avaliado:** `e84884a` (`main`)
-
-**Nota técnica do código:** **8,77/10**
-
-**Nota geral do sistema:** **8,82/10**
-
-Esta avaliação substitui a nota 9,21 publicada em 29/11. A nota anterior superestimava tipagem e evidência de regressão para o estado atual: o projeto compila em modo estrito, mas ainda tem uso expressivo de `any`; as últimas mudanças ainda não têm execução de CI confirmada. A nota é uma estimativa ponderada, não uma garantia de ausência de defeitos.
+A nota é uma estimativa ponderada, não uma garantia de ausência de defeitos. Ela foi recalculada com os testes executados nesta revisão, o build de produção e os workflows concluídos no commit anterior. O workflow do commit `3c622d0` ainda está em execução no momento desta revisão.
 
 ## Notas por área
 
 | Área | Peso | Nota | Contribuição | Evidência e limite |
 |---|---:|---:|---:|---|
-| Segurança e isolamento | 20% | 9,2 | 1,84 | A revisão anterior documenta regras por operação, validações de tenant, proteção de rotas públicas e cobertura no Firestore Emulator. Nenhuma alteração recente de segurança; a suíte não foi reexecutada nesta revisão. |
-| Modularidade e arquitetura | 20% | 8,7 | 1,74 | A checagem atual não encontrou imports profundos entre domínios e o lint a executa. Ainda há telas/componentes extensos: por exemplo, `FunnelArchitectEditorView` (983 linhas), `ChatWindow` (939), `OfferModal` (903) e `ClientModal` (803). |
-| Tipagem e manutenção | 15% | 8,6 | 1,29 | `strict: true` global e typecheck passam. Uma busca estática encontrou 495 linhas com padrões de `any` explícito em `src`, `api` e `shared`; inclui declarações e usos que precisam de triagem, portanto não equivale a 495 defeitos. ESLint não aplica `no-explicit-any` globalmente. |
-| Testes e regressões | 15% | 8,7 | 1,305 | Há 38 arquivos de teste no repositório e CI anterior documentado. Não executei testes nesta revisão; não encontrei workflow associado aos commits mais recentes `b74952e` e `e84884a`. |
-| Desempenho | 10% | 8,8 | 0,88 | Build atual passou e mede a entrada inicial em cerca de 490 KB gzip; módulos pesados são divididos em chunks. A checagem do orçamento de funções passou em 10/11, com uma posição de margem. LCP/INP independentes não foram medidos. |
-| Operação e publicação | 10% | 8,4 | 0,84 | Typecheck, lint, build e orçamento passaram localmente. O commit está em `main`, mas não há confirmação de CI, deploy Vercel ou inspeção autenticada de produção para esses commits. |
-| Adequação funcional | 10% | 9,2 | 0,92 | Produto e módulos recentes estão alinhados à operação individual com produtos digitais, financeiro real, ideias e agentes; o proprietário já confirmou uso e aceite de fluxos anteriores. A atualização visual da marca não altera regras de negócio. |
-| **Total geral** | **100%** |  | **8,815 → 8,82/10** | Soma ponderada. A nota técnica do código, renormalizada sem adequação funcional, é **8,77/10**. |
+| Segurança e isolamento | 20% | 9,5 | 1,90 | Testes de regras Firestore passaram no Emulator no workflow de `9a8ee4e`, incluindo isolamento por identidade, dados privados e acesso por organização. O commit atual altera tipos e normalização de datas, sem mudar regras ou autorização. |
+| Modularidade e arquitetura | 20% | 8,8 | 1,76 | A checagem de fronteiras não encontrou imports profundos entre domínios. As maiores telas ainda incluem componentes acima de 900 linhas, e áreas antigas mantêm tipos compartilhados extensos. |
+| Tipagem e manutenção | 15% | 9,2 | 1,38 | Typecheck estrito passou. Contratos compartilhados deixaram de usar `any` para metadados, datas e respostas genéricas; datas agora são normalizadas por um utilitário testado. ESLint impede novo `any` explícito em Ideias, Finanças pessoais e despacho/conversas de agentes. O restante do código ainda contém usos que precisam de redução gradual. |
+| Testes e regressões | 15% | 9,6 | 1,44 | 240 testes unitários, 6 testes do gateway e 4 testes de navegador passaram localmente. No workflow do commit `9a8ee4e`, também passaram regras Firestore, jornada autenticada do workspace e rotas públicas. O workflow do commit avaliado está pendente. |
+| Desempenho | 10% | 8,8 | 0,88 | O build divide módulos por rota e a checagem de funções ficou em 10/11 posições do orçamento. A inicialização ainda mede aproximadamente 490 KB gzip. Não há medição independente de LCP/INP em produção. |
+| Operação e publicação | 10% | 9,6 | 0,96 | Typecheck, lint, build, testes, orçamento de funções e testes de navegador passaram localmente. O workflow completo e a publicação Vercel/Firestore do commit anterior passaram; publicação do commit atual ainda não foi confirmada. |
+| Adequação funcional | 10% | 9,4 | 0,94 | Os módulos principais atendem à operação individual com produtos digitais, financeiro pessoal e agentes. A nota considera os fluxos aceitos pelo proprietário e não substitui validação diária de todos os módulos. |
+| **Total geral** | **100%** |  | **9,26/10** | Soma ponderada. A nota técnica, sem adequação funcional, é **9,24/10**. |
 
 ## Verificações desta revisão
 
-- `npm run typecheck` — passou.
-- `npm run lint` — passou, incluindo a checagem de fronteiras entre domínios.
-- `npm run build` — passou; entrada inicial medida em aproximadamente 490 KB gzip.
-- `npm run check:function-budget` — passou: 10/11 no orçamento configurado, com teto Hobby de 12.
-- `git diff --check` — passou.
-- Busca manual por padrões de `any`, revisão dos maiores arquivos e conferência do estado da branch/commits.
-- Testes unitários, regras Firestore e navegador não foram executados nesta revisão. Há 38 arquivos de teste; os resultados anteriores permanecem históricos e não atestam os commits recentes.
+- `npm run typecheck` — passou após tipar datas compartilhadas e ajustar consumidores.
+- `npm run lint` — passou, incluindo fronteiras de domínio e a nova regra contra `any` explícito nos módulos selecionados.
+- `npm test` — 36 arquivos e 240 testes passaram.
+- `npm run test:gateway` — 6 testes passaram.
+- `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:browser` — 4 testes passaram.
+- `npm run typecheck:strict:public` e `npm run lint:public-apis` — passaram.
+- `npm run build` — passou; início em aproximadamente 490 KB gzip.
+- `npm run check:function-budget` — passou: 10/11 posições no orçamento configurado, com uma posição de margem.
+- Workflow `47313453869` do commit `9a8ee4e` — validação, regras Firestore, testes autenticados do workspace e deploy passaram.
+- Workflow do commit `3c622d0` — iniciado; resultado ainda não observado nesta revisão.
+- A suíte de regras não pôde ser iniciada manualmente neste ambiente porque o download do JAR do Firebase Emulator falhou. O workflow remoto validou as regras no commit anterior.
 
-## Prioridades para elevar a nota
+## O que falta para chegar a 9,8
 
-1. Executar e registrar CI completo em `main` (unitários, regras Firestore e jornadas de navegador); confirmar o deploy associado aos commits atuais.
-2. Reduzir gradualmente `any` nos contratos de API, Firestore e estado compartilhado, começando pelos fluxos financeiros e de integrações.
-3. Continuar extraindo responsabilidades das telas extensas quando essas áreas forem alteradas, começando por Chat, funil, ofertas e clientes.
-4. Obter métricas reais de LCP/INP e erros de produção; o peso do bundle, isoladamente, não mede a experiência percebida.
+1. Extrair responsabilidades das telas e componentes que passam de 900 linhas, começando por funis, chat e laboratório de ofertas, com testes de regressão por fluxo.
+2. Reduzir os usos de `any` nos contratos legados de API, Firestore e CRM e estender gradualmente o lint estrito para mais domínios.
+3. Reduzir e medir o carregamento inicial. O build ainda aponta aproximadamente 490 KB gzip antes de módulos sob demanda; faltam dados reais de LCP e INP.
+4. Confirmar o workflow e a publicação do commit atual e manter os checks como bloqueio contínuo de regressões.
+5. Fazer uma rodada de regressão visual autenticada nos módulos usados diariamente depois das extrações maiores.
 
-## Leitura da nota
-
-O sistema está em bom estado para uso e evolução, com TypeScript estrito, fronteiras de domínio verificáveis e build funcional. A nota fica abaixo de 9 porque ainda há contratos pouco tipados, telas grandes e falta de evidência automatizada recente após as últimas mudanças. A nota 9,21 da revisão de 29/11 foi substituída por esta avaliação mais conservadora e atualizada.
+A nota **9,8 ainda não é defensável**: a arquitetura contém telas grandes e a experiência inicial não tem métricas reais de produção. Os ganhos desta revisão são verificáveis, mas não justificam esconder essas limitações nem arredondar a pontuação para a meta.
