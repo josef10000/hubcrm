@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { Mail, Lock, ArrowLeft } from 'lucide-react';
 import { IdeasStudioLogo } from '@shared/components/IdeasStudioLogo';
+import HubCentralLogo from '@shared/components/HubCentralLogo';
 
 export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
   const [error, setError] = useState('');
@@ -110,12 +111,7 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center px-4">
         <div className="flex justify-center mb-6">
-          {brand === 'Hub Central' ? <img
-            src="https://i.imgur.com/zCvL7xy.png"
-            alt={`${brand} Logo`}
-            className="h-32 w-auto object-contain drop-shadow-[0_0_30px_rgba(var(--primary-rgb),0.3)] hover:scale-105 transition-transform duration-700"
-            referrerPolicy="no-referrer"
-          /> : <IdeasStudioLogo className="h-24 w-24 drop-shadow-[0_12px_32px_rgba(45,212,191,.18)]" />}
+          {brand === 'Hub Central' ? <HubCentralLogo size={112} showName={false} className="drop-shadow-[0_0_24px_rgba(45,212,191,.18)] hover:scale-105 transition-transform duration-500" /> : <IdeasStudioLogo className="h-24 w-24 drop-shadow-[0_12px_32px_rgba(45,212,191,.18)]" />}
         </div>
         <div className="flex items-baseline justify-center gap-2 mb-2">
           {brand === 'Hub Central' ? <><h1 className="text-4xl font-black tracking-tighter text-white uppercase">Hub</h1><p className="text-4xl font-light text-primary-400 tracking-tight uppercase">Central</p></> : <h1 className="text-4xl font-black tracking-tighter text-white">{brand}</h1>}

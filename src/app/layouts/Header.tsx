@@ -3,6 +3,7 @@ import { Search, X, Focus, Video, Tv } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 import { useWeather } from '@/hooks/useWeather';
+import HubCentralLogo from '@shared/components/HubCentralLogo';
 
 const MultiScreenLauncherModal = lazy(() => import('@/domains/screens/components/MultiScreenLauncherModal'));
 
@@ -79,19 +80,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
               onClick={() => navigate('/')}
               className="flex items-center gap-2.5 mr-6 cursor-pointer group shrink-0"
             >
-              <img
-                src="https://i.imgur.com/zCvL7xy.png"
-                alt="Hub Central"
-                className="h-7 w-auto group-hover:scale-105 transition-transform"
-              />
-              <div className="hidden sm:flex items-baseline gap-1.5">
-                <h1 className="text-xl font-black tracking-tighter text-white uppercase leading-none">
-                  Hub
-                </h1>
-                <p className="text-xl font-light text-primary-400 tracking-tight uppercase leading-none">
-                  Central
-                </p>
-              </div>
+              <HubCentralLogo size={34} nameSize="md" nameClassName="hidden sm:inline" className="group-hover:scale-[1.03] transition-transform" />
             </div>
           )}
 

@@ -301,9 +301,9 @@ export default function CheckoutPayView() {
           <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-primary-500/20 to-transparent blur-md rounded-bl-full" />
           
           <div className="flex items-center gap-3.5 mb-6">
-            <img src="/logo-hub.png" alt="Hub Symples" className="w-9 h-9 object-contain" />
+            <img src="/hub-central.svg" alt="Hub Central" className="w-9 h-9 object-contain" />
             <div>
-              <h2 className="text-sm font-black uppercase tracking-wider text-white">Hub Symples</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-white">Hub Central</h2>
               <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest flex items-center gap-1 mt-0.5">
                 <ShieldCheck size={12} /> Pagamento Seguro
               </p>

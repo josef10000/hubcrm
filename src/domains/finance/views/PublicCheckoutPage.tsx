@@ -158,7 +158,7 @@ export default function PublicCheckoutPage() {
     }
   }, [cardAttemptKey]);
 
-  const logoToDisplay = activeOffer?.logoUrl || ownerSettings?.logoUrl || "https://i.imgur.com/zCvL7xy.png";
+  const logoToDisplay = activeOffer?.logoUrl || ownerSettings?.logoUrl || "/hub-central-dark.svg";
   const customAccentColor = activeOffer?.accentColor || '#f97316';
 
   const toggleBump = (bumpId: string) => {

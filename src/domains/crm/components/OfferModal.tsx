@@ -748,7 +748,7 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
                   <div className="flex justify-center">
                     <div className="h-12 px-3 py-1 bg-black/60 border border-white/10 rounded-xl flex items-center justify-center">
                       <img 
-                        src={formData.logoUrl || 'https://i.imgur.com/zCvL7xy.png'} 
+                        src={formData.logoUrl || '/hub-central.svg'}
                         alt="Logo Preview" 
                         className="h-8 w-auto object-contain"
                       />

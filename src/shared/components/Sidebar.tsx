@@ -9,6 +9,7 @@ import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
 import { useGlobalChatAlerts } from '@/hooks/useGlobalChatAlerts';
 import NavItem from './NavItem';
+import { HubCentralMark } from './HubCentralLogo';
 import { getCleanPhotoURL } from '@shared/utils/avatar';
 import { navGroups } from '@/constants/navigation';
 import { auth } from '@/lib/firebase';
@@ -198,12 +199,9 @@ export default function Sidebar() {
           <div className="absolute inset-0 opacity-[0.03] pointer-events-none mix-blend-overlay bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')]" />
           
           <div className="relative z-10 mb-4">
-            <img 
-              src="https://i.imgur.com/zCvL7xy.png" 
-              alt="Logo" 
-              className="h-10 w-auto cursor-pointer hover:scale-110 transition-transform duration-500" 
-              onClick={() => navigate('/')}
-            />
+            <button type="button" aria-label="Hub Central, página inicial" className="cursor-pointer transition-transform duration-300 hover:scale-110" onClick={() => navigate('/')}>
+              <HubCentralMark size={42} />
+            </button>
           </div>
 
           <div className="relative z-10 flex-1 flex flex-col gap-2.5 items-center w-full px-2 pb-4 overflow-y-auto overflow-x-hidden no-scrollbar">
