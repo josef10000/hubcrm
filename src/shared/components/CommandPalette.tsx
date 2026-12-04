@@ -95,7 +95,7 @@ export function CommandPalette() {
     { id: 'cmd-analytics', name: 'Analytics de Vendas', description: 'Métricas de conversão e relatórios avançados', path: '/analytics', shortcut: 'an', icon: LineChart, permission: 'VIEW_REPORTS' },
     { id: 'cmd-finance', name: 'Financeiro Estratégico', description: 'Snapshot diário de DRE, fluxo de caixa e BI', path: '/finance', shortcut: 'gf', icon: DollarSign, permission: 'MANAGE_FINANCE' },
     { id: 'cmd-personal-finance', name: 'Finanças Pessoais', description: 'Carteira, orçamento, vencimentos e patrimônio', path: '/personal-finance', shortcut: 'fp', icon: Wallet },
-    { id: 'cmd-admin', name: 'Administração', description: 'Processos, vendas, planejamento financeiro e rotinas operacionais', path: '/admin', shortcut: 'adm', icon: Settings, permission: 'MANAGE_SETTINGS' },
+    { id: 'cmd-admin', name: 'Configurações da Operação', description: 'Fluxos comerciais, checkout, planejamento e rotinas do Hub', path: '/admin', shortcut: 'adm', icon: Settings, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-ideas', name: 'Ideas Studio', description: 'Banco de ideias, referências e mapa de conexões', path: '/ideas-studio', newTab: true, shortcut: 'id', icon: Lightbulb },
     { id: 'cmd-wiki', name: 'Wiki & Memória', description: 'Base de conhecimento e segundo cérebro', path: '/wiki', shortcut: 'wi', icon: BookOpen },
     { id: 'cmd-settings', name: 'Configurações', description: 'Configurações gerais da conta e preferências', path: '/settings', shortcut: 'cf', icon: Settings },

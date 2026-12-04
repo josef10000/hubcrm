@@ -106,7 +106,7 @@ export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfil
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer text-left"
                     >
                       <Shield size={14} className="text-primary-400" />
-                      <span>Administração</span>
+                      <span>Configurações da Operação</span>
                     </button>
                   )}
 

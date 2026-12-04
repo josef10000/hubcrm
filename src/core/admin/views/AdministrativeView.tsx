@@ -1,7 +1,6 @@
 import React from 'react';
 import { 
-  Shield, CheckCircle, Trash2, Plus, FileText, Image as ImageIcon, 
-  Copy, Globe, Star, BookOpen, Settings, Calculator, Megaphone,
+  Shield, CheckCircle, Trash2, Copy, Globe, Star, Settings, Calculator,
   Activity, RefreshCw
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -12,11 +11,9 @@ import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { OnboardingQuestion } from '@/types';
 import { usePermissions } from '@auth';
-import { useAuth } from '@auth';
 import { useDialog } from '@auth';
 import TagManager from '@admin/components/TagManager';
 import CFOSimulator from '@admin/components/CFOSimulator';
-import AnnouncementManager from '@admin/components/AnnouncementManager';
 
 
 const formatExecutionDate = (value: any): string => {
@@ -52,8 +49,6 @@ export default function AdministrativeView() {
   const {
     defaultStages,
     setDefaultStages,
-    onboardingQuestions,
-    setOnboardingQuestions,
     checkoutTitle,
     setCheckoutTitle,
     checkoutDescription,
@@ -62,19 +57,14 @@ export default function AdministrativeView() {
     setCsatTitle,
     csatQuestion,
     setCsatQuestion,
-    beginnerGuideArticleId,
-    setBeginnerGuideArticleId,
     effectiveOrgId,
   } = useCRM();
 
   // Fallbacks para evitar erro de .map() em undefined
   const stages = defaultStages || [];
-  const questions = onboardingQuestions || [];
-  
-  const { userProfile } = useAuth();
   const { hasPermission } = usePermissions();
-  const { confirm, alert } = useDialog();
-  type AdminTab = 'workflows' | 'sales' | 'cfo' | 'announcements' | 'operations';
+  const { confirm } = useDialog();
+  type AdminTab = 'workflows' | 'sales' | 'cfo' | 'operations';
   const [activeAdminTab, setActiveAdminTab] = React.useState<AdminTab>('workflows');
 
   const [usageData, setUsageData] = React.useState<{ lastBillingScan: unknown; lastCfoSync: unknown }>({
@@ -144,17 +134,17 @@ export default function AdministrativeView() {
               <Shield size={32} />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Painel Administrativo</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Configure processos, canais de vendas e planejamento financeiro da organização.</p>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Configurações da Operação</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Ajuste fluxos comerciais, checkout, planejamento e rotinas do Hub.</p>
             </div>
           </div>
         </div>
 
         {/* Navegação por Abas Premium em Glassmorphism sem scrollbar feia */}
-        <div className="flex gap-2 pt-1.5 px-1.5 pb-2.5 bg-black/20 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-2xl mb-8 overflow-x-auto custom-scrollbar shrink-0 max-w-4xl shadow-xl">
+        <div className="grid w-full max-w-4xl grid-cols-2 gap-2 rounded-2xl border border-gray-200 bg-black/20 px-1.5 pb-2.5 pt-1.5 shadow-xl backdrop-blur-xl dark:border-white/10 sm:grid-cols-3 lg:grid-cols-4">
           <button
             onClick={() => setActiveAdminTab('workflows')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
+            className={`relative flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
               activeAdminTab === 'workflows'
                 ? 'text-white'
                 : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -167,21 +157,19 @@ export default function AdministrativeView() {
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}
-            <span className="relative z-10 flex items-center gap-2">
+            <span className="relative z-10 flex min-w-0 items-center justify-center gap-2">
               <Settings size={16} />
-              <span>Processos & Fluxos</span>
+              <span className="whitespace-normal leading-tight">Processos & Fluxos</span>
             </span>
           </button>
           <button
             onClick={() => setActiveAdminTab('sales')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
+            className={`relative flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
               activeAdminTab === 'sales'
                 ? 'text-white'
                 : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
             }`}
           >
-            {activeAdminTab === 'workflows' && <div className="mt-8"><TagManager /></div>}
-
           {activeAdminTab === 'sales' && (
               <motion.div
                 layoutId="activeAdminTab"
@@ -189,14 +177,14 @@ export default function AdministrativeView() {
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}
-            <span className="relative z-10 flex items-center gap-2">
+            <span className="relative z-10 flex min-w-0 items-center justify-center gap-2">
               <Globe size={16} />
-              <span>Vendas & Satisfação</span>
+              <span className="whitespace-normal leading-tight">Vendas & Satisfação</span>
             </span>
           </button>
           <button
             onClick={() => setActiveAdminTab('cfo')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
+            className={`relative flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
               activeAdminTab === 'cfo'
                 ? 'text-white'
                 : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -209,34 +197,14 @@ export default function AdministrativeView() {
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}
-            <span className="relative z-10 flex items-center gap-2">
+            <span className="relative z-10 flex min-w-0 items-center justify-center gap-2">
               <Calculator size={16} />
-              <span>Planejamento & CFO</span>
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveAdminTab('announcements')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
-              activeAdminTab === 'announcements'
-                ? 'text-white'
-                : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            {activeAdminTab === 'announcements' && (
-              <motion.div
-                layoutId="activeAdminTab"
-                className="absolute inset-0 bg-primary-500 rounded-xl shadow-lg shadow-primary-500/20"
-                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              />
-            )}
-            <span className="relative z-10 flex items-center gap-2">
-              <Megaphone size={16} />
-              <span>Mural de Avisos</span>
+              <span className="whitespace-normal leading-tight">Planejamento & CFO</span>
             </span>
           </button>
           <button
             onClick={() => setActiveAdminTab('operations')}
-            className={`relative flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
+            className={`relative flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-xs font-bold uppercase tracking-wider transition-colors duration-300 ${
               activeAdminTab === 'operations'
                 ? 'text-white'
                 : 'text-gray-400 hover:text-gray-900 dark:hover:text-white'
@@ -249,9 +217,9 @@ export default function AdministrativeView() {
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}
-            <span className="relative z-10 flex items-center gap-2">
+            <span className="relative z-10 flex min-w-0 items-center justify-center gap-2">
               <Activity size={16} />
-              <span>Rotinas</span>
+              <span className="whitespace-normal leading-tight">Rotinas</span>
             </span>
           </button>
         </div>
@@ -259,7 +227,7 @@ export default function AdministrativeView() {
         {/* Conteúdo com animação suave de entrada */}
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
           {activeAdminTab === 'workflows' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
               <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">
                   <CheckCircle className="mr-2 text-primary-500" size={20} />
@@ -317,8 +285,7 @@ export default function AdministrativeView() {
                   </button>
                 </div>
               </div>
-
-
+              <TagManager />
             </div>
           )}
 
@@ -429,9 +396,6 @@ export default function AdministrativeView() {
             <CFOSimulator effectiveOrgId={effectiveOrgId} />
           )}
 
-          {activeAdminTab === 'announcements' && (
-            <AnnouncementManager effectiveOrgId={effectiveOrgId} />
-          )}
           {activeAdminTab === 'operations' && (
             <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg text-left space-y-6">
               <div>
