@@ -36,107 +36,42 @@ export function useFinancialScreenController() {
     return { start: start.getTime(), end: end.getTime() };
   }, [clockMinute]);
 
-  // Filtragem de Transações de Hoje
-  const todayTransactions = useMemo(() => {
-    return transactionsData.filter(tx => {
-      const txTime = tx.paymentDate || tx.date;
-      return txTime >= todayRange.start && txTime <= todayRange.end && tx.type === 'INCOME';
-    });
-  }, [transactionsData, todayRange]);
+  // Os indicadores usam lançamentos de entrada registrados hoje. Cancelados não entram no total.
+  const todayTransactions = useMemo(() => transactionsData.filter(tx => {
+    const txTime = tx.paymentDate || tx.date;
+    const status = String(tx.status || '').toUpperCase();
+    return txTime >= todayRange.start && txTime <= todayRange.end && tx.type === 'INCOME' && status !== 'CANCELLED' && status !== 'CANCELED';
+  }), [transactionsData, todayRange]);
 
-  // Transações Pagas de Hoje
-  const todayPaidTransactions = useMemo(() => {
-    return todayTransactions.filter(tx => tx.status === 'PAID');
-  }, [todayTransactions]);
+  const todayPaidTransactions = useMemo(
+    () => todayTransactions.filter(tx => String(tx.status || '').toUpperCase() === 'PAID'),
+    [todayTransactions]
+  );
+  const todayPendingTransactions = useMemo(
+    () => todayTransactions.filter(tx => String(tx.status || '').toUpperCase() === 'PENDING'),
+    [todayTransactions]
+  );
+  const todayOverdueTransactions = useMemo(
+    () => todayTransactions.filter(tx => String(tx.status || '').toUpperCase() === 'OVERDUE'),
+    [todayTransactions]
+  );
 
-  // Transações Pendentes de Hoje
-  const todayPendingTransactions = useMemo(() => {
-    return todayTransactions.filter(tx => tx.status === 'PENDING');
-  }, [todayTransactions]);
-
-  // Totais Financeiros do Dia
   const metrics = useMemo(() => {
-    // ⚡ Valor Total Gerado (Todas as cobranças/intenções de compra emitidas hoje)
-    const valorGerado = todayTransactions.reduce((acc, tx) => acc + (tx.amount || 0), 0);
-
-    // ✅ Valor Total Pago (Efetivamente liquidado no caixa)
-    const valorPago = todayPaidTransactions.reduce((acc, tx) => acc + (tx.amount || 0), 0);
-
-    // 🔄 Pendente de Recuperação
-    const pendenteRecuperacao = Math.max(0, valorGerado - valorPago);
-
-    // 📈 Taxa de Conversão do Caixa (%)
-    const taxaConversao = valorGerado > 0 ? (valorPago / valorGerado) * 100 : 0;
-
-    // Ticket Médio Pago
-    const ticketMedio = todayPaidTransactions.length > 0 ? valorPago / todayPaidTransactions.length : 0;
-
-    // Métricas por Método de Pagamento (Classificação por Descrição / Categoria / Metadados)
-    let pixGerado = 0, pixPago = 0, pixQtdGerado = 0, pixQtdPago = 0;
-    let cardGerado = 0, cardPago = 0, cardQtdGerado = 0, cardQtdPago = 0;
-    let boletoGerado = 0, boletoPago = 0, boletoQtdGerado = 0, boletoQtdPago = 0;
-
-    todayTransactions.forEach(tx => {
-      const desc = (tx.description || '').toLowerCase();
-      const isPix = desc.includes('pix') || desc.includes('qr') || tx.notes?.toLowerCase().includes('pix');
-      const isBoleto = desc.includes('boleto') || tx.notes?.toLowerCase().includes('boleto');
-      const isCard = !isPix && !isBoleto; // Padrão ou cartão de crédito
-
-      if (isPix) {
-        pixGerado += tx.amount || 0;
-        pixQtdGerado++;
-        if (tx.status === 'PAID') {
-          pixPago += tx.amount || 0;
-          pixQtdPago++;
-        }
-      } else if (isBoleto) {
-        boletoGerado += tx.amount || 0;
-        boletoQtdGerado++;
-        if (tx.status === 'PAID') {
-          boletoPago += tx.amount || 0;
-          boletoQtdPago++;
-        }
-      } else {
-        cardGerado += tx.amount || 0;
-        cardQtdGerado++;
-        if (tx.status === 'PAID') {
-          cardPago += tx.amount || 0;
-          cardQtdPago++;
-        }
-      }
-    });
-
+    const sum = (items: typeof todayTransactions) => items.reduce((total, tx) => total + (Number(tx.amount) || 0), 0);
+    const valorGerado = sum(todayTransactions);
+    const valorPago = sum(todayPaidTransactions);
+    const valorPendente = sum(todayPendingTransactions);
+    const valorVencido = sum(todayOverdueTransactions);
+    const taxaPagos = todayTransactions.length ? (todayPaidTransactions.length / todayTransactions.length) * 100 : 0;
+    const ticketMedio = todayPaidTransactions.length ? valorPago / todayPaidTransactions.length : 0;
     return {
-      valorGerado,
-      valorPago,
-      pendenteRecuperacao,
-      taxaConversao,
-      ticketMedio,
+      valorGerado, valorPago, valorPendente, valorVencido, taxaPagos, ticketMedio,
       totalVendasPagas: todayPaidTransactions.length,
       totalTentativas: todayTransactions.length,
-      pix: {
-        gerado: pixGerado,
-        pago: pixPago,
-        qtdGerado: pixQtdGerado,
-        qtdPago: pixQtdPago,
-        taxa: pixGerado > 0 ? (pixPago / pixGerado) * 100 : 0
-      },
-      card: {
-        gerado: cardGerado,
-        pago: cardPago,
-        qtdGerado: cardQtdGerado,
-        qtdPago: cardQtdPago,
-        taxa: cardGerado > 0 ? (cardPago / cardGerado) * 100 : 0
-      },
-      boleto: {
-        gerado: boletoGerado,
-        pago: boletoPago,
-        qtdGerado: boletoQtdGerado,
-        qtdPago: boletoQtdPago,
-        taxa: boletoGerado > 0 ? (boletoPago / boletoGerado) * 100 : 0
-      }
+      totalPendentes: todayPendingTransactions.length,
+      totalVencidas: todayOverdueTransactions.length,
     };
-  }, [todayTransactions, todayPaidTransactions]);
+  }, [todayTransactions, todayPaidTransactions, todayPendingTransactions, todayOverdueTransactions]);
 
   // Efeito Sonoro ao entrar nova venda
   useEffect(() => {
@@ -205,6 +140,7 @@ export function useFinancialScreenController() {
     todayTransactions,
     todayPaidTransactions,
     todayPendingTransactions,
+    todayOverdueTransactions,
     metrics,
     hourlyData,
     handleSaveGoal,

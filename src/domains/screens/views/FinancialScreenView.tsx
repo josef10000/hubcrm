@@ -7,37 +7,25 @@ import {
   CheckCircle2, 
   Clock, 
   AlertCircle, 
-  QrCode, 
-  CreditCard, 
-  FileText, 
   Target, 
-  Sparkles, 
   Zap, 
-  ArrowUpRight, 
-  Layers, 
   Activity,
   Edit2
 } from 'lucide-react';
 
 export default function FinancialScreenView() {
   const {
-    effectiveOrgId,
     clientsData,
-    clockMinute,
-    setClockMinute,
     dailyGoal,
-    setDailyGoal,
     isEditingGoal,
     setIsEditingGoal,
     tempGoal,
     setTempGoal,
-    lastPaidTxIdRef,
     celebrationPulse,
-    setCelebrationPulse,
-    todayRange,
     todayTransactions,
     todayPaidTransactions,
     todayPendingTransactions,
+    todayOverdueTransactions,
     metrics,
     hourlyData,
     handleSaveGoal,
@@ -47,13 +35,13 @@ export default function FinancialScreenView() {
   return (
     <ScreenLayout
       screenNumber={1}
-      title="SALA FINANCEIRA & ASAAS REALTIME"
-      subtitle="Monitoramento ao vivo de faturamento, pagamentos confirmados e taxa de conversão"
+      title="FINANCEIRO — LANÇAMENTOS DO DIA"
+      subtitle="Acompanhamento dos lançamentos registrados no financeiro do Hub"
       badgeColor="text-emerald-400 bg-emerald-500/10 border-emerald-500/30"
       headerExtra={
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-gray-400 font-bold uppercase">Total Transações:</span>
+            <span className="text-gray-400 font-bold uppercase">Lançamentos:</span>
             <span className="font-mono font-black text-white px-2 py-0.5 rounded-lg bg-white/5 border border-white/10">
               {metrics.totalVendasPagas} pagas / {metrics.totalTentativas} total
             </span>
@@ -88,7 +76,7 @@ export default function FinancialScreenView() {
               R$ {metrics.valorGerado.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <p className="text-[11px] text-gray-400 mt-2 flex items-center gap-1">
-              <span>Soma de todos os Pix, Boletos e Cartões gerados hoje</span>
+              <span>Soma dos lançamentos de entrada registrados, sem cancelados</span>
             </p>
           </div>
 
@@ -108,7 +96,7 @@ export default function FinancialScreenView() {
               R$ {metrics.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <p className="text-[11px] text-emerald-400/80 mt-2 font-medium">
-              💰 Efetivamente liquidado na conta hoje
+              Valor marcado como pago no financeiro
             </p>
           </div>
 
@@ -118,23 +106,24 @@ export default function FinancialScreenView() {
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-black uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 text-indigo-400" />
-                Taxa de Conversão
+                Percentual pago
               </span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                metrics.taxaConversao >= 70 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-amber-500/10 text-amber-300 border-amber-500/20'
+                metrics.taxaPagos >= 70 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-amber-500/10 text-amber-300 border-amber-500/20'
               }`}>
-                {metrics.taxaConversao >= 70 ? 'Alta Eficiência' : 'Em Recuperação'}
+                {metrics.taxaPagos >= 70 ? 'Maioria pagos' : 'Acompanhar'}
               </span>
             </div>
             <div className="text-3xl lg:text-4xl font-black font-mono text-white tracking-tight flex items-baseline gap-2">
-              {metrics.taxaConversao.toFixed(1)}%
+              {metrics.taxaPagos.toFixed(1)}%
             </div>
             <div className="w-full bg-white/10 h-1.5 rounded-full mt-3 overflow-hidden">
               <div
                 className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full rounded-full transition-all duration-700"
-                style={{ width: `${Math.min(100, metrics.taxaConversao)}%` }}
+                style={{ width: `${Math.min(100, metrics.taxaPagos)}%` }}
               />
             </div>
+            <p className="mt-2 text-[10px] text-gray-500">{metrics.totalVendasPagas} pagos de {metrics.totalTentativas} lançamentos não cancelados</p>
           </div>
 
           {/* Card 4: 🔄 PENDENTE DE RECUPERAÇÃO */}
@@ -143,17 +132,17 @@ export default function FinancialScreenView() {
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-amber-400" />
-                A Recuperar (Pix/Boleto)
+                Valor pendente
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
                 {todayPendingTransactions.length} Pendentes
               </span>
             </div>
             <div className="text-3xl lg:text-4xl font-black font-mono text-amber-300 tracking-tight">
-              R$ {metrics.pendenteRecuperacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              R$ {metrics.valorPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <p className="text-[11px] text-amber-400/80 mt-2 font-medium">
-              🔥 Dinheiro na mesa para o time recuperar no WhatsApp
+              Valor aguardando baixa ou confirmação
             </p>
           </div>
 
@@ -233,76 +222,37 @@ export default function FinancialScreenView() {
             </div>
           </div>
 
-          {/* EFICIÊNCIA POR FORMA DE PAGAMENTO */}
+          {/* Situação dos lançamentos: sem inferir método de pagamento a partir da descrição */}
           <div className="p-5 rounded-3xl bg-[#080e1c]/90 border border-white/10 backdrop-blur-xl shadow-xl space-y-3">
             <h3 className="text-xs font-black uppercase text-gray-400 tracking-wider flex items-center justify-between">
-              <span>Conversão por Método</span>
+              <span>Situação dos lançamentos</span>
               <span className="text-[10px] text-gray-500 font-bold">Hoje</span>
             </h3>
-
             <div className="space-y-2.5">
-              {/* PIX */}
-              <div className="p-2.5 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <QrCode className="w-4 h-4" />
-                  </div>
+              {[
+                { label: 'Pagos', count: todayPaidTransactions.length, amount: metrics.valorPago, color: 'emerald' },
+                { label: 'Pendentes', count: todayPendingTransactions.length, amount: metrics.valorPendente, color: 'amber' },
+                { label: 'Vencidos', count: todayOverdueTransactions.length, amount: metrics.valorVencido, color: 'rose' },
+              ].map(item => (
+                <div key={item.label} className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold text-white">⚡ PIX</h4>
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      {metrics.pix.qtdPago}/{metrics.pix.qtdGerado} pagos (R$ {metrics.pix.pago.toLocaleString('pt-BR')})
-                    </span>
+                    <h4 className="text-xs font-bold text-white">{item.label}</h4>
+                    <span className="text-[10px] text-gray-400">{item.count} lançamento(s)</span>
                   </div>
+                  <span className="text-xs font-black font-mono text-white">
+                    R$ {item.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </div>
-                <span className="text-xs font-black font-mono text-emerald-400">
-                  {metrics.pix.taxa.toFixed(0)}%
-                </span>
-              </div>
-
-              {/* CARTÃO */}
-              <div className="p-2.5 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                    <CreditCard className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-white">💳 Cartão</h4>
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      {metrics.card.qtdPago}/{metrics.card.qtdGerado} aprovados (R$ {metrics.card.pago.toLocaleString('pt-BR')})
-                    </span>
-                  </div>
-                </div>
-                <span className="text-xs font-black font-mono text-cyan-400">
-                  {metrics.card.taxa.toFixed(0)}%
-                </span>
-              </div>
-
-              {/* BOLETO */}
-              <div className="p-2.5 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-white">📄 Boleto</h4>
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      {metrics.boleto.qtdPago}/{metrics.boleto.qtdGerado} compensados
-                    </span>
-                  </div>
-                </div>
-                <span className="text-xs font-black font-mono text-amber-400">
-                  {metrics.boleto.taxa.toFixed(0)}%
-                </span>
-              </div>
+              ))}
             </div>
+            <p className="text-[10px] text-gray-500">A classificação usa o status salvo no financeiro; este painel não mede conversão do checkout.</p>
           </div>
-
         </div>
 
-        {/* ── 3. LIVE TICKER DE TRANSAÇÕES + GRÁFICO HORÁRIO (2 COLUNAS) ──────── */}
+        {/* ── 3. LANÇAMENTOS DO FINANCEIRO + GRÁFICO HORÁRIO (2 COLUNAS) ──────── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          {/* COLUNA ESQUERDA (7 cols): LIVE TICKER DE VENDAS ASAAS */}
+          {/* COLUNA ESQUERDA (7 cols): LANÇAMENTOS DO FINANCEIRO */}
           <div className="lg:col-span-7 p-6 rounded-3xl bg-[#080e1c]/90 border border-white/10 backdrop-blur-xl shadow-xl flex flex-col min-h-[380px]">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-2.5">
@@ -311,7 +261,7 @@ export default function FinancialScreenView() {
                 </div>
                 <div>
                   <h3 className="text-sm font-black uppercase text-white tracking-wider flex items-center gap-2">
-                    Live Feed de Transações
+                    Lançamentos financeiros do dia
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                   </h3>
                   <span className="text-[11px] text-gray-400">
@@ -330,7 +280,7 @@ export default function FinancialScreenView() {
                 <div className="h-full flex flex-col items-center justify-center p-8 text-center text-gray-500">
                   <DollarSign className="w-10 h-10 text-gray-600 mb-2" />
                   <p className="text-sm font-bold text-gray-400">Aguardando primeiras vendas do dia...</p>
-                  <p className="text-xs text-gray-600 mt-1">Os pagamentos do Asaas e do Checkout surgirão aqui em tempo real com som de caixa.</p>
+                  <p className="text-xs text-gray-600 mt-1">Os lançamentos de entrada do dia aparecerão aqui conforme forem atualizados no Hub.</p>
                 </div>
               ) : (
                 todayTransactions.slice(0, 15).map(tx => {
@@ -382,7 +332,7 @@ export default function FinancialScreenView() {
                         <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full ${
                           isPaid ? 'bg-emerald-500/20 text-emerald-300' : isPending ? 'bg-amber-500/20 text-amber-300' : 'bg-white/10 text-gray-400'
                         }`}>
-                          {isPaid ? 'Aprovado' : isPending ? 'Pix / Pendente' : tx.status}
+                          {isPaid ? 'Pago' : isPending ? 'Pendente' : tx.status}
                         </span>
                       </div>
                     </div>
@@ -402,10 +352,10 @@ export default function FinancialScreenView() {
                   </div>
                   <div>
                     <h3 className="text-sm font-black uppercase text-white tracking-wider">
-                      Faturamento Hora a Hora
+                      Lançamentos por horário
                     </h3>
                     <span className="text-[11px] text-gray-400">
-                      Picos de vendas ao longo das 24 horas de hoje
+                      Distribuição por horário dos lançamentos registrados hoje
                     </span>
                   </div>
                 </div>

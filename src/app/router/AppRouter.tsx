@@ -50,7 +50,6 @@ const CanvasEditorView = lazy(() => import('@chat/views/CanvasEditorView'));
 const FinancialScreenView = lazy(() => import('@/domains/screens/views/FinancialScreenView'));
 const ClientsScreenView = lazy(() => import('@/domains/screens/views/ClientsScreenView'));
 const StatusScreenView = lazy(() => import('@/domains/screens/views/StatusScreenView'));
-const ScreenLauncherView = lazy(() => import('@/domains/screens/views/ScreenLauncherView'));
 const ReferralsView = lazy(() => import('@crm/components/ReferralsView'));
 const AuditDashboard = lazy(() => import('@domains/core/views/AuditDashboard'));
 const HubAdsView = lazy(() => import('@/domains/hubads/views/HubAdsView'));
@@ -139,7 +138,7 @@ export function AppRouter() {
                       <Route path="/funnels/vsl/:id" element={<VSLStudioEditorView />} />
                       <Route path="/funnels/page-quiz/:id" element={<PageQuizEditorView />} />
                       <Route path="/funnels/:id" element={<FunnelArchitectEditorView />} />
-                      <Route path="/screens" element={<ScreenLauncherView />} />
+                      <Route path="/screens" element={<Navigate to="/" replace />} />
                       <Route path="/monitoring" element={<MonitoringView clients={clients} />} />
                       <Route path="/map" element={
                           <ClientMapView 

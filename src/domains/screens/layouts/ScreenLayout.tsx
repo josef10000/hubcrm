@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Maximize2, Minimize2, Volume2, VolumeX, Radio, Tv, Layers, ArrowLeft } from 'lucide-react';
+import { Maximize2, Minimize2, Volume2, VolumeX, Tv, ArrowLeft } from 'lucide-react';
 import { soundEffects } from '../utils/soundEffects';
 import { Link } from 'react-router-dom';
 
@@ -87,9 +87,9 @@ export default function ScreenLayout({
         {/* Lado Esquerdo: Identificação do Monitor & Título */}
         <div className="flex items-center gap-4">
           <Link
-            to="/screens"
+            to="/"
             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 transition-colors"
-            title="Voltar para Central de Telas"
+            title="Voltar ao Hub Central"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -105,7 +105,7 @@ export default function ScreenLayout({
                 {title}
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  AO VIVO
+                  HUB CENTRAL
                 </span>
               </h1>
               <p className="text-[11px] text-gray-400 capitalize">{subtitle}</p>

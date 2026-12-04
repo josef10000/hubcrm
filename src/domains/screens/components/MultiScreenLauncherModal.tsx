@@ -23,52 +23,19 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
 
   const screens = [
     {
-      number: 1,
-      id: 'financial',
-      path: '/screen/financial',
-      title: 'Monitor 1: Sala Financeira & ASAAS Live',
-      subtitle: 'Faturamento, Valor Gerado vs Valor Pago, Conversão %, Live Ticker e Meta Diária',
-      icon: DollarSign,
-      color: 'emerald',
-      badge: '💰 Vendas & Caixa',
-      features: [
-        'Valor Gerado vs Valor Pago Hoje (R$)',
-        'Taxa de Conversão do Caixa e Dinheiro na Mesa',
-        'Live Ticker com Áudio Sintético de Venda',
-        'Meta do Dia e Histograma Horário'
-      ]
+      number: 1, id: 'financial', path: '/screen/financial', title: 'Monitor 1: Financeiro',
+      subtitle: 'Lançamentos do Hub com status e valores registrados.', icon: DollarSign, color: 'emerald', badge: 'Financeiro',
+      features: ['Valores marcados como pagos', 'Pendentes e vencidos separados', 'Meta diária configurável', 'Distribuição horária dos lançamentos']
     },
     {
-      number: 2,
-      id: 'clients',
-      path: '/screen/clients',
-      title: 'Monitor 2: Radar de Clientes & Recuperação',
-      subtitle: 'Novos clientes criados via Asaas/Checkout, esteira de onboarding e recuperação de Pix',
-      icon: Users,
-      color: 'cyan',
-      badge: '👥 Clientes & Leads',
-      features: [
-        'Cards de Clientes Criados em Tempo Real',
-        'Fila de Onboarding & Kick-off',
-        'Fila de Recuperação Ativa (Pix Pendente)',
-        'Botão Direto de WhatsApp para Fechar Vendas'
-      ]
+      number: 2, id: 'clients', path: '/screen/clients', title: 'Monitor 2: Pedidos & Origem',
+      subtitle: 'Pedidos do checkout próprio e atribuição UTM disponível.', icon: Users, color: 'cyan', badge: 'Pedidos',
+      features: ['Pedidos recebidos e pagos hoje', 'Valor dos pedidos pagos', 'Origem registrada por UTM', 'Últimos pedidos persistidos no Hub']
     },
     {
-      number: 3,
-      id: 'status',
-      path: '/screen/status',
-      title: 'Monitor 3: Status de Páginas, Checkouts & Funil',
-      subtitle: 'Monitoramento de uptime em tempo real, latência de servidores e fluxo do funil',
-      icon: Globe,
-      color: 'indigo',
-      badge: '🌐 Uptime & Infra',
-      features: [
-        'Status Online dos Checkouts Transparentes',
-        'Ping de Latência em Milissegundos',
-        'Alerta Visual/Sonoro de Queda de Páginas',
-        'Etapas e Conversões do Funil Ativo'
-      ]
+      number: 3, id: 'status', path: '/screen/status', title: 'Monitor 3: Status & Funis',
+      subtitle: 'Resposta HTTP medida e configurações persistidas de sites e funis.', icon: Globe, color: 'indigo', badge: 'Status',
+      features: ['Checagem HTTP dos checkouts', 'Sites monitorados com última medição', 'Medições antigas identificadas', 'Funil configurado separado de métricas reais']
     }
   ];
 
@@ -97,13 +64,13 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
             </div>
             <div>
               <h2 className="text-xl font-black text-white tracking-wide flex items-center gap-2.5">
-                Central da Sala de Comando
+                War Room · Monitores
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   Multi-Monitores
                 </span>
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Abra telas limpas dedicadas (Modo Kiosk / TV) para cada um dos seus monitores físicos
+                Abra os painéis em janelas separadas e posicione cada um no monitor desejado.
               </p>
             </div>
           </div>
@@ -122,10 +89,10 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="text-sm font-black text-white flex items-center justify-center sm:justify-start gap-2">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              Lançar Sala de Comando Completa (3 Monitores)
+              Abrir os três monitores
             </h3>
             <p className="text-xs text-gray-300">
-              Abre as 3 janelas simultaneamente prontas para você posicionar em cada tela.
+              Abre as três telas separadamente. O navegador pode pedir permissão para abrir várias janelas.
             </p>
           </div>
 
@@ -134,7 +101,7 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
             className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-600 hover:to-cyan-600 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 hover:scale-[1.02] active:scale-[0.98] transition-all shrink-0"
           >
             <Play className="w-4 h-4 fill-white" />
-            <span>Lançar 3 Telas</span>
+            <span>Abrir 3 monitores</span>
           </button>
         </div>
 
@@ -235,7 +202,7 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
           </div>
           <div className="flex items-center gap-2">
             <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Áudio sintético com sino de vendas ativável no topo de cada monitor.</span>
+            <span>Os painéis usam dados registrados no Hub e indicam quando não há medição disponível.</span>
           </div>
         </div>
 

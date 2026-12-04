@@ -77,7 +77,6 @@ export function CommandPalette() {
     { id: 'cmd-operations', name: 'Integrações & Agentes', description: 'Conexões, Hermes, OpenCode Go, WhatsApp e VPS', path: '/operations', shortcut: 'co', icon: Bot, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-operation-desk', name: 'Lançamentos e aprovações', description: 'Checklists de produtos e decisões da operação', path: '/operation-desk', shortcut: 'la', icon: LayoutDashboard },
     { id: 'cmd-home', name: 'Visão Executiva (Hub Central)', description: 'Central de comando executiva em tempo real', path: '/', shortcut: 'hc', icon: LayoutDashboard },
-    { id: 'cmd-screens', name: 'Sala de Comando (3 Monitores)', description: 'Visualização dedicada em tempo real para 3 telas / TVs', path: '/screens', shortcut: 'sc', icon: Tv },
     { id: 'cmd-offers', name: 'Laboratório de Ofertas', description: 'Criação, modelagem e validação de ofertas', path: '/offers', shortcut: 'of', icon: FlaskConical },
     { id: 'cmd-funnels', name: 'Arquiteto de Funis', description: 'Orquestração de funis, páginas VSL e quizzes', path: '/funnels', shortcut: 'fu', icon: GitFork },
     { id: 'cmd-hubads', name: 'Criativos & HubAds', description: 'Gestão de criativos, tracking e performance de tráfego', path: '/hub-ads', shortcut: 'ad', icon: LayoutGrid },
