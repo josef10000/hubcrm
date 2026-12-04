@@ -644,6 +644,31 @@ service cloud.firestore {
 
       // Hub Canvas (agora dentro da organização)
       // Human decisions are immutable. Agent workers create requests with server credentials.
+      function managesDistribution() {
+        return isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
+      }
+      match /content_publications/{postId} {
+        allow read, delete: if managesDistribution();
+        allow create, update: if managesDistribution()
+          && request.resource.data.url is string && request.resource.data.url.matches('https?://.+')
+          && request.resource.data.product is string && request.resource.data.creative is string
+          && request.resource.data.channel is string && request.resource.data.profile is string
+          && request.resource.data.published is string && request.resource.data.niche is string;
+      }
+      match /affiliate_commissions/{commissionId} {
+        allow read, delete: if managesDistribution();
+        allow create, update: if managesDistribution()
+          && request.resource.data.url is string && request.resource.data.url.matches('https?://.+')
+          && request.resource.data.cents is int && request.resource.data.cents > 0
+          && request.resource.data.status in ['Prevista','Confirmada','Paga','Estornada']
+          && request.resource.data.product is string && request.resource.data.platform is string;
+      }
+      match /weekly_actions/{reviewId} {
+        allow read, delete: if managesDistribution();
+        allow create, update: if managesDistribution()
+          && request.resource.data.action is string && request.resource.data.action.size() > 0
+          && request.resource.data.product is string && request.resource.data.week is string;
+      }
       match /launch_plans/{planId} {
         allow read, create, update, delete: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
       }

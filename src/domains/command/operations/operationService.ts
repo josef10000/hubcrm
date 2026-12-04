@@ -22,9 +22,9 @@ export async function toggleLaunchStep(orgId: string, id: string, stepId: string
     transaction.update(ref, { steps: plan.steps.map(step => step.id === stepId ? { ...step, done: !step.done } : step), updatedAt: Date.now() });
   });
 }
-export async function createApproval(orgId: string, title: string, detail: string, targetPath: string) {
+export async function createApproval(orgId: string, title: string, detail: string, targetPath: string, origin?: Pick<ApprovalRequest,'chatId'|'messageId'|'agentId'|'productId'>) {
   if (!title.trim() || !detail.trim()) throw new Error('Informe o título e o conteúdo a revisar.');
-  await addDoc(entries(orgId, 'operation_approvals'), { title: title.trim().slice(0,150), detail: detail.trim().slice(0,10000), targetPath: safeOperationPath(targetPath), agentId: '', status: 'pending', createdAt: Date.now() });
+  await addDoc(entries(orgId, 'operation_approvals'), { title: title.trim().slice(0,150), detail: detail.trim().slice(0,10000), targetPath: safeOperationPath(targetPath), agentId: '', ...origin, status: 'pending', createdAt: Date.now() });
 }
 export async function decideApproval(orgId: string, id: string, uid: string, status: 'approved' | 'rejected', note: string) {
   const ref = doc(entries(orgId, 'operation_approvals'), id);

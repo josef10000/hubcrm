@@ -134,6 +134,7 @@ export function ChatMessageTimeline({
                   )}
                   <MessageBubble
                     {...actions}
+                    deliveryAgentId={chat?.agentId} deliveryChatId={chat?.id}
                     message={message}
                     isRead={isRead}
                     isPinned={pinnedMessageIds.includes(message.id)}

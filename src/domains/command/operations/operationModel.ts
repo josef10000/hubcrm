@@ -1,6 +1,6 @@
 export interface LaunchStep { id: string; title: string; done: boolean; path: string }
 export interface LaunchPlan { id: string; title: string; productId: string; template: 'own' | 'affiliate'; steps: LaunchStep[]; createdAt: number; updatedAt: number }
-export interface ApprovalRequest { id: string; title: string; detail: string; targetPath: string; agentId: string; status: 'pending' | 'approved' | 'rejected'; createdAt: number; decidedAt?: number; decidedBy?: string; decisionNote?: string }
+export interface ApprovalRequest { chatId?: string; messageId?: string; productId?: string; id: string; title: string; detail: string; targetPath: string; agentId: string; status: 'pending' | 'approved' | 'rejected'; createdAt: number; decidedAt?: number; decidedBy?: string; decisionNote?: string }
 export function launchSteps(template: 'own' | 'affiliate', productId: string): LaunchStep[] {
   return [
     ['product', template === 'own' ? 'Produto e entrega revisados' : 'Produto afiliado e link conferidos', `/products?offerId=${encodeURIComponent(productId)}`],

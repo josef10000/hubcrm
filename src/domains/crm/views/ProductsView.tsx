@@ -95,7 +95,7 @@ export default function ProductsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
-      <div className="max-w-4xl mx-auto"><Link to="/operation-desk" className="mb-4 inline-flex rounded-xl bg-teal-400/10 px-4 py-3 text-teal-300">Checklists de lançamento e aprovações →</Link>
+      <div className="max-w-4xl mx-auto"><Link className="mr-4 text-teal-300" to="/operation-desk?view=distribution">Revisar semana</Link><Link to="/operation-desk" className="mb-4 inline-flex rounded-xl bg-teal-400/10 px-4 py-3 text-teal-300">Checklists de lançamento e aprovações →</Link>
         <div className="bg-black/20 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg mb-8">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">
             <Package className="mr-2 text-primary-500" size={20} />
@@ -118,6 +118,7 @@ export default function ProductsView() {
                   const sources = new Set(paidOrders.map(order => order.attribution?.utmSource).filter(Boolean));
                   return (
                 <div key={offer.id} className="bg-white dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between hover:border-primary-500/50 transition-colors">
+                  <Link className="mb-3 text-sm text-teal-300" to={'/operation-desk?view=distribution&product='+encodeURIComponent(offer.id)}>Desempenho</Link>
                   <div>
                     <div className="flex justify-between items-start mb-2">
                       <h4 className="font-bold text-gray-900 dark:text-white text-lg">{offer.name}</h4>

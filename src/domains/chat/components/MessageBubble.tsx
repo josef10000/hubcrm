@@ -19,6 +19,8 @@ import { useChatStore } from '@/store/useChatStore';
 import confetti from 'canvas-confetti';
 
 interface MessageBubbleProps {
+  deliveryAgentId?: string;
+  deliveryChatId?: string;
   message: ChatMessage;
   isRead?: boolean;
   isPinned?: boolean;
@@ -44,7 +46,7 @@ interface MessageBubbleProps {
 const COMMON_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 
 export default function MessageBubble({ 
-  message, isRead, isPinned, isBookmarked, onDelete, onEdit, onReply, onReact, onVote, 
+  deliveryAgentId, deliveryChatId, message, isRead, isPinned, isBookmarked, onDelete, onEdit, onReply, onReact, onVote,
   onBookmark, onPin, onUnpin, onCreateTicket, onApprove, onImageClick, onThreadOpen, onSetReminder,
   onForward, onConvertToTask, readByUsers
 }: MessageBubbleProps) {
@@ -294,6 +296,7 @@ export default function MessageBubble({
                   <MessageSquareText size={14} />
                 </button>
 
+                {deliveryAgentId && deliveryChatId && <button type="button" title="Vincular entrega para revisão" aria-label="Vincular entrega para revisão" onClick={()=>navigate('/operation-desk?'+new URLSearchParams({agent:deliveryAgentId,chat:deliveryChatId,message:message.id}))}><CheckSquare size={16}/></button>}
                 <button 
                   onClick={() => onConvertToTask?.(message)}
                   className="p-1.5 text-gray-400 hover:text-teal-500 hover:bg-teal-500/10 rounded-full transition-colors"

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import { 
   Play, FileText, Image as ImageIcon, Layers, Copy, Check, 
@@ -229,6 +230,7 @@ export function CreativeCard({ creative, realLeadsCount, realRevenueCount, onCli
           </div>}
         </div>
       </div>
+      <Link className="m-3 text-sm text-teal-300" onClick={e=>e.stopPropagation()} to={'/operation-desk?'+new URLSearchParams({view:'distribution',creative:creative.id,title:creative.title,niche:creative.niche||'',product:creative.productId||(creative.productType==='affiliate'&&creative.productName?'affiliate:'+creative.productName:'')})}>Publicações</Link>
     </div>
   );
 }

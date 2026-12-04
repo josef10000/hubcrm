@@ -1,3 +1,4 @@
+import { AgentDeliveries } from './AgentDeliveries';
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
 import { ChatWindowHeader } from './ChatWindowHeader';
 import { ChatMessageTimeline } from './ChatMessageTimeline';
@@ -252,6 +253,7 @@ export default function ChatWindow({ chatId, chat, onBack }: ChatWindowProps) {
         </div>
       )}
 
+      {chat.agentId && effectiveOrgId && <AgentDeliveries key={effectiveOrgId+chat.id} org={effectiveOrgId} chat={chat.id}/>}
       {/* Histórico de mensagens */}
       <ChatMessageTimeline
         messages={filteredMessages}
