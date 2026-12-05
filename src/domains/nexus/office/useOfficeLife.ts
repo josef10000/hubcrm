@@ -34,8 +34,8 @@ export function planOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props
     const partner = socialIndex >= 0 ? socialAgents[socialIndex % 2 ? socialIndex - 1 : socialIndex + 1] : undefined;
     const social = Boolean(partner && (agent.personality === 'social' || Math.floor(now / 45000) % 3 === 1));
     const preferred = ['coffee-table', 'pool-table', 'pouf', 'bookshelf', 'kitchen-counter', 'whiteboard'][(seed + cycle) % 6];
-    const furniture = props.find(prop => prop.kind === preferred && (occupied.get(prop.id) || 0) < (prop.kind === 'pool-table' ? 2 : 1));
-    if (furniture) occupied.set(furniture.id, (occupied.get(furniture.id) || 0) + 1);
+    const furniture = props.find(prop => !prop.hidden && prop.kind === preferred && (occupied.get(prop.id) || 0) < (prop.kind === 'pool-table' ? 2 : 1));
+    if (furniture && !atDesk && !social) occupied.set(furniture.id, (occupied.get(furniture.id) || 0) + 1);
     const area = areas[(seed + cycle) % Math.max(areas.length, 1)] ?? home;
     let x = atDesk ? station?.x ?? home.x : social ? 43 + (socialIndex % 2) * 10 : furniture?.x ?? area.x;
     let y = atDesk ? (station?.y ?? home.y) + 5 : social ? 65 + Math.floor(socialIndex / 2) * 9 : (furniture?.y ?? area.y) + 9;
@@ -46,7 +46,8 @@ export function planOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props
         x += attempt % 2 ? -9 : 7; y += 3;
       }
     }
-    const label = atDesk ? 'Na estação' : social ? 'Conversando · ambiente' : preferred === 'coffee-table' || preferred === 'kitchen-counter' ? 'Pausa para café' : preferred === 'pool-table' ? 'Na sinuca' : preferred === 'pouf' ? 'Descansando' : preferred === 'bookshelf' ? 'Lendo' : preferred === 'whiteboard' ? 'No quadro de ideias' : 'Passeando';
+    const waitingForShot = furniture?.kind === 'pool-table' && ((Math.floor(now / 8000) + (occupied.get(furniture.id) ?? 1)) % 2 === 0);
+    const label = atDesk ? 'Na estação' : social ? 'Conversando · ambiente' : preferred === 'coffee-table' || preferred === 'kitchen-counter' ? (elapsed < 13000 ? 'Preparando café' : 'Tomando café') : preferred === 'pool-table' ? (waitingForShot ? 'Observando a jogada' : 'Preparando a tacada') : preferred === 'pouf' ? 'Descansando' : preferred === 'bookshelf' ? 'Lendo' : preferred === 'whiteboard' ? 'No quadro de ideias' : 'Passeando';
     poses.set(agent.id, { x: clamp(x, 9, 88), y: clamp(y, 31, 86), moving: !atDesk && elapsed < 6500, label: !atDesk && !social && !furniture ? 'Passeando' : label, seated: atDesk || preferred === 'pouf' && Boolean(furniture) && !social, social });
   }
   return poses;

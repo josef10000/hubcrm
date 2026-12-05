@@ -41,6 +41,14 @@ export default function AgentOfficeView() {
     eventSettings, setEventSettings, eventLog, setEventLog, loaded, officeSyncStatus,
   } = useOfficeConfiguration(orgId, user?.uid);
   const [followingId, setFollowingId] = useState('');
+  const [activityCamera, setActivityCamera] = useState(true);
+  const [lighting, setLighting] = useState(() => {
+    try { return localStorage.getItem('office-lighting') || 'auto'; } catch { return 'auto'; }
+  });
+  function changeLighting(value: string) {
+    setLighting(value);
+    try { localStorage.setItem('office-lighting', value); } catch { /* Device storage is optional. */ }
+  }
   const [quietOffice, setQuietOffice] = useState(false);
   const [selectedId, setSelectedId] = useState('ops');
   const [editingAgent, setEditingAgent] = useState<OfficeAgent | null | undefined>(undefined);
@@ -75,12 +83,18 @@ export default function AgentOfficeView() {
   const focusedFloor = operationFloors.find(floor => floor.id === focusedFloorId) ?? activeFloor;
   const followedAgent = displayAgents.find(agent => agent.id === followingId);
   const followedFloor = floors.find(floor => floor.id === followedAgent?.floorId);
-  const viewFloor = followedFloor ?? (fullscreen && fullscreenMode === 'rotate-floors' ? focusedFloor : activeFloor);
+  const activityAgent = activityCamera && runtime && !editingLayout && (!fullscreen || fullscreenMode === 'floor')
+    ? displayAgents.find(agent => agent.id === runtime.events[0]?.agentId)
+    : undefined;
+  const activityFloor = operationFloors.find(floor => floor.id === activityAgent?.floorId);
+  const viewFloor = followedFloor ?? activityFloor ?? (fullscreen && fullscreenMode === 'rotate-floors' ? focusedFloor : activeFloor);
   const visibleAgents = getFloorAgents(displayAgents, viewFloor?.id, meeting);
   const selected = useMemo(() => visibleAgents.find(agent => agent.id === selectedId) ?? visibleAgents[0], [visibleAgents, selectedId]);
   const reviewAgents = visibleAgents.filter(agent => reviewIds.has(agent.id));
   const workingCount = visibleAgents.filter(agent => agent.status === 'working').length;
   function focusFloor(floorId: string) {
+    setFollowingId('');
+    setActivityCamera(false);
     const floor = floors.find(item => item.id === floorId);
     if (floor) setActiveOperationId(floor.operationId);
     setFocusedFloorId(floorId);
@@ -140,6 +154,8 @@ export default function AgentOfficeView() {
   }
 
   function selectOperation(operationId: string) {
+    setFollowingId('');
+    setActivityCamera(false);
     const firstFloor = floors.find(floor => floor.operationId === operationId);
     setActiveOperationId(operationId);
     if (firstFloor) setActiveFloorId(firstFloor.id);
@@ -289,6 +305,8 @@ export default function AgentOfficeView() {
   }
 
   function selectFloor(floorId: string) {
+    setFollowingId('');
+    setActivityCamera(false);
     const floor = floors.find(item => item.id === floorId);
     if (floor) setActiveOperationId(floor.operationId);
     setActiveFloorId(floorId);
@@ -321,10 +339,10 @@ export default function AgentOfficeView() {
       rotationSeconds={rotationSeconds} onRotationSecondsChange={setRotationSeconds}
       onToggleSimulation={toggleSimulation} onExit={toggleFullscreen}/>}
     <div className="agent-office-body">
-      {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId={selectedId} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
+      {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard lighting={lighting} floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId={selectedId} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
       <section className="agent-office-map-column">
-        {!fullscreen && <div className="agent-office-map-title"><div><p className="office-kicker">{activeOperation?.name ?? 'Operação'} <span>·</span> {activeFloor?.name ?? 'Andar'} · {activeFloor?.purpose ?? 'Operação geral'} · {visibleAgents.length} pessoas · {operationFloors.length} andares</p><h2>Esta operação em movimento</h2></div><div className="office-map-actions"><label className="office-floor-select-label"><Layers size={15}/><select value={activeOperation?.id ?? ''} onChange={event => selectOperation(event.target.value)} aria-label="Selecionar operação">{operations.map(operation => <option key={operation.id} value={operation.id}>{operation.name}</option>)}</select></label><label className="office-floor-select-label"><Layers size={15}/><select value={activeFloor?.id ?? ''} onChange={event => selectFloor(event.target.value)} aria-label="Selecionar andar">{operationFloors.map(floor => <option key={floor.id} value={floor.id}>{floor.name}</option>)}</select></label>{editingLayout && <><button className="office-edit-layout" type="button" disabled={!propHistory.undo} onClick={() => undoPropChange('undo')} aria-label="Desfazer posição de móvel"><Undo2 size={15}/> Desfazer</button><button className="office-edit-layout" type="button" disabled={!propHistory.redo} onClick={() => undoPropChange('redo')} aria-label="Refazer posição de móvel"><Redo2 size={15}/> Refazer</button></>}<button className={`office-edit-layout ${editingLayout ? 'is-active' : ''}`} type="button" onClick={() => setEditingLayout(value => !value)}><Move size={15}/>{editingLayout ? 'Concluir posição' : 'Mover móveis'}</button><button className="office-edit-layout" type="button" onClick={() => setEditingSpaces(true)}><Pencil size={15}/> Operações e andares</button><button className="office-edit-layout" type="button" onClick={() => setEditingAgent(null)}><Plus size={15}/> Novo agente</button></div></div>}
-        <OfficeRoom onAgentAction={(agent, action) => { if (action === 'chat') openAgentChat(agent); else if (action === 'follow') setFollowingId(agent.id); else if (action === 'edit') setEditingAgent(agents.find(item => item.id === agent.id) ?? agent); else { setFollowingId(''); const configured = agents.find(item => item.id === agent.id) ?? agent; focusFloor(configured.floorId); setSelectedId(agent.id); setEditingLayout(true); } }} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={selected?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={agent => setSelectedId(agent.id)}/>
+        {!fullscreen && <div className="agent-office-map-title"><div><p className="office-kicker">{activeOperation?.name ?? 'Operação'} <span>·</span> {viewFloor?.name ?? 'Andar'} · {viewFloor?.purpose ?? 'Operação geral'} · {visibleAgents.length} pessoas · {operationFloors.length} andares</p><h2>Esta operação em movimento</h2></div><div className="office-map-actions"><button className="office-edit-layout" type="button" aria-pressed={activityCamera} onClick={() => { setFollowingId(''); setActivityCamera(value => !value); }}>{activityCamera ? 'Câmera de atividade' : 'Câmera fixa'}</button><label className="office-floor-select-label"><select value={lighting} aria-label="Iluminação do escritório" onChange={event => changeLighting(event.target.value)}><option value="auto">Luz local</option><option value="morning">Manhã</option><option value="day">Dia</option><option value="evening">Entardecer</option><option value="night">Noite</option></select></label><label className="office-floor-select-label"><Layers size={15}/><select value={activeOperation?.id ?? ''} onChange={event => selectOperation(event.target.value)} aria-label="Selecionar operação">{operations.map(operation => <option key={operation.id} value={operation.id}>{operation.name}</option>)}</select></label><label className="office-floor-select-label"><Layers size={15}/><select value={activeFloor?.id ?? ''} onChange={event => selectFloor(event.target.value)} aria-label="Selecionar andar">{operationFloors.map(floor => <option key={floor.id} value={floor.id}>{floor.name}</option>)}</select></label>{editingLayout && <><button className="office-edit-layout" type="button" disabled={!propHistory.undo} onClick={() => undoPropChange('undo')} aria-label="Desfazer posição de móvel"><Undo2 size={15}/> Desfazer</button><button className="office-edit-layout" type="button" disabled={!propHistory.redo} onClick={() => undoPropChange('redo')} aria-label="Refazer posição de móvel"><Redo2 size={15}/> Refazer</button></>}<button className={`office-edit-layout ${editingLayout ? 'is-active' : ''}`} type="button" onClick={() => setEditingLayout(value => !value)}><Move size={15}/>{editingLayout ? 'Concluir posição' : 'Mover móveis'}</button><button className="office-edit-layout" type="button" onClick={() => setEditingSpaces(true)}><Pencil size={15}/> Operações e andares</button><button className="office-edit-layout" type="button" onClick={() => setEditingAgent(null)}><Plus size={15}/> Novo agente</button></div></div>}
+        <OfficeRoom lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={followingId || activityAgent?.id} onAgentAction={(agent, action) => { if (action === 'chat') openAgentChat(agent); else if (action === 'follow') setFollowingId(agent.id); else if (action === 'edit') setEditingAgent(agents.find(item => item.id === agent.id) ?? agent); else { setFollowingId(''); const configured = agents.find(item => item.id === agent.id) ?? agent; focusFloor(configured.floorId); setSelectedId(agent.id); setEditingLayout(true); } }} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={selected?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={agent => setSelectedId(agent.id)}/>
         <div className="agent-office-map-footer"><span><i className="office-dot office-dot-working"/> {workingCount} trabalhando</span><span><i className="office-dot office-dot-review"/> {reviewAgents.length} para revisar</span><span className="office-map-credit">Personagens: Habblaud · móveis: Pixel Agents (MIT)</span></div>
       </section>
       {!fullscreen && <aside className="agent-office-sidebar">

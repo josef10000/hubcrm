@@ -311,7 +311,6 @@
 .office-elevator-art b { position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:#80dfc1;box-shadow:0 0 5px #8affe0; }
 .office-elevator-art small { position:absolute;bottom:2px;color:#fff;font-size:5px;letter-spacing:.06em; }
 .office-meeting-banner { position:absolute;z-index:20;top:70px;left:50%;display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid rgba(112,175,158,.45);border-radius:9px;color:#f2fff8;background:rgba(35,104,88,.86);box-shadow:0 5px 15px rgba(40,63,50,.22);font-size:9px;font-weight:700;white-space:nowrap;transform:translateX(-50%); }
-.office-room.is-office-meeting .office-custom-prop.prop-sofa,.office-room.is-office-meeting .office-custom-prop.prop-coffee-table { opacity:0; }
 .office-meeting-seat { position:absolute;z-index:3;width:34px;height:45px;display:grid;place-items:center;transform:translate(-50%,-35%) rotate(var(--seat-angle));pointer-events:none; }
 .office-meeting-seat img { width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(52,42,30,.25)); }
 .office-event-banner { position:absolute;z-index:20;top:14px;left:50%;display:flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid rgba(255,255,255,.58);border-radius:13px;color:#fff8e8;background:linear-gradient(135deg,rgba(177,91,70,.94),rgba(119,61,92,.94));box-shadow:0 7px 24px #50352750;transform:translateX(-50%);animation:office-banner-in .45s cubic-bezier(.2,.8,.2,1) both; }
@@ -765,3 +764,26 @@
   .office-sync-indicator i { animation: none; }
   .office-fullscreen-toolbar, .office-fullscreen-edge button, .office-exit-fullscreen { transition: none; }
 }
+
+/* Cutaway interiors share the furniture's pixel grid. UI stays outside the camera. */
+.office-scene { position:absolute; inset:0; isolation:isolate; transition:transform 1.4s ease-in-out; }
+.office-interior { position:absolute; z-index:1; width:27%; height:34%; transform:translate(-50%,-50%); pointer-events:none; image-rendering:pixelated; filter:drop-shadow(3px 5px 2px #362f2838); }
+.office-interior[data-kind="meeting"] { width:32%; height:37%; }
+.office-scene .office-rug { display:none; }
+.has-celebration .office-rug-right,.has-season-theme .office-rug-right { display:block; }
+.office-scene .office-sunbeam { z-index:2; opacity:.55; pointer-events:none; background:repeating-linear-gradient(90deg,#fff2bc66 0 19%,transparent 20% 23%); clip-path:polygon(12% 0,95% 0,66% 75%,0 67%); }
+.office-room.time-night .office-scene .office-sunbeam { opacity:0; }
+.office-scene .office-zone { z-index:3; padding:2px 5px; border-radius:2px; font-size:8px; letter-spacing:.035em; background:#f4ead6ed; }
+.office-scene .office-zone span { display:none; }
+.office-scene .office-meeting-seat { width:clamp(19px,3.5%,42px); height:auto; aspect-ratio:3/4; transform:translate(-50%,-60%); }
+.office-agent.at-conference { translate:-50% -69%; }
+.office-agent.at-conference:not(:hover):not(:focus-visible) .office-agent-tag { display:none; }
+.office-floor-preview .office-scene .office-life-bubble,.office-floor-preview .office-zone { display:none; }
+.office-floor-preview .office-scene .office-interior { filter:none; }
+.office-scene .office-walker,.office-scene .office-agent-tag { pointer-events:auto; }
+.office-room.is-layout-editing .office-agent,.office-room.is-layout-editing .office-agent * { pointer-events:none; }
+@media(prefers-reduced-motion:reduce) { .office-scene { transition:none; } }
+
+.office-floor-preview .office-meeting-banner { top:4px; left:auto; right:5px; transform:none; padding:3px 5px; font-size:8px; }
+.office-floor-preview .office-meeting-banner small { display:none; }
+.office-room.is-layout-editing .office-scene { transition:none; }

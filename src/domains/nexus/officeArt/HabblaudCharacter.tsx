@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHAR_H, CHAR_W, POSE_DURATION, POSE_FRAMES, renderCharacter } from './art/character/render';
-import type { Appearance, Pose } from './art/api';
+import type { Appearance, Dir, Pose } from './art/api';
 
 const skinTones = ['#f1c7a5', '#dca17b', '#b8785b', '#8d563f', '#f4d6b3', '#c68c69'];
 const hairTones = ['#302126', '#493225', '#775135', '#302f42', '#8a5736', '#2d3545', '#b6783f'];
@@ -27,10 +27,11 @@ export function officeAppearance(seed: number, outfit: string): Appearance {
   };
 }
 
-export function HabblaudCharacter({ seed, outfit, pose, className = '' }: {
+export function HabblaudCharacter({ seed, outfit, pose, facing, className = '' }: {
   seed: number;
   outfit: string;
   pose: Pose;
+  facing?: Dir;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -38,7 +39,7 @@ export function HabblaudCharacter({ seed, outfit, pose, className = '' }: {
   const appearance = useMemo(() => officeAppearance(seed, outfit), [seed, outfit]);
   const [frame, setFrame] = useState(0);
   const seated = pose === 'type' || pose === 'sit';
-  const direction = pose === 'type' ? 'up' : 'down';
+  const direction = facing ?? (pose === 'type' ? 'up' : 'down');
 
   useEffect(() => {
     setFrame(0);
