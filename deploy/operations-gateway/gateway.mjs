@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { cpus, freemem, totalmem, uptime } from 'node:os';
 import { statfs } from 'node:fs/promises';
 import { CONTRACT_VERSION, GATEWAY_VERSION, readConfig, safeLog, redactSecrets, safeId } from './config.mjs';
+import { createGrowthWorker } from './growth-worker.mjs';
+import { resolve } from 'node:path';
 import { createHubClient } from './hub-client.mjs';
 import { probeHermes, runHermes } from './hermes.mjs';
 import { downloadAudio, transcribeAudio } from './media.mjs';
@@ -27,6 +29,7 @@ export async function readJsonBody(req, limit = 1_000_000) {
 
 export function createGateway(config, dependencies = {}) {
   const hub = dependencies.hub || createHubClient(config);
+  const growth = createGrowthWorker(config, { adapters: dependencies.growthAdapters || {}, request: dependencies.fetch || fetch });
   const run = dependencies.runHermes || runHermes;
   const probe = dependencies.probeHermes || probeHermes;
   let runtime;
@@ -133,6 +136,7 @@ export function createGateway(config, dependencies = {}) {
           if (state.active !== true) record.controller.abort();
         } catch { record.controller.abort(); }
       }
+      if(!runtime.policy?.paused) void growth.tick();
       await flushResults();
       const pending = await hub('pending-deliveries', { workerId: config.workerId });
       for (const delivery of pending.deliveries || []) await sendDelivery(delivery, delivery.executionId);
@@ -215,6 +219,7 @@ export function createGateway(config, dependencies = {}) {
     },
     async stop() {
       stopped = true;
+      growth.stop();
       clearInterval(timer);
       for (const record of active.values()) record.controller.abort();
       await new Promise(resolve => server.close(resolve));
@@ -225,7 +230,9 @@ export function createGateway(config, dependencies = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const config = readConfig();
-    const gateway = createGateway(config);
+    const adapterModule = process.env.HUB_GROWTH_ADAPTER_MODULE;
+    const growthAdapters = adapterModule ? (await import(pathToFileURL(resolve(adapterModule)).href)).default : {};
+    const gateway = createGateway(config, { growthAdapters });
     gateway.start().then(() => safeLog('gateway_started', { workerId: config.workerId })).catch(() => { safeLog('gateway_start_failed'); process.exitCode = 1; });
     for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => gateway.stop().finally(() => { process.exitCode = 0; }));
   } catch { safeLog('gateway_configuration_required'); process.exitCode = 1; }

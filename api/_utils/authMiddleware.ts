@@ -14,7 +14,7 @@ const redis = new Redis({
   token: process.env.UPSTASH_REDIS_REST_TOKEN || '',
 });
 
-async function checkRateLimit(ip: string): Promise<boolean> {
+export async function checkRateLimit(ip: string): Promise<boolean> {
   // Se estiver rodando no computador local sem o .env atualizado, permite passar para não travar seus testes
   if (!process.env.UPSTASH_REDIS_REST_URL) {
     console.warn('[Upstash] Variáveis do Redis não encontradas. Rate limit ignorado no ambiente local.');

@@ -15,6 +15,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'growth': {
+        const { default: growthHandler } = await import('./_handlers/growth.js');
+        return await growthHandler(req, res);
+      }
       case 'operations':
         return await operationsHandler(req, res);
       case 'feed':

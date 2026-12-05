@@ -238,6 +238,9 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
             billingCycle: clientData.billingCycle
           },
           attribution: {
+            visitorId: searchParams.get('hc_consent') === '1' ? searchParams.get('hc_vid') || '' : '',
+            sessionId: searchParams.get('hc_consent') === '1' ? searchParams.get('hc_sid') || '' : '',
+            journeySiteId: searchParams.get('hc_consent') === '1' ? searchParams.get('hc_site') || '' : '',
             utmSource: searchParams.get('utm_source') || '',
             utmMedium: searchParams.get('utm_medium') || '',
             utmCampaign: searchParams.get('utm_campaign') || '',

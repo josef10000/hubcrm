@@ -8,6 +8,7 @@ O produto segue o modelo de operação individual com agentes de IA. Os módulos
 
 - **CRM e vendas:** leads, clientes, produtos, ofertas, checkout, propostas e projetos.
 - **Marketing e criação:** HubAds, referências, páginas, quizzes, funis e materiais de campanha.
+- **Crescimento e jornada:** painel por nicho e produto em `/growth`, funil interativo, contatos observados, atribuição de checkout, conexões de canais e fila preparada para a VPS. Instalação e limites em [Crescimento e jornada](docs/modules/growth/README.md).
 - **Financeiro:** lançamentos e indicadores reais, conciliação, orçamento, ROI, investimentos e carteira pessoal.
 - **Operação:** chat, suporte, calendário, conhecimento, música e Hub Office. A demonstração de agentes é local; o Office já lê um runtime real preparado para a futura VPS. Indicadores financeiros permanecem reais.
 - **Administração:** configuração da empresa, canais, processos, permissões, planejamento fiscal e execução manual de rotinas operacionais. O painel antigo de consumo de APIs exibia estimativas estáticas e foi removido; infraestrutura e integrações com VPS ainda seguem o plano de migração, sem alegar monitoramento real no app.

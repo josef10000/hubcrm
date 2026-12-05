@@ -639,6 +639,17 @@ service cloud.firestore {
       match /operationAgents/{document=**} { allow read, write: if false; }
       match /operationExecutions/{document=**} { allow read, write: if false; }
       match /operationUsage/{document=**} { allow read, write: if false; }
+      match /growth_channel_metrics/{document=**} { allow read, write: if false; }
+      match /growth_products/{document=**} { allow read, write: if false; }
+      match /growth_affiliate_orders/{document=**} { allow read, write: if false; }
+      match /growth_events/{document=**} { allow read, write: if false; }
+      match /growth_visitors/{document=**} { allow read, write: if false; }
+      match /growth_sessions/{document=**} { allow read, write: if false; }
+      match /growth_quotas/{document=**} { allow read, write: if false; }
+      match /growth_daily/{document=**} { allow read, write: if false; }
+      match /growth_connections/{document=**} { allow read, write: if false; }
+      match /growth_sites/{document=**} { allow read, write: if false; }
+      match /growth_queue/{document=**} { allow read, write: if false; }
       match /operationEvents/{document=**} { allow read, write: if false; }
       match /operations/{document=**} { allow read, write: if false; }
 

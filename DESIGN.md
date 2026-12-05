@@ -4,6 +4,8 @@
 
 Este documento registra a identidade existente aprovada pelo usuário. O trabalho é um refinamento. Hub Central combina superfícies escuras de azul profundo, acento personalizável, ícones Lucide e tipografia Inter com suas alternativas do sistema. O tema claro já existente continua disponível.
 
+Crescimento usa painéis de tom carvão e verde suave para hierarquia de dados, acento vinculado ao tema do Hub e dourado para a etapa de venda. Seu tema claro adapta superfícies e contraste.
+
 Office preserva cenários e personagens pixel art; a interface de edição e acompanhamento usa os mesmos princípios de controles do Hub. Ideas Studio mantém seu acento turquesa e sua aplicação independente. Carteira e biblioteca preservam materiais e efeitos 3D como parte funcional da experiência.
 
 ## Tokens

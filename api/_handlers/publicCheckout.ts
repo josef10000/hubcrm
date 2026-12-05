@@ -55,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const rawAttribution = req.body.attribution && typeof req.body.attribution === 'object' ? req.body.attribution : {};
-    const attribution = Object.fromEntries(['utmSource', 'utmMedium', 'utmCampaign', 'utmContent', 'utmTerm', 'fbclid', 'gclid', 'referrer', 'landingPage'].map(key => {
+    const attribution = Object.fromEntries(['utmSource', 'utmMedium', 'utmCampaign', 'utmContent', 'utmTerm', 'fbclid', 'gclid', 'referrer', 'landingPage', 'visitorId', 'sessionId', 'journeySiteId'].map(key => {
       const value = rawAttribution[key];
       return [key, typeof value === 'string' ? value.trim().slice(0, key === 'referrer' || key === 'landingPage' ? 500 : 180) : ''];
     }));
@@ -439,6 +439,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await clientRef.set(clientRecord);
       await orderRef.set(orderRecord, { merge: true });
     }
+
+    try {
+      const { bindCheckoutJourney } = await import('../_growth/checkoutJourney.js');
+      await bindCheckoutJourney(orgId, clientRef.id, orderId, state?.attribution ?? attribution);
+    } catch { console.warn('[Checkout] Journey association deferred.'); }
 
     // 6. Send Email Automation
     try {

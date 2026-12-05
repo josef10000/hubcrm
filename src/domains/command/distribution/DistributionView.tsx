@@ -83,7 +83,7 @@ export default function DistributionView({ org }: { org: string }) {
     .sort((a, b) => b.published.localeCompare(a.published));
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-5 text-slate-100">
-      <Link to="/products">← Produtos</Link>
+      <Link to="/products">← Produtos</Link><Link className="ml-4 text-teal-300" to="/growth">Crescimento e jornada →</Link>
       <h1 className="text-3xl font-semibold">Distribuição e desempenho</h1>
       <label className="grid gap-1">
         Produto

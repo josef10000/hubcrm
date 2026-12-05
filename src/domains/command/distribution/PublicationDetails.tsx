@@ -49,7 +49,9 @@ export function PublicationDetails({
           try {
             const link = new URL(webUrl(String(data.get("destination"))));
             link.searchParams.set("utm_content", p.id);
-            link.searchParams.set("utm_source", p.channel);
+            link.searchParams.set("utm_source", p.channel.toLowerCase());
+            link.searchParams.set("utm_medium", "organic");
+            link.searchParams.set("utm_campaign", p.product);
             await navigator.clipboard.writeText(link.href);
             toast.success("Link de divulgação copiado.");
           } catch {

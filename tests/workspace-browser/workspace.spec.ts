@@ -604,3 +604,50 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.getByRole('button',{name:'Descartar',exact:true}).click();
   expect(errors).toEqual([]);
 });
+
+test('explores growth funnel, visitor journey and channel setup on desktop and mobile', async ({ page, request }) => {
+  test.setTimeout(90000);
+  const {email,password}=await seedWorkspace(request);
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const now=Date.now(),visitorKey='a'.repeat(64);
+  const product={id:'sample-product',name:'Produto de teste',niche:'Saúde',kind:'own'};
+  const overview={products:[product],publications:[{id:'post',product:product.id,niche:'Saúde',channel:'instagram',profile:'Perfil Saúde',creative:'Gancho de teste',published:day,views:10000,clicks:300}],daily:[{id:'daily',day,productId:product.id,source:'instagram',publicationId:'post',steps:{session_started:100,product_view:65,lead_created:25,checkout_started:12}}],orders:[{id:'order',offerId:product.id,productName:product.name,amount:20,status:'paid',paidAt:now,firstTouchAt:now-3600000,attribution:{utmSource:'instagram',utmContent:'post'},kind:'own'}],sessions:[{id:'session',visitorKey,day,productId:product.id,source:'instagram',publicationId:'post',steps:{session_started:true,product_view:true,checkout_started:true},firstAt:now-3600000,lastAt:now}],observations:[{id:'metrics',day,productId:product.id,publicationId:'post',connectionId:'account',channel:'instagram',profile:'Perfil Saúde',impressions:10000,clicks:300,spendCents:0,mode:'organic',updatedAt:now}],connections:[],sites:[],queue:[],partial:false,secretsReady:false,from:day,to:day};
+  await page.route('**/api/system_handler**',async route=>{
+    const url=new URL(route.request().url());
+    if(url.searchParams.get('action')!=='growth')return route.fulfill({json:{}});
+    const op=url.searchParams.get('op');
+    if(op==='overview')return route.fulfill({json:{...overview,from:url.searchParams.get('from'),to:url.searchParams.get('to')}});
+    if(op==='journey')return route.fulfill({json:{visitor:{id:visitorKey,clientId:null,firstTouch:{at:now-3600000,source:'instagram',path:'/artigo'},lastTouch:{at:now-1000,source:'instagram',path:'/checkout'}},events:[{id:'event',kind:'product_view',occurredAt:now-3600000,source:'instagram',medium:'organic',campaign:'teste',path:'/artigo'}],orders:[{id:'order',productName:product.name,amount:20,status:'paid',paidAt:now}],nextBefore:null,ordersPartial:false}});
+    const body=route.request().postDataJSON();
+    if(op==='save-connection'){overview.connections.push({...body.input,id:'account',credentialConfigured:false,status:'prepared'} as never);return route.fulfill({json:{id:'account'}});}
+    if(op==='save-site'){overview.sites.push({...body.input,id:'site'} as never);return route.fulfill({json:{id:'site'}});}
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.goto('/growth');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByRole('heading',{name:'Da descoberta à venda'})).toBeVisible();
+  await page.getByLabel('Nicho',{exact:true}).selectOption('Saúde');
+  await expect(page.getByRole('heading',{name:'Saúde',exact:true})).toBeVisible();
+  await page.getByLabel('Produto',{exact:true}).selectOption(product.id);
+  await page.getByRole('navigation',{name:'Visualizações de crescimento'}).getByRole('button',{name:'Funil',exact:true}).click();
+  await page.getByRole('button',{name:/Checkout iniciado/}).click();
+  await page.getByRole('button',{name:/Visitante aaaaaaaa/}).click();
+  await expect(page.getByRole('heading',{name:'Pagamento confirmado'})).toBeVisible();
+  await page.screenshot({path:'test-results/growth-funnel-desktop.png',fullPage:true});
+  await page.getByRole('navigation',{name:'Visualizações de crescimento'}).getByRole('button',{name:'Conexões',exact:true}).click();
+  await page.getByRole('button',{name:/TikTok/}).click();
+  await page.getByLabel('Nome da conta',{exact:true}).fill('TikTok Saúde');
+  await page.getByLabel('Identificador da conta / página',{exact:true}).fill('account-123');
+  await page.getByRole('button',{name:'Salvar conexão',exact:true}).click();
+  await expect(page.getByRole('button',{name:/TikTok Saúde Aguardando verificação/})).toBeVisible();
+  await page.getByLabel('Nome do site',{exact:true}).fill('Blog Saúde');
+  await page.getByLabel('Origem HTTPS',{exact:true}).fill('https://blog.example.test');
+  await page.getByRole('listbox',{name:'Produtos acompanhados',exact:true}).selectOption(product.id);
+  await page.getByRole('button',{name:'Cadastrar site',exact:true}).click();
+  await expect(page.getByRole('textbox',{name:'Código do rastreador'})).toHaveValue(/iniciarJornadaAposConsentimento/);
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:'test-results/growth-connections-mobile.png',fullPage:true});
+});

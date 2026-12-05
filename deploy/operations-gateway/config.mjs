@@ -24,6 +24,7 @@ export function readConfig(env = process.env) {
     pollMs: Math.min(120_000, Math.max(15_000, Number(env.HUB_POLL_MS) || 15_000)),
     hermesBin: env.HERMES_BIN || 'hermes',
     enableCodingTools: env.HUB_ENABLE_CODING_TOOLS === 'true',
+    enableGrowthPublishing: env.HUB_ENABLE_GROWTH_PUBLISHING === 'true',
     mediaHosts: (env.HUB_OPERATIONS_MEDIA_HOSTS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean),
     stt: {
       baseUrl: env.HUB_STT_BASE_URL || '', key: env.HUB_STT_API_KEY || '', model: env.HUB_STT_MODEL || '',

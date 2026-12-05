@@ -426,4 +426,15 @@ it('keeps approval decisions immutable and isolated from unauthorized members', 
     await assertFails(getDoc(doc(staff,'organizations/org-a/chats/private-thread')));
   });
 
+  it('keeps journey events, channel configurations and publication leases server-owned', async () => {
+    const owner=authenticatedDb('owner','jfs102019@hotmail.com');
+    const publicDb=environment.unauthenticatedContext().firestore();
+    for(const name of ['growth_events','growth_connections','growth_queue','growth_sites','growth_visitors']) {
+      await assertFails(getDocs(collection(owner,'organizations/org-a/'+name)));
+      await assertFails(setDoc(doc(owner,'organizations/org-a/'+name+'/injected'),{status:'paid'}));
+      await assertFails(getDocs(collection(publicDb,'organizations/org-a/'+name)));
+    }
+    await assertFails(getDocs(collection(publicDb,'growthSiteDirectory')));
+  });
+
 });

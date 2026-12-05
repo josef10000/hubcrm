@@ -2,10 +2,10 @@ export class HubError extends Error {
   constructor(code, status) { super(code); this.code = code; this.status = status; }
 }
 
-export function createHubClient(config, request = fetch) {
+export function createHubClient(config, request = fetch, action = 'operations') {
   return async function hub(op, payload = {}) {
     const url = new URL('/api/system_handler', config.hubUrl);
-    url.searchParams.set('action', 'operations');
+    url.searchParams.set('action', action);
     url.searchParams.set('op', op);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15_000);
