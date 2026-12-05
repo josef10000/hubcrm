@@ -38,6 +38,7 @@ const AgentOfficeView = lazy(() => import('@nexus/views/AgentOfficeView'));
 const OperationDeskView = lazy(() => import('@/domains/command/views/OperationDeskView'));
 const ProjectsView = lazy(() => import('@crm/views/ProjectsView'));
 const ProductsView = lazy(() => import('@crm/views/ProductsView'));
+const EcommerceView = lazy(() => import('@/domains/ecommerce/EcommerceView'));
 const OfferLabListView = lazy(() => import('@crm/views/OfferLabListView'));
 const OfferLabEditorView = lazy(() => import('@crm/views/OfferLabEditorView'));
 const FunnelArchitectListView = lazy(() => import('@crm/views/FunnelArchitectListView'));
@@ -133,6 +134,7 @@ export function AppRouter() {
                       <Route path="/operation-desk" element={<OperationDeskView />} />
                       <Route path="/operations" element={<OperationsCenterView />} />
                       <Route path="/products" element={<ProductsView />} />
+                      <Route path="/ecommerce" element={<EcommerceView />} />
                       <Route path="/icp" element={<ICPView />} />
                       <Route path="/offers" element={<OfferLabListView />} />
                       <Route path="/offers/:id" element={<OfferLabEditorView />} />

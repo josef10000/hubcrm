@@ -7,6 +7,7 @@ O produto segue o modelo de operação individual com agentes de IA. Os módulos
 ## Áreas do produto
 
 - **CRM e vendas:** leads, clientes, produtos, ofertas, checkout, propostas e projetos.
+- **Hub Commerce:** operação integrada de produtos físicos, variantes/SKUs, precificação, fornecedores, compras, estoque e pedidos manuais. Canais externos aparecem como preparação até serem conectados. Consulte [Hub Commerce](docs/modules/commerce/README.md).
 - **Marketing e criação:** HubAds, referências, páginas, quizzes, funis e materiais de campanha.
 - **Crescimento e jornada:** painel por nicho e produto em `/growth`, funil interativo, contatos observados, atribuição de checkout, conexões de canais e fila preparada para a VPS. Instalação e limites em [Crescimento e jornada](docs/modules/growth/README.md).
 - **Financeiro:** lançamentos e indicadores reais, conciliação, orçamento, ROI, investimentos e carteira pessoal.

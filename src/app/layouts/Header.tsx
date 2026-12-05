@@ -41,6 +41,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
       case '/operations': return 'Integrações e Agentes';
       case '/referrals': return 'Programa de Indicações';
       case '/products': return 'Catálogo de Produtos';
+      case '/ecommerce': return 'Hub Commerce';
       case '/icp': return 'Perfis de ICP';
       case '/monitoring': return 'Automações & Uptime';
       case '/notifications': return 'Notificações';

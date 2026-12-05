@@ -653,6 +653,18 @@ service cloud.firestore {
       match /operationEvents/{document=**} { allow read, write: if false; }
       match /operations/{document=**} { allow read, write: if false; }
 
+      // Hub Ecommerce: catálogo físico, compras, estoque e pedidos da operação.
+      // Todas as coleções ficam dentro da organização e exigem gestão do Hub.
+      function managesEcommerce() {
+        return isOwnerEmail() || (belongsToOrg(orgId) && hasPermission(orgId, 'MANAGE_SETTINGS'));
+      }
+      match /ecommerce_products/{id} { allow read, create, update, delete: if managesEcommerce(); }
+      match /ecommerce_inventory/{id} { allow read, create, update, delete: if managesEcommerce(); }
+      match /ecommerce_suppliers/{id} { allow read, create, update, delete: if managesEcommerce(); }
+      match /ecommerce_purchases/{id} { allow read, create, update, delete: if managesEcommerce(); }
+      match /ecommerce_orders/{id} { allow read, create, update, delete: if managesEcommerce(); }
+      match /ecommerce_movements/{id} { allow read, create: if managesEcommerce(); allow update, delete: if false; }
+
       // Hub Canvas (agora dentro da organização)
       // Human decisions are immutable. Agent workers create requests with server credentials.
       function managesDistribution() {

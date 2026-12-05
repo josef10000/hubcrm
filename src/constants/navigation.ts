@@ -21,7 +21,8 @@ import {
   Cpu,
   FolderGit2,
   FolderKanban,
-  Lightbulb
+  Lightbulb,
+  ShoppingCart
 } from 'lucide-react';
 
 interface NavigationItem {
@@ -81,6 +82,14 @@ export const navGroups: NavigationGroup[] = [
       { icon: Target, label: 'Perfis de ICP', path: '/icp' },
       { icon: MessageCircle, label: 'Suporte & Tickets', path: '/support' },
       { icon: Zap, label: 'Programa de Indicações', path: '/referrals' }
+    ]
+  },
+  {
+    id: 'ecommerce',
+    label: 'Hub Commerce',
+    icon: ShoppingCart,
+    items: [
+      { icon: ShoppingCart, label: 'Hub Commerce', path: '/ecommerce', permission: 'MANAGE_SETTINGS' }
     ]
   },
   {

@@ -1,0 +1,186 @@
+import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, runTransaction, updateDoc, type Unsubscribe, writeBatch } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import type { CommerceData, CommerceOrder, CommerceProduct, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
+
+const root = (orgId: string, name: string) => collection(db, 'organizations', orgId, name);
+const inventoryId = (productId: string, variantId: string) => `${productId}__${variantId}`;
+const stamp = () => Date.now();
+
+export function subscribeCommerce(orgId: string, receive: (data: CommerceData) => void, fail: (error: Error) => void): Unsubscribe {
+  const data: CommerceData = { products: [], inventory: [], suppliers: [], purchases: [], orders: [], movements: [] };
+  const collections: [string, keyof CommerceData, number][] = [
+    ['ecommerce_products', 'products', 1000], ['ecommerce_inventory', 'inventory', 3000], ['ecommerce_suppliers', 'suppliers', 300],
+    ['ecommerce_purchases', 'purchases', 200], ['ecommerce_orders', 'orders', 500], ['ecommerce_movements', 'movements', 100],
+  ];
+  const stops = collections.map(([name, key, maxRows]) => onSnapshot(query(root(orgId, name), orderBy('createdAt', 'desc'), limit(maxRows)), snapshot => {
+    (data as unknown as Record<string, unknown>)[key] = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    receive({ ...data });
+  }, fail));
+  return () => stops.forEach(stop => stop());
+}
+
+export async function saveProduct(orgId: string, product: Omit<CommerceProduct, 'id'>, existingId?: string, newId?: string) {
+  if (existingId) {
+    const productRef = doc(root(orgId, 'ecommerce_products'), existingId);
+    await runTransaction(db, async tx => {
+      const oldProduct = await tx.get(productRef);
+      const refs = product.variants.map(variant => doc(root(orgId, 'ecommerce_inventory'), inventoryId(existingId, variant.id)));
+      const nextIds = new Set(product.variants.map(variant => variant.id));
+      const removed = (Array.isArray(oldProduct.data()?.variants) ? oldProduct.data()?.variants as VariantStock[] : []).filter(variant => !nextIds.has(variant.id));
+      const removedRefs = removed.map(variant => doc(root(orgId, 'ecommerce_inventory'), inventoryId(existingId, variant.id)));
+      const [snapshots, removedSnapshots] = await Promise.all([
+        Promise.all(refs.map(ref => tx.get(ref))),
+        Promise.all(removedRefs.map(ref => tx.get(ref))),
+      ]);
+      if (removedSnapshots.some(snapshot => snapshot.exists() && ((Number(snapshot.data().onHand) || 0) > 0 || (Number(snapshot.data().reserved) || 0) > 0))) {
+        throw new Error('Esta variante ainda tem unidades físicas ou reservadas. Zere o saldo antes de removê-la.');
+      }
+      tx.update(productRef, { ...product, updatedAt: stamp() });
+      snapshots.forEach((snapshot, index) => { if (!snapshot.exists()) tx.set(refs[index], { productId: existingId, variantId: product.variants[index].id, onHand: 0, reserved: 0, location: '', createdAt: stamp(), updatedAt: stamp() }); });
+    });
+    return existingId;
+  }
+  const ref = newId ? doc(root(orgId, 'ecommerce_products'), newId) : doc(root(orgId, 'ecommerce_products'));
+  const batch = writeBatch(db);
+  batch.set(ref, { ...product, createdAt: stamp(), updatedAt: stamp() });
+  for (const variant of product.variants) batch.set(doc(root(orgId, 'ecommerce_inventory'), inventoryId(ref.id, variant.id)), { productId: ref.id, variantId: variant.id, onHand: 0, reserved: 0, location: '', createdAt: stamp(), updatedAt: stamp() });
+  await batch.commit();
+  return ref.id;
+}
+export async function removeProduct(orgId: string, productId: string, inventory: InventoryItem[]) {
+  if (inventory.some(item => item.productId === productId && (item.onHand !== 0 || item.reserved !== 0))) throw new Error('Zere ou transfira o estoque antes de arquivar este produto.');
+  await updateDoc(doc(root(orgId, 'ecommerce_products'), productId), { status: 'archived', updatedAt: stamp() });
+}
+export async function saveSupplier(orgId: string, supplier: Omit<CommerceSupplier, 'id'>, existingId?: string) {
+  if (existingId) { await updateDoc(doc(root(orgId, 'ecommerce_suppliers'), existingId), { ...supplier, updatedAt: stamp() }); return existingId; }
+  return (await addDoc(root(orgId, 'ecommerce_suppliers'), { ...supplier, createdAt: stamp(), updatedAt: stamp() })).id;
+}
+export async function createPurchase(orgId: string, purchase: Omit<PurchaseOrder, 'id'>) {
+  return (await addDoc(root(orgId, 'ecommerce_purchases'), purchase)).id;
+}
+export async function receivePurchase(orgId: string, purchase: PurchaseOrder, receivedByVariant: Record<string, number>) {
+  const purchaseRef = doc(root(orgId, 'ecommerce_purchases'), purchase.id);
+  await runTransaction(db, async tx => {
+    const purchaseSnap = await tx.get(purchaseRef);
+    if (!purchaseSnap.exists()) throw new Error('A compra não existe mais. Atualize a lista e tente novamente.');
+    const currentPurchase = { id: purchaseSnap.id, ...purchaseSnap.data() } as PurchaseOrder;
+    if (currentPurchase.status === 'cancelled' || currentPurchase.status === 'received') throw new Error('Esta compra não aceita novos recebimentos.');
+    const invRefs = currentPurchase.lines.map(line => doc(root(orgId, 'ecommerce_inventory'), inventoryId(line.productId, line.variantId)));
+    const productRefs = [...new Set(currentPurchase.lines.map(line => line.productId))].map(id => doc(root(orgId, 'ecommerce_products'), id));
+    const [inventorySnaps, productSnaps] = await Promise.all([
+      Promise.all(invRefs.map(ref => tx.get(ref))),
+      Promise.all(productRefs.map(ref => tx.get(ref))),
+    ]);
+    const productData = new Map(productSnaps.filter(snap => snap.exists()).map(snap => [snap.id, (Array.isArray(snap.data().variants) ? snap.data().variants : []) as VariantStock[]]));
+    const lines = currentPurchase.lines.map(line => {
+      const quantity = Math.max(0, Math.min(line.qtyOrdered - line.qtyReceived, Math.floor(receivedByVariant[line.variantId] ?? 0)));
+      return { ...line, quantity };
+    });
+    if (!lines.some(line => line.quantity > 0)) throw new Error('Informe ao menos uma unidade recebida.');
+    const totalOrdered = Math.max(1, currentPurchase.lines.reduce((sum, line) => sum + line.qtyOrdered, 0));
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i], snap = inventorySnaps[i];
+      if (!line.quantity) continue;
+      const previous = snap.exists() ? Number(snap.data().onHand) || 0 : 0;
+      const allocationBefore = Math.round(currentPurchase.freightCents * line.qtyReceived / totalOrdered);
+      const allocationAfter = Math.round(currentPurchase.freightCents * (line.qtyReceived + line.quantity) / totalOrdered);
+      const landedFreight = allocationAfter - allocationBefore;
+      const incomingCost = line.unitCostCents * line.quantity + landedFreight;
+      const variants = productData.get(line.productId) || [];
+      const variantIndex = variants.findIndex(variant => variant.id === line.variantId);
+      if (variantIndex < 0) throw new Error(`A variante ${line.sku} não existe mais no catálogo.`);
+      const oldCost = Math.max(0, Number(variants[variantIndex].costCents) || 0);
+      const weightedCost = Math.round((previous * oldCost + incomingCost) / Math.max(1, previous + line.quantity));
+      const updatedVariants = variants.map((variant, index) => index === variantIndex ? { ...variant, costCents: weightedCost } : variant);
+      productData.set(line.productId, updatedVariants);
+      tx.set(invRefs[i], { productId: line.productId, variantId: line.variantId, onHand: previous + line.quantity, reserved: snap.exists() ? Number(snap.data().reserved) || 0 : 0, location: snap.exists() ? String(snap.data().location || '') : '', createdAt: snap.exists() ? snap.data().createdAt : stamp(), updatedAt: stamp() }, { merge: true });
+      const movement = doc(root(orgId, 'ecommerce_movements'));
+      tx.set(movement, { productId: line.productId, variantId: line.variantId, sku: line.sku, kind: 'receipt', quantity: line.quantity, note: `Recebimento de compra ${purchase.id}; frete alocado: ${landedFreight} centavos`, referenceId: purchase.id, createdAt: stamp() });
+    }
+    for (const [productId, variants] of productData) tx.update(doc(root(orgId, 'ecommerce_products'), productId), { variants, updatedAt: stamp() });
+    const nextLines = currentPurchase.lines.map(line => ({ ...line, qtyReceived: line.qtyReceived + (lines.find(x => x.variantId === line.variantId)?.quantity || 0) }));
+    const complete = nextLines.every(line => line.qtyReceived >= line.qtyOrdered);
+    tx.update(purchaseRef, { lines: nextLines, status: complete ? 'received' : 'partial', updatedAt: stamp() });
+  });
+}
+export async function createCommerceOrder(orgId: string, order: Omit<CommerceOrder, 'id'>, inventory: InventoryItem[]) {
+  const orderRef = doc(root(orgId, 'ecommerce_orders'));
+  await runTransaction(db, async tx => {
+    const quantities = new Map<string, { productId: string; variantId: string; sku: string; qty: number }>();
+    for (const line of order.lines) {
+      const key = inventoryId(line.productId, line.variantId), current = quantities.get(key);
+      quantities.set(key, { productId: line.productId, variantId: line.variantId, sku: line.sku, qty: (current?.qty || 0) + line.qty });
+    }
+    const stockLines = [...quantities.values()];
+    const invRefs = stockLines.map(line => doc(root(orgId, 'ecommerce_inventory'), inventoryId(line.productId, line.variantId)));
+    const snaps = await Promise.all(invRefs.map(ref => tx.get(ref)));
+    for (let i = 0; i < stockLines.length; i++) {
+      const line = stockLines[i], snap = snaps[i], current = inventory.find(item => item.productId === line.productId && item.variantId === line.variantId);
+      const onHand = snap.exists() ? Number(snap.data().onHand) || 0 : current?.onHand || 0;
+      const reserved = snap.exists() ? Number(snap.data().reserved) || 0 : current?.reserved || 0;
+      if (onHand - reserved < line.qty) throw new Error(`Estoque insuficiente para ${line.sku}. Disponível: ${onHand - reserved}.`);
+      tx.update(invRefs[i], { reserved: reserved + line.qty, updatedAt: stamp() });
+    }
+    tx.set(orderRef, { ...order, createdAt: stamp(), updatedAt: stamp() });
+  });
+  return orderRef.id;
+}
+export async function updateOrderStatus(orgId: string, order: CommerceOrder, nextStatus: CommerceOrder['status'], trackingCode?: string) {
+  const orderRef = doc(root(orgId, 'ecommerce_orders'), order.id);
+  const allowedTransitions: Record<CommerceOrder['status'], CommerceOrder['status'][]> = {
+    awaiting_payment: ['paid', 'cancelled'], paid: ['picking', 'cancelled'], picking: ['shipped', 'cancelled'],
+    shipped: ['delivered', 'returned'], delivered: ['returned'], cancelled: [], returned: [],
+  };
+  if (!allowedTransitions[order.status].includes(nextStatus)) throw new Error('Esta mudança de status não é válida para o pedido atual. Atualize a tela e tente novamente.');
+  const releasing = nextStatus === 'cancelled';
+  const consuming = nextStatus === 'shipped';
+  const returning = nextStatus === 'returned';
+  await runTransaction(db, async tx => {
+    const orderSnap = await tx.get(orderRef);
+    if (!orderSnap.exists() || orderSnap.data().status !== order.status) throw new Error('O pedido foi atualizado em outra tela. Atualize e confira o status.');
+    if (!releasing && !consuming && !returning) {
+      tx.update(orderRef, { status: nextStatus, ...(trackingCode !== undefined ? { trackingCode: trackingCode.trim() } : {}), updatedAt: stamp() });
+      return;
+    }
+    const quantities = new Map<string, { productId: string; variantId: string; sku: string; qty: number }>();
+    for (const line of order.lines) {
+      const key = inventoryId(line.productId, line.variantId), current = quantities.get(key);
+      quantities.set(key, { productId: line.productId, variantId: line.variantId, sku: line.sku, qty: (current?.qty || 0) + line.qty });
+    }
+    const stockLines = [...quantities.values()];
+    const refs = stockLines.map(line => doc(root(orgId, 'ecommerce_inventory'), inventoryId(line.productId, line.variantId)));
+    const snaps = await Promise.all(refs.map(ref => tx.get(ref)));
+    for (let i = 0; i < stockLines.length; i++) {
+      const line = stockLines[i], snap = snaps[i];
+      if (!snap.exists()) throw new Error(`Estoque não encontrado para ${line.sku}.`);
+      const stock = snap.data(), onHand = Number(stock.onHand) || 0, reserved = Number(stock.reserved) || 0;
+      if (releasing) tx.update(refs[i], { reserved: Math.max(0, reserved - line.qty), updatedAt: stamp() });
+      else if (returning) tx.update(refs[i], { onHand: onHand + line.qty, updatedAt: stamp() });
+      else {
+        if (reserved < line.qty || onHand < line.qty) throw new Error(`Reserva de estoque inconsistente para ${line.sku}.`);
+        tx.update(refs[i], { reserved: reserved - line.qty, onHand: onHand - line.qty, updatedAt: stamp() });
+      }
+      const movement = doc(root(orgId, 'ecommerce_movements'));
+      tx.set(movement, { productId: line.productId, variantId: line.variantId, sku: line.sku, kind: returning ? 'return' : releasing ? 'reservation_release' : 'sale', quantity: consuming ? -line.qty : returning ? line.qty : 0, note: returning ? `Devolução do pedido ${order.code}` : releasing ? `Liberação do pedido ${order.code}` : `Expedição do pedido ${order.code}`, referenceId: order.id, createdAt: stamp() });
+    }
+    tx.update(orderRef, { status: nextStatus, ...(trackingCode !== undefined ? { trackingCode: trackingCode.trim() } : {}), updatedAt: stamp() });
+  });
+}
+export async function adjustStock(orgId: string, product: CommerceProduct, variant: VariantStock, delta: number, note: string, location: string) {
+  if (!Number.isInteger(delta)) throw new Error('Informe uma quantidade inteira.');
+  const ref = doc(root(orgId, 'ecommerce_inventory'), inventoryId(product.id, variant.id));
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(ref), onHand = snap.exists() ? Number(snap.data().onHand) || 0 : 0, reserved = snap.exists() ? Number(snap.data().reserved) || 0 : 0;
+    const currentLocation = snap.exists() ? String(snap.data().location || '') : '';
+    if (delta === 0 && location.trim() === currentLocation) throw new Error('Informe uma mudança de quantidade ou de localização.');
+    if (delta !== 0 && !note.trim()) throw new Error('Informe o motivo do ajuste de quantidade.');
+    if (onHand + delta < reserved) throw new Error('O ajuste não pode ficar abaixo da quantidade reservada.');
+    tx.set(ref, { productId: product.id, variantId: variant.id, onHand: onHand + delta, reserved, location, createdAt: snap.exists() ? snap.data().createdAt : stamp(), updatedAt: stamp() }, { merge: true });
+    const movement = doc(root(orgId, 'ecommerce_movements'));
+    tx.set(movement, { productId: product.id, variantId: variant.id, sku: variant.sku, kind: 'adjustment', quantity: delta, note: delta ? note.trim() : `Local atualizado: ${location.trim() || 'não definido'}`, referenceId: '', createdAt: stamp() });
+  });
+}
+export async function cancelPurchase(orgId: string, purchase: PurchaseOrder) {
+  if (purchase.status === 'received' || purchase.status === 'cancelled') throw new Error('Esta compra não pode ser cancelada.');
+  await updateDoc(doc(root(orgId, 'ecommerce_purchases'), purchase.id), { status: 'cancelled', updatedAt: stamp() });
+}
