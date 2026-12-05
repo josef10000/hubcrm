@@ -27,7 +27,7 @@ export const operationKinds: { id: OfficeOperationKind; label: string }[] = [
   { id: 'blog', label: 'Blog ou canal' },
 ];
 
-export interface OfficeProp { id: string; kind: OfficePropKind; name: string; x: number; y: number; size: number; agentId?: string; workstationModel?: OfficeWorkstationModel; hidden?: boolean }
+export interface OfficeProp { id: string; kind: OfficePropKind; name: string; x: number; y: number; size: number; rotation?: number; agentId?: string; workstationModel?: OfficeWorkstationModel; hidden?: boolean }
 export interface OfficeMilestone { id: string; name: string; metric: 'sales' | 'profit'; target: number; enabled: boolean }
 interface OfficeSeason { name: string; start: string; end: string; enabled: boolean }
 export type CelebrationTheme = 'spark' | 'gold' | 'confetti';
@@ -75,6 +75,8 @@ export interface OfficeAgent {
   walking?: boolean;
   activity?: OfficeActivity;
   lastSeenAt?: number;
+  taskPath?: string;
+  artifactPath?: string;
 }
 
 export const STORAGE_VERSION = 7;

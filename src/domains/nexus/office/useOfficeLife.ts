@@ -23,7 +23,7 @@ export function planOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props
   for (const agent of [...agents].sort((a, b) => a.id.localeCompare(b.id))) {
     if (!enabled || agent.status === 'offline' || agent.status === 'blocked' || agent.status === 'review' || agent.walking) continue;
     const seed = hash(agent.id);
-    const period = (agent.personality === 'active' ? 20000 : agent.personality === 'calm' ? 45000 : 28000) + seed % 17000;
+    const period = (agent.personality === 'active' ? 50000 : agent.personality === 'calm' ? 95000 : 70000) + seed % 17000;
     const cycle = Math.floor((now + seed % period) / period);
     const elapsed = (now + seed % period) % period;
     const home = areas.find(area => area.id === agent.areaId) ?? areas[0] ?? { x: 50, y: 55 };
@@ -32,7 +32,7 @@ export function planOfficeLife(agents: OfficeAgent[], areas: OfficeArea[], props
     const atDesk = agent.status === 'working' && cycle % 3 !== 1;
     const socialIndex = socialAgents.findIndex(item => item.id === agent.id);
     const partner = socialIndex >= 0 ? socialAgents[socialIndex % 2 ? socialIndex - 1 : socialIndex + 1] : undefined;
-    const social = Boolean(partner && (agent.personality === 'social' || Math.floor(now / 45000) % 3 === 1));
+    const social = Boolean(partner && (partner.personality === 'social' || agent.personality === 'social' || Math.floor(now / 45000) % 3 === 1));
     const preferred = ['coffee-table', 'pool-table', 'pouf', 'bookshelf', 'kitchen-counter', 'whiteboard'][(seed + cycle) % 6];
     const furniture = props.find(prop => !prop.hidden && prop.kind === preferred && (occupied.get(prop.id) || 0) < (prop.kind === 'pool-table' ? 2 : 1));
     if (furniture && !atDesk && !social) occupied.set(furniture.id, (occupied.get(furniture.id) || 0) + 1);

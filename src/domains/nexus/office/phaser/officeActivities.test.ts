@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { officeActivity } from './officeActivities';
+import { parseOfficeRuntime } from '../useOfficeRuntime';
+
+describe('office activity stages', () => {
+  it('prepares coffee before drinking it after arrival', () => {
+    expect(officeActivity('Pausa para café',0).pose).toBe('use');
+    expect(officeActivity('Pausa para café',5000).pose).toBe('drink');
+  });
+  it('lets players wait while a different player takes a shot', () => {
+    expect(officeActivity('Observando a jogada',1000).pose).toBe('stand');
+    expect(officeActivity('Preparando a tacada',1000).pose).toBe('play');
+  });
+  it('accepts internal task destinations and discards external destinations', () => {
+    const snapshot=parseOfficeRuntime({mode:'live',agents:[{id:'agent',name:'Agente',lastSeenAt:Date.now(),taskPath:'/products/123',artifactPath:'//untrusted.test'}]});
+    expect(snapshot?.agents[0].taskPath).toBe('/products/123');
+    expect(snapshot?.agents[0].artifactPath).toBeUndefined();
+  });
+});

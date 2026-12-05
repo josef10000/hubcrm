@@ -546,6 +546,20 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.goto('/workspace/office');
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  await page.getByRole('button',{name:'Mover móveis',exact:true}).click();
+  await page.locator('.office-editor-tools summary').click();
+  const furniture=page.locator('.office-editor-tools input[type="checkbox"]');
+  const count=await furniture.count();
+  await furniture.first().check();
+  await page.getByRole('button',{name:'Girar 90°',exact:true}).click();
+  await page.getByRole('button',{name:'Duplicar',exact:true}).click();
+  await expect(furniture).toHaveCount(count+1);
+  await furniture.nth(1).check();
+  await expect(page.getByRole('button',{name:'Alinhar linha',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Concluir posição',exact:true}).click();
+  await page.screenshot({path:'test-results/office-life-desktop.png'});
+
   await page.getByRole('button',{name:/Conversar diretamente com/}).click();
   const portrait=page.locator('.hub-chat-identity img');
   await expect(portrait).toHaveAttribute('src',/^data:image\/png/);

@@ -15,6 +15,9 @@ export interface OfficeSceneState {
   reducedMotion: boolean;
   selectedId: string;
   followId?: string;
+  autoCamera?: boolean;
+  selectedProps?: string[];
+  selectProp?: (id: string, multiple: boolean) => void;
   lighting: string;
   season?: string;
   celebration?: string;

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Minimize2, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
@@ -65,6 +65,7 @@ export function OfficeRoom({
   liveAgents = false,
   fullscreen,
   editingLayout,
+  onDuplicateProp,
   onMoveProps,
   onDeleteProp,
   onSelect,
@@ -94,7 +95,10 @@ export function OfficeRoom({
   liveAgents?: boolean;
   fullscreen: boolean;
   editingLayout: boolean;
-  onMoveProps: (positions: Array<{ id: string; x: number; y: number }>) => void;
+  onDuplicateProp?: (prop: OfficeProp) => void;
+  onMoveProps: (
+    positions: Array<{ id: string; x: number; y: number; rotation?: number }>,
+  ) => void;
   onDeleteProp: (id: string) => void;
   onSelect: (agent: OfficeAgent) => void;
   onExitFullscreen: () => void;
@@ -104,6 +108,10 @@ export function OfficeRoom({
 }) {
   const reducedMotion = Boolean(useReducedMotion());
   const [menu, setMenu] = useState<OfficeAgent | null>(null);
+  const [selectedProps, setSelectedProps] = useState<string[]>([]);
+  useEffect(() => {
+    setSelectedProps([]);
+  }, [floorId, editingLayout]);
   const hour = new Date().getHours();
   const effectiveLight =
     lighting === "auto"
@@ -161,6 +169,18 @@ export function OfficeRoom({
           animated: simulation || liveAgents,
           reducedMotion,
           selectedId,
+          selectedProps,
+          selectProp: (id, multiple) =>
+            setSelectedProps((current) =>
+              multiple
+                ? current.includes(id)
+                  ? current.filter((item) => item !== id)
+                  : [...current, id]
+                : current.includes(id)
+                  ? current
+                  : [id],
+            ),
+          autoCamera: activityCamera,
           followId:
             cameraAgentId ||
             (activityCamera && meeting ? meeting.participants[0] : undefined),
@@ -178,21 +198,102 @@ export function OfficeRoom({
         </div>
       )}
       {editingLayout && (
-        <div className="office-layout-hint">
-          Arraste os móveis para reposicionar.{" "}
+        <div className="office-layout-hint office-editor-tools">
+          <span>Arraste para mover · Shift para selecionar vários</span>
           <details>
-            <summary>Excluir móvel</summary>
+            <summary>Móveis · {selectedProps.length} selecionados</summary>
             {sceneProps.map((prop) => (
-              <button
-                key={prop.id}
-                type="button"
-                onClick={() => onDeleteProp(prop.id)}
-              >
-                <Trash2 size={12} />
+              <label key={prop.id}>
+                <input
+                  type="checkbox"
+                  checked={selectedProps.includes(prop.id)}
+                  onChange={() =>
+                    setSelectedProps((current) =>
+                      current.includes(prop.id)
+                        ? current.filter((id) => id !== prop.id)
+                        : [...current, prop.id],
+                    )
+                  }
+                />
                 {prop.name}
-              </button>
+              </label>
             ))}
           </details>
+          {selectedProps.length > 0 && (
+            <div className="office-editor-actions">
+              <button
+                onClick={() =>
+                  onMoveProps(
+                    sceneProps
+                      .filter((p) => selectedProps.includes(p.id))
+                      .map((p) => ({
+                        id: p.id,
+                        x: p.x,
+                        y: p.y,
+                        rotation: ((p.rotation ?? 0) + 90) % 360,
+                      })),
+                  )
+                }
+              >
+                Girar 90°
+              </button>
+              {onDuplicateProp && (
+                <button
+                  onClick={() =>
+                    sceneProps
+                      .filter((p) => selectedProps.includes(p.id))
+                      .forEach(onDuplicateProp)
+                  }
+                >
+                  Duplicar
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  selectedProps.forEach(onDeleteProp);
+                  setSelectedProps([]);
+                }}
+              >
+                Excluir
+              </button>
+              {selectedProps.length > 1 && (
+                <>
+                  <button
+                    onClick={() => {
+                      const selected = sceneProps.filter((p) =>
+                        selectedProps.includes(p.id),
+                      );
+                      onMoveProps(
+                        selected.map((p) => ({
+                          id: p.id,
+                          x: selected[0].x,
+                          y: p.y,
+                        })),
+                      );
+                    }}
+                  >
+                    Alinhar coluna
+                  </button>
+                  <button
+                    onClick={() => {
+                      const selected = sceneProps.filter((p) =>
+                        selectedProps.includes(p.id),
+                      );
+                      onMoveProps(
+                        selected.map((p) => ({
+                          id: p.id,
+                          x: p.x,
+                          y: selected[0].y,
+                        })),
+                      );
+                    }}
+                  >
+                    Alinhar linha
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
       {menu && onAgentAction && (
@@ -202,6 +303,18 @@ export function OfficeRoom({
           aria-label={"Ações de " + menu.name}
         >
           <strong>{menu.name}</strong>
+          <p>{menu.task}</p>
+          <small>{menu.update}</small>
+          {menu.taskPath &&
+            /^\/(?!\/)[a-z]/i.test(menu.taskPath) &&
+            !menu.taskPath.includes("\\") && (
+              <a href={menu.taskPath}>Abrir tarefa</a>
+            )}
+          {menu.artifactPath &&
+            /^\/(?!\/)[a-z]/i.test(menu.artifactPath) &&
+            !menu.artifactPath.includes("\\") && (
+              <a href={menu.artifactPath}>Ver entrega</a>
+            )}
           {(
             [
               ["chat", "Conversar no Hub"],

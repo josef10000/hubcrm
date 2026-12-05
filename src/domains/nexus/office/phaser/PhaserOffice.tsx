@@ -4,7 +4,10 @@ import type { OfficeSceneState } from "./sceneTypes";
 export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(state);
-  const sceneRef = useRef<{ state: OfficeSceneState } | null>(null);
+  const sceneRef = useRef<{
+    state: OfficeSceneState;
+    resetCamera: () => void;
+  } | null>(null);
   const [error, setError] = useState(false);
   latest.current = state;
   useEffect(() => {
@@ -51,6 +54,14 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
       className="office-phaser-host"
       aria-label="Escritório de agentes no Phaser"
     >
+      <button
+        type="button"
+        className="office-camera-reset"
+        onClick={() => sceneRef.current?.resetCamera()}
+        title="Arraste para explorar e use a roda do mouse para zoom"
+      >
+        Visão geral
+      </button>
       {error && (
         <p role="alert">
           Não foi possível carregar o escritório. Atualize a página para tentar

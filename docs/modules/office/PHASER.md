@@ -13,3 +13,11 @@ O pacote do Phaser tem um orçamento separado de 1,6 MB de JavaScript e 400 KB g
 A versão anterior está preservada na tag `office-before-phaser-2026-12-05` e na branch `backup/office-before-phaser-2026-12-05`, ambas no commit `42710ac`.
 
 Para restaurar a aplicação inteira em um ambiente de revisão, crie uma branch a partir dessa tag. Para restaurar somente o Office em uma versão posterior, reverta o commit de migração, verifique eventuais alterações posteriores nos mesmos arquivos e execute as verificações do projeto antes de publicar.
+
+## Rotinas e interação
+
+A câmera aceita arrasto, zoom pela roda e retorno pela opção “Visão geral”. “Câmera de atividade” percorre os personagens a cada 14 segundos. A exploração manual suspende a troca automática até reativar o acompanhamento. A preferência de movimento reduzido torna imediatas as transições da câmera.
+
+O editor permite seleção por Shift ou pelas caixas da lista, deslocamento em grupo, alinhamento, duplicação, exclusão e rotação em passos de 90 graus. A margem exibida durante o arrasto representa a circulação em volta do móvel. Essas alterações usam o histórico existente de desfazer e refazer.
+
+As atividades iniciam suas etapas após a chegada ao destino. Personagens calmos e ativos usam ritmos diferentes. A rotina de café alterna preparo e consumo, e a sinuca alterna jogada e espera. Mudanças reais em tarefa ou status produzem avisos temporários. O runtime pode fornecer taskPath e artifactPath com caminhos internos para abrir tarefas e entregas pelo menu do agente.

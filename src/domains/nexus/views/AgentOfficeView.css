@@ -792,3 +792,9 @@
 .office-phaser-room .office-layout-hint { z-index:30; }
 .office-phaser-room details { max-height:220px; overflow:auto; pointer-events:auto; }
 .office-phaser-room details button { display:flex; gap:6px; padding:5px; }
+.office-camera-reset { position:absolute; z-index:40; bottom:12px; right:12px; padding:7px 11px; border:1px solid #ffffff35; border-radius:9px; background:#172932dd; color:#ecf4ef; font-size:11px; cursor:pointer; }
+.office-editor-tools { max-width:min(94%,470px); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.office-editor-tools details label { display:flex; gap:8px; padding:5px; }
+.office-editor-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.office-editor-actions button { padding:5px 8px; border:1px solid #ffffff35; border-radius:6px; }
+.office-agent-context p { max-width:240px; font-size:12px; }.office-agent-context small { max-width:240px; font-size:10px; color:#aec2c9; }
