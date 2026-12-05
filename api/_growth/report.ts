@@ -141,6 +141,7 @@ export async function growthOverview(
     status: String(doc.get("status") || ""),
     paidAt: Number(doc.get("paidAt")) || 0,
     firstTouchAt: Number(doc.get("journey.firstTouch.at")) || 0,
+    visitorKey: String(doc.get("journey.visitorKey") || ""),
     createdAt: Number(doc.get("createdAt")) || 0,
     attribution: doc.get("attribution") || {},
     kind: "own",

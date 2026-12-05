@@ -124,6 +124,7 @@ export interface DailyMetric {
   steps: Partial<Record<EventKind, number>>;
 }
 export interface GrowthOrder {
+  visitorKey?: string;
   id: string;
   offerId: string;
   productName?: string;

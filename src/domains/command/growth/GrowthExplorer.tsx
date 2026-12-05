@@ -71,6 +71,14 @@ export function GrowthExplorer({
             result.paid.slice(0, 50).map((order) => (
               <article key={order.id} className="growth-record">
                 <strong>{order.productName || order.offerId}</strong>
+                {order.visitorKey && (
+                  <button
+                    className="growth-text-button"
+                    onClick={() => setVisitor(order.visitorKey!)}
+                  >
+                    Ver caminho até a compra <ArrowUpRight size={13} />
+                  </button>
+                )}
                 <span>
                   {money(
                     order.kind === "affiliate"
