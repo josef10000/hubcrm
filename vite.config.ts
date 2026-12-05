@@ -33,6 +33,7 @@ export default defineConfig(({mode}) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            if (id.includes('/node_modules/phaser/')) return 'office-phaser-engine';
             if (id.includes('/node_modules/@tldraw/')) return 'canvas-engine';
             if (id.includes('/node_modules/@tiptap/') || /\/node_modules\/prosemirror-[^/]+\//.test(id)) {
               return 'canvas-rich-text';

@@ -47,11 +47,18 @@ export function bundleBudget(): Plugin {
         const startupFiles = staticFiles(entry.fileName);
         const startupBytes = gzipBytes(startupFiles);
         const canvasBytes = gzipBytes([...staticFiles(canvas.fileName)].filter(name => !startupFiles.has(name)));
-        const oversized = chunks.filter(chunk => Buffer.byteLength(chunk.code) > MAX_JAVASCRIPT_CHUNK_BYTES);
+        const officeEngine = chunks.filter(chunk => chunk.fileName.includes('office-phaser-engine'));
+        const oversized = chunks.filter(chunk => !officeEngine.includes(chunk) && Buffer.byteLength(chunk.code) > MAX_JAVASCRIPT_CHUNK_BYTES);
+        const officeFailures = officeEngine.flatMap(chunk => [
+          ...(startupFiles.has(chunk.fileName) ? ['O motor do Office deve carregar sob demanda.'] : []),
+          ...(Buffer.byteLength(chunk.code) > 1_600_000 ? ['Motor do Office ultrapassou 1600000 B de JavaScript.'] : []),
+          ...(gzipSync(chunk.code).byteLength > 400_000 ? ['Motor do Office ultrapassou 400000 B gzip.'] : []),
+        ]);
 
         this.info(`Inicialização: ${startupBytes} B gzip. Entrada do Canvas: ${canvasBytes} B gzip além da inicialização.`);
 
         const failures = [
+          ...officeFailures,
           ...oversized.map(chunk => `${chunk.fileName} ultrapassou ${MAX_JAVASCRIPT_CHUNK_BYTES} B de JavaScript.`),
           ...(startupBytes > MAX_STARTUP_GZIP_BYTES ? [`Inicialização ultrapassou ${MAX_STARTUP_GZIP_BYTES} B gzip.`] : []),
           ...(canvasBytes > MAX_CANVAS_ENTRY_GZIP_BYTES ? [`Entrada do Canvas ultrapassou ${MAX_CANVAS_ENTRY_GZIP_BYTES} B gzip.`] : []),

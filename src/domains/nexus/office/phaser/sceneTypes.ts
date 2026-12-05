@@ -1,0 +1,24 @@
+import type {
+  OfficeAgent,
+  OfficeArea,
+  OfficeProp,
+  OfficeMeeting,
+} from "../officeModel";
+export interface OfficeSceneState {
+  agents: OfficeAgent[];
+  areas: OfficeArea[];
+  props: OfficeProp[];
+  floorColor: string;
+  floorStyle: string;
+  editing: boolean;
+  animated: boolean;
+  reducedMotion: boolean;
+  selectedId: string;
+  followId?: string;
+  lighting: string;
+  season?: string;
+  celebration?: string;
+  meeting?: OfficeMeeting | null;
+  select: (agent: OfficeAgent) => void;
+  move: (positions: Array<{ id: string; x: number; y: number }>) => void;
+}

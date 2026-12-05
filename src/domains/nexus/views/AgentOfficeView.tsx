@@ -2,13 +2,13 @@ import { openAgentConversation } from '@/domains/chat';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Bot, CalendarDays, Check, CircleHelp, Layers, Maximize2, Minimize2, MessageCircle, Pause, Pencil, Play, Plus, Sparkles, Users, Move, LayoutGrid, Redo2, Undo2 } from 'lucide-react';
+import { ArrowLeft, Bot, CalendarDays, Check, CircleHelp, Layers, Maximize2, Minimize2, MessageCircle, Pause, Pencil, Play, Plus, Sparkles, Move, LayoutGrid, Redo2, Undo2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@auth';
 import { useCRMStore } from '@/store/useCRMStore';
 import { useTransactions } from '@/hooks/queries/useFinance';
-import { AgentEditor, EventSettingsEditor, MeetingEditor, SpaceEditor } from '../office/OfficeEditors';
+import { AgentEditor, EventSettingsEditor, SpaceEditor } from '../office/OfficeEditors';
 import { FullscreenFloorBoard, OfficeRoom, Sprite } from '../office/OfficeMap';
 import {
   createOperationFloor, createRoomFurniture, createTemplateFloor,
@@ -55,11 +55,11 @@ export default function AgentOfficeView() {
   const [editingSpaces, setEditingSpaces] = useState(false);
   const [editingEvents, setEditingEvents] = useState(false);
   const [editingLayout, setEditingLayout] = useState(false);
-  const [meetingDraft, setMeetingDraft] = useState<{ floorId: string; room: OfficeArea; participants: OfficeAgent[] } | null>(null);
+
   const propUndo = useRef<Array<{ floorId: string; props: OfficeProp[] }>>([]);
   const propRedo = useRef<Array<{ floorId: string; props: OfficeProp[] }>>([]);
   const [propHistory, setPropHistory] = useState({ undo: 0, redo: 0 });
-  const { displayAgents, simulation, toggleSimulation, reviewIds, completeReview: markReviewDone, meeting, startMeeting } =
+  const { displayAgents, simulation, toggleSimulation, reviewIds, completeReview: markReviewDone, meeting } =
     useOfficeSimulation(agents, floors, loaded, setEventLog, runtime);
   useEffect(() => {
     if (!followingId) return;
@@ -285,25 +285,6 @@ export default function AgentOfficeView() {
     setPropHistory({ undo: propUndo.current.length, redo: propRedo.current.length });
   }
 
-  function callTeamMeeting() {
-    const room = activeFloor?.areas.find(area => area.kind === 'meeting');
-    if (!activeFloor || !room) {
-      toast.info('Crie ou transforme uma sala em “Sala de reunião” nas opções de espaços.');
-      setEditingSpaces(true);
-      return;
-    }
-    const operationFloorIds = new Set(operationFloors.map(floor => floor.id));
-    const teamAgents = agents.filter(agent => operationFloorIds.has(agent.floorId));
-    if (!teamAgents.length) { toast.info('Adicione agentes antes de iniciar uma reunião.'); return; }
-    if (meeting) { toast.info('A reunião demonstrativa atual ainda está em andamento.'); return; }
-    if (!simulation) {
-      toast.info('Inicie a demonstração antes de chamar a reunião.');
-      return;
-    }
-    setMeetingDraft({ floorId: activeFloor.id, room, participants: teamAgents });
-
-  }
-
   function selectFloor(floorId: string) {
     setFollowingId('');
     setActivityCamera(false);
@@ -331,7 +312,7 @@ export default function AgentOfficeView() {
   return <div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} ${quietOffice ? 'office-quiet-mode' : ''}`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>
     <header className="agent-office-header">
       <div className="agent-office-brand"><button type="button" className="agent-office-back" onClick={() => navigate('/workspace')} aria-label="Voltar ao Hub Office"><ArrowLeft size={18}/></button><div className="agent-office-mark"><Bot size={20}/></div><div><span className="office-kicker">HUB OFFICE</span><h1>Escritório de agentes</h1></div></div>
-      <div className="agent-office-controls"><button type="button" className="office-toolbar-button" onClick={() => setQuietOffice(value => !value)}>{quietOffice ? 'Mostrar detalhes' : 'Concentração'}</button><span className="office-live-badge"><i/> {runtime ? (runtime.agents.some(agent => agent.status !== 'offline') ? 'Agentes conectados' : 'Feed real sem sinal recente') : runtimeState.error ? 'Feed indisponível · prévia local' : simulation ? 'Demonstração temporária' : 'Demonstração pausada'}</span><span className={`office-sync-indicator sync-${officeSyncStatus}`} title="Sincronização das configurações do escritório"><i/>{officeSyncStatus === 'synced' ? 'Escritório sincronizado' : officeSyncStatus === 'connecting' ? 'Sincronizando…' : officeSyncStatus === 'error' ? 'Falha ao sincronizar' : 'Salvo neste dispositivo'}</span><button type="button" className="office-toolbar-button" onClick={() => setEditingAgent(null)}><Plus size={16}/> Novo agente</button><button type="button" className="office-toolbar-button" onClick={() => setEditingEvents(true)}><CalendarDays size={16}/> Metas e temas</button>{!runtime && <><button type="button" className="office-toolbar-button" onClick={callTeamMeeting}><Users size={16}/> Chamar reunião</button><button type="button" className="office-toolbar-button" onClick={toggleSimulation}>{simulation ? <Pause size={16}/> : <Play size={16}/>} {simulation ? 'Pausar demonstração' : 'Iniciar demonstração'}</button></>}<button type="button" className="office-toolbar-button office-all-rooms-button" onClick={() => { setFullscreenMode('all-floors'); void toggleFullscreen(); }}><LayoutGrid size={16}/> Todos os andares</button><button type="button" className="office-fullscreen-button" onClick={toggleFullscreen} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}<span>{fullscreen ? 'Sair da tela cheia' : 'Focar no monitor'}</span></button></div>
+      <div className="agent-office-controls"><button type="button" className="office-toolbar-button" onClick={() => setQuietOffice(value => !value)}>{quietOffice ? 'Mostrar detalhes' : 'Concentração'}</button><span className="office-live-badge"><i/> {runtime ? (runtime.agents.some(agent => agent.status !== 'offline') ? 'Agentes conectados' : 'Feed real sem sinal recente') : runtimeState.error ? 'Feed indisponível · prévia local' : simulation ? 'Demonstração temporária' : 'Demonstração pausada'}</span><span className={`office-sync-indicator sync-${officeSyncStatus}`} title="Sincronização das configurações do escritório"><i/>{officeSyncStatus === 'synced' ? 'Escritório sincronizado' : officeSyncStatus === 'connecting' ? 'Sincronizando…' : officeSyncStatus === 'error' ? 'Falha ao sincronizar' : 'Salvo neste dispositivo'}</span><button type="button" className="office-toolbar-button" onClick={() => setEditingAgent(null)}><Plus size={16}/> Novo agente</button><button type="button" className="office-toolbar-button" onClick={() => setEditingEvents(true)}><CalendarDays size={16}/> Metas e temas</button>{!runtime && <><button type="button" className="office-toolbar-button" onClick={toggleSimulation}>{simulation ? <Pause size={16}/> : <Play size={16}/>} {simulation ? 'Pausar demonstração' : 'Iniciar demonstração'}</button></>}<button type="button" className="office-toolbar-button office-all-rooms-button" onClick={() => { setFullscreenMode('all-floors'); void toggleFullscreen(); }}><LayoutGrid size={16}/> Todos os andares</button><button type="button" className="office-fullscreen-button" onClick={toggleFullscreen} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}<span>{fullscreen ? 'Sair da tela cheia' : 'Focar no monitor'}</span></button></div>
     </header>
     {fullscreen && <OfficeFullscreenControls open={controlsOpen} onOpenChange={setControlsOpen}
       simulation={simulation} live={Boolean(runtime)} operations={operations} operationId={activeOperation?.id ?? ''} onSelectOperation={selectOperation}
@@ -362,7 +343,7 @@ export default function AgentOfficeView() {
       </aside>}
       </>}
     </div>
-    <AnimatePresence>{meetingDraft && <motion.div key="meeting-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><MeetingEditor agents={meetingDraft.participants} onClose={() => setMeetingDraft(null)} onStart={(agenda, participants) => { startMeeting(meetingDraft.floorId, meetingDraft.room, participants, agenda); setMeetingDraft(null); toast.success('Reunião demonstrativa iniciada. Os personagens estão indo para a sala.'); }}/></motion.div>}</AnimatePresence>
+
     {typeof document !== 'undefined' && createPortal(<AnimatePresence>{editingAgent !== undefined && <motion.div key="agent-editor" className="office-agent-editor-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AgentEditor agent={editingAgent ?? undefined} agents={displayAgents} floors={floors} defaultFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSave={saveAgent} onClose={() => setEditingAgent(undefined)}/></motion.div>}</AnimatePresence>, document.body)}
     <AnimatePresence>{editingSpaces && <motion.div key="space-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><SpaceEditor operations={operations} activeOperationId={activeOperation?.id ?? MAIN_OPERATION_ID} floors={floors} selectedFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSelectOperation={selectOperation} onAddOperation={addOperation} onRenameOperation={renameOperation} onDeleteOperation={deleteOperation} onSelectFloor={selectFloor} onAddFloor={addFloor} onRenameFloor={renameFloor} onDeleteFloor={deleteFloor} onUpdateFloor={updateFloor} onAddArea={addArea} onUpdateArea={updateArea} onDeleteArea={deleteArea} onAddProp={addProp} onUpdateProp={updateProp} onDeleteProp={deleteProp} onDuplicateProp={duplicateProp} onClose={() => setEditingSpaces(false)}/></motion.div>}</AnimatePresence>
     <AnimatePresence>{editingEvents && <motion.div key="event-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><EventSettingsEditor settings={eventSettings} metrics={metrics} onUpdate={updateEventSettings} onPreview={previewCelebration} onPreviewSeason={previewSeason} onClose={() => setEditingEvents(false)}/></motion.div>}</AnimatePresence>

@@ -534,6 +534,8 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
 });
 
 test('uses the Office portrait in chat and opens Hub references without losing the conversation', async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
   const {email,password,orgId}=await seedWorkspace(request);
   await page.route('**/api/**',route=>route.fulfill({json:{}}));
   await page.goto('/workspace/office');
@@ -542,6 +544,8 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
+  await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
+  await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:/Conversar diretamente com/}).click();
   const portrait=page.locator('.hub-chat-identity img');
   await expect(portrait).toHaveAttribute('src',/^data:image\/png/);
@@ -571,4 +575,5 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.getByTitle('Revisar gravação',{exact:true}).click();
   await expect(page.getByRole('button',{name:'Guardar no Ideas Studio'})).toBeVisible();
   await page.getByRole('button',{name:'Descartar',exact:true}).click();
+  expect(errors).toEqual([]);
 });

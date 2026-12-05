@@ -787,3 +787,8 @@
 .office-floor-preview .office-meeting-banner { top:4px; left:auto; right:5px; transform:none; padding:3px 5px; font-size:8px; }
 .office-floor-preview .office-meeting-banner small { display:none; }
 .office-room.is-layout-editing .office-scene { transition:none; }
+.office-phaser-host { position:absolute; inset:0; }
+.office-phaser-host canvas { display:block; image-rendering:pixelated; }
+.office-phaser-room .office-layout-hint { z-index:30; }
+.office-phaser-room details { max-height:220px; overflow:auto; pointer-events:auto; }
+.office-phaser-room details button { display:flex; gap:6px; padding:5px; }

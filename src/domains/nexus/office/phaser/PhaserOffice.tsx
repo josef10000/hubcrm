@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from "react";
+import type { OfficeSceneState } from "./sceneTypes";
+
+export function PhaserOffice({ state }: { state: OfficeSceneState }) {
+  const host = useRef<HTMLDivElement>(null);
+  const latest = useRef(state);
+  const sceneRef = useRef<{ state: OfficeSceneState } | null>(null);
+  const [error, setError] = useState(false);
+  latest.current = state;
+  useEffect(() => {
+    if (sceneRef.current) sceneRef.current.state = state;
+  }, [state]);
+  useEffect(() => {
+    let stopped = false;
+    let destroy: (() => void) | undefined;
+    void Promise.all([import("phaser"), import("./OfficeScene")])
+      .then(([{ default: Phaser }, { OfficeScene }]) => {
+        if (stopped || !host.current) return;
+        const scene = new OfficeScene(latest.current);
+        sceneRef.current = scene;
+        const game = new Phaser.Game({
+          type: Phaser.CANVAS,
+          parent: host.current,
+          width: 1000,
+          height: 640,
+          backgroundColor: "#bd9b70",
+          pixelArt: true,
+          antialias: false,
+          scale: {
+            mode: Phaser.Scale.FIT,
+            autoCenter: Phaser.Scale.CENTER_BOTH,
+          },
+          scene,
+          fps: { target: 30, forceSetTimeOut: false },
+          audio: { noAudio: true },
+        });
+        destroy = () => game.destroy(true);
+      })
+      .catch(() => {
+        if (!stopped) setError(true);
+      });
+    return () => {
+      stopped = true;
+      sceneRef.current = null;
+      destroy?.();
+    };
+  }, []);
+  return (
+    <div
+      ref={host}
+      className="office-phaser-host"
+      aria-label="Escritório de agentes no Phaser"
+    >
+      {error && (
+        <p role="alert">
+          Não foi possível carregar o escritório. Atualize a página para tentar
+          novamente.
+        </p>
+      )}
+    </div>
+  );
+}
