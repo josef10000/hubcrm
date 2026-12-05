@@ -547,6 +547,19 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  await page.getByLabel('Iluminação do escritório',{exact:true}).selectOption('night');
+  const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
+  await nightLight.focus();
+  await nightLight.press('End');
+  await expect(nightLight).toHaveValue('100');
+  expect(await page.evaluate(()=>localStorage.getItem('office-night-brightness'))).toBe('100');
+  await page.screenshot({path:'test-results/office-night-desktop.png'});
+  await page.locator('.office-phaser-room .sr-only button').first().press('Enter');
+  const agentCard=page.getByRole('dialog',{name:/Ações de/});
+  await expect(agentCard.locator('p')).not.toBeEmpty();
+  await page.keyboard.press('Escape');
+  await expect(agentCard).toHaveCount(0);
+
   await page.getByRole('button',{name:'Mover móveis',exact:true}).click();
   await page.locator('.office-editor-tools summary').click();
   const furniture=page.locator('.office-editor-tools input[type="checkbox"]');

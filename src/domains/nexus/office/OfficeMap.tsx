@@ -3,7 +3,7 @@ import { useReducedMotion } from "framer-motion";
 import { Minimize2, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
 import { agentPose, HabblaudCharacter } from "../officeArt/HabblaudCharacter";
-import { getFloorAgents } from "./officeModel";
+import { getFloorAgents, statusLabel } from "./officeModel";
 import type {
   OfficeAgent,
   OfficeArea,
@@ -49,6 +49,7 @@ export function Sprite({
 }
 
 export function OfficeRoom({
+  nightBrightness = 75,
   lighting = "auto",
   cameraAgentId,
   activityCamera = false,
@@ -75,6 +76,7 @@ export function OfficeRoom({
   celebration,
   season,
 }: {
+  nightBrightness?: number;
   lighting?: string;
   cameraAgentId?: string;
   activityCamera?: boolean;
@@ -107,7 +109,19 @@ export function OfficeRoom({
   season?: string;
 }) {
   const reducedMotion = Boolean(useReducedMotion());
-  const [menu, setMenu] = useState<OfficeAgent | null>(null);
+  const [menuSnapshot, setMenu] = useState<OfficeAgent | null>(null);
+  const menu = agents.find((agent) => agent.id === menuSnapshot?.id) ?? null;
+  useEffect(() => {
+    setMenu(null);
+  }, [floorId]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menu]);
   const [selectedProps, setSelectedProps] = useState<string[]>([]);
   useEffect(() => {
     setSelectedProps([]);
@@ -185,6 +199,7 @@ export function OfficeRoom({
             cameraAgentId ||
             (activityCamera && meeting ? meeting.participants[0] : undefined),
           lighting: effectiveLight,
+          nightBrightness,
           meeting,
           season,
           celebration: celebration?.title,
@@ -303,6 +318,9 @@ export function OfficeRoom({
           aria-label={"Ações de " + menu.name}
         >
           <strong>{menu.name}</strong>
+          <span>
+            {menu.role} · {statusLabel[menu.status]}
+          </span>
           <p>{menu.task}</p>
           <small>{menu.update}</small>
           {menu.taskPath &&
@@ -358,6 +376,7 @@ export function OfficeRoom({
 }
 
 export function FullscreenFloorBoard({
+  nightBrightness,
   lighting,
   floors,
   agents,
@@ -373,6 +392,7 @@ export function FullscreenFloorBoard({
   onSelectFloor,
   onSelectAgent,
 }: {
+  nightBrightness?: number;
   lighting?: string;
   floors: OfficeFloor[];
   agents: OfficeAgent[];
@@ -439,6 +459,7 @@ export function FullscreenFloorBoard({
               <div className="office-floor-preview">
                 <OfficeRoom
                   lighting={lighting}
+                  nightBrightness={nightBrightness}
                   agents={floorAgents}
                   stationAgents={stationAgents}
                   areas={floor.areas}

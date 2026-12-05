@@ -798,3 +798,6 @@
 .office-editor-actions { display:flex; gap:6px; flex-wrap:wrap; }
 .office-editor-actions button { padding:5px 8px; border:1px solid #ffffff35; border-radius:6px; }
 .office-agent-context p { max-width:240px; font-size:12px; }.office-agent-context small { max-width:240px; font-size:10px; color:#aec2c9; }
+.office-night-brightness { display:flex; align-items:center; gap:7px; color:#c8d5da; font-size:11px; }
+.office-night-brightness input { width:85px; accent-color:#e8c58a; }.office-night-brightness output { min-width:30px; font-variant-numeric:tabular-nums; }
+.office-agent-context > span { color:#e5c88f; font-size:11px; }

@@ -21,3 +21,9 @@ A câmera aceita arrasto, zoom pela roda e retorno pela opção “Visão geral�
 O editor permite seleção por Shift ou pelas caixas da lista, deslocamento em grupo, alinhamento, duplicação, exclusão e rotação em passos de 90 graus. A margem exibida durante o arrasto representa a circulação em volta do móvel. Essas alterações usam o histórico existente de desfazer e refazer.
 
 As atividades iniciam suas etapas após a chegada ao destino. Personagens calmos e ativos usam ritmos diferentes. A rotina de café alterna preparo e consumo, e a sinuca alterna jogada e espera. Mudanças reais em tarefa ou status produzem avisos temporários. O runtime pode fornecer taskPath e artifactPath com caminhos internos para abrir tarefas e entregas pelo menu do agente.
+
+## Etiquetas e luz noturna
+
+As etiquetas mostram o nome e estados curtos. Em tarefa, Revisão e Bloqueado permanecem visíveis enquanto o estado estiver ativo. Descanso e Offline aparecem ao interagir. A tarefa completa fica no cartão do agente, que acompanha as atualizações recebidas e pode ser fechado com Escape.
+
+O controle “Luz noturna” varia de 25 a 100% e fica salvo neste navegador. Corredores têm luminárias distribuídas. Salas ocupadas recebem mais luz, enquanto as demais conservam iluminação suave. Monitores das estações em trabalho projetam um brilho discreto. A camada ambiente mantém o piso e os personagens visíveis em toda a faixa do controle.

@@ -1,0 +1,34 @@
+import type Phaser from "phaser";
+import type { OfficeArea, OfficeProp } from "../officeModel";
+import { nightIntensity } from "./officePresentation";
+
+export function paintOfficeLamps(
+  graphics: Phaser.GameObjects.Graphics,
+  areas: OfficeArea[],
+  occupied: boolean[],
+  brightness: number,
+  workingStations: OfficeProp[] = [],
+) {
+  graphics.clear();
+  const intensity = nightIntensity(brightness) / 100;
+  const lamp = (x: number, y: number, active: boolean) => {
+    const strength = intensity * (active ? 1 : 0.55);
+    for (let radius = 100; radius >= 12; radius -= 10)
+      graphics
+        .fillStyle(0xffdc9b, 0.014 * strength)
+        .fillEllipse(x, y + 25, radius * 2, radius * 1.25);
+    graphics.fillStyle(0x77684e, 0.8).fillRoundedRect(x - 11, y - 4, 22, 9, 3);
+    graphics
+      .fillStyle(0xffe8b5, 0.55 + 0.4 * strength)
+      .fillRoundedRect(x - 9, y - 5, 18, 5, 2);
+  };
+  for (const x of [55, 500, 945])
+    for (const y of [90, 355, 570]) lamp(x, y, true);
+  for (const station of workingStations)
+    graphics
+      .fillStyle(0x83d9e1, 0.12 * intensity)
+      .fillEllipse(station.x * 10, station.y * 6.4 - 18, 54, 26);
+  areas.forEach((area, index) =>
+    lamp(area.x * 10, area.y * 6.4 - 47, occupied[index]),
+  );
+}

@@ -1,5 +1,7 @@
 import { drawOfficeFurniture } from "./furnitureArt";
 import { officeActivity } from "./officeActivities";
+import { compactAgentState, nightIntensity } from "./officePresentation";
+import { paintOfficeLamps } from "./officeLighting";
 import Phaser from "phaser";
 import { officeAppearance } from "../../officeArt/HabblaudCharacter";
 import {
@@ -10,7 +12,7 @@ import {
   POSE_FRAMES,
 } from "../../officeArt/art/character/render";
 import type { Dir, Pose } from "../../officeArt/art/api";
-import { propCatalog, furniture, statusLabel } from "../officeModel";
+import { propCatalog, furniture } from "../officeModel";
 import type { OfficeAgent, OfficeProp } from "../officeModel";
 import { officeRoute, type Point, type Obstacle } from "../officeNavigation";
 import { planOfficeLife } from "../useOfficeLife";
@@ -30,6 +32,7 @@ interface Actor {
   speed: number;
   turnUntil: number;
   signalUntil: number;
+  hovered: boolean;
   completedUntil: number;
   nextPlan: number;
 }
@@ -42,6 +45,8 @@ export class OfficeScene extends Phaser.Scene {
   private layout = "";
   private obstacles: Obstacle[] = [];
   private reservations: Point[] = [];
+  private lamps?: Phaser.GameObjects.Graphics;
+  private lampSignature = "";
   private dragging = false;
   private manualCamera = false;
   private userZoom = 1;
@@ -369,15 +374,14 @@ export class OfficeScene extends Phaser.Scene {
         .setData("screenDY", dy);
     }
     const night = this.state.lighting === "night";
-    if(night) {
-      const lamps=this.add.graphics().setDepth(1800).setData('officeProp',true);
-      for(const x of [55,945]) {
-        for(let radius=70;radius>8;radius-=8) lamps.fillStyle(0xffd894,.015).fillCircle(x,68,radius);
-        lamps.fillStyle(0xf5d18c).fillRoundedRect(x-6,48,12,18,3);
-      }
-    }
     const tint = this.add.graphics().setDepth(2000);
-    if (night) tint.fillStyle(0x102645, 0.22).fillRect(0, 0, W, H);
+    if (night)
+      tint
+        .fillStyle(
+          0x102645,
+          0.2 - nightIntensity(this.state.nightBrightness ?? 75) * 0.0012,
+        )
+        .fillRect(0, 0, W, H);
     else {
       tint.fillStyle(
         this.state.lighting === "evening" ? 0xffae65 : 0xfff0b4,
@@ -437,6 +441,7 @@ export class OfficeScene extends Phaser.Scene {
         this.state.areas,
         this.state.floorColor,
         this.state.lighting,
+        this.state.nightBrightness,
         this.state.editing,
         this.state.season,
         this.state.celebration,
@@ -531,9 +536,18 @@ export class OfficeScene extends Phaser.Scene {
           speed: 0,
           turnUntil: 0,
           signalUntil: 0,
+          hovered: false,
           completedUntil: 0,
           nextPlan: 0,
         };
+        sprite.on("pointerover", () => {
+          const current = this.actors.get(agent.id);
+          if (current) current.hovered = true;
+        });
+        sprite.on("pointerout", () => {
+          const current = this.actors.get(agent.id);
+          if (current) current.hovered = false;
+        });
         this.actors.set(agent.id, actor);
       }
       if (
@@ -702,22 +716,36 @@ export class OfficeScene extends Phaser.Scene {
       actor.sprite.setTint(
         this.state.selectedId === agent.id ? 0xfff3c4 : 0xffffff,
       );
+      const stateBadge = compactAgentState(
+        agent.status,
+        actor.hovered || this.state.selectedId === agent.id,
+      );
+      const signal =
+        time < actor.completedUntil
+          ? " ✓"
+          : time < actor.signalUntil &&
+              agent.status !== "review" &&
+              agent.status !== "blocked"
+            ? " •"
+            : "";
       actor.label
         .setText(
           agent.name +
-            (this.state.selectedId === agent.id || time < actor.signalUntil
-              ? "\n" +
-                statusLabel[agent.status] +
-                " · " +
-                agent.task.slice(0, 42)
-              : stationary && routine.label
-                ? "\n" + (greeting ? "Olá!" : routine.label)
-                : ""),
+            signal +
+            (stateBadge.label ? "\n" + stateBadge.label : ""),
         )
         .setPosition(actor.point.x, actor.point.y + 5)
         .setDepth(actor.point.y + 11)
         .setVisible(!this.state.editing);
       actor.aid.clear().setDepth(actor.point.y + 12);
+      if (!this.state.editing)
+        actor.aid
+          .fillStyle(stateBadge.color)
+          .fillCircle(
+            actor.point.x - actor.label.width / 2 - 5,
+            actor.point.y + 12,
+            3,
+          );
       actor.aid
         .fillStyle(0x273c3b, 0.18)
         .fillEllipse(actor.point.x, actor.point.y - 1, 30, 9);
@@ -739,6 +767,41 @@ export class OfficeScene extends Phaser.Scene {
       if (agent.accessibility === "hearing-aid")
         actor.aid.fillStyle(0xe1c487).fillRect(x + 12, y - 46, 4, 6);
     }
+    if (this.state.lighting === "night") {
+      const occupied = this.state.areas.map((area) =>
+        [...this.actors.values()].some(
+          (actor) =>
+            actor.agent.status !== "offline" &&
+            Math.abs(actor.point.x - area.x * 10) < 125 &&
+            Math.abs(actor.point.y - area.y * 6.4) < 100,
+        ),
+      );
+      const workingStations = this.state.props.filter(
+        (prop) =>
+          prop.kind === "workstation" &&
+          this.state.agents.some(
+            (agent) => agent.id === prop.agentId && agent.status === "working",
+          ),
+      );
+      const signature = JSON.stringify([
+        this.state.areas,
+        occupied,
+        this.state.nightBrightness,
+        workingStations,
+      ]);
+      if (!this.lamps) this.lamps = this.add.graphics().setDepth(2001);
+      this.lamps.setVisible(true);
+      if (signature !== this.lampSignature) {
+        paintOfficeLamps(
+          this.lamps,
+          this.state.areas,
+          occupied,
+          this.state.nightBrightness ?? 75,
+          workingStations,
+        );
+        this.lampSignature = signature;
+      }
+    } else this.lamps?.setVisible(false);
     if (Boolean(this.state.autoCamera) !== this.lastAuto) {
       this.manualCamera = false;
       this.lastAuto = Boolean(this.state.autoCamera);

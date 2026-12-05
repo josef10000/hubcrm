@@ -19,6 +19,7 @@ export interface OfficeSceneState {
   selectedProps?: string[];
   selectProp?: (id: string, multiple: boolean) => void;
   lighting: string;
+  nightBrightness?: number;
   season?: string;
   celebration?: string;
   meeting?: OfficeMeeting | null;
