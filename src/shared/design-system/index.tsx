@@ -15,7 +15,7 @@ export const Button = ({
   className = '', 
   ...props 
 }: ButtonProps) => {
-  const baseStyles = "hub-button inline-flex items-center justify-center rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
+  const baseStyles = "hub-button hub-motion-control inline-flex items-center justify-center rounded-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
   
   const variants = {
     primary: "bg-primary-500 text-white hover:bg-primary-600 shadow-lg shadow-primary-500/20",
@@ -50,7 +50,7 @@ export const Card = ({ children, className = '', glass = false }: { children: Re
   return (
     <div className={`
       ${glass ? 'bg-surface-glass backdrop-blur-md' : 'bg-surface-elevated'} 
-      border border-white/10 rounded-xl overflow-hidden transition-all duration-300
+      border border-white/10 rounded-xl overflow-hidden hub-motion-surface
       ${className}
     `}>
       {children}

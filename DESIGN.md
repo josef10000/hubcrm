@@ -35,7 +35,9 @@ Formulários extensos abrem em janela ou painel com rolagem interna, título ace
 
 ## Movimento, responsividade e acessibilidade
 
-Movimentos da interface sinalizam seleção, abertura e conclusão. Usar `prefers-reduced-motion` para reduzir efeitos ambientais e de interface preservando os estados. Não interromper a representação de tarefas por uma preferência visual. Adaptação para toque, foco e teclado pertence ao componente, não a uma correção isolada por página.
+Movimentos da interface sinalizam seleção, abertura e conclusão. Os tokens compartilhados definem 120 ms para controles, 160 ms para mudanças de cor e 220 ms para superfícies; use as classes `hub-motion-control`, `hub-motion-colors` e `hub-motion-surface` em vez de `transition-all`. Mantenha as propriedades animadas explícitas e não anime layout sem necessidade.
+
+Usar `prefers-reduced-motion` para reduzir efeitos ambientais e de interface preservando os estados e o feedback de carregamento. Não interromper a representação de tarefas por uma preferência visual. Adaptação para toque, foco e teclado pertence ao componente, não a uma correção isolada por página.
 
 Conferir desktop 1440×900, notebook 1280×720 e celular 390×844. Conferir tema claro, foco por teclado, formulários, erro, vazio, textos longos, inspeção independente e tela cheia. Capturas e testes demonstram os fluxos observados; não equivalem a certificação completa WCAG.
 

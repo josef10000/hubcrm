@@ -31,7 +31,7 @@ export default function NavItem({ icon: Icon, label, path, onClick, badge, newTa
           window.open(new URL(path, window.location.origin).toString(), '_blank', 'noopener,noreferrer');
         }}
         aria-current={isActive ? 'page' : undefined}
-        className={`flex-1 flex items-center justify-between px-4 py-2.5 rounded-xl transition-all ${
+        className={`hub-motion-control flex-1 flex items-center justify-between px-4 py-2.5 rounded-xl ${
           themeColor === 'cyberpunk' ? 'glitch-hover' : ''
         } ${
           isActive
@@ -64,7 +64,7 @@ export default function NavItem({ icon: Icon, label, path, onClick, badge, newTa
           e.stopPropagation();
           togglePinItem(path);
         }}
-        className={`p-2 rounded-lg transition-all ${
+        className={`hub-motion-control p-2 rounded-lg ${
           isPinned 
           ? 'text-amber-500 opacity-100' 
           : 'text-gray-600 opacity-0 group-hover/item:opacity-100 hover:text-amber-400 hover:bg-amber-500/10'

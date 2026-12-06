@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence, HTMLMotionProps } from 'framer-motion';
+import { motion, AnimatePresence, HTMLMotionProps, useReducedMotion } from 'framer-motion';
 import { Loader2, Check, AlertCircle } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -27,6 +27,7 @@ export function SaveButton({
 }: SaveButtonProps) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [dynErrorText, setDynErrorText] = useState(errorText);
+  const shouldReduceMotion = useReducedMotion();
 
   const handlePress = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     if (status !== 'idle' || disabled) return;
@@ -73,9 +74,9 @@ export function SaveButton({
       type="button"
       onClick={handlePress}
       disabled={status === 'loading' || disabled}
-      animate={status === 'error' ? shakeAnimation : { x: 0 }}
+      animate={status === 'error' && !shouldReduceMotion ? shakeAnimation : { x: 0 }}
       className={cn(
-        "px-6 py-2.5 rounded-xl font-bold transition-all relative flex items-center justify-center gap-2 border shadow-sm select-none active:scale-98 overflow-hidden",
+        "hub-motion-control px-6 py-2.5 rounded-xl font-bold relative flex items-center justify-center gap-2 border shadow-sm select-none active:scale-98 overflow-hidden",
         statusClasses[status],
         className
       )}
@@ -85,12 +86,12 @@ export function SaveButton({
         {status === 'loading' && (
           <motion.span
             key="loading"
-            initial={{ opacity: 0, y: 15 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
+            exit={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -15 }}
             className="flex items-center gap-2"
           >
-            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+            <Loader2 className={`h-4 w-4 shrink-0 ${shouldReduceMotion ? '' : 'animate-spin'}`} />
             <span>{loadingText}</span>
           </motion.span>
         )}
@@ -98,9 +99,9 @@ export function SaveButton({
         {status === 'success' && (
           <motion.span
             key="success"
-            initial={{ opacity: 0, y: 15 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
+            exit={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -15 }}
             className="flex items-center gap-2"
           >
             {/* SVG customizado e animado para desenhar o checkmark na tela */}
@@ -112,9 +113,9 @@ export function SaveButton({
               strokeWidth={3}
             >
               <motion.path
-                initial={{ pathLength: 0 }}
+                initial={shouldReduceMotion ? { pathLength: 1 } : { pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 0.35, ease: 'easeOut' }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: 'easeOut' }}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 d="M5 13l4 4L19 7"
@@ -127,9 +128,9 @@ export function SaveButton({
         {status === 'error' && (
           <motion.span
             key="error"
-            initial={{ opacity: 0, y: 15 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
+            exit={shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: -15 }}
             className="flex items-center gap-2"
           >
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -140,7 +141,7 @@ export function SaveButton({
         {status === 'idle' && (
           <motion.span
             key="idle"
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="flex items-center gap-2"

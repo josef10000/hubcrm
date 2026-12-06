@@ -8,8 +8,32 @@
   --hub-radius-control: 10px;
   --hub-radius-panel: 16px;
   --hub-focus-ring: var(--primary-400);
+  --hub-motion-fast: 120ms;
   --hub-motion-duration: 160ms;
+  --hub-motion-deliberate: 220ms;
+  --hub-motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --hub-motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --hub-shadow-panel: 0 12px 32px rgb(0 0 0 / 16%);
+}
+
+@layer components {
+  .hub-motion-colors {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--hub-motion-duration);
+    transition-timing-function: var(--hub-motion-ease-standard);
+  }
+
+  .hub-motion-control {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--hub-motion-fast);
+    transition-timing-function: var(--hub-motion-ease-out);
+  }
+
+  .hub-motion-surface {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--hub-motion-deliberate);
+    transition-timing-function: var(--hub-motion-ease-standard);
+  }
 }
 
 @layer base {
@@ -26,6 +50,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hub-button { transition: none; }
+  .hub-motion-colors,
+  .hub-motion-control,
+  .hub-motion-surface {
+    transition-duration: 0.01ms !important;
+  }
+
   .hub-button:active { transform: none; }
 }

@@ -41,7 +41,7 @@ export default function Pagination({
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-white/5 disabled:cursor-not-allowed transition-all active:scale-95"
+          className="hub-motion-control p-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-white/5 disabled:cursor-not-allowed active:scale-95"
           aria-label="Página Anterior"
         >
           <ChevronLeft size={20} />
@@ -65,7 +65,7 @@ export default function Pagination({
               <button
                 key={page}
                 onClick={() => onPageChange(page)}
-                className={`w-10 h-10 rounded-xl font-bold text-sm transition-all active:scale-90 ${
+                className={`hub-motion-control w-10 h-10 rounded-xl font-bold text-sm active:scale-90 ${
                   currentPage === page 
                   ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20 scale-110' 
                   : 'bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white'
@@ -80,7 +80,7 @@ export default function Pagination({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-white/5 disabled:cursor-not-allowed transition-all active:scale-95"
+          className="hub-motion-control p-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-white/5 disabled:cursor-not-allowed active:scale-95"
           aria-label="Próxima Página"
         >
           <ChevronRight size={20} />
