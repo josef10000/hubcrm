@@ -41,7 +41,7 @@ describe('funnel layout and connections', () => {
 
 describe('funnel traffic simulation', () => {
   it('allocates traffic, records ad costs, and calculates revenue from affiliate commissions', () => {
-    const source = node('ad', 'traffic', 'meta_ads', { costPerClick: 1 });
+    const source = node('ad', 'traffic', 'meta_ads', { conversionRate: 100, costPerClick: 1 });
     const page = node('page', 'page', 'sales_page', { conversionRate: 2 });
     const offer = node('offer', 'offer', 'affiliate_product', { price: 200, commissionRate: 20, conversionRate: 25 });
     const funnel = { nodes: [source, page, offer], connections: [connection('ad', 'page'), connection('page', 'offer')] };
@@ -54,5 +54,9 @@ describe('funnel traffic simulation', () => {
       bottleneckIds: ['page'],
       trafficMap: { ad: 100, page: 100, offer: 2 },
     });
+    expect(simulateFunnelTraffic({
+      ...funnel,
+      nodes: [{ ...source, conversionRate: undefined }, page, offer],
+    }, 100)).toMatchObject({ totalRevenue: 0, estimatedCost: 0 });
   });
 });

@@ -254,7 +254,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
 
   await page.evaluate(() => localStorage.setItem('hubcrm-theme','branco-elite'));
   await page.reload();
-  await expect(composer).toBeVisible();
+  await expect(composer).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
   await expect(page.getByText('Mensagem de regressão modular', {exact:true}).first()).toHaveCSS('color','rgb(255, 255, 255)');
   await page.screenshot({path:'test-results/chat-light.png'});

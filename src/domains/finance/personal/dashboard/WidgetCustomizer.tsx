@@ -33,8 +33,8 @@ export function WidgetCustomizer({ layout, close, save }: {
     try {
       await save(draft);
       close();
-    } catch {
-      setError('Não foi possível salvar o layout. Confira a conexão e tente novamente.');
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Não foi possível salvar o layout.');
       setBusy(false);
     }
   }
