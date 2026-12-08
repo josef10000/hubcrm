@@ -1,0 +1,3 @@
+The day, night and relief maps are WebP derivatives of the [three-globe example textures](https://github.com/vasturiano/three-globe/tree/master/example/img) previously used by the Hub (earth-blue-marble.jpg, earth-night.jpg and earth-topology.png). The cloud opacity maps are original procedural illustrations, with the same longitudinal seam as the surface maps. They represent decorative clouds rather than current weather.
+
+The boundaries file contains the transform and arcs from [world-atlas countries-110m](https://github.com/topojson/world-atlas), derived from Natural Earth public-domain geographic data.

@@ -22,8 +22,22 @@ export interface GlobeSaleNotice {
   productName: string;
   channel: string;
   regionName?: string;
-  regionLat?: number;
-  regionLon?: number;
+  regions: GlobeSaleRegion[];
+}
+
+export interface GlobeSaleRegion {
+  lat: number;
+  lon: number;
+}
+
+function regionsOfSales(sales: GlobeSale[]): GlobeSaleRegion[] {
+  const regions = new Map<string, GlobeSaleRegion>();
+  for (const { regionLat: lat, regionLon: lon } of sales) {
+    if (lat !== undefined && lon !== undefined) {
+      regions.set(`${lat},${lon}`, { lat, lon });
+    }
+  }
+  return Array.from(regions.values());
 }
 
 interface OrderRecord {
@@ -140,8 +154,7 @@ export function useGlobeSales() {
                 productName: group.length === 1 ? latest.productName : 'Novas vendas',
                 channel: group.length === 1 ? latest.channel : 'Vários canais',
                 regionName: group.length === 1 ? latest.regionName : undefined,
-                regionLat: group.length === 1 ? latest.regionLat : undefined,
-                regionLon: group.length === 1 ? latest.regionLon : undefined,
+                regions: regionsOfSales(group),
               });
               if (dismissTimer.current !== null) window.clearTimeout(dismissTimer.current);
               dismissTimer.current = window.setTimeout(() => setNotice(null), 6500);

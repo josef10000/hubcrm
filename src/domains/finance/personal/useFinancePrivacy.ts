@@ -1,17 +1,7 @@
-import { useSyncExternalStore } from 'react';
-
-function subscribe(refresh: () => void) {
-  const observer = new MutationObserver(refresh);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hub-privacy'] });
-  return () => observer.disconnect();
-}
-
-function privacyActive() {
-  return document.documentElement.dataset.hubPrivacy === 'active';
-}
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
 export function useFinancePrivacy(discreet = false) {
-  const globalPrivacy = useSyncExternalStore(subscribe, privacyActive, () => false);
+  const globalPrivacy = useHubPrivacy();
   return discreet || globalPrivacy;
 }
 

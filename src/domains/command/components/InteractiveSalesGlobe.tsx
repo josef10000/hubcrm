@@ -14,18 +14,15 @@ import {
 import {
   buildCountryBordersGeometry,
   calculateSubsolarPoint,
-  createEarthFallbackTexture,
   latLonToVector3
 } from '../three/earthGeo';
 
-const TEXTURE_URLS = {
-  day: 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg',
-  night: 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg',
-  bump: 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-topology.png'
-};
+import { loadEarthTextures } from '../three/loadEarthTextures';
+import { createSaleEffects } from '../three/saleEffects';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
 const EARTH_RADIUS = 1;
-const OUTER_ATMOSPHERE_RADIUS = 1.034;
+const OUTER_ATMOSPHERE_RADIUS = 1.018;
 const INNER_ATMOSPHERE_RADIUS = 1.005;
 const AUTO_ROTATE_SPEED = 0.045;
 
@@ -38,7 +35,7 @@ export function InteractiveSalesGlobe() {
   const { themeColor } = useUI();
   const palette = getThemePalette(themeColor);
   const { sales, notice, loading: salesLoading, unavailable: salesUnavailable } = useGlobeSales();
-  const salePulseRef = useRef(0);
+  const privateMode = useHubPrivacy();
   const saleEffectRef = useRef<((sale: GlobeSaleNotice) => void) | null>(null);
   const modeMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
   const operationsOverlayRef = useRef<THREE.Group | null>(null);
@@ -48,13 +45,15 @@ export function InteractiveSalesGlobe() {
 
   useEffect(() => {
     viewModeRef.current = viewMode;
-    if (modeMaterialRef.current) modeMaterialRef.current.uniforms.uTheme.value = viewMode === 'operations' ? 1 : 0;
+    const { outerAtmMat, innerAtmMat } = themeMaterialsRef.current;
+    for (const material of [modeMaterialRef.current, outerAtmMat, innerAtmMat]) {
+      if (material) material.uniforms.uTheme.value = viewMode === 'operations' ? 1 : 0;
+    }
     if (operationsOverlayRef.current) operationsOverlayRef.current.visible = viewMode === 'operations';
   }, [viewMode]);
 
   useEffect(() => {
     if (!notice) return;
-    salePulseRef.current = 1;
     saleEffectRef.current?.(notice);
   }, [notice]);
 
@@ -158,16 +157,6 @@ export function InteractiveSalesGlobe() {
     const earthGroup = new THREE.Group();
     earthGroup.rotation.y = -0.7;
     scene.add(earthGroup);
-
-    const activeSaleEffects: Array<{
-      startedAt: number;
-      line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
-      marker: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
-      geometry: THREE.BufferGeometry;
-      material: THREE.LineBasicMaterial;
-      markerGeometry: THREE.SphereGeometry;
-      markerMaterial: THREE.MeshBasicMaterial;
-    }> = [];
 
     // 5. Subtle Sci-Fi Orbital Rings & Tactical Grid (synced with system theme)
     const futuristicGroup = new THREE.Group();
@@ -287,7 +276,7 @@ export function InteractiveSalesGlobe() {
         disposableGeometries.push(bordersGeo);
         disposableMaterials.push(bordersMat);
         themeMaterialsRef.current.bordersMat = bordersMat;
-        earthGroup.add(new THREE.LineSegments(bordersGeo, bordersMat));
+        futuristicGroup.add(new THREE.LineSegments(bordersGeo, bordersMat));
       })
       .catch(() => {
         // Graceful skip if offline
@@ -303,7 +292,7 @@ export function InteractiveSalesGlobe() {
     });
     const hqMarker = new THREE.Mesh(markerGeo, markerMat);
     hqMarker.position.copy(hqPos);
-    earthGroup.add(hqMarker);
+    futuristicGroup.add(hqMarker);
     themeMaterialsRef.current.markerMat = markerMat;
 
     const markerRingGeo = new THREE.RingGeometry(0.013, 0.019, 32);
@@ -316,38 +305,16 @@ export function InteractiveSalesGlobe() {
     const hqRing = new THREE.Mesh(markerRingGeo, markerRingMat);
     hqRing.position.copy(hqPos);
     hqRing.lookAt(new THREE.Vector3(0, 0, 0));
-    earthGroup.add(hqRing);
+    futuristicGroup.add(hqRing);
     themeMaterialsRef.current.markerRingMat = markerRingMat;
 
     disposableGeometries.push(markerGeo, markerRingGeo);
     disposableMaterials.push(markerMat, markerRingMat);
 
+    const saleEffects = createSaleEffects(earthGroup, EARTH_RADIUS);
     saleEffectRef.current = sale => {
-      salePulseRef.current = 1;
-      if (typeof sale.regionLat !== 'number' || typeof sale.regionLon !== 'number') return;
-      const regionStart = latLonToVector3(-15.8267, -47.9218, EARTH_RADIUS + 0.009);
-      const regionEnd = latLonToVector3(sale.regionLat, sale.regionLon, EARTH_RADIUS + 0.012);
-      const control = regionStart.clone().add(regionEnd).normalize().multiplyScalar(EARTH_RADIUS + 0.19);
-      const curve = new THREE.QuadraticBezierCurve3(regionStart, control, regionEnd);
-      const geometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(72));
-      geometry.setDrawRange(0, 1);
-      const paletteNow = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
-      const material = new THREE.LineBasicMaterial({
-        color: new THREE.Color(paletteNow.lightHex), transparent: true, opacity: 0.9, depthWrite: false
-      });
-      const line = new THREE.Line(geometry, material);
-      earthGroup.add(line);
-
-      const markerGeometry = new THREE.SphereGeometry(0.016, 18, 18);
-      const markerMaterial = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(paletteNow.primaryHex), transparent: true, opacity: 1
-      });
-      const marker = new THREE.Mesh(markerGeometry, markerMaterial);
-      marker.position.copy(regionEnd);
-      earthGroup.add(marker);
-      activeSaleEffects.push({
-        startedAt: performance.now(), line, marker, geometry, material, markerGeometry, markerMaterial
-      });
+      const colors = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
+      saleEffects.show(sale.regions, viewModeRef.current, colors.primaryHex, colors.lightHex);
     };
 
     // 8. Load High-Resolution NASA Earth Textures & Custom Shaders
@@ -355,48 +322,32 @@ export function InteractiveSalesGlobe() {
     let outerAtmMat: THREE.ShaderMaterial | null = null;
     let innerAtmMat: THREE.ShaderMaterial | null = null;
 
-    const textureLoader = new THREE.TextureLoader();
-    Promise.all([
-      textureLoader
-        .loadAsync(TEXTURE_URLS.day)
-        .catch(() => createEarthFallbackTexture('#1b4965', '#62b6cb', 'day')),
-      textureLoader
-        .loadAsync(TEXTURE_URLS.night)
-        .catch(() => createEarthFallbackTexture('#03071e', '#370617', 'night')),
-      textureLoader
-        .loadAsync(TEXTURE_URLS.bump)
-        .catch(() => createEarthFallbackTexture('#101010', '#909090', 'bump'))
-    ]).then(([dayMap, nightMap, bumpMap]) => {
-      if (disposed) {
-        dayMap.dispose();
-        nightMap.dispose();
-        bumpMap.dispose();
-        return;
+    loadEarthTextures(width, height, renderer.getPixelRatio()).then(([dayMap, nightMap, bumpMap, cloudMap]) => {
+      for (const texture of [dayMap, nightMap, bumpMap, cloudMap]) {
+        if (!texture) continue;
+        if (disposed) texture.dispose();
+        else {
+          texture.anisotropy = maxAniso;
+          disposableTextures.push(texture);
+        }
       }
-
-      dayMap.colorSpace = THREE.SRGBColorSpace;
-      nightMap.colorSpace = THREE.SRGBColorSpace;
-      bumpMap.colorSpace = THREE.NoColorSpace;
-      [dayMap, nightMap, bumpMap].forEach(tex => {
-        tex.anisotropy = maxAniso;
-        disposableTextures.push(tex);
-      });
-
+      if (disposed) return;
+      const theme = viewModeRef.current === 'operations' ? 1 : 0;
       const currentPalette = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
 
       const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 128, 128);
-      earthMat = createEarthShaderMaterial(dayMap, nightMap, bumpMap, true, viewModeRef.current === 'operations' ? 1 : 0);
+      earthMat = createEarthShaderMaterial(dayMap, nightMap, bumpMap, true, theme, cloudMap);
       modeMaterialRef.current = earthMat;
       const earthMesh = new THREE.Mesh(earthGeo, earthMat);
       earthGroup.add(earthMesh);
 
       const outerAtmGeo = new THREE.SphereGeometry(OUTER_ATMOSPHERE_RADIUS, 64, 64);
-      outerAtmMat = createOuterAtmosphereMaterial(0, currentPalette.lightHex);
+      outerAtmMat = createOuterAtmosphereMaterial(theme, currentPalette.lightHex);
       earthGroup.add(new THREE.Mesh(outerAtmGeo, outerAtmMat));
       themeMaterialsRef.current.outerAtmMat = outerAtmMat;
 
       const innerAtmGeo = new THREE.SphereGeometry(INNER_ATMOSPHERE_RADIUS, 64, 64);
-      innerAtmMat = createInnerAtmosphereMaterial(0, currentPalette.primaryHex);
+      innerAtmMat = createInnerAtmosphereMaterial(theme, currentPalette.primaryHex);
       earthGroup.add(new THREE.Mesh(innerAtmGeo, innerAtmMat));
       themeMaterialsRef.current.innerAtmMat = innerAtmMat;
 
@@ -452,12 +403,6 @@ export function InteractiveSalesGlobe() {
         earthGroup.rotation.y += AUTO_ROTATE_SPEED * delta;
       }
 
-      // Mantém o movimento ambiente discreto; a venda dispara um pulso claro no marcador central.
-      salePulseRef.current = Math.max(0, salePulseRef.current - delta * 0.72);
-      const ambientPulse = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.035;
-      const pulse = 1 + ambientPulse + salePulseRef.current * 0.55;
-      hqMarker.scale.setScalar(pulse);
-
       // A posição solar muda de forma desprezível por quadro; atualize no máximo uma vez por minuto.
       const solarMinute = Math.floor(Date.now() / 60_000);
       if (solarMinute !== lastSolarMinute) {
@@ -467,6 +412,7 @@ export function InteractiveSalesGlobe() {
       }
 
       if (earthMat) {
+        if (!reducedMotion) earthMat.uniforms.uCloudOffset.value = (elapsed * 0.00022) % 1;
         earthMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);
       }
       if (outerAtmMat) {
@@ -476,24 +422,7 @@ export function InteractiveSalesGlobe() {
         innerAtmMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);
       }
 
-      for (let index = activeSaleEffects.length - 1; index >= 0; index -= 1) {
-        const effect = activeSaleEffects[index];
-        const age = performance.now() - effect.startedAt;
-        const progress = reducedMotion ? 1 : Math.min(age / 2_200, 1);
-        effect.geometry.setDrawRange(0, Math.max(2, Math.ceil(73 * progress)));
-        effect.material.opacity = reducedMotion ? 0.9 : Math.max(0, 0.9 * (1 - progress));
-        effect.marker.scale.setScalar(reducedMotion ? 1 : 0.72 + Math.sin(progress * Math.PI) * 0.72);
-        effect.markerMaterial.opacity = reducedMotion ? 1 : Math.max(0, 1 - progress);
-        if (age >= 2_200) {
-          earthGroup.remove(effect.line, effect.marker);
-          effect.geometry.dispose();
-          effect.material.dispose();
-          effect.markerGeometry.dispose();
-          effect.markerMaterial.dispose();
-          activeSaleEffects.splice(index, 1);
-        }
-      }
-
+      saleEffects.update(viewModeRef.current, reducedMotion);
       renderer.render(scene, camera);
     };
 
@@ -519,14 +448,7 @@ export function InteractiveSalesGlobe() {
       disposableGeometries.forEach(g => g.dispose());
       disposableMaterials.forEach(m => m.dispose());
       disposableTextures.forEach(t => t.dispose());
-      activeSaleEffects.forEach(effect => {
-        earthGroup.remove(effect.line, effect.marker);
-        effect.geometry.dispose();
-        effect.material.dispose();
-        effect.markerGeometry.dispose();
-        effect.markerMaterial.dispose();
-      });
-
+      saleEffects.dispose();
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
@@ -535,11 +457,11 @@ export function InteractiveSalesGlobe() {
   }, []);
 
   return (
-    <div className="relative w-full h-[405px] xl:h-[455px] flex items-center justify-center select-none overflow-hidden group" data-sales-count={sales.length} data-globe-mode={viewMode}>
+    <div className="relative w-full h-[405px] xl:h-[455px] flex items-center justify-center select-none overflow-hidden group" data-sales-count={privateMode ? undefined : sales.length} data-globe-mode={viewMode}>
       {/* Halo ambiente suave na cor do tema ativo */}
       <div
         className="absolute w-72 h-72 rounded-full blur-[90px] opacity-20 pointer-events-none transition-colors duration-700"
-        style={{ backgroundColor: palette.primaryHex }}
+        style={{ backgroundColor: viewMode === 'operations' ? palette.primaryHex : '#315e86' }}
       />
 
       {/* Container WebGL Three.js */}
@@ -575,16 +497,16 @@ export function InteractiveSalesGlobe() {
         <div key={notice.id} role="status" aria-live="polite"
           className="absolute left-3 top-12 z-30 max-w-[min(19rem,calc(100%-1.5rem))] animate-in fade-in slide-in-from-top-2 duration-300 rounded-xl border border-emerald-300/25 bg-[#061510]/90 px-3 py-2 shadow-xl backdrop-blur-xl motion-reduce:animate-none">
           <p className="text-[11px] font-bold text-emerald-200">
-            {notice.count === 1 ? 'Venda confirmada' : `${notice.count} vendas confirmadas`}
+            {privateMode ? 'Venda confirmada' : notice.count === 1 ? 'Venda confirmada' : `${notice.count} vendas confirmadas`}
           </p>
           <p className="mt-0.5 truncate text-[10px] text-white">
-            {notice.productName} · {notice.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {notice.channel}
+            {notice.productName} · {privateMode ? '****' : notice.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {notice.channel}
             {notice.regionName ? ` · ${notice.regionName}` : ''}
           </p>
         </div>
       )}
 
-      <SalesGlobeDailySummary sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />
+      <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />
     </div>
   );
 }

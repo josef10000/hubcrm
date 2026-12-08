@@ -1,6 +1,7 @@
 import type { GlobeSale } from '../hooks/useGlobeSales';
 
 interface SalesGlobeDailySummaryProps {
+  privateMode: boolean;
   sales: GlobeSale[];
   loading: boolean;
   unavailable: boolean;
@@ -8,7 +9,7 @@ interface SalesGlobeDailySummaryProps {
   accentRgb: string;
 }
 
-export function SalesGlobeDailySummary({ sales, loading, unavailable, total, accentRgb }: SalesGlobeDailySummaryProps) {
+export function SalesGlobeDailySummary({ privateMode, sales, loading, unavailable, total, accentRgb }: SalesGlobeDailySummaryProps) {
   const lastSale = sales[0];
   return (
     <div
@@ -20,15 +21,15 @@ export function SalesGlobeDailySummary({ sales, loading, unavailable, total, acc
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-[11px] font-semibold text-gray-300">Brasil · Centro operacional</span>
           <span className="text-sm font-black tracking-wide text-white">
-            {loading ? '…' : unavailable ? '—' : `${sales.length.toLocaleString('pt-BR')} ${sales.length === 1 ? 'venda' : 'vendas'} hoje`}
+            {loading ? '…' : unavailable ? '—' : privateMode ? '**** vendas hoje' : `${sales.length.toLocaleString('pt-BR')} ${sales.length === 1 ? 'venda' : 'vendas'} hoje`}
           </span>
           <span className="text-[11px] font-bold text-emerald-300" title="Soma bruta dos pedidos pagos hoje">
-            {loading ? 'Sincronizando…' : unavailable ? 'Acesso restrito' : total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            {loading ? 'Sincronizando…' : unavailable ? 'Acesso restrito' : privateMode ? '****' : total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </span>
         </div>
         <p className="max-w-[min(21rem,calc(100vw-6rem))] truncate text-[10px] text-gray-400">
           {unavailable ? 'Métricas restritas para esta conta' : loading ? 'Carregando pedidos pagos…' : lastSale
-            ? `Última: ${lastSale.productName} · ${lastSale.channel} · ${new Date(lastSale.paidAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+            ? `Última: ${lastSale.productName} · ${lastSale.channel} · ${privateMode ? '****' : new Date(lastSale.paidAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
             : 'Nenhuma venda confirmada hoje'}
         </p>
       </div>

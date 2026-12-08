@@ -1115,3 +1115,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-08 — Tela cheia limpa do construtor de funis
 - Ao entrar em tela cheia, o canvas mostra apenas a estrutura: oculta cabeçalho, biblioteca, inspetor, barras de ações, minimapa, dados observados, projeção e modo foco seletivo. O modo normal continua com todas as ferramentas disponíveis.
 - O botão discreto `Configurar` abre os painéis. No cabeçalho em tela cheia, `Ocultar painéis` volta ao canvas limpo; Esc oculta painéis primeiro e sai da tela cheia no próximo Esc. Entrar em tela cheia fecha diálogos e prévias abertas.
+
+## 2026-12-08 — Globo de vendas
+- Satélite usa mapas WebP locais de 1K/2K, luz solar e nuvens ilustrativas com sombra. Operação acrescenta fronteiras, sede e arcos acima da superfície. Cada lote de pedidos pagos preserva as regiões aproximadas distintas para os pulsos sem consultas extras.
+- O resumo e o aviso mascaram diretamente os valores no modo de privacidade global; o canvas continua em movimento e respeita a preferência de movimento reduzido.

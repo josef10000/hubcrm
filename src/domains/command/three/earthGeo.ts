@@ -113,7 +113,7 @@ interface TopoJSONTopology {
 
 // Pure TypeScript TopoJSON arc decoder -> single merged THREE.LineSegments geometry
 export async function buildCountryBordersGeometry(radius: number): Promise<THREE.BufferGeometry> {
-  const url = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
+  const url = new URL('./assets/boundaries.json', import.meta.url).href;
   const res = await fetch(url);
   if (!res.ok) throw new Error('Failed to load country topology');
   const topo = (await res.json()) as TopoJSONTopology;
