@@ -9,8 +9,10 @@ type JourneyRow = { id: string; visitorKey: string; receivedAt: number; payload:
 type Touch = { at: number; source: string; medium: string; campaign: string; publicationId: string; path: string };
 
 function configuration() {
-  const { HUB_JOURNEY_D1_ACCOUNT_ID: account, HUB_JOURNEY_D1_DATABASE_ID: database,
-    HUB_JOURNEY_D1_TOKEN: token, HUB_JOURNEY_D1_FROM_DAY: from } = process.env;
+  const account = process.env.HUB_JOURNEY_D1_ACCOUNT_ID || process.env.R2_ACCOUNT_ID;
+  const database = process.env.HUB_JOURNEY_D1_DATABASE_ID;
+  const token = process.env.HUB_JOURNEY_D1_TOKEN || process.env.CodexD1Vercel;
+  const from = process.env.HUB_JOURNEY_D1_FROM_DAY;
   if (!account && !database && !token && !from) return null;
   if (!account || !/^[a-f0-9]{32}$/i.test(account) ||
       !database || !/^[a-f0-9-]{36}$/i.test(database) ||
