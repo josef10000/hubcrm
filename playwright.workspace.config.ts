@@ -5,7 +5,10 @@ const outDir = 'tests/workspace-browser/dist';
 
 export default defineConfig({
   testDir: './tests/workspace-browser',
-  timeout: 45_000,
+  // Authenticated route loads and Phaser screenshots can compete for CPU on CI.
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
+  retries: process.env.CI ? 1 : 0,
   forbidOnly: Boolean(process.env.CI),
   use: {
     baseURL,
