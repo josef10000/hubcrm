@@ -69,7 +69,7 @@ export async function saveChannelSettings(orgId: string, settings: CommerceChann
   const ref = doc(root(orgId, 'ecommerce_channel_settings'), safeId);
   await setDoc(ref, { ...settings, id: safeId, name: settings.name.trim(), createdAt: stamp(), updatedAt: stamp() }, { merge: true });
 }
-export async function saveStoreLink(orgId: string, store: Omit<CommerceStoreLink, 'createdAt' | 'updatedAt'>, existingId?: string) {
+export async function saveStoreLink(orgId: string, store: Omit<CommerceStoreLink, 'id' | 'createdAt' | 'updatedAt'>, existingId?: string) {
   const name = store.name.trim();
   if (!name) throw new Error('Informe um nome para a loja.');
   const safeUrl = (value: string) => {
