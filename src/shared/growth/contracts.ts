@@ -183,6 +183,7 @@ export interface ChannelObservation {
 }
 export interface GrowthOverview {
   observations?: ChannelObservation[];
+  trackingBudget?: { backend: "firestore" | "d1"; dailyLimit: number; cutover?: string };
   products: GrowthProduct[];
   publications: GrowthPublication[];
   daily: DailyMetric[];

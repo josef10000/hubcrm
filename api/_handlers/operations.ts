@@ -4,7 +4,7 @@ import { verifyHubOwner } from '../_utils/authMiddleware.js';
 import { db } from '../_utils/firebase.js';
 import { executionResultSchema, heartbeatSchema, runtimeToolCallSchema } from '../../src/shared/operations/contracts.js';
 import { OperationsError, parseInput, record, safeId } from '../_operations/errors.js';
-import { ownerOperation } from '../_operations/owner.js';
+import { operationsPulse, ownerOperation } from '../_operations/owner.js';
 import { claimExecution, finishExecution, isLeaseActive } from '../_operations/executions.js';
 import { acknowledgeDelivery, incomingWhatsApp, pendingDeliveries, recordHeartbeat, runtimeConfiguration, runtimeEvent, verifyGateway } from '../_operations/runtime.js';
 import { executionRef } from '../_operations/store.js';
@@ -13,6 +13,7 @@ import { executeOperationTool, OperationToolError } from '../_operations/tools.j
 const machineOps = new Set(['runtime-config', 'heartbeat', 'claim', 'result', 'tool', 'webhook-event', 'lease-state', 'runtime-event', 'delivery-result', 'pending-deliveries']);
 const leaseStateSchema = z.object({ executionId: z.string().max(200), leaseToken: z.string().min(16).max(256) }).strict();
 const workerSchema = z.object({ workerId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/) }).strict();
+const ownerReadOps = new Set(['overview', 'pulse']);
 
 /** Single multiplexed endpoint preserves the Hobby function budget; every operation has explicit owner or gateway authentication. */
 export async function handleOperations(req: VercelRequest, res: VercelResponse) {
@@ -23,7 +24,7 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     if (!['GET', 'POST'].includes(req.method || '')) { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'Método não permitido.' }); }
     const body = record(req.body);
     if (JSON.stringify(body).length > 100_000) throw new OperationsError(413, 'payload_too_large', 'A requisição excede o tamanho permitido.');
-    if ((op === 'overview' && req.method !== 'GET') || (op !== 'overview' && req.method !== 'POST')) {
+    if ((ownerReadOps.has(op) && req.method !== 'GET') || (!ownerReadOps.has(op) && req.method !== 'POST')) {
       throw new OperationsError(405, 'method_not_allowed', 'Método não permitido para essa operação.');
     }
     const providedOrg = req.method === 'GET' ? req.query.orgId : body.orgId;
@@ -53,10 +54,11 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     }
     const uid = await verifyHubOwner(req, res);
     if (!uid) return;
-    const profile = (await db.collection('profiles').doc(uid).get()).data();
+    const profile = providedOrg === uid ? undefined : (await db.collection('profiles').doc(uid).get()).data();
     const profileOrg = typeof profile?.orgId === 'string' && profile.orgId !== 'pending' ? profile.orgId : undefined;
     const orgId = safeId(providedOrg || profileOrg || uid, 'Organização');
     if (orgId !== uid && orgId !== profileOrg) throw new OperationsError(403, 'organization_forbidden', 'A organização não pertence à sessão atual.');
+    if (op === 'pulse') return res.status(200).json(await operationsPulse(orgId, req.query.since));
     return res.status(200).json(await ownerOperation(orgId, uid, op, body));
   } catch (error) {
     if (error instanceof OperationsError) return res.status(error.status).json({ error: error.message, code: error.code });

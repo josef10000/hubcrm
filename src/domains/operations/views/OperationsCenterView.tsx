@@ -24,12 +24,12 @@ export default function OperationsCenterView() {
   const {user,userProfile}=useAuth();
   const {effectiveOrgId}=useCRM();
   const orgId=effectiveOrgId || (userProfile?.orgId!=='pending'?userProfile?.orgId:'') || user?.uid;
-  const controller=useOperationsCenter(orgId);
-  const {data,loading,error,notice,busy}=controller;
   const [searchParams]=useSearchParams();
   const executionId=searchParams.get('executionId') || undefined;
   const [tab,setTab]=useState<Tab>(executionId?'executions':'overview');
   useEffect(()=>{if(executionId)setTab('executions');},[executionId]);
+  const controller=useOperationsCenter(orgId,tab!=='agents');
+  const {data,loading,error,notice,busy}=controller;
   const [requestSignal,setRequestSignal]=useState(0);
   return <div className="ops-center">
     <header className="ops-header"><div><h1>Integrações e agentes</h1><p>Configure suas conexões, acompanhe as tarefas e prepare a operação real.</p></div>

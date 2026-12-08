@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { ArchiveRestore } from 'lucide-react';
 import { toast } from 'sonner';
+import { db } from '@/lib/firebase';
 import { Button } from '@shared/design-system';
-import { money, type LedgerEntry } from '../ledger';
+import { money, type AuditEvent } from '../ledger';
 import type { usePersonalFinance } from '../usePersonalFinance';
 import { Empty, Panel } from './FinanceToolPrimitives';
 
@@ -16,15 +18,24 @@ const actionLabels: Record<string, string> = {
   archiveRecurrence: 'Recorrência pausada', generate: 'Lançamentos gerados',
   delete: 'Item excluído',
 };
-export function ActivityPanel({ finance }: { finance: Finance }) {
+export function ActivityPanel({ uid, finance }: { uid: string; finance: Finance }) {
   const [restoring, setRestoring] = useState('');
+  const [history, setHistory] = useState<{ events: AuditEvent[]; failed: boolean } | null>(null);
+
+  useEffect(() => {
+    const recent = query(collection(db, 'personalFinance', uid, 'audit'), orderBy('at', 'desc'), limit(150));
+    return onSnapshot(recent, snapshot => {
+      const events = snapshot.docs.map(document => ({ ...document.data(), id: document.id } as AuditEvent));
+      setHistory({ events, failed: false });
+    }, () => setHistory({ events: [], failed: true }));
+  }, [uid]);
+
   async function restore(id: string) {
     setRestoring(id);
     try { await finance.restoreEntry(id); toast.success('Lançamento restaurado'); }
     catch (cause) { toast.error(errorMessage(cause, 'Não foi possível restaurar o lançamento.')); }
     finally { setRestoring(''); }
   }
-  const events = [...finance.audit].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel title="Lixeira" description="Restaure lançamentos que foram removidos do extrato.">
@@ -43,9 +54,11 @@ export function ActivityPanel({ finance }: { finance: Finance }) {
         )}
       </Panel>
       <Panel title="Histórico de alterações">
-        {!events.length ? <Empty>Nenhuma atividade registrada.</Empty> : (
+        {!history ? <p role="status" className="text-sm text-text-muted">Carregando histórico…</p> : history.failed ? (
+          <p role="alert" className="text-sm text-accent-error">Não foi possível carregar o histórico.</p>
+        ) : !history.events.length ? <Empty>Nenhuma atividade registrada.</Empty> : (
           <ul className="max-h-[420px] divide-y divide-text-muted/15 overflow-auto pr-2">
-            {events.slice(0, 150).map(event => {
+            {history.events.map(event => {
               const time = new Date(event.at);
               return (
                 <li key={event.id} className="py-3 first:pt-0">

@@ -120,8 +120,9 @@ export async function acknowledgeDelivery(orgId: string, value: unknown) {
 export async function pendingDeliveries(orgId: string) {
   const config = orgRef(orgId).collection('operations').doc('config');
   return db.runTransaction(async transaction => {
-    const [policy, connection, candidates] = await Promise.all([transaction.get(config), transaction.get(connectionRef(orgId, 'evolution')),
-      transaction.get(orgRef(orgId).collection('operationExecutions').where('deliveryStatus', '==', 'pending').limit(5))]);
+    const candidates = await transaction.get(orgRef(orgId).collection('operationExecutions').where('deliveryStatus', '==', 'pending').limit(5));
+    if (candidates.empty) return { deliveries: [] };
+    const [policy, connection] = await Promise.all([transaction.get(config), transaction.get(connectionRef(orgId, 'evolution'))]);
     const evolution = connection.data();
     if (policy.data()?.policy?.paused || !evolution?.enabled || !evolution.autoReply) return { deliveries: [] };
     const deliveries: { executionId: string; instance: string; sender: string; messageId: string; text: string }[] = [];

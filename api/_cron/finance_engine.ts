@@ -12,16 +12,7 @@ import { asaasRequest } from '../_utils/asaas.js';
  * 4. Salvar resultados na subcoleção 'cashflow_projections'
  */
 
-export async function runFinanceEngine(req: VercelRequest, res: VercelResponse) {
-  const { secret } = req.query;
-
-  // 1. Validação de Segurança (Mesmo padrão do Chat)
-  // Certifique-se de configurar FINANCE_CRON_SECRET na Vercel
-  if (!secret || secret !== process.env.FINANCE_CRON_SECRET) {
-    console.error('[Finance Cron] Tentativa de acesso não autorizada');
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
+export async function runFinanceEngine(_req: VercelRequest, res: VercelResponse) {
   try {
     const now = new Date();
     console.log(`[Finance Cron] Iniciando processamento financeiro em ${now.toISOString()}`);

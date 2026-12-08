@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
 import {
-  collection, doc, getDocFromServer, getDocsFromServer, increment, onSnapshot, or, query, runTransaction,
+  collection, doc, getDocFromServer, getDocsFromServer, increment, limit, onSnapshot, or, query, runTransaction,
   setDoc, updateDoc, where,
   type DocumentData, type DocumentSnapshot, type Transaction,
 } from 'firebase/firestore';
@@ -20,14 +20,12 @@ interface Collections {
   cards: CreditCard[];
   entries: LedgerEntry[];
   invoices: CardInvoice[];
-  recurrences: RecurringEntry[];
-  audit: AuditEvent[];
 }
 
 type CollectionName = keyof Collections;
 
-const collectionNames: readonly CollectionName[] = ['accounts', 'cards', 'entries', 'invoices', 'recurrences', 'audit'];
-const emptyCollections: Collections = { accounts: [], cards: [], entries: [], invoices: [], recurrences: [], audit: [] };
+const collectionNames: readonly CollectionName[] = ['accounts', 'cards', 'entries', 'invoices'];
+const emptyCollections: Collections = { accounts: [], cards: [], entries: [], invoices: [] };
 
 interface SnapshotState {
   uid: string;
@@ -40,7 +38,7 @@ function initialState(uid: string): SnapshotState {
   return { uid, data: emptyCollections, errors: {}, loaded: {} };
 }
 
-function collectionRef(uid: string, name: CollectionName) {
+function collectionRef(uid: string, name: CollectionName | 'recurrences' | 'audit') {
   return collection(db, 'personalFinance', uid, name);
 }
 
@@ -197,14 +195,15 @@ export function usePersonalFinance(uid: string) {
   }
 
   async function deleteAccount(id: string) {
-    const [directEntries, transfersIn, attachedCards, paidInvoices, recurrences] = await Promise.all([
-      getDocsFromServer(query(collectionRef(uid, 'entries'), where('bankAccountId', '==', id))),
-      getDocsFromServer(query(collectionRef(uid, 'entries'), where('targetBankAccountId', '==', id))),
-      getDocsFromServer(query(collectionRef(uid, 'cards'), where('bankAccountId', '==', id))),
-      getDocsFromServer(query(collectionRef(uid, 'invoices'), where('paymentAccountId', '==', id))),
-      getDocsFromServer(query(collectionRef(uid, 'recurrences'), where('bankAccountId', '==', id))),
+    const references = await Promise.all([
+      getDocsFromServer(query(collectionRef(uid, 'entries'), or(
+        where('bankAccountId', '==', id), where('targetBankAccountId', '==', id),
+      ), limit(1))),
+      getDocsFromServer(query(collectionRef(uid, 'cards'), where('bankAccountId', '==', id), limit(1))),
+      getDocsFromServer(query(collectionRef(uid, 'invoices'), where('paymentAccountId', '==', id), limit(1))),
+      getDocsFromServer(query(collectionRef(uid, 'recurrences'), where('bankAccountId', '==', id), limit(1))),
     ]);
-    if ([directEntries, transfersIn, attachedCards, paidInvoices, recurrences].some(result => !result.empty)) {
+    if (references.some(result => !result.empty)) {
       throw new Error('Esta conta tem histórico ou cartões vinculados. Arquive a conta para preservar os registros.');
     }
     await runTransaction(db, async transaction => {
@@ -217,12 +216,12 @@ export function usePersonalFinance(uid: string) {
   }
 
   async function deleteCard(id: string) {
-    const [entries, invoices, recurrences] = await Promise.all([
-      getDocsFromServer(query(collectionRef(uid, 'entries'), where('cardId', '==', id))),
-      getDocsFromServer(query(collectionRef(uid, 'invoices'), where('cardId', '==', id))),
-      getDocsFromServer(query(collectionRef(uid, 'recurrences'), where('cardId', '==', id))),
+    const references = await Promise.all([
+      getDocsFromServer(query(collectionRef(uid, 'entries'), where('cardId', '==', id), limit(1))),
+      getDocsFromServer(query(collectionRef(uid, 'invoices'), where('cardId', '==', id), limit(1))),
+      getDocsFromServer(query(collectionRef(uid, 'recurrences'), where('cardId', '==', id), limit(1))),
     ]);
-    if ([entries, invoices, recurrences].some(result => !result.empty)) {
+    if (references.some(result => !result.empty)) {
       throw new Error('Este cartão tem faturas, lançamentos ou recorrências. Arquive o cartão para preservar o histórico.');
     }
     await runTransaction(db, async transaction => {

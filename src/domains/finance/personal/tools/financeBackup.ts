@@ -237,6 +237,10 @@ export interface RestoreStatus {
 
 export async function restoreFinanceBackup(uid: string, preview: RestorePreview, finance: Finance): Promise<RestoreStatus> {
   const { records, source } = preview;
+  const existingRecurrences = records.recurrences.length
+    ? await getDocsFromServer(collection(db, 'personalFinance', uid, 'recurrences'))
+    : null;
+  const recurrenceIds = new Set(existingRecurrences?.docs.map(document => document.id));
   const rejected: string[] = [];
   const results: RestoreStatus = { verified: 0, untouched: 0, rejected };
   const accounts = new Map(finance.accounts.map(account => [account.id, account.id]));
@@ -381,7 +385,7 @@ export async function restoreFinanceBackup(uid: string, preview: RestorePreview,
   }
   for (const item of records.recurrences) {
     const id = documentId(item.id);
-    if (finance.recurrences.some(recurrence => recurrence.id === id)) { results.untouched++; continue; }
+    if (recurrenceIds.has(id)) { results.untouched++; continue; }
     await process(string(item.description) || 'Recorrência', async () => {
       if (!id) throw new Error('Identificador da recorrência inválido.');
       const kind = item.kind;

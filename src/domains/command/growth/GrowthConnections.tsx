@@ -258,6 +258,15 @@ export function GrowthConnections({
           </div>
           <Code2 />
         </header>
+        {data.trackingBudget && (
+          <p className="growth-footnote">
+            {data.trackingBudget.backend === "d1" ? "Cloudflare D1" : "Firestore"}{" "}·{" "}
+            {data.trackingBudget.dailyLimit.toLocaleString("pt-BR")} eventos por dia compartilhados entre os sites.
+            {data.trackingBudget.backend === "firestore" && data.trackingBudget.cutover
+              ? ` D1 programado para ${new Date(data.trackingBudget.cutover + "T12:00:00-03:00").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.`
+              : ""}
+          </p>
+        )}
         <div className="growth-connection-layout">
           <div>
             {data.sites.length === 0 && (
@@ -280,7 +289,7 @@ export function GrowthConnections({
                 </a>
                 <small>
                   {site.enabled ? "Coleta habilitada" : "Coleta pausada"} ·
-                  limite de {site.dailyLimit.toLocaleString("pt-BR")}{" "}
+                  limite do site de {(site.dailyLimit ?? 10000).toLocaleString("pt-BR")}{" "}
                   eventos/dia
                 </small>
                 <button

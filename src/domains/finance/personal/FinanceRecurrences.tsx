@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarPlus, CirclePause, Pencil, Plus, RefreshCcw, X } from 'lucide-react';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { toast } from 'sonner';
+import { db } from '@/lib/firebase';
 import { Badge, Button } from '@shared/design-system';
 import { money, parseMoney, today, type RecurringEntry, type RecurringEntryInput } from './ledger';
 import type { usePersonalFinance } from './usePersonalFinance';
@@ -97,11 +99,17 @@ function ScheduleDialog({ finance, existing, close }: { finance: Finance; existi
   );
 }
 
-export default function FinanceRecurrences({ finance, month }: { finance: Finance; month: string }) {
+export default function FinanceRecurrences({ uid, finance, month }: { uid: string; finance: Finance; month: string }) {
   const [form, setForm] = useState<{ existing?: RecurringEntry } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [schedule, setSchedule] = useState<{ records: RecurringEntry[]; failed: boolean } | null>(null);
   const canSchedule = finance.accounts.some(account => !account.archived) || finance.cards.some(card => !card.archived);
-  const recurrences = finance.recurrences;
+  const recurrences = schedule?.records ?? [];
+
+  useEffect(() => onSnapshot(collection(db, 'personalFinance', uid, 'recurrences'), snapshot => {
+    const records = snapshot.docs.map(document => ({ ...document.data(), id: document.id } as RecurringEntry));
+    setSchedule({ records, failed: false });
+  }, () => setSchedule({ records: [], failed: true })), [uid]);
 
   async function run(operation: () => Promise<string>) {
     setBusy(true);
@@ -123,12 +131,14 @@ export default function FinanceRecurrences({ finance, month }: { finance: Financ
               const count = await finance.generateRecurrences(month);
               return count ? `${count} ${count === 1 ? 'lançamento gerado' : 'lançamentos gerados'}.` : 'O mês já está em dia.';
             })}><RefreshCcw size={15} aria-hidden="true" /> Gerar lançamentos do mês</Button>
-            <Button size="sm" className="gap-1.5" disabled={!canSchedule || busy} onClick={() => setForm({})}><Plus size={16} aria-hidden="true" /> Nova recorrência</Button>
+            <Button size="sm" className="gap-1.5" disabled={!canSchedule || busy || !schedule || schedule.failed} onClick={() => setForm({})}><Plus size={16} aria-hidden="true" /> Nova recorrência</Button>
           </div>
         </div>
         {!canSchedule && <p className="mt-3 text-sm text-text-muted">Cadastre uma conta ou um cartão para vincular as cobranças.</p>}
       </section>
-      {(['subscription', 'recurring'] as const).map(type => {
+      {!schedule && <p role="status" className="personal-finance-panel p-4 text-sm text-text-muted">Carregando recorrências…</p>}
+      {schedule?.failed && <p role="alert" className="personal-finance-panel p-4 text-sm text-accent-error">Não foi possível carregar as recorrências.</p>}
+      {schedule && !schedule.failed && (['subscription', 'recurring'] as const).map(type => {
         const group = recurrences.filter(rule => rule.type === type);
         return (
           <section key={type} className="personal-finance-panel overflow-hidden">

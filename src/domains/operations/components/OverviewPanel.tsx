@@ -2,10 +2,11 @@ import { ArrowRight, Bot, Check, Circle, Code2, MessageCircle, Server } from 'lu
 import { Button } from '@shared/design-system';
 import type { Overview } from '@/shared/operations/contracts';
 import { formatDate, providerMeta } from '../operationsMeta';
+import { gatewayIsFresh } from '../operationsSync';
 import { Empty, Status } from './OperationsElements';
 
 export default function OverviewPanel({data,onTab}: {data:Overview;onTab:(tab:'connections'|'agents'|'executions'|'installation')=>void}) {
-  const runtimeFresh=Boolean(data.runtime&&Date.now()-data.runtime.lastSeenAtMs<120_000);
+  const runtimeFresh=gatewayIsFresh(data.runtime);
   const running=data.executions.filter(item=>item.status==='running');
   const waiting=data.executions.filter(item=>['awaiting_connection','queued'].includes(item.status));
   const review=data.executions.filter(item=>item.status==='awaiting_review');

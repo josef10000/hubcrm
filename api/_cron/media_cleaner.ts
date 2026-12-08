@@ -19,13 +19,7 @@ function getS3Client(accountId: string, accessKeyId: string, secretAccessKey: st
 }
 
 export async function runMediaCleaner(req: VercelRequest, res: VercelResponse) {
-  const { secret, dryRun } = req.query;
-
-  // 1. Validação de Segurança
-  if (secret !== process.env.CRON_SECRET) {
-    console.error('[Media Cleaner] Tentativa de acesso não autorizada');
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  const { dryRun } = req.query;
 
   // 2. Buscar Credenciais do Cloudflare R2 do ambiente
   const accountId = process.env.R2_ACCOUNT_ID;

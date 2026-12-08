@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '../_utils/firebase.js';
 import {
   agentInputSchema, connectionInputSchema, defaultPolicy, executionInputSchema, OPERATIONS_CONTRACT_VERSION,
-  policySchema, providerIdSchema, providerIds, type Agent, type OfficeAgentReference, type Overview,
+  policySchema, providerIdSchema, providerIds, type Agent, type OfficeAgentReference, type OperationsPulse, type OperationsSnapshot, type OperationsUsage, type Overview,
 } from '../../src/shared/operations/contracts.js';
 import { audit, configRef, connectionPublic, connectionRef, gatewayRef, orgRef, publicExecution, readAgents, readConnections, runtimeRef, writeCredential } from './store.js';
 import { allowedHosts, digest, encryptionReady } from './security.js';
@@ -21,30 +21,66 @@ function officeReferences(data: unknown): OfficeAgentReference[] {
   });
 }
 
-export async function overview(orgId: string): Promise<Overview> {
+const EXECUTION_LIMIT = 50;
+const EVENT_LIMIT = 30;
+// Sweep recent writes again to cover commits that finish after a poll begins.
+const PULSE_OVERLAP_MS = 5_000;
+
+function executionDocuments(orgId: string) {
+  return orgRef(orgId).collection('operationExecutions');
+}
+function eventDocuments(orgId: string) {
+  return orgRef(orgId).collection('operationEvents');
+}
+function publicEvents(snapshots: FirebaseFirestore.QueryDocumentSnapshot[]): NonNullable<Overview['events']> {
+  return snapshots.map(snapshot => {
+    const data = snapshot.data();
+    return { id: snapshot.id, action: String(data.action || '').slice(0, 100), entityId: String(data.entityId || '').slice(0, 200),
+      detail: String(data.detail || '').slice(0, 1000), atMs: number(data.atMs) };
+  });
+}
+async function readUsage(orgId: string, buckets: ReturnType<typeof budgetBuckets>): Promise<OperationsUsage> {
+  const usage = orgRef(orgId).collection('operationUsage');
+  const [month, day] = await Promise.all([usage.doc(buckets.month).get(), usage.doc(buckets.day).get()]);
+  return { month: buckets.month.slice(6), day: buckets.day.slice(4), monthlySpentCents: number(month.data()?.spentCents), monthlyReservedCents: number(month.data()?.reservedCents),
+    dailySpentCents: number(day.data()?.spentCents), dailyReservedCents: number(day.data()?.reservedCents) };
+}
+
+export async function overview(orgId: string): Promise<OperationsSnapshot> {
   const now = Date.now();
-  const buckets = budgetBuckets(now);
-  const [connections, agents, executions, config, runtime, office, month, day, events] = await Promise.all([
-    readConnections(orgId), readAgents(orgId), orgRef(orgId).collection('operationExecutions').orderBy('createdAtMs', 'desc').limit(50).get(),
+  const [connections, agents, executions, config, runtime, office, usage, events] = await Promise.all([
+    readConnections(orgId), readAgents(orgId), executionDocuments(orgId).orderBy('createdAtMs', 'desc').limit(EXECUTION_LIMIT).get(),
     configRef(orgId).get(), runtimeRef(orgId).get(), orgRef(orgId).collection('agent_office').doc('config').get(),
-    orgRef(orgId).collection('operationUsage').doc(buckets.month).get(), orgRef(orgId).collection('operationUsage').doc(buckets.day).get(),
-    orgRef(orgId).collection('operationEvents').orderBy('atMs', 'desc').limit(30).get(),
+    readUsage(orgId, budgetBuckets(now)), eventDocuments(orgId).orderBy('atMs', 'desc').limit(EVENT_LIMIT).get(),
   ]);
-  return { connections: connections.map(connection => {
-    if (['vps', 'hermes'].includes(connection.id) && connection.status === 'connected' &&
-      number(runtime.data()?.lastSeenAtMs) < now - 120_000) {
-      return { ...connection, status: 'awaiting_server', note: 'Sem heartbeat recente do gateway. Teste ou reconecte o serviço.' };
-    }
-    return connection;
-  }), agents, executions: executions.docs.map(snapshot => publicExecution(snapshot.data(), snapshot.id)),
+  return { readAtMs: now, connections, agents, executions: executions.docs.map(snapshot => publicExecution(snapshot.data(), snapshot.id)),
   policy: { ...defaultPolicy, ...record(config.data()?.policy) },
-  usage: { month: buckets.month.slice(6), day: buckets.day.slice(4), monthlySpentCents: number(month.data()?.spentCents), monthlyReservedCents: number(month.data()?.reservedCents),
-    dailySpentCents: number(day.data()?.spentCents), dailyReservedCents: number(day.data()?.reservedCents) },
+  usage,
   server: { encryptionReady: encryptionReady(), allowedHostsConfigured: allowedHosts().length > 0, contractVersion: OPERATIONS_CONTRACT_VERSION },
   officeAgents: officeReferences(office.data()), runtime: runtime.exists ? runtime.data() as Overview['runtime'] : null,
-  events: events.docs.map(snapshot => ({ id: snapshot.id, action: String(snapshot.data().action || '').slice(0, 100),
-    entityId: String(snapshot.data().entityId || '').slice(0, 200), detail: String(snapshot.data().detail || '').slice(0, 1000), atMs: number(snapshot.data().atMs) })),
+  events: publicEvents(events.docs),
   };
+}
+
+/** Read only changes since the last overview or pulse. */
+export async function operationsPulse(orgId: string, cursor: string | string[] | undefined): Promise<OperationsPulse> {
+  const now = Date.now();
+  const since = typeof cursor === 'string' && /^\d{13}$/.test(cursor) ? Number(cursor) : 0;
+  if (since <= 0 || since > now || now - since > 10 * 60_000) return { reload: true };
+
+  const recentBoundary = since - PULSE_OVERLAP_MS;
+  const [runtime, executions, events] = await Promise.all([
+    runtimeRef(orgId).get(),
+    executionDocuments(orgId).where('updatedAtMs', '>=', recentBoundary).limit(EXECUTION_LIMIT).get(),
+    eventDocuments(orgId).where('atMs', '>=', recentBoundary).limit(EVENT_LIMIT).get(),
+  ]);
+  // After a large burst use the full ordering instead of omitting any changes.
+  if (executions.size >= EXECUTION_LIMIT || events.size >= EVENT_LIMIT) return { reload: true };
+  const buckets = budgetBuckets(now);
+  const usage = !executions.empty || budgetBuckets(since).day !== buckets.day ? await readUsage(orgId, buckets) : undefined;
+  return { reload: false, readAtMs: now, runtime: runtime.exists ? runtime.data() as Overview['runtime'] ?? null : null,
+    executions: executions.docs.map(snapshot => publicExecution(snapshot.data(), snapshot.id)),
+    events: publicEvents(events.docs), ...(usage ? { usage } : {}) };
 }
 
 export async function ownerOperation(orgId: string, uid: string, op: string, body: Record<string, unknown>) {

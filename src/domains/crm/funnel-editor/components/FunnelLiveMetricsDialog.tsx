@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, X } from 'lucide-react';
 import type { FunnelLiveReport } from '@/shared/growth/contracts';
 import { channelNames } from '@/shared/growth/contracts';
@@ -9,6 +9,7 @@ const dateKey = (date: Date) => new Intl.DateTimeFormat('en-CA', {
 }).format(date);
 const number = (value: number) => value.toLocaleString('pt-BR');
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const reportInterval = 5 * 60_000;
 const stages: Array<{ key: keyof NonNullable<FunnelLiveReport['stages']> | 'paidOrders'; label: string }> = [
   { key: 'session_started', label: 'Visitas / sessões' },
   { key: 'page_view', label: 'Páginas vistas' },
@@ -27,6 +28,7 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const lastFetch = useRef(0);
   const period = useMemo(() => {
     const end = new Date();
     const start = new Date(end);
@@ -36,6 +38,7 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
 
   useEffect(() => {
     const abort = new AbortController();
+    lastFetch.current = Date.now();
     setError('');
     setLoading(true);
     void growthRequest<FunnelLiveReport>(orgId, 'funnel-report', undefined, {
@@ -48,8 +51,16 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
   }, [orgId, productId, period, refreshKey]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setRefreshKey(value => value + 1), 60_000);
-    return () => window.clearInterval(timer);
+    const refreshVisible = () => {
+      if (!document.hidden && Date.now() - lastFetch.current >= reportInterval)
+        setRefreshKey(value => value + 1);
+    };
+    const timer = window.setInterval(refreshVisible, 60_000);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
   }, []);
 
   const conversionRows = stages.map((stage, index) => {
@@ -68,7 +79,7 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <select aria-label="Período das métricas" value={days} onChange={event => setDays(Number(event.target.value))} className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white"><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select>
-          <button type="button" onClick={() => setRefreshKey(value => value + 1)} disabled={loading} aria-label="Atualizar agora" title="Atualizar agora" className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-white/10 disabled:opacity-50"><RefreshCw size={16} className={loading ? 'animate-spin' : ''}/></button>
+          <button type="button" onClick={() => setRefreshKey(value => value + 1)} disabled={loading} aria-label="Atualizar relatório" title="Consultar relatório · cache de até 4 minutos" className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-white/10 disabled:opacity-50"><RefreshCw size={16} className={loading ? 'animate-spin' : ''}/></button>
           <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white"><X size={18}/></button>
         </div>
       </header>
@@ -82,7 +93,7 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
             <article className="rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.06] p-4"><small className="text-xs text-slate-400">Pedidos pagos</small><strong className="mt-1 block text-2xl">{number(report.paidOrders)}</strong><span className="text-xs text-slate-400">Receita própria {money(report.grossRevenue)}</span></article>
             <article className="rounded-2xl border border-teal-300/15 bg-teal-300/[0.05] p-4"><small className="text-xs text-slate-400">Comissões de afiliado</small><strong className="mt-1 block text-2xl">{money(report.affiliateCommissions)}</strong><span className="text-xs text-slate-400">Incluídas no acompanhamento real</span></article>
             <article className="rounded-2xl border border-amber-300/15 bg-amber-300/[0.05] p-4"><small className="text-xs text-slate-400">Reembolsos / estornos</small><strong className="mt-1 block text-2xl">{number(report.refundedOrders)}</strong><span className="text-xs text-slate-400">Chargebacks: {number(report.chargebacks)}</span></article>
-            <article className="rounded-2xl border border-white/10 bg-white/[0.025] p-4"><small className="text-xs text-slate-400">Atualização</small><strong className="mt-1 block text-2xl">1 min</strong><span className="text-xs text-slate-400">Busca novos dados automaticamente</span></article>
+            <article className="rounded-2xl border border-white/10 bg-white/[0.025] p-4"><small className="text-xs text-slate-400">Atualização</small><strong className="mt-1 block text-2xl">5 min</strong><span className="text-xs text-slate-400">Enquanto a aba estiver visível</span></article>
           </div>
 
           <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">

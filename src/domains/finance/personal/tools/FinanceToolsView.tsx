@@ -549,7 +549,7 @@ function FilesPanel({ uid, month, finance }: Props) {
 export default function FinanceToolsView({ uid, finance, month }: Props) {
   const [tab, setTab] = useState<ToolTab>('import');
   const [prefill, setPrefill] = useState('');
-  const ruleState = useFinanceRules(uid);
+  const ruleState = useFinanceRules(uid, tab === 'import' || tab === 'rules');
   const entries = useMemo(() => [...finance.entries].sort((a, b) => b.date.localeCompare(a.date)), [finance.entries]);
   return (
     <section className="grid gap-4" aria-label="Ferramentas">
@@ -565,7 +565,7 @@ export default function FinanceToolsView({ uid, finance, month }: Props) {
       {tab === 'rules' && <RulesPanel {...ruleState} />}
       {tab === 'receipts' && <ReceiptPanel uid={uid} entries={entries} startImport={text => { setPrefill(text); setTab('import'); }} />}
       {tab === 'files' && <FilesPanel uid={uid} month={month} finance={finance} />}
-      {tab === 'activity' && <ActivityPanel finance={finance} />}
+      {tab === 'activity' && <ActivityPanel uid={uid} finance={finance} />}
     </section>
   );
 }

@@ -258,6 +258,19 @@ export interface Overview {
   events?: Array<{ id: string; action: string; entityId: string; detail: string; atMs: number }>;
 }
 
+export interface OperationsSnapshot extends Overview { readAtMs: number }
+
+export type OperationsPulse =
+  | { reload: true }
+  | {
+    reload: false;
+    readAtMs: number;
+    runtime: RuntimeHealth | null;
+    executions: Execution[];
+    events: NonNullable<Overview['events']>;
+    usage?: OperationsUsage;
+  };
+
 const transitions: Readonly<Record<ExecutionStatus, readonly ExecutionStatus[]>> = {
   awaiting_connection: ['queued', 'cancelled'],
   queued: ['running', 'awaiting_connection', 'cancelled'],

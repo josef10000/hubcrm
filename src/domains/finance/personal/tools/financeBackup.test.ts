@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
+import { getDocsFromServer, type QuerySnapshot } from 'firebase/firestore';
 import { readFinanceBackup, restoreFinanceBackup } from './financeBackup';
 
 vi.mock('@/lib/firebase', () => ({ db: null }));
+vi.mock('firebase/firestore', async importOriginal => ({
+  ...await importOriginal<typeof import('firebase/firestore')>(),
+  collection: vi.fn(),
+  getDocsFromServer: vi.fn(),
+}));
 
 describe('importação de backups pessoais', () => {
   it('restores wallet models, issuer identity, appearance and the remapped payment account', async () => {
@@ -16,11 +22,25 @@ describe('importação de backups pessoais', () => {
     expect(backup.records.cards[0].cardModelId).toBe('inter-prime');
     const saveAccount = vi.fn().mockResolvedValue('restored-account');
     const saveCard = vi.fn().mockResolvedValue('restored-card');
-    const finance = {accounts:[],cards:[],entries:[],recurrences:[],saveAccount,saveCard} as unknown as Parameters<typeof restoreFinanceBackup>[2];
+    const finance = {accounts:[],cards:[],entries:[],saveAccount,saveCard} as unknown as Parameters<typeof restoreFinanceBackup>[2];
     const status = await restoreFinanceBackup('owner',backup,finance);
     expect(status).toMatchObject({verified:2,rejected:[]});
     expect(saveAccount).toHaveBeenCalledWith(expect.objectContaining({bankPreset:'nubank',accountProductId:'nubank-digital',color:'#820ad1'}),undefined,'backup-Hub-original-account');
     expect(saveCard).toHaveBeenCalledWith(expect.objectContaining({bankPreset:'inter',cardModelId:'inter-prime',color:'#373737',bankAccountId:'restored-account'}),undefined,'backup-Hub-original-card');
+  });
+
+  it('preserves a recurrence already stored under its original backup ID', async () => {
+    const backup = readFinanceBackup(JSON.stringify({ format: 'hub-personal-finance', version: 1, collections: {
+      recurrences: [{ id: 'original-recurrence', description: 'Conta mensal' }],
+    } }));
+    vi.mocked(getDocsFromServer).mockResolvedValueOnce({ docs: [{ id: 'original-recurrence' }] } as QuerySnapshot);
+    const saveRecurrence = vi.fn();
+    const finance = { accounts: [], cards: [], entries: [], saveRecurrence } as unknown as Parameters<typeof restoreFinanceBackup>[2];
+
+    const status = await restoreFinanceBackup('owner', backup, finance);
+
+    expect(status).toMatchObject({ verified: 0, untouched: 1, rejected: [] });
+    expect(saveRecurrence).not.toHaveBeenCalled();
   });
 
   it('mantém apenas os campos financeiros compatíveis antes da confirmação', () => {

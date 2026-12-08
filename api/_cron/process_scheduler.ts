@@ -2,15 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getFirebaseAdmin, db } from '../_utils/firebase.js';
 import fetch from 'node-fetch';
 
-export async function runProcessScheduler(req: VercelRequest, res: VercelResponse) {
-  const { secret } = req.query;
+export async function runProcessScheduler(_req: VercelRequest, res: VercelResponse) {
   const admin = getFirebaseAdmin();
-
-  // 1. Validação de Segurança
-  if (secret !== process.env.CRON_SECRET) {
-    console.error('[Cron] Tentativa de acesso não autorizada');
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
 
   try {
     const now = admin.firestore.Timestamp.now();

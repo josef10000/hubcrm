@@ -28,7 +28,17 @@ Links para `/checkout` ou `/pay` na origem do Hub recebem os identificadores pse
 
 O endpoint público é `POST /api/public_checkout?action=track&siteId=...`. Ele aceita apenas os eventos de navegação do contrato, verifica origem, site habilitado, produto, consentimento, horário e limite diário. Eventos de venda não são aceitos por esse endpoint. Um ID de evento repetido é idempotente. O limite diário bloqueia novas escritas com 429. O navegador respeita Retry-After.
 
-Os documentos brutos incluem expiresAt de 90 dias e os de quota incluem três dias. Ative TTL nesses campos no Firestore para executar a retenção automaticamente. Os agregados diários são mantidos para histórico. A remoção dos cookies no navegador não apaga registros previamente armazenados; exclusão de histórico deve ser feita na organização pelo operador.
+Enquanto o D1 está desativado, o rastreamento usa o Firestore com um limite compartilhado de **1.000 eventos novos por dia do Pacífico**. Cada evento pode usar até seis gravações. O orçamento é atômico, atravessa sites e organizações e deixa margem para o resto do Hub. O limite de cada site continua valendo. O teto abrange as gravações do rastreador, e consultas, checkouts e outros módulos ainda consomem as cotas do projeto.
+
+### Cloudflare D1
+
+1. Crie um banco D1 dedicado e aplique [o esquema SQL](../../../deploy/growth-d1/schema.sql) com Wrangler ou pela ferramenta de migrations do seu ambiente. Use uma conta Cloudflare com acesso de edição ao D1.
+2. Configure `HUB_JOURNEY_D1_ACCOUNT_ID`, `HUB_JOURNEY_D1_DATABASE_ID`, `HUB_JOURNEY_D1_TOKEN` e `HUB_JOURNEY_D1_FROM_DAY` no servidor. Defina uma data futura em `AAAA-MM-DD`. O início vale à meia-noite de São Paulo. Mantenha o token apenas no servidor e habilite `CRON_SECRET` para a retenção executada pelo cron diário existente.
+3. Valide em um site de teste com consentimento, da chegada ao checkout. Verifique a jornada, as etapas do funil e os limites em ambos os provedores. Use o mesmo banco D1 e data de corte entre deploys. Se precisar interromper a ingestão, pause os sites e preserve a configuração de leitura até recuperar o D1.
+
+O D1 recebe eventos brutos, sessões e agregados a partir da data de corte. O histórico anterior continua acessível no Firestore. A aplicação consulta a configuração de cada site no Firebase e a reutiliza por até um minuto por instância. Identidades vinculadas ao checkout e pedidos continuam no Firebase. Sem dual-write, uma falha no D1 retorna erro temporário e o mesmo ID pode ser reprocessado com segurança.
+
+O D1 aplica um teto compartilhado de 5.000 eventos novos por dia UTC e o limite local por site. Acompanhe leituras, gravações e armazenamento na conta da Cloudflare conforme o tráfego crescer. A rotina diária remove eventos e sessões após 90 dias em lotes e preserva os agregados. Os documentos legados do Firestore incluem `expiresAt`; a limpeza via TTL do Firebase depende da configuração e do plano do projeto. A remoção dos cookies não apaga registros já armazenados.
 
 ## Contrato com a VPS
 

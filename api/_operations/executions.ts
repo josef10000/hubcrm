@@ -94,10 +94,11 @@ export async function claimExecution(orgId: string, workerId: string) {
   const expired = await settleExpired(orgId, now);
   for (const parentId of expired) await queueParentConsolidation(orgId, parentId);
   return db.runTransaction(async transaction => {
+    const candidates = await transaction.get(orgRef(orgId).collection('operationExecutions').where('status', 'in', ['queued', 'awaiting_connection']).limit(50));
+    if (candidates.empty) return { execution: null };
     const config = configRef(orgId);
-    const [configSnapshot, runtimeSnapshot, candidates] = await Promise.all([
+    const [configSnapshot, runtimeSnapshot] = await Promise.all([
       transaction.get(config), transaction.get(runtimeRef(orgId)),
-      transaction.get(orgRef(orgId).collection('operationExecutions').where('status', 'in', ['queued', 'awaiting_connection']).limit(50)),
     ]);
     const policy = policyFrom(configSnapshot.data());
     const ids = activeIds(configSnapshot.data());

@@ -1,12 +1,54 @@
-import { FieldPath } from "firebase-admin/firestore";
+import { FieldPath, Filter, type CollectionReference } from "firebase-admin/firestore";
 import { orgRef } from "../_operations/store.js";
 import { OperationsError } from "../_operations/errors.js";
 import { encryptionReady } from "../_operations/security.js";
+import { expiringCache } from "../_utils/expiringCache.js";
+import { d1FromDay, readD1Daily, readD1Events, readD1Sessions, readD1Visitor } from "./d1Journey.js";
+import { trackingBudget } from "./ingestion.js";
 import type {
   GrowthOverview,
   GrowthOrder,
   GrowthProduct,
 } from "../../src/shared/growth/contracts.js";
+
+const funnelCache = expiringCache<Awaited<ReturnType<typeof loadFunnelReport>>>(240_000, 64);
+const productCache = expiringCache<GrowthProduct[]>(240_000, 16);
+
+function legacyRange(range: ReturnType<typeof period>) {
+  const fromDay = d1FromDay();
+  if (!fromDay || range.to < fromDay) return range;
+  if (range.from >= fromDay) return null;
+  const lastDay = new Date(Date.parse(fromDay) - 86400000).toISOString().slice(0, 10);
+  return period(range.from, lastDay);
+}
+
+function missingIndex(error: unknown) {
+  return error instanceof Error && "code" in error && error.code === 9 && /index/i.test(error.message);
+}
+
+async function productPeriod(
+  collection: CollectionReference,
+  product: Filter,
+  field: "day" | "paidAt",
+  from: string | number,
+  to: string | number,
+  max: number,
+) {
+  const products = collection.where(product);
+  try {
+    const snapshot = await products.where(field, ">=", from).where(field, "<=", to).limit(max + 1).get();
+    return { docs: snapshot.docs.slice(0, max), partial: snapshot.size > max };
+  } catch (error) {
+    if (!missingIndex(error)) throw error;
+    // During index rollout, still bound the query to this product.
+    const snapshot = await products.limit(max + 1).get();
+    const docs = snapshot.docs.slice(0, max).filter(doc => {
+      const value: unknown = doc.get(field);
+      return typeof value === "string" || typeof value === "number" ? value >= from && value <= to : false;
+    });
+    return { docs, partial: snapshot.size > max };
+  }
+}
 
 export function period(from: unknown, to: unknown) {
   if (
@@ -41,7 +83,8 @@ export async function growthOverview(
   to: unknown,
 ): Promise<GrowthOverview> {
   const range = period(from, to),
-    root = orgRef(orgId);
+    root = orgRef(orgId),
+    legacy = legacyRange(range);
   const [
     offers,
     publications,
@@ -54,28 +97,30 @@ export async function growthOverview(
     metadata,
     affiliateOrders,
     observations,
+    d1Daily,
+    d1Sessions,
   ] = await Promise.all([
     root.collection("offers").limit(1001).get(),
     root.collection("content_publications").limit(5001).get(),
-    root
+    legacy ? root
       .collection("growth_daily")
-      .where("day", ">=", range.from)
-      .where("day", "<=", range.to)
+      .where("day", ">=", legacy.from)
+      .where("day", "<=", legacy.to)
       .limit(15001)
-      .get(),
+      .get() : null,
     root
       .collection("orders")
       .where("paidAt", ">=", range.start)
       .where("paidAt", "<=", range.end)
       .limit(10001)
       .get(),
-    root
+    legacy ? root
       .collection("growth_sessions")
-      .where("day", ">=", range.from)
-      .where("day", "<=", range.to)
+      .where("day", ">=", legacy.from)
+      .where("day", "<=", legacy.to)
       .orderBy("day", "desc")
       .limit(1001)
-      .get(),
+      .get() : null,
     root.collection("growth_connections").limit(101).get(),
     root.collection("growth_sites").limit(101).get(),
     root
@@ -96,6 +141,8 @@ export async function growthOverview(
       .where("day", "<=", range.to)
       .limit(15001)
       .get(),
+    readD1Daily(orgId, range),
+    readD1Sessions(orgId, range),
   ]);
   const products: GrowthProduct[] = offers.docs.slice(0, 1000).map((doc) => ({
     id: doc.id,
@@ -169,13 +216,11 @@ export async function growthOverview(
       id: d.id,
       ...d.data(),
     })) as GrowthOverview["publications"],
-    daily: daily.docs
-      .slice(0, 15000)
-      .map((d) => ({ id: d.id, ...d.data() })) as GrowthOverview["daily"],
+    daily: [...d1Daily, ...(daily?.docs ?? []).map((d) => ({ id: d.id, ...d.data() }) as GrowthOverview["daily"][number])]
+      .slice(0, 15000),
     orders: cleanOrders,
-    sessions: sessions.docs
-      .slice(0, 1000)
-      .map((d) => ({ id: d.id, ...d.data() })) as GrowthOverview["sessions"],
+    sessions: [...d1Sessions, ...(sessions?.docs ?? []).map((d) => ({ id: d.id, ...d.data() }) as GrowthOverview["sessions"][number])]
+      .slice(0, 1000),
     connections: connections.docs
       .slice(0, 100)
       .map((d) => ({ id: d.id, ...d.data() })) as GrowthOverview["connections"],
@@ -188,17 +233,26 @@ export async function growthOverview(
     partial:
       offers.size > 1000 ||
       publications.size > 5000 ||
-      daily.size > 15000 ||
+      d1Daily.length + (daily?.size ?? 0) > 15000 ||
       orders.size > 10000 ||
       affiliateOrders.size > 10000 ||
       observations.size > 15000,
     secretsReady: encryptionReady(),
+    trackingBudget: trackingBudget(),
     from: range.from,
     to: range.to,
   };
 }
 
-export async function funnelProducts(orgId: string): Promise<GrowthProduct[]> {
+export function funnelProducts(orgId: string): Promise<GrowthProduct[]> {
+  return productCache.get(orgId, () => loadFunnelProducts(orgId));
+}
+
+export function invalidateFunnelProducts(orgId: string) {
+  productCache.invalidate(orgId);
+}
+
+async function loadFunnelProducts(orgId: string): Promise<GrowthProduct[]> {
   const root = orgRef(orgId);
   const [offers, publications, metadata, affiliateOrders] = await Promise.all([
     root.collection("offers").limit(1001).get(),
@@ -251,38 +305,35 @@ export async function funnelLiveReport(
   const range = period(from, to);
   if (typeof productId !== "string" || !/^[a-zA-Z0-9_.:@%-]{1,160}$/.test(productId))
     throw new OperationsError(400, "invalid_product", "Produto inválido.");
+  return funnelCache.get(JSON.stringify([orgId, productId, range.from, range.to]), () => loadFunnelReport(orgId, productId, range));
+}
 
+async function loadFunnelReport(orgId: string, productId: string, range: ReturnType<typeof period>) {
   const root = orgRef(orgId);
-  const [daily, orders, affiliateOrders, observations, sites] = await Promise.all([
-    root.collection("growth_daily")
-      .where("day", ">=", range.from)
-      .where("day", "<=", range.to)
-      .limit(15001)
-      .get(),
-    root.collection("orders")
-      .where("paidAt", ">=", range.start)
-      .where("paidAt", "<=", range.end)
-      .limit(10001)
-      .get(),
-    root.collection("growth_affiliate_orders")
-      .where("paidAt", ">=", range.start)
-      .where("paidAt", "<=", range.end)
-      .limit(10001)
-      .get(),
-    root.collection("growth_channel_metrics")
-      .where("day", ">=", range.from)
-      .where("day", "<=", range.to)
-      .limit(15001)
-      .get(),
-    root.collection("growth_sites").limit(101).get(),
+  const legacy = legacyRange(range);
+  const filter = Filter.where("productId", "==", productId);
+  const [daily, orders, affiliateOrders, observations, sites, d1Daily] = await Promise.all([
+    legacy ? productPeriod(root.collection("growth_daily"), filter, "day", legacy.from, legacy.to, 15000) : null,
+    productPeriod(root.collection("orders"), Filter.or(Filter.where("offerId", "==", productId), filter), "paidAt", range.start, range.end, 10000),
+    productPeriod(root.collection("growth_affiliate_orders"), filter, "paidAt", range.start, range.end, 10000),
+    productPeriod(root.collection("growth_channel_metrics"), filter, "day", range.from, range.to, 15000),
+    root.collection("growth_sites").where("productIds", "array-contains", productId).limit(101).get(),
+    readD1Daily(orgId, range, productId),
   ]);
 
-  const productDaily = daily.docs.filter((doc) => doc.get("productId") === productId);
+  const productDaily = [
+    ...(daily?.docs ?? []).map(doc => ({
+      source: doc.get("source"),
+      steps: doc.get("steps") as Record<string, unknown> | undefined,
+      updatedAt: Number(doc.get("updatedAt")) || 0,
+    })),
+    ...d1Daily.slice(0, 15000),
+  ];
   const productOrders = orders.docs.filter((doc) =>
     String(doc.get("offerId") || doc.get("productId") || "") === productId,
   );
-  const productAffiliateOrders = affiliateOrders.docs.filter((doc) => doc.get("productId") === productId);
-  const productObservations = observations.docs.filter((doc) => doc.get("productId") === productId);
+  const productAffiliateOrders = affiliateOrders.docs;
+  const productObservations = observations.docs;
   const stages: Record<string, number> = {};
   const channelMap = new Map<string, {
     channel: string; sessions: number; paidOrders: number; revenue: number;
@@ -298,15 +349,14 @@ export async function funnelLiveReport(
     return row;
   };
   let updatedAt = 0;
-  for (const doc of productDaily) {
-    const row = ensureChannel(channel(doc.get("source")));
-    const counts = doc.get("steps") as Record<string, unknown> | undefined;
-    for (const [kind, count] of Object.entries(counts || {})) {
+  for (const metric of productDaily) {
+    const row = ensureChannel(channel(metric.source));
+    for (const [kind, count] of Object.entries(metric.steps || {})) {
       if (typeof count !== "number" || !Number.isFinite(count)) continue;
       stages[kind] = (stages[kind] || 0) + count;
       if (kind === "session_started") row.sessions += count;
     }
-    updatedAt = Math.max(updatedAt, Number(doc.get("updatedAt")) || 0);
+    updatedAt = Math.max(updatedAt, metric.updatedAt);
   }
   const paidOwnOrders = productOrders.filter((doc) => doc.get("status") === "paid");
   const refundedOrders = productOrders.filter((doc) => ["refunded", "reversed"].includes(String(doc.get("status"))));
@@ -345,7 +395,7 @@ export async function funnelLiveReport(
     to: range.to,
     updatedAt: updatedAt || null,
     trackingSites,
-    partial: daily.size > 15000 || orders.size > 10000 || affiliateOrders.size > 10000 || observations.size > 15000 || sites.size > 100,
+    partial: Boolean(daily?.partial) || productDaily.length > 15000 || d1Daily.length > 15000 || orders.partial || affiliateOrders.partial || observations.partial || sites.size > 100,
     stages,
     paidOrders: paidOwnOrders.length + paidAffiliateOrders.length,
     refundedOrders: refundedOrders.length + affiliateRefunded.length,
@@ -391,7 +441,29 @@ export async function journey(
   const keys = [
     ...new Set([visitorKey, ...linked.slice(0, 19).map((doc) => doc.id)]),
   ];
-  const touches = [data, ...linked.map((doc) => doc.data())];
+  let query = root
+    .collection("growth_events")
+    .where("visitorKey", "in", keys)
+    .orderBy("occurredAt", "desc")
+    .orderBy(FieldPath.documentId(), "desc")
+    .limit(51);
+  let pagination: [number, string] | undefined;
+  if (before) {
+    const cursor = /^(\d{10,16})~([a-f0-9]{64})$/.exec(before);
+    if (!cursor)
+      throw new OperationsError(400, "invalid_cursor", "Cursor inválido.");
+    pagination = [Number(cursor[1]), cursor[2]];
+    query = query.startAfter(...pagination);
+  }
+  const [legacyEvents, d1Events, d1Visitor] = await Promise.all([
+    query.get(), readD1Events(orgId, keys, pagination), readD1Visitor(orgId, keys),
+  ]);
+  const eventMap = new Map<string, Record<string, unknown>>();
+  for (const doc of legacyEvents.docs) eventMap.set(doc.id, { ...doc.data(), id: doc.id });
+  for (const event of d1Events) eventMap.set(event.id, event);
+  const events = [...eventMap.values()].sort((a, b) =>
+    Number(b.occurredAt) - Number(a.occurredAt) || String(b.id).localeCompare(String(a.id)));
+  const touches = [data, ...linked.map((doc) => doc.data()), ...(d1Visitor ? [d1Visitor] : [])];
   const firstTouches = touches
     .map((item) => item.firstTouch)
     .filter((item) => item && typeof item.at === "number")
@@ -400,32 +472,22 @@ export async function journey(
     .map((item) => item.lastTouch)
     .filter((item) => item && typeof item.at === "number")
     .sort((a, b) => b.at - a.at);
-  let query = root
-    .collection("growth_events")
-    .where("visitorKey", "in", keys)
-    .orderBy("occurredAt", "desc")
-    .orderBy(FieldPath.documentId(), "desc")
-    .limit(51);
-  if (before) {
-    const cursor = /^(\d{10,16})~([a-f0-9]{64})$/.exec(before);
-    if (!cursor)
-      throw new OperationsError(400, "invalid_cursor", "Cursor inválido.");
-    query = query.startAfter(Number(cursor[1]), cursor[2]);
-  }
-  const events = await query.get();
+
+  const siteId = data.siteId || d1Visitor?.siteId;
+  const sourceVisitorId = data.visitorId || d1Visitor?.visitorId;
   const orders = await root
     .collection("orders")
     .where(
       identified ? "clientId" : "attribution.visitorId",
       "==",
-      identified ? data.clientId : data.visitorId || "missing",
+      identified ? data.clientId : sourceVisitorId || "missing",
     )
     .limit(101)
     .get();
   const sameSite = identified
     ? orders.docs
     : orders.docs.filter(
-        (doc) => doc.get("attribution.journeySiteId") === data.siteId,
+        (doc) => doc.get("attribution.journeySiteId") === siteId,
       );
   return {
     visitor: {
@@ -434,7 +496,7 @@ export async function journey(
       lastTouch: lastTouches[0] ?? null,
       clientId: identified ? data.clientId : null,
     },
-    events: events.docs.slice(0, 50).map((d) => ({ ...d.data(), id: d.id })),
+    events: events.slice(0, 50),
     orders: sameSite.map((d) => ({
       id: d.id,
       productName: d.get("productName") || "",
@@ -443,8 +505,8 @@ export async function journey(
       paidAt: d.get("paidAt") || null,
     })),
     nextBefore:
-      events.size > 50
-        ? events.docs[49].get("occurredAt") + "~" + events.docs[49].id
+      events.length > 50
+        ? events[49].occurredAt + "~" + events[49].id
         : null,
     ordersPartial: orders.size > 100,
     relatedPartial: Boolean(related && related.size > 19),

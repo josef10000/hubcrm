@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/authFetch';
-import type { Overview } from '@/shared/operations/contracts';
+import type { OperationsPulse, OperationsSnapshot } from '@/shared/operations/contracts';
+import { FULL_SNAPSHOT_INTERVAL_MS, GATEWAY_FRESHNESS_MS, mergeOperationsPulse, nextOperationsPollMs, visibleOperationsData } from './operationsSync';
 
 const labels: Record<string,string> = {
   'save-connection':'Conexão salva.', 'save-agent':'Agente salvo.', 'save-policy':'Políticas atualizadas.',
@@ -9,75 +10,142 @@ const labels: Record<string,string> = {
   'import-office-agents':'Agentes do Office importados.', 'evolution-webhook':'Webhook configurado.',
 };
 
-export function useOperationsCenter(orgId: string | undefined | null) {
-  const [data,setData] = useState<Overview | null>(null);
+export function useOperationsCenter(orgId: string | undefined | null, monitor = true) {
+  const [loaded, setLoaded] = useState<{ orgId: string; snapshot: OperationsSnapshot } | null>(null);
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState<string | null>(null);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
-  const alive = useRef(true);
-  const activeOrg = useRef(orgId);
-  const overviewRequest = useRef<Promise<Overview> | null>(null);
+  const [, setFreshnessTick] = useState(0);
+  const snapshot = useRef<OperationsSnapshot | null>(null);
+  const session = useRef<AbortController | null>(null);
+  const overviewRequest = useRef<{ promise: Promise<void>; full: boolean } | null>(null);
+  const mutating = useRef(false);
+  const lastRequestAt = useRef(0);
+  const lastSnapshotAt = useRef(0);
 
-  const request = useCallback(async <T,>(operation: string, payload?: Record<string,unknown>): Promise<T> => {
+  const request = useCallback(async <T,>(operation: string, signal: AbortSignal, payload?: Record<string,unknown>, since?: number): Promise<T> => {
     if (!orgId) throw new Error('A organização ainda está sendo carregada.');
-    const query = new URLSearchParams({action:'operations',op:operation,orgId});
-    const response = await authFetch(`/api/system_handler?${query}`, payload ? {method:'POST',body:JSON.stringify({orgId,...payload})} : undefined);
+    const query = new URLSearchParams({ action: 'operations', op: operation, orgId });
+    if (since) query.set('since', String(since));
+    const response = await authFetch(`/api/system_handler?${query}`, payload ? { method:'POST', body:JSON.stringify({orgId,...payload}), signal } : { signal });
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const message = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'Não foi possível completar a operação.';
       throw new Error(message);
     }
     return body as T;
-  },[orgId]);
+  }, [orgId]);
+
+  const load = useCallback((forceSnapshot: boolean, showLoading = false) => {
+    const signal = session.current?.signal;
+    if (!orgId || !signal || signal.aborted) return Promise.resolve();
+    if (overviewRequest.current) return overviewRequest.current.promise;
+    if (showLoading) setLoading(true);
+    const pending = async () => {
+      try {
+        const current = snapshot.current;
+        let next: OperationsSnapshot | undefined;
+        if (!forceSnapshot && current?.readAtMs && Date.now() - lastSnapshotAt.current < FULL_SNAPSHOT_INTERVAL_MS) {
+          const pulse = await request<OperationsPulse>('pulse', signal, undefined, current.readAtMs);
+          if (pulse?.reload === false) next = mergeOperationsPulse(current, pulse);
+        }
+        if (!next && !signal.aborted) {
+          next = await request<OperationsSnapshot>('overview', signal);
+          if (!signal.aborted) lastSnapshotAt.current = Date.now();
+        }
+        if (!next || signal.aborted) return;
+        snapshot.current = next;
+        setLoaded({ orgId, snapshot: next });
+        setError('');
+      } catch (cause) {
+        if (!signal.aborted) setError(cause instanceof Error ? cause.message : 'Falha ao carregar a central.');
+      } finally {
+        if (!signal.aborted) {
+          lastRequestAt.current = Date.now();
+          overviewRequest.current = null;
+          setLoading(false);
+        }
+      }
+    };
+    const promise = pending();
+    overviewRequest.current = { promise, full: forceSnapshot };
+    return promise;
+  }, [orgId, request]);
 
   const refresh = useCallback(async (showLoading = false) => {
-    if (!orgId || overviewRequest.current) return;
-    if (showLoading) setLoading(true);
-    const pending = request<Overview>('overview');
-    overviewRequest.current = pending;
-    try {
-      const overview = await pending;
-      if (alive.current && activeOrg.current === orgId) { setData(overview); setError(''); }
-    } catch (cause) {
-      if (alive.current && activeOrg.current === orgId) setError(cause instanceof Error ? cause.message : 'Falha ao carregar a central.');
-    } finally {
-      if (overviewRequest.current === pending) {
-        overviewRequest.current = null;
-        if (alive.current && activeOrg.current === orgId) setLoading(false);
-      }
-    }
-  },[orgId,request]);
+    const startingSession = session.current;
+    const inFlight = overviewRequest.current;
+    await inFlight?.promise;
+    if (inFlight?.full) return;
+    if (session.current === startingSession) await load(true, showLoading);
+  }, [load]);
 
   useEffect(() => {
-    alive.current = true;
-    activeOrg.current = orgId;
+    const controller = new AbortController();
+    session.current = controller;
+    snapshot.current = null;
     overviewRequest.current = null;
-    setData(null); setLoading(true); setError('');
+    mutating.current = false;
+    lastRequestAt.current = 0;
+    lastSnapshotAt.current = 0;
+    setLoaded(null); setLoading(true); setBusy(null); setError(''); setNotice('');
+    if (orgId && !document.hidden) void load(true, true);
+    return () => controller.abort();
+  }, [orgId, load]);
+
+  useEffect(() => {
     if (!orgId) return;
-    void refresh(true);
-    const update = () => { if (!document.hidden) void refresh(); };
-    const timer = window.setInterval(update,15_000);
-    document.addEventListener('visibilitychange',update);
-    return () => { alive.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange',update); };
-  },[orgId,refresh]);
+    let timer: number | undefined;
+    let stopped = false;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (stopped || document.hidden || (!monitor && snapshot.current)) return;
+      const elapsed = Date.now() - lastRequestAt.current;
+      timer = window.setTimeout(async () => {
+        if (!document.hidden && !mutating.current) await load(false);
+        schedule();
+      }, Math.max(1_000, nextOperationsPollMs(snapshot.current) - elapsed));
+    };
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', schedule);
+    };
+  }, [orgId, monitor, load, loaded]);
+
+  const lastSeenAt = loaded?.snapshot.runtime?.lastSeenAtMs;
+  useEffect(() => {
+    const delay = typeof lastSeenAt === 'number' ? lastSeenAt + GATEWAY_FRESHNESS_MS - Date.now() : 0;
+    if (delay <= 0) return;
+    const timer = window.setTimeout(() => setFreshnessTick(value => value + 1), delay + 1);
+    return () => window.clearTimeout(timer);
+  }, [lastSeenAt]);
 
   const mutate = useCallback(async <T = Record<string,unknown>,>(operation: string,payload: Record<string,unknown> = {}): Promise<T | null> => {
-    if (busy) return null;
+    const signal = session.current?.signal;
+    if (!signal || signal.aborted || mutating.current) return null;
+    mutating.current = true;
     setBusy(operation); setError(''); setNotice('');
     try {
-      const result = await request<T>(operation,payload);
-      if (overviewRequest.current) await overviewRequest.current.catch(() => undefined);
-      if (!alive.current || activeOrg.current !== orgId) return null;
+      const result = await request<T>(operation, signal, payload);
+      // A request started before the mutation could have observed the old document.
+      await overviewRequest.current?.promise;
+      if (signal.aborted) return null;
       await refresh();
-      if (alive.current && activeOrg.current === orgId) setNotice(labels[operation] || 'Operação concluída.');
+      if (!signal.aborted) setNotice(labels[operation] || 'Operação concluída.');
       return result;
     } catch (cause) {
-      if (alive.current && activeOrg.current === orgId) setError(cause instanceof Error ? cause.message : 'Não foi possível salvar.');
+      if (!signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível salvar.');
       return null;
-    } finally { if (alive.current && activeOrg.current === orgId) setBusy(null); }
-  },[busy,orgId,request,refresh]);
+    } finally {
+      if (!signal.aborted) { mutating.current = false; setBusy(null); }
+    }
+  }, [request, refresh]);
 
+  const data = loaded && loaded.orgId === orgId ? visibleOperationsData(loaded.snapshot) : null;
   return {data,loading,busy,error,notice,refresh,mutate,clearNotice:() => setNotice('')};
 }
 

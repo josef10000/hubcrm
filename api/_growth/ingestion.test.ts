@@ -50,7 +50,11 @@ vi.mock("../_utils/firebase.js", () => {
     },
   };
 });
-import { collectEvent, keyOf } from "./ingestion";
+import { collectEvent, keyOf, parsePublicEvent } from "./ingestion";
+import { firebaseQuotaDay } from "./journeyKeys";
+const site = { enabled: true, origin: "https://blog.test", productIds: ["p"], dailyLimit: 100 };
+const collect = async (orgId: string, input: unknown, origin: string) =>
+  collectEvent(orgId, parsePublicEvent(input), origin, site);
 const event = () => ({
   id: "event-1",
   siteId: "site",
@@ -65,18 +69,12 @@ const event = () => ({
 });
 beforeEach(() => {
   state.clear();
-  state.set("organizations/org/growth_sites/site", {
-    enabled: true,
-    origin: "https://blog.test",
-    productIds: ["p"],
-    dailyLimit: 100,
-  });
 });
 describe("journey event intake", () => {
   it("deduplicates retries and counts one session per stage", async () => {
-    await collectEvent("org", event(), "https://blog.test");
-    await collectEvent("org", event(), "https://blog.test");
-    await collectEvent(
+    await collect("org", event(), "https://blog.test");
+    await collect("org", event(), "https://blog.test");
+    await collect(
       "org",
       { ...event(), id: "event-2" },
       "https://blog.test",
@@ -90,26 +88,38 @@ describe("journey event intake", () => {
       [...state.keys()].filter((path) => path.includes("/growth_events/")),
     ).toHaveLength(2);
   });
+  it("caps legacy events across organizations without writing for blocked or duplicate events", async () => {
+    const key = "growthTrackerBudgets/" + firebaseQuotaDay(Date.now());
+    state.set(key, { count: 999 });
+    const input = event();
+    await collect("org", input, site.origin);
+    expect(state.get(key)?.count).toBe(1000);
+    expect(await collect("org", input, site.origin)).toMatchObject({ duplicate: true });
+    await expect(collect("other-org", { ...input, id: "event-2" }, site.origin))
+      .rejects.toMatchObject({ status: 429, code: "daily_limit" });
+    expect(state.get(key)?.count).toBe(1000);
+    expect([...state.keys()].some(path => path.startsWith("organizations/other-org/"))).toBe(false);
+  });
   it("rejects foreign origins, product injection, missing consent and public paid events", async () => {
     await expect(
-      collectEvent("org", event(), "https://other.test"),
+      collect("org", event(), "https://other.test"),
     ).rejects.toMatchObject({ status: 403 });
     await expect(
-      collectEvent(
+      collect(
         "org",
         { ...event(), productId: "other" },
         "https://blog.test",
       ),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
-      collectEvent("org", { ...event(), consent: false }, "https://blog.test"),
+      collect("org", { ...event(), consent: false }, "https://blog.test"),
     ).rejects.toMatchObject({ status: 400 });
     await expect(
-      collectEvent("org", { ...event(), kind: "paid" }, "https://blog.test"),
+      collect("org", { ...event(), kind: "paid" }, "https://blog.test"),
     ).rejects.toMatchObject({ status: 400 });
   });
   it("keeps identifiers isolated by site and strips query strings from recorded paths", async () => {
-    await collectEvent("org", event(), "https://blog.test");
+    await collect("org", event(), "https://blog.test");
     const stored = state.get(
       "organizations/org/growth_events/" + keyOf("site", "event-1"),
     );
@@ -118,12 +128,12 @@ describe("journey event intake", () => {
   });
   it("preserves chronological first and last touches when delivery order differs", async () => {
     const now = Date.now();
-    await collectEvent(
+    await collect(
       "org",
       { ...event(), occurredAt: now },
       "https://blog.test",
     );
-    await collectEvent(
+    await collect(
       "org",
       {
         ...event(),

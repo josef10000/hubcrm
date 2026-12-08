@@ -431,7 +431,7 @@ function PersonalFinance({ uid }: { uid: string }) {
               </div>
               {calendarPage === 'days'
                 ? <CalendarView uid={uid} finance={finance} month={month} onPayInvoice={openInvoice} onOpenWallet={openWallet} />
-                : <FinanceRecurrences finance={finance} month={month} />}
+                : <FinanceRecurrences uid={uid} finance={finance} month={month} />}
             </>}
             {section === 'planning' && <PlanningView uid={uid} finance={finance} month={month} />}
             {section === 'investments' && <AnalysisView key="investments" investmentsOnly uid={uid} finance={finance} month={month} />}

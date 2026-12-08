@@ -1,8 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from '../_utils/firebase.js';
 import { asaasRequest } from '../_utils/asaas.js';
+import { pruneD1Journey } from '../_growth/d1Journey.js';
 
-export async function runDailyCron(req: VercelRequest, res: VercelResponse) {
+export async function runDailyCron(_req: VercelRequest, res: VercelResponse) {
+  try {
+    await pruneD1Journey();
+  } catch {
+    console.error('[Daily Cron] Falha na retenção do Hub Journey.');
+  }
   try {
     const now = new Date();
     const brazilTime = new Date(now.toLocaleString("en-US", {timeZone: "America/Sao_Paulo"}));

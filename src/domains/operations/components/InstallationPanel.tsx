@@ -3,13 +3,14 @@ import { Check, Circle, Copy, ExternalLink, KeyRound, RefreshCw } from 'lucide-r
 import { Button } from '@shared/design-system';
 import type { Overview } from '@/shared/operations/contracts';
 import { formatDate } from '../operationsMeta';
+import { gatewayIsFresh } from '../operationsSync';
 import type { OperationsController } from '../useOperationsCenter';
 import { Modal } from './OperationsElements';
 
 export default function InstallationPanel({data,controller}: {data:Overview;controller:OperationsController}) {
   const [token,setToken] = useState<{token:string;expiresAtMs?:number}|null>(null);
   const [copied,setCopied] = useState('');
-  const runtimeFresh=Boolean(data.runtime&&Date.now()-data.runtime.lastSeenAtMs<120_000);
+  const runtimeFresh=gatewayIsFresh(data.runtime);
   const checks=[
     {title:'Proteger credenciais no servidor',detail:'Configure a chave de criptografia antes de cadastrar credenciais.',done:data.server.encryptionReady},
     {title:'Autorizar os endereços dos serviços',detail:'Cadastre os hosts permitidos para os testes e conexões externas.',done:data.server.allowedHostsConfigured},
@@ -24,7 +25,8 @@ export default function InstallationPanel({data,controller}: {data:Overview;cont
       <p className="ops-note">Ao gerar uma nova credencial, a anterior deixa de autorizar o gateway. O valor aparece uma única vez para você configurar na VPS.</p>
     </section>
     <section className="ops-divider"><h3>Sinal do runtime</h3><dl className="ops-facts"><div><dt>Último sinal</dt><dd>{formatDate(data.runtime?.lastSeenAtMs)}</dd></div><div><dt>Gateway</dt><dd>{data.runtime?.workerId || 'Aguardando servidor'}</dd></div><div><dt>Versão do gateway</dt><dd>{data.runtime?.version || 'Não informada'}</dd></div><div><dt>Versão do Hermes</dt><dd>{data.runtime?.hermesVersion || 'Não informada'}</dd></div></dl>
-      {data.runtime?.services&&<ul className="ops-service-health">{Object.entries(data.runtime.services).map(([name,service])=><li key={name}><strong>{name}</strong><span>{service.status==='ready'?'Disponível':service.status==='error'?'Erro':service.status==='unavailable'?'Indisponível':'Não conferido'}{service.version?` · ${service.version}`:''}</span>{service.note&&<small>{service.note}</small>}</li>)}</ul>}
+      {data.runtime&&!runtimeFresh&&<p className="ops-note">O último sinal não é recente. Os serviços aguardam nova confirmação.</p>}
+      {runtimeFresh&&data.runtime?.services&&<ul className="ops-service-health">{Object.entries(data.runtime.services).map(([name,service])=><li key={name}><strong>{name}</strong><span>{service.status==='ready'?'Disponível':service.status==='error'?'Erro':service.status==='unavailable'?'Indisponível':'Não conferido'}{service.version?` · ${service.version}`:''}</span>{service.note&&<small>{service.note}</small>}</li>)}</ul>}
       <Button type="button" size="sm" variant="ghost" className="gap-2" disabled={Boolean(controller.busy)} onClick={()=>void controller.refresh()}><RefreshCw size={14}/> Conferir sinal</Button>
     </section>
     <section className="ops-divider"><h3>Documentação de referência</h3><div className="ops-doc-links"><a href="https://opencode.ai/docs/console/harnesses/hermes/" target="_blank" rel="noopener noreferrer">Hermes com OpenCode Go <ExternalLink size={14}/></a><a href="https://hermes-agent.nousresearch.com/docs/getting-started/quickstart" target="_blank" rel="noopener noreferrer">Instalação do Hermes <ExternalLink size={14}/></a><a href="https://github.com/evolution-foundation/evolution-api" target="_blank" rel="noopener noreferrer">Evolution API <ExternalLink size={14}/></a></div></section>

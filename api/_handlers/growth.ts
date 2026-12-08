@@ -20,8 +20,8 @@ import {
   connectionSchema,
   eventSchema,
 } from "../../src/shared/growth/contracts.js";
-import { funnelLiveReport, funnelProducts, growthOverview, journey } from "../_growth/report.js";
-import { collectEvent, keyOf, storeEvent } from "../_growth/ingestion.js";
+import { funnelLiveReport, funnelProducts, growthOverview, invalidateFunnelProducts, journey } from "../_growth/report.js";
+import { collectEvent, invalidateTrackingSite, keyOf, parsePublicEvent, storeEvent, trackingSite } from "../_growth/ingestion.js";
 import {
   queuePublication,
   claimPublication,
@@ -55,9 +55,10 @@ export default async function growthHandler(
     } else {
       const uid = await verifyHubOwner(req, res);
       if (!uid) return;
-      const profile = (await db.collection("profiles").doc(uid).get()).data();
+      const requestedOrg = isRead ? req.query.orgId : body.orgId;
+      const profile = requestedOrg === uid ? undefined : (await db.collection("profiles").doc(uid).get()).data();
       orgId = safeId(
-        (isRead ? req.query.orgId : body.orgId) || profile?.orgId || uid,
+        requestedOrg || profile?.orgId || uid,
       );
       if (orgId !== uid && orgId !== profile?.orgId)
         throw new OperationsError(
@@ -122,6 +123,7 @@ export default async function growthHandler(
         .collection("growth_products")
         .doc(id)
         .set({ niche: product.niche });
+      invalidateFunnelProducts(orgId);
       return res.status(200).json({ ok: true });
     }
     if (op === "save-site") {
@@ -156,6 +158,7 @@ export default async function growthHandler(
       });
       batch.set(db.collection("growthSiteDirectory").doc(id), { orgId });
       await batch.commit();
+      invalidateTrackingSite(id);
       return res.status(200).json({ id });
     }
     if (op === "save-connection") {
@@ -421,6 +424,14 @@ export async function publicJourneyHandler(
 ) {
   res.setHeader("Cache-Control", "no-store");
   try {
+    if (req.method !== "POST" && req.method !== "OPTIONS")
+      throw new OperationsError(405, "method", "Método não permitido.");
+    const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+    if (!/^https:\/\//i.test(origin))
+      throw new OperationsError(403, "origin_forbidden", "Origem não autorizada.");
+    if (req.method === "POST" && JSON.stringify(req.body ?? null).length > 10000)
+      throw new OperationsError(413, "too_large", "Evento muito grande.");
+    const event = req.method === "POST" ? parsePublicEvent(req.body) : null;
     const forwarded = req.headers["x-forwarded-for"];
     const address =
       typeof forwarded === "string"
@@ -434,19 +445,14 @@ export async function publicJourneyHandler(
         "Aguarde antes de enviar novos eventos.",
       );
     }
-    const siteId = safeId(
-        req.method === "OPTIONS" ? req.query.siteId : record(req.body).siteId,
-      ),
-      directory = await db.collection("growthSiteDirectory").doc(siteId).get();
-    if (!directory.exists)
+    const siteId = safeId(event?.siteId ?? req.query.siteId);
+    if (event && req.query.siteId && req.query.siteId !== siteId)
+      throw new OperationsError(400, "invalid_site", "Identificador do site divergente.");
+    const tracked = await trackingSite(siteId);
+    if (!tracked)
       throw new OperationsError(404, "site_missing", "Site não encontrado.");
-    const orgId = directory.get("orgId"),
-      site = (
-        await orgRef(orgId).collection("growth_sites").doc(siteId).get()
-      ).data();
-    const origin =
-      typeof req.headers.origin === "string" ? req.headers.origin : "";
-    if (!site?.enabled || site.origin !== origin)
+    const { orgId, site } = tracked;
+    if (!site.enabled || site.origin !== origin)
       throw new OperationsError(
         403,
         "origin_forbidden",
@@ -457,16 +463,13 @@ export async function publicJourneyHandler(
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
     res.setHeader("Access-Control-Max-Age", "600");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-    if (req.method === "OPTIONS") return res.status(204).end();
-    if (req.method !== "POST")
-      throw new OperationsError(405, "method", "Método não permitido.");
-    if (JSON.stringify(req.body).length > 10000)
-      throw new OperationsError(413, "too_large", "Evento muito grande.");
-    const reply = await collectEvent(orgId, req.body, origin);
+    res.setHeader("Access-Control-Expose-Headers", "Retry-After");
+    if (!event) return res.status(204).end();
+    const reply = await collectEvent(orgId, event, origin, site);
     return res.status(202).json(reply);
   } catch (error) {
     if (error instanceof OperationsError) {
-      if (error.status === 429) res.setHeader("Retry-After", "3600");
+      if (error.status === 429 && error.code !== "rate_limited") res.setHeader("Retry-After", "3600");
       return res.status(error.status).json({ error: error.message });
     }
     return res.status(500).json({ error: "Falha ao receber o evento." });

@@ -220,15 +220,7 @@ export async function processSingleOrgReconciliation(
   }
 }
 
-export async function runFinanceReconciler(req: VercelRequest, res: VercelResponse) {
-  const { secret } = req.query;
-
-  // 1. Validação de Segurança do Cron
-  if (secret !== process.env.CRON_SECRET) {
-    console.error('[Finance Reconciler] Tentativa de acesso não autorizada');
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
+export async function runFinanceReconciler(_req: VercelRequest, res: VercelResponse) {
   const results = {
     processedOrgs: 0,
     syncedClients: 0,

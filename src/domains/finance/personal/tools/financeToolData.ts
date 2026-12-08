@@ -33,16 +33,17 @@ export interface ImportRow {
   category: string;
 }
 
-export function useFinanceRules(uid: string) {
+export function useFinanceRules(uid: string, enabled = true) {
   const [data, setData] = useState<{ uid: string; rules: CategoryRule[]; ready: boolean; error: boolean }>({
     uid, rules: [], ready: false, error: false,
   });
   useEffect(() => {
+    if (!enabled) return;
     return onSnapshot(query(collection(db, 'personalFinance', uid, 'tools'), where('kind', '==', 'rule')), snapshot => {
       setData({ uid, rules: snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as CategoryRule)), ready: true, error: false });
     }, () => setData({ uid, rules: [], ready: true, error: true }));
-  }, [uid]);
-  return data.uid === uid ? data : { uid, rules: [], ready: false, error: false };
+  }, [uid, enabled]);
+  return enabled && data.uid === uid ? data : { uid, rules: [], ready: false, error: false };
 }
 
 export function normalizeText(text: string) {
