@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inferBankPreset } from './walletBranding';
+import { cardBrandLogo, inferBankPreset } from './walletBranding';
 
 describe('wallet issuer identity', () => {
   it('recognizes issuer names and their own product lines', () => {
@@ -13,5 +13,12 @@ describe('wallet issuer identity', () => {
     for (const value of ['Cartão internacional', 'Rico', 'next', 'Digio', 'Esfera', 'Way']) {
       expect(inferBankPreset(value), value).toBe('custom');
     }
+  });
+
+  it('renders older cards without a network and recognizes saved network names', () => {
+    expect(cardBrandLogo(undefined)).toBeUndefined();
+    expect(cardBrandLogo(null)).toBeUndefined();
+    expect(cardBrandLogo('')).toBeUndefined();
+    expect(cardBrandLogo('Visa')).toEqual({ src: '/logos/brands/visa.svg', alt: 'Visa' });
   });
 });

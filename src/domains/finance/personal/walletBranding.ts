@@ -39,8 +39,9 @@ export function bankLogoPath(id: BankPresetId | undefined): string | undefined {
   return id && id !== 'custom' ? `/logos/banks/${id}.svg` : undefined;
 }
 
-export function cardBrandLogo(brand: string): { src: string; alt: string } | undefined {
-  const normalized = brand.toLowerCase();
+export function cardBrandLogo(brand: string | null | undefined): { src: string; alt: string } | undefined {
+  if (typeof brand !== 'string' || !brand.trim()) return undefined;
+  const normalized = brand.trim().toLowerCase();
   const key = normalized === 'american express' ? 'amex' : normalized;
   return ['visa', 'mastercard', 'elo', 'amex'].includes(key)
     ? { src: `/logos/brands/${key}.svg`, alt: normalized === 'amex' ? 'American Express' : brand }
