@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 import type { BankAccount } from './ledger';
 import './PersonalWallet.css';
@@ -13,7 +13,22 @@ export interface WalletInstrumentProps {
   frontDescription: string;
   backDescription: string;
   foreground?: string;
-  modelLabel?: string;
+  cardBank?: BankAccount['bankPreset'];
+  cardEdition?: string;
+  compact?: boolean;
+  onActivate?: () => void;
+  onTouchActivate?: () => void;
+}
+
+const touchQuery = '(hover: none) and (pointer: coarse)';
+function watchTouch(refresh: () => void) {
+  const media = window.matchMedia(touchQuery);
+  media.addEventListener('change', refresh);
+  return () => media.removeEventListener('change', refresh);
+}
+
+function usesTouch() {
+  return window.matchMedia(touchQuery).matches;
 }
 
 function readableInk(color?: string) {
@@ -26,9 +41,14 @@ function readableInk(color?: string) {
 
 /** Bounded pointer feedback: only the card face moves, never its hit target or neighbors. */
 export default function WalletInstrument({
-  kind, name, color, finish, front, back, frontDescription, backDescription, foreground, modelLabel,
+  kind, name, color, finish, front, back, frontDescription, backDescription, foreground,
+  cardBank, cardEdition, compact, onActivate, onTouchActivate,
 }: WalletInstrumentProps) {
   const [flipped, setFlipped] = useState(false);
+  const touch = useSyncExternalStore(watchTouch, usesTouch, () => false);
+  const activate = onActivate || (touch ? onTouchActivate : undefined);
+  const focusedFace = flipped ? backDescription : frontDescription;
+  const toggleFace = () => setFlipped(value => !value);
   const descriptionId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<number | null>(null);
@@ -47,6 +67,8 @@ export default function WalletInstrument({
     button.style.setProperty('--instrument-tilt-y', '0deg');
     button.style.setProperty('--instrument-shift-x', '0px');
     button.style.setProperty('--instrument-shift-y', '0px');
+    button.style.removeProperty('--instrument-light-x');
+    button.style.removeProperty('--instrument-light-y');
   }
 
   useEffect(() => {
@@ -82,45 +104,54 @@ export default function WalletInstrument({
       const x = Math.max(-1, Math.min(1, (pointerRef.current.x - bounds.left) / bounds.width * 2 - 1));
       const y = Math.max(-1, Math.min(1, (pointerRef.current.y - bounds.top) / bounds.height * 2 - 1));
       button.dataset.pointerActive = 'true';
-      button.style.setProperty('--instrument-tilt-x', `${(-y * 5).toFixed(2)}deg`);
-      button.style.setProperty('--instrument-tilt-y', `${(x * 5).toFixed(2)}deg`);
+      button.style.setProperty('--instrument-tilt-x', `${(-y * 3.5).toFixed(2)}deg`);
+      button.style.setProperty('--instrument-tilt-y', `${(x * 3.5).toFixed(2)}deg`);
       button.style.setProperty('--instrument-shift-x', `${(x * 1.5).toFixed(2)}px`);
       button.style.setProperty('--instrument-shift-y', `${(y * 1.5).toFixed(2)}px`);
+      button.style.setProperty('--instrument-light-x', `${(x * 50 + 50).toFixed(1)}%`);
+      button.style.setProperty('--instrument-light-y', `${(y * 50 + 50).toFixed(1)}%`);
     });
   }
 
   return (
-    <button
+    <><button
       ref={buttonRef}
       type="button"
       className="personal-instrument block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-500"
       data-kind={kind}
       data-flipped={flipped}
       data-finish={finish || 'gradient'}
-      data-reference-model={modelLabel ? 'true' : undefined}
+      data-card-bank={cardBank}
+      data-card-edition={cardEdition}
+      data-compact={compact || undefined}
+      data-light-surface={ink === '#000000' || undefined}
       style={{ '--instrument-accent': accent, '--instrument-ink': ink } as CSSProperties}
       onPointerEnter={followPointer}
       onPointerMove={followPointer}
       onPointerLeave={resetMotion}
       onPointerCancel={resetMotion}
       onBlur={resetMotion}
-      onClick={() => setFlipped(value => !value)}
-      aria-label={`Girar ${name}`}
-      aria-pressed={flipped}
+      onClick={activate || toggleFace}
+      aria-label={activate ? `Ver fatura de ${name}` : `Girar ${name}`}
+      aria-pressed={activate ? undefined : flipped}
       aria-describedby={descriptionId}
     >
       <span className="sr-only" id={descriptionId}>
-        {modelLabel ? `${modelLabel}. ` : ''}{flipped ? backDescription : frontDescription}
+        {focusedFace}
       </span>
       <span className="personal-instrument-motion" aria-hidden="true">
         <span className="personal-instrument-rotation">
           <span className="personal-instrument-face">{front}</span>
-          <span className="personal-instrument-face personal-instrument-back">{back}</span>
+          {!compact && <span className="personal-instrument-face personal-instrument-back">{back}</span>}
         </span>
-        <span className="personal-instrument-hint">
+        {!activate && <span className="personal-instrument-hint">
           <RotateCw size={13} /> {flipped ? 'Ver frente' : 'Ver verso'}
-        </span>
+        </span>}
       </span>
     </button>
+    {touch && onTouchActivate && <button type="button" className="personal-instrument-touch-flip"
+      onClick={toggleFace} aria-pressed={flipped} aria-describedby={descriptionId}>
+      <RotateCw size={14} aria-hidden="true" />{flipped ? 'Ver frente' : 'Ver verso'}
+    </button>}</>
   );
 }

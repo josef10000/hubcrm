@@ -83,9 +83,10 @@ function AccountFields({ account }: { account?: BankAccount }) {
 }
 
 function CardFields({ card, accounts }: { card?: CreditCard; accounts: BankAccount[] }) {
+  const [virtual, setVirtual] = useState(Boolean(card?.virtual));
   return (
     <>
-      <WalletIdentityFields kind="card" instrument={card} />
+      <WalletIdentityFields kind="card" instrument={card} virtual={virtual} />
       <Field label="Quatro últimos dígitos">
         <input name="lastDigits" className={control} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} defaultValue={card?.lastDigits} placeholder="Opcional" />
       </Field>
@@ -119,7 +120,7 @@ function CardFields({ card, accounts }: { card?: CreditCard; accounts: BankAccou
         </div>
       </details>
       <label className="flex items-center gap-2 text-sm text-text-main">
-        <input name="virtual" type="checkbox" className="accent-primary-500" defaultChecked={card?.virtual} /> Cartão virtual
+        <input name="virtual" type="checkbox" className="accent-primary-500" checked={virtual} onChange={event => setVirtual(event.target.checked)} /> Cartão virtual
       </label>
     </>
   );

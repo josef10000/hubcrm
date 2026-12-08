@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { CreditCard as CreditCardIcon, ExternalLink, Landmark, RotateCcw } from 'lucide-react';
+import { ExternalLink, Landmark, RotateCcw } from 'lucide-react';
 import type { BankAccount, BankAccountType, BankPresetId, CreditCard, WalletStyle } from './ledger';
-import { bankLogoPath, bankPresets, cardBrandLogo, inferBankPreset } from './walletBranding';
+import { bankLogoPath, bankPresets, inferBankPreset } from './walletBranding';
 import { getBankAccountOptions, getBankCardModels, getCardModel } from './walletCatalog';
 import { walletArtwork } from './walletArtwork';
 import WalletInstrument from './WalletInstrument';
+import CreditCardVisual from './CreditCardVisual';
+import { useFinancePrivacy } from './useFinancePrivacy';
 import './WalletIdentityFields.css';
 
-type Props = { kind: 'account'; instrument?: BankAccount } | { kind: 'card'; instrument?: CreditCard };
+type Props = { kind: 'account'; instrument?: BankAccount } | { kind: 'card'; instrument?: CreditCard; virtual: boolean };
 const control = 'w-full rounded-xl border border-text-muted/25 bg-surface-bg px-3 py-2.5 text-sm !text-text-main focus-visible:outline-2 focus-visible:outline-primary-500';
 const accountTypes: ReadonlyArray<{ id: BankAccountType; name: string }> = [
   { id: 'checking', name: 'Conta corrente' }, { id: 'digital', name: 'Conta digital' },
@@ -24,7 +26,8 @@ const networks = [
 ] as const;
 
 /** One state owns bank, product and appearance, so changing issuer updates the preview and submitted fields together. */
-export default function WalletIdentityFields({ kind, instrument }: Props) {
+export default function WalletIdentityFields(props: Props) {
+  const { kind, instrument } = props;
   const account = kind === 'account' ? instrument : undefined;
   const card = kind === 'card' ? instrument : undefined;
   const requestedBank = instrument?.bankPreset || inferBankPreset(instrument?.bank || '');
@@ -36,9 +39,11 @@ export default function WalletIdentityFields({ kind, instrument }: Props) {
   const nameEdited = useRef(Boolean(instrument?.name));
   const [productId, setProductId] = useState(account?.accountProductId || card?.cardModelId || '');
   const [accountType, setAccountType] = useState<BankAccountType>(account?.accountType || 'checking');
-  const [brand, setBrand] = useState(card?.brand || 'other');
-  const [color, setColor] = useState(instrument?.color || initialPreset.color);
-  const [style, setStyle] = useState<WalletStyle>(instrument?.style || initialPreset.style);
+  const initialModel = getCardModel(initialBank, card?.cardModelId);
+  const initialAccount = getBankAccountOptions(initialBank).find(item => item.id === account?.accountProductId);
+  const [brand, setBrand] = useState(card?.brand || initialModel?.brand || 'other');
+  const [color, setColor] = useState(instrument?.color || initialModel?.color || initialAccount?.color || initialPreset.color);
+  const [style, setStyle] = useState<WalletStyle>(instrument?.style || initialModel?.style || initialAccount?.style || initialPreset.style);
   const preset = bankPresets.find(item => item.id === bank)!;
   const accounts = getBankAccountOptions(bank);
   const models = getBankCardModels(bank);
@@ -46,7 +51,7 @@ export default function WalletIdentityFields({ kind, instrument }: Props) {
   const selectedModel = kind === 'card' ? getCardModel(bank, productId) : undefined;
   const bankName = bank === 'custom' ? customBank : preset.name;
   const logo = bankLogoPath(bank);
-  const networkLogo = cardBrandLogo(brand);
+  const masked = useFinancePrivacy();
   const networkName = networks.find(item => item[0] === brand)?.[1] || brand;
   const modelName = selectedModel?.name || selectedAccount?.name;
   const sourceUrl = selectedModel?.sourceUrl || selectedAccount?.sourceUrl;
@@ -112,19 +117,20 @@ export default function WalletIdentityFields({ kind, instrument }: Props) {
       {!modelName && <p className="wallet-identity-note">{bank === 'custom' ? 'Configure a instituição e a aparência como preferir.' : 'Escolha um produto do catálogo ou mantenha uma configuração manual para o seu modelo.'}</p>}
     </div>
     <div className="wallet-identity-preview" aria-label="Prévia da aparência">
-      <WalletInstrument kind={kind === 'card' ? 'credit' : 'bank'} name={name || bankName || 'Prévia'} color={color} finish={style}
-        modelLabel={modelName} frontDescription={[bankName, name, modelName, selectedModel?.category, kind === 'card' ? networkName : accountTypes.find(item => item.id === accountType)?.name].filter(Boolean).join('. ')}
+      {props.kind === 'card' ? <CreditCardVisual variant="preview" masked={masked}
+        card={{ name, bank: bankName, bankPreset: bank, brand, color, style, cardModelId: productId, virtual: props.virtual }} />
+      : <WalletInstrument kind="bank" name={name || bankName || 'Prévia'} color={color} finish={style}
+        frontDescription={[bankName, name, modelName, accountTypes.find(item => item.id === accountType)?.name].filter(Boolean).join('. ')}
         backDescription="Prévia de referência. Os seus dados de saldo, limite e vencimento são configurados no formulário."
         front={<>
           <span className="flex items-center justify-between gap-2">
             <span className="personal-instrument-issuer">{logo ? <img data-bank={bank} src={logo} className="personal-wallet-brand-logo" alt="" /> : <Landmark size={19} />}<span className="truncate">{bankName || 'Seu banco'}</span></span>
-            {kind === 'card' && (networkLogo ? <img className="personal-wallet-card-brand" src={networkLogo.src} alt={networkLogo.alt} /> : <CreditCardIcon size={20} />)}
           </span>
           <span className="grid gap-1 min-w-0"><span className="personal-instrument-name">{name || modelName || 'Sua carteira'}</span>
-            <span className="personal-instrument-caption">{selectedModel?.category || (kind === 'card' ? 'Crédito · modelo personalizado' : accountTypes.find(item => item.id === accountType)?.name)}</span>
+            <span className="personal-instrument-caption">{accountTypes.find(item => item.id === accountType)?.name}</span>
           </span>
         </>}
-        back={<><span className="personal-instrument-name">{modelName || bankName || 'Prévia'}</span><span className="personal-instrument-caption">{kind === 'card' ? networkName : 'Conta bancária'} · prévia de aparência</span></>} />
+        back={<><span className="personal-instrument-name">{modelName || bankName || 'Prévia'}</span><span className="personal-instrument-caption">Conta bancária</span></>} />}
       <p className="wallet-identity-note">{personalized ? 'Aparência personalizada' : modelName ? 'Cores e categoria do modelo selecionado' : 'Cores da instituição'} · passe o mouse ou clique para ver o verso.</p>
       {artwork && <figure className="wallet-model-artwork"><img src={artwork} alt={`Referência oficial de ${modelName}`} loading="lazy" /><figcaption>Design de referência do emissor</figcaption></figure>}
       {sourceUrl && <a className="wallet-identity-source" href={sourceUrl} target="_blank" rel="noopener noreferrer">Conferir modelo no banco <ExternalLink size={13} aria-hidden="true" /></a>}

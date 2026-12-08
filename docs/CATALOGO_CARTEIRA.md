@@ -92,9 +92,13 @@ e Itaú Uniclass Black ficam em `public/images/wallet/`, comprimidas em WebP com
  convertidas em uma suposta face plana oficial. A imagem inicialmente encontrada
  para Personnalité era um ícone de pontos e foi descartada após inspeção visual.
 
-A carteira mantém o clique/teclado para frente e verso e acrescenta movimento
- limitado em dois eixos por ponteiro, sem deslocar o alvo do clique ou os vizinhos.
- Em toque ou movimento reduzido, a inclinação não é ativada. Escolher um emissor
+Os cartões da Carteira, da prévia e do painel usam o mesmo componente de face. Os
+modelos com referência visual usam composições próprias de emissor, chip, bandeira
+e material, respeitando a cor e o acabamento escolhidos na conta do usuário.
+O ponteiro move a inclinação e o reflexo discretamente. A miniatura do painel
+abre a fatura. Em telas de toque, o cartão da Carteira leva à fatura e o botão
+**Ver verso** vira a peça. A privacidade mascara o final e os dias do verso.
+Escolher um emissor
  troca as opções e a cor da instituição; escolher um modelo troca cor, acabamento,
  bandeira e categoria. A personalização manual continua disponível e pode ser
  restaurada ao padrão de referência. Identificadores opcionais `accountProductId`

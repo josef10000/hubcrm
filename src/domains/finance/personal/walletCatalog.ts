@@ -130,7 +130,7 @@ export const bankCardCatalog: Readonly<Record<BankPresetId, readonly BankCardMod
     model('inter', 'gold', 'Inter Gold', 'mastercard', 'Gold', '#ff7a00', 'solid', sources.inter.card, interArt + 'cartao-one-3d/image.webp'),
     model('inter', 'platinum', 'Inter Platinum', 'mastercard', 'Platinum', '#a8a8a8', 'metallic', sources.inter.card, interArt + 'cartao-platinum-3d/image.webp'),
     model('inter', 'prime', 'Inter Prime', 'mastercard', 'Black', '#373737', 'solid', sources.inter.card, interArt + 'cartao-prime-cartoes/image.webp'),
-    model('inter', 'win', 'Inter Win', 'mastercard', 'Black', '#181818', 'brushed', sources.inter.card, interArt + 'cartao-win/image.png'),
+    model('inter', 'win', 'Inter Win', 'mastercard', 'Black', '#101f35', 'brushed', sources.inter.card, interArt + 'cartao-win/image.png', 'Azul-marinho na referência oficial Inter Win, com acabamento discreto e marca em prata.'),
   ],
   c6: [
     model('c6', 'standard-silver', 'C6 Standard Silver', 'mastercard', 'Standard', '#babdbd', 'metallic', 'https://www.c6bank.com.br/blog/qual-e-a-bandeira-do-cartao-do-c6-bank', undefined, 'Referência Silver do cartão C6 Standard Mastercard. Cor e nome são personalizáveis no emissor; esta opção não representa todas as edições.'),

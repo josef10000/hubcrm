@@ -1,0 +1,254 @@
+.personal-instrument[data-kind='credit'] {
+  --instrument-edge-light: rgb(255 255 255 / 24%);
+  --instrument-reflection: .16;
+  --card-marking: color-mix(in srgb, var(--instrument-ink) 82%, transparent);
+}
+
+.personal-instrument[data-kind='credit'][data-finish='solid'] { --instrument-reflection: .1; }
+.personal-instrument[data-kind='credit'][data-finish='glass'] { --instrument-reflection: .2; }
+
+.personal-instrument[data-kind='credit'] .personal-instrument-face {
+  padding: 0;
+  border-radius: .83rem;
+  border-color: color-mix(in srgb, var(--instrument-ink) 22%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--instrument-edge-light),
+    inset 0 -1px 0 rgb(0 0 0 / 29%),
+    0 1px 0 rgb(0 0 0 / 42%),
+    0 4px 10px rgb(0 0 0 / 20%);
+}
+
+.personal-instrument[data-kind='credit'] .personal-instrument-face::before {
+  z-index: -1;
+  background: linear-gradient(154deg, rgb(255 255 255 / .05), transparent 55%, rgb(0 0 0 / .1));
+}
+
+.personal-instrument[data-kind='credit'] .personal-instrument-face::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: '';
+  background: radial-gradient(ellipse at var(--instrument-light-x, 45%) var(--instrument-light-y, 20%), white 0%, transparent 56%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+.personal-instrument[data-kind='credit'][data-pointer-active='true'] .personal-instrument-face::after {
+  opacity: var(--instrument-reflection);
+}
+
+.personal-instrument[data-kind='credit'] :is(.credit-card-face, .credit-card-reverse) {
+  z-index: 1;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.credit-card-face {
+  display: grid;
+  grid-template:
+    'issuer issuer' auto
+    'chip .' 1fr
+    'edition network' auto / minmax(0, 1fr) minmax(0, 32%);
+  gap: .2rem .4rem;
+  align-items: center;
+  padding: .8rem .9rem 1.75rem;
+}
+
+.personal-instrument[data-card-bank='inter'] .credit-card-face {
+  grid-template:
+    '. issuer' auto
+    'chip .' 1fr
+    'edition network' auto / minmax(0, 1fr) minmax(0, 39%);
+}
+
+.personal-instrument[data-card-bank='nubank'] .credit-card-face {
+  grid-template:
+    'issuer network' auto
+    '. chip' 1fr
+    'edition edition' auto / minmax(0, 1fr) minmax(0, 32%);
+}
+
+.personal-instrument[data-card-bank='xp'] .credit-card-face {
+  grid-template:
+    'network .' auto
+    'chip .' 1fr
+    'edition issuer' auto / minmax(0, 1fr) minmax(0, 32%);
+}
+
+.personal-instrument[data-card-bank='itau'] .credit-card-face {
+  grid-template:
+    'issuer issuer' auto
+    '. chip' 1fr
+    'edition network' auto / minmax(0, 1fr) minmax(0, 32%);
+}
+
+.personal-instrument[data-card-edition='inter-gold'] .personal-instrument-face:not(.personal-instrument-back)::before {
+  background: linear-gradient(108deg, transparent 10%, rgb(255 224 156 / 31%) 52%, transparent 100%);
+}
+
+.personal-instrument[data-card-edition='inter-prime'] .personal-instrument-face:not(.personal-instrument-back)::before {
+  background: linear-gradient(142deg, rgb(255 255 255 / 13%) 2%, transparent 47%, rgb(0 0 0 / 14%) 100%);
+}
+
+.personal-instrument[data-card-edition='nubank-ultravioleta'] .personal-instrument-face:not(.personal-instrument-back)::before {
+  background: radial-gradient(ellipse at 34% 22%, rgb(214 179 255 / 31%), transparent 66%),
+    linear-gradient(163deg, transparent 32%, rgb(0 0 0 / 32%) 99%);
+}
+
+.personal-instrument[data-card-edition='xp-one'] .personal-instrument-face:not(.personal-instrument-back)::before {
+  background: conic-gradient(from 44deg at 84% 88%, transparent, rgb(255 255 255 / 35%), transparent 38%, rgb(255 255 255 / 20%), transparent 64%);
+}
+
+.personal-instrument[data-card-edition='xp-infinite'] .personal-instrument-face:not(.personal-instrument-back)::before {
+  background: linear-gradient(15deg, rgb(255 255 255 / 17%), transparent 54%, rgb(0 0 0 / 16%));
+}
+
+.credit-card-issuer {
+  grid-area: issuer;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  font-size: .76rem;
+  font-weight: 680;
+  letter-spacing: -.02em;
+}
+
+.credit-card-issuer > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credit-card-issuer > :is(img, svg) { flex: none; }
+
+.credit-card-issuer-logo {
+  width: auto;
+  max-width: 2.25rem;
+  height: 1.45rem;
+  object-fit: contain;
+}
+
+.personal-instrument:is([data-card-bank='inter'], [data-card-bank='xp']) .credit-card-issuer { justify-self: end; }
+.personal-instrument[data-card-bank='xp'] .credit-card-network { justify-self: start; }
+.personal-instrument:is([data-card-bank='inter'], [data-card-bank='nubank']) .credit-card-issuer-logo { filter: brightness(0) invert(1); }
+.personal-instrument[data-light-surface='true']:is([data-card-bank='inter'], [data-card-bank='nubank']) .credit-card-issuer-logo { filter: brightness(0); }
+.personal-instrument:is([data-card-bank='nubank'], [data-card-bank='xp']) .credit-card-issuer > span { display: none; }
+
+.credit-card-network {
+  grid-area: network;
+  justify-self: end;
+  min-width: 0;
+  max-width: 100%;
+  width: 2.7rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+
+.credit-card-network-text {
+  width: auto;
+  height: auto;
+  font-size: .66rem;
+  font-weight: 620;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.personal-instrument:not([data-light-surface='true']) [data-network='visa'] .credit-card-network { filter: brightness(0) invert(1); }
+.personal-instrument:is([data-card-edition='inter-win'], [data-card-edition='nubank-ultravioleta']) [data-network='mastercard'] .credit-card-network { filter: grayscale(1) brightness(1.55); }
+
+.credit-card-chip {
+  grid-area: chip;
+  width: clamp(1.25rem, 6vw, 2.06rem);
+  aspect-ratio: 1.27;
+  align-self: center;
+  border: 1px solid rgb(31 24 16 / 39%);
+  border-radius: .26rem;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 55%), 0 1px 2px rgb(0 0 0 / 24%);
+  background:
+    linear-gradient(90deg, transparent 27%, #756752 28% 30%, transparent 31% 70%, #756752 71% 73%, transparent 74%),
+    repeating-linear-gradient(0deg, transparent 0 24%, #756752 26% 29%, transparent 31% 34%),
+    linear-gradient(123deg, #857a66, #f3ebd8 55%, #aaa395);
+}
+
+.personal-instrument:is([data-card-bank='nubank'], [data-card-bank='itau']) .credit-card-chip { justify-self: end; }
+.personal-instrument:is([data-card-edition='inter-win'], [data-card-bank='xp'], [data-card-edition='nubank-ultravioleta']) .credit-card-chip { filter: grayscale(1); }
+
+.credit-card-edition { grid-area: edition; min-width: 0; }
+.credit-card-name, .credit-card-reverse-name {
+  display: block;
+  overflow: hidden;
+  color: var(--instrument-ink);
+  font-size: .95rem;
+  font-weight: 670;
+  letter-spacing: -.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.credit-card-caption { display: block; color: var(--card-marking); font-size: .68rem; line-height: 1.2; }
+.credit-card-caption:empty { display: none; }
+.credit-card-alias { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.credit-card-reverse {
+  display: flex;
+  flex-direction: column;
+  gap: .36rem;
+  justify-content: center;
+  padding: .66rem .9rem 1.57rem;
+}
+
+.credit-card-stripe {
+  position: relative;
+  z-index: -1;
+  display: block;
+  min-height: 1.2rem;
+  margin: -.1rem -.9rem .05rem;
+  background: linear-gradient(#333239, #17171b);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .16);
+}
+
+.credit-card-back-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+  font-size: .78rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.credit-card-back-details small,
+.credit-card-account small { display: block; color: var(--card-marking); font-size: .65rem; }
+.credit-card-account { min-width: 0; font-size: .71rem; line-height: 1.15; }
+.credit-card-account strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.personal-instrument-touch-flip {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 36px;
+  align-items: center;
+  gap: .3rem;
+  border-radius: .5rem;
+  color: var(--text-main);
+  font-size: .76rem;
+}
+
+.personal-instrument[data-compact='true'] {
+  min-height: 0;
+  max-height: 7.5rem;
+}
+
+.personal-instrument[data-compact='true'] .credit-card-face { padding: .32rem .43rem; gap: .04rem .23rem; }
+.personal-instrument[data-compact='true'] .credit-card-issuer { font-size: .59rem; }
+.personal-instrument[data-compact='true'] .credit-card-issuer-logo { max-width: 1.3rem; height: .88rem; }
+.personal-instrument[data-compact='true'] .credit-card-network { width: 1.62rem; height: 1.05rem; }
+.personal-instrument[data-compact='true'] .credit-card-network-text { width: auto; height: auto; font-size: .49rem; }
+.personal-instrument[data-compact='true'] .credit-card-chip { width: .9rem; border-radius: .14rem; }
+.personal-instrument[data-compact='true'] .credit-card-name { font-size: clamp(.61rem, 1.5vw, .76rem); }
+.personal-instrument[data-compact='true'] .personal-instrument-face { border-radius: .6rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .personal-instrument[data-kind='credit'] .personal-instrument-face::after { transition: none; opacity: 0; }
+}

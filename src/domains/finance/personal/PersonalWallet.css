@@ -148,10 +148,6 @@
   --instrument-direction: 219deg;
 }
 
-.personal-instrument[data-kind='credit'][data-reference-model='true'] .personal-instrument-face::before {
-  background: none;
-}
-
 .personal-instrument[data-finish='solid'] {
   --instrument-background: var(--instrument-base);
 }
@@ -238,26 +234,12 @@
   mask-image: linear-gradient(90deg, transparent 31%, #000);
 }
 
-.personal-instrument[data-kind='credit'] .personal-instrument-face::before {
-  background: linear-gradient(132deg, transparent 52%, rgb(255 255 255 / 7%) 52% 60%, transparent 60% 63%, rgb(255 255 255 / 7%) 63% 72%, transparent 72%);
-}
-
 .personal-instrument-issuer {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: .45rem;
   font-size: .8rem;
-  font-weight: 650;
-}
-
-.personal-instrument-brand {
-  max-width: 47%;
-  padding: .15rem .48rem;
-  border: 1px solid rgb(255 255 255 / 17%);
-  border-radius: .4rem;
-  background: rgb(0 0 0 / 23%);
-  font-size: .72rem;
   font-weight: 650;
 }
 
@@ -274,17 +256,6 @@
 
 .personal-wallet-brand-logo[data-bank='nubank'] {
   background: #820ad1;
-}
-
-.personal-wallet-card-brand {
-  width: auto;
-  max-width: 3.6rem;
-  height: 1.55rem;
-  flex: 0 0 auto;
-  border-radius: .3rem;
-  padding: .18rem .32rem;
-  background: white;
-  object-fit: contain;
 }
 
 .personal-instrument-name {

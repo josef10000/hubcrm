@@ -182,26 +182,6 @@ html[data-hub-privacy='active'] .finance-widget-sensitive-graphic { display: non
 .finance-widget-pay:disabled { opacity: .6; }
 
 .finance-wallet-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
-.finance-wallet-preview {
-  display: grid;
-  align-content: start;
-  gap: .4rem;
-  min-width: 0;
-  min-height: 5.4rem;
-  padding: .62rem;
-  border: 1px solid rgb(255 255 255 / .19);
-  border-radius: 13px;
-  background: linear-gradient(145deg, var(--finance-card-color), color-mix(in srgb, var(--finance-card-color) 58%, #101725));
-  color: #fff;
-  text-shadow: 0 1px 4px rgb(0 0 0 / .6);
-  text-align: left;
-}
-.finance-wallet-preview:hover { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .45); }
-.finance-wallet-preview-brands { display: flex; justify-content: space-between; align-items: center; gap: .25rem; min-height: 1.4rem; }
-.finance-wallet-preview-brands img { width: auto; height: 1.25rem; max-width: 45%; padding: .12rem .18rem; object-fit: contain; border-radius: 4px; background: #fff; }
-.finance-wallet-preview-name { border-radius: 5px; padding: .12rem .25rem; background: rgb(4 8 18 / .6); font-size: .76rem; font-weight: 650; overflow-wrap: anywhere; }
-.finance-wallet-preview small { justify-self: start; border-radius: 4px; padding: .1rem .25rem; background: rgb(4 8 18 / .6); font-size: .67rem; }
-
 .finance-widget-spending {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

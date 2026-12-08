@@ -436,7 +436,7 @@ test('removes all personal entry kinds and reopens paid invoices atomically', as
   }
 });
 
-test('keeps wallet issuer, model, appearance and pointer motion consistent after saving', async ({ page, request, baseURL }) => {
+test('keeps wallet issuer, model, appearance and pointer motion consistent after saving', async ({ page, request, baseURL, browser }) => {
   test.setTimeout(120_000);
   const { uid, email, password } = await seedWorkspace(request);
   const errors: Error[] = [];
@@ -471,6 +471,11 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await cardDialog.getByLabel('Modelo do cartão', {exact:true}).selectOption('inter-prime');
   await expect(cardDialog.getByLabel('Bandeira', {exact:true})).toHaveValue('Mastercard');
   await expect(cardDialog.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#373737');
+  const virtualCard = cardDialog.getByRole('checkbox', { name: 'Cartão virtual' });
+  await virtualCard.check();
+  await expect(cardDialog.locator('[data-card-edition="inter-prime"] .credit-card-chip')).toHaveCount(0);
+  await virtualCard.uncheck();
+  await expect(cardDialog.locator('[data-card-edition="inter-prime"] .credit-card-chip')).toHaveCount(1);
   await expect(cardDialog.locator('option[value="nubank-roxinho"]')).toHaveCount(0);
   await expect(cardDialog.getByRole('img', {name:'Referência oficial de Inter Prime',exact:true})).toBeVisible();
   await expect.poll(() => cardDialog.getByRole('img', {name:'Referência oficial de Inter Prime',exact:true})
@@ -493,14 +498,21 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   expect(saved.fields.color.stringValue).toBe('#373737');
   const card = page.getByRole('button', {name:'Girar Cartão principal',exact:true});
   await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('data-card-edition', 'inter-prime');
   const bounds = (await card.boundingBox())!;
   await card.hover({position:{x:bounds.width*.8,y:bounds.height*.3}});
   await expect(card).toHaveAttribute('data-pointer-active','true');
   expect(await card.boundingBox()).toEqual(bounds);
   expect(await card.evaluate(element => element.style.getPropertyValue('--instrument-tilt-y'))).not.toBe('0deg');
+  expect(await card.evaluate(element => element.style.getPropertyValue('--instrument-light-x'))).toMatch(/%$/);
   await page.screenshot({path:'test-results/wallet-hover-desktop.png'});
   await card.click();
   await expect(card).toHaveAttribute('aria-pressed','true');
+  await expect(card).toHaveAccessibleDescription(/Final 1234\. Fechamento 10\. Vencimento 20/);
+  await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
+  await expect(card).toHaveAccessibleDescription(/Final \*\*\*\*\. Fechamento \*\*\*\*\. Vencimento \*\*\*\*/);
+  await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
+  await card.focus();
   await page.keyboard.press('Enter');
   await expect(card).toHaveAttribute('aria-pressed','false');
   await page.mouse.move(10,10);
@@ -511,7 +523,10 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.screenshot({path:'test-results/wallet-reduced-motion.png'});
 
   await page.reload();
-  await page.getByRole('button', {name:'Carteira',exact:true}).click();
+  const miniCard = page.getByRole('button', { name: 'Ver fatura de Cartão principal', exact: true });
+  await expect(miniCard).toHaveAttribute('data-card-edition', 'inter-prime');
+  await miniCard.click();
+  await expect(page.locator('.personal-wallet-invoice')).toBeFocused();
   await expect(card).toBeVisible();
   await page.getByRole('group', {name:'Ações do cartão Cartão principal',exact:true}).getByRole('button', {name:'Editar',exact:true}).click();
   const edit = page.getByRole('dialog', {name:'Editar cartão',exact:true});
@@ -531,6 +546,27 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await edit.getByRole('button', {name:'Salvar',exact:true}).click();
   await expect(edit).toHaveCount(0);
   expect(errors).toEqual([]);
+
+  const mobileContext = await browser.newContext({
+    baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+    storageState: await page.context().storageState({ indexedDB: true }),
+  });
+  try {
+    const mobile = await mobileContext.newPage();
+    await mobile.route('**/*', route => {
+      const url = new URL(route.request().url());
+      return url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname) ? route.continue() : route.abort();
+    });
+    await mobile.goto('/personal-finance');
+    await mobile.getByRole('button', { name: 'Carteira', exact: true }).tap();
+    const mobileCard = mobile.getByRole('button', { name: 'Ver fatura de Cartão principal' });
+    await mobileCard.tap();
+    await expect(mobile.locator('.personal-wallet-invoice')).toBeFocused();
+    await mobile.getByRole('button', { name: 'Ver verso', exact: true }).tap();
+    await expect(mobile.getByRole('button', { name: 'Ver frente', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  } finally {
+    await mobileContext.close();
+  }
 });
 
 test('uses the Office portrait in chat and opens Hub references without losing the conversation', async ({ page, request }) => {

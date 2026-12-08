@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowRight, CalendarClock, Check, CreditCard as CardIcon, Landmark, LockKeyhole,
   PieChart, SlidersHorizontal, TrendingUp, Wallet, type LucideIcon,
@@ -11,8 +11,8 @@ import {
   getMonthlySummary, money, shiftMonth,
   type BankAccount, type CardInvoice, type CreditCard, type LedgerEntry,
 } from '../ledger';
-import { bankLogoPath, bankPresets, cardBrandLogo, inferBankPreset } from '../walletBranding';
-import { getCardModel } from '../walletCatalog';
+import CreditCardVisual from '../CreditCardVisual';
+import { privateFinanceLabel, useFinancePrivacy } from '../useFinancePrivacy';
 import { WidgetCustomizer } from './WidgetCustomizer';
 import { useWidgetLayout } from './useWidgetLayout';
 import { getBalanceTrend, getTopSpending, getUpcoming, widgetLabels, type WidgetId } from './dashboardModel';
@@ -26,25 +26,11 @@ const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'sho
 const quoteDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2 });
 
-function subscribePrivacy(refresh: () => void) {
-  const observer = new MutationObserver(refresh);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hub-privacy'] });
-  return () => observer.disconnect();
-}
-
-function privacyActive() {
-  return document.documentElement.dataset.hubPrivacy === 'active';
-}
-
 function Value({ masked, children }: { masked: boolean; children: ReactNode }) {
   return <span className="finance-widget-value">
     {!masked && <span className="finance-widget-value-visible">{children}</span>}
     <span className="finance-widget-mask" data-masked={masked} aria-label="Valor oculto">****</span>
   </span>;
-}
-
-function privateLabel(label: string, masked: boolean) {
-  return masked ? label.replace(/\d+(?:[.,:/-]\d+)*/g, '****') : label;
 }
 
 function Widget({ id, children, action, actionLabel }: {
@@ -124,26 +110,9 @@ function WalletPreview({ cards, masked, open }: { cards: CreditCard[]; masked: b
   const active = cards.filter(card => !card.archived);
   return <Widget id="wallet" action={() => open()} actionLabel="Abrir carteira">
     {active.length ? <div className="finance-wallet-previews">
-      {active.slice(0, 2).map(card => {
-        const bank = card.bankPreset || inferBankPreset(card.bank || '');
-        const issuer = bankLogoPath(bank);
-        const brand = cardBrandLogo(card.brand);
-        const model = getCardModel(bank, card.cardModelId);
-        const color = card.color || model?.color || bankPresets.find(item => item.id === bank)?.color || '#41577d';
-        const name = privateLabel(card.name, masked);
-        return (
-          <button type="button" className="finance-wallet-preview" key={card.id} onClick={() => open(card.id)}
-            style={{ '--finance-card-color': /^#[a-f\d]{6}$/i.test(color) ? color : '#41577d' } as CSSProperties}
-            aria-label={`Ver fatura de ${name}`}>
-            <span className="finance-wallet-preview-brands">
-              {issuer ? <img src={issuer} alt={privateLabel(card.bank || 'Banco emissor', masked)} /> : <Landmark size={15} aria-hidden="true" />}
-              {brand && <img src={brand.src} alt={brand.alt} />}
-            </span>
-            <span className="finance-wallet-preview-name">{name}</span>
-            {/^\d{4}$/.test(card.lastDigits) && <small>Final <Value masked={masked}>{card.lastDigits}</Value></small>}
-          </button>
-        );
-      })}
+      {active.slice(0, 2).map(card => (
+        <CreditCardVisual key={card.id} card={card} variant="mini" masked={masked} onInvoice={() => open(card.id)} />
+      ))}
     </div> : <p className="finance-widget-muted">Seus cartões e as faturas do mês aparecem aqui.</p>}
     {active.length > 2 && <p className="finance-widget-muted">Mais <Value masked={masked}>{active.length - 2}</Value> na Carteira</p>}
   </Widget>;
@@ -177,8 +146,7 @@ export default function OverviewWidgets({
   const { layout, loaded, loadError, saveLayout } = useWidgetLayout(uid);
   const [editing, setEditing] = useState(false);
   const [paying, setPaying] = useState<string | null>(null);
-  const globalPrivacy = useSyncExternalStore(subscribePrivacy, privacyActive, () => false);
-  const masked = discreet || globalPrivacy;
+  const masked = useFinancePrivacy(discreet);
   const visible = layout.order.filter(id => !layout.hidden.includes(id));
   const due = useMemo(() => getUpcoming(entries, invoices, cards), [entries, invoices, cards]);
   const spending = useMemo(() => getTopSpending(entries, month), [entries, month]);
@@ -215,7 +183,7 @@ export default function OverviewWidgets({
     due: <Widget id="due" action={openAgenda} actionLabel="Abrir agenda">
       {due.length ? <ul className="finance-widget-list">{due.map(item => {
         const overdue = item.date < date;
-        const name = privateLabel(item.name, masked);
+        const name = privateFinanceLabel(item.name, masked);
         return (
           <li key={item.id} className="finance-widget-due-row">
             <div className="min-w-0">
@@ -258,7 +226,7 @@ export default function OverviewWidgets({
       {spending.length ? <ul className="finance-widget-list">{spending.map(([category, amount]) => (
         <li key={category}>
           <button type="button" className="finance-widget-spending" onClick={() => openSpending(category)}>
-            <span className="finance-widget-row-label">{privateLabel(category || 'Sem categoria', masked)}</span>
+            <span className="finance-widget-row-label">{privateFinanceLabel(category || 'Sem categoria', masked)}</span>
             <strong><Value masked={masked}>{money(amount)}</Value></strong>
             {!masked && <span className="finance-widget-meter finance-widget-sensitive-graphic" aria-hidden="true">
               <span style={{ width: (amount / spending[0][1]) * 100 + '%' }} />

@@ -5,8 +5,10 @@ import { getUsedLimit, money, today, type BankAccount, type CardInvoice, type Cr
 import WalletCardComparison from './WalletCardComparison';
 import './PersonalWallet.css';
 import WalletInstrument from './WalletInstrument';
-import { getBankAccountOptions, getCardModel } from './walletCatalog';
-import { bankLogoPath, bankPresets, cardBrandLogo, inferBankPreset } from './walletBranding';
+import CreditCardVisual from './CreditCardVisual';
+import { useFinancePrivacy } from './useFinancePrivacy';
+import { getBankAccountOptions } from './walletCatalog';
+import { bankLogoPath, bankPresets, inferBankPreset } from './walletBranding';
 
 export interface PersonalWalletProps {
   accounts: BankAccount[];
@@ -40,15 +42,6 @@ const accountTypes = {
   investment: 'Conta de investimento',
 };
 
-const cardBrands: Record<string, string> = {
-  visa: 'Visa',
-  mastercard: 'Mastercard',
-  elo: 'Elo',
-  amex: 'American Express',
-  hipercard: 'Hipercard',
-  other: '',
-};
-
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
 const numberFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 const percentFormatter = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 2 });
@@ -72,18 +65,18 @@ function EmptyWallet({ kind }: { kind: 'bank' | 'credit' }) {
   );
 }
 
-function InvoiceStatus({ invoice, currentDate }: { invoice?: CardInvoice; currentDate: string }) {
+function InvoiceStatus({ invoice, currentDate, masked }: { invoice?: CardInvoice; currentDate: string; masked: boolean }) {
   if (!invoice) return null;
 
   if (invoice.paidDate) {
-    return <span className="personal-wallet-status" data-status="paid">Paga em {dateLabel(invoice.paidDate)}</span>;
+    return <span className="personal-wallet-status" data-status="paid">Paga em {masked ? '****' : dateLabel(invoice.paidDate)}</span>;
   }
 
   if (invoice.totalCents > 0) {
     const overdue = invoice.dueDate < currentDate;
     return (
       <span className="personal-wallet-status" data-status={overdue ? 'overdue' : 'open'}>
-        {overdue ? 'Vencida em' : 'Vence em'} {dateLabel(invoice.dueDate)}
+        {overdue ? 'Vencida em' : 'Vence em'} {masked ? '****' : dateLabel(invoice.dueDate)}
       </span>
     );
   }
@@ -101,13 +94,18 @@ export default function PersonalWallet({
   const archivedAccounts = accounts.filter(account => account.archived);
   const archivedCards = cards.filter(card => card.archived);
   const currentDate = today();
-  const amountLabel = (cents: number) => discreet ? '••••' : money(cents);
-  const focusedInvoice = useRef<HTMLDivElement>(null);
+  const masked = useFinancePrivacy(discreet);
+  const amountLabel = (cents: number) => masked ? '****' : money(cents);
+  const invoiceRefs = useRef(new Map<string, HTMLDivElement>());
+
+  function focusInvoice(id: string) {
+    const target = invoiceRefs.current.get(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest' });
+  }
 
   useEffect(() => {
-    if (!focusCardId || !focusedInvoice.current) return;
-    focusedInvoice.current.focus({ preventScroll: true });
-    focusedInvoice.current.scrollIntoView({ block: 'center' });
+    if (focusCardId) focusInvoice(focusCardId);
   }, [focusCardId]);
 
   function renderAccount(account: BankAccount) {
@@ -126,9 +124,8 @@ export default function PersonalWallet({
           name={account.name}
           color={account.color || accountProduct?.color || bankPresets.find(item => item.id === bankPreset)?.color}
           finish={account.style || accountProduct?.style}
-          modelLabel={accountProduct?.name}
-          frontDescription={`Frente. ${account.bank || accountType}. ${discreet ? 'Saldo atual oculto.' : `Saldo atual de ${balanceLabel}.`}`}
-          backDescription={`Verso. ${accountType}. ${discreet ? 'Saldo inicial oculto.' : `Saldo inicial de ${initialBalanceLabel}.`}`}
+          frontDescription={`Frente. ${accountProduct?.name || account.bank || accountType}. ${masked ? 'Saldo atual oculto.' : `Saldo atual de ${balanceLabel}.`}`}
+          backDescription={`Verso. ${accountType}. ${masked ? 'Saldo inicial oculto.' : `Saldo inicial de ${initialBalanceLabel}.`}`}
           front={<>
             <span className="personal-instrument-issuer">{bankLogo ? <img className="personal-wallet-brand-logo" src={bankLogo} data-bank={bankPreset} alt="" /> : <Landmark size={16} className="shrink-0" />}<span className="truncate">{account.bank || accountType}</span></span>
             <span className="grid min-w-0 gap-1">
@@ -171,62 +168,29 @@ export default function PersonalWallet({
     const usedShare = card.limitCents > 0 ? Math.max(0, usedLimit / card.limitCents) : 0;
     const linkedAccount = accounts.find(account => account.id === card.bankAccountId);
     const linkedAccountLabel = linkedAccount ? `${linkedAccount.name}${linkedAccount.archived ? ' (arquivada)' : ''}` : 'Sem vínculo';
-    const cardType = card.virtual ? 'Cartão virtual' : 'Cartão físico';
-    const brand = cardBrands[card.brand] ?? card.brand;
-    const bankPreset = card.bankPreset || inferBankPreset(card.bank || '');
-    const issuerLogo = bankLogoPath(bankPreset);
-    const model = getCardModel(bankPreset, card.cardModelId);
-    const brandLogo = cardBrandLogo(card.brand);
-    const lastDigits = !discreet && /^\d{4}$/.test(card.lastDigits) ? card.lastDigits : '';
     const invoiceAmount = invoice?.totalCents ?? 0;
     const canPay = invoice && invoice.totalCents > 0 && !invoice.paidDate && activeAccounts.length > 0;
     const canCredit = invoices.some(item => item.cardId === card.id && item.totalCents > 0 && !item.paidDate);
     const rewards = [
-      card.cashbackPercent ? `${percentFormatter.format(card.cashbackPercent / 100)} de cashback` : '',
-      card.pointsPerDollar ? `${numberFormatter.format(card.pointsPerDollar)} ${card.pointsPerDollar === 1 ? 'ponto' : 'pontos'} por US$ 1` : '',
+      card.cashbackPercent ? `${masked ? '****' : percentFormatter.format(card.cashbackPercent / 100)} de cashback` : '',
+      card.pointsPerDollar && (masked ? '**** pontos por dólar'
+        : `${numberFormatter.format(card.pointsPerDollar)} ${card.pointsPerDollar === 1 ? 'ponto' : 'pontos'} por US$ 1`),
     ].filter(Boolean);
 
     return (
       <Card key={`card-${card.id}`} className="personal-wallet-item flex min-w-0 flex-col gap-3 p-3">
-        <WalletInstrument
-          kind="credit"
-          name={card.name}
-          color={card.color || model?.color || bankPresets.find(item => item.id === bankPreset)?.color}
-          finish={card.style || model?.style}
-          modelLabel={model?.name}
-          frontDescription={['Frente', cardType, card.bank, brand, lastDigits && `final ${lastDigits}`].filter(Boolean).join('. ')}
-          backDescription={`Verso. Fecha no dia ${card.closingDay}. Vence no dia ${card.dueDay}. Conta vinculada: ${linkedAccountLabel}.`}
-          front={<>
-            <span className="flex items-center justify-between gap-2">
-              <span className="personal-instrument-issuer">{issuerLogo ? <img className="personal-wallet-brand-logo" src={issuerLogo} data-bank={bankPreset} alt="" /> : <CreditCardIcon size={16} className="shrink-0" />}<span className="truncate">{card.bank || 'Crédito'}</span></span>
-              {brandLogo ? <img className="personal-wallet-card-brand" src={brandLogo.src} alt={brandLogo.alt} /> : brand && <span className="personal-instrument-brand truncate">{brand}</span>}
-            </span>
-            <span className="grid min-w-0 gap-1">
-              <span className="personal-instrument-name">{model?.name || card.name}</span>
-              <span className="personal-instrument-caption">{[model?.category, cardType].filter(Boolean).join(' · ')}</span>
-              {model && card.name !== model.name && <span className="personal-instrument-caption truncate">{card.name}</span>}
-              {lastDigits && <span className="font-mono text-xs tracking-widest">•••• {lastDigits}</span>}
-            </span>
-          </>}
-          back={<>
-            <span className="personal-instrument-name">{card.name}</span>
-            <span className="grid gap-3 text-sm font-semibold">
-              <span className="grid grid-cols-2 gap-3">
-                <span><span className="personal-instrument-caption">Fecha</span>Dia {card.closingDay}</span>
-                <span><span className="personal-instrument-caption">Vence</span>Dia {card.dueDay}</span>
-              </span>
-              <span className="truncate"><span className="personal-instrument-caption">Conta vinculada</span>{linkedAccountLabel}</span>
-            </span>
-          </>}
-        />
+        <CreditCardVisual card={card} accountLabel={linkedAccountLabel} masked={masked} onInvoice={() => focusInvoice(card.id)} />
         <div className="grid gap-3">
           <div className="personal-wallet-invoice focus:outline-2 focus:outline-primary-500"
-            ref={card.id === focusCardId ? focusedInvoice : undefined} tabIndex={card.id === focusCardId ? -1 : undefined}>
+            ref={element => {
+              if (element) invoiceRefs.current.set(card.id, element);
+              else invoiceRefs.current.delete(card.id);
+            }} tabIndex={-1}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className="text-sm font-medium">{invoiceAmount < 0 ? 'Crédito na fatura' : 'Fatura do mês'}</p>
               <p className="personal-wallet-amount text-base">{amountLabel(Math.abs(invoiceAmount))}</p>
             </div>
-            <InvoiceStatus invoice={invoice} currentDate={currentDate} />
+            <InvoiceStatus invoice={invoice} currentDate={currentDate} masked={masked} />
             {invoiceAmount > 0 && !invoice?.paidDate && activeAccounts.length === 0 && <p className="mt-1 text-xs text-text-muted">Cadastre ou reative uma conta para pagar.</p>}
           </div>
           <div className="grid gap-2 px-1">
@@ -235,7 +199,7 @@ export default function PersonalWallet({
               <div className="min-w-0"><dt className="personal-wallet-label">Limite total</dt><dd className="personal-wallet-amount">{amountLabel(card.limitCents)}</dd></div>
               {card.monthlyLimitCents !== undefined && <div className="col-span-2 min-w-0"><dt className="personal-wallet-label">Limite mensal</dt><dd className="personal-wallet-amount">{amountLabel(card.monthlyLimitCents)}</dd></div>}
             </dl>
-            {!discreet && card.limitCents > 0 && (
+            {!masked && card.limitCents > 0 && (
               <>
                 <div className="personal-wallet-usage" data-high-usage={usedShare >= 0.9} aria-hidden="true"><span style={{ width: `${Math.min(usedShare, 1) * 100}%` }} /></div>
                 <p className="personal-wallet-label">{percentFormatter.format(usedShare)} utilizado</p>
@@ -284,7 +248,7 @@ export default function PersonalWallet({
           <Button type="button" size="sm" variant="secondary" className={actionClass} disabled={actionsDisabled} onClick={onCreateCard}><Plus size={15} aria-hidden="true" /> Novo cartão</Button>
         </div>
         {activeCards.length > 0 ? <>
-          <WalletCardComparison cards={activeCards} invoices={invoices} discreet={discreet} />
+          <WalletCardComparison cards={activeCards} invoices={invoices} discreet={masked} />
           <div className="personal-wallet-grid">{activeCards.map(renderCard)}</div>
         </> : <EmptyWallet kind="credit" />}
       </section>
