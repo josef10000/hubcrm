@@ -258,6 +258,44 @@ export function useFunnelArchitectListController() {
     }
   };
 
+  const handleCreateVariant = async (source: FunnelBlueprint) => {
+    if (!orgId || !source.id) return;
+    setCreating(true);
+    try {
+      const nodeIdMap = new Map(source.nodes.map(node => [node.id, `node-${crypto.randomUUID()}`]));
+      const frameIdMap = new Map((source.frames || []).map(frame => [frame.id, `frame-${crypto.randomUUID()}`]));
+      const newId = await funnelService.createFunnel(orgId, {
+        ...source,
+        title: `${source.title} · Variação`,
+        description: source.description || 'Variação independente para comparar caminhos e mensagens.',
+        status: 'building',
+        variantOfFunnelId: source.id,
+        variantLabel: 'Variação',
+        nodes: source.nodes.map(node => ({ ...node, id: nodeIdMap.get(node.id)!, x: node.x + 80, y: node.y + 80 })),
+        connections: source.connections.map(connection => ({
+          ...connection,
+          id: `connection-${crypto.randomUUID()}`,
+          fromNodeId: nodeIdMap.get(connection.fromNodeId) || connection.fromNodeId,
+          toNodeId: nodeIdMap.get(connection.toNodeId) || connection.toNodeId,
+        })),
+        frames: source.frames?.map(frame => ({ ...frame, id: frameIdMap.get(frame.id)! })),
+        observedPerformance: [],
+        metrics: source.metrics ? { ...source.metrics, projectedRevenue: 0, projectedROI: 0, bottleneckNodeIds: [] } : undefined,
+        orgId,
+        createdBy: user?.uid,
+      });
+      toast.success('Variação criada como fluxo independente.');
+      if (source.category === 'vsl_script') navigate(`/funnels/vsl/${newId}?isNew=true`);
+      else if (source.category === 'sales_page' || source.category === 'quiz_funnel') navigate(`/funnels/page-quiz/${newId}?isNew=true`);
+      else navigate(`/funnels/${newId}?isNew=true`);
+    } catch (error) {
+      console.error('Erro ao criar variação do funil:', error);
+      toast.error('Não foi possível criar a variação.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleDeleteFunnel = async (e: React.MouseEvent, funnel: FunnelBlueprint) => {
     e.preventDefault();
     e.stopPropagation();
@@ -317,6 +355,7 @@ export function useFunnelArchitectListController() {
     handleCreateSalesPage,
     handleCreateQuiz,
     handleUseTemplate,
+    handleCreateVariant,
     handleDeleteFunnel,
     filteredFunnels
   };

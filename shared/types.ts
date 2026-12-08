@@ -843,6 +843,9 @@ export interface FunnelBlueprint {
   businessNiche?: string;
   primaryGoal?: 'sales' | 'leads' | 'content' | 'retention' | 'affiliate';
   acquisitionChannels?: string[];
+  /** Links an experimental copy to the source flow without conflating their metrics. */
+  variantOfFunnelId?: string;
+  variantLabel?: string;
   observedPerformance?: FunnelObservedPeriod[];
 
   // Ativos de Conversão Específicos

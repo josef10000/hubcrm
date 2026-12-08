@@ -3,7 +3,7 @@ import { useFunnelArchitectListController } from '../hooks/useFunnelArchitectLis
 import { MARKET_FUNNEL_TEMPLATES } from '../constants/funnelTemplates';
 import { DEFAULT_VSL_BLOCKS } from '../constants/vslPageTemplates';
 import { 
-  GitFork, Plus, Search, Sparkles, Trash2, ArrowRight, 
+  GitFork, Plus, Search, Sparkles, Trash2, ArrowRight, CopyPlus,
   Layers, CheckCircle2, DollarSign, Users, Eye, Play, 
   Compass, ShieldCheck, Flame, Tag, Clock, Rocket,
   Video, FileText, ChevronDown, X
@@ -40,6 +40,7 @@ export default function FunnelArchitectListView() {
     handleCreateSalesPage,
     handleCreateQuiz,
     handleUseTemplate,
+    handleCreateVariant,
     handleDeleteFunnel,
     filteredFunnels
   } = useFunnelArchitectListController();
@@ -227,6 +228,7 @@ export default function FunnelArchitectListView() {
               const trafficNodes = funnel.nodes?.filter(n => n.type === 'traffic') || [];
               const isVSL = funnel.category === 'vsl_script';
               const isPageQuiz = funnel.category === 'sales_page' || funnel.category === 'quiz_funnel';
+              const variantSource = funnel.variantOfFunnelId ? funnels.find(item => item.id === funnel.variantOfFunnelId) : undefined;
 
               const statusColors = {
                 draft: 'bg-gray-500/10 text-gray-400 border-gray-500/30',
@@ -287,7 +289,17 @@ export default function FunnelArchitectListView() {
                             📄 Página
                           </span>
                         )}
+                        {funnel.variantOfFunnelId && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/10 text-violet-200 border border-violet-500/25">{funnel.variantLabel || 'Variação'}{variantSource ? ` · ${variantSource.title}` : ''}</span>}
                       </div>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); void handleCreateVariant(funnel); }}
+                        disabled={creating}
+                        className="p-1.5 text-gray-500 hover:text-indigo-300 hover:bg-indigo-500/10 rounded-lg transition-colors relative z-10 disabled:cursor-not-allowed disabled:opacity-30"
+                        title="Criar variação independente deste ativo"
+                      >
+                        <CopyPlus className="w-4 h-4 pointer-events-none" />
+                      </button>
                       <button
                         type="button"
                         onClick={(e) => handleDeleteFunnel(e, funnel)}

@@ -21,10 +21,11 @@ Hub Commerce é uma área interna do Hub Central, acessada pelo mesmo menu/dock,
 - Devolução com motivo, condição (revendável, avariada ou sem retorno físico), valor parcial/total reembolsado e observações. Só itens revendáveis voltam ao estoque; o retorno é auditado.
 - Painel Hoje com dados reais registrados no módulo, atenção de reposição e pedidos recentes.
 - Visão de Canais e APIs marca cada integração externa como não conectada e mostra pré-requisitos e qualidade do catálogo. O contrato prepara IDs externos e divergências futuras de preço/estoque, mas não consulta nem publica canais até a conexão real.
+- A aba **Lojas** centraliza lojas próprias, Shopify, Nuvemshop, WooCommerce e marketplaces. Cada cadastro pode guardar link público da vitrine e link do painel de gestão, com ações para abrir cada um em nova aba. Acesso usa a autenticação oficial do serviço; o Hub não grava senha, token nem sessão. O estado inicial é “Apenas links salvos”, sem sugerir sincronização.
 
 ## Persistência e limites atuais
 
-Os documentos vivem em `organizations/{orgId}/ecommerce_*`. Regras do Firestore restringem leitura e alterações a `MANAGE_SETTINGS` e à organização atual. Reservas de pedido, expedição, devolução, ajustes e recebimentos usam transações; os movimentos não podem ser alterados ou removidos pelo cliente.
+Os documentos vivem em `organizations/{orgId}/ecommerce_*`. Regras do Firestore restringem leitura e alterações a `MANAGE_SETTINGS` e à organização atual. Links das lojas são consultados apenas quando a aba Lojas é aberta, sem adicionar um listener permanente de Firestore. Reservas de pedido, expedição, devolução, ajustes e recebimentos usam transações; os movimentos não podem ser alterados ou removidos pelo cliente.
 
 Para manter a leitura inicial previsível, a tela carrega até 1.000 produtos, 3.000 SKUs de estoque, 300 fornecedores, 200 compras, 500 pedidos e 100 movimentações mais recentes. A navegação paginada do histórico completo é uma evolução necessária antes de o volume operacional se aproximar desses limites.
 
@@ -38,7 +39,7 @@ Os valores da visão Hoje são calculados a partir dos pedidos e saldos do módu
 
 - Contratos: `src/domains/ecommerce/contracts.ts`.
 - Repositório e transações: `src/domains/ecommerce/commerceRepository.ts`.
-- Interface interna: `src/domains/ecommerce/EcommerceView.tsx` e `ecommerce.css`.
+- Interface interna: `src/domains/ecommerce/EcommerceView.tsx`, `StoreLinksPanel.tsx` e `ecommerce.css`.
 - Upload e compressão: `src/domains/ecommerce/imageUpload.ts`, `src/lib/r2.ts`, `api/storage_handler.ts`.
 - Regras de acesso: `firestore.rules`.
 

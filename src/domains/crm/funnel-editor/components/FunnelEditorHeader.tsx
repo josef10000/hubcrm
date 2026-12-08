@@ -1,4 +1,4 @@
-import { ArrowLeft, BoxSelect, Focus, History, MousePointer, Move, Save, Spline, Trash2, Wand2, Workflow } from 'lucide-react';
+import { ArrowLeft, BoxSelect, Focus, History, MousePointer, Move, PanelsTopLeft, Save, Spline, Trash2, Wand2, Workflow } from 'lucide-react';
 import type { FunnelBlueprint } from '@/types';
 
 interface FunnelEditorHeaderProps {
@@ -6,6 +6,8 @@ interface FunnelEditorHeaderProps {
   canvasTool: 'pan' | 'select';
   routingStyle: NonNullable<FunnelBlueprint['routingStyle']>;
   focusMode: boolean;
+  isFullscreen?: boolean;
+  fullscreenPanelsVisible?: boolean;
   hasSelectedConnection: boolean;
   saving: boolean;
   onBack(): void;
@@ -18,12 +20,13 @@ interface FunnelEditorHeaderProps {
   onDeleteConnection(): void;
   onOpenVersions(): void;
   onSave(): void;
+  onToggleFullscreenPanels?(): void;
 }
 
 export function FunnelEditorHeader({
-  funnel, canvasTool, routingStyle, focusMode, hasSelectedConnection, saving, onBack,
+  funnel, canvasTool, routingStyle, focusMode, isFullscreen = false, fullscreenPanelsVisible = false, hasSelectedConnection, saving, onBack,
   onTitleChange, onCanvasToolChange, onRoutingStyleChange, onToggleFocus, onAutoLayout,
-  onAddFrame, onDeleteConnection, onOpenVersions, onSave,
+  onAddFrame, onDeleteConnection, onOpenVersions, onSave, onToggleFullscreenPanels,
 }: FunnelEditorHeaderProps) {
   return (
     <div className="h-16 border-b border-white/10 bg-[#090e1c]/90 backdrop-blur-xl px-4 flex items-center justify-between z-30 shrink-0 shadow-lg">
@@ -140,6 +143,8 @@ export function FunnelEditorHeader({
 
       {/* Lado Direito: Ações Principais */}
       <div className="flex items-center gap-2">
+
+        {isFullscreen && <button type="button" onClick={onToggleFullscreenPanels} className="px-3 py-2 bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5" title="Ocultar ferramentas e deixar apenas o canvas"><PanelsTopLeft className="w-4 h-4"/><span className="hidden sm:inline">{fullscreenPanelsVisible ? 'Ocultar painéis' : 'Mostrar painéis'}</span></button>}
 
         {/* Botão de Adicionar Moldura / Área */}
         <button

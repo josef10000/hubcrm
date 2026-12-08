@@ -1,6 +1,6 @@
-import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, type Unsubscribe, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, type Unsubscribe, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { CommerceChannelSettings, CommerceData, CommerceOrder, CommerceProduct, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
+import type { CommerceChannelSettings, CommerceData, CommerceOrder, CommerceProduct, CommerceStoreLink, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
 import { tracksInventory } from './contracts';
 
 const root = (orgId: string, name: string) => collection(db, 'organizations', orgId, name);
@@ -68,6 +68,39 @@ export async function saveChannelSettings(orgId: string, settings: CommerceChann
   if ([settings.packingCents, settings.shippingSubsidyCents].some(value => !Number.isFinite(value) || value < 0)) throw new Error('Os custos fixos não podem ser negativos.');
   const ref = doc(root(orgId, 'ecommerce_channel_settings'), safeId);
   await setDoc(ref, { ...settings, id: safeId, name: settings.name.trim(), createdAt: stamp(), updatedAt: stamp() }, { merge: true });
+}
+export async function saveStoreLink(orgId: string, store: Omit<CommerceStoreLink, 'createdAt' | 'updatedAt'>, existingId?: string) {
+  const name = store.name.trim();
+  if (!name) throw new Error('Informe um nome para a loja.');
+  const safeUrl = (value: string) => {
+    const url = value.trim();
+    if (!url) return '';
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+      return parsed.toString();
+    } catch {
+      throw new Error('Use um endereço válido começando com https:// ou http://.');
+    }
+  };
+  const storefrontUrl = safeUrl(store.storefrontUrl);
+  const adminUrl = safeUrl(store.adminUrl);
+  if (!storefrontUrl && !adminUrl) throw new Error('Informe o link público da loja ou o link do painel.');
+  const payload = { ...store, name, storefrontUrl, adminUrl, notes: store.notes.trim(), integrationStatus: existingId ? store.integrationStatus : 'not_connected', updatedAt: stamp() };
+  if (existingId) {
+    await updateDoc(doc(root(orgId, 'ecommerce_store_links'), existingId), payload);
+    return existingId;
+  }
+  const ref = doc(root(orgId, 'ecommerce_store_links'));
+  await setDoc(ref, { ...payload, id: ref.id, createdAt: stamp() });
+  return ref.id;
+}
+export async function getStoreLinks(orgId: string): Promise<CommerceStoreLink[]> {
+  const result = await getDocs(query(root(orgId, 'ecommerce_store_links'), orderBy('createdAt', 'desc'), limit(300)));
+  return result.docs.map(item => ({ ...item.data(), id: item.id }) as CommerceStoreLink);
+}
+export async function deleteStoreLink(orgId: string, storeId: string) {
+  await deleteDoc(doc(root(orgId, 'ecommerce_store_links'), storeId));
 }
 export async function createPurchase(orgId: string, purchase: Omit<PurchaseOrder, 'id'>) {
   return (await addDoc(root(orgId, 'ecommerce_purchases'), purchase)).id;

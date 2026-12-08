@@ -7,7 +7,7 @@ import { useFunnelDocument } from '../funnel-editor/hooks/useFunnelDocument';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, BarChart3, ExternalLink, Target, Trash2 } from 'lucide-react';
+import { Activity, BarChart3, ClipboardCheck, ExternalLink, PanelsTopLeft, Sparkles, Target, Trash2 } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { useICPs } from '../hooks/useICPs';
@@ -35,6 +35,9 @@ import { simulateFunnelTraffic } from '../funnel-editor/simulation';
 import { FunnelContextDialog } from '../funnel-editor/components/FunnelContextDialog';
 import { FunnelObservedMetricsDialog } from '../funnel-editor/components/FunnelObservedMetricsDialog';
 import { FunnelLiveMetricsDialog } from '../funnel-editor/components/FunnelLiveMetricsDialog';
+import { FunnelDiagnosticsDialog } from '../funnel-editor/components/FunnelDiagnosticsDialog';
+import { diagnoseFunnel } from '../funnel-editor/diagnostics';
+import { FunnelAssistantBriefDialog } from '../funnel-editor/components/FunnelAssistantBriefDialog';
 
 export default function FunnelArchitectEditorView() {
   const { id } = useParams<{ id: string }>();
@@ -79,13 +82,54 @@ export default function FunnelArchitectEditorView() {
   const [isContextOpen, setIsContextOpen] = useState(false);
   const [isObservedMetricsOpen, setIsObservedMetricsOpen] = useState(false);
   const [isLiveMetricsOpen, setIsLiveMetricsOpen] = useState(false);
+  const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
+  const [isAssistantBriefOpen, setIsAssistantBriefOpen] = useState(false);
 
   // Estados de Super Espaço & Navegação Avançada
   const { isFullscreen, toggleFullscreen } = useFunnelFullscreen();
+  const [fullscreenPanelsVisible, setFullscreenPanelsVisible] = useState(false);
   const [isMinimapOpen, setIsMinimapOpen] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [isHandMode, setIsHandMode] = useState(false);
   const editorContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleToggleFullscreen = () => {
+    setFullscreenPanelsVisible(false);
+    toggleFullscreen();
+  };
+  const handleToggleFullscreenPanels = () => {
+    if (!fullscreenPanelsVisible) {
+      setFullscreenPanelsVisible(true);
+      setIsLibraryOpen(true);
+      return;
+    }
+    setFullscreenPanelsVisible(false);
+    setIsLibraryOpen(false);
+    setIsInspectorOpen(false);
+    setIsMinimapOpen(false);
+    setIsSimulationActive(false);
+    setIsContextOpen(false);
+    setIsObservedMetricsOpen(false);
+    setIsLiveMetricsOpen(false);
+    setIsDiagnosticsOpen(false);
+    setIsAssistantBriefOpen(false);
+  };
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    setFullscreenPanelsVisible(false);
+    setIsLibraryOpen(false);
+    setIsInspectorOpen(false);
+    setIsSimulationActive(false);
+    setIsMinimapOpen(false);
+    setFocusMode(false);
+    setIsContextOpen(false);
+    setIsObservedMetricsOpen(false);
+    setIsLiveMetricsOpen(false);
+    setIsDiagnosticsOpen(false);
+    setIsAssistantBriefOpen(false);
+    setPreviewSubFunnel(null);
+  }, [isFullscreen]);
 
 
   // ── 📐 ENQUADRAR TUDO NO CANVAS (FIT TO SCREEN) ───────────────────────────
@@ -313,6 +357,7 @@ export default function FunnelArchitectEditorView() {
     () => [...(funnel?.observedPerformance || [])].sort((a, b) => b.periodEnd.localeCompare(a.periodEnd))[0],
     [funnel?.observedPerformance],
   );
+  const diagnostics = useMemo(() => funnel ? diagnoseFunnel(funnel) : [], [funnel]);
   const updateInitialTraffic = (value: string) => {
     const initialTraffic = Math.max(0, Math.floor(Number(value) || 0));
     setInitialTrafficInput(initialTraffic);
@@ -342,8 +387,10 @@ export default function FunnelArchitectEditorView() {
           handleDeleteSelectedConnection();
         }
       } else if (e.key === 'Escape') {
-        if (isFullscreen) {
-          toggleFullscreen();
+        if (isFullscreen && fullscreenPanelsVisible) {
+          handleToggleFullscreenPanels();
+        } else if (isFullscreen) {
+          handleToggleFullscreen();
         }
         setSelectedNodeIds([]);
         setSelectedConnectionId(null);
@@ -382,7 +429,7 @@ export default function FunnelArchitectEditorView() {
       } else if (e.key === 'f' || e.key === 'F') {
         if (!e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
-          toggleFullscreen();
+          handleToggleFullscreen();
         }
       }
     };
@@ -399,7 +446,7 @@ export default function FunnelArchitectEditorView() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [selectedNodeIds, selectedConnectionId, funnel, isFullscreen, copiedNodesBuffer, handleCopySelection, handlePasteSelection, handleDuplicateSelection, handleDeleteSelectedNodes, handleDeleteSelectedConnection, handleFitToScreen, toggleFullscreen]);
+  }, [selectedNodeIds, selectedConnectionId, funnel, isFullscreen, fullscreenPanelsVisible, copiedNodesBuffer, handleCopySelection, handlePasteSelection, handleDuplicateSelection, handleDeleteSelectedNodes, handleDeleteSelectedConnection, handleFitToScreen, handleToggleFullscreen, handleToggleFullscreenPanels]);
 
   if (loading || !funnel) {
     return <FunnelEditorLoadingState />;
@@ -413,11 +460,13 @@ export default function FunnelArchitectEditorView() {
       }`}
     >
       
-      <FunnelEditorHeader
+      {(!isFullscreen || fullscreenPanelsVisible) && <FunnelEditorHeader
         funnel={funnel}
         canvasTool={canvasTool}
         routingStyle={routingStyle}
         focusMode={focusMode}
+        isFullscreen={isFullscreen}
+        fullscreenPanelsVisible={fullscreenPanelsVisible}
         hasSelectedConnection={selectedConnectionId !== null}
         saving={saving}
         onBack={handleBackNavigation}
@@ -430,7 +479,10 @@ export default function FunnelArchitectEditorView() {
         onDeleteConnection={handleDeleteSelectedConnection}
         onOpenVersions={handleOpenVersions}
         onSave={() => handleManualSave()}
-      />
+        onToggleFullscreenPanels={handleToggleFullscreenPanels}
+      />}
+
+      {isFullscreen && !fullscreenPanelsVisible && <button type="button" data-dock-suppress="true" onClick={handleToggleFullscreenPanels} className="fixed right-5 top-5 z-[1000001] inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#090e1c]/80 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg backdrop-blur-xl transition-colors hover:border-indigo-300/40 hover:bg-[#111a2d] hover:text-white" title="Mostrar ferramentas e configurações"><PanelsTopLeft size={16}/><span>Configurar</span></button>}
 
       {/* ── CORPO PRINCIPAL DO EDITOR ────────────────────────────────────────────── */}
       <FunnelVersionsDialog open={versionsOpen} versions={versions} loading={versionsLoading} saving={saving} onClose={() => setVersionsOpen(false)} onRestore={version => void handleRestoreVersion(version)} />
@@ -440,8 +492,10 @@ export default function FunnelArchitectEditorView() {
         {isContextOpen && <FunnelContextDialog orgId={orgId || ''} funnel={funnel} icps={icps} onClose={() => setIsContextOpen(false)} onSave={context => setFunnel(previous => previous ? { ...previous, ...context } : null)}/>}
         {isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
         {isLiveMetricsOpen && funnel.linkedProductId && orgId && <FunnelLiveMetricsDialog orgId={orgId} productId={funnel.linkedProductId} funnelTitle={funnel.title} onClose={() => setIsLiveMetricsOpen(false)}/>}
+        <FunnelDiagnosticsDialog open={isDiagnosticsOpen} findings={diagnostics} onClose={() => setIsDiagnosticsOpen(false)} onSelectNode={nodeId => { setSelectedNodeIds([nodeId]); setIsInspectorOpen(true); setInspectorTab('config'); setIsDiagnosticsOpen(false); }}/>
+        {isAssistantBriefOpen && <FunnelAssistantBriefDialog funnel={funnel} onClose={() => setIsAssistantBriefOpen(false)}/>}
 
-        <FunnelBlockLibrary
+        {(!isFullscreen || fullscreenPanelsVisible) && <FunnelBlockLibrary
           isOpen={isLibraryOpen}
           search={blockSearchQuery}
           openCategories={openCategories}
@@ -452,7 +506,7 @@ export default function FunnelArchitectEditorView() {
             [category]: previous[category] === false,
           }))}
           onAddBlock={handleAddBlock}
-        />
+        />}
 
         {/* ── ÁREA INFINITA DO CANVAS (GRID INTERATIVO) ────────────────────────── */}
         <div 
@@ -474,9 +528,11 @@ export default function FunnelArchitectEditorView() {
             backgroundPosition: `${pan.x}px ${pan.y}px`
           }}
         >
-          <div className="absolute right-4 top-4 z-30 flex max-w-[min(90vw,25rem)] flex-col items-end gap-2" onMouseDown={event => event.stopPropagation()}>
+          {(!isFullscreen || fullscreenPanelsVisible) && <div className="absolute right-4 top-4 z-30 flex max-w-[min(90vw,25rem)] flex-col items-end gap-2" onMouseDown={event => event.stopPropagation()}>
             <div className="flex flex-wrap justify-end gap-2 rounded-2xl border border-white/10 bg-[#090e1c]/90 p-1.5 shadow-xl backdrop-blur-xl">
               <button type="button" onClick={() => setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"><Target size={14}/><span>Contexto</span></button>
+              <button type="button" onClick={() => setIsAssistantBriefOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-violet-200 hover:bg-violet-400/10"><Sparkles size={14}/><span>Preparar com DaVinci</span></button>
+              <button type="button" onClick={() => setIsDiagnosticsOpen(true)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${diagnostics.some(item => item.severity === 'error') ? 'text-rose-200 hover:bg-rose-400/10' : diagnostics.some(item => item.severity === 'warning') ? 'text-amber-100 hover:bg-amber-400/10' : 'text-emerald-200 hover:bg-emerald-400/10'}`}><ClipboardCheck size={14}/><span>Revisar{diagnostics.length ? ` · ${diagnostics.length}` : ''}</span></button>
               <button type="button" onClick={() => setIsObservedMetricsOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-400/10"><Activity size={14}/><span>Dados observados</span></button>
               <button type="button" onClick={() => funnel.linkedProductId ? setIsLiveMetricsOpen(true) : setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/10"><Activity size={14}/><span>Métricas ao vivo</span></button>
               {funnel.linkedProductId && <button type="button" onClick={() => { const params = new URLSearchParams({ product: funnel.linkedProductId || '' }); if (funnel.businessNiche) params.set('niche', funnel.businessNiche); navigate(`/growth?${params.toString()}`); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10"><ExternalLink size={14}/><span>Crescimento</span></button>}
@@ -488,7 +544,7 @@ export default function FunnelArchitectEditorView() {
               <div className="mt-2 grid grid-cols-3 gap-2 border-t border-white/10 pt-2 text-center"><div><small className="block text-[9px] text-slate-500">Receita</small><b className="text-xs">R$ {simulationResults.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">Mídia</small><b className="text-xs">R$ {simulationResults.estimatedCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">ROAS</small><b className="text-xs">{simulationResults.roas >= 99 ? '—' : simulationResults.roas.toFixed(2) + 'x'}</b></div></div>
               <p className="mt-2 text-[9px] text-slate-500">Estimativa: divide o alcance igualmente entre canais, calcula cliques pelas taxas e aplica as conversões configuradas. Não representa resultado real.</p>
             </div>}
-          </div>
+          </div>}
 
           {/* Container transformado por Zoom e Pan */}
           <div
@@ -528,7 +584,7 @@ export default function FunnelArchitectEditorView() {
                 isConnectingSource={connectingFromNodeId === node.id}
                 isBottleneck={isSimulationActive && simulationResults.bottleneckIds.includes(node.id)}
                 calculatedTraffic={simulationResults.trafficMap[node.id] || 0}
-                observedMetrics={latestObservedPeriod?.nodes[node.id]}
+                observedMetrics={isFullscreen && !fullscreenPanelsVisible ? undefined : latestObservedPeriod?.nodes[node.id]}
                 shouldDim={Boolean((activeFocusId || focusMode) && !connectedNodeIds.has(node.id) && !selectedNodeIds.includes(node.id))}
                 isSimulationActive={isSimulationActive}
                 linkedICP={node.subType === 'icp_persona' ? icps.find(icp => icp.id === node.icpId) : undefined}
@@ -566,14 +622,14 @@ export default function FunnelArchitectEditorView() {
           </div>
 
           {/* ── ⚡ BARRA FLUTUANTE DE AÇÃO EM GRUPO (MULTI-SELECTION TOOLBAR) ────── */}
-          {selectedNodeIds.length >= 2 && <FunnelSelectionToolbar selectedNodeIds={selectedNodeIds} handleCreateFrameAroundSelection={handleCreateFrameAroundSelection} handleDuplicateSelection={handleDuplicateSelection} handleCopySelection={handleCopySelection} handleAlignNodes={handleAlignNodes} handleDeleteSelectedNodes={handleDeleteSelectedNodes} setSelectedNodeIds={setSelectedNodeIds}/>}
+          {(!isFullscreen || fullscreenPanelsVisible) && selectedNodeIds.length >= 2 && <FunnelSelectionToolbar selectedNodeIds={selectedNodeIds} handleCreateFrameAroundSelection={handleCreateFrameAroundSelection} handleDuplicateSelection={handleDuplicateSelection} handleCopySelection={handleCopySelection} handleAlignNodes={handleAlignNodes} handleDeleteSelectedNodes={handleDeleteSelectedNodes} setSelectedNodeIds={setSelectedNodeIds}/>}
 
-          {isMinimapOpen && (
+          {(!isFullscreen || fullscreenPanelsVisible) && isMinimapOpen && (
             <FunnelMinimap funnel={funnel} canvasRef={canvasRef} pan={pan} zoom={zoom}
               onPan={setPan} onClose={() => setIsMinimapOpen(false)} />
           )}
 
-          <FunnelCanvasToolbar
+          {(!isFullscreen || fullscreenPanelsVisible) && <FunnelCanvasToolbar
             canvasTool={canvasTool}
             setCanvasTool={setCanvasTool}
             isHandMode={isHandMode}
@@ -584,12 +640,12 @@ export default function FunnelArchitectEditorView() {
             isMinimapOpen={isMinimapOpen}
             setIsMinimapOpen={setIsMinimapOpen}
             isFullscreen={isFullscreen}
-            toggleFullscreen={toggleFullscreen}
-          />
+            toggleFullscreen={handleToggleFullscreen}
+          />}
 
         </div>
 
-        <FunnelNodeInspector
+        {(!isFullscreen || fullscreenPanelsVisible) && <FunnelNodeInspector
           activeNode={nodeEditDraft || selectedNode}
           availableFunnels={availableFunnels}
           icps={icps}
@@ -603,9 +659,9 @@ export default function FunnelArchitectEditorView() {
           onInspectSubFunnel={handleInspectSubFunnel}
           onSave={handleSaveNodeDraft}
           onCancel={handleCancelNodeDraft}
-        />
+        />}
 
-        {previewSubFunnel && (
+        {(!isFullscreen || fullscreenPanelsVisible) && previewSubFunnel && (
           <SubFunnelPreview funnel={previewSubFunnel} onClose={() => setPreviewSubFunnel(null)} />
         )}
 

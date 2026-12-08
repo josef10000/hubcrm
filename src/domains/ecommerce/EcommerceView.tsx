@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Activity, AlertTriangle, ArrowDownToLine, ArrowUpRight, Boxes, Check, ChevronRight, CircleDollarSign, ClipboardList, ImagePlus, Package, Pencil, Plus, Search, ShoppingBag, Truck, X, Cable, ExternalLink } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Activity, AlertTriangle, ArrowDownToLine, ArrowUpRight, Boxes, Check, ChevronRight, CircleDollarSign, ClipboardList, ImagePlus, Package, Pencil, Plus, Search, ShoppingBag, Truck, X, Cable, ExternalLink, Store } from 'lucide-react';
 import { useCRM } from '@crm';
-import type { CommerceChannelSettings, CommerceData, CommerceOrder, CommerceProduct, CommerceProductType, CommerceSupplier, InventoryItem, PurchaseOrder, VariantStock } from './contracts';
+import type { CommerceChannelSettings, CommerceData, CommerceOrder, CommerceProduct, CommerceProductType, CommerceStoreLink, CommerceSupplier, InventoryItem, PurchaseOrder, VariantStock } from './contracts';
 import { brl, cents, productTypeLabel, storedCents, tracksInventory } from './contracts';
-import { adjustStock, cancelPurchase, createCommerceOrder, createPurchase, receivePurchase, removeProduct, saveChannelSettings, saveProduct, saveSupplier, subscribeCommerce, updateOrderStatus } from './commerceRepository';
+import { adjustStock, cancelPurchase, createCommerceOrder, createPurchase, getStoreLinks, receivePurchase, removeProduct, saveChannelSettings, saveProduct, saveSupplier, subscribeCommerce, updateOrderStatus } from './commerceRepository';
 import { uploadCommerceProductImage } from './imageUpload';
 import './ecommerce.css';
+import { StoreLinksPanel } from './StoreLinksPanel';
 
-type Tab = 'today' | 'catalog' | 'storefront' | 'inventory' | 'purchases' | 'orders' | 'suppliers' | 'pricing' | 'connectors';
+type Tab = 'today' | 'catalog' | 'storefront' | 'inventory' | 'purchases' | 'orders' | 'suppliers' | 'pricing' | 'stores' | 'connectors';
 const tabs: { id: Tab; label: string; icon: typeof Package }[] = [
   { id: 'today', label: 'Hoje', icon: Activity }, { id: 'catalog', label: 'Catálogo', icon: Package }, { id: 'storefront', label: 'Vitrine', icon: ImagePlus },
   { id: 'inventory', label: 'Estoque', icon: Boxes }, { id: 'purchases', label: 'Compras', icon: ArrowDownToLine },
-  { id: 'orders', label: 'Pedidos', icon: ShoppingBag }, { id: 'suppliers', label: 'Fornecedores', icon: Truck }, { id: 'pricing', label: 'Precificação', icon: CircleDollarSign }, { id: 'connectors', label: 'Canais e APIs', icon: Cable },
+  { id: 'orders', label: 'Pedidos', icon: ShoppingBag }, { id: 'suppliers', label: 'Fornecedores', icon: Truck }, { id: 'pricing', label: 'Precificação', icon: CircleDollarSign }, { id: 'stores', label: 'Lojas', icon: Store }, { id: 'connectors', label: 'Canais e APIs', icon: Cable },
 ];
 const empty: CommerceData = { products: [], inventory: [], suppliers: [], purchases: [], orders: [], movements: [], channelSettings: [] };
 const todayStart = () => { const date = new Date(); date.setHours(0, 0, 0, 0); return date.getTime(); };
@@ -30,6 +31,7 @@ export default function EcommerceView() {
   const { effectiveOrgId, hasPermission } = useCRM();
   const allowed = hasPermission('MANAGE_SETTINGS');
   const [data, setData] = useState<CommerceData>(empty);
+  const [storeLinks, setStoreLinks] = useState<CommerceStoreLink[]>([]);
   const [tab, setTab] = useState<Tab>('today');
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
@@ -45,6 +47,12 @@ export default function EcommerceView() {
     if (!effectiveOrgId || !allowed) return;
     return subscribeCommerce(effectiveOrgId, setData, failure => setError(failure.message || 'Falha ao carregar o Hub Commerce.'));
   }, [effectiveOrgId, allowed]);
+  const refreshStoreLinks = useCallback(() => {
+    if (!effectiveOrgId) return;
+    void getStoreLinks(effectiveOrgId).then(setStoreLinks).catch(failure => setError(failure instanceof Error ? failure.message : 'Falha ao carregar os links das lojas.'));
+  }, [effectiveOrgId]);
+  useEffect(() => { setStoreLinks([]); }, [effectiveOrgId]);
+  useEffect(() => { if (tab === 'stores') refreshStoreLinks(); }, [tab, refreshStoreLinks]);
   const productById = useMemo(() => new Map(data.products.map(product => [product.id, product])), [data.products]);
   const stockByVariant = useMemo(() => new Map(data.inventory.map(stock => [`${stock.productId}:${stock.variantId}`, stock])), [data.inventory]);
   const activeProducts = data.products.filter(product => product.status === 'active');
@@ -81,6 +89,7 @@ export default function EcommerceView() {
     {tab === 'orders' && <section className="ecom-section"><div className="ecom-section-heading"><div><span className="ecom-eyebrow">VENDAS E EXPEDIÇÃO</span><h2>Pedidos</h2><p>Registre pedidos manuais e acompanhe pagamento, separação e envio.</p></div><button className="ecom-button" onClick={() => setModal('order')} disabled={!activeProducts.length}><Plus size={17}/> Registrar pedido</button></div>{data.orders.length ? <div className="ecom-order-list">{data.orders.map(order => <OrderCard key={order.id} order={order} products={productById} busy={busy} onStatus={(status, tracking) => void run(() => updateOrderStatus(effectiveOrgId, order, status, tracking))} onReturn={() => { setSelectedReturn(order); setModal('return'); }}/>)}</div> : <EmptyState title="Nenhum pedido por enquanto" detail="Pedidos podem ser registrados manualmente agora. Checkout e integrações com canais serão ativados quando conectarmos os provedores." action={<button className="ecom-button" onClick={() => setModal('order')}><Plus size={17}/> Registrar primeiro pedido</button>}/>}</section>}
     {tab === 'suppliers' && <section className="ecom-section"><div className="ecom-section-heading"><div><span className="ecom-eyebrow">REDE DE ABASTECIMENTO</span><h2>Fornecedores</h2><p>Contatos, prazo de reposição e condições ficam ligados às compras.</p></div><button className="ecom-button" onClick={startNewSupplier}><Plus size={17}/> Novo fornecedor</button></div>{data.suppliers.length ? <div className="ecom-supplier-grid">{data.suppliers.map(supplier => <article className="ecom-supplier-card" key={supplier.id}><div className="ecom-supplier-avatar"><Truck size={20}/></div><div className="ecom-supplier-top"><div><h3>{supplier.name}</h3><p>{supplier.taxId || 'Fornecedor sem documento fiscal cadastrado'}</p></div><button aria-label={`Editar ${supplier.name}`} onClick={() => { setEditingSupplier(supplier); setModal('supplier'); }}><Pencil size={15}/></button></div><div className="ecom-supplier-details"><span>{supplier.contact || 'Contato não informado'}</span><span>{supplier.phone || supplier.email || 'Sem telefone ou e-mail'}</span><span>Prazo médio <b>{supplier.leadDays} dias</b></span><span>Pedido mínimo <b>{brl(supplier.minimumOrderCents)}</b></span></div><small>{data.purchases.filter(p => p.supplierId === supplier.id).length} compras registradas</small></article>)}</div> : <EmptyState title="Cadastre seus fornecedores" detail="Guarde contato, prazo médio e pedido mínimo para planejar reposições." action={<button className="ecom-button" onClick={startNewSupplier}><Plus size={17}/> Cadastrar fornecedor</button>}/>}</section>}
     {tab === 'pricing' && <PricingPanel data={data} onSaveChannel={settings => void run(() => saveChannelSettings(effectiveOrgId, settings))} onSaveVariant={(product, variant, channelId, priceCents) => { const { id, ...rest } = product; const updated = { ...rest, variants: product.variants.map(item => item.id === variant.id ? { ...item, channelPrices: { ...item.channelPrices, [channelId]: priceCents } } : item) }; void run(() => saveProduct(effectiveOrgId, updated, id), 'pricing'); }}/ >}
+    {tab === 'stores' && <StoreLinksPanel orgId={effectiveOrgId} stores={storeLinks} onChanged={refreshStoreLinks}/>}
     {tab === 'connectors' && <ConnectorsPanel data={data}/>}
 
     {modal === 'product' && <ProductDialog key={editingProduct?.id || 'new'} orgId={effectiveOrgId} product={editingProduct} products={data.products.filter(item => item.id !== editingProduct?.id)} suppliers={data.suppliers} busy={busy} onClose={() => setModal(null)} onSave={(product, id) => void run(() => saveProduct(effectiveOrgId, product, editingProduct?.id, id), 'catalog')}/>}

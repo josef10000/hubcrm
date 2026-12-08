@@ -1021,3 +1021,97 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-02 — Zoom amplo no grafo do Ideas Studio
 - O mapa de `IdeaConstellation` permite afastar até 12% (antes o limite era 45%), aproximar até 250% e agora mostra controles visíveis de menos/mais zoom e enquadrar todos os nós.
 - Zoom pelo scroll preserva o ponto sob o cursor; o ajuste de enquadramento calcula os limites atuais dos nós e centraliza a nuvem. Em escalas abaixo de 52%, rótulos dos nós não selecionados somem para evitar sobreposição e manter os pontos legíveis; o nó selecionado permanece rotulado e clicável.
+
+## 2026-12-02 — Modo privacidade global
+- `PrivacyModeController` aplica uma máscara visual de `****` sobre grupos numéricos visíveis em texto sem alterar o DOM gerenciado pelo React nem modificar valores persistidos. Um `TreeWalker`/`Range` é atualizado por `MutationObserver`, scroll e resize; a máscara é pass-through para os cliques. Gráficos canvas ficam desfocados/atenuados e entradas editáveis têm texto oculto; o canvas Three.js do globo tem `data-privacy-motion="keep"` para não ser atenuado nem interromper sua rotação.
+- Ativação e desativação exigem reautenticação Firebase no usuário ativo: senha atual para contas email/senha ou confirmação no mesmo provedor OAuth. A senha nunca é armazenada; apenas o estado `enabled/disabled` fica em localStorage, separado pelo UID. O indicador Desbloquear também funciona em visualizações standalone sem a dock.
+- O modo é visual, cobrindo interface, canvas e formulários para quem olha a tela; não é controle de acesso aos dados do Firestore nem redaction em APIs/DOM acessível. Regras de autorização continuam sendo responsabilidade do Firebase.
+
+## 2026-12-04 — Reflexo mais discreto na dock
+- Reduzida a intensidade e a área do brilho que acompanha o cursor nas superfícies do dock, e suavizados os halos dos ícones ativos para evitar uma mancha forte de cor sem remover o realce de seleção.
+
+## 2026-12-04 — Correção do símbolo do Hub Central
+- O símbolo oficial tem oito pontas circulares, transição de cor e anel com o centro vazado, conforme a referência do proprietário. O cabeçalho e o login exibem o símbolo à esquerda do nome.
+
+## 2026-12-05 — Hub Commerce integrado ao Hub Central
+- Criado o domínio interno `/ecommerce`, exposto pela navegação compartilhada (menu e dock), paleta de comandos e título de página. Usa autenticação, organização, permissões, tema e layout do Hub Central; não é app autônomo.
+- Catálogo físico próprio preserva produtos/ofertas digitais existentes. Cadastro contempla dados básicos, fotos, fornecedor, material/composição, peso/tags e variantes com SKU, cor, tamanho, código de barras, custo, preço, mínimo e reposição.
+- Fotos de produto vão ao Cloudflare R2 (CDN atual), em `ecommerce/{orgId}/products/{productId}/images/`. JPG/PNG/WebP são redimensionadas até 1.800 px e convertidas para WebP; a rota verifica token Firebase, organização e permissão de gestão antes de assinar URL. Cloudinary continua nos módulos legados que já o utilizam.
+- Coleções Firestore `ecommerce_*` permanecem dentro da organização. Regras exigem `MANAGE_SETTINGS`; movimentos são somente leitura/criação pelo cliente, sem update/delete. Compras parciais aumentam estoque só após recebimento e atualizam custo médio ponderado com rateio de frete. Pedidos reservam saldo em transação, cancelamento libera reserva e expedição baixa saldo; devolução vendável recompõe físico. Status concorrentes são verificados na transação.
+- Interface inclui Hoje, Catálogo, Estoque/locais/movimentos, Compras/recebimentos, Pedidos/expedição, Fornecedores, Precificação e Canais/APIs. Integrações não ligadas ficam identificadas como não conectadas e não iniciam cobranças/publicações.
+- README e `docs/modules/commerce/README.md` descrevem estrutura e limites atuais. Validação local em 05/12: typecheck, lint/domínios e build passaram; build mediu entrada 454.691 B gzip e módulo Ecommerce em chunk lazy próprio (17,57 KB gzip). Não houve publicação nesta alteração.
+
+## 2026-12-06 — Movimento compartilhado da interface
+- `foundations.css` define tokens de tempo/easing e as classes `hub-motion-control`, `hub-motion-colors` e `hub-motion-surface`; componentes compartilhados novos devem animar propriedades específicas em vez de `transition-all`.
+- Button, Card, navegação, paginação e SaveButton usam agora os padrões compartilhados. SaveButton consulta `prefers-reduced-motion` para omitir shake, deslocamento de rótulos, rotação do spinner e desenho animado do check, preservando estados de carregamento/sucesso/erro.
+- `DESIGN.md` documenta a regra e mantém as paletas e interações de módulos especializadas. Nenhuma biblioteca nova foi adicionada.
+
+## 2026-12-08 — Ícone do Hub Commerce
+- A navegação do Hub Commerce usa o ícone `Store` da Lucide na dock, no menu e na paleta de comandos, para representar o módulo de comércio como um todo.
+
+## 2026-12-08 — Hub Commerce focado em produtos físicos
+- O catálogo aceita produtos físicos de qualquer categoria, própria ou afiliada, e kits físicos compostos por SKUs próprios. Não oferecer produtos digitais, serviços ou ingressos neste módulo. Categorias são sugestões editáveis pelo usuário.
+- Produtos afiliados não controlam estoque e sua receita atribuída é a comissão estimada; próprios reservam e baixam inventário. Kits reservam os componentes e guardam snapshot no pedido para expedição/devolução.
+- Precificação registra custos por canal e estima contribuição; origem/campanha/conteúdo permitem atribuição manual. Devoluções guardam motivo, condição e reembolso e só recompõem saldo se o item puder ser revendido.
+- A vitrine é uma prévia interna, sem publicação/checkout conectado. Mapeamentos e readiness de canais preparam integrações futuras sem fingir que estão ativas. Fotos usam o fluxo R2 existente.
+- Validação desta revisão: `git diff --check`, typecheck e build passaram; permanece o aviso do chunk Phaser >800 KB, anterior a esta funcionalidade.
+
+## 2026-12-08 — Contexto, medição e blocos do criador de funis
+- Funis agora podem relacionar oferta do Laboratório de Ofertas, productId correspondente ao módulo Crescimento, ICP, nicho, objetivo e fontes de aquisição. O atalho de métricas abre Crescimento já filtrado por produto/nicho.
+- Projeções do canvas são opt-in, recolhidas por padrão, marcadas como estimativas e não aparecem misturadas com medições. Dados observados por etapa podem ser anotados manualmente por até 36 períodos, associados opcionalmente a um snapshot e comparados a outro período.
+- O módulo Crescimento segue como fonte real para rastreamento do site, publicações e checkout; os campos manuais do funil não simulam integrações. Pixels/automação de canais não são ativados por blocos planejados.
+- Biblioteca foi focada em aquisição/conversão/pós-venda, com Kwai, Facebook orgânico, Blog/SEO, Direct/indicação, produção/distribuição de conteúdo, UTMs, evento de conversão, recuperação de checkout, teste A/B, expedição e devolução. Atendimento (pré-venda, suporte, entrega digital e retenção) e parcerias (onboarding, co-marketing, indicação/influenciadores) têm grupos próprios. B2B/RH deixam de ser sugestões e modelos B2B saem da galeria; documentos antigos permanecem compatíveis.
+- Blocos de expedição/devolução mapeiam etapas, não alteram estoque/financeiro. Guia: `docs/modules/funnels/README.md`.
+- O inspetor permite configurar taxa esperada por etapa, CPC por canal, preço, link e comissão de afiliado. Projeção trata taxa não configurada como 0; CPC dos modelos inicia em 0 para não atribuir custo fictício a tráfego orgânico ou pago.
+
+## 2026-12-08 — Métricas reais no editor de funis
+- O contexto do funil mantém a oferta estratégica separada do produto monitorado por Crescimento. `linkedProductId` deve ser o mesmo ID usado nos eventos do Hub Journey, pedidos pagos e métricas dos canais.
+- `funnel-products` lista os produtos reportáveis com carga pequena; `funnel-report` agrega eventos diários, pedidos próprios/afiliados, reembolsos, UTMs e observações de canal por produto e período. São endpoints autenticados do handler `growth`.
+- `Métricas ao vivo` consulta esse relatório a cada 60 segundos enquanto aberto; vendas vêm dos pedidos confirmados e a tela informa quando o tracker ou observações externas ainda não estão conectados. As contagens são sessões com evento por dia, não coortes nem métricas inferidas por nó arbitrário.
+- `growth_daily.updatedAt` marca novos eventos recebidos para indicar frescor do rastreamento.
+
+## 2026-12-08 — Revisão, variações e preparo para DaVinci nos funis
+- O editor inclui uma revisão estrutural com conexões quebradas/duplicadas, entradas, finais, blocos isolados, preços de oferta ausentes e recomendações de vínculo de produto/canais. A revisão não interpreta dados de performance e não chama métricas estimadas de reais.
+- A lista permite criar uma variação independente de um funil do canvas: IDs dos blocos, linhas e molduras são regenerados, as conexões são remapeadas, os vínculos de contexto são preservados e a série de dados observados começa vazia. Metadados de origem relacionam a variação ao funil-base.
+- O histórico permite comparar contagem de blocos/conexões e título entre snapshots salvos. Dados observados e snapshots continuam separados da execução real do Crescimento.
+- “Preparar com DaVinci” monta um briefing contextual copiável, mas não chama IA nem altera o canvas. A futura integração deve apresentar proposta como rascunho e pedir confirmação antes de publicar ou executar ações externas.
+
+## 2026-12-08 — Atalhos de lojas no Hub Commerce
+- A aba Lojas guarda nome, plataforma, URL pública, URL do painel e observação por documento `organizations/{orgId}/ecommerce_store_links/{id}`. Suporta lojas próprias e plataformas/marketplaces comuns; links são validados como HTTP(S) e abrem em nova aba com `noopener noreferrer`.
+- O Hub nunca persiste credenciais de acesso. Um registro começa como `not_connected` e a interface chama o estado de “Apenas links salvos”; sincronização só poderá ser marcada por integração real.
+- A coleção é lida sob demanda ao abrir a aba e após alterações, sem listener permanente extra. Regras seguem `MANAGE_SETTINGS` e organização. Exclusão remove somente o atalho local, sem alterar dados na plataforma.
+
+## 2026-12-08 — Widgets do Financeiro Pessoal
+- A Visão geral usa seis widgets responsivos e mantém saldos, vencimentos e resultado nos cálculos do próprio ledger. O seletor de mês governa resultado, categorias e faturas da Carteira. O saldo, os vencimentos e as cotações mostram a posição atual.
+- Ordem, visibilidade e largura ficam no documento Firestore `personalFinance/{uid}/dashboardSettings/widgets`, com regra exclusiva do UID e validação de IDs e tamanhos. O modo de bolso continua por dispositivo.
+- A visualização usa a privacidade global e a opção local para mostrar `****` e remover gráficos de valores, incluindo miniaturas de cartão e o valor da confirmação de fatura.
+- Investimentos usam a primeira cotação disponível registrada para o mês como referência e mostram a cobertura da amostra. A atualização existente salva a referência junto com o ativo, sem chamadas de mercado adicionais.
+
+## 2026-12-08 — Salvamento dos widgets e publicação
+- O workflow do commit 7d22415 pulou a publicação do Firebase após falhas na suíte de funil e no carregamento do chat ao trocar de tema no navegador. O teste de funil declara a taxa que o cenário pressupõe e o teste do chat permite a inicialização após recarregar, mantendo a asserção do compositor.
+- O editor distingue conexão indisponível de rejeição de permissão. Uma tentativa rejeitada preserva o rascunho no modal. Quando uma gravação volta a funcionar após erro de leitura, o painel restabelece a sincronização com o Firestore.
+- A suíte de navegador encontrou cartões legados sem bandeira sendo renderizados pelos widgets. O resolvedor compartilhado de bandeiras trata campos ausentes como sem logotipo, preservando os cartões e os demais widgets.
+
+## 2026-12-08 — Faces dos cartões da Carteira
+- `CreditCardVisual` usa a mesma face na Carteira, no cadastro e no widget. Composição, acabamentos e marcas locais partem do emissor/modelo, com cor e material salvos tendo prioridade. A referência Inter Win ficou azul-marinho conforme a foto oficial catalogada; as cores já salvas continuam válidas.
+- O reflexo acompanha o cursor com a inclinação limitada. Em toque, o cartão leva à fatura e o verso usa botão próprio. O desenho do cartão virtual dispensa chip e tarja. A máscara global e o modo local escondem final, dias e valores da Carteira.
+- O cenário de navegador cobre troca de modelos e o chip da prévia, reflexo, movimento reduzido, dados mascarados, vínculo da miniatura com a fatura e toque no celular.
+
+## 2026-12-08 — Ações compactas na Carteira
+- O rodapé mantém Conciliação, Registro de pagamento ou Reativação quando a ação se aplica. O menu de três pontos usa React Aria para Editar, Arquivar, Estorno/cashback e Excluir com a confirmação existente. Em cartão arquivado com fatura aberta, o menu também oferece Reativar.
+- Os testes autenticados exercitam a abertura pelo teclado, o retorno de foco com Escape e a edição pelo menu.
+
+## 2026-12-08 — Leituras da Central de Operações
+- A carga completa permanece na entrada, na atualização manual e após uma alteração. Em segundo plano, o handler `operations` com `op=pulse` lê o heartbeat e as mudanças de execuções e eventos desde o cursor. Consumo diário e mensal é relido quando há alteração de execução ou muda o dia de referência.
+- A aba oculta e o formulário de Agentes não têm consultas periódicas. Com gateway recente ou execução ativa, a central consulta mudanças a cada 30 segundos. Sem atividade, consulta a cada 3 minutos. Uma carga completa periódica reconcilia mudanças antigas e volumes que excedem a página incremental.
+- A expiração do último sinal muda os estados exibidos sem nova leitura. As verificações de autorização e de lease do gateway permanecem ativas. Com as filas vazias, o servidor evita as leituras adicionais de configuração, conexão e runtime necessárias apenas para processar itens.
+
+## 2026-12-08 — Cota do Firestore e Hub Journey
+- O rastreador tem um teto compartilhado de 1.000 eventos novos por dia do Pacífico no Firestore. O orçamento é transacional. A configuração de sites é consultada uma vez e reutilizada por até um minuto por processo.
+- O D1 opcional usa data de corte no fuso de São Paulo. Guarda eventos, sessões e agregados de forma atômica e mantém a jornada legada consultável. O checkout mantém a atribuição e o vínculo com o lead no Firebase. O esquema, o limite diário e as variáveis de ativação estão no guia de Crescimento.
+- Métricas do editor filtram produto e período no Firestore, admitem o índice em construção, cacheiam por quatro minutos e atualizam a cada cinco minutos com a aba visível. A porta de entrada do cron exige a credencial já usada no projeto e a limpeza D1 roda no agendamento existente.
+- Finanças carrega Histórico e Recorrências nas respectivas abas. Backup consulta os registros completos e os saldos continuam usando os dados autoritativos.
+
+## 2026-12-08 — Tela cheia limpa do construtor de funis
+- Ao entrar em tela cheia, o canvas mostra apenas a estrutura: oculta cabeçalho, biblioteca, inspetor, barras de ações, minimapa, dados observados, projeção e modo foco seletivo. O modo normal continua com todas as ferramentas disponíveis.
+- O botão discreto `Configurar` abre os painéis. No cabeçalho em tela cheia, `Ocultar painéis` volta ao canvas limpo; Esc oculta painéis primeiro e sai da tela cheia no próximo Esc. Entrar em tela cheia fecha diálogos e prévias abertas.

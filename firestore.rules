@@ -689,6 +689,7 @@ service cloud.firestore {
       match /ecommerce_orders/{id} { allow read, create, update, delete: if managesEcommerce(); }
       match /ecommerce_movements/{id} { allow read, create: if managesEcommerce(); allow update, delete: if false; }
       match /ecommerce_channel_settings/{id} { allow read, create, update, delete: if managesEcommerce(); }
+      match /ecommerce_store_links/{id} { allow read, create, update, delete: if managesEcommerce(); }
 
       // Hub Canvas (agora dentro da organização)
       // Human decisions are immutable. Agent workers create requests with server credentials.
