@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
 import { stageNames, type JourneyEvent } from "@/shared/growth/contracts";
-import { growthRequest } from "./growthApi";
+import { growthRequest } from "@/shared/growth/growthApi";
 import { useCRM } from "@crm";
 import { useUI } from "@/contexts/UIContext";
 import { money } from "./growthModel";

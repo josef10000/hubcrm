@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarClock, Send } from "lucide-react";
 import type { GrowthOverview } from "@/shared/growth/contracts";
 import { channelNames } from "@/shared/growth/contracts";
-import { growthRequest } from "./growthApi";
+import { growthRequest } from "@/shared/growth/growthApi";
 export function GrowthPublishing({
   orgId,
   data,

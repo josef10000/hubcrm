@@ -3,7 +3,7 @@ import { Activity, Link2, LoaderCircle, Target, X } from 'lucide-react';
 import type { FunnelBlueprint, ICP, OfferBlueprint } from '@/types';
 import type { GrowthProduct } from '@/shared/growth/contracts';
 import { offerService } from '@/services/offerService';
-import { growthRequest } from '@/domains/command/growth/growthApi';
+import { growthRequest } from '@/shared/growth/growthApi';
 
 const channelOptions = ['Instagram', 'TikTok', 'Kwai', 'YouTube', 'Pinterest', 'Blog / SEO', 'WhatsApp', 'Telegram', 'Afiliados', 'Tráfego pago'];
 type FunnelContext = Pick<FunnelBlueprint, 'linkedOfferBlueprintId' | 'linkedOfferTitle' | 'linkedProductId' | 'linkedIcpId' | 'businessNiche' | 'primaryGoal' | 'acquisitionChannels'>;

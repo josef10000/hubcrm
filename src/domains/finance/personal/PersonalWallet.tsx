@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Archive, CreditCard as CreditCardIcon, Landmark, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { Button, Card } from '@shared/design-system';
 import { getUsedLimit, money, today, type BankAccount, type CardInvoice, type CreditCard } from './ledger';
@@ -13,6 +14,7 @@ export interface PersonalWalletProps {
   balances: ReadonlyMap<string, number>;
   invoices: CardInvoice[];
   selectedMonth: string;
+  focusCardId?: string;
   actionsDisabled?: boolean;
   discreet?: boolean;
   onCreateAccount: () => void;
@@ -90,7 +92,7 @@ function InvoiceStatus({ invoice, currentDate }: { invoice?: CardInvoice; curren
 }
 
 export default function PersonalWallet({
-  accounts, cards, balances, invoices, selectedMonth, actionsDisabled = false, discreet = false,
+  accounts, cards, balances, invoices, selectedMonth, focusCardId, actionsDisabled = false, discreet = false,
   onCreateAccount, onCreateCard, onEditAccount, onEditCard, onArchiveAccount, onArchiveCard, onDeleteAccount, onDeleteCard,
   onRestoreAccount, onRestoreCard, onReconcile, onPayInvoice, onCardCredit,
 }: PersonalWalletProps) {
@@ -100,6 +102,13 @@ export default function PersonalWallet({
   const archivedCards = cards.filter(card => card.archived);
   const currentDate = today();
   const amountLabel = (cents: number) => discreet ? '••••' : money(cents);
+  const focusedInvoice = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!focusCardId || !focusedInvoice.current) return;
+    focusedInvoice.current.focus({ preventScroll: true });
+    focusedInvoice.current.scrollIntoView({ block: 'center' });
+  }, [focusCardId]);
 
   function renderAccount(account: BankAccount) {
     const balance = balances.get(account.id) ?? account.initialBalanceCents;
@@ -211,7 +220,8 @@ export default function PersonalWallet({
           </>}
         />
         <div className="grid gap-3">
-          <div className="personal-wallet-invoice">
+          <div className="personal-wallet-invoice focus:outline-2 focus:outline-primary-500"
+            ref={card.id === focusCardId ? focusedInvoice : undefined} tabIndex={card.id === focusCardId ? -1 : undefined}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className="text-sm font-medium">{invoiceAmount < 0 ? 'Crédito na fatura' : 'Fatura do mês'}</p>
               <p className="personal-wallet-amount text-base">{amountLabel(Math.abs(invoiceAmount))}</p>

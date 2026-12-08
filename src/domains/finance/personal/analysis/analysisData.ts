@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { assertDate, MAX_AMOUNT_CENTS } from '../ledger';
+import { withMonthlyQuote } from './investmentPerformance';
 
 export const assetKinds = ['investment', 'property', 'vehicle', 'other'] as const;
 
@@ -33,6 +34,7 @@ export interface Asset {
   quotePriceCents?: number;
   quoteChangePercent?: number;
   quoteUpdatedAt?: string;
+  quoteMonthStart?: { at: string; priceCents: number };
 }
 
 export interface ReportSettings {
@@ -87,6 +89,7 @@ export function validAsset(value: unknown): value is Omit<Asset, 'id'> {
   const row = object(value);
   const validOptionalNumber = (key: string, min: number, max: number) => row?.[key] === undefined || rate(row[key], min, max);
   const validOptionalMoney = (key: string) => row?.[key] === undefined || boolMoney(row[key]);
+  const quoteMonthStart = object(row?.quoteMonthStart);
   return !!row && text(row.name, 100) && !!String(row.name).trim() && (assetKinds as readonly unknown[]).includes(row.kind) &&
     text(row.category, 65) && boolMoney(row.purchaseCents) && boolMoney(row.currentCents) &&
     date(row.acquiredOn) && date(row.maturityOn, true) && text(row.note, 1200) &&
@@ -96,7 +99,9 @@ export function validAsset(value: unknown): value is Omit<Asset, 'id'> {
     (row.ticker === undefined || (typeof row.ticker === 'string' && /^[A-Z0-9.]{1,12}$/.test(row.ticker))) &&
     validOptionalNumber('quantity', 0.000001, 1_000_000_000) && validOptionalMoney('averageCostCents') &&
     validOptionalMoney('quotePriceCents') && validOptionalNumber('quoteChangePercent', -100, 10000) &&
-    (row.quoteUpdatedAt === undefined || (typeof row.quoteUpdatedAt === 'string' && Number.isFinite(Date.parse(row.quoteUpdatedAt))));
+    (row.quoteUpdatedAt === undefined || (typeof row.quoteUpdatedAt === 'string' && Number.isFinite(Date.parse(row.quoteUpdatedAt)))) &&
+    (row.quoteMonthStart === undefined || (!!quoteMonthStart && boolMoney(quoteMonthStart.priceCents) &&
+      Number(quoteMonthStart.priceCents) > 0 && typeof quoteMonthStart.at === 'string' && Number.isFinite(Date.parse(quoteMonthStart.at))));
 }
 
 function rate(value: unknown, minimum: number, maximum: number) {
@@ -110,6 +115,15 @@ export function validReportSettings(value: unknown): value is ReportSettings {
     rate(row.withdrawalPercent, 1, 20);
 }
 
+export function subscribeAssets(uid: string, onAssets: (assets: Asset[]) => void, onError: () => void) {
+  return onSnapshot(collection(db, 'personalFinance', uid, 'assets'), snapshot => {
+    onAssets(snapshot.docs.flatMap(item => {
+      const value = item.data();
+      return validAsset(value) ? [{ ...value, id: item.id }] : [];
+    }).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')));
+  }, onError);
+}
+
 export function useAnalysisData(uid: string) {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [settings, setSettings] = useState<ReportSettings>(reportDefaults);
@@ -120,11 +134,8 @@ export function useAnalysisData(uid: string) {
   const settingsDocument = () => doc(db, 'personalFinance', uid, 'reportSettings', 'settings');
 
   useEffect(() => {
-    const stopAssets = onSnapshot(collection(db, 'personalFinance', uid, 'assets'), snapshot => {
-      setAssets(snapshot.docs.flatMap(item => {
-        const value = item.data();
-        return validAsset(value) ? [{ ...value, id: item.id }] : [];
-      }).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')));
+    const stopAssets = subscribeAssets(uid, rows => {
+      setAssets(rows);
       setAssetsLoaded(true);
     }, () => setError('Não foi possível carregar o patrimônio.'));
     const stopSettings = onSnapshot(doc(db, 'personalFinance', uid, 'reportSettings', 'settings'), snapshot => {
@@ -139,14 +150,14 @@ export function useAnalysisData(uid: string) {
     const target = id ? doc(assetsCollection(), id) : doc(assetsCollection());
     if (!validAsset({ ...asset, maintenance: [] })) throw new Error('Confira os dados e valores do bem.');
     if (!id) {
-      await setDoc(target, { ...asset, maintenance: [] });
+      await setDoc(target, { ...withMonthlyQuote(asset), maintenance: [] });
       return;
     }
     await runTransaction(db, async transaction => {
       const snapshot = await transaction.get(target);
       const value = snapshot.data();
       if (!validAsset(value)) throw new Error('Este bem não está mais disponível.');
-      transaction.set(target, { ...asset, maintenance: value.maintenance });
+      transaction.set(target, { ...withMonthlyQuote(asset, value), maintenance: value.maintenance });
     });
   }
 

@@ -390,7 +390,8 @@ export default function PersonalFinanceDialog({ uid, dialog, finance, onClose, o
           {dialog.type === 'payment' && (
             <>
               <p className="text-sm text-text-muted">
-                {dialog.card.name} · {money(dialog.invoice.totalCents)} · vence em {dateLabel(dialog.invoice.dueDate)}.
+                <span className="finance-payment-visible">{dialog.card.name} · {money(dialog.invoice.totalCents)} · vence em {dateLabel(dialog.invoice.dueDate)}. </span>
+                <span className="finance-payment-masked">Fatura · ****. </span>
                 Informe a conta debitada e a data do pagamento.
               </p>
               <AccountField accounts={accounts} label="Conta debitada" defaultValue={dialog.card.bankAccountId} />

@@ -14,7 +14,7 @@ import {
 import { useAuth, usePermissions } from "@auth";
 import type { GrowthOverview } from "@/shared/growth/contracts";
 import { channelNames } from "@/shared/growth/contracts";
-import { growthRequest } from "./growthApi";
+import { growthRequest } from "@/shared/growth/growthApi";
 import { number, selectGrowth } from "./growthModel";
 import { GrowthSummary } from "./GrowthSummary";
 import { GrowthExplorer } from "./GrowthExplorer";

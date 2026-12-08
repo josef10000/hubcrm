@@ -6,7 +6,7 @@ import {
   type GrowthOverview,
   type ChannelConnection,
 } from "@/shared/growth/contracts";
-import { growthRequest } from "./growthApi";
+import { growthRequest } from "@/shared/growth/growthApi";
 export function GrowthConnections({
   orgId,
   data,

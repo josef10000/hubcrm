@@ -329,6 +329,25 @@ describe('Firestore security rules', () => {
     expect((await assertSucceeds(getDoc(doc(localDb, cardPath)))).data()?.cardModelId).toBe('');
   });
 
+  it('allows only the account owner to save a valid finance widget layout', async () => {
+    const uid = 'widget-owner';
+    const path = `personalFinance/${uid}/dashboardSettings/widgets`;
+    const owner = doc(authenticatedDb(uid, 'widgets@example.com'), path);
+    const other = doc(authenticatedDb('widget-other', 'other@example.com'), path);
+    const layout = {
+      order: ['balance', 'due', 'result', 'wallet', 'investments', 'spending'],
+      hidden: ['wallet'],
+      sizes: { balance: 'large', due: 'regular', result: 'compact', wallet: 'wide', investments: 'regular', spending: 'regular' },
+    };
+    await assertSucceeds(setDoc(owner, layout));
+    expect((await assertSucceeds(getDoc(owner))).data()).toEqual(layout);
+    await assertFails(getDoc(other));
+    await assertFails(setDoc(other, layout));
+    await assertFails(updateDoc(owner, { order: ['balance', 'balance', 'result', 'wallet', 'investments', 'spending'] }));
+    await assertFails(updateDoc(owner, { 'sizes.wallet': 'unknown' }));
+    await assertFails(updateDoc(owner, { hidden: ['unknown'] }));
+  });
+
   it('requires an atomic invoice reopen when removing a payment and permits restoring it', async () => {
     const uid = 'payment-owner';
     const invoicePath = `personalFinance/${uid}/invoices/card-2026-11`;

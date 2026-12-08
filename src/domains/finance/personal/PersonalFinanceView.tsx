@@ -10,13 +10,15 @@ import { Badge, Button } from '@shared/design-system';
 import PersonalWallet from './PersonalWallet';
 import PersonalFinanceDialog, { type FinanceDialog } from './PersonalFinanceDialog';
 import {
-  getBankBalance, getEntryMonth, getMonthlySummary, money, monthOf, shiftMonth, today,
+  getBankBalance, getEntryMonth, money, monthOf, shiftMonth, today,
   type CardInvoice, type CreditCard, type LedgerEntry,
 } from './ledger';
 import { usePersonalFinance } from './usePersonalFinance';
 import { FinancePreferences, FinanceUnlock, useFinancePreferences } from './FinancePreferences';
 import './PersonalFinance.css';
 import FinanceRecurrences from './FinanceRecurrences';
+import OverviewWidgets from './dashboard/OverviewWidgets';
+import { isSpending } from './dashboard/dashboardModel';
 
 const CalendarView = lazy(() => import('./analysis/CalendarView'));
 const AnalysisView = lazy(() => import('./analysis/AnalysisView'));
@@ -167,107 +169,7 @@ function EntryList({ entries, nameFor, onStatus, onEdit, onTrash }: {
   );
 }
 
-function Overview({ balance, accountCount, summary, invoices, cardNames, entries, nameFor, goTo, createAccount, compact }: {
-  balance: number;
-  accountCount: number;
-  summary: ReturnType<typeof getMonthlySummary>;
-  invoices: CardInvoice[];
-  cardNames: ReadonlyMap<string, string>;
-  entries: LedgerEntry[];
-  nameFor: (entry: LedgerEntry) => string;
-  goTo: (section: Section) => void;
-  createAccount: () => void;
-  compact: boolean;
-}) {
-  const invoiceTotal = invoices.reduce((total, invoice) => total + invoice.totalCents, 0);
-  const pending = invoices.filter(invoice => invoice.dueDate < today()).length;
-  const metrics = [
-    { label: 'Receitas', amount: summary.incomeCents, pending: summary.pendingIncomeCents, icon: ArrowDownLeft, tone: 'text-accent-success bg-accent-success/12' },
-    { label: 'Despesas líquidas', amount: summary.expenseCents, pending: summary.pendingExpenseCents, icon: ArrowUpRight, tone: 'text-accent-error bg-accent-error/12' },
-    { label: 'Resultado do mês', amount: summary.netCents, pending: 0, icon: LineChart, tone: 'text-primary-500 bg-primary-500/12' },
-  ];
-  const maxMetric = Math.max(Math.abs(summary.incomeCents), Math.abs(summary.expenseCents), 1);
-  return (
-    <div className="space-y-4">
-      <div className={`grid gap-4 ${compact ? '' : 'lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.55fr)]'}`}>
-        <section className="finance-balance personal-finance-panel flex min-w-0 flex-col justify-between gap-5 p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-sm font-semibold text-text-muted">Saldo em contas ativas</h2>
-              <p className="mt-2 break-words text-[clamp(1.8rem,4vw,3.3rem)] leading-tight font-semibold tracking-tight tabular-nums">{money(balance)}</p>
-            </div>
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-500/15 text-primary-500"><Landmark size={19} aria-hidden="true" /></span>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-text-muted">{accountCount} {accountCount === 1 ? 'conta ativa' : 'contas ativas'}</span>
-            <Button size="sm" variant="ghost" onClick={accountCount ? () => goTo('wallet') : createAccount} className="gap-1.5">
-              {accountCount ? 'Abrir carteira' : 'Cadastrar primeira conta'}<ChevronRight size={15} aria-hidden="true" />
-            </Button>
-          </div>
-        </section>
-        <section className="personal-finance-panel p-4 sm:p-5" aria-label="Resumo do mês">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {metrics.map(({ label, amount, pending: pendingAmount, icon: Icon, tone }) => (
-              <div key={label} className="min-w-0 rounded-2xl border border-text-muted/18 bg-surface-bg p-3.5">
-                <span className={`grid size-8 place-items-center rounded-lg ${tone}`}><Icon size={16} aria-hidden="true" /></span>
-                <h2 className="mt-2.5 text-xs font-semibold text-text-muted">{label}</h2>
-                <p className="mt-0.5 break-words text-xl font-semibold tracking-tight tabular-nums">{money(amount)}</p>
-                {pendingAmount > 0 && <p className="mt-1 text-xs text-text-muted"><span data-finance-value>{money(pendingAmount)}</span> pendentes</p>}
-              </div>
-            ))}
-          </div>
-          {(summary.incomeCents !== 0 || summary.expenseCents !== 0) && (
-            <div className="mt-4 grid gap-2 rounded-xl bg-surface-bg p-3" aria-label="Comparativo de receitas e despesas">
-              {[{ label: 'Receitas', amount: summary.incomeCents, color: 'bg-accent-success' },
-                { label: 'Despesas', amount: summary.expenseCents, color: 'bg-accent-error' }].map(metric => (
-                <div key={metric.label} className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
-                  <span className="text-xs text-text-muted">{metric.label}</span>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-text-muted/15" aria-hidden="true">
-                    <div className={`h-full rounded-full ${metric.color}`} style={{ width: `${Math.abs(metric.amount) / maxMetric * 100}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-      {!compact && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <section className="personal-finance-panel overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-text-muted/18 px-4 py-3 sm:px-5">
-              <h2 className="flex items-center gap-2 font-semibold"><ReceiptText size={17} className="text-primary-500" aria-hidden="true" /> Lançamentos do mês</h2>
-              <Button variant="ghost" size="sm" onClick={() => goTo('statement')}>Abrir extrato <ChevronRight size={14} aria-hidden="true" /></Button>
-            </div>
-            <EntryList entries={entries.slice(0, 5)} nameFor={nameFor} />
-          </section>
-          <section className="personal-finance-panel overflow-hidden p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="flex items-center gap-2 font-semibold"><CreditCardIcon size={17} className="text-primary-500" aria-hidden="true" /> Faturas em aberto no mês</h2>
-              <strong className="tabular-nums">{money(invoiceTotal)}</strong>
-            </div>
-            {pending > 0 && <div className="mt-2"><Badge variant="warning">{pending} {pending === 1 ? 'vencida' : 'vencidas'}</Badge></div>}
-            {invoices.length ? (
-              <ul className="mt-3 divide-y divide-text-muted/15">
-                {invoices.map(invoice => (
-                  <li key={invoice.id} className="flex items-start justify-between gap-2 py-2.5 text-sm">
-                    <div>
-                      <p className="font-semibold">{cardNames.get(invoice.cardId) ?? 'Cartão'}</p>
-                      <p className="text-xs text-text-muted">Vencimento em {formatDate(invoice.dueDate)}</p>
-                    </div>
-                    <span className="whitespace-nowrap tabular-nums">{money(invoice.totalCents)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-3 rounded-xl border border-dashed border-text-muted/25 p-4 text-sm text-text-muted">Nenhuma fatura em aberto neste mês.</p>}
-            <Button className="mt-3 gap-1" variant="ghost" size="sm" onClick={() => goTo('calendar')}>Abrir agenda <ChevronRight size={14} aria-hidden="true" /></Button>
-          </section>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, focusSignal }: {
+function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, focusSignal, category, clearCategory }: {
   entries: LedgerEntry[];
   allEntries: LedgerEntry[];
   nameFor: (entry: LedgerEntry) => string;
@@ -275,6 +177,8 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
   onEdit: (entry: LedgerEntry) => void;
   onTrash: (entry: LedgerEntry) => void;
   focusSignal: number;
+  category: string | null;
+  clearCategory: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -284,6 +188,7 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
   const search = normalize(query.trim());
   const filtered = (allMonths ? allEntries : entries).filter(entry => (
     (!kind || entry.kind === kind) &&
+    (category === null || (isSpending(entry) && (entry.category?.trim() ?? '') === category)) &&
     normalize([`${entry.description} ${entry.category ?? ''}`, nameFor(entry), ...(entry.tags ?? [])].join(' ')).includes(search)
   ));
 
@@ -314,6 +219,10 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
           </label>
         </div>
       </div>
+      {category !== null && <div className="flex flex-wrap items-center gap-2 border-b border-text-muted/15 px-4 py-2 text-sm">
+        <span>Gastos · {category || 'Sem categoria'}</span>
+        <Button variant="ghost" size="sm" onClick={clearCategory}>Limpar categoria</Button>
+      </div>}
       <EntryList entries={filtered} nameFor={nameFor} onStatus={onStatus} onEdit={onEdit} onTrash={onTrash} />
     </section>
   );
@@ -346,20 +255,19 @@ function PersonalFinance({ uid }: { uid: string }) {
   const [showPreferences, setShowPreferences] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [focusSignal, setFocusSignal] = useState(0);
+  const [statementCategory, setStatementCategory] = useState<string | null>(null);
+  const [walletCardId, setWalletCardId] = useState<string>();
   const [calendarPage, setCalendarPage] = useState<'days' | 'recurrences'>('days');
   const device = useFinancePreferences(uid);
-  const currentAccounts = accounts.filter(account => !account.archived);
+  const currentAccounts = useMemo(() => accounts.filter(account => !account.archived), [accounts]);
   const canLaunch = currentAccounts.length > 0 || cards.some(card => !card.archived);
   const balances = useMemo(() => new Map(accounts.map(account => [account.id, getBankBalance(account, entries, currentDate)])), [accounts, entries, currentDate]);
   const accountNames = useMemo(() => new Map(accounts.map(account => [account.id, account.name])), [accounts]);
   const cardNames = useMemo(() => new Map(cards.map(card => [card.id, card.name])), [cards]);
-  const summary = getMonthlySummary(month, entries);
   const sortedEntries = useMemo(() => [...entries]
     .sort((a, b) => getEntryMonth(b).localeCompare(getEntryMonth(a)) || b.date.localeCompare(a.date) || b.id.localeCompare(a.id)), [entries]);
   const monthEntries = useMemo(() => sortedEntries.filter(entry => getEntryMonth(entry) === month), [sortedEntries, month]);
   const paidInvoices = useMemo(() => new Set(invoices.filter(invoice => invoice.paidDate).map(invoice => invoice.id)), [invoices]);
-  const monthInvoices = invoices.filter(invoice => invoice.month === month && invoice.totalCents > 0 && !invoice.paidDate)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const total = currentAccounts.reduce((balance, account) => balance + (balances.get(account.id) ?? 0), 0);
 
   function nameFor(entry: LedgerEntry) {
@@ -381,6 +289,7 @@ function PersonalFinance({ uid }: { uid: string }) {
   }
 
   const createAccount = useCallback(() => {
+    setWalletCardId(undefined);
     setSection('wallet');
     setDialog({ type: 'account' });
   }, []);
@@ -389,6 +298,7 @@ function PersonalFinance({ uid }: { uid: string }) {
     else createAccount();
   }, [canLaunch, createAccount]);
   const openSearch = useCallback(() => {
+    setStatementCategory(null);
     setSection('statement');
     setFocusSignal(value => value + 1);
   }, []);
@@ -408,7 +318,8 @@ function PersonalFinance({ uid }: { uid: string }) {
     if (dialog || showPreferences || !ready) return;
     function onKey(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing || event.repeat) return;
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], dialog')) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
       if (event.key === 'n') {
         event.preventDefault();
         openEntry();
@@ -420,6 +331,17 @@ function PersonalFinance({ uid }: { uid: string }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [dialog, showPreferences, ready, openEntry, openSearch]);
+
+  function openWallet(cardId?: string) {
+    setWalletCardId(cardId);
+    setSection('wallet');
+  }
+
+  function openSpending(category: string | null) {
+    setStatementCategory(category);
+    setFocusSignal(0);
+    setSection('statement');
+  }
 
   function openInvoice(card: CreditCard, invoice: CardInvoice) {
     setDialog({ type: 'payment', card, invoice });
@@ -456,7 +378,11 @@ function PersonalFinance({ uid }: { uid: string }) {
         <nav aria-label="Finanças pessoais" className="finance-navigation flex gap-1 overflow-x-auto border-t border-text-muted/15 px-2 py-2 sm:px-4">
           {sections.map(({ id, label, icon: Icon }) => (
             <Button key={id} variant="ghost" size="sm" aria-current={section === id ? 'page' : undefined}
-              onClick={() => { setSection(id); if (id === 'statement') setFocusSignal(0); }}
+              onClick={() => {
+                if (id === 'statement') openSpending(null);
+                else if (id === 'wallet') openWallet();
+                else setSection(id);
+              }}
               className="min-h-10 shrink-0 gap-1.5 whitespace-nowrap rounded-xl">
               <Icon size={16} aria-hidden="true" />{label}
             </Button>
@@ -470,17 +396,20 @@ function PersonalFinance({ uid }: { uid: string }) {
       {loading && !error && <FinanceLoading />}
       {!loading && !error && (
         <>
-          {section === 'overview' && <Overview balance={total} accountCount={currentAccounts.length} summary={summary}
-            invoices={monthInvoices} cardNames={cardNames} entries={monthEntries} nameFor={nameFor} goTo={setSection}
-            createAccount={createAccount} compact={device.compact} />}
+          {section === 'overview' && <OverviewWidgets uid={uid} date={currentDate} month={month} balance={total}
+            accounts={currentAccounts} entries={entries} invoices={invoices} cards={cards} compact={device.compact} discreet={device.discreet}
+            canPay={online && currentAccounts.length > 0} openWallet={openWallet} openSpending={openSpending}
+            openAgenda={() => { setCalendarPage('days'); setSection('calendar'); }}
+            openInvestments={() => setSection('investments')} createAccount={createAccount}
+            payExpense={id => finance.setEntryStatus(id, 'paid')} payInvoice={openInvoice} />}
           {section === 'statement' && <Statement entries={monthEntries} allEntries={sortedEntries} nameFor={nameFor}
             onStatus={(entry, status) => finance.setEntryStatus(entry.id, status)}
             onEdit={entry => setDialog({ type: 'entry', entry,
               settled: Boolean(entry.cardId && entry.invoiceMonth && paidInvoices.has(`${entry.cardId}-${entry.invoiceMonth}`)) })}
             onTrash={entry => setDialog({ type: 'trashEntry', entry, settled: Boolean(entry.cardId && entry.invoiceMonth && paidInvoices.has(`${entry.cardId}-${entry.invoiceMonth}`)) })}
-            focusSignal={focusSignal} />}
+            focusSignal={focusSignal} category={statementCategory} clearCategory={() => setStatementCategory(null)} />}
           {section === 'wallet' && <PersonalWallet accounts={accounts} cards={cards} balances={balances} discreet={device.discreet}
-            invoices={invoices} selectedMonth={month}
+            invoices={invoices} selectedMonth={month} focusCardId={walletCardId}
             onCreateAccount={() => setDialog({ type: 'account' })}
             onCreateCard={() => setDialog({ type: 'card' })}
             onEditAccount={account => setDialog({ type: 'account', account })}
@@ -501,7 +430,7 @@ function PersonalFinance({ uid }: { uid: string }) {
                 <Button variant={calendarPage === 'recurrences' ? 'primary' : 'secondary'} size="sm" onClick={() => setCalendarPage('recurrences')} aria-pressed={calendarPage === 'recurrences'}>Recorrências e assinaturas</Button>
               </div>
               {calendarPage === 'days'
-                ? <CalendarView uid={uid} finance={finance} month={month} onPayInvoice={openInvoice} onOpenWallet={() => setSection('wallet')} />
+                ? <CalendarView uid={uid} finance={finance} month={month} onPayInvoice={openInvoice} onOpenWallet={openWallet} />
                 : <FinanceRecurrences finance={finance} month={month} />}
             </>}
             {section === 'planning' && <PlanningView uid={uid} finance={finance} month={month} />}

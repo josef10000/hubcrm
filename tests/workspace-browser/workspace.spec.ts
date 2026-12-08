@@ -651,3 +651,75 @@ test('explores growth funnel, visitor journey and channel setup on desktop and m
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/growth-connections-mobile.png',fullPage:true});
 });
+
+test('personal finance saves widget layout and masks values and charts', async ({ page, request, baseURL }) => {
+  const { uid, email, password } = await seedWorkspace(request);
+  const date = new Date().toISOString().slice(0, 10);
+  const fields = {
+    name: stringValue('Conta de teste'), bank: stringValue('Inter'),
+    initialBalanceCents: { integerValue: '123456' }, archived: { booleanValue: false },
+  };
+  await expect(await request.patch(`${emulatorPaths}/personalFinance/${uid}/accounts/account`, {
+    headers: adminHeaders, data: { fields },
+  })).toBeOK();
+  await expect(await request.patch(`${emulatorPaths}/personalFinance/${uid}/entries/bill`, {
+    headers: adminHeaders, data: { fields: {
+      kind: stringValue('expense'), status: stringValue('pending'), date: stringValue(date),
+      bankAccountId: stringValue('account'), description: stringValue('Conta de energia'),
+      category: stringValue('Moradia'), amountCents: { integerValue: '3599' },
+    } },
+  })).toBeOK();
+
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === baseURL && url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
+    if ([baseURL, authEmulator.origin, firestoreEmulator.origin].includes(url.origin)) return route.continue();
+    return route.abort();
+  });
+  await page.goto('/personal-finance');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  const balance = page.getByRole('region', { name: 'Saldo disponível', exact: true });
+  await expect(balance).toContainText('1.234,56');
+  await expect(page.getByRole('region', { name: 'Próximos vencimentos' })).toContainText('Conta de energia');
+  await page.getByRole('button', { name: /Moradia/ }).click();
+  await expect(page.getByText('Gastos · Moradia')).toBeVisible();
+  await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Personalizar' }).click();
+  const customizer = page.getByRole('dialog', { name: 'Personalizar widgets' });
+  await customizer.getByRole('button', { name: 'Subir Próximos vencimentos' }).click();
+  await customizer.getByRole('checkbox', { name: 'Mostrar Carteira' }).uncheck();
+  await customizer.getByRole('group', { name: 'Tamanho de Saldo disponível' }).getByRole('button', { name: 'Amplo' }).click();
+  await customizer.getByRole('button', { name: 'Salvar layout' }).click();
+  await expect(customizer).toHaveCount(0);
+
+  await page.reload();
+  const slots = page.locator('.finance-widget-slot');
+  await expect(slots).toHaveCount(5);
+  await expect(slots.first().getByRole('heading')).toHaveText('Próximos vencimentos');
+  await expect(slots.filter({ has: balance })).toHaveAttribute('data-size', 'wide');
+  await expect(page.getByRole('region', { name: 'Carteira', exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Ocultar valores' }).click();
+  await expect(balance.getByText('****', { exact: true }).first()).toBeVisible();
+  await expect(balance).not.toContainText('1.234,56');
+  await expect(balance.locator('.finance-balance-trend')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mostrar valores' }).click();
+  await expect(balance).toContainText('1.234,56');
+
+  await page.evaluate(() => window.dispatchEvent(new Event('hub:privacy-mode:request-toggle')));
+  const privacy = page.getByRole('dialog', { name: 'Ativar privacidade' });
+  await privacy.getByLabel('Senha da sua conta').fill(password);
+  await privacy.getByRole('button', { name: /confirmar/i }).click();
+  await expect(balance).not.toContainText('1.234,56');
+  await expect(balance.getByText('****', { exact: true }).first()).toBeVisible();
+  await expect(balance.locator('.finance-balance-trend')).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const firstBox = await slots.nth(0).boundingBox();
+  const secondBox = await slots.nth(1).boundingBox();
+  expect(firstBox && secondBox && secondBox.y > firstBox.y).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

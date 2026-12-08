@@ -74,12 +74,6 @@
   }
 }
 
-.finance-balance {
-  background:
-    radial-gradient(ellipse at 85% 18%, color-mix(in srgb, var(--primary-500) 23%, transparent), transparent 61%),
-    linear-gradient(131deg, var(--surface-elevated), var(--surface-bg));
-}
-
 .finance-navigation {
   scrollbar-width: thin;
   scrollbar-color: var(--finance-border) transparent;
@@ -99,6 +93,12 @@
   filter: blur(.42rem);
   user-select: none;
 }
+
+.finance-payment-masked { display: none; }
+.personal-finance[data-discreet='true'] .finance-payment-masked,
+html[data-hub-privacy='active'] .finance-payment-masked { display: inline; }
+.personal-finance[data-discreet='true'] .finance-payment-visible,
+html[data-hub-privacy='active'] .finance-payment-visible { display: none; }
 
 @media print {
   .personal-finance {

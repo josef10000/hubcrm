@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, X } from 'lucide-react';
 import type { FunnelLiveReport } from '@/shared/growth/contracts';
 import { channelNames } from '@/shared/growth/contracts';
-import { growthRequest } from '@/domains/command/growth/growthApi';
+import { growthRequest } from '@/shared/growth/growthApi';
 
 const dateKey = (date: Date) => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
