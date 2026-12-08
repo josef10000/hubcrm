@@ -54,6 +54,8 @@ export function FunnelEditorHeader({
             {funnel.frames && funnel.frames.length > 0 && (
               <span>• {funnel.frames.length} molduras</span>
             )}
+            {funnel.linkedOfferTitle && <span className="hidden xl:inline max-w-36 truncate rounded-full border border-teal-300/15 bg-teal-300/5 px-2 py-0.5 text-teal-200">{funnel.linkedOfferTitle}</span>}
+            {funnel.businessNiche && <span className="hidden xl:inline max-w-28 truncate rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-slate-300">{funnel.businessNiche}</span>}
           </div>
         </div>
       </div>

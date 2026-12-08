@@ -6,8 +6,8 @@ import { FunnelExitDialog } from '../funnel-editor/components/FunnelExitDialog';
 import { useFunnelDocument } from '../funnel-editor/hooks/useFunnelDocument';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Activity, BarChart3, ExternalLink, Target, Trash2 } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { useICPs } from '../hooks/useICPs';
@@ -32,13 +32,16 @@ import { FunnelEditorLoadingState } from '../funnel-editor/components/FunnelEdit
 import { getNodeDimensions } from '../funnel-editor/geometry';
 import { arrangeFunnelNodes } from '../funnel-editor/layout';
 import { simulateFunnelTraffic } from '../funnel-editor/simulation';
+import { FunnelContextDialog } from '../funnel-editor/components/FunnelContextDialog';
+import { FunnelObservedMetricsDialog } from '../funnel-editor/components/FunnelObservedMetricsDialog';
 
 export default function FunnelArchitectEditorView() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isNew = searchParams.get('isNew') === 'true';
   const { userProfile } = useAuth();
-  const { offers, effectiveOrgId } = useCRM();
+  const { effectiveOrgId } = useCRM();
   const { icps } = useICPs();
   const orgId = userProfile?.orgId || effectiveOrgId;
   const {
@@ -71,7 +74,9 @@ export default function FunnelArchitectEditorView() {
   const [focusMode, setFocusMode] = useState(false);
 
   // Simulador de Tráfego
-  const [isSimulationActive, setIsSimulationActive] = useState(true);
+  const [isSimulationActive, setIsSimulationActive] = useState(false);
+  const [isContextOpen, setIsContextOpen] = useState(false);
+  const [isObservedMetricsOpen, setIsObservedMetricsOpen] = useState(false);
 
   // Estados de Super Espaço & Navegação Avançada
   const { isFullscreen, toggleFullscreen } = useFunnelFullscreen();
@@ -302,6 +307,23 @@ export default function FunnelArchitectEditorView() {
     () => simulateFunnelTraffic(funnel, initialTrafficInput),
     [funnel, initialTrafficInput],
   );
+  const latestObservedPeriod = useMemo(
+    () => [...(funnel?.observedPerformance || [])].sort((a, b) => b.periodEnd.localeCompare(a.periodEnd))[0],
+    [funnel?.observedPerformance],
+  );
+  const updateInitialTraffic = (value: string) => {
+    const initialTraffic = Math.max(0, Math.floor(Number(value) || 0));
+    setInitialTrafficInput(initialTraffic);
+    setFunnel(previous => previous ? { ...previous, metrics: { initialTraffic, projectedRevenue: previous.metrics?.projectedRevenue || 0, projectedROI: previous.metrics?.projectedROI || 0 } } : null);
+  };
+  const saveObservedPeriod = (period: import('@/types').FunnelObservedPeriod) => {
+    setFunnel(previous => {
+      if (!previous) return null;
+      const periods = (previous.observedPerformance || []).filter(item => item.periodStart !== period.periodStart || item.periodEnd !== period.periodEnd);
+      return { ...previous, observedPerformance: [...periods, period].sort((a, b) => a.periodStart.localeCompare(b.periodStart)).slice(-36) };
+    });
+    toast.success('Dados observados salvos neste funil.');
+  };
 
   // ── ⌨️ ATALHOS DE TECLADO & NAVEGAÇÃO ESPACIAL ──────────────────────────────
   useEffect(() => {
@@ -413,6 +435,9 @@ export default function FunnelArchitectEditorView() {
 
       <div className="flex-1 flex overflow-hidden relative">
 
+        {isContextOpen && <FunnelContextDialog orgId={orgId || ''} funnel={funnel} icps={icps} onClose={() => setIsContextOpen(false)} onSave={context => setFunnel(previous => previous ? { ...previous, ...context } : null)}/>}
+        {isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
+
         <FunnelBlockLibrary
           isOpen={isLibraryOpen}
           search={blockSearchQuery}
@@ -446,6 +471,21 @@ export default function FunnelArchitectEditorView() {
             backgroundPosition: `${pan.x}px ${pan.y}px`
           }}
         >
+          <div className="absolute right-4 top-4 z-30 flex max-w-[min(90vw,25rem)] flex-col items-end gap-2" onMouseDown={event => event.stopPropagation()}>
+            <div className="flex flex-wrap justify-end gap-2 rounded-2xl border border-white/10 bg-[#090e1c]/90 p-1.5 shadow-xl backdrop-blur-xl">
+              <button type="button" onClick={() => setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"><Target size={14}/><span>Contexto</span></button>
+              <button type="button" onClick={() => setIsObservedMetricsOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-400/10"><Activity size={14}/><span>Dados observados</span></button>
+              {funnel.linkedProductId && <button type="button" onClick={() => { const params = new URLSearchParams({ product: funnel.linkedProductId || '' }); if (funnel.businessNiche) params.set('niche', funnel.businessNiche); navigate(`/growth?${params.toString()}`); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/10"><ExternalLink size={14}/><span>Métricas reais</span></button>}
+              <button type="button" onClick={() => setIsSimulationActive(active => !active)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${isSimulationActive ? 'bg-indigo-500/20 text-indigo-200' : 'text-slate-400 hover:bg-white/10 hover:text-white'}`}><BarChart3 size={14}/><span>{isSimulationActive ? 'Ocultar projeção' : 'Projeção'}</span></button>
+            </div>
+            {isSimulationActive && <div className="w-full rounded-2xl border border-indigo-400/20 bg-[#090e1c]/90 p-3 text-white shadow-xl backdrop-blur-xl">
+              <div className="mb-2 flex items-center justify-between"><strong className="text-xs">Projeção de cenário</strong><span className="rounded-full bg-indigo-400/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-200">Estimativa</span></div>
+              <label className="flex items-center justify-between gap-3 text-[11px] text-slate-400">Alcance / impressões iniciais<input type="number" min="0" step="100" value={initialTrafficInput} onChange={event => updateInitialTraffic(event.target.value)} className="w-28 rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-right text-xs text-white"/></label>
+              <div className="mt-2 grid grid-cols-3 gap-2 border-t border-white/10 pt-2 text-center"><div><small className="block text-[9px] text-slate-500">Receita</small><b className="text-xs">R$ {simulationResults.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">Mídia</small><b className="text-xs">R$ {simulationResults.estimatedCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">ROAS</small><b className="text-xs">{simulationResults.roas >= 99 ? '—' : simulationResults.roas.toFixed(2) + 'x'}</b></div></div>
+              <p className="mt-2 text-[9px] text-slate-500">Estimativa: divide o alcance igualmente entre canais, calcula cliques pelas taxas e aplica as conversões configuradas. Não representa resultado real.</p>
+            </div>}
+          </div>
+
           {/* Container transformado por Zoom e Pan */}
           <div
             className="absolute inset-0 origin-top-left pointer-events-none"
@@ -482,8 +522,9 @@ export default function FunnelArchitectEditorView() {
                 node={node}
                 isSelected={selectedNodeIds.includes(node.id)}
                 isConnectingSource={connectingFromNodeId === node.id}
-                isBottleneck={simulationResults.bottleneckIds.includes(node.id)}
+                isBottleneck={isSimulationActive && simulationResults.bottleneckIds.includes(node.id)}
                 calculatedTraffic={simulationResults.trafficMap[node.id] || 0}
+                observedMetrics={latestObservedPeriod?.nodes[node.id]}
                 shouldDim={Boolean((activeFocusId || focusMode) && !connectedNodeIds.has(node.id) && !selectedNodeIds.includes(node.id))}
                 isSimulationActive={isSimulationActive}
                 linkedICP={node.subType === 'icp_persona' ? icps.find(icp => icp.id === node.icpId) : undefined}
@@ -548,7 +589,6 @@ export default function FunnelArchitectEditorView() {
           activeNode={nodeEditDraft || selectedNode}
           availableFunnels={availableFunnels}
           icps={icps}
-          offers={offers}
           isOpen={isInspectorOpen}
           tab={inspectorTab}
           newChecklistText={newChecklistText}

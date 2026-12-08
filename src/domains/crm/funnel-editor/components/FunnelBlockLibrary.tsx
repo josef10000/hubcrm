@@ -2,6 +2,21 @@ import { ChevronDown, ChevronLeft, ChevronRight, Layers, Plus, Search } from 'lu
 import { FUNNEL_BLOCK_CATALOG, type BlockMeta } from '../../constants/funnelTemplates';
 import { FunnelNodeIcon } from './FunnelNodeIcon';
 
+const blockCategories = [
+  { id: 'journey', label: '🧭 Jornada do Cliente', matches: (block: BlockMeta) => block.type === 'journey' },
+  { id: 'icp', label: '🎯 Perfil de Público (ICP)', matches: (block: BlockMeta) => block.type === 'icp' },
+  { id: 'note', label: '📝 Anotações & Post-its', matches: (block: BlockMeta) => block.type === 'note' },
+  { id: 'partnerships', label: '🤝 Parcerias & Colaborações', matches: (block: BlockMeta) => ['influencer_partner', 'partners', 'partner_onboarding', 'co_marketing_campaign', 'referral_program'].includes(block.subType) },
+  { id: 'traffic', label: '🚀 Tráfego & Aquisição', matches: (block: BlockMeta) => block.type === 'traffic' && !['influencer_partner', 'partners', 'co_marketing_campaign'].includes(block.subType) },
+  { id: 'page', label: '📄 Páginas & Etapas Web', matches: (block: BlockMeta) => block.type === 'page' },
+  { id: 'offer', label: '💰 Ofertas & Monetização', matches: (block: BlockMeta) => block.type === 'offer' && !block.subType.startsWith('affiliate_') },
+  { id: 'affiliate', label: '🛍️ Produtos Afiliados', matches: (block: BlockMeta) => block.subType.startsWith('affiliate_') },
+  { id: 'content', label: '🎬 Conteúdo & Medição', matches: (block: BlockMeta) => ['content_creation', 'multichannel_distribution', 'utm_tracking', 'conversion_tracking', 'ab_test'].includes(block.subType) },
+  { id: 'support', label: '💬 Atendimento & Suporte', matches: (block: BlockMeta) => ['support_ticket', 'live_chat', 'presale_support', 'digital_delivery', 'customer_retention'].includes(block.subType) },
+  { id: 'automation', label: '⚡ E-mail & Automações', matches: (block: BlockMeta) => block.type === 'automation' && !['content_creation', 'multichannel_distribution', 'utm_tracking', 'conversion_tracking', 'ab_test', 'presale_support', 'live_chat'].includes(block.subType) },
+  { id: 'cs', label: '💎 Pós-venda & Relacionamento', matches: (block: BlockMeta) => block.type === 'cs' && !['support_ticket', 'digital_delivery', 'customer_retention', 'partner_onboarding', 'referral_program'].includes(block.subType) },
+];
+
 interface FunnelBlockLibraryProps {
   isOpen: boolean;
   search: string;
@@ -53,9 +68,9 @@ export function FunnelBlockLibrary({
 
         {/* Lista de Blocos por Categoria */}
         <div className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar">
-          {['journey', 'icp', 'note', 'traffic', 'page', 'offer', 'affiliate', 'automation', 'b2b', 'cs', 'hr'].map(catKey => {
+          {blockCategories.map(category => {
             const blocks = FUNNEL_BLOCK_CATALOG.filter(b => {
-              const matchesCat = b.type === catKey || (catKey === 'affiliate' && b.subType.startsWith('affiliate_'));
+              const matchesCat = category.matches(b);
               const desc = b.strategicGuide?.description || '';
               const matchesSearch = !search ||
                 b.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -65,29 +80,16 @@ export function FunnelBlockLibrary({
 
             if (blocks.length === 0) return null;
 
-            const categoryLabels: Record<string, string> = {
-              journey: '🧭 Jornada do Cliente (Psicologia & Sub-Funil)',
-              icp: '🎯 Perfil de Cliente Ideal (ICP)',
-              note: '📝 Anotações & Post-its',
-              traffic: '🚀 Tráfego & Atração',
-              page: '📄 Páginas & Etapas Web',
-              offer: '💰 Ofertas & Monetização',
-              affiliate: '🛍️ Afiliados & Lojas',
-              automation: '⚡ E-mail & Multicanal',
-              b2b: '🏢 Vendas B2B Corporativas',
-              cs: '💎 Sucesso do Cliente (CS)',
-            };
-
-          const isOpen = openCategories[catKey] !== false;
+            const isOpen = openCategories[category.id] !== false;
 
             return (
-              <div key={catKey} className="rounded-xl border border-white/5 bg-white/[0.01] overflow-hidden transition-all">
+              <div key={category.id} className="rounded-xl border border-white/5 bg-white/[0.01] overflow-hidden transition-all">
                 <button
-                  onClick={() => onToggleCategory(catKey)}
+                  onClick={() => onToggleCategory(category.id)}
                   className="w-full flex items-center justify-between p-2 px-2.5 hover:bg-white/[0.04] text-left transition-colors group cursor-pointer"
                 >
                   <span className="text-[11px] font-black text-gray-300 group-hover:text-white uppercase tracking-wider flex items-center gap-1.5 truncate">
-                    {categoryLabels[catKey] || catKey}
+                    {category.label}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0 ml-1">
                     <span className="text-[9px] font-bold text-gray-500 bg-white/5 px-1.5 py-0.5 rounded-md">

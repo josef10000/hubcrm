@@ -48,7 +48,7 @@ export function useFunnelArchitectListController() {
     try {
       const newId = await funnelService.createFunnel(orgId, {
         title: 'Novo Funil ' + new Date().toLocaleDateString('pt-BR'),
-        description: 'Estruture o tráfego, páginas e ofertas deste funil.',
+        description: 'Planeje canais, conteúdo, conversão e relacionamento para esta oferta.',
         category: 'custom',
         status: 'building',
         nodes: [
@@ -56,11 +56,11 @@ export function useFunnelArchitectListController() {
             id: 'node-traffic-1',
             type: 'traffic',
             subType: 'instagram',
-            label: 'Instagram / Anúncios',
-            subtitle: 'Tráfego Inicial',
+            label: 'Instagram Orgânico',
+            subtitle: 'Conteúdo e origem do tráfego',
             x: 100,
             y: 200,
-            costPerClick: 1.00,
+            conversionRate: 4.0,
             status: 'idea'
           },
           {
@@ -75,20 +75,45 @@ export function useFunnelArchitectListController() {
             status: 'idea'
           },
           {
+            id: 'node-offer-1',
+            type: 'offer',
+            subType: 'front_end',
+            label: 'Oferta principal',
+            subtitle: 'Vincule produto e configure o preço',
+            x: 800,
+            y: 200,
+            price: 0,
+            conversionRate: 3.0,
+            status: 'idea'
+          },
+          {
             id: 'node-checkout-1',
             type: 'page',
             subType: 'checkout',
-            label: 'Checkout Hub',
-            subtitle: 'PIX + Cartão',
-            x: 800,
+            label: 'Checkout',
+            subtitle: 'Pagamento da oferta',
+            x: 1100,
             y: 200,
             conversionRate: 65.0,
+            status: 'idea'
+          },
+          {
+            id: 'node-thank-you-1',
+            type: 'page',
+            subType: 'thank_you_page',
+            label: 'Compra confirmada',
+            subtitle: 'Entrega e próximos passos',
+            x: 1400,
+            y: 200,
+            conversionRate: 100,
             status: 'idea'
           }
         ],
         connections: [
           { id: 'c-1-2', fromNodeId: 'node-traffic-1', toNodeId: 'node-page-1', style: 'solid' },
-          { id: 'c-2-3', fromNodeId: 'node-page-1', toNodeId: 'node-checkout-1', style: 'solid' }
+          { id: 'c-2-3', fromNodeId: 'node-page-1', toNodeId: 'node-offer-1', style: 'solid' },
+          { id: 'c-3-4', fromNodeId: 'node-offer-1', toNodeId: 'node-checkout-1', style: 'solid' },
+          { id: 'c-4-5', fromNodeId: 'node-checkout-1', toNodeId: 'node-thank-you-1', style: 'solid' }
         ],
         metrics: {
           initialTraffic: 2000,

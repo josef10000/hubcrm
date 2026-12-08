@@ -835,6 +835,16 @@ export interface FunnelBlueprint {
   connections: FunnelConnection[];
   frames?: FunnelFrame[];
 
+  // Contexto operacional do funil; IDs opcionais preservam compatibilidade com documentos antigos.
+  linkedOfferBlueprintId?: string;
+  linkedOfferTitle?: string;
+  linkedProductId?: string;
+  linkedIcpId?: string;
+  businessNiche?: string;
+  primaryGoal?: 'sales' | 'leads' | 'content' | 'retention' | 'affiliate';
+  acquisitionChannels?: string[];
+  observedPerformance?: FunnelObservedPeriod[];
+
   // Ativos de Conversão Específicos
   vslData?: VSLBlueprintData;
   pageQuizData?: PageQuizBlueprintData;
@@ -853,6 +863,20 @@ export interface FunnelBlueprint {
   updatedAt?: TimestampValue;
 }
 
+export interface FunnelObservedPeriod {
+  periodStart: string;
+  periodEnd: string;
+  source: 'manual' | 'integration';
+  funnelVersionId?: string;
+  nodes: Record<string, {
+    visits?: number;
+    conversions?: number;
+    spendCents?: number;
+    revenueCents?: number;
+  }>;
+  updatedAt: number;
+}
+
 export type FunnelNodeType = 'traffic' | 'page' | 'offer' | 'automation' | 'b2b' | 'cs' | 'hr' | 'icp' | 'note' | 'journey';
 
 export type FunnelNodeSubType = 
@@ -864,6 +888,7 @@ export type FunnelNodeSubType =
   | 'linked_funnel' | 'pain_point' | 'hesitation_doubt' | 'aha_moment' | 'friction_risk' | 'delight_touch' | 'customer_emotion'
   // Tráfego & Atração
   | 'pinterest' | 'tiktok' | 'instagram' | 'youtube' | 'google_seo' | 'whatsapp' | 'meta_ads' | 'influencer_partner' | 'native_ads' | 'partners'
+  | 'kwai' | 'facebook_organic' | 'blog_seo' | 'instagram_dm' | 'direct_referral' | 'google_ads'
   // Páginas & Etapas Web
   | 'blog_site' | 'quiz_page' | 'quiz_vsl_page' | 'vsl_page' | 'sales_page' | 'capture_page' | 'static_page' | 'webinar_page' | 'advertorial' | 'checkout' | 'thank_you_page' | 'application_page' | 'upsell_page' | 'bridge_page' | 'member_area'
   // Ofertas & Monetização Própria
@@ -872,10 +897,12 @@ export type FunnelNodeSubType =
   | 'affiliate_amazon' | 'affiliate_shopee' | 'affiliate_mercadolivre' | 'affiliate_product'
   // E-mail, WhatsApp & Automações Multicanal
   | 'email_seq' | 'email_broadcast' | 'delay_timer' | 'condition_branch' | 'whatsapp_auto' | 'whatsapp_x1' | 'whatsapp_bot' | 'whatsapp_group' | 'live_chat' | 'sms_transactional' | 'voice_bot' | 'remarketing' | 'tag_lead' | 'pix_recovery'
+  | 'utm_tracking' | 'conversion_tracking' | 'abandoned_checkout' | 'ab_test' | 'content_creation' | 'multichannel_distribution' | 'presale_support'
   // Vendas B2B & Negociação Corporativa
   | 'b2b_meeting' | 'b2b_qualification' | 'b2b_proposal' | 'contract_signing' | 'corporate_invoice'
   // Pós-Venda, Sucesso do Cliente (CS) & Retenção
   | 'client_onboarding' | 'support_ticket' | 'nps_survey' | 'contract_renewal' | 'referral_program' | 'testimonial_request'
+  | 'physical_fulfillment' | 'refund_exchange' | 'digital_delivery' | 'customer_retention' | 'partner_onboarding' | 'co_marketing_campaign'
   // RH & Processos Internos
   | 'hr_recruitment' | 'team_training';
 

@@ -28,7 +28,8 @@ export function simulateFunnelTraffic(
   trafficNodes.forEach(tNode => {
     trafficMap[tNode.id] = initialPerSource;
     if (tNode.costPerClick && tNode.costPerClick > 0) {
-      estimatedCost += initialPerSource * tNode.costPerClick;
+      const clickRate = (tNode.conversionRate ?? 0) / 100;
+      estimatedCost += initialPerSource * clickRate * tNode.costPerClick;
     }
   });
 
@@ -38,20 +39,9 @@ export function simulateFunnelTraffic(
     const toNode = nodesById.get(conn.toNodeId);
 
     if (fromNode && toNode) {
-      const convRate = (fromNode.conversionRate || 100) / 100;
+      const convRate = (fromNode.conversionRate ?? 0) / 100;
       const convertedVisitors = fromTraffic * convRate;
       trafficMap[toNode.id] = (trafficMap[toNode.id] || 0) + convertedVisitors;
-
-      if (toNode.type === 'offer' && toNode.price) {
-        const offerVisitors = trafficMap[toNode.id];
-        const offerConv = (toNode.conversionRate || 100) / 100;
-        if (toNode.subType.startsWith('affiliate_')) {
-          const commRate = (toNode.commissionRate || 10) / 100;
-          totalRevenue += offerVisitors * offerConv * (toNode.price * commRate);
-        } else {
-          totalRevenue += offerVisitors * offerConv * toNode.price;
-        }
-      }
 
       if ((fromNode.type === 'page' || fromNode.type === 'offer') && (fromNode.conversionRate || 0) < 3.0) {
         if (!bottleneckIds.includes(fromNode.id)) {
@@ -61,14 +51,16 @@ export function simulateFunnelTraffic(
     }
   });
 
-  if (funnel.connections.length === 0) {
-    funnel.nodes.forEach(n => {
-      if (n.type === 'offer' && n.price) {
-        const buyers = initialTrafficInput * ((n.conversionRate || 3) / 100);
-        totalRevenue += buyers * n.price;
-      }
-    });
-  }
+  funnel.nodes.forEach(node => {
+    if (node.type !== 'offer' || !node.price) return;
+    const offerVisitors = funnel.connections.length === 0
+      ? initialTrafficInput
+      : (trafficMap[node.id] || 0);
+    const buyers = offerVisitors * ((node.conversionRate ?? 0) / 100);
+    totalRevenue += node.subType.startsWith('affiliate_')
+      ? buyers * node.price * ((node.commissionRate ?? 10) / 100)
+      : buyers * node.price;
+  });
 
   const netProfit = totalRevenue - estimatedCost;
   const roas = estimatedCost > 0 ? totalRevenue / estimatedCost : totalRevenue > 0 ? 99 : 0;

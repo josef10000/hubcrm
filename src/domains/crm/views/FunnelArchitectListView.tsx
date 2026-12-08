@@ -56,11 +56,11 @@ export default function FunnelArchitectListView() {
                 <GitFork className="w-6 h-6" />
               </div>
               <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight">
-                Funis & Orquestração de Processos
+                Criador de Funis
               </h1>
             </div>
             <p className="text-sm text-gray-400 max-w-3xl">
-              Desenhe, simule e orquestre todo o seu ecossistema de vendas, réguas de e-mail, processos B2B corporativos, esteiras de pós-venda e operações em um quadro infinito com métricas reais.
+              Planeje a jornada de cada produto: canais, conteúdo, páginas, oferta, checkout e pós-venda. Projeções e dados observados ficam identificados separadamente.
             </p>
           </div>
 
@@ -151,7 +151,7 @@ export default function FunnelArchitectListView() {
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Buscar por nome..."
+              placeholder="Buscar por nome, nicho ou produto..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -161,13 +161,12 @@ export default function FunnelArchitectListView() {
           <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 custom-scrollbar">
             {[
               { id: 'all', label: 'Todos os Fluxos' },
-              { id: 'journey', label: '🧭 Jornada do Cliente' },
+              { id: 'journey', label: '🧭 Jornada de venda' },
               { id: 'vsl_script', label: '🎬 Roteiros de VSL' },
               { id: 'sales_page', label: '📄 Páginas de Venda' },
               { id: 'quiz_funnel', label: '🧠 Quizzes Interativos' },
               { id: 'perpetual', label: 'Perpétuo' },
-              { id: 'b2b', label: 'Vendas B2B' },
-              { id: 'cs', label: 'Pós-Venda CS' },
+              { id: 'cs', label: 'Pós-venda' },
               { id: 'organic', label: 'Orgânico' },
               { id: 'launch', label: 'Lançamento' },
               { id: 'high_ticket', label: 'High-Ticket' }
@@ -242,6 +241,10 @@ export default function FunnelArchitectListView() {
                 active: 'No Ar / Ativo',
                 archived: 'Arquivado'
               }[funnel.status || 'building'];
+              const observed = [...(funnel.observedPerformance || [])].sort((a, b) => b.periodEnd.localeCompare(a.periodEnd))[0];
+              const realVisits = observed ? funnel.nodes.filter(node => node.type === 'traffic').reduce((sum, node) => sum + (observed.nodes[node.id]?.visits || 0), 0) : 0;
+              const realPurchases = observed ? funnel.nodes.filter(node => node.type === 'offer').reduce((sum, node) => sum + (observed.nodes[node.id]?.conversions || 0), 0) : 0;
+              const realRevenueCents = observed ? funnel.nodes.filter(node => node.type === 'offer').reduce((sum, node) => sum + (observed.nodes[node.id]?.revenueCents || 0), 0) : 0;
 
               return (
                 <div
@@ -301,6 +304,7 @@ export default function FunnelArchitectListView() {
                     <p className="text-xs text-gray-400 line-clamp-2 mb-6">
                       {funnel.description || 'Sem descrição cadastrada.'}
                     </p>
+                    {(funnel.linkedOfferTitle || funnel.businessNiche || funnel.acquisitionChannels?.length) && <div className="mb-4 flex flex-wrap gap-1.5">{funnel.linkedOfferTitle && <span className="rounded-full border border-indigo-400/20 bg-indigo-400/10 px-2 py-1 text-[10px] text-indigo-200">{funnel.linkedOfferTitle}</span>}{funnel.businessNiche && <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] text-gray-300">{funnel.businessNiche}</span>}{funnel.acquisitionChannels?.slice(0, 3).map(channel => <span key={channel} className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] text-gray-400">{channel}</span>)}</div>}
 
                     {/* Resumo dos Nós ou Métricas */}
                     {isVSL ? (
@@ -347,6 +351,8 @@ export default function FunnelArchitectListView() {
                         </div>
                       </div>
                     )}
+
+                    {observed && <div className="mb-6 rounded-2xl border border-teal-400/15 bg-teal-400/[0.04] p-3"><span className="mb-2 block text-[9px] font-bold uppercase tracking-wider text-teal-300">Dados observados · {observed.periodStart} a {observed.periodEnd}</span><div className="grid grid-cols-3 gap-2 text-center"><div><small className="block text-[9px] text-gray-500">Visitas</small><b className="text-xs text-white">{realVisits.toLocaleString('pt-BR')}</b></div><div><small className="block text-[9px] text-gray-500">Vendas</small><b className="text-xs text-white">{realPurchases.toLocaleString('pt-BR')}</b></div><div><small className="block text-[9px] text-gray-500">Receita</small><b className="text-xs text-white">{(realRevenueCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b></div></div></div>}
                   </div>
 
                   <div className="flex items-center justify-between pt-4 border-t border-white/10 text-xs text-gray-400">
@@ -376,7 +382,7 @@ export default function FunnelArchitectListView() {
                     Galeria de Templates de Funis & Orquestração
                   </h3>
                   <p className="text-xs text-gray-400">
-                    Escolha um modelo validado de vendas B2C/B2B ou processos empresariais para clonar no seu quadro.
+                    Use um modelo como ponto de partida para estruturar aquisição, conversão e pós-venda.
                   </p>
                 </div>
                 <button
@@ -388,7 +394,7 @@ export default function FunnelArchitectListView() {
               </div>
 
               <div className="p-6 overflow-y-auto custom-scrollbar grid grid-cols-1 md:grid-cols-2 gap-4">
-                {MARKET_FUNNEL_TEMPLATES.map(template => (
+                {MARKET_FUNNEL_TEMPLATES.filter(template => template.category !== 'b2b').map(template => (
                   <div
                     key={template.id}
                     className="p-5 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 hover:border-indigo-500/50 transition-all flex flex-col justify-between group"
@@ -398,9 +404,7 @@ export default function FunnelArchitectListView() {
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
                           {template.badge}
                         </span>
-                        <span className="text-xs font-bold text-emerald-400">
-                          {template.estimatedROI}
-                        </span>
+                        <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold text-slate-400">Modelo editável</span>
                       </div>
 
                       <h4 className="text-base font-bold text-white group-hover:text-indigo-400 transition-colors mb-2">

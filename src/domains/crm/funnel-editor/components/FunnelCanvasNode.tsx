@@ -11,6 +11,7 @@ interface FunnelCanvasNodeProps {
   isConnectingSource: boolean;
   isBottleneck: boolean;
   calculatedTraffic: number;
+  observedMetrics?: { visits?: number; conversions?: number; spendCents?: number; revenueCents?: number };
   shouldDim: boolean;
   isSimulationActive: boolean;
   linkedICP?: ICP;
@@ -25,7 +26,7 @@ interface FunnelCanvasNodeProps {
 }
 
 export function FunnelCanvasNode({
-  node, isSelected, isConnectingSource, isBottleneck, calculatedTraffic, shouldDim,
+  node, isSelected, isConnectingSource, isBottleneck, calculatedTraffic, observedMetrics, shouldDim,
   isSimulationActive, linkedICP, linkedTarget, onHover, onMouseDown, onOpenEditor,
   onStartConnection, onInspectSubFunnel, onUpdateNode, onRemoveNode,
 }: FunnelCanvasNodeProps) {
@@ -429,23 +430,24 @@ export function FunnelCanvasNode({
 
         {/* Preço ou Conversão */}
         <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/5">
-          {node.type === 'offer' ? (
-            <span className="font-black text-emerald-400">
-              R$ {Number(node.price || 0).toFixed(2)}
-            </span>
-          ) : (
-            <span className="text-gray-400 font-medium">
-              Conv: <strong className="text-indigo-300">{node.conversionRate || 0}%</strong>
-            </span>
-          )}
+          {node.type === 'offer' ? <span className="font-black text-emerald-400">{node.price ? `R$ ${Number(node.price).toFixed(2)}` : 'Preço a definir'}</span> : null}
+          <span className="text-gray-400 font-medium">
+            Taxa: <strong className="text-indigo-300">{node.conversionRate === undefined ? 'a definir' : `${node.conversionRate}%`}</strong>
+          </span>
 
           {/* Tráfego Calculado */}
-          {calculatedTraffic > 0 && (
+          {isSimulationActive && calculatedTraffic > 0 && (
             <span className="text-[10px] font-bold text-gray-400 bg-white/5 px-1.5 py-0.5 rounded">
-              ~{Math.round(calculatedTraffic)} leads
+              Proj. {Math.round(calculatedTraffic)}
             </span>
           )}
         </div>
+        {observedMetrics && Object.values(observedMetrics).some(value => value !== undefined) && (
+          <div className="flex flex-wrap gap-1 text-[9px]">
+            {observedMetrics.visits !== undefined && <span className="rounded bg-teal-400/10 px-1.5 py-1 text-teal-200">Real {observedMetrics.visits.toLocaleString('pt-BR')} visitas</span>}
+            {observedMetrics.conversions !== undefined && <span className="rounded bg-emerald-400/10 px-1.5 py-1 text-emerald-200">Real {observedMetrics.conversions.toLocaleString('pt-BR')} conversões</span>}
+          </div>
+        )}
       </div>
     </div>
   );

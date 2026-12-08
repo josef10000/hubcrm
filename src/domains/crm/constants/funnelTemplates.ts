@@ -9,7 +9,7 @@ export interface BlockMeta {
   badgeColor: string;
   bgGradient: string;
   defaultPrice?: number;
-  defaultConversion: number; // %
+  defaultConversion?: number; // %
   checklist?: string[];
   defaultCostPerClick?: number;
   strategicGuide: {
@@ -20,18 +20,55 @@ export interface BlockMeta {
   };
 }
 
+const createOperationalBlock = (
+  type: BlockMeta['type'], subType: BlockMeta['subType'], name: string, categoryLabel: string,
+  iconName: string, description: string, actionItems: string[],
+): BlockMeta => ({
+  type, subType, name, categoryLabel, iconName,
+  badgeColor: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
+  bgGradient: 'from-cyan-500/15 to-indigo-600/10',
+  strategicGuide: {
+    title: name,
+    description,
+    goldenRules: ['Use este bloco para documentar a etapa e seu responsável.', 'Conecte métricas reais somente quando a fonte correspondente estiver disponível.'],
+    actionItems,
+  },
+});
+
+const FUNNEL_BLOCK_EXTRAS: BlockMeta[] = [
+  createOperationalBlock('traffic', 'google_ads', 'Google Ads (Pesquisa / Display)', 'Tráfego & Aquisição', 'Search', 'Canal pago do Google. Configure manualmente custo por clique, orçamento e conversão antes de interpretar uma projeção.', ['Definir objetivo e campanha', 'Informar CPC e orçamento reais', 'Marcar página e conversões de destino']),
+  createOperationalBlock('traffic', 'kwai', 'Kwai (vídeo curto)', 'Tráfego & Atração', 'Video', 'Origem orgânica ou paga no Kwai; registre a publicação e o link rastreável que levam à jornada.', ['Definir gancho e formato do vídeo', 'Adicionar link rastreável', 'Registrar publicação e campanha']),
+  createOperationalBlock('traffic', 'facebook_organic', 'Facebook Orgânico', 'Tráfego & Atração', 'Users', 'Posts, grupos e vídeos orgânicos do Facebook. Mantenha separado de campanhas pagas da Meta.', ['Escolher página ou grupo', 'Preparar CTA e link com UTM', 'Anotar a publicação de origem']),
+  createOperationalBlock('traffic', 'blog_seo', 'Blog / Busca Orgânica', 'Tráfego & Atração', 'FileText', 'Artigo ou página descoberta por busca orgânica, com ligação entre palavra-chave, conteúdo e oferta.', ['Mapear palavra-chave e intenção', 'Adicionar links internos e CTA', 'Registrar URL do artigo']),
+  createOperationalBlock('traffic', 'instagram_dm', 'Instagram Direct', 'Tráfego & Atração', 'MessageCircle', 'Conversas iniciadas a partir de conteúdo, comentários ou perfil. Planeje a passagem para a oferta sem presumir automação ativa.', ['Definir origem da conversa', 'Preparar resposta e CTA', 'Marcar o link de destino']),
+  createOperationalBlock('traffic', 'direct_referral', 'Acesso Direto / Indicação', 'Tráfego & Atração', 'Share2', 'Acesso sem campanha identificada ou visita indicada por outra pessoa; separe estas origens para não atribuí-las falsamente a um canal.', ['Definir regra para classificar acesso direto', 'Criar link de indicação quando aplicável', 'Revisar origens não identificadas']),
+  createOperationalBlock('automation', 'utm_tracking', 'UTM / Link Rastreável', 'Medição & Automação', 'Link', 'Planeje parâmetros de origem, meio, campanha e conteúdo. Este bloco documenta a marcação; não cria nem publica links automaticamente.', ['Definir padrão de utm_source e utm_medium', 'Nomear campanha e conteúdo', 'Validar o destino do link']),
+  createOperationalBlock('automation', 'conversion_tracking', 'Evento de Conversão', 'Medição & Automação', 'Activity', 'Mapeie os eventos que deverão ser medidos (visita, lead, checkout, compra e reembolso); pixels e APIs não são conectados por este bloco.', ['Listar eventos e gatilhos', 'Definir qual sistema será a fonte de verdade', 'Verificar consentimento e deduplicação']),
+  createOperationalBlock('automation', 'abandoned_checkout', 'Recuperação de Checkout', 'Medição & Automação', 'RefreshCw', 'Planeje a recuperação de um checkout iniciado e não concluído. A execução por e-mail ou mensageria depende de integração futura.', ['Definir janela de recuperação', 'Preparar mensagem de ajuda e lembrete', 'Respeitar preferências e consentimento']),
+  createOperationalBlock('automation', 'presale_support', 'Atendimento Pré-venda', 'Atendimento & Suporte', 'MessageCircle', 'Responda dúvidas antes da compra via Direct, chat, WhatsApp ou e-mail; registre a origem e a dúvida para melhorar conteúdo e oferta.', ['Definir canais e horário de resposta', 'Preparar respostas para objeções frequentes', 'Encaminhar para a página ou checkout correto']),
+  createOperationalBlock('automation', 'content_creation', 'Produção do Conteúdo', 'Conteúdo & Medição', 'Pencil', 'Planeje a pauta, gancho, roteiro, peça principal e chamada para ação que alimentarão a distribuição.', ['Definir público e intenção', 'Escrever gancho e CTA', 'Preparar mídia e legenda']),
+  createOperationalBlock('automation', 'multichannel_distribution', 'Distribuição Multicanal', 'Conteúdo & Medição', 'Share2', 'Planeje derivações do conteúdo principal para Reels, Shorts, TikTok, Kwai, Pinterest e blog; publicação automática requer integração futura.', ['Definir formato por canal', 'Preparar variações de texto e mídia', 'Registrar links e horários de publicação']),
+  createOperationalBlock('automation', 'ab_test', 'Teste A/B de Página ou Oferta', 'Medição & Automação', 'GitBranch', 'Desenhe as variantes e a métrica de decisão. O bloco não divide tráfego automaticamente nem calcula significância sem dados conectados.', ['Definir uma hipótese por teste', 'Alterar uma variável por vez', 'Escolher métrica e período antes de começar']),
+  createOperationalBlock('cs', 'physical_fulfillment', 'Separação e Envio', 'Pós-venda & Relacionamento', 'Package', 'Etapa para produto físico: separação, embalagem, envio e atualização do pedido. Planejamento do funil não altera o estoque do Hub Commerce.', ['Definir responsável e prazo de expedição', 'Conferir SKU e endereço', 'Registrar envio e rastreio']),
+  createOperationalBlock('cs', 'refund_exchange', 'Devolução / Reembolso', 'Pós-venda & Relacionamento', 'RefreshCcw', 'Mapeie o tratamento de troca, devolução ou reembolso. O lançamento financeiro e o estoque continuam sendo tratados nos módulos próprios.', ['Definir motivos de devolução', 'Registrar condição do item e valor', 'Encaminhar para financeiro e estoque']),
+  createOperationalBlock('cs', 'digital_delivery', 'Entrega e Acesso Digital', 'Atendimento & Suporte', 'KeyRound', 'Planeje confirmação do pagamento, liberação do acesso, envio dos materiais e solução para problemas de acesso ao produto digital.', ['Definir sistema e prazo de liberação', 'Preparar instruções de primeiro acesso', 'Criar caminho de suporte para acesso não recebido']),
+  createOperationalBlock('cs', 'customer_retention', 'Retenção e Recompra', 'Atendimento & Suporte', 'HeartHandshake', 'Planeje acompanhamento, prevenção de reembolso, recompra ou reativação com base no uso e no momento da jornada.', ['Definir gatilho e janela de contato', 'Preparar ajuda antes de nova oferta', 'Medir recompra, reembolso e satisfação']),
+  createOperationalBlock('cs', 'partner_onboarding', 'Onboarding de Parceiro', 'Parcerias & Colaborações', 'Handshake', 'Organize briefing, oferta, link/cupom rastreável, materiais e regras de comissão de afiliados ou parceiros.', ['Confirmar oferta e condições', 'Entregar links, criativos e instruções', 'Definir como acompanhar vendas e repasses']),
+  createOperationalBlock('traffic', 'co_marketing_campaign', 'Campanha Colaborativa', 'Parcerias & Colaborações', 'Users', 'Planeje uma ação de conteúdo ou distribuição conjunta com parceiro, influenciador ou afiliado e acompanhe a origem de cada venda.', ['Definir público e benefício mútuo', 'Preparar calendário e peças', 'Criar UTMs ou cupons distintos']),
+];
+
 export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
   // ── 🌐 TRÁFEGO (Orgânico & Pago) ──────────────────────────
   {
     type: 'traffic',
     subType: 'pinterest',
-    name: 'Pinterest Orgânico / Ads',
+    name: 'Pinterest Orgânico',
     categoryLabel: 'Tráfego & Atração',
     iconName: 'Pin',
     badgeColor: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
     bgGradient: 'from-rose-500/20 to-red-600/10',
     defaultConversion: 2.5,
-    defaultCostPerClick: 0.40,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Máquina de Tráfego Perpétuo no Pinterest',
       description: 'O Pinterest funciona como um motor de busca visual. Pins duram meses trazendo leads orgânicos contínuos.',
@@ -46,13 +83,13 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
   {
     type: 'traffic',
     subType: 'tiktok',
-    name: 'TikTok Orgânico / Ads',
+    name: 'TikTok Orgânico',
     categoryLabel: 'Tráfego & Atração',
     iconName: 'Video',
     badgeColor: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
     bgGradient: 'from-cyan-500/20 to-slate-900/30',
     defaultConversion: 3.0,
-    defaultCostPerClick: 0.60,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Vídeos Virais & Tráfego Direto no TikTok',
       description: 'Vídeos curtos de 15 a 45 segundos com ganchos fortes nos primeiros 3 segundos para reter atenção.',
@@ -73,7 +110,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
     badgeColor: 'bg-pink-500/10 text-pink-400 border-pink-500/30',
     bgGradient: 'from-pink-500/20 to-purple-600/10',
     defaultConversion: 4.0,
-    defaultCostPerClick: 1.20,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Aquecimento e Conversão no Instagram',
       description: 'Reels para atração de novas pessoas; Stories e Direct para conexão profunda e fechamento de vendas.',
@@ -94,7 +131,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
     badgeColor: 'bg-red-500/10 text-red-400 border-red-500/30',
     bgGradient: 'from-red-500/20 to-orange-600/10',
     defaultConversion: 5.5,
-    defaultCostPerClick: 1.50,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Autoridade e Tráfego Quente no YouTube',
       description: 'O melhor canal para gerar compradores conscientes e qualificados através de conteúdo aprofundado.',
@@ -109,20 +146,20 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
   {
     type: 'traffic',
     subType: 'google_seo',
-    name: 'Google Ads / Artigo SEO',
+    name: 'Busca Orgânica (Google / SEO)',
     categoryLabel: 'Tráfego & Atração',
     iconName: 'Search',
     badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
     bgGradient: 'from-emerald-500/20 to-teal-600/10',
     defaultConversion: 6.0,
-    defaultCostPerClick: 2.10,
+    defaultCostPerClick: 0,
     strategicGuide: {
-      title: 'Tráfego de Intenção de Compra no Google',
-      description: 'Pessoas buscando ativamente a solução para o problema que você resolve.',
+      title: 'Aquisição por Busca Orgânica',
+      description: 'Pessoas descobrem artigos e páginas ao buscar uma solução. Google Ads tem um bloco pago separado.',
       goldenRules: [
         'Foque em palavras-chave de fundo de funil (ex: "comprar X", "melhor ferramenta para Y").',
         'Página de destino ultrarrápida com copy alinhada exatamente com o termo buscado.',
-        'Extensões de anúncio e prova social em destaque.'
+        'Mantenha títulos, conteúdo e página coerentes com a intenção de busca.'
       ],
       actionItems: ['Mapear 10 palavras-chave fundo de funil', 'Criar variações de títulos', 'Otimizar velocidade da LP']
     }
@@ -157,7 +194,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
     badgeColor: 'bg-blue-600/10 text-blue-400 border-blue-500/30',
     bgGradient: 'from-blue-600/20 to-indigo-700/10',
     defaultConversion: 3.8,
-    defaultCostPerClick: 0.95,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Tráfego Pago de Conversão Direta (Meta Ads)',
       description: 'Campanhas de conversão no Feed, Stories e Reels segmentadas por interesses e públicos semelhantes (Lookalike).',
@@ -178,7 +215,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
     badgeColor: 'bg-violet-500/10 text-violet-400 border-violet-500/30',
     bgGradient: 'from-violet-500/20 to-pink-700/10',
     defaultConversion: 7.5,
-    defaultCostPerClick: 1.80,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Tráfego de Autoridade Emprestada & Parcerias',
       description: 'Divulgação através de influenciadores de nicho, publieditoriais e lives conjuntas com cupom exclusivo.',
@@ -199,7 +236,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
     badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
     bgGradient: 'from-amber-500/20 to-orange-700/10',
     defaultConversion: 2.2,
-    defaultCostPerClick: 0.35,
+    defaultCostPerClick: 0,
     strategicGuide: {
       title: 'Escala em Massa com Anúncios Nativos',
       description: 'Anúncios integrados em grandes portais de notícias como recomendações de leitura, ideais para Advertorials.',
@@ -1465,7 +1502,8 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
       ],
       actionItems: ['Selecionar o nível de sentimento', 'Documentar a expectativa do cliente', 'Ajustar o script de contato']
     }
-  }
+  },
+  ...FUNNEL_BLOCK_EXTRAS,
 ];
 
 export interface FunnelTemplate {

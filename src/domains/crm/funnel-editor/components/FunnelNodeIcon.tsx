@@ -1,5 +1,5 @@
 import {
-  Pin, Video, Instagram, PlaySquare, Search, MessageCircle, Magnet,
+  Pin, Video, Instagram, PlaySquare, Search, MessageCircle, Magnet, Activity, Link, KeyRound, Handshake,
   FileText, CreditCard, Gift, Package, Zap, Repeat, Crown,
   Mail, Send, RefreshCw, Play, Tv, HelpCircle, Sparkles,
   CheckCircle2, ShoppingBag, Globe, Pencil, Calendar, PhoneCall, Briefcase,
@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 const icons: Record<string, LucideIcon> = {
-  Pin, Video, Instagram, PlaySquare, Search, MessageCircle,
+  Pin, Video, Instagram, PlaySquare, Search, MessageCircle, Activity, Link, KeyRound, Handshake,
   Magnet, FileText, CreditCard, Gift, Package, Zap, Repeat,
   Crown, Mail, Send, RefreshCw, Play, Tv, HelpCircle, Sparkles, CheckCircle2,
   ShoppingBag, Globe, Pencil,
