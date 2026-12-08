@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { Archive, CreditCard as CreditCardIcon, Landmark, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
+import { Archive, CreditCard as CreditCardIcon, Landmark, Pencil, Plus, ReceiptText, RotateCcw, Scale, Trash2, Undo2 } from 'lucide-react';
 import { Button, Card } from '@shared/design-system';
 import { getUsedLimit, money, today, type BankAccount, type CardInvoice, type CreditCard } from './ledger';
 import WalletCardComparison from './WalletCardComparison';
 import './PersonalWallet.css';
 import WalletInstrument from './WalletInstrument';
 import CreditCardVisual from './CreditCardVisual';
-import { useFinancePrivacy } from './useFinancePrivacy';
+import { WalletActionBar } from './WalletActionBar';
+import { privateFinanceLabel, useFinancePrivacy } from './useFinancePrivacy';
 import { getBankAccountOptions } from './walletCatalog';
 import { bankLogoPath, bankPresets, inferBankPreset } from './walletBranding';
 
@@ -142,21 +143,15 @@ export default function PersonalWallet({
             </span>
           </>}
         />
-        <div className="personal-wallet-actions flex flex-wrap gap-1.5" role="group" aria-label={`Ações da conta ${account.name}`}>
-          {account.archived ? (
-            <>
-              <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onEditAccount(account)}><Pencil size={14} aria-hidden="true" /> Editar</Button>
-              {onRestoreAccount && <Button type="button" size="sm" variant="secondary" className={actionClass} disabled={actionsDisabled} onClick={() => onRestoreAccount(account)}>Reativar</Button>}
-            </>
-          ) : (
-            <>
-              <Button type="button" size="sm" variant="secondary" className={actionClass} disabled={actionsDisabled} onClick={() => onReconcile(account)}><Scale size={14} aria-hidden="true" /> Conciliar</Button>
-              <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onEditAccount(account)}><Pencil size={14} aria-hidden="true" /> Editar</Button>
-              <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onArchiveAccount(account)}><Archive size={14} aria-hidden="true" /> Arquivar</Button>
-            </>
-          )}
-          <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onDeleteAccount(account)} aria-label={`Excluir conta ${account.name}`}><Trash2 size={14} aria-hidden="true" /> Excluir</Button>
-        </div>
+        <WalletActionBar label={`Ações da conta ${privateFinanceLabel(account.name, masked)}`} disabled={actionsDisabled}
+          primary={account.archived
+            ? onRestoreAccount && { label: 'Reativar', icon: RotateCcw, onAction: () => onRestoreAccount(account) }
+            : { label: 'Conciliar', icon: Scale, onAction: () => onReconcile(account) }}
+          options={[
+            { label: 'Editar', icon: Pencil, onAction: () => onEditAccount(account) },
+            ...(!account.archived ? [{ label: 'Arquivar', icon: Archive, onAction: () => onArchiveAccount(account) }] : []),
+            { label: 'Excluir conta', icon: Trash2, danger: true, onAction: () => onDeleteAccount(account) },
+          ]} />
       </Card>
     );
   }
@@ -213,22 +208,21 @@ export default function PersonalWallet({
             )}
           </div>
         </div>
-        <div className="personal-wallet-actions mt-auto flex flex-wrap gap-1.5" role="group" aria-label={`Ações do cartão ${card.name}`}>
-          {canPay && <Button type="button" size="sm" className={actionClass} disabled={actionsDisabled} onClick={() => onPayInvoice(card, invoice)}>Registrar pagamento</Button>}
-          {card.archived ? (
-            <>
-              <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onEditCard(card)}><Pencil size={14} aria-hidden="true" /> Editar</Button>
-              {onRestoreCard && <Button type="button" size="sm" variant="secondary" className={actionClass} disabled={actionsDisabled} onClick={() => onRestoreCard(card)}>Reativar</Button>}
-            </>
-          ) : (
-            <>
-              {canCredit && <Button type="button" size="sm" variant="secondary" className={actionClass} disabled={actionsDisabled} onClick={() => onCardCredit(card)}>Estorno ou cashback</Button>}
-              <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onEditCard(card)}><Pencil size={14} aria-hidden="true" /> Editar</Button>
-              <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onArchiveCard(card)}><Archive size={14} aria-hidden="true" /> Arquivar</Button>
-            </>
-          )}
-          <Button type="button" size="sm" variant="ghost" className={actionClass} disabled={actionsDisabled} onClick={() => onDeleteCard(card)} aria-label={`Excluir cartão ${card.name}`}><Trash2 size={14} aria-hidden="true" /> Excluir</Button>
-        </div>
+        <WalletActionBar label={`Ações do cartão ${privateFinanceLabel(card.name, masked)}`} disabled={actionsDisabled}
+          primary={canPay
+            ? { label: 'Registrar pagamento', icon: ReceiptText, onAction: () => onPayInvoice(card, invoice) }
+            : card.archived && onRestoreCard
+              ? { label: 'Reativar', icon: RotateCcw, onAction: () => onRestoreCard(card) }
+              : undefined}
+          options={[
+            { label: 'Editar', icon: Pencil, onAction: () => onEditCard(card) },
+            ...(card.archived && canPay && onRestoreCard
+              ? [{ label: 'Reativar', icon: RotateCcw, onAction: () => onRestoreCard(card) }]
+              : []),
+            ...(!card.archived && canCredit ? [{ label: 'Estorno ou cashback', icon: Undo2, onAction: () => onCardCredit(card) }] : []),
+            ...(!card.archived ? [{ label: 'Arquivar', icon: Archive, onAction: () => onArchiveCard(card) }] : []),
+            { label: 'Excluir cartão', icon: Trash2, danger: true, onAction: () => onDeleteCard(card) },
+          ]} />
       </Card>
     );
   }
