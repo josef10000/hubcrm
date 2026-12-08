@@ -34,6 +34,7 @@ import { arrangeFunnelNodes } from '../funnel-editor/layout';
 import { simulateFunnelTraffic } from '../funnel-editor/simulation';
 import { FunnelContextDialog } from '../funnel-editor/components/FunnelContextDialog';
 import { FunnelObservedMetricsDialog } from '../funnel-editor/components/FunnelObservedMetricsDialog';
+import { FunnelLiveMetricsDialog } from '../funnel-editor/components/FunnelLiveMetricsDialog';
 
 export default function FunnelArchitectEditorView() {
   const { id } = useParams<{ id: string }>();
@@ -77,6 +78,7 @@ export default function FunnelArchitectEditorView() {
   const [isSimulationActive, setIsSimulationActive] = useState(false);
   const [isContextOpen, setIsContextOpen] = useState(false);
   const [isObservedMetricsOpen, setIsObservedMetricsOpen] = useState(false);
+  const [isLiveMetricsOpen, setIsLiveMetricsOpen] = useState(false);
 
   // Estados de Super Espaço & Navegação Avançada
   const { isFullscreen, toggleFullscreen } = useFunnelFullscreen();
@@ -437,6 +439,7 @@ export default function FunnelArchitectEditorView() {
 
         {isContextOpen && <FunnelContextDialog orgId={orgId || ''} funnel={funnel} icps={icps} onClose={() => setIsContextOpen(false)} onSave={context => setFunnel(previous => previous ? { ...previous, ...context } : null)}/>}
         {isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
+        {isLiveMetricsOpen && funnel.linkedProductId && orgId && <FunnelLiveMetricsDialog orgId={orgId} productId={funnel.linkedProductId} funnelTitle={funnel.title} onClose={() => setIsLiveMetricsOpen(false)}/>}
 
         <FunnelBlockLibrary
           isOpen={isLibraryOpen}
@@ -475,7 +478,8 @@ export default function FunnelArchitectEditorView() {
             <div className="flex flex-wrap justify-end gap-2 rounded-2xl border border-white/10 bg-[#090e1c]/90 p-1.5 shadow-xl backdrop-blur-xl">
               <button type="button" onClick={() => setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"><Target size={14}/><span>Contexto</span></button>
               <button type="button" onClick={() => setIsObservedMetricsOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-400/10"><Activity size={14}/><span>Dados observados</span></button>
-              {funnel.linkedProductId && <button type="button" onClick={() => { const params = new URLSearchParams({ product: funnel.linkedProductId || '' }); if (funnel.businessNiche) params.set('niche', funnel.businessNiche); navigate(`/growth?${params.toString()}`); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/10"><ExternalLink size={14}/><span>Métricas reais</span></button>}
+              <button type="button" onClick={() => funnel.linkedProductId ? setIsLiveMetricsOpen(true) : setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/10"><Activity size={14}/><span>Métricas ao vivo</span></button>
+              {funnel.linkedProductId && <button type="button" onClick={() => { const params = new URLSearchParams({ product: funnel.linkedProductId || '' }); if (funnel.businessNiche) params.set('niche', funnel.businessNiche); navigate(`/growth?${params.toString()}`); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10"><ExternalLink size={14}/><span>Crescimento</span></button>}
               <button type="button" onClick={() => setIsSimulationActive(active => !active)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${isSimulationActive ? 'bg-indigo-500/20 text-indigo-200' : 'text-slate-400 hover:bg-white/10 hover:text-white'}`}><BarChart3 size={14}/><span>{isSimulationActive ? 'Ocultar projeção' : 'Projeção'}</span></button>
             </div>
             {isSimulationActive && <div className="w-full rounded-2xl border border-indigo-400/20 bg-[#090e1c]/90 p-3 text-white shadow-xl backdrop-blur-xl">

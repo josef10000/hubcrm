@@ -4,7 +4,7 @@ O criador fica dentro do Hub Central e desenha a jornada de aquisição, convers
 
 ## Contexto do funil
 
-Cada funil pode apontar para uma oferta do Laboratório de Ofertas, um ICP, um nicho, um objetivo e os canais previstos. O vínculo herda o `productId` da oferta e habilita um atalho para a tela Crescimento com o produto e nicho selecionados. Os canais podem ser acrescentados livremente.
+Cada funil pode apontar para uma oferta do Laboratório de Ofertas, um produto monitorado pelo módulo Crescimento, um ICP, um nicho, um objetivo e os canais previstos. A oferta estratégica e o produto usado na medição são selecionados separadamente: o segundo deve ser o mesmo ID de produto dos pedidos e do rastreador.
 
 ## Projeção e dados observados
 
@@ -12,8 +12,10 @@ Cada funil pode apontar para uma oferta do Laboratório de Ofertas, um ICP, um n
 - No inspetor, blocos de tráfego, página e oferta aceitam taxa estimada; tráfego pode receber custo por clique, e oferta aceita preço e comissão/link de afiliado. CPC começa em zero (inclusive nos blocos pagos) para não presumir custos. Valores não configurados contam como zero na projeção.
 - Os dados observados podem ser lançados manualmente por período para cada etapa: visitas, conversões, investimento de mídia e receita. Cada período também pode ser ligado a um snapshot do funil e comparado a outro período registrado.
 - Os períodos manuais ficam guardados no próprio funil (até 36 períodos); a visualização de cartões usa o período mais recente.
-- A tela Crescimento apresenta os dados rastreados pelo Hub Journey, publicações, UTMs e pedidos do checkout para o produto vinculado. O atalho não cria nem ativa rastreamento novo.
-- Pixels externos, APIs de conversão e publicação em redes sociais continuam sendo tarefas de planejamento, não integrações ativadas pelo criador de funis.
+- **Métricas ao vivo** consulta um relatório autenticado e filtrado pelo produto, com sessões/eventos do Hub Journey, pedidos pagos e reembolsados do checkout, comissões afiliadas e observações de canal recebidas por integrações. Atualiza a cada 60 segundos enquanto a tela está aberta e aceita intervalos de 7, 30 ou 90 dias.
+- Visitas, páginas, cliques e leads exigem site cadastrado, instalação do `hub-journey.js` e consentimento de analytics. As compras vêm dos pedidos confirmados. Impressões, cliques sociais e gasto só aparecem quando uma integração de canal envia observações reais; sem fonte conectada, a interface mostra “Não medido”.
+- O relatório real apresenta eventos por etapa do produto e canal. São sessões com aquele evento por dia, não uma coorte fechada de pessoas nem métricas específicas de cada nó arbitrário do canvas. Os campos manuais continuam separados.
+- Pixels externos, APIs de conversão e publicação em redes sociais não são ativados pelo criador. A atualização externa depende das permissões, credenciais e worker da integração correspondente.
 
 ## Biblioteca de blocos
 

@@ -180,6 +180,7 @@ export async function storeEvent(
       source,
       publicationId,
       steps: counts,
+      updatedAt: Date.now(),
     });
     tx.set(quotaRef, {
       count: (quota.data()?.count ?? 0) + 1,

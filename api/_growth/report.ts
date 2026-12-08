@@ -197,6 +197,175 @@ export async function growthOverview(
     to: range.to,
   };
 }
+
+export async function funnelProducts(orgId: string): Promise<GrowthProduct[]> {
+  const root = orgRef(orgId);
+  const [offers, publications, metadata, affiliateOrders] = await Promise.all([
+    root.collection("offers").limit(1001).get(),
+    root.collection("content_publications").limit(5001).get(),
+    root.collection("growth_products").limit(1001).get(),
+    root.collection("growth_affiliate_orders").limit(1001).get(),
+  ]);
+  const products: GrowthProduct[] = offers.docs.slice(0, 1000).map((doc) => ({
+    id: doc.id,
+    name: String(doc.get("name") || doc.id),
+    niche: String(doc.get("niche") || ""),
+    kind: doc.get("productType") === "affiliate" ? "affiliate" : "own",
+  }));
+  for (const post of publications.docs.slice(0, 5000)) {
+    const id = String(post.get("product") || "");
+    if (!id) continue;
+    const product = products.find((item) => item.id === id);
+    if (product) {
+      if (!product.niche) product.niche = String(post.get("niche") || "");
+    } else products.push({
+      id,
+      name: id.replace(/^affiliate:/, ""),
+      niche: String(post.get("niche") || ""),
+      kind: id.startsWith("affiliate:") ? "affiliate" : "own",
+    });
+  }
+  for (const order of affiliateOrders.docs.slice(0, 1000)) {
+    const id = String(order.get("productId") || "");
+    if (id && !products.some((item) => item.id === id)) products.push({
+      id,
+      name: String(order.get("productName") || id),
+      niche: "",
+      kind: "affiliate",
+    });
+  }
+  for (const doc of metadata.docs) {
+    const product = products.find((item) => item.id === doc.id);
+    if (product) product.niche = String(doc.get("niche") || product.niche);
+  }
+  return products;
+}
+
+/** A small, product-scoped live report used by the funnel editor. */
+export async function funnelLiveReport(
+  orgId: string,
+  productId: unknown,
+  from: unknown,
+  to: unknown,
+) {
+  const range = period(from, to);
+  if (typeof productId !== "string" || !/^[a-zA-Z0-9_.:@%-]{1,160}$/.test(productId))
+    throw new OperationsError(400, "invalid_product", "Produto inválido.");
+
+  const root = orgRef(orgId);
+  const [daily, orders, affiliateOrders, observations, sites] = await Promise.all([
+    root.collection("growth_daily")
+      .where("day", ">=", range.from)
+      .where("day", "<=", range.to)
+      .limit(15001)
+      .get(),
+    root.collection("orders")
+      .where("paidAt", ">=", range.start)
+      .where("paidAt", "<=", range.end)
+      .limit(10001)
+      .get(),
+    root.collection("growth_affiliate_orders")
+      .where("paidAt", ">=", range.start)
+      .where("paidAt", "<=", range.end)
+      .limit(10001)
+      .get(),
+    root.collection("growth_channel_metrics")
+      .where("day", ">=", range.from)
+      .where("day", "<=", range.to)
+      .limit(15001)
+      .get(),
+    root.collection("growth_sites").limit(101).get(),
+  ]);
+
+  const productDaily = daily.docs.filter((doc) => doc.get("productId") === productId);
+  const productOrders = orders.docs.filter((doc) =>
+    String(doc.get("offerId") || doc.get("productId") || "") === productId,
+  );
+  const productAffiliateOrders = affiliateOrders.docs.filter((doc) => doc.get("productId") === productId);
+  const productObservations = observations.docs.filter((doc) => doc.get("productId") === productId);
+  const stages: Record<string, number> = {};
+  const channelMap = new Map<string, {
+    channel: string; sessions: number; paidOrders: number; revenue: number;
+    impressions: number; clicks: number; spendCents: number; hasObservation: boolean;
+  }>();
+  const channel = (value: unknown) => String(value || "direct").trim().toLowerCase() || "direct";
+  const ensureChannel = (name: string) => {
+    let row = channelMap.get(name);
+    if (!row) {
+      row = { channel: name, sessions: 0, paidOrders: 0, revenue: 0, impressions: 0, clicks: 0, spendCents: 0, hasObservation: false };
+      channelMap.set(name, row);
+    }
+    return row;
+  };
+  let updatedAt = 0;
+  for (const doc of productDaily) {
+    const row = ensureChannel(channel(doc.get("source")));
+    const counts = doc.get("steps") as Record<string, unknown> | undefined;
+    for (const [kind, count] of Object.entries(counts || {})) {
+      if (typeof count !== "number" || !Number.isFinite(count)) continue;
+      stages[kind] = (stages[kind] || 0) + count;
+      if (kind === "session_started") row.sessions += count;
+    }
+    updatedAt = Math.max(updatedAt, Number(doc.get("updatedAt")) || 0);
+  }
+  const paidOwnOrders = productOrders.filter((doc) => doc.get("status") === "paid");
+  const refundedOrders = productOrders.filter((doc) => ["refunded", "reversed"].includes(String(doc.get("status"))));
+  const chargebacks = productOrders.filter((doc) => doc.get("status") === "chargeback");
+  const paidAffiliateOrders = productAffiliateOrders.filter((doc) => doc.get("status") === "paid");
+  const affiliateRefunded = productAffiliateOrders.filter((doc) => doc.get("status") === "refunded");
+  const affiliateChargebacks = productAffiliateOrders.filter((doc) => doc.get("status") === "chargeback");
+  for (const doc of [...paidOwnOrders, ...paidAffiliateOrders]) {
+    const row = ensureChannel(channel(doc.get("attribution") && (doc.get("attribution") as Record<string, unknown>).utmSource));
+    row.paidOrders += 1;
+    updatedAt = Math.max(updatedAt, Number(doc.get("updatedAt")) || Number(doc.get("paidAt")) || 0);
+  }
+  for (const doc of paidOwnOrders) {
+    const row = ensureChannel(channel((doc.get("attribution") as Record<string, unknown> | undefined)?.utmSource));
+    row.revenue += Number(doc.get("amount")) || 0;
+  }
+  for (const doc of paidAffiliateOrders) {
+    const row = ensureChannel(channel((doc.get("attribution") as Record<string, unknown> | undefined)?.utmSource));
+    row.revenue += (Number(doc.get("commissionCents")) || 0) / 100;
+  }
+  for (const doc of productObservations) {
+    const row = ensureChannel(channel(doc.get("channel")));
+    row.impressions += Number(doc.get("impressions")) || 0;
+    row.clicks += Number(doc.get("clicks")) || 0;
+    row.spendCents += Number(doc.get("spendCents")) || 0;
+    row.hasObservation = true;
+    updatedAt = Math.max(updatedAt, Number(doc.get("updatedAt")) || 0);
+  }
+  const trackingSites = sites.docs.filter((doc) => {
+    const data = doc.data();
+    return data.enabled === true && Array.isArray(data.productIds) && data.productIds.includes(productId);
+  }).length;
+  return {
+    productId,
+    from: range.from,
+    to: range.to,
+    updatedAt: updatedAt || null,
+    trackingSites,
+    partial: daily.size > 15000 || orders.size > 10000 || affiliateOrders.size > 10000 || observations.size > 15000 || sites.size > 100,
+    stages,
+    paidOrders: paidOwnOrders.length + paidAffiliateOrders.length,
+    refundedOrders: refundedOrders.length + affiliateRefunded.length,
+    chargebacks: chargebacks.length + affiliateChargebacks.length,
+    grossRevenue: paidOwnOrders.reduce((sum, doc) => sum + (Number(doc.get("amount")) || 0), 0),
+    affiliateCommissions: paidAffiliateOrders.reduce((sum, doc) => sum + (Number(doc.get("commissionCents")) || 0), 0) / 100,
+    channels: [...channelMap.values()]
+      .sort((a, b) => b.sessions - a.sessions || b.paidOrders - a.paidOrders)
+      .map((row) => ({
+        channel: row.channel,
+        sessions: row.sessions,
+        paidOrders: row.paidOrders,
+        revenue: row.revenue,
+        impressions: row.hasObservation ? row.impressions : null,
+        clicks: row.hasObservation ? row.clicks : null,
+        spendCents: row.hasObservation ? row.spendCents : null,
+      })),
+  };
+}
+
 export async function journey(
   orgId: string,
   visitorKey: string,

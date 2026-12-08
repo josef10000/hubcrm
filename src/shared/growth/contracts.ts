@@ -196,6 +196,29 @@ export interface GrowthOverview {
   from: string;
   to: string;
 }
+export interface FunnelLiveReport {
+  productId: string;
+  from: string;
+  to: string;
+  updatedAt: number | null;
+  trackingSites: number;
+  partial: boolean;
+  stages: Partial<Record<EventKind, number>>;
+  paidOrders: number;
+  refundedOrders: number;
+  chargebacks: number;
+  grossRevenue: number;
+  affiliateCommissions: number;
+  channels: Array<{
+    channel: string;
+    sessions: number;
+    paidOrders: number;
+    revenue: number;
+    impressions: number | null;
+    clicks: number | null;
+    spendCents: number | null;
+  }>;
+}
 export const stageNames: Record<EventKind, string> = {
   session_started: "Visitas",
   page_view: "Páginas vistas",

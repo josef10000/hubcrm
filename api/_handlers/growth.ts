@@ -20,7 +20,7 @@ import {
   connectionSchema,
   eventSchema,
 } from "../../src/shared/growth/contracts.js";
-import { growthOverview, journey } from "../_growth/report.js";
+import { funnelLiveReport, funnelProducts, growthOverview, journey } from "../_growth/report.js";
 import { collectEvent, keyOf, storeEvent } from "../_growth/ingestion.js";
 import {
   queuePublication,
@@ -40,7 +40,7 @@ export default async function growthHandler(
       throw new OperationsError(413, "too_large", "Requisição muito grande.");
     if (!["GET", "POST"].includes(req.method || ""))
       throw new OperationsError(405, "method", "Método não permitido.");
-    const isRead = ["overview", "journey"].includes(op);
+    const isRead = ["overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -72,6 +72,15 @@ export default async function growthHandler(
       return res
         .status(200)
         .json(await growthOverview(orgId, req.query.from, req.query.to));
+    if (op === "funnel-report")
+      return res.status(200).json(await funnelLiveReport(
+        orgId,
+        req.query.productId,
+        req.query.from,
+        req.query.to,
+      ));
+    if (op === "funnel-products")
+      return res.status(200).json(await funnelProducts(orgId));
     if (op === "journey")
       return res
         .status(200)

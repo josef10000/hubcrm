@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link2, LoaderCircle, Target, X } from 'lucide-react';
+import { Activity, Link2, LoaderCircle, Target, X } from 'lucide-react';
 import type { FunnelBlueprint, ICP, OfferBlueprint } from '@/types';
+import type { GrowthProduct } from '@/shared/growth/contracts';
 import { offerService } from '@/services/offerService';
+import { growthRequest } from '@/domains/command/growth/growthApi';
 
 const channelOptions = ['Instagram', 'TikTok', 'Kwai', 'YouTube', 'Pinterest', 'Blog / SEO', 'WhatsApp', 'Telegram', 'Afiliados', 'Tráfego pago'];
 type FunnelContext = Pick<FunnelBlueprint, 'linkedOfferBlueprintId' | 'linkedOfferTitle' | 'linkedProductId' | 'linkedIcpId' | 'businessNiche' | 'primaryGoal' | 'acquisitionChannels'>;
@@ -10,8 +12,10 @@ export function FunnelContextDialog({ orgId, funnel, icps, onClose, onSave }: {
   orgId: string; funnel: FunnelBlueprint; icps: readonly ICP[]; onClose(): void; onSave(context: FunnelContext): void;
 }) {
   const [offers, setOffers] = useState<OfferBlueprint[]>([]);
+  const [productOptions, setProductOptions] = useState<GrowthProduct[]>([]);
   const [loadingOffers, setLoadingOffers] = useState(true);
   const [offerId, setOfferId] = useState(funnel.linkedOfferBlueprintId || '');
+  const [productId, setProductId] = useState(funnel.linkedProductId || '');
   const [icpId, setIcpId] = useState(funnel.linkedIcpId || '');
   const [niche, setNiche] = useState(funnel.businessNiche || '');
   const [goal, setGoal] = useState<FunnelContext['primaryGoal']>(funnel.primaryGoal || 'sales');
@@ -20,11 +24,17 @@ export function FunnelContextDialog({ orgId, funnel, icps, onClose, onSave }: {
 
   useEffect(() => {
     let active = true;
-    offerService.getOffers(orgId).then(rows => { if (active) setOffers(rows); }).catch(() => {
-      if (active) setOffers([]);
+    Promise.all([
+      offerService.getOffers(orgId).catch(() => [] as OfferBlueprint[]),
+      growthRequest<GrowthProduct[]>(orgId, 'funnel-products').catch(() => [] as GrowthProduct[]),
+    ]).then(([rows, growth]) => {
+      if (!active) return;
+      setOffers(rows);
+      setProductOptions(growth);
+      if (funnel.linkedProductId && !growth.some(product => product.id === funnel.linkedProductId)) setProductId('');
     }).finally(() => { if (active) setLoadingOffers(false); });
     return () => { active = false; };
-  }, [orgId]);
+  }, [orgId, funnel.linkedProductId]);
 
   const toggleChannel = (channel: string) => setChannels(current => current.includes(channel) ? current.filter(item => item !== channel) : [...current, channel]);
   const save = () => {
@@ -33,7 +43,7 @@ export function FunnelContextDialog({ orgId, funnel, icps, onClose, onSave }: {
     onSave({
       linkedOfferBlueprintId: offerId || undefined,
       linkedOfferTitle: offer ? (offer.catchyName || offer.title) : undefined,
-      linkedProductId: offer?.productId || undefined,
+      linkedProductId: productId || undefined,
       linkedIcpId: icpId || undefined,
       businessNiche: niche.trim() || undefined,
       primaryGoal: goal,
@@ -49,7 +59,8 @@ export function FunnelContextDialog({ orgId, funnel, icps, onClose, onSave }: {
         <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"><X size={18}/></button>
       </header>
       <div className="grid gap-4 p-6 sm:grid-cols-2">
-        <label className="space-y-1.5 text-xs font-semibold text-slate-300 sm:col-span-2"><span>Produto / oferta do Laboratório</span><div className="relative"><select value={offerId} onChange={event => setOfferId(event.target.value)} className="w-full appearance-none rounded-xl border border-white/10 bg-slate-950 px-3 py-3 pr-9 text-sm text-white"><option value="">Sem vínculo por enquanto</option>{offers.map(offer => <option key={offer.id} value={offer.id}>{offer.catchyName || offer.title}{offer.status ? ` · ${offer.status}` : ''}</option>)}</select>{loadingOffers ? <LoaderCircle className="absolute right-3 top-3 animate-spin text-slate-500" size={16}/> : <Link2 className="absolute right-3 top-3 text-slate-500" size={16}/>}</div><small className="block font-normal text-slate-500">Vincula à oferta e ao productId usado pelo painel de Crescimento para métricas observadas.</small></label>
+        <label className="space-y-1.5 text-xs font-semibold text-slate-300 sm:col-span-2"><span>Oferta do Laboratório</span><div className="relative"><select value={offerId} onChange={event => setOfferId(event.target.value)} className="w-full appearance-none rounded-xl border border-white/10 bg-slate-950 px-3 py-3 pr-9 text-sm text-white"><option value="">Sem oferta vinculada</option>{offers.map(offer => <option key={offer.id} value={offer.id}>{offer.catchyName || offer.title}{offer.status ? ` · ${offer.status}` : ''}</option>)}</select>{loadingOffers ? <LoaderCircle className="absolute right-3 top-3 animate-spin text-slate-500" size={16}/> : <Link2 className="absolute right-3 top-3 text-slate-500" size={16}/>}</div><small className="block font-normal text-slate-500">Referência estratégica do Laboratório. O vínculo de medição real é escolhido separadamente abaixo.</small></label>
+        <label className="space-y-1.5 text-xs font-semibold text-slate-300 sm:col-span-2"><span>Produto acompanhado por Crescimento</span><div className="relative"><select value={productId} onChange={event => setProductId(event.target.value)} className="w-full appearance-none rounded-xl border border-emerald-300/20 bg-slate-950 px-3 py-3 pr-9 text-sm text-white"><option value="">Sem produto monitorado</option>{productOptions.map(product => <option key={product.id} value={product.id}>{product.name} · {product.id}{product.niche ? ` · ${product.niche}` : ''}</option>)}</select>{loadingOffers ? <LoaderCircle className="absolute right-3 top-3 animate-spin text-slate-500" size={16}/> : <Activity size={16} className="absolute right-3 top-3 text-emerald-300"/>}</div><small className="block font-normal text-slate-500">Este ID conecta as métricas às visitas do rastreador, UTMs, pedidos pagos e observações dos canais. Ele deve corresponder ao produto usado no painel Crescimento.</small></label>
         <label className="space-y-1.5 text-xs font-semibold text-slate-300"><span>Perfil de público (ICP)</span><select value={icpId} onChange={event => { const id = event.target.value; setIcpId(id); const selected = icps.find(item => item.id === id); if (selected?.niche) setNiche(selected.niche); }} className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-3 text-sm text-white"><option value="">Sem ICP vinculado</option>{icps.map(icp => <option key={icp.id} value={icp.id}>{icp.name}{icp.niche ? ` · ${icp.niche}` : ''}</option>)}</select></label>
         <label className="space-y-1.5 text-xs font-semibold text-slate-300"><span>Nicho / mercado</span><input value={niche} onChange={event => setNiche(event.target.value)} placeholder="Ex.: organização financeira" className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-3 text-sm text-white placeholder:text-slate-600"/></label>
         <label className="space-y-1.5 text-xs font-semibold text-slate-300 sm:col-span-2"><span>Objetivo principal</span><select value={goal} onChange={event => setGoal(event.target.value as FunnelContext['primaryGoal'])} className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-3 text-sm text-white"><option value="sales">Gerar vendas</option><option value="leads">Capturar leads</option><option value="content">Distribuir conteúdo</option><option value="retention">Pós-venda e recompra</option><option value="affiliate">Vender como afiliado</option></select></label>
