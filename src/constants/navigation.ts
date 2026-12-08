@@ -22,7 +22,7 @@ import {
   FolderGit2,
   FolderKanban,
   Lightbulb,
-  ShoppingCart
+  Store
 } from 'lucide-react';
 
 interface NavigationItem {
@@ -87,9 +87,9 @@ export const navGroups: NavigationGroup[] = [
   {
     id: 'ecommerce',
     label: 'Hub Commerce',
-    icon: ShoppingCart,
+    icon: Store,
     items: [
-      { icon: ShoppingCart, label: 'Hub Commerce', path: '/ecommerce', permission: 'MANAGE_SETTINGS' }
+      { icon: Store, label: 'Hub Commerce', path: '/ecommerce', permission: 'MANAGE_SETTINGS' }
     ]
   },
   {
