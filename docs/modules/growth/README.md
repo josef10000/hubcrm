@@ -32,7 +32,7 @@ Enquanto o D1 está desativado, o rastreamento usa o Firestore com um limite com
 
 ### Cloudflare D1
 
-1. Crie um banco D1 dedicado e aplique [o esquema SQL](../../../deploy/growth-d1/schema.sql) com Wrangler ou pela ferramenta de migrations do seu ambiente. Use uma conta Cloudflare com acesso de edição ao D1.
+1. Crie um banco D1 dedicado. O backend cria as tabelas, índices e gatilhos de forma idempotente no primeiro acesso ao banco. O [esquema SQL](../../../deploy/growth-d1/schema.sql) também fica disponível para auditoria e migrações manuais.
 2. Configure `HUB_JOURNEY_D1_ACCOUNT_ID`, `HUB_JOURNEY_D1_DATABASE_ID` e `HUB_JOURNEY_D1_FROM_DAY` no servidor. O token pode estar em `HUB_JOURNEY_D1_TOKEN` ou, na Vercel, em `CodexD1Vercel`. O ID da conta usa `R2_ACCOUNT_ID` como padrão quando `HUB_JOURNEY_D1_ACCOUNT_ID` não estiver definido. Defina uma data futura em `AAAA-MM-DD`. O início vale à meia-noite de São Paulo. Mantenha o token apenas no servidor e habilite `CRON_SECRET` para a retenção executada pelo cron diário existente.
 3. Valide em um site de teste com consentimento, da chegada ao checkout. Verifique a jornada, as etapas do funil e os limites em ambos os provedores. Use o mesmo banco D1 e data de corte entre deploys. Se precisar interromper a ingestão, pause os sites e preserve a configuração de leitura até recuperar o D1.
 
