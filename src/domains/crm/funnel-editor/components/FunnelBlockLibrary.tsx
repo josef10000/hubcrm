@@ -34,7 +34,7 @@ export function FunnelBlockLibrary({
     <>
       <div
         inert={!isOpen}
-        className={`absolute left-0 top-0 bottom-0 z-20 w-72 bg-[#090e1c]/95 border-r border-white/10 backdrop-blur-2xl flex flex-col transition-transform duration-300 ${
+        className={`absolute left-0 top-0 bottom-0 z-20 w-72 max-w-[calc(100vw-1rem)] bg-[#090e1c]/95 border-r border-white/10 backdrop-blur-2xl flex flex-col transition-transform duration-300 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

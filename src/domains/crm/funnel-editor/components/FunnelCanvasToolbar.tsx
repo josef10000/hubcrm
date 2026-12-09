@@ -19,7 +19,7 @@ export function FunnelCanvasToolbar({ canvasTool, setCanvasTool, isHandMode, set
   return (
     <>
           {/* ── 🎛️ DOCK FLUTUANTE DE NAVEGAÇÃO ESPACIAL COM ÍCONES COMPLETOS ────────────────────── */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-[#090e1c]/95 border border-white/15 p-2 rounded-2xl shadow-2xl backdrop-blur-2xl ring-1 ring-white/10">
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex max-w-[calc(100%-1rem)] flex-wrap justify-center items-center gap-1.5 bg-[#090e1c]/95 border border-white/15 p-2 rounded-2xl shadow-2xl backdrop-blur-2xl ring-1 ring-white/10">
             {/* Modo Ponteiro */}
             <button
               onClick={() => {

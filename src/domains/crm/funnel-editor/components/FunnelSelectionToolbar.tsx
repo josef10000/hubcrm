@@ -1,7 +1,7 @@
 import { Sparkles, BoxSelect, Copy, ArrowRightLeft, ArrowUpDown, Trash2, X } from 'lucide-react';
 interface Props { selectedNodeIds: string[]; handleCreateFrameAroundSelection: () => void; handleDuplicateSelection: () => void; handleCopySelection: () => void; handleAlignNodes: (type: 'horizontal' | 'vertical' | 'left' | 'top') => void; handleDeleteSelectedNodes: () => void; setSelectedNodeIds: (ids: string[]) => void }
 export function FunnelSelectionToolbar({ selectedNodeIds, handleCreateFrameAroundSelection, handleDuplicateSelection, handleCopySelection, handleAlignNodes, handleDeleteSelectedNodes, setSelectedNodeIds }: Props) { return (
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-[#0c1427]/95 border border-indigo-500/40 p-2 px-4 rounded-2xl shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-4">
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex max-w-[calc(100%-1rem)] flex-wrap justify-center items-center gap-2 bg-[#0c1427]/95 border border-indigo-500/40 p-2 px-4 rounded-2xl shadow-2xl backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-4">
               <span className="text-xs font-black text-indigo-300 pr-2 border-r border-white/10 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-400" />
                 {selectedNodeIds.length} blocos selecionados

@@ -67,7 +67,7 @@ export function FunnelNodeInspector({
   };
 
   return (
-    <div inert={!isOpen} className={`absolute right-0 top-0 bottom-0 z-20 w-80 lg:w-96 bg-[#090e1c]/95 border-l border-white/10 backdrop-blur-2xl flex flex-col transition-transform duration-300 ${
+    <div inert={!isOpen} className={`absolute right-0 top-0 bottom-0 z-20 w-80 lg:w-96 max-w-[calc(100vw-1rem)] bg-[#090e1c]/95 border-l border-white/10 backdrop-blur-2xl flex flex-col transition-transform duration-300 ${
         isOpen ? 'translate-x-0' : 'translate-x-full'
       }`}>
       {/* Cabeçalho do Inspetor */}

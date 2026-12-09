@@ -1123,3 +1123,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-09 — Nuvens elevadas do globo
 - Nuvens agora usam uma esfera transparente a 1,014 vezes o raio da Terra e máscara de satélite local em 1K/2K. A camada se desloca independentemente da superfície, com sombras projetadas pelo mesmo deslocamento UV. A iluminação trata dia, noite e entardecer.
 - Movimento visual acelerado a 0,003 voltas por segundo para acompanhamento do painel. Respeita movimento reduzido, pausa fora da viewport e aba oculta. A imagem é uma composição estática de satélite, sem dados meteorológicos atuais.
+
+## 2026-12-09 — Painéis individuais do funil em tela cheia
+- Configurar abre um menu compacto com grupos acionados individualmente. Biblioteca, inspetor, navegação, seleção e projeção usam a mesma área sem encolher o canvas. Diálogos são abertos isoladamente.
+- Esconder tudo permanece disponível acima dos painéis e diálogos para fechar ferramentas, métricas, projeção, versões, prévias e foco e retornar ao funil limpo. Esc fecha primeiro o menu ou os painéis abertos. O pedido de desfazer foi esclarecido como esconder os painéis novamente.
