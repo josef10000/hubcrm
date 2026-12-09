@@ -18,6 +18,7 @@ import {
 } from '../three/earthGeo';
 
 import { loadEarthTextures } from '../three/loadEarthTextures';
+import { CLOUD_RADIUS, CLOUD_DRIFT, createCloudMaterial } from '../three/cloudShaders';
 import { createSaleEffects } from '../three/saleEffects';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
@@ -46,7 +47,7 @@ export function InteractiveSalesGlobe() {
   useEffect(() => {
     viewModeRef.current = viewMode;
     const { outerAtmMat, innerAtmMat } = themeMaterialsRef.current;
-    for (const material of [modeMaterialRef.current, outerAtmMat, innerAtmMat]) {
+    for (const material of [modeMaterialRef.current, outerAtmMat, innerAtmMat, themeMaterialsRef.current.cloudMat]) {
       if (material) material.uniforms.uTheme.value = viewMode === 'operations' ? 1 : 0;
     }
     if (operationsOverlayRef.current) operationsOverlayRef.current.visible = viewMode === 'operations';
@@ -65,6 +66,7 @@ export function InteractiveSalesGlobe() {
     bordersMat?: THREE.LineBasicMaterial;
     markerMat?: THREE.MeshBasicMaterial;
     markerRingMat?: THREE.MeshBasicMaterial;
+    cloudMat?: THREE.ShaderMaterial;
     outerAtmMat?: THREE.ShaderMaterial;
     innerAtmMat?: THREE.ShaderMaterial;
   }>({});
@@ -318,6 +320,7 @@ export function InteractiveSalesGlobe() {
     };
 
     // 8. Load High-Resolution NASA Earth Textures & Custom Shaders
+    let cloudMat: THREE.ShaderMaterial | null = null;
     let earthMat: THREE.ShaderMaterial | null = null;
     let outerAtmMat: THREE.ShaderMaterial | null = null;
     let innerAtmMat: THREE.ShaderMaterial | null = null;
@@ -340,6 +343,14 @@ export function InteractiveSalesGlobe() {
       modeMaterialRef.current = earthMat;
       const earthMesh = new THREE.Mesh(earthGeo, earthMat);
       earthGroup.add(earthMesh);
+      if (cloudMap) {
+        cloudMat = createCloudMaterial(cloudMap, theme);
+        themeMaterialsRef.current.cloudMat = cloudMat;
+        const cloudGeometry = new THREE.SphereGeometry(CLOUD_RADIUS, 96, 64);
+        earthGroup.add(new THREE.Mesh(cloudGeometry, cloudMat));
+        disposableGeometries.push(cloudGeometry);
+        disposableMaterials.push(cloudMat);
+      }
 
       const outerAtmGeo = new THREE.SphereGeometry(OUTER_ATMOSPHERE_RADIUS, 64, 64);
       outerAtmMat = createOuterAtmosphereMaterial(theme, currentPalette.lightHex);
@@ -412,8 +423,12 @@ export function InteractiveSalesGlobe() {
       }
 
       if (earthMat) {
-        if (!reducedMotion) earthMat.uniforms.uCloudOffset.value = (elapsed * 0.00022) % 1;
+        if (!reducedMotion) earthMat.uniforms.uCloudOffset.value = (elapsed * CLOUD_DRIFT) % 1;
         earthMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);
+      }
+      if (cloudMat) {
+        cloudMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);
+        if (!reducedMotion) cloudMat.uniforms.uCloudOffset.value = (elapsed * CLOUD_DRIFT) % 1;
       }
       if (outerAtmMat) {
         outerAtmMat.uniforms.sunDirectionLocal.value.copy(_localSunPos);

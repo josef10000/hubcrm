@@ -69,7 +69,7 @@ export function createEarthShaderMaterial(
 
         float land = max(smoothstep(0.001, 0.025, elevation),
           1.0 - smoothstep(0.0, 0.23, (albedo.b - albedo.g) / max(0.008, albedo.b)));
-        vec3 surfaceNormal = normalize(N - (east * slope.x + north * slope.y) * land * 1.7);
+        vec3 surfaceNormal = normalize(N - (east * slope.x + north * slope.y) * land * 2.1);
         float sunHeight = dot(N, L);
         float day = smoothstep(-0.10, 0.15, sunHeight);
         float sunlight = max(dot(surfaceNormal, L), 0.0);
@@ -80,23 +80,22 @@ export function createEarthShaderMaterial(
         vec3 color;
         if (uTheme < 0.5) {
           vec3 halfDir = (V + L) / max(length(V + L), 0.0001);
-          float glint = pow(max(dot(N, halfDir), 0.0), 65.0) * (1.0 - land) * day;
+          float glint = pow(max(dot(N, halfDir), 0.0), 80.0) * (1.0 - land) * day;
           vec3 lit = albedo * (0.28 + 1.55 * sunlight) + vec3(0.24, 0.23, 0.21) * glint;
           vec3 dark = albedo * 0.055 + vec3(0.002, 0.004, 0.009) + cityLights;
           color = mix(dark, lit, day);
 
           if (uHasClouds) {
-            // Project the elevated layer toward the viewer and toward the sun separately.
-            vec2 uvScale = vec2(0.0011 / max(length(N.xz), 0.18), 0.0022);
-            vec2 uv = vUv + vec2(uCloudOffset, 0.0);
-            vec2 parallax = uvScale * vec2(dot(V, east), dot(V, north)) / max(dot(N, V), 0.30);
-            vec2 towardSun = uvScale * vec2(dot(L, east), dot(L, north)) / max(sunHeight, 0.19);
-            float clouds = texture2D(cloudTexture, uv + parallax).r;
-            float shadow = texture2D(cloudTexture, uv + towardSun).r;
-            color *= 1.0 - 0.31 * shadow * day;
-            vec3 cloudLight = mix(vec3(0.009, 0.014, 0.027), vec3(0.48 + 0.79 * max(sunHeight, 0.0)), day);
-            cloudLight += vec3(0.16, 0.062, 0.020) * evening;
-            color = mix(color, cloudLight, smoothstep(0.04, 0.96, clouds) * 0.90);
+            // Trace the light ray from the ground to the elevated cloud shell.
+            vec3 cloudHit = N + L * (
+              -sunHeight + sqrt(sunHeight * sunHeight + 1.014 * 1.014 - 1.0)
+            );
+            vec2 cloudUv = vec2(
+              atan(cloudHit.z, -cloudHit.x) / 6.28318530718,
+              asin(clamp(normalize(cloudHit).y, -1.0, 1.0)) / 3.14159265359 + 0.5
+            );
+            float shadow = texture2D(cloudTexture, cloudUv + vec2(uCloudOffset, 0.0)).r;
+            color *= 1.0 - 0.38 * smoothstep(0.02, 0.72, shadow) * day;
           }
           color += limb * mix(vec3(0.002, 0.004, 0.010), vec3(0.024, 0.092, 0.22), day);
         } else {

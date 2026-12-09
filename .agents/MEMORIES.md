@@ -1119,3 +1119,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-08 — Globo de vendas
 - Satélite usa mapas WebP locais de 1K/2K, luz solar e nuvens ilustrativas com sombra. Operação acrescenta fronteiras, sede e arcos acima da superfície. Cada lote de pedidos pagos preserva as regiões aproximadas distintas para os pulsos sem consultas extras.
 - O resumo e o aviso mascaram diretamente os valores no modo de privacidade global; o canvas continua em movimento e respeita a preferência de movimento reduzido.
+
+## 2026-12-09 — Nuvens elevadas do globo
+- Nuvens agora usam uma esfera transparente a 1,014 vezes o raio da Terra e máscara de satélite local em 1K/2K. A camada se desloca independentemente da superfície, com sombras projetadas pelo mesmo deslocamento UV. A iluminação trata dia, noite e entardecer.
+- Movimento visual acelerado a 0,003 voltas por segundo para acompanhamento do painel. Respeita movimento reduzido, pausa fora da viewport e aba oculta. A imagem é uma composição estática de satélite, sem dados meteorológicos atuais.
