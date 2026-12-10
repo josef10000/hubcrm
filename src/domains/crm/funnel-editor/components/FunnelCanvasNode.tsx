@@ -1,22 +1,38 @@
-import type { MouseEvent } from 'react';
-import { AlertTriangle, ArrowRight, ExternalLink, Eye, GitFork, Pencil, Pin, Target, Trash2, Workflow } from 'lucide-react';
-import type { FunnelBlueprint, FunnelNode, ICP } from '@/types';
-import { FUNNEL_BLOCK_CATALOG } from '../../constants/funnelTemplates';
-import { EMOTION_MAP, STICKY_COLORS } from './appearance';
-import type { FunnelDataRecord } from '../data/catalogTypes';
-import type { FunnelBindingState } from '../data/resolveFunnelData';
-import { safeProductUrl } from '@/shared/products/productConfiguration';
-import { FunnelNodeIcon } from './FunnelNodeIcon';
+import type { MouseEvent } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ExternalLink,
+  Eye,
+  Pencil,
+  Pin,
+  Trash2,
+} from "lucide-react";
+import type { FunnelBlueprint, FunnelNode, ICP } from "@/types";
+import { FUNNEL_BLOCK_CATALOG } from "../../constants/funnelTemplates";
+import { EMOTION_MAP, STICKY_COLORS, getNodeAppearance } from "./appearance";
+import type { FunnelDataRecord } from "../data/catalogTypes";
+import type { FunnelBindingState } from "../data/resolveFunnelData";
+import { safeProductUrl } from "@/shared/products/productConfiguration";
+import { getNodeDimensions } from "../geometry";
+import { FunnelNodeIcon } from "./FunnelNodeIcon";
 
 interface FunnelCanvasNodeProps {
   node: FunnelNode;
+  zoom?: number;
+  focused?: boolean;
   linkedRecord?: FunnelDataRecord;
   bindingState?: FunnelBindingState;
   isSelected: boolean;
   isConnectingSource: boolean;
   isBottleneck: boolean;
   calculatedTraffic: number;
-  observedMetrics?: { visits?: number; conversions?: number; spendCents?: number; revenueCents?: number };
+  observedMetrics?: {
+    visits?: number;
+    conversions?: number;
+    spendCents?: number;
+    revenueCents?: number;
+  };
   shouldDim: boolean;
   isSimulationActive: boolean;
   linkedICP?: ICP;
@@ -31,434 +47,382 @@ interface FunnelCanvasNodeProps {
 }
 
 export function FunnelCanvasNode({
-  node, linkedRecord, bindingState, isSelected, isConnectingSource, isBottleneck, calculatedTraffic, observedMetrics, shouldDim,
-  isSimulationActive, linkedICP, linkedTarget, onHover, onMouseDown, onOpenEditor,
-  onStartConnection, onInspectSubFunnel, onUpdateNode, onRemoveNode,
+  node,
+  zoom = 1,
+  focused = false,
+  linkedRecord,
+  bindingState,
+  isSelected,
+  isConnectingSource,
+  isBottleneck,
+  calculatedTraffic,
+  observedMetrics,
+  shouldDim,
+  isSimulationActive,
+  linkedICP,
+  linkedTarget,
+  onHover,
+  onMouseDown,
+  onOpenEditor,
+  onStartConnection,
+  onInspectSubFunnel,
+  onUpdateNode,
+  onRemoveNode,
 }: FunnelCanvasNodeProps) {
-  const meta = FUNNEL_BLOCK_CATALOG.find(block => block.subType === node.subType);
+  const meta = FUNNEL_BLOCK_CATALOG.find(
+    (block) => block.subType === node.subType,
+  );
+  const dimensions = getNodeDimensions(node.subType);
+  const appearance = getNodeAppearance(node);
+  const compact = zoom < 0.65;
+  const detailed = zoom >= 1.05;
+  const note = node.subType === "sticky_note";
+  const noteStyle =
+    STICKY_COLORS[node.noteColor || "yellow"] || STICKY_COLORS.yellow;
+  const emotion =
+    node.subType === "customer_emotion"
+      ? EMOTION_MAP[node.emotionLevel || "happy"]
+      : undefined;
+  const imageUrl = safeProductUrl(linkedRecord?.imageUrl);
+  const publicUrl = safeProductUrl(node.url);
+  const targetPath =
+    linkedRecord?.targetPath?.startsWith("/") &&
+    !linkedRecord.targetPath.startsWith("//")
+      ? linkedRecord.targetPath
+      : "";
+  const highlighted = isSelected || focused || isConnectingSource;
+  const openEditor = (event: MouseEvent) => {
+    event.stopPropagation();
+    onOpenEditor(node);
+  };
 
-  // 📝 RENDERIZAÇÃO ESPECIAL DE POST-IT / NOTA ADESIVA
-  if (node.subType === 'sticky_note') {
-    const noteColor = (node.noteColor || 'yellow') as keyof typeof STICKY_COLORS;
-    const style = STICKY_COLORS[noteColor] || STICKY_COLORS.yellow;
-    return (
-      <div
-        onMouseEnter={() => onHover(node.id)}
-        onMouseLeave={() => onHover(null)}
-        onMouseDown={(e) => onMouseDown(e, node)}
-        style={{ left: `${node.x}px`, top: `${node.y}px` }}
-        className={`absolute w-64 p-4 rounded-2xl pointer-events-auto cursor-grab active:cursor-grabbing shadow-xl transition-[border-color,box-shadow,opacity] duration-150 border z-20 ${style.bg} ${style.border} ${
-          isSelected ? 'ring-4 ring-indigo-500 scale-105 shadow-2xl' : 'hover:scale-[1.01]'
-        } ${shouldDim ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-      >
-        {/* Alfinete no Topo e Cabeçalho */}
-        <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-black/10">
-          <div className="flex items-center gap-1.5 flex-1 mr-2">
-            <Pin className="w-3.5 h-3.5 text-black/60 rotate-45 shrink-0" />
-            <input
-              type="text"
-              value={node.label || 'Post-it'}
-              onChange={(e) => {
-                const newLabel = e.target.value;
-                onUpdateNode(node.id, { label: newLabel });
-              }}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="bg-transparent text-[11px] font-black uppercase tracking-wider text-black/80 focus:outline-none focus:ring-1 focus:ring-black/30 rounded px-1 w-full"
-              placeholder="Título do Post-it..."
-            />
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenEditor(node);
-              }}
-              className="p-1 rounded bg-black/10 hover:bg-black/20 text-black/70 transition-colors"
-              title="Abrir Editor Lateral do Post-it"
-            >
-              <Pencil className="w-3 h-3" />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveNode(node.id);
-              }}
-              className="p-1 rounded bg-black/10 hover:bg-rose-500 hover:text-white text-black/70 transition-colors"
-              title="Excluir Nota"
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Texto da Nota Editável Diretamente no Canvas */}
-        <textarea
-          value={node.notes || ''}
-          onChange={(e) => {
-            const newNotes = e.target.value;
-            onUpdateNode(node.id, { notes: newNotes });
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-          placeholder="Clique aqui e digite sua anotação estratégica, metas ou tarefas..."
-          rows={5}
-          className="w-full bg-transparent border-none focus:outline-none focus:ring-1 focus:ring-black/20 rounded p-1 text-xs font-medium leading-relaxed resize-none text-black/90 placeholder:text-black/40 min-h-[90px] cursor-text"
-        />
-
-        {/* Cores rápidas */}
-        <div className="flex items-center justify-between mt-2 pt-2 border-t border-black/10">
-          <div className="flex items-center gap-1.5">
-            {Object.keys(STICKY_COLORS).map(c => (
-              <button
-                key={c}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onUpdateNode(node.id, { noteColor: c });
-                }}
-                className={`w-3.5 h-3.5 rounded-full ${STICKY_COLORS[c].dot} border border-black/20 hover:scale-125 transition-transform ${
-                  (node.noteColor || 'yellow') === c ? 'ring-2 ring-black/40 scale-110' : ''
-                }`}
-                title={STICKY_COLORS[c].title}
-              />
-            ))}
-          </div>
-          <span className="text-[9px] text-black/50 font-bold uppercase">Post-it</span>
-        </div>
-      </div>
-    );
-  }
-
-  // 🎯 RENDERIZAÇÃO ESPECIAL DE PERFIL ICP / PERSONA
-  if (node.subType === 'icp_persona') {
-    return (
-      <div
-        onMouseEnter={() => onHover(node.id)}
-        onMouseLeave={() => onHover(null)}
-        onMouseDown={(e) => onMouseDown(e, node)}
-        style={{ left: `${node.x}px`, top: `${node.y}px` }}
-        className={`absolute w-60 rounded-2xl pointer-events-auto cursor-pointer transition-[border-color,box-shadow,background-color,opacity] duration-150 select-none backdrop-blur-2xl border z-20 ${
-          isSelected
-            ? 'border-amber-400 shadow-2xl shadow-amber-500/30 ring-4 ring-amber-500/40 bg-[#161209]'
-            : isConnectingSource
-            ? 'border-amber-400 shadow-2xl shadow-amber-500/30 ring-2 ring-amber-500/40 bg-[#161209]'
-            : 'border-amber-500/30 hover:border-amber-500/60 bg-[#110d05]/95 shadow-xl'
-        } ${shouldDim ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-      >
-        {/* Cabeçalho do Card ICP */}
-        <div className="p-3 border-b border-amber-500/20 flex items-center justify-between bg-amber-500/5">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
-              <Target size={14} />
-            </div>
-            <span className="text-[10px] font-black text-amber-400 uppercase tracking-wider">
-              {linkedICP?.targetType || 'ICP / Persona'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              onClick={(e) => { e.stopPropagation(); onOpenEditor(node); }}
-              className="p-1 rounded-md bg-white/5 hover:bg-amber-500 hover:text-black text-gray-300 transition-colors"
-              title="Selecionar / Configurar ICP"
-            >
-              <Pencil className="w-3 h-3" />
-            </button>
-            <button
-              onClick={(e) => onStartConnection(e, node.id)}
-              className={`p-1 rounded-md text-[10px] font-bold transition-colors ${
-                isConnectingSource ? 'bg-amber-500 text-black' : 'bg-white/5 hover:bg-amber-500 hover:text-black text-gray-300'
-              }`}
-              title="Ligar ICP ao Canal de Tráfego ou Página"
-            >
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Corpo do Card ICP */}
-        <div className="p-3 space-y-2">
-          <h4 className="text-xs font-bold text-white line-clamp-1">
-            {node.label}
-          </h4>
-          <p className="text-[11px] text-gray-400 line-clamp-1">
-            {node.subtitle || 'Selecione um ICP nas configurações'}
-          </p>
-
-          {linkedICP?.avgTicket ? (
-            <div className="text-[10px] text-amber-300 font-bold bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20 flex items-center justify-between">
-              <span>Ticket Médio:</span>
-              <span className="text-emerald-400">R$ {linkedICP.avgTicket.toLocaleString('pt-BR')}</span>
-            </div>
-          ) : null}
-        </div>
-      </div>
-    );
-  }
-
-  // 🏷️ RENDERIZAÇÃO ESPECIAL DE SUB-FUNIL / FUNIL VINCULADO
-  if (node.subType === 'linked_funnel') {
-    const stageCount = linkedTarget?.nodes?.length || 0;
-    return (
-      <div
-        onMouseEnter={() => onHover(node.id)}
-        onMouseLeave={() => onHover(null)}
-        onMouseDown={(e) => onMouseDown(e, node)}
-        style={{ left: `${node.x}px`, top: `${node.y}px` }}
-        className={`absolute w-64 rounded-2xl pointer-events-auto cursor-pointer transition-[border-color,box-shadow,background-color,opacity] duration-150 select-none backdrop-blur-2xl border z-20 ${
-          isSelected
-            ? 'border-indigo-400 shadow-2xl shadow-indigo-500/50 ring-4 ring-indigo-500/50 bg-[#0c1427] scale-[1.02]'
-            : isConnectingSource
-            ? 'border-amber-400 shadow-2xl shadow-amber-500/30 ring-2 ring-amber-500/40 bg-[#0c1427]'
-            : 'border-indigo-500/30 hover:border-indigo-500/60 bg-[#0a0f24]/95 shadow-xl'
-        } ${shouldDim ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-      >
-        {/* Plugs */}
-        <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#090e1c] border-2 border-indigo-400/80 shadow-md pointer-events-none z-30" />
-        <div
-          onClick={(e) => { e.stopPropagation(); onStartConnection(e, node.id); }}
-          className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-indigo-500 hover:bg-indigo-400 hover:scale-125 border-2 border-white shadow-md cursor-pointer transition-transform z-30"
-          title="Puxar conexão para o próximo bloco"
-        />
-
-        {/* Header */}
-        <div className="p-3 border-b border-indigo-500/20 flex items-center justify-between bg-indigo-500/10">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-              <GitFork size={14} />
-            </div>
-            <span className="text-[10px] font-black text-indigo-300 uppercase tracking-wider">
-              Sub-Funil Vinculado
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1">
-            {node.linkedFunnelId && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onInspectSubFunnel(node.linkedFunnelId);
-                }}
-                className="p-1 rounded-md bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white transition-colors"
-                title="Ver Raio-X do Funil"
-              >
-                <Eye className="w-3 h-3" />
-              </button>
-            )}
-            <button
-              onClick={(e) => { e.stopPropagation(); onOpenEditor(node); }}
-              className="p-1 rounded-md bg-white/5 hover:bg-indigo-600 text-gray-300 hover:text-white transition-colors"
-              title="Configurar Sub-Funil"
-            >
-              <Pencil className="w-3 h-3" />
-            </button>
-            <button
-              onClick={(e) => onStartConnection(e, node.id)}
-              className={`p-1 rounded-md text-[10px] font-bold transition-colors ${
-                isConnectingSource ? 'bg-amber-500 text-black' : 'bg-white/5 hover:bg-indigo-600 text-gray-300 hover:text-white'
-              }`}
-            >
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="p-3 space-y-2">
-          <h4 className="text-xs font-black text-white line-clamp-1 flex items-center gap-1.5">
-            <Workflow className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-            {node.label}
-          </h4>
-          <p className="text-[11px] text-gray-400 line-clamp-1">
-            {node.subtitle || (linkedTarget ? linkedTarget.description || 'Funil operacional detalhado' : 'Selecione um funil nas configurações')}
-          </p>
-
-          <div className="flex items-center justify-between text-[10px] pt-1.5 border-t border-indigo-500/10 font-bold">
-            <span className="text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
-              {stageCount > 0 ? `${stageCount} etapas mapeadas` : bindingState === 'linked' ? 'Funil vinculado' : 'Funil não selecionado'}
-            </span>
-            {node.linkedFunnelId ? (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.open(`/funnels/${node.linkedFunnelId}`, '_blank', 'noopener,noreferrer');
-                }}
-                className="text-gray-400 hover:text-indigo-300 flex items-center gap-1 hover:underline cursor-pointer"
-                title="Abrir no editor em nova aba"
-              >
-                <span>Abrir</span>
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 🎭 RENDERIZAÇÃO ESPECIAL DE TERMÔMETRO EMOCIONAL
-  if (node.subType === 'customer_emotion') {
-    const emotionInfo = EMOTION_MAP[node.emotionLevel || 'happy'] || EMOTION_MAP.happy;
-    return (
-      <div
-        onMouseEnter={() => onHover(node.id)}
-        onMouseLeave={() => onHover(null)}
-        onMouseDown={(e) => onMouseDown(e, node)}
-        style={{ left: `${node.x}px`, top: `${node.y}px` }}
-        className={`absolute w-56 rounded-2xl pointer-events-auto cursor-pointer transition-[border-color,box-shadow,background-color,opacity] duration-150 select-none backdrop-blur-2xl border z-20 ${
-          isSelected
-            ? 'border-cyan-400 shadow-2xl shadow-cyan-500/40 ring-4 ring-cyan-500/50 bg-[#0c1427] scale-[1.02]'
-            : isConnectingSource
-            ? 'border-amber-400 shadow-2xl shadow-amber-500/30 ring-2 ring-amber-500/40 bg-[#0c1427]'
-            : 'border-cyan-500/30 hover:border-cyan-500/60 bg-[#05121b]/95 shadow-xl'
-        } ${shouldDim ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
-      >
-        {/* Plugs */}
-        <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#090e1c] border-2 border-cyan-400/80 shadow-md pointer-events-none z-30" />
-        <div
-          onClick={(e) => { e.stopPropagation(); onStartConnection(e, node.id); }}
-          className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-cyan-500 hover:bg-cyan-400 hover:scale-125 border-2 border-white shadow-md cursor-pointer transition-transform z-30"
-          title="Puxar conexão para o próximo bloco"
-        />
-
-        {/* Header */}
-        <div className="p-3 border-b border-cyan-500/20 flex items-center justify-between bg-cyan-500/10">
-          <div className="flex items-center gap-2">
-            <span className="text-base">{emotionInfo.emoji}</span>
-            <span className="text-[10px] font-black text-cyan-300 uppercase tracking-wider">
-              Sentimento
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              onClick={(e) => { e.stopPropagation(); onOpenEditor(node); }}
-              className="p-1 rounded-md bg-white/5 hover:bg-cyan-500 hover:text-black text-gray-300 transition-colors"
-            >
-              <Pencil className="w-3 h-3" />
-            </button>
-            <button
-              onClick={(e) => onStartConnection(e, node.id)}
-              className={`p-1 rounded-md text-[10px] font-bold transition-colors ${
-                isConnectingSource ? 'bg-amber-500 text-black' : 'bg-white/5 hover:bg-cyan-500 hover:text-black text-gray-300'
-              }`}
-            >
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="p-3 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-white line-clamp-1">{node.label}</h4>
-            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${emotionInfo.badge}`}>
-              {emotionInfo.label}
-            </span>
-          </div>
-          <p className="text-[11px] text-gray-400 line-clamp-2">
-            {node.subtitle || 'Estado emocional esperado do lead'}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // 📦 RENDERIZAÇÃO PADRÃO DE BLOCOS (TRÁFEGO, PÁGINAS, OFERTAS, AUTOMAÇÕES, B2B, CS, RH, JORNADA)
   return (
-    <div
+    <article
+      data-funnel-node={node.id}
+      data-node-detail={compact ? "compact" : detailed ? "detailed" : "normal"}
       onMouseEnter={() => onHover(node.id)}
       onMouseLeave={() => onHover(null)}
-      onMouseDown={(e) => onMouseDown(e, node)}
+      onMouseDown={(event) => onMouseDown(event, node)}
       style={{
-        left: `${node.x}px`,
-        top: `${node.y}px`
+        left: node.x,
+        top: node.y,
+        width: dimensions.width,
+        height: dimensions.height,
+        borderColor: highlighted ? appearance.color : undefined,
+        boxShadow: highlighted
+          ? `0 0 0 2px ${appearance.color}35, 0 16px 42px #0005`
+          : "0 12px 32px #0003",
       }}
-      className={`absolute w-56 rounded-2xl pointer-events-auto cursor-pointer transition-[border-color,box-shadow,background-color,opacity] duration-150 select-none backdrop-blur-2xl border z-20 ${
-        isSelected
-          ? 'border-indigo-400 shadow-2xl shadow-indigo-500/40 ring-4 ring-indigo-500/50 bg-[#0c1427] scale-[1.02]'
-          : isConnectingSource
-          ? 'border-amber-400 shadow-2xl shadow-amber-500/30 ring-2 ring-amber-500/40 bg-[#0c1427]'
-          : 'border-white/10 hover:border-white/30 bg-[#090e1c]/90 shadow-xl'
-      } ${shouldDim ? 'opacity-25 hover:opacity-100' : 'opacity-100'}`}
+      className={`absolute z-20 flex flex-col rounded-2xl border pointer-events-auto select-none transition-[border-color,box-shadow,opacity] duration-150 motion-reduce:transition-none ${note ? noteStyle.bg + " " + noteStyle.border + " cursor-grab active:cursor-grabbing" : "border-white/[0.12] bg-[#0c1322]/95 text-white backdrop-blur-xl cursor-grab active:cursor-grabbing"} ${shouldDim ? "opacity-25 hover:opacity-100" : "opacity-100"}`}
     >
-      {/* Plug de Conexão de Entrada (Esquerda / Atrás) */}
-      <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[#090e1c] border-2 border-indigo-400/80 shadow-md pointer-events-none z-30" />
-
-      {/* Plug de Conexão de Saída (Direita / Frente) */}
       <div
-        onClick={(e) => { e.stopPropagation(); onStartConnection(e, node.id); }}
-        className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-indigo-500 hover:bg-indigo-400 hover:scale-125 border-2 border-white shadow-md cursor-pointer transition-transform z-30"
-        title="Puxar conexão para o próximo bloco"
+        className="pointer-events-none absolute inset-x-5 top-0 h-px"
+        style={{ background: appearance.color }}
       />
-
-      {/* Badge de Gargalo */}
+      <span
+        className="absolute -left-1.5 top-1/2 z-30 h-3 w-3 -translate-y-1/2 rounded-full border-2 bg-[#0a1020]"
+        style={{ borderColor: appearance.color }}
+        aria-hidden="true"
+      />
+      <button
+        type="button"
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onStartConnection(event, node.id);
+        }}
+        aria-label={`Conectar ${node.label}`}
+        title="Conectar à próxima etapa"
+        className="absolute -right-1.5 top-1/2 z-30 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white/80 transition-transform hover:scale-125"
+        style={{ background: appearance.color }}
+      />
       {isBottleneck && (
-        <div className="absolute -top-3 -right-2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-lg shadow-rose-600/50 animate-bounce">
-          <AlertTriangle className="w-3 h-3" />
+        <span className="absolute -top-3 right-2 flex items-center gap-1 rounded-full border border-rose-300/30 bg-rose-950 px-2 py-1 text-[9px] font-semibold text-rose-200">
+          <AlertTriangle size={10} />
           Gargalo
-        </div>
+        </span>
       )}
 
-      {/* Cabeçalho do Card */}
-      <div className="p-3 border-b border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className={`p-1.5 rounded-lg border ${meta?.badgeColor || 'bg-white/5 text-white'}`}>
-            <FunnelNodeIcon name={meta?.iconName || 'Layers'} size={14} />
-          </div>
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-            {bindingState === 'linked' ? 'Cadastro vinculado' : bindingState === 'missing' ? 'Indisponível' : bindingState === 'loading' ? 'Carregando' : node.type}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1">
+      <header
+        className={`${compact ? "hidden" : "flex"} h-11 shrink-0 items-center justify-between border-b px-3 ${note ? "border-black/10" : "border-white/[0.06]"}`}
+      >
+        <span
+          className={`flex items-center gap-1.5 text-[10px] font-semibold ${note ? "text-black/50" : "text-slate-400"}`}
+        >
+          {note ? (
+            <Pin size={12} />
+          ) : (
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ background: appearance.color }}
+            />
+          )}
+          {appearance.label}
+        </span>
+        <div
+          className="flex items-center gap-0.5"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          {node.subType === "linked_funnel" && node.linkedFunnelId && (
+            <button
+              type="button"
+              aria-label={`Visualizar ${node.label}`}
+              title="Visualizar subfunil"
+              onClick={(event) => {
+                event.stopPropagation();
+                onInspectSubFunnel(node.linkedFunnelId);
+              }}
+              className="rounded-md p-1.5 text-indigo-300 hover:bg-white/10"
+            >
+              <Eye size={12} />
+            </button>
+          )}
           <button
-            onClick={(e) => { e.stopPropagation(); onOpenEditor(node); }}
-            className="p-1 rounded-md text-[10px] font-bold bg-white/5 hover:bg-indigo-600 text-gray-300 hover:text-white transition-colors"
+            type="button"
+            onClick={openEditor}
+            aria-label={`Editar ${node.label}`}
+            title="Editar etapa"
+            className={`rounded-md p-1.5 ${note ? "text-black/60 hover:bg-black/10" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}
           >
-            <Pencil className="w-3 h-3" />
+            <Pencil size={12} />
           </button>
-          <button
-            onClick={(e) => onStartConnection(e, node.id)}
-            className={`p-1 rounded-md text-[10px] font-bold transition-colors ${
-              isConnectingSource ? 'bg-amber-500 text-black' : 'bg-white/5 hover:bg-indigo-600 text-gray-300 hover:text-white'
-            }`}
-          >
-            <ArrowRight className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
-
-      {/* Conteúdo do Card */}
-      <div className="p-3 space-y-2">
-        <h4 className="text-xs font-bold text-white line-clamp-1">
-          {node.label}
-        </h4>
-
-        {linkedRecord?.planLabel && <p className="truncate text-[10px] text-teal-300">{linkedRecord.planLabel}</p>}
-        {linkedRecord && <div className="flex gap-2 text-[10px]" onMouseDown={event => event.stopPropagation()}>
-          {safeProductUrl(node.url) && <a href={safeProductUrl(node.url)} onClick={event => event.stopPropagation()} target="_blank" rel="noopener noreferrer" className="text-teal-300 hover:text-white">Abrir link ↗</a>}
-          {linkedRecord.targetPath?.startsWith('/') && !linkedRecord.targetPath.startsWith('//') && <a href={linkedRecord.targetPath} onClick={event => event.stopPropagation()} target="_blank" rel="noopener noreferrer" className="text-indigo-300 hover:text-white">Cadastro ↗</a>}
-        </div>}
-        {/* Preço ou Conversão */}
-        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/5">
-          {node.type === 'offer' ? <span className="font-black text-emerald-400">{node.price !== undefined ? `R$ ${Number(node.price).toFixed(2)}` : 'Preço a definir'}</span> : null}
-          <span className="text-gray-400 font-medium">
-            Taxa: <strong className="text-indigo-300">{node.conversionRate === undefined ? 'a definir' : `${node.conversionRate}%`}</strong>
-          </span>
-
-          {/* Tráfego Calculado */}
-          {isSimulationActive && calculatedTraffic > 0 && (
-            <span className="text-[10px] font-bold text-gray-400 bg-white/5 px-1.5 py-0.5 rounded">
-              Proj. {Math.round(calculatedTraffic)}
-            </span>
+          {note && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemoveNode(node.id);
+              }}
+              aria-label="Excluir nota"
+              className="rounded-md p-1.5 text-black/50 hover:bg-black/10"
+            >
+              <Trash2 size={12} />
+            </button>
           )}
         </div>
-        {observedMetrics && Object.values(observedMetrics).some(value => value !== undefined) && (
-          <div className="flex flex-wrap gap-1 text-[9px]">
-            {observedMetrics.visits !== undefined && <span className="rounded bg-teal-400/10 px-1.5 py-1 text-teal-200">Real {observedMetrics.visits.toLocaleString('pt-BR')} visitas</span>}
-            {observedMetrics.conversions !== undefined && <span className="rounded bg-emerald-400/10 px-1.5 py-1 text-emerald-200">Real {observedMetrics.conversions.toLocaleString('pt-BR')} conversões</span>}
+      </header>
+
+      {note ? (
+        <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
+          <input
+            aria-label="Título da nota"
+            value={node.label}
+            onChange={(event) =>
+              onUpdateNode(node.id, { label: event.target.value })
+            }
+            onMouseDown={(event) => event.stopPropagation()}
+            className="w-full shrink-0 rounded bg-transparent text-xs font-semibold text-black/80 outline-none focus:ring-1 focus:ring-black/20"
+          />
+          {compact ? (
+            <p className="mt-3 line-clamp-3 text-xs text-black/60">
+              {node.notes}
+            </p>
+          ) : (
+            <textarea
+              aria-label="Texto da nota"
+              value={node.notes || ""}
+              onChange={(event) =>
+                onUpdateNode(node.id, { notes: event.target.value })
+              }
+              onMouseDown={(event) => event.stopPropagation()}
+              placeholder="Escreva sua ideia…"
+              className="mt-2 min-h-0 flex-1 resize-none rounded bg-transparent p-1 text-xs leading-relaxed text-black/80 outline-none placeholder:text-black/40 focus:ring-1 focus:ring-black/20"
+            />
+          )}
+          {!compact && (
+            <div className="mt-2 flex shrink-0 gap-1.5 border-t border-black/10 pt-2">
+              {Object.entries(STICKY_COLORS).map(([color, style]) => (
+                <button
+                  key={color}
+                  type="button"
+                  aria-label={style.title}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onUpdateNode(node.id, { noteColor: color });
+                  }}
+                  className={`h-3 w-3 rounded-full border border-black/20 ${style.dot} ${node.noteColor === color ? "ring-1 ring-black/50" : ""}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden p-3 ${compact ? "justify-center" : ""}`}
+        >
+          <div
+            className={`flex min-w-0 gap-2.5 ${compact ? "items-center" : "items-start"}`}
+          >
+            <div
+              className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border ${compact ? "h-10 w-10" : "h-11 w-11"}`}
+              style={{
+                background: appearance.color + "12",
+                borderColor: appearance.color + "25",
+                color: appearance.color,
+              }}
+            >
+              {emotion ? (
+                <span className="text-2xl">{emotion.emoji}</span>
+              ) : (
+                <FunnelNodeIcon
+                  name={meta?.iconName || "Layers"}
+                  size={compact ? 20 : 19}
+                />
+              )}
+              {imageUrl && !compact && (
+                <img
+                  key={imageUrl}
+                  src={imageUrl}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full bg-[#0c1322] object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h4
+                className={`${compact ? "line-clamp-2 text-sm" : "line-clamp-2 text-xs"} font-semibold leading-snug text-slate-100`}
+                title={node.label}
+              >
+                {node.label}
+              </h4>
+              {!compact && (
+                <p className="mt-1 truncate text-[10px] text-slate-500">
+                  {linkedRecord?.planLabel ||
+                    emotion?.label ||
+                    (node.subType === "linked_funnel"
+                      ? linkedTarget
+                        ? `${linkedTarget.nodes.length} etapas`
+                        : "Funil vinculado"
+                      : node.subtitle || meta?.name)}
+                </p>
+              )}
+            </div>
           </div>
-        )}
-      </div>
-    </div>
+          {!compact && (
+            <>
+              <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[11px]">
+                {node.type === "offer" ? (
+                  <strong className="truncate font-semibold text-emerald-300">
+                    {node.price !== undefined
+                      ? node.price.toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })
+                      : "Preço a definir"}
+                  </strong>
+                ) : node.subType === "icp_persona" &&
+                  linkedICP?.avgTicket !== undefined ? (
+                  <span className="text-amber-200">
+                    Ticket{" "}
+                    {linkedICP.avgTicket.toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </span>
+                ) : (
+                  <span className="truncate text-slate-500">
+                    {node.status === "live"
+                      ? "Publicado"
+                      : node.status === "ready"
+                        ? "Pronto"
+                        : node.status === "in_progress"
+                          ? "Em andamento"
+                          : "Planejamento"}
+                  </span>
+                )}
+                {(node.type === "offer" ||
+                  node.type === "traffic" ||
+                  node.type === "page") && (
+                  <span className="shrink-0 text-slate-500">
+                    {node.conversionRate === undefined
+                      ? "Taxa a definir"
+                      : `${node.conversionRate}%`}
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex min-h-6 items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-[9px]">
+                <span
+                  className={
+                    bindingState === "missing"
+                      ? "text-amber-300"
+                      : bindingState === "linked"
+                        ? "text-teal-300/80"
+                        : "text-slate-500"
+                  }
+                >
+                  {bindingState === "missing"
+                    ? "Cadastro indisponível"
+                    : bindingState === "loading"
+                      ? "Carregando cadastro…"
+                      : bindingState === "linked"
+                        ? "Dados vinculados"
+                        : "Etapa manual"}
+                </span>
+                {detailed && (
+                  <span
+                    className="flex items-center gap-2"
+                    onMouseDown={(event) => event.stopPropagation()}
+                  >
+                    {publicUrl && (
+                      <a
+                        href={publicUrl}
+                        onClick={(event) => event.stopPropagation()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-teal-300 hover:text-white"
+                        title="Abrir link"
+                      >
+                        Abrir <ExternalLink className="inline" size={9} />
+                      </a>
+                    )}
+                    {targetPath && (
+                      <a
+                        href={targetPath}
+                        onClick={(event) => event.stopPropagation()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-indigo-300 hover:text-white"
+                        title="Abrir cadastro"
+                      >
+                        Cadastro
+                      </a>
+                    )}
+                  </span>
+                )}
+              </div>
+              {detailed &&
+                (observedMetrics?.visits !== undefined ||
+                  observedMetrics?.conversions !== undefined ||
+                  (isSimulationActive && calculatedTraffic > 0)) && (
+                  <div className="mt-1.5 flex gap-2 text-[9px] text-slate-400">
+                    {observedMetrics?.visits !== undefined && (
+                      <span>
+                        {observedMetrics.visits.toLocaleString("pt-BR")} visitas
+                      </span>
+                    )}
+                    {observedMetrics?.conversions !== undefined && (
+                      <span>
+                        {observedMetrics.conversions.toLocaleString("pt-BR")}{" "}
+                        conversões
+                      </span>
+                    )}
+                    {isSimulationActive && calculatedTraffic > 0 && (
+                      <span>
+                        Proj.{" "}
+                        {Math.round(calculatedTraffic).toLocaleString("pt-BR")}
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
+          )}
+        </div>
+      )}
+    </article>
   );
 }

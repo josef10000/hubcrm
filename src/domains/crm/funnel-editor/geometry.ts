@@ -1,17 +1,42 @@
-import type { FunnelNode } from '@/types';
+import type { FunnelNode } from "@/types";
 
 export function getNodeDimensions(subType?: string) {
-  if (subType === 'sticky_note') return { width: 256, height: 200 };
-  if (subType === 'icp_persona') return { width: 240, height: 120 };
-  return { width: 224, height: 90 };
+  if (subType === "sticky_note") return { width: 256, height: 220 };
+  return { width: 248, height: 196 };
+}
+
+export function getConnectionMidpoint(
+  fromNode: FunnelNode,
+  toNode: FunnelNode,
+  style: "bezier" | "orthogonal" = "bezier",
+) {
+  const from = getNodeDimensions(fromNode.subType);
+  const to = getNodeDimensions(toNode.subType);
+  const startX = fromNode.x + from.width;
+  const startY = fromNode.y + from.height / 2;
+  const endX = toNode.x;
+  const endY = toNode.y + to.height / 2;
+  const x = (startX + endX) / 2;
+  if (startX < endX - 20) return { x, y: (startY + endY) / 2 };
+  if (style === "orthogonal")
+    return {
+      x,
+      y:
+        startY <= endY
+          ? Math.max(startY, endY) + 70
+          : Math.min(startY, endY) - 70,
+    };
+  return { x, y: (startY + endY) / 2 + (startY <= endY ? 60 : -60) };
 }
 
 export function calculateConnectionPath(
   fromNode: FunnelNode,
   toNode: FunnelNode,
-  style: 'bezier' | 'orthogonal'
+  style: "bezier" | "orthogonal",
 ) {
-  const { width: fromWidth, height: fromHeight } = getNodeDimensions(fromNode.subType);
+  const { width: fromWidth, height: fromHeight } = getNodeDimensions(
+    fromNode.subType,
+  );
   const { height: toHeight } = getNodeDimensions(toNode.subType);
 
   // Portas Fixas Estáveis: Saída sempre no centro vertical da lateral direita, Entrada sempre no centro vertical da lateral esquerda
@@ -24,8 +49,11 @@ export function calculateConnectionPath(
 
   if (isBackwards) {
     // Curva contínua de retorno elegante contornando os cards sem descolar das portas laterais
-    if (style === 'orthogonal') {
-      const dropY = startY <= endY ? Math.max(startY, endY) + 70 : Math.min(startY, endY) - 70;
+    if (style === "orthogonal") {
+      const dropY =
+        startY <= endY
+          ? Math.max(startY, endY) + 70
+          : Math.min(startY, endY) - 70;
       const outX = startX + 30;
       const inX = endX - 30;
       return `M ${startX} ${startY} L ${outX} ${startY} L ${outX} ${dropY} L ${inX} ${dropY} L ${inX} ${endY} L ${endX} ${endY}`;
@@ -39,7 +67,7 @@ export function calculateConnectionPath(
     }
   } else {
     // Fluxo normal contínuo da esquerda para a direita
-    if (style === 'orthogonal') {
+    if (style === "orthogonal") {
       const midX = (startX + endX) / 2;
       return `M ${startX} ${startY} L ${midX} ${startY} L ${midX} ${endY} L ${endX} ${endY}`;
     } else {

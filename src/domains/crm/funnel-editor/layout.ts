@@ -1,3 +1,4 @@
+import { getNodeDimensions } from './geometry';
 import type { FunnelNode } from '@/types';
 
 // Matriz de Estágios Naturais da Jornada do Funil (0 a 8)
@@ -154,7 +155,7 @@ export function arrangeFunnelNodes(nodes: readonly FunnelNode[]): FunnelNode[] {
 
   // 3. Parâmetros de grade espacial
   const COLUMN_WIDTH = 340;
-  const ROW_HEIGHT = 145;
+  const ROW_HEIGHT = Math.max(196, ...nodes.map(node => getNodeDimensions(node.subType).height)) + 48;
   const START_X = 100;
   const CENTER_Y = 280;
 
@@ -173,20 +174,22 @@ export function arrangeFunnelNodes(nodes: readonly FunnelNode[]): FunnelNode[] {
     });
   });
 
+  const firstJourneyY = Math.min(CENTER_Y, ...journeyNodes.map(node => nodePositions[node.id]?.y ?? CENTER_Y));
   // Posicionar ICPs acima do funil
   strategyNodes.forEach((icpNode, idx) => {
     nodePositions[icpNode.id] = {
-      x: START_X + idx * 260,
-      y: 60
+      x: START_X + idx * 300,
+      y: firstJourneyY - 320
     };
   });
 
   // Posicionar Post-its organizados abaixo do fluxo
-  const maxJourneyY = Math.max(CENTER_Y + 150, ...Object.values(nodePositions).map(p => p.y));
+  const maxJourneyBottom = Math.max(CENTER_Y + 150, ...journeyNodes.map(node => (nodePositions[node.id]?.y || 0) + getNodeDimensions(node.subType).height));
+  const notesStartY = Math.max(CENTER_Y + 330, maxJourneyBottom + 80);
   stickyNotes.forEach((stickyNode, idx) => {
     nodePositions[stickyNode.id] = {
       x: START_X + (idx % 3) * 270,
-      y: maxJourneyY + 180 + Math.floor(idx / 3) * 220
+      y: notesStartY + Math.floor(idx / 3) * 270
     };
   });
 

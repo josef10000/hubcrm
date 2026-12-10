@@ -115,3 +115,16 @@ export const ROUTE_INTENTS: Record<string, { stroke: string; label: string; mark
   upsell: { stroke: '#ec4899', label: 'Upsell / Downsell', markerId: 'arrow-rose', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
   neutral: { stroke: '#6366f1', label: 'Fluxo Principal', markerId: 'arrow-indigo', badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' }
 };
+
+export function getNodeAppearance(node: FunnelNode) {
+  if (node.subType === 'checkout') return { label: 'Pagamento', color: '#f5c66d' };
+  if (['digital_delivery', 'physical_fulfillment', 'member_area', 'client_onboarding'].includes(node.subType)) return { label: 'Entrega', color: '#60c9bd' };
+  if (node.type === 'traffic') return { label: 'Aquisição', color: '#7da9ed' };
+  if (node.type === 'offer') return { label: 'Produto', color: '#79cfb0' };
+  if (node.type === 'icp') return { label: 'Público', color: '#d8b46d' };
+  if (node.type === 'page') return { label: 'Conteúdo', color: '#b39ae8' };
+  if (node.type === 'cs') return { label: 'Relacionamento', color: '#df9aaf' };
+  if (node.type === 'automation') return { label: 'Automação', color: '#8c9ee7' };
+  if (node.subType === 'sticky_note') return { label: 'Anotação', color: '#d7ae62' };
+  return { label: 'Jornada', color: '#8ca7b7' };
+}

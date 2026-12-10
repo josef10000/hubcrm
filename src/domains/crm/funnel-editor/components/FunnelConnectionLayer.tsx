@@ -1,94 +1,151 @@
-import { useMemo } from 'react';
-import type { FunnelBlueprint } from '@/types';
-import { calculateConnectionPath } from '../geometry';
-import { ROUTE_INTENTS } from './appearance';
+import { useId, useMemo } from "react";
+import type { FunnelBlueprint } from "@/types";
+import {
+  calculateConnectionPath,
+  getConnectionMidpoint,
+  getNodeDimensions,
+} from "../geometry";
+import { ROUTE_INTENTS } from "./appearance";
 
 interface FunnelConnectionLayerProps {
-  funnel: Pick<FunnelBlueprint, 'nodes' | 'connections'>;
-  routingStyle: NonNullable<FunnelBlueprint['routingStyle']>;
+  funnel: Pick<FunnelBlueprint, "nodes" | "connections">;
+  routingStyle: NonNullable<FunnelBlueprint["routingStyle"]>;
   selectedConnectionId: string | null;
   highlightedConnections: ReadonlySet<string>;
   dimUnrelated: boolean;
   onSelect(connectionId: string): void;
+  onLabelChange?(connectionId: string, label: string): void;
 }
 
 export function FunnelConnectionLayer({
-  funnel, routingStyle, selectedConnectionId, highlightedConnections, dimUnrelated, onSelect,
+  funnel,
+  routingStyle,
+  selectedConnectionId,
+  highlightedConnections,
+  dimUnrelated,
+  onSelect,
+  onLabelChange,
 }: FunnelConnectionLayerProps) {
-  const nodesById = useMemo(() => new Map(funnel.nodes.map(node => [node.id, node])), [funnel.nodes]);
-
+  const nodesById = useMemo(
+    () => new Map(funnel.nodes.map((node) => [node.id, node])),
+    [funnel.nodes],
+  );
+  const marker = "funnel-arrow-" + useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <svg className="absolute inset-0 w-[50000px] h-[50000px] pointer-events-none -translate-x-[25000px] -translate-y-[25000px] overflow-visible">
+    <svg
+      className="absolute inset-0 w-[50000px] h-[50000px] pointer-events-none -translate-x-[25000px] -translate-y-[25000px] overflow-visible"
+      aria-label="Conexões do funil"
+    >
+      <defs>
+        <marker
+          id={marker}
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="5"
+          markerHeight="5"
+          orient="auto"
+        >
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="context-stroke" />
+        </marker>
+      </defs>
       <g transform="translate(25000, 25000)">
-        <defs>
-          {/* Marcadores de Seta por Intenção */}
-          <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
-          </marker>
-          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
-          </marker>
-          <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" />
-          </marker>
-          <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ec4899" />
-          </marker>
-          <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1" />
-          </marker>
-          <marker id="arrow-selected" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e" />
-          </marker>
-        </defs>
-
-        {funnel.connections.map(conn => {
-          const fromNode = nodesById.get(conn.fromNodeId);
-          const toNode = nodesById.get(conn.toNodeId);
-          if (!fromNode || !toNode) return null;
-
-          const pathData = calculateConnectionPath(fromNode, toNode, routingStyle);
-          const isSelected = selectedConnectionId === conn.id;
-
-          // Dimming Inteligente: se estiver no modo foco ou houver nó selecionado/hover
-          const isTrailActive = highlightedConnections.has(conn.id);
-          const shouldDim = dimUnrelated && !isTrailActive && !isSelected;
-
-          const intentMeta = ROUTE_INTENTS[conn.intent || 'neutral'] || ROUTE_INTENTS.neutral;
-          const lineColor = isSelected ? '#f43f5e' : (conn.color || intentMeta.stroke);
-          const markerId = isSelected ? 'url(#arrow-selected)' : `url(#${intentMeta.markerId})`;
-
+        {funnel.connections.map((connection) => {
+          const from = nodesById.get(connection.fromNodeId),
+            to = nodesById.get(connection.toNodeId);
+          if (!from || !to) return null;
+          const selected = selectedConnectionId === connection.id;
+          const active = highlightedConnections.has(connection.id);
+          const dimmed = dimUnrelated && !active && !selected;
+          const intent =
+            ROUTE_INTENTS[connection.intent || "neutral"] ||
+            ROUTE_INTENTS.neutral;
+          const color = selected
+            ? "#c4d2ff"
+            : connection.color || intent.stroke;
+          const path = calculateConnectionPath(from, to, routingStyle);
+          const midpoint = getConnectionMidpoint(from, to, routingStyle);
+          const labelWidth = Math.min(
+            148,
+            Math.max(
+              64,
+              Math.abs(to.x - from.x - getNodeDimensions(from.subType).width) -
+                28,
+            ),
+          );
+          const label = connection.label?.trim();
+          const showLabel = Boolean(label || selected);
           return (
             <g
-              key={conn.id}
-              className={`pointer-events-auto cursor-pointer transition-opacity duration-300 ${
-                shouldDim ? 'opacity-15' : 'opacity-100'
-              }`}
+              key={connection.id}
+              data-funnel-connection={connection.id}
+              className="transition-opacity duration-150 motion-reduce:transition-none"
+              opacity={dimmed ? 0.12 : selected || active ? 1 : 0.55}
             >
-              {/* Linha invisível mais grossa para clique facilitado */}
               <path
-                d={pathData}
+                d={path}
                 fill="none"
                 stroke="transparent"
-                strokeWidth="24"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelect(conn.id);
+                strokeWidth="22"
+                className="pointer-events-auto cursor-pointer"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(connection.id);
                 }}
               />
-              {/* Linha Visível */}
               <path
-                d={pathData}
+                d={path}
                 fill="none"
-                stroke={lineColor}
-                strokeWidth={isSelected ? '3.5' : isTrailActive ? '3' : '2'}
-                strokeDasharray={conn.intent === 'recovery' || conn.style === 'dashed' ? '6,6' : conn.intent === 'loop' || conn.style === 'animated' ? '8,4' : 'none'}
-                className={conn.style === 'animated' || isTrailActive ? 'animate-pulse' : ''}
-                markerEnd={markerId}
-                style={{
-                  filter: isSelected || isTrailActive ? `drop-shadow(0 0 6px ${lineColor})` : 'none'
-                }}
+                stroke={color}
+                strokeWidth={selected ? 2.5 : active ? 2.2 : 1.5}
+                strokeDasharray={
+                  connection.intent === "recovery" ||
+                  connection.style === "dashed"
+                    ? "5 5"
+                    : connection.intent === "loop" ||
+                        connection.style === "animated"
+                      ? "7 4"
+                      : undefined
+                }
+                markerEnd={`url(#${marker})`}
+                className="pointer-events-none"
               />
+              {showLabel && (
+                <foreignObject
+                  x={midpoint.x - labelWidth / 2}
+                  y={midpoint.y - 14}
+                  width={labelWidth}
+                  height="28"
+                  className="overflow-visible pointer-events-auto"
+                  onMouseDown={(event) => event.stopPropagation()}
+                >
+                  {selected && onLabelChange ? (
+                    <input
+                      aria-label="Rótulo da conexão"
+                      maxLength={80}
+                      value={connection.label || ""}
+                      placeholder="Ex.: Comprou"
+                      onChange={(event) =>
+                        onLabelChange(connection.id, event.target.value)
+                      }
+                      onKeyDown={(event) => event.stopPropagation()}
+                      className="h-7 w-full rounded-lg border border-indigo-300/40 bg-[#10192b] px-2 text-center text-[10px] text-indigo-100 outline-none focus:border-indigo-200"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      title={label}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelect(connection.id);
+                      }}
+                      className="h-7 w-full truncate rounded-lg border border-white/10 bg-[#0c1423]/95 px-2 text-[10px] text-slate-300 shadow-sm"
+                    >
+                      {label || intent.label}
+                    </button>
+                  )}
+                </foreignObject>
+              )}
             </g>
           );
         })}

@@ -9,7 +9,7 @@ import { resolveFunnelNode } from '../data/resolveFunnelData';
 import type { useFunnelDataCatalog } from '../hooks/useFunnelDataCatalog';
 import { FunnelNodeIcon } from './FunnelNodeIcon';
 
-export type FunnelInspectorTab = 'config' | 'guide' | 'checklist';
+export type FunnelInspectorTab = 'data' | 'config' | 'guide' | 'checklist';
 
 interface FunnelNodeInspectorProps {
   activeNode: FunnelNode | null;
@@ -96,11 +96,12 @@ export function FunnelNodeInspector({
 
       {/* Abas do Inspetor */}
       <div className="flex border-b border-white/10 bg-black/40 text-xs">
+        {dataCatalog && <button type="button" onClick={() => onTabChange('data')} className={`flex-1 py-2.5 font-bold transition-colors ${tab === 'data' ? 'border-b-2 border-teal-400 bg-white/[0.02] text-teal-200' : 'text-gray-400 hover:text-white'}`}>Dados vinculados</button>}
         <button
           onClick={() => onTabChange('config')}
           className={`flex-1 py-2.5 font-bold transition-colors ${tab === 'config' ? 'text-indigo-400 border-b-2 border-indigo-500 bg-white/[0.02]' : 'text-gray-400 hover:text-white'}`}
         >
-          Parâmetros
+          Configuração
         </button>
         <button
           onClick={() => onTabChange('checklist')}
@@ -116,12 +117,17 @@ export function FunnelNodeInspector({
         </button>
       </div>
 
+      {projection.record && <div className="flex items-center gap-3 border-b border-white/10 bg-teal-300/[0.03] px-4 py-3">
+        {projection.record.imageUrl && <img src={projection.record.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" onError={event=>{event.currentTarget.hidden=true;}}/>}
+        <div className="min-w-0"><p className="truncate text-xs font-semibold text-white">{projection.record.title}</p><p className="truncate text-[10px] text-teal-300">{projection.record.planLabel || 'Cadastro vinculado'}</p></div>
+      </div>}
       {/* Conteúdo do Inspetor */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
 
+        {tab === 'data' && dataCatalog && <FunnelDataBindingEditor node={activeNode} records={dataCatalog.records} loadedSources={loadedSources || new Set()} errors={dataCatalog.errors} truncatedSources={dataCatalog.truncatedSources} onDraftChange={onDraftChange} onInspectSubFunnel={onInspectSubFunnel}/>}
         {tab === 'config' && (
           <>
-            {dataCatalog && <FunnelDataBindingEditor node={activeNode} records={dataCatalog.records} loadedSources={loadedSources || new Set()} errors={dataCatalog.errors} truncatedSources={dataCatalog.truncatedSources} onDraftChange={onDraftChange} onInspectSubFunnel={onInspectSubFunnel}/>}
+
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-400 uppercase">Nome da Etapa</label>
               <input

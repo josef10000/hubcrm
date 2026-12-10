@@ -87,6 +87,12 @@ const documentCollections: Record<FunnelDataSource, DocumentCollection> = {
   publications: 'content_publications', tickets: 'supportRequests', icps: 'icps',
 };
 
+function pageImage(value: unknown) {
+  const sections = object(value).sections;
+  if (!Array.isArray(sections)) return undefined;
+  return sections.map(section => url(object(section).imageUrl)).find(Boolean);
+}
+
 function boundRecords(source: FunnelDataSource, rows: Raw[], orgId: string): FunnelDataRecord[] {
   if (source === 'offers') return productRecords(rows as unknown as Offer[], orgId);
   if (source === 'icps') return rows.map(row => ({
@@ -98,7 +104,7 @@ function boundRecords(source: FunnelDataSource, rows: Raw[], orgId: string): Fun
     const page = row.category === 'sales_page' || row.category === 'quiz_funnel';
     if (page !== (source === 'pages')) return [];
     return [{ key: funnelDataKey(source, row.id), source, id: row.id, kind: page ? 'page' as const : 'funnel' as const,
-      title: text(row.title), description: text(row.description), status: text(row.status),
+      title: text(row.title), description: text(row.description), status: text(row.status), imageUrl: pageImage(row.pageQuizData),
       targetPath: (page ? '/funnels/page-quiz/' : row.category === 'vsl_script' ? '/funnels/vsl/' : '/funnels/') + encodeURIComponent(row.id) }];
   });
   return externalRecords(documentCollections[source] as CollectionName, rows).filter(record => record.source === source);
@@ -236,7 +242,7 @@ export function useFunnelDataCatalog({ orgId, offers, icps, funnels, enabledSour
       const page = funnel.category === 'sales_page' || funnel.category === 'quiz_funnel';
       const source = page ? 'pages' as const : 'funnels' as const;
       records.push({ key: funnelDataKey(source, funnel.id), source, id: funnel.id, kind: page ? 'page' : 'funnel',
-        title: funnel.title, description: funnel.description || '', status: funnel.status,
+        title: funnel.title, description: funnel.description || '', status: funnel.status, imageUrl: pageImage(funnel.pageQuizData),
         targetPath: (page ? '/funnels/page-quiz/' : funnel.category === 'vsl_script' ? '/funnels/vsl/' : '/funnels/') + encodeURIComponent(funnel.id) });
     }
     loadedSources.push('funnels', 'pages');

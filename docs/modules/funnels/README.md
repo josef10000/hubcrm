@@ -42,3 +42,13 @@ As etapas também podem selecionar páginas salvas, criativos próprios, canais/
 O funil salva a referência do registro. Nome, plano, preço, comissão e links da visualização e projeção são resolvidos com os dados atuais. A consulta exata acompanha os registros vinculados em tempo real, inclusive fora da lista de 500 registros recentes; permissões e organização são verificadas em cada fonte. Cadastros ausentes ou inacessíveis mostram um aviso, sem apresentar valores antigos como atuais. A lista de escolha carrega fontes adicionais somente quando necessário.
 
 A edição dos dados originais fica no cadastro. Desvincular retorna ao preenchimento manual. Os links permitem abrir a página pública, o aplicativo, o checkout ou o cadastro de origem; o funil não recebe destinos privados de entrega, materiais internos nem credenciais. Afiliados sem comissão cadastrada não recebem comissão presumida na projeção.
+
+### Navegação e organização visual
+
+Os cards usam cores por função e imagens já cadastradas quando disponíveis. O zoom reduz os detalhes para ícone e nome na visão geral e revela mais informações ao aproximar. As dimensões permanecem estáveis para preservar as posições e as portas de conexão. As linhas possuem setas e rótulos, editáveis ao selecionar uma conexão. O menu Ferramentas concentra navegação, foco, estilo das conexões e organização.
+
+**Buscar no funil** (Ctrl/Cmd+F fora dos campos) localiza etapas, produtos e canais pelo conteúdo exibido, centraliza o resultado e o destaca temporariamente. O inspetor separa Dados vinculados, Configuração, Tarefas e Guia. As miniaturas de páginas usam a imagem de uma seção existente, sem capturar ou executar o site externo.
+
+**Organizar por etapas** distribui os blocos em Atrair, Engajar, Converter, Entregar e Reter, criando somente as áreas utilizadas. A ação substitui suas próprias molduras automáticas e preserva molduras manuais e conexões. O posicionamento pode ser desfeito.
+
+**Desfazer/Refazer** conserva até 100 alterações da sessão, incluindo posições, conexões, exclusões, vínculos e roteamento. Um arraste ou edição contínua de um campo corresponde a uma alteração. Atalhos: Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z e Ctrl/Cmd+Y. Campos de texto conservam seu desfazer nativo. O histórico reinicia ao carregar outro documento; versões salvas permanecem no Histórico. Os autosaves são serializados para que uma gravação antiga não sobrescreva uma alteração posterior.

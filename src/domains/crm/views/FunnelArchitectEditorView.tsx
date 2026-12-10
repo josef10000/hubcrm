@@ -31,6 +31,9 @@ import { FunnelCanvasToolbar } from '../funnel-editor/components/FunnelCanvasToo
 import { FunnelVersionsDialog } from '../funnel-editor/components/FunnelVersionsDialog';
 import { FunnelEditorLoadingState } from '../funnel-editor/components/FunnelEditorLoadingState';
 import { getNodeDimensions } from '../funnel-editor/geometry';
+import { FunnelSearchPanel } from '../funnel-editor/components/FunnelSearchPanel';
+import { FunnelConnectionInspector } from '../funnel-editor/components/FunnelConnectionInspector';
+import { organizeFunnelPhases } from '../funnel-editor/phases';
 import { arrangeFunnelNodes } from '../funnel-editor/layout';
 import { simulateFunnelTraffic } from '../funnel-editor/simulation';
 import { FunnelContextDialog } from '../funnel-editor/components/FunnelContextDialog';
@@ -54,7 +57,7 @@ export default function FunnelArchitectEditorView() {
   const { icps, isLoading: icpsLoading } = useICPs();
   const orgId = userProfile?.orgId || effectiveOrgId;
   const {
-    funnel, setFunnel, loading, saving,
+    funnel, setFunnel, loading, saving, undo, redo, canUndo, canRedo, beginHistoryGroup, endHistoryGroup,
     versions, versionsOpen, setVersionsOpen, versionsLoading,
     showExitModal, setShowExitModal, discarding, availableFunnels,
     previewSubFunnel, setPreviewSubFunnel, loadingSubFunnel, routingStyle,
@@ -84,6 +87,27 @@ export default function FunnelArchitectEditorView() {
 
   // Simulador de Tráfego
   const [isSimulationActive, setIsSimulationActive] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isConnectionOpen, setIsConnectionOpen] = useState(false);
+  const fitAfterArrange = useRef(false);
+  const [searchHighlight, setSearchHighlight] = useState<{id:string;stamp:number} | null>(null);
+  const gestureHistory = useRef(false);
+  useEffect(() => {
+    const finishGesture = () => {
+      if (!gestureHistory.current) return;
+      gestureHistory.current = false;
+      endHistoryGroup();
+    };
+    window.addEventListener('mouseup', finishGesture);
+    window.addEventListener('blur', finishGesture);
+    return () => { window.removeEventListener('mouseup', finishGesture); window.removeEventListener('blur', finishGesture); };
+  }, [endHistoryGroup]);
+  useEffect(() => {
+    if (!searchHighlight) return;
+    const timer = window.setTimeout(() => setSearchHighlight(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [searchHighlight]);
+
   const [isContextOpen, setIsContextOpen] = useState(false);
   const [isObservedMetricsOpen, setIsObservedMetricsOpen] = useState(false);
   const [isLiveMetricsOpen, setIsLiveMetricsOpen] = useState(false);
@@ -92,7 +116,7 @@ export default function FunnelArchitectEditorView() {
 
   // Estados de Super Espaço & Navegação Avançada
   const { isFullscreen, toggleFullscreen } = useFunnelFullscreen();
-  const [fullscreenPanel, setFullscreenPanel] = useState<'library' | 'inspector' | 'navigation' | 'selection' | 'projection' | null>(null);
+  const [fullscreenPanel, setFullscreenPanel] = useState<'library' | 'inspector' | 'navigation' | 'selection' | 'projection' | 'search' | 'connection' | null>(null);
   const fullscreenPanelsVisible = fullscreenPanel !== null;
   const [isMinimapOpen, setIsMinimapOpen] = useState(false);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
@@ -105,6 +129,8 @@ export default function FunnelArchitectEditorView() {
   };
   const handleToggleFullscreenPanels = () => {
     setFullscreenPanel(null);
+    setIsSearchOpen(false);
+    setIsConnectionOpen(false);
     setIsLibraryOpen(false);
     setIsInspectorOpen(false);
     setIsMinimapOpen(false);
@@ -122,6 +148,8 @@ export default function FunnelArchitectEditorView() {
   useEffect(() => {
     if (!isFullscreen) return;
     setFullscreenPanel(null);
+    setIsSearchOpen(false);
+    setIsConnectionOpen(false);
     setIsLibraryOpen(false);
     setIsInspectorOpen(false);
     setIsSimulationActive(false);
@@ -254,6 +282,41 @@ export default function FunnelArchitectEditorView() {
     } : null);
   };
 
+  const handleUndo = () => { setNodeEditDraft(null); setIsInspectorOpen(false); undo(); };
+  const handleRedo = () => { setNodeEditDraft(null); setIsInspectorOpen(false); redo(); };
+  const handleSearch = () => {
+    handleToggleFullscreenPanels();
+    setIsLibraryOpen(false);
+    setIsSearchOpen(true);
+    if (isFullscreen) setFullscreenPanel('search');
+  };
+  const handleSearchResult = (node: FunnelNode) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const size = getNodeDimensions(node.subType);
+    const nextZoom = Math.max(0.85, Math.min(1.15, zoom));
+    setZoom(nextZoom);
+    setPan({x:rect.width/2-(node.x+size.width/2)*nextZoom,y:rect.height/2-(node.y+size.height/2)*nextZoom});
+    setSelectedNodeIds([node.id]);
+    setSelectedConnectionId(null);
+    setSearchHighlight({id:node.id,stamp:Date.now()});
+    setIsSearchOpen(false);
+    if (isFullscreen) setFullscreenPanel(null);
+  };
+  const handleOrganizePhases = () => {
+    fitAfterArrange.current = true;
+    setFunnel(previous => previous ? organizeFunnelPhases(previous) : null);
+    toast.success('Etapas organizadas. Você pode desfazer esta alteração.');
+  };
+  useEffect(() => {
+    if (!fitAfterArrange.current) return;
+    fitAfterArrange.current = false;
+    handleFitToScreen();
+  }, [funnel, handleFitToScreen]);
+  const updateConnection = (connectionId: string, changes: Partial<FunnelConnection>) => {
+    setFunnel(previous => previous ? {...previous,connections:previous.connections.map(item=>item.id === connectionId ? {...item,...changes} : item)} : null);
+  };
+
   const removeCanvasNode = (nodeId: string) => {
     setFunnel(previous => previous ? {
       ...previous,
@@ -267,7 +330,7 @@ export default function FunnelArchitectEditorView() {
     setNodeEditDraft(JSON.parse(JSON.stringify(funnel?.nodes.find(item => item.id === node.id) || node)));
     setIsInspectorOpen(true);
     if (isFullscreen) { setFullscreenPanel('inspector'); setIsLibraryOpen(false); setIsSimulationActive(false); setIsMinimapOpen(false); }
-    setInspectorTab('config');
+    setInspectorTab(sourcesForNode(node).length ? 'data' : 'config');
   };
 
   const handleSaveNodeDraft = () => {
@@ -415,7 +478,18 @@ export default function FunnelArchitectEditorView() {
   // ── ⌨️ ATALHOS DE TECLADO & NAVEGAÇÃO ESPACIAL ──────────────────────────────
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      if ((e.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"]')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        e.shiftKey ? handleRedo() : handleUndo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault(); handleRedo(); return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault(); handleSearch(); return;
+      }
 
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
@@ -427,11 +501,13 @@ export default function FunnelArchitectEditorView() {
           handleDeleteSelectedConnection();
         }
       } else if (e.key === 'Escape') {
-        if (isFullscreen && (fullscreenPanelsVisible || isContextOpen || isObservedMetricsOpen || isLiveMetricsOpen || isDiagnosticsOpen || isAssistantBriefOpen || versionsOpen || previewSubFunnel || focusMode)) {
+        if (isFullscreen && (fullscreenPanelsVisible || isContextOpen || isObservedMetricsOpen || isLiveMetricsOpen || isDiagnosticsOpen || isAssistantBriefOpen || versionsOpen || previewSubFunnel || focusMode || isSearchOpen || isConnectionOpen)) {
           handleToggleFullscreenPanels();
         } else if (isFullscreen) {
           handleToggleFullscreen();
         }
+        setIsSearchOpen(false);
+        setIsConnectionOpen(false);
         setSelectedNodeIds([]);
         setSelectedConnectionId(null);
         setConnectingFromNodeId(null);
@@ -486,7 +562,7 @@ export default function FunnelArchitectEditorView() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [selectedNodeIds, selectedConnectionId, funnel, isFullscreen, fullscreenPanelsVisible, isContextOpen, isObservedMetricsOpen, isLiveMetricsOpen, isDiagnosticsOpen, isAssistantBriefOpen, versionsOpen, previewSubFunnel, focusMode, copiedNodesBuffer, handleCopySelection, handlePasteSelection, handleDuplicateSelection, handleDeleteSelectedNodes, handleDeleteSelectedConnection, handleFitToScreen, handleToggleFullscreen, handleToggleFullscreenPanels]);
+  }, [selectedNodeIds, selectedConnectionId, funnel, isFullscreen, fullscreenPanelsVisible, isContextOpen, isObservedMetricsOpen, isLiveMetricsOpen, isDiagnosticsOpen, isAssistantBriefOpen, versionsOpen, previewSubFunnel, focusMode, copiedNodesBuffer, handleCopySelection, handlePasteSelection, handleDuplicateSelection, handleDeleteSelectedNodes, handleDeleteSelectedConnection, handleFitToScreen, handleToggleFullscreen, handleToggleFullscreenPanels, handleUndo, handleRedo, handleSearch, isSearchOpen, isConnectionOpen]);
 
   if (loading || !funnel) {
     return <FunnelEditorLoadingState />;
@@ -495,6 +571,13 @@ export default function FunnelArchitectEditorView() {
   const editorContent = (
     <div 
       ref={editorContainerRef}
+      onMouseDownCapture={event => {
+        if ((event.target as HTMLElement).closest('input,textarea,select,button,a,summary,[contenteditable="true"]')) return;
+        gestureHistory.current = true;
+        beginHistoryGroup();
+      }}
+      onFocusCapture={event => { if ((event.target as HTMLElement).matches('input,textarea,select,[contenteditable="true"]')) beginHistoryGroup(); }}
+      onBlurCapture={event => { if ((event.target as HTMLElement).matches('input,textarea,select,[contenteditable="true"]')) endHistoryGroup(); }}
       className={`flex flex-col bg-[#050914] text-white overflow-hidden select-none font-sans ${
         isFullscreen ? 'fixed inset-0 z-[999999] w-screen h-screen' : 'flex-1 h-full'
       }`}
@@ -509,6 +592,12 @@ export default function FunnelArchitectEditorView() {
         fullscreenPanelsVisible={fullscreenPanelsVisible}
         hasSelectedConnection={selectedConnectionId !== null}
         saving={saving}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onSearch={handleSearch}
+        onOrganizePhases={handleOrganizePhases}
         onBack={handleBackNavigation}
         onTitleChange={title => setFunnel(prev => prev ? { ...prev, title } : null)}
         onCanvasToolChange={setCanvasTool}
@@ -523,6 +612,11 @@ export default function FunnelArchitectEditorView() {
       />}
 
       {isFullscreen && <FunnelFullscreenControls onHideAll={handleToggleFullscreenPanels} onExit={handleToggleFullscreen} options={[
+        { label: 'Buscar no funil', active: isSearchOpen, onSelect: handleSearch },
+        { label: 'Desfazer', disabled: !canUndo, onSelect: handleUndo },
+        { label: 'Refazer', disabled: !canRedo, onSelect: handleRedo },
+        { label: 'Organizar por etapas', onSelect: handleOrganizePhases },
+        { label: 'Configurar conexão selecionada', disabled: !selectedConnectionId, onSelect: () => { handleToggleFullscreenPanels(); setIsConnectionOpen(true); setFullscreenPanel('connection'); } },
         { label: 'Biblioteca de blocos', active: fullscreenPanel === 'library', onSelect: () => { handleToggleFullscreenPanels(); setFullscreenPanel('library'); setIsLibraryOpen(true); } },
         { label: 'Configurar etapa selecionada', disabled: !selectedNode, active: fullscreenPanel === 'inspector', onSelect: () => { handleToggleFullscreenPanels(); if (selectedNode) handleOpenNodeEditor(selectedNode); } },
         { label: 'Navegação e zoom', active: fullscreenPanel === 'navigation', onSelect: () => { handleToggleFullscreenPanels(); setFullscreenPanel('navigation'); } },
@@ -585,6 +679,11 @@ export default function FunnelArchitectEditorView() {
             backgroundPosition: `${pan.x}px ${pan.y}px`
           }}
         >
+          {isSearchOpen && <FunnelSearchPanel nodes={resolvedFunnel?.nodes || []} onSelect={handleSearchResult} onClose={()=>{setIsSearchOpen(false);if(isFullscreen)setFullscreenPanel(null);}}/>}
+          {isConnectionOpen && selectedConnectionId && (() => {
+            const connection = funnel.connections.find(item=>item.id === selectedConnectionId);
+            return connection ? <FunnelConnectionInspector connection={connection} onChange={changes=>updateConnection(connection.id,changes)} onClose={()=>setIsConnectionOpen(false)} onDelete={handleDeleteSelectedConnection}/> : null;
+          })()}
           {(!isFullscreen || fullscreenPanel === 'projection') && <div className={`absolute right-4 ${isFullscreen ? 'top-16 max-h-[calc(100%-5rem)] overflow-y-auto' : 'top-4'} z-30 flex max-w-[min(90vw,25rem)] flex-col items-end gap-2`} onMouseDown={event => event.stopPropagation()}>
             {!isFullscreen && <div className="flex flex-wrap justify-end gap-2 rounded-2xl border border-white/10 bg-[#090e1c]/90 p-1.5 shadow-xl backdrop-blur-xl">
               <button type="button" onClick={() => setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"><Target size={14}/><span>Contexto</span></button>
@@ -626,9 +725,13 @@ export default function FunnelArchitectEditorView() {
               selectedConnectionId={selectedConnectionId}
               highlightedConnections={connectedConnectionIds}
               dimUnrelated={Boolean(activeFocusId || focusMode)}
+              onLabelChange={(connectionId,label) => updateConnection(connectionId,{label})}
               onSelect={connectionId => {
+                handleToggleFullscreenPanels();
                 setSelectedConnectionId(connectionId);
                 setSelectedNodeIds([]);
+                setIsConnectionOpen(true);
+                if (isFullscreen) setFullscreenPanel('connection');
               }}
             />
 
@@ -637,6 +740,8 @@ export default function FunnelArchitectEditorView() {
               <FunnelCanvasNode
                 key={node.id}
                 node={projections.get(node.id)?.node || node}
+                zoom={zoom}
+                focused={searchHighlight?.id === node.id}
                 linkedRecord={projections.get(node.id)?.record}
                 bindingState={projections.get(node.id)?.bindingState}
                 isSelected={selectedNodeIds.includes(node.id)}

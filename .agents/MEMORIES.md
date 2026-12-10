@@ -1141,3 +1141,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Catálogo lazy por organização/permissão reutiliza ofertas/ICPs/funis e consulta produtos físicos, criativos, publicações/perfis e atendimentos. Listas limitadas a 500 e consultas exatas compartilhadas em tempo real preservam vínculos mais antigos e removem dados excluídos mesmo quando a lista em cache está desatualizada.
 - Resolver deriva nome/preço/plano/links/comissão sem gravar cópias no funil; projeções, diagnóstico e brief usam a mesma visão. Campos derivados são somente leitura no bloco. URLs privadas de entrega, materiais internos e credenciais ficam fora do catálogo. Produtos afiliados vinculados sem comissão não usam a comissão padrão antiga.
 - Produtos físicos abrem seu cadastro por /ecommerce?productId=...; o Studio mantém seu escopo existente. Notas, lógica e emoções permanecem manuais.
+
+## 2026-12-10 — Visual e navegação do Arquiteto
+- Cards unificados com cor por função, miniaturas reais e zoom semântico. Geometria fixa de 248×196 e notas 256×220 mantém portas, minimapa e linhas coerentes. Rótulos de conexões são editáveis, com inspetor específico.
+- Busca centraliza o registro exibido; fases organizam Atrair/Engajar/Converter/Entregar/Reter sem descartar molduras manuais. Inspetor separa Dados vinculados de Configuração/Tarefas/Guia; ferramentas ficam em menu compacto, e tela cheia preserva Esconder tudo.
+- useFunnelHistory registra 100 alterações da sessão agrupadas por gesto/foco de campo. useFunnelDocument incorpora roteamento no documento, sincroniza tráfego ao desfazer e serializa saves; troca de escopo reinicia histórico e invalida respostas tardias. Nenhum dado original de produtos é alterado ao desfazer o funil.

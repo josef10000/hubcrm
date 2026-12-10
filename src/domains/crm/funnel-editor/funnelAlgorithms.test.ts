@@ -23,7 +23,7 @@ describe('funnel layout and connections', () => {
     expect(layouts).toMatchObject([
       { id: 'checkout', x: 440, y: 280 },
       { id: 'traffic', x: 100, y: 280 },
-      { id: 'persona', x: 100, y: 60 },
+      { id: 'persona', x: 100, y: -40 },
       { id: 'note', x: 100, y: 610 },
     ]);
     expect(checkout).toMatchObject({ x: 0, y: 0 });
@@ -33,9 +33,9 @@ describe('funnel layout and connections', () => {
     const note = node('note', 'note', 'sticky_note', { x: 50, y: 40 });
     const persona = node('persona', 'icp', 'icp_persona', { x: 506, y: 240 });
 
-    expect(calculateConnectionPath(note, persona, 'orthogonal')).toBe('M 306 140 L 406 140 L 406 300 L 506 300');
-    expect(calculateConnectionPath(note, persona, 'bezier')).toBe('M 306 140 C 406 140, 406 300, 506 300');
-    expect(calculateConnectionPath(persona, note, 'orthogonal')).toMatch(/^M 746 300 .* L 50 140$/);
+    expect(calculateConnectionPath(note, persona, 'orthogonal')).toBe('M 306 150 L 406 150 L 406 338 L 506 338');
+    expect(calculateConnectionPath(note, persona, 'bezier')).toBe('M 306 150 C 406 150, 406 338, 506 338');
+    expect(calculateConnectionPath(persona, note, 'orthogonal')).toMatch(/^M 754 338 .* L 50 150$/);
   });
 });
 
