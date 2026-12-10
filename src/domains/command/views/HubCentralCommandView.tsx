@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useMemo } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   TrendingUp,
   DollarSign,
@@ -11,7 +11,9 @@ import {
   LifeBuoy,
   Plus,
   BarChart3,
-  GitFork
+  GitFork,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useClients } from '@/hooks/queries/useClients';
@@ -41,6 +43,8 @@ export default function HubCentralCommandView() {
   const { supportRequests = [] } = useCRM();
   const { themeColor } = useUI();
   const palette = getThemePalette(themeColor);
+  const [showOrbitPanels, setShowOrbitPanels] = useState(() => localStorage.getItem('hub-executive-orbit-panels') !== 'hidden');
+  useEffect(() => localStorage.setItem('hub-executive-orbit-panels', showOrbitPanels ? 'visible' : 'hidden'), [showOrbitPanels]);
 
   // 1. Dados Reais de Clientes e Vendas (Firestore)
   const { data: clients = [] } = useClients();
@@ -119,10 +123,17 @@ export default function HubCentralCommandView() {
 
   return (
     <div className="min-h-full bg-transparent text-white flex flex-col font-sans select-none overflow-x-hidden px-5 pt-3 pb-24 relative z-10">
+      <div className="mx-auto flex w-full max-w-[1720px] justify-end pb-2">
+        <button type="button" onClick={() => setShowOrbitPanels(value => !value)} aria-expanded={showOrbitPanels}
+          className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs text-text-muted hover:bg-surface-glass/60 hover:text-text-main transition-colors">
+          {showOrbitPanels ? <EyeOff size={14}/> : <Eye size={14}/>}
+          {showOrbitPanels ? 'Recolher painéis' : 'Mostrar painéis'}
+        </button>
+      </div>
       {/* CORPO PRINCIPAL COM GLOBO 3D REALISTA THREE.JS E PAINÉIS LATERAIS */}
-      <div className="flex-1 grid grid-cols-12 gap-5 max-w-[1720px] mx-auto w-full items-center">
+      <div className={`flex-1 grid grid-cols-12 gap-5 max-w-[1720px] mx-auto w-full items-center transition-[grid-template-columns] duration-300 ${showOrbitPanels ? '' : 'gap-0'}`}>
         {/* COLUNA ESQUERDA (3 COLS) — VENDAS REAIS & FINANCEIRO */}
-        <div className="col-span-12 lg:col-span-3 space-y-4">
+        <div className={`${showOrbitPanels ? 'col-span-12 lg:col-span-3 space-y-4' : 'hidden'}`}>
           {/* Card: Vendas digitais registradas no financeiro */}
           <div
             onClick={() => navigate('/finance')}
@@ -269,14 +280,14 @@ export default function HubCentralCommandView() {
         </div>
 
         {/* COLUNA CENTRAL (6 COLS) — GLOBO 3D REALISTA THREE.JS INTERATIVO */}
-        <div className="col-span-12 lg:col-span-6 flex flex-col items-center justify-center relative">
+        <div className={`col-span-12 ${showOrbitPanels ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col items-center justify-center relative transition-all duration-300`}>
           <Suspense fallback={<LoadingGlobe />}>
             <InteractiveSalesGlobe />
           </Suspense>
         </div>
 
         {/* COLUNA DIREITA (3 COLS) — DAVINCI IA & ATALHOS */}
-        <div className="col-span-12 lg:col-span-3 space-y-4">
+        <div className={`${showOrbitPanels ? 'col-span-12 lg:col-span-3 space-y-4' : 'hidden'}`}>
           {/* Card: Davinci & Agentes de IA */}
           <div className="hub-panel backdrop-blur-xl rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">

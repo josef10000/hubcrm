@@ -40,6 +40,12 @@ interface UIContextType {
   // Theme
   themeColor: string;
   setThemeColor: (color: string) => void;
+  atmosphere: 'warm' | 'ocean' | 'aurora' | 'neutral';
+  setAtmosphere: (value: UIContextType['atmosphere']) => void;
+  glassLevel: 'subtle' | 'balanced' | 'defined';
+  setGlassLevel: (value: UIContextType['glassLevel']) => void;
+  density: 'comfortable' | 'compact';
+  setDensity: (value: UIContextType['density']) => void;
 
   // Modals (Client)
   isModalOpen: boolean;
@@ -83,6 +89,15 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const clientsPerPage = 9;
   
   const [themeColor, setThemeColor] = useState(() => localStorage.getItem('hubcrm-theme') || 'orange');
+  const [atmosphere, setAtmosphere] = useState<UIContextType['atmosphere']>(() => {
+    const saved = localStorage.getItem('hubcrm-atmosphere');
+    return saved === 'ocean' || saved === 'aurora' || saved === 'neutral' ? saved : 'warm';
+  });
+  const [glassLevel, setGlassLevel] = useState<UIContextType['glassLevel']>(() => {
+    const saved = localStorage.getItem('hubcrm-glass');
+    return saved === 'subtle' || saved === 'defined' ? saved : 'balanced';
+  });
+  const [density, setDensity] = useState<UIContextType['density']>(() => localStorage.getItem('hubcrm-density') === 'compact' ? 'compact' : 'comfortable');
 
   // Aplicar tema dinamicamente
   useEffect(() => {
@@ -93,6 +108,27 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     root.classList.toggle('dark', themeColor !== 'branco-elite');
     localStorage.setItem('hubcrm-theme', themeColor);
   }, [themeColor]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const glass = {
+      subtle: { elevated: '.30', glass: '.24', panel: '20%', line: '14%', lightElevated: '.62', lightGlass: '.43' },
+      balanced: { elevated: '.42', glass: '.34', panel: '30%', line: '20%', lightElevated: '.76', lightGlass: '.54' },
+      defined: { elevated: '.42', glass: '.34', panel: '30%', line: '25%', lightElevated: '.76', lightGlass: '.54' },
+    }[glassLevel];
+    root.dataset.hubAtmosphere = atmosphere;
+    root.dataset.hubDensity = density;
+    root.style.setProperty('--hub-elevated-alpha-dark', glass.elevated);
+    root.style.setProperty('--hub-glass-alpha-dark', glass.glass);
+    root.style.setProperty('--hub-panel-opacity', glass.panel);
+    root.style.setProperty('--hub-panel-line-mix', glass.line);
+    root.style.setProperty('--hub-light-elevated-alpha', glass.lightElevated);
+    root.style.setProperty('--hub-light-glass-alpha', glass.lightGlass);
+    root.style.setProperty('--hub-density-scale', density === 'compact' ? '.86' : '1');
+    localStorage.setItem('hubcrm-atmosphere', atmosphere);
+    localStorage.setItem('hubcrm-glass', glassLevel);
+    localStorage.setItem('hubcrm-density', density);
+  }, [atmosphere, glassLevel, density]);
 
   // Persistir Estados
   useEffect(() => {
@@ -134,6 +170,9 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     filterTagId, setFilterTagId,
     currentPage, setCurrentPage, clientsPerPage,
     themeColor, setThemeColor,
+    atmosphere, setAtmosphere,
+    glassLevel, setGlassLevel,
+    density, setDensity,
   };
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

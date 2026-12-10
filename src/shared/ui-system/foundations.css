@@ -6,7 +6,7 @@
   --hub-border: color-mix(in srgb, var(--text-muted) 24%, transparent);
   --hub-control-height: 40px;
   --hub-radius-control: 10px;
-  --hub-radius-panel: 16px;
+  --hub-radius-panel: 1.1rem;
   --hub-focus-ring: var(--primary-400);
   --hub-motion-fast: 120ms;
   --hub-motion-duration: 160ms;
@@ -50,13 +50,13 @@
   /* Derive glass from the active theme so a theme switch never resets panels
      to a fixed opaque palette. The alpha is intentionally below full opacity. */
   --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 64%, transparent);
-  --hub-panel-line: color-mix(in srgb, var(--text-muted) 20%, transparent);
+  --hub-panel-line: color-mix(in srgb, var(--text-muted) var(--hub-panel-line-mix, 20%), transparent);
   --hub-control-bg: color-mix(in srgb, var(--surface-glass) 74%, transparent);
   --hub-panel-inset-bg: color-mix(in srgb, var(--surface-glass) 64%, transparent);
 }
 .hub-panel {
   border: 1px solid var(--hub-panel-line, rgba(255,255,255,.09));
-  border-radius: 1.1rem;
+  border-radius: var(--hub-radius-panel, 1.1rem);
   background: var(--hub-panel-bg);
   box-shadow: 0 12px 32px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
 }
@@ -140,10 +140,28 @@
   /* Use a low-alpha tint: the backdrop must stay visibly present through cards. */
   --hub-panel-bg: linear-gradient(145deg,
     color-mix(in srgb, var(--primary-400) 8%, transparent),
-    color-mix(in srgb, var(--surface-bg) 30%, transparent));
-  --hub-panel-line: color-mix(in srgb, var(--text-muted) 20%, transparent);
+    color-mix(in srgb, var(--surface-bg) var(--hub-panel-opacity, 30%), transparent));
+  --hub-panel-line: color-mix(in srgb, var(--text-muted) var(--hub-panel-line-mix, 20%), transparent);
   --hub-control-bg: color-mix(in srgb, var(--surface-glass) 74%, transparent);
   --hub-panel-inset-bg: color-mix(in srgb, var(--surface-glass) 64%, transparent);
+}
+.dark:not(.theme-branco-elite)[data-hub-atmosphere="ocean"] body {
+  background-image: radial-gradient(ellipse at 8% 8%, rgba(13,94,129,.28), transparent 44rem), radial-gradient(ellipse at 92% 92%, rgba(20,55,104,.26), transparent 48rem), linear-gradient(145deg,#071014,#080d14 62%,#090b12);
+}
+.dark:not(.theme-branco-elite)[data-hub-atmosphere="aurora"] body {
+  background-image: radial-gradient(ellipse at 0% 0%, rgba(29,91,82,.25), transparent 42rem), radial-gradient(ellipse at 100% 0%, rgba(72,42,111,.26), transparent 46rem), linear-gradient(145deg,#0a0d10,#090b12 62%,#100b14);
+}
+.dark:not(.theme-branco-elite)[data-hub-atmosphere="neutral"] body {
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(95,99,112,.16), transparent 42rem), radial-gradient(ellipse at 100% 100%, rgba(63,69,82,.14), transparent 46rem), linear-gradient(145deg,#0b0c0f,#090a0d 62%,#101115);
+}
+:root:not(.dark)[data-hub-atmosphere="ocean"] body {
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(14,116,144,.10), transparent 42rem), radial-gradient(ellipse at 100% 100%, rgba(59,130,246,.08), transparent 46rem);
+}
+:root:not(.dark)[data-hub-atmosphere="aurora"] body {
+  background-image: radial-gradient(ellipse at 0% 0%, rgba(16,185,129,.09), transparent 42rem), radial-gradient(ellipse at 100% 0%, rgba(139,92,246,.08), transparent 46rem);
+}
+:root:not(.dark)[data-hub-atmosphere="neutral"] body {
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(100,116,139,.09), transparent 42rem), radial-gradient(ellipse at 100% 100%, rgba(71,85,105,.07), transparent 46rem);
 }
 .dark:not(.theme-branco-elite) body {
   background-color: #0b0a0e;
@@ -172,10 +190,22 @@
 }
 .theme-branco-elite {
   --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 72%, transparent);
-  --hub-panel-line: color-mix(in srgb, var(--text-muted) 18%, transparent);
+  --hub-panel-line: color-mix(in srgb, var(--text-muted) var(--hub-panel-line-mix, 18%), transparent);
   --hub-control-bg: color-mix(in srgb, var(--surface-glass) 74%, transparent);
   --hub-panel-inset-bg: color-mix(in srgb, var(--surface-glass) 54%, transparent);
 }
+
+/* Optional compact density affects shared Hub surfaces and metric tiles only. */
+:root[data-hub-density="compact"] {
+  --hub-control-height: 36px;
+  --hub-radius-panel: 14px;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), [data-hub-select-trigger]) {
+  min-height: var(--hub-control-height, 40px);
+}
+:root[data-hub-density="compact"] .hub-panel { padding: .82rem; }
+:root[data-hub-density="compact"] .hub-metric-grid { gap: .65rem; }
+:root[data-hub-density="compact"] .hub-metric-tile { padding: .72rem !important; }
 
 /* Native and custom form controls follow the same theme-aware glass tokens. */
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), textarea, :is(select,[data-hub-select-trigger])) {

@@ -25,6 +25,8 @@ Toda a interface usa vidro semitransparente derivado do tema ativo: painéis, ca
 - Aplique a mesma linguagem visual em todas as áreas, inclusive Financeiro Pessoal, CRM, Commerce, Studio, Chat, Office, relatórios, menus e diálogos. Mantenha as adaptações de conteúdo e os widgets configuráveis; gráficos e barras de progresso permanecem quando explicam os dados. Tema claro adapta as superfícies sem mudar a hierarquia.
 - Exceções visuais ficam restritas a canvases e superfícies de gráfico, mídia e fotos, prévias de produtos ou cartões bancários ilustrados, ações e estados semânticos. Um cartão de conteúdo comum não é exceção: deve continuar translúcido.
 - Preserve a leitura pelo contraste do texto e pela borda suave. Não aumente a opacidade da placa para resolver legibilidade; ajuste a cor do texto, o blur moderado ou o contorno.
+- O Estúdio de aparência controla paleta, atmosfera, translucidez e densidade por preferências locais aplicadas ao vivo. As opções de vidro respeitam os limites de translucidez do `DESIGN.md`; cores semânticas não seguem o acento escolhido.
+- Na Visão Executiva, “Recolher painéis” oculta os resumos ao redor da Terra e deixa o globo ocupar a grade; “Mostrar painéis” restaura a composição. A preferência permanece no dispositivo.
 
 ## Verificação automatizada
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Settings, LogOut } from 'lucide-react';
+import { Settings, LogOut, RotateCcw, Check, Eye, Sparkles, PanelsTopLeft, Palette } from 'lucide-react';
 import { useCRM } from '@crm';
 import { useUI } from '@/contexts/UIContext';
 import { auth, db } from '@/lib/firebase';
@@ -10,7 +10,10 @@ import { SaveButton } from '@/shared/components/SaveButton';
 import { usePermissions } from '@auth';
 
 export default function SettingsView() {
-  const { themeColor, setThemeColor } = useUI();
+  const {
+    themeColor, setThemeColor, atmosphere, setAtmosphere,
+    glassLevel, setGlassLevel, density, setDensity,
+  } = useUI();
   const {
     churnRiskDays,
     setChurnRiskDays,
@@ -48,13 +51,69 @@ export default function SettingsView() {
           <span className="mt-1 block text-sm text-text-muted">Gerencie Hermes, OpenCode Go, WhatsApp, tarefas e a conexão com a VPS.</span>
         </Link>}
 
-        <div className="bg-black/40 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-3xl p-8 shadow-lg mb-8">
+        <div className="hub-panel p-6 md:p-8 mb-8">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center">
             <Settings className="mr-2 text-primary-500" size={20} />
-            Aparência
+            Estúdio de aparência
           </h3>
 
-          <div className="space-y-8">
+          <p className="text-sm text-text-muted mb-6">Personalize o clima visual do Hub. As escolhas são aplicadas na hora e salvas neste dispositivo.</p>
+
+          <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
+            <div className="space-y-6 min-w-0">
+              <div>
+                <div className="flex items-center gap-2 mb-2"><Palette size={16} className="text-primary-400"/><h4 className="font-medium text-text-main">Paleta e cor de destaque</h4></div>
+                <p className="text-xs text-text-muted mb-3">A cor escolhida colore ações e detalhes; sinais de sucesso, atenção e erro continuam verdes, âmbar e vermelhos.</p>
+                <div className="flex flex-wrap gap-2">
+                  {[...colorThemes, ...aestheticThemes].map(t => (
+                    <button key={t.id} type="button" onClick={() => setThemeColor(t.id)} aria-pressed={themeColor === t.id}
+                      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs transition-colors ${themeColor === t.id ? 'bg-primary-500/15 text-text-main ring-1 ring-primary-400/50' : 'bg-surface-glass/60 text-text-muted hover:text-text-main'}`}>
+                      <span className={`h-3 w-3 rounded-full ${t.color}`} />{t.name}
+                      {themeColor === t.id && <Check size={13} className="text-primary-400" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ChoiceGroup title="Atmosfera do fundo" icon={<Sparkles size={16}/>} value={atmosphere} onChange={setAtmosphere}
+                choices={[
+                  { id: 'warm', label: 'Âmbar', note: 'Carvão quente padrão' },
+                  { id: 'ocean', label: 'Oceano', note: 'Azul profundo' },
+                  { id: 'aurora', label: 'Aurora', note: 'Verde e violeta' },
+                  { id: 'neutral', label: 'Neutro', note: 'Grafite discreto' },
+                ]} />
+
+              <ChoiceGroup title="Intensidade do vidro" icon={<Eye size={16}/>} value={glassLevel} onChange={setGlassLevel}
+                choices={[
+                  { id: 'subtle', label: 'Sutil', note: 'Mais transparência' },
+                  { id: 'balanced', label: 'Equilibrado', note: 'Padrão recomendado' },
+                  { id: 'defined', label: 'Definido', note: 'Painéis mais visíveis' },
+                ]} />
+
+              <ChoiceGroup title="Densidade da interface" icon={<PanelsTopLeft size={16}/>} value={density} onChange={setDensity}
+                choices={[
+                  { id: 'comfortable', label: 'Confortável', note: 'Respiro padrão' },
+                  { id: 'compact', label: 'Compacta', note: 'Mais conteúdo nos painéis' },
+                ]} />
+              <button type="button" onClick={() => { setThemeColor('orange'); setAtmosphere('warm'); setGlassLevel('balanced'); setDensity('comfortable'); }}
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-text-muted hover:bg-surface-glass/60 hover:text-text-main">
+                <RotateCcw size={14}/> Restaurar aparência padrão
+              </button>
+            </div>
+
+            <aside className="self-start rounded-2xl p-4" style={{ background: 'var(--hub-panel-bg)', border: '1px solid var(--hub-panel-line)', backdropFilter: 'blur(14px)' }}>
+              <span className="text-[10px] uppercase tracking-[.16em] text-primary-400">Prévia visual</span>
+              <div className="mt-3 flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-text-main">Visão de operação</p><p className="mt-1 text-xs text-text-muted">Aparência aplicada no Hub</p></div><span className="rounded-lg bg-primary-500/15 p-2 text-primary-400"><Sparkles size={16}/></span></div>
+              <div className="mt-5"><p className="text-xs text-text-muted">Exemplo de métrica</p><strong className="mt-1 block text-2xl tabular-nums text-text-main">R$ 12.480</strong><div className="mt-2 flex items-center gap-2 text-xs"><span className="text-emerald-400">+12,8%</span><span className="text-text-muted">dados ilustrativos</span></div></div>
+              <div className="mt-4 h-px bg-text-muted/15"/><div className="mt-3 flex items-center justify-between text-xs"><span className="text-text-muted">Indicador semântico</span><span className="text-emerald-400">Saudável</span></div>
+            </aside>
+          </div>
+
+          <div className="mt-8 space-y-8">
+            <div>
+              <h4 className="font-medium text-text-main">Configuração operacional</h4>
+              <p className="mt-1 text-sm text-text-muted">O limite de atraso usado para alertas de risco de cancelamento.</p>
+            </div>
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-gray-900 dark:text-white font-medium mb-1">Risco de Cancelamento (Churn)</h4>
@@ -75,40 +134,6 @@ export default function SettingsView() {
 
             <div className="h-px bg-gray-200 dark:bg-white/10 w-full"></div>
 
-            <div>
-              <h4 className="text-gray-900 dark:text-white font-medium mb-3">Cores de Destaque</h4>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Escolha a cor principal do sistema</p>
-              <div className="flex flex-wrap gap-3">
-                {colorThemes.map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => setThemeColor(t.id)}
-                    className={`flex items-center space-x-2 px-3 py-2 rounded-xl border transition-all ${themeColor === t.id ? 'border-primary-500 bg-primary-500/10' : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'}`}
-                  >
-                    <div className={`w-3 h-3 rounded-full ${t.color}`}></div>
-                    <span className="text-xs font-medium text-gray-900 dark:text-white">{t.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-gray-900 dark:text-white font-medium mb-3">Temas Estéticos</h4>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Experiências visuais completas e imersivas</p>
-              <div className="flex flex-wrap gap-3">
-                {aestheticThemes.map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => setThemeColor(t.id)}
-                    className={`flex items-center space-x-2 px-3 py-2 rounded-xl border transition-all ${themeColor === t.id ? 'border-primary-500 bg-primary-500/10' : 'border-gray-200 dark:border-white/10 hover:border-gray-300 dark:hover:border-white/20'}`}
-                  >
-                    <div className={`w-3 h-3 rounded-full ${t.color}`}></div>
-                    <span className="text-xs font-medium text-gray-900 dark:text-white">{t.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            
             <div className="flex justify-end">
               <SaveButton
                 onClick={async () => {
@@ -117,7 +142,7 @@ export default function SettingsView() {
                 }}
                 className="px-6 py-2 bg-primary-500 text-white rounded-xl font-bold hover:bg-primary-600 transition-all"
               >
-                Salvar Aparência
+                Salvar limite de atraso
               </SaveButton>
             </div>
           </div>
@@ -144,5 +169,34 @@ export default function SettingsView() {
         </div>
       </div>
     </div>
+  );
+}
+
+function ChoiceGroup<T extends string>({
+  title,
+  icon,
+  value,
+  onChange,
+  choices,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  value: T;
+  onChange: (value: T) => void;
+  choices: Array<{ id: T; label: string; note: string }>;
+}) {
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-2 text-primary-400">{icon}<h4 className="font-medium text-text-main">{title}</h4></div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+        {choices.map(choice => (
+          <button key={choice.id} type="button" onClick={() => onChange(choice.id)} aria-pressed={value === choice.id}
+            className={`rounded-xl px-3 py-2.5 text-left transition-colors ${value === choice.id ? 'bg-primary-500/15 ring-1 ring-primary-400/50' : 'bg-surface-glass/50 hover:bg-surface-glass/80'}`}>
+            <span className="block text-xs font-medium text-text-main">{choice.label}</span>
+            <span className="mt-1 block text-[11px] text-text-muted">{choice.note}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

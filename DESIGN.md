@@ -24,6 +24,10 @@ Os tokens `--surface-elevated`, `--surface-glass`, `--hub-panel-bg`, `--hub-pane
 
 Implemente painéis compartilhados com `hub-panel`, métricas com `.hub-metric-grid`/`.hub-metric-tile`, e campos com `--hub-control-bg`. Estilos locais devem derivar desses tokens em vez de redefinir `background`, `--surface-elevated` ou `--surface-glass` com uma cor sólida. Use blur moderado e bordas discretas para manter a leitura, sem escurecer o painel para simular profundidade. Mantenha texto legível com contraste próprio; não dependa de reduzir sua opacidade.
 
+### Preferências de aparência
+
+Configurações oferece paleta/acento, atmosfera do fundo (âmbar, oceano, aurora, neutro), intensidade do vidro (sutil, equilibrado, definido) e densidade (confortável/compacta). São preferências locais ao dispositivo, aplicadas ao vivo e restauráveis. A intensidade sutil baixa a opacidade sem ultrapassar o limite translúcido; a opção definida permanece abaixo dos máximos publicados acima. Indicadores semânticos nunca acompanham a cor de destaque. Na tela Visão Executiva, o controle “Recolher painéis” oculta os resumos em torno da Terra, expande o globo e salva a preferência local; “Mostrar painéis” restaura a composição.
+
 Exceções precisam corresponder à função do elemento: área de visualização de canvas ou gráfico, mídia, imagem de produto, cartão bancário ilustrado, botão de ação ou indicador semântico. Essas peças preservam o estilo necessário à sua função; não servem como justificativa para manter painéis comuns opacos.
 
 Usar três níveis: fundo ambiental escuro, painel escuro ligeiramente elevado e controles/ações claramente interativos. Bordas quentes e discretas delimitam painéis; gradientes são sutis; sombra curta ajuda separar cartões sem efeito neon. Em dados auxiliares relacionados, preferir uma linha divisória fina em vez de novos cartões. A versão clara mantém estrutura, contraste e acentos, adaptando as superfícies para tons claros.

@@ -1163,6 +1163,11 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Busca centraliza o registro exibido; fases organizam Atrair/Engajar/Converter/Entregar/Reter sem descartar molduras manuais. Inspetor separa Dados vinculados de Configuração/Tarefas/Guia; ferramentas ficam em menu compacto, e tela cheia preserva Esconder tudo.
 - useFunnelHistory registra 100 alterações da sessão agrupadas por gesto/foco de campo. useFunnelDocument incorpora roteamento no documento, sincroniza tráfego ao desfazer e serializa saves; troca de escopo reinicia histórico e invalida respostas tardias. Nenhum dado original de produtos é alterado ao desfazer o funil.
 
+## 2026-12-10 — Estúdio de aparência e painéis executivos
+- Configurações oferece paleta/acento, atmosfera âmbar/oceano/aurora/neutra, intensidade do vidro e densidade confortável/compacta. As escolhas são aplicadas ao vivo e armazenadas no dispositivo em `hubcrm-*`; restaurar padrão volta a laranja, âmbar, vidro equilibrado e densidade confortável. Indicadores semânticos mantêm suas cores.
+- A intensidade sutil reduz opacidades; equilibrada mantém as superfícies aprovadas; definida fortalece contornos sem ultrapassar a translucidez do DESIGN. A densidade compacta afeta painéis/métricas compartilhados e altura dos controles.
+- Na Visão Executiva, “Recolher painéis” esconde os resumos laterais e amplia a coluna do globo; “Mostrar painéis” restaura o layout. A escolha é persistida em `hub-executive-orbit-panels` no dispositivo.
+
 ## 2026-12-10 — Superfícies translúcidas em todo o Hub
 - Referência aprovada: painéis semitransparentes que deixam o fundo aparecer, carvão quente sutil no escuro, borda discreta, cantos suaves, ícone em placa translúcida e números em alto contraste. Dados auxiliares do mesmo cartão ficam em linhas sem mini cartões.
 - Estilo centralizado em `src/shared/ui-system/foundations.css` e tokens escuros atualizados em `src/index.css`; widgets do Financeiro Pessoal seguem o mesmo material em `OverviewWidgets.css`. Acentes primários mantêm o tema ativo e cores semânticas continuam funcionais.
