@@ -4,7 +4,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 
 ## Superfícies acompanham o tema ativo
 - Painéis e controles usam `--hub-panel-bg`, `--hub-panel-line` e `--hub-control-bg`, derivados dos tokens de superfície e texto ativos; trocar o tema não pode restaurar fundos fixos e opacos.
-- No tema escuro, o painel central usa aproximadamente 50% de opacidade composta para deixar o fundo visual claramente visível. A Visão Executiva aplica `hub-panel` às quatro áreas principais.
+- Os tokens-base `--surface-elevated` e `--surface-glass` também são semitransparentes, para alcançar painéis de todos os domínios que usam diretamente essas variáveis. A Visão Executiva aplica `hub-panel` às quatro áreas principais; Financeiro Pessoal usa os mesmos tokens nos widgets.
 - Financeiro Pessoal herda as cores globais do tema e aplica tokens de vidro aos painéis e campos, sem redefinir a antiga paleta azul-marinho local.
 - Regras visuais em `DESIGN.md` e `docs/ui-interaction-rules.md`.
 
