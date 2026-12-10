@@ -1,6 +1,6 @@
 # Regras de dropdowns e janelas
 
-As telas usam controles consistentes do Hub, com vidro semitransparente derivado do tema ativo e comportamento uniforme em claro, escuro, tela cheia e dispositivos touch. Trocar de tema deve preservar a translucidez dos painéis e campos.
+Toda a interface usa vidro semitransparente derivado do tema ativo: painéis, cartões de métrica, campos, navegação, menus e diálogos. O fundo de trás deve continuar claramente visível. Trocar de tema adapta o matiz e o contraste, sem remover a translucidez.
 
 ## Dropdowns
 
@@ -19,10 +19,12 @@ As telas usam controles consistentes do Hub, com vidro semitransparente derivado
 
 ## Superfícies e blocos de métricas
 
-- Use `hub-panel` nas superfícies compartilhadas e `.hub-metric-grid`/`.hub-metric-tile` para resumos. `--hub-panel-bg`, `--hub-panel-line` e `--hub-control-bg` são derivados dos tokens do tema; não os substitua por cores opacas fixas em temas escuros ou claros. Marque ícone, rótulo, valor, apoio e adorno com `data-hub-metric-icon`, `data-hub-metric-label`, `data-hub-metric-value`, `data-hub-metric-note` e `data-hub-metric-decoration`.
+- Use `hub-panel` nas superfícies compartilhadas e `.hub-metric-grid`/`.hub-metric-tile` para resumos. `--hub-panel-bg`, `--hub-panel-line` e `--hub-control-bg` são derivados dos tokens do tema; não os substitua por cores opacas fixas, `bg-black`, azul-marinho ou outra cor sólida em temas escuros ou claros. Em estilos locais, use os tokens existentes em vez de redefinir o fundo. Marque ícone, rótulo, valor, apoio e adorno com `data-hub-metric-icon`, `data-hub-metric-label`, `data-hub-metric-value`, `data-hub-metric-note` e `data-hub-metric-decoration`.
 - Siga o cartão financeiro aprovado em todas as áreas: superfícies transparentes/semitranslúcidas, carvão com nuance quente e gradiente sutil no escuro, contorno leve, cantos arredondados e sombra discreta; título e apoio suaves, valor grande e tabular; ícone em uma placa pequena e translúcida. Use detalhes semânticos para receita, despesa, alerta e resultado.
 - Dados auxiliares do mesmo resumo ficam em linhas limpas com divisor fino, sem mini cartões encaixados. Não usar placas azuladas, bordas de alto contraste ou brilhos grandes. Cor semântica fica reservada para estados (`data-hub-metric-tone="success|warning|critical"`), e o tema escolhido controla o acento principal.
 - Aplique a mesma linguagem visual em todas as áreas, inclusive Financeiro Pessoal, CRM, Commerce, Studio, Chat, Office, relatórios, menus e diálogos. Mantenha as adaptações de conteúdo e os widgets configuráveis; gráficos e barras de progresso permanecem quando explicam os dados. Tema claro adapta as superfícies sem mudar a hierarquia.
+- Exceções visuais ficam restritas a canvases e superfícies de gráfico, mídia e fotos, prévias de produtos ou cartões bancários ilustrados, ações e estados semânticos. Um cartão de conteúdo comum não é exceção: deve continuar translúcido.
+- Preserve a leitura pelo contraste do texto e pela borda suave. Não aumente a opacidade da placa para resolver legibilidade; ajuste a cor do texto, o blur moderado ou o contorno.
 
 ## Verificação automatizada
 
