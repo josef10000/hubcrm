@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Layers, Plus, Search } from 'lucide-react';
 import { FUNNEL_BLOCK_CATALOG, type BlockMeta } from '../../constants/funnelTemplates';
+import type { FunnelProductCategory } from '@/types';
 import { FunnelNodeIcon } from './FunnelNodeIcon';
 
 const blockCategories = [
@@ -24,7 +25,7 @@ interface FunnelBlockLibraryProps {
   onOpenChange(open: boolean): void;
   onSearchChange(search: string): void;
   onToggleCategory(category: string): void;
-  onAddBlock(block: BlockMeta): void;
+  onAddBlock(block: BlockMeta, category?: FunnelProductCategory): void;
 }
 
 export function FunnelBlockLibrary({
@@ -68,9 +69,15 @@ export function FunnelBlockLibrary({
 
         {/* Lista de Blocos por Categoria */}
         <div className="flex-1 overflow-y-auto p-3 space-y-4 custom-scrollbar">
-          {blockCategories.map(category => {
+          <section className="space-y-2"><h3 className="text-[11px] font-bold uppercase text-teal-200">Produtos cadastrados</h3>
+            {([['physical', 'Produto físico'], ['digital', 'Produto digital'], ['affiliate', 'Produto afiliado']] as const).filter(([, label]) => !search || label.toLowerCase().includes(search.toLowerCase())).map(([kind, label]) => {
+              const template = FUNNEL_BLOCK_CATALOG.find(block => block.subType === (kind === 'affiliate' ? 'affiliate_product' : 'front_end'))!;
+              return <button key={kind} type="button" onClick={() => onAddBlock({...template, name:label}, kind)} className="flex w-full items-center justify-between rounded-xl border border-teal-300/15 bg-teal-300/5 p-3 text-left text-xs text-teal-100">{label}<Plus size={13}/></button>;
+            })}
+          </section>
+          {blockCategories.filter(category => category.id !== 'affiliate').map(category => {
             const blocks = FUNNEL_BLOCK_CATALOG.filter(b => {
-              const matchesCat = category.matches(b);
+              const matchesCat = category.matches(b) && b.subType !== 'front_end';
               const desc = b.strategicGuide?.description || '';
               const matchesSearch = !search ||
                 b.name.toLowerCase().includes(search.toLowerCase()) ||

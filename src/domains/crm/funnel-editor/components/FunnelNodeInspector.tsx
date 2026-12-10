@@ -1,15 +1,20 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { Check, CheckCircle2, ExternalLink, Eye, GitFork, Layers, Plus, Save, Smile, Sparkles, Target, Trash2, Video, X } from 'lucide-react';
 import { toast } from 'sonner';
-import type { FunnelBlueprint, FunnelChecklistItem, FunnelNode, ICP } from '@/types';
+import type { FunnelDataSource, FunnelBlueprint, FunnelChecklistItem, FunnelNode, ICP } from '@/types';
 import { FUNNEL_BLOCK_CATALOG, type BlockMeta } from '../../constants/funnelTemplates';
 import { EMOTION_MAP } from './appearance';
+import { FunnelDataBindingEditor } from './FunnelDataBindingEditor';
+import { resolveFunnelNode } from '../data/resolveFunnelData';
+import type { useFunnelDataCatalog } from '../hooks/useFunnelDataCatalog';
 import { FunnelNodeIcon } from './FunnelNodeIcon';
 
 export type FunnelInspectorTab = 'config' | 'guide' | 'checklist';
 
 interface FunnelNodeInspectorProps {
   activeNode: FunnelNode | null;
+  dataCatalog?: ReturnType<typeof useFunnelDataCatalog>;
+  loadedSources?: ReadonlySet<FunnelDataSource>;
   availableFunnels: readonly FunnelBlueprint[];
   icps: readonly ICP[];
   isOpen: boolean;
@@ -25,10 +30,13 @@ interface FunnelNodeInspectorProps {
 }
 
 export function FunnelNodeInspector({
-  activeNode, availableFunnels, icps, isOpen, tab, newChecklistText, onChecklistTextChange, onTabChange,
+  activeNode, dataCatalog, loadedSources, availableFunnels, icps, isOpen, tab, newChecklistText, onChecklistTextChange, onTabChange,
   onDraftChange, onUpdateField, onInspectSubFunnel, onSave, onCancel,
 }: FunnelNodeInspectorProps) {
   if (!activeNode) return null;
+  const projection = resolveFunnelNode(activeNode, dataCatalog?.records || [], loadedSources);
+  const displayed = dataCatalog ? projection.node : activeNode;
+  const bound = projection.bindingState !== 'unbound';
   const activeNodeMeta = FUNNEL_BLOCK_CATALOG.find(block => block.subType === activeNode.subType);
 
   const handleAddChecklistItem = () => {
@@ -113,11 +121,13 @@ export function FunnelNodeInspector({
 
         {tab === 'config' && (
           <>
+            {dataCatalog && <FunnelDataBindingEditor node={activeNode} records={dataCatalog.records} loadedSources={loadedSources || new Set()} errors={dataCatalog.errors} truncatedSources={dataCatalog.truncatedSources} onDraftChange={onDraftChange} onInspectSubFunnel={onInspectSubFunnel}/>}
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-gray-400 uppercase">Nome da Etapa</label>
               <input
                 type="text"
-                value={activeNode.label}
+                value={displayed.label}
+                readOnly={bound}
                 onChange={(e) => onUpdateField('label', e.target.value)}
                 className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
               />
@@ -127,7 +137,8 @@ export function FunnelNodeInspector({
               <label className="text-[11px] font-bold text-gray-400 uppercase">Objetivo da Etapa</label>
               <input
                 type="text"
-                value={activeNode.subtitle || ''}
+                value={displayed.subtitle || ''}
+                readOnly={bound}
                 onChange={(e) => onUpdateField('subtitle', e.target.value)}
                 placeholder="Ex: Qualificar lead ou ofertar bump"
                 className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500"
@@ -139,13 +150,13 @@ export function FunnelNodeInspector({
               <label className="block space-y-1"><span className="text-[10px] text-gray-400">{activeNode.type === 'traffic' ? 'Taxa estimada de clique para o próximo passo (%)' : activeNode.type === 'offer' ? 'Conversão esperada da oferta (%)' : 'Conversão esperada da página (%)'}</span><input type="number" min="0" max="100" step="0.1" value={activeNode.conversionRate ?? ''} onChange={event => onUpdateField('conversionRate', event.target.value === '' ? undefined : Math.min(100, Math.max(0, Number(event.target.value) || 0)))} placeholder="A definir" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label>
               {activeNode.type === 'traffic' && <label className="block space-y-1"><span className="text-[10px] text-gray-400">Custo por clique (R$) · deixe 0 para orgânico</span><input type="number" min="0" step="0.01" value={activeNode.costPerClick ?? ''} onChange={event => onUpdateField('costPerClick', event.target.value === '' ? undefined : Math.max(0, Number(event.target.value) || 0))} placeholder="0,00" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label>}
               {activeNode.type === 'offer' && <>
-                <label className="block space-y-1"><span className="text-[10px] text-gray-400">Preço do produto / oferta (R$)</span><input type="number" min="0" step="0.01" value={activeNode.price ?? ''} onChange={event => onUpdateField('price', event.target.value === '' ? undefined : Math.max(0, Number(event.target.value) || 0))} placeholder="Informe o preço" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label>
-                {activeNode.subType.startsWith('affiliate_') && <><label className="block space-y-1"><span className="text-[10px] text-gray-400">Comissão do afiliado (%)</span><input type="number" min="0" max="100" step="0.1" value={activeNode.commissionRate ?? ''} onChange={event => onUpdateField('commissionRate', event.target.value === '' ? undefined : Math.min(100, Math.max(0, Number(event.target.value) || 0)))} placeholder="A definir" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label><label className="block space-y-1"><span className="text-[10px] text-gray-400">Link de afiliado</span><input type="url" value={activeNode.affiliateLink || ''} onChange={event => onUpdateField('affiliateLink', event.target.value)} placeholder="https://…" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label></>}
+                <label className="block space-y-1"><span className="text-[10px] text-gray-400">Preço do produto / oferta (R$)</span><input type="number" min="0" step="0.01" readOnly={bound} value={displayed.price ?? ''} onChange={event => onUpdateField('price', event.target.value === '' ? undefined : Math.max(0, Number(event.target.value) || 0))} placeholder="Informe o preço" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label>
+                {(activeNode.subType.startsWith('affiliate_') || activeNode.productCategory === 'affiliate') && <><label className="block space-y-1"><span className="text-[10px] text-gray-400">Comissão do afiliado (%)</span><input type="number" min="0" max="100" step="0.1" readOnly={bound} value={displayed.commissionRate ?? ''} onChange={event => onUpdateField('commissionRate', event.target.value === '' ? undefined : Math.min(100, Math.max(0, Number(event.target.value) || 0)))} placeholder="A definir" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label><label className="block space-y-1"><span className="text-[10px] text-gray-400">Link de afiliado</span><input type="url" readOnly={bound} value={displayed.affiliateLink || ''} onChange={event => onUpdateField('affiliateLink', event.target.value)} placeholder="https://…" className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-slate-600"/></label></>}
               </>}
               <p className="text-[9px] text-slate-500">As projeções dependem desses valores e continuam separadas dos dados observados.</p>
             </div>}
 
-            {activeNode.subType === 'icp_persona' && (
+            {!dataCatalog && activeNode.subType === 'icp_persona' && (
               <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-3">
                 <label className="text-[11px] font-black text-amber-300 uppercase flex items-center gap-1.5">
                   <Target size={14} /> Selecionar ICP do CRM
@@ -174,7 +185,7 @@ export function FunnelNodeInspector({
               </div>
             )}
 
-            {activeNode.subType === 'linked_funnel' && (
+            {!dataCatalog && activeNode.subType === 'linked_funnel' && (
               <div className="p-3 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl space-y-3">
                 <label className="text-[11px] font-black text-indigo-300 uppercase flex items-center gap-1.5">
                   <GitFork size={14} /> Vincular Funil Operacional do CRM
@@ -214,7 +225,7 @@ export function FunnelNodeInspector({
                     </button>
                     <button
                       type="button"
-                      onClick={() => window.open(`/crm/funnels/${activeNode.linkedFunnelId}`, '_blank', 'noopener,noreferrer')}
+                      onClick={() => window.open(`/funnels/${activeNode.linkedFunnelId}`, '_blank', 'noopener,noreferrer')}
                       className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
                       title="Abrir no editor em nova aba"
                     >
@@ -316,7 +327,7 @@ export function FunnelNodeInspector({
                     <label className="text-[11px] font-bold text-gray-400 uppercase">URL do destino</label>
                     <input
                       type="url"
-                      value={activeNode.url || ''}
+                      readOnly={bound} value={displayed.url || ''}
                       onChange={(e) => onUpdateField('url', e.target.value)}
                       className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500"
                     />

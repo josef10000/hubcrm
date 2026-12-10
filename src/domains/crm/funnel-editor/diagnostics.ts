@@ -47,7 +47,7 @@ export function diagnoseFunnel(funnel: FunnelBlueprint): FunnelDiagnostic[] {
     const outCount = outgoing.get(node.id) || 0;
     if (inCount === 0 && outCount === 0) findings.push({ id: `isolated:${node.id}`, severity: 'warning', title: `Bloco isolado: ${node.label}`, detail: 'Este bloco não está conectado a nenhuma etapa.', nodeId: node.id });
     else if (inCount > 0 && outCount === 0 && node.type !== 'offer' && node.subType !== 'thank_you_page' && node.subType !== 'digital_delivery') findings.push({ id: `dead-end:${node.id}`, severity: 'warning', title: `Fluxo termina em: ${node.label}`, detail: 'Confira se esta etapa deve encerrar a jornada ou se falta um próximo passo.', nodeId: node.id });
-    if (node.type === 'offer' && (!node.price || node.price <= 0)) findings.push({ id: `price:${node.id}`, severity: 'warning', title: `Preço não configurado: ${node.label}`, detail: 'Defina o preço para usar projeções e conferir a oferta.', nodeId: node.id });
+    if (node.type === 'offer' && (node.price === undefined || !Number.isFinite(node.price) || node.price < 0)) findings.push({ id: `price:${node.id}`, severity: 'warning', title: `Preço não configurado: ${node.label}`, detail: 'Defina o preço para usar projeções e conferir a oferta.', nodeId: node.id });
   });
 
   if (funnel.primaryGoal === 'sales' && nodes.length > 0 && !nodes.some(node => node.type === 'offer' || node.subType === 'checkout')) findings.push({ id: 'missing-conversion', severity: 'warning', title: 'Etapa de conversão ausente', detail: 'O objetivo está como venda, mas ainda não há oferta ou checkout no desenho.' });

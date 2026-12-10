@@ -1,3 +1,5 @@
+import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -35,15 +37,16 @@ export function useFunnelDocument(orgId: string | null | undefined, id: string |
     }
   }, [orgId, id]);
 
-  const loadAvailableFunnels = async () => {
+  useEffect(() => {
+    setAvailableFunnels([]);
     if (!orgId) return;
-    try {
-      const list = await funnelService.getFunnels(orgId);
-      setAvailableFunnels(list.filter(f => f.id !== id));
-    } catch (e) {
-      console.error('Erro ao carregar funis da organização:', e);
-    }
-  };
+    return onSnapshot(query(collection(db, 'organizations', orgId, 'funnels'), orderBy('createdAt', 'desc'), limit(500)), snapshot => {
+      setAvailableFunnels(snapshot.docs.filter(item => item.id !== id).map(item => ({...item.data(),id:item.id} as FunnelBlueprint)));
+    }, error => {
+      console.error('Erro ao carregar funis vinculáveis:', error);
+      toast.error('Não foi possível atualizar os funis vinculáveis.');
+    });
+  }, [orgId, id]);
 
   const loadFunnel = async () => {
     if (!orgId || !id) return;
@@ -62,8 +65,7 @@ export function useFunnelDocument(orgId: string | null | undefined, id: string |
         toast.error('Funil não encontrado.');
         navigate('/funnels');
       }
-      // Carregar outros funis para vinculação
-      loadAvailableFunnels();
+
     } catch (error) {
       console.error('Erro ao carregar funil:', error);
       toast.error('Erro ao carregar o funil.');

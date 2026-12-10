@@ -944,7 +944,13 @@ export interface FunnelFrame {
   height: number;
 }
 
+export type FunnelDataSource = 'offers' | 'commerce' | 'affiliate' | 'pages' | 'creatives' | 'channels' | 'icps' | 'funnels' | 'tickets' | 'publications';
+export type FunnelProductCategory = 'physical' | 'digital' | 'affiliate';
+export interface FunnelDataBinding { source: FunnelDataSource; id: string; variantId?: string }
+
 export interface FunnelNode {
+  dataBinding?: FunnelDataBinding;
+  productCategory?: FunnelProductCategory;
   id: string;
   type: FunnelNodeType;
   subType: FunnelNodeSubType;

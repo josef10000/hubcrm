@@ -57,8 +57,8 @@ export function simulateFunnelTraffic(
       ? initialTrafficInput
       : (trafficMap[node.id] || 0);
     const buyers = offerVisitors * ((node.conversionRate ?? 0) / 100);
-    totalRevenue += node.subType.startsWith('affiliate_')
-      ? buyers * node.price * ((node.commissionRate ?? 10) / 100)
+    totalRevenue += (node.subType.startsWith('affiliate_') || node.productCategory === 'affiliate')
+      ? buyers * node.price * ((node.commissionRate ?? (node.dataBinding ? 0 : 10)) / 100)
       : buyers * node.price;
   });
 

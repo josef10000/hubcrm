@@ -37,6 +37,10 @@ import { FunnelContextDialog } from '../funnel-editor/components/FunnelContextDi
 import { FunnelObservedMetricsDialog } from '../funnel-editor/components/FunnelObservedMetricsDialog';
 import { FunnelLiveMetricsDialog } from '../funnel-editor/components/FunnelLiveMetricsDialog';
 import { FunnelDiagnosticsDialog } from '../funnel-editor/components/FunnelDiagnosticsDialog';
+import { useFunnelDataCatalog } from '../funnel-editor/hooks/useFunnelDataCatalog';
+import { resolveFunnelNode } from '../funnel-editor/data/resolveFunnelData';
+import { sourcesForNode } from '../funnel-editor/data/bindingOptions';
+import type { FunnelDataSource, FunnelProductCategory, FunnelDataBinding } from '@/types';
 import { diagnoseFunnel } from '../funnel-editor/diagnostics';
 import { FunnelAssistantBriefDialog } from '../funnel-editor/components/FunnelAssistantBriefDialog';
 
@@ -46,8 +50,8 @@ export default function FunnelArchitectEditorView() {
   const [searchParams] = useSearchParams();
   const isNew = searchParams.get('isNew') === 'true';
   const { userProfile } = useAuth();
-  const { effectiveOrgId } = useCRM();
-  const { icps } = useICPs();
+  const { effectiveOrgId, offers } = useCRM();
+  const { icps, isLoading: icpsLoading } = useICPs();
   const orgId = userProfile?.orgId || effectiveOrgId;
   const {
     funnel, setFunnel, loading, saving,
@@ -260,7 +264,7 @@ export default function FunnelArchitectEditorView() {
   const handleOpenNodeEditor = (node: FunnelNode) => {
     setSelectedNodeIds([node.id]);
     setSelectedConnectionId(null);
-    setNodeEditDraft(JSON.parse(JSON.stringify(node)));
+    setNodeEditDraft(JSON.parse(JSON.stringify(funnel?.nodes.find(item => item.id === node.id) || node)));
     setIsInspectorOpen(true);
     if (isFullscreen) { setFullscreenPanel('inspector'); setIsLibraryOpen(false); setIsSimulationActive(false); setIsMinimapOpen(false); }
     setInspectorTab('config');
@@ -297,7 +301,7 @@ export default function FunnelArchitectEditorView() {
   };
 
   // ── ➕ ADICIONAR BLOCO DO CATÁLOGO ────────────────────────────────────────
-  const handleAddBlock = (blockMeta: BlockMeta) => {
+  const handleAddBlock = (blockMeta: BlockMeta, productCategory?: FunnelProductCategory) => {
     const canvasWidth = canvasRef.current?.clientWidth || window.innerWidth;
     const canvasHeight = canvasRef.current?.clientHeight || window.innerHeight;
     const canvasCenterX = Math.round((-pan.x + canvasWidth / 2) / zoom);
@@ -307,6 +311,7 @@ export default function FunnelArchitectEditorView() {
       id: `node-${Date.now()}`,
       type: blockMeta.type,
       subType: blockMeta.subType,
+      ...(productCategory ? {productCategory} : {}),
       label: blockMeta.name,
       subtitle: blockMeta.strategicGuide.description,
       x: canvasCenterX + Math.floor(Math.random() * 60) - 30,
@@ -330,6 +335,7 @@ export default function FunnelArchitectEditorView() {
     });
 
     setSelectedNodeIds([newNode.id]);
+    if (productCategory) handleOpenNodeEditor(newNode);
     toast.success(`Bloco "${blockMeta.name}" adicionado!`);
   };
 
@@ -350,15 +356,48 @@ export default function FunnelArchitectEditorView() {
     return funnel?.nodes.find(n => n.id === selectedNodeId) || null;
   }, [funnel?.nodes, selectedNodeId]);
 
+  const enabledSources = useMemo(() => {
+    const sources = new Set<FunnelDataSource>();
+    for (const node of funnel?.nodes || []) {
+      if (node.dataBinding) sources.add(node.dataBinding.source);
+      if (node.creativeId) sources.add('creatives');
+    }
+    if (isInspectorOpen && (nodeEditDraft || selectedNode)) {
+      sourcesForNode((nodeEditDraft || selectedNode)!).forEach(source => sources.add(source));
+    }
+    return [...sources];
+  }, [funnel?.nodes, isInspectorOpen, nodeEditDraft, selectedNode]);
+  const bindings = useMemo(() => {
+    const nodes = [...(funnel?.nodes || []), ...(nodeEditDraft ? [nodeEditDraft] : [])];
+    return nodes.flatMap((node): FunnelDataBinding[] => {
+      if (node.dataBinding) return [node.dataBinding];
+      if (node.offerId) return [{source:'offers',id:node.offerId}];
+      if (node.icpId) return [{source:'icps',id:node.icpId}];
+      if (node.creativeId) return [{source:'creatives',id:node.creativeId}];
+      if (node.linkedFunnelId) return [{source:'funnels',id:node.linkedFunnelId}];
+      return [];
+    });
+  }, [funnel?.nodes, nodeEditDraft]);
+  const catalog = useFunnelDataCatalog({ orgId, offers, icps, funnels: availableFunnels, enabledSources, bindings, icpsReady: !icpsLoading, funnelsReady: !loading });
+  const loadedSources = useMemo(() => new Set<FunnelDataSource>([...catalog.loadedSources, ...Object.keys(catalog.errors) as FunnelDataSource[]]), [catalog.loadedSources]);
+  const projections = useMemo(() => new Map((funnel?.nodes || []).map(node => [node.id, resolveFunnelNode(node, catalog.records, loadedSources)])), [funnel?.nodes, catalog.records, loadedSources]);
+  const resolvedFunnel = useMemo(() => funnel ? { ...funnel, nodes: funnel.nodes.map(node => projections.get(node.id)?.node || node) } : null, [funnel, projections]);
+
   const simulationResults = useMemo(
-    () => simulateFunnelTraffic(funnel, initialTrafficInput),
-    [funnel, initialTrafficInput],
+    () => simulateFunnelTraffic(resolvedFunnel, initialTrafficInput),
+    [resolvedFunnel, initialTrafficInput],
   );
   const latestObservedPeriod = useMemo(
     () => [...(funnel?.observedPerformance || [])].sort((a, b) => b.periodEnd.localeCompare(a.periodEnd))[0],
     [funnel?.observedPerformance],
   );
-  const diagnostics = useMemo(() => funnel ? diagnoseFunnel(funnel) : [], [funnel]);
+  const diagnostics = useMemo(() => [
+    ...(resolvedFunnel ? diagnoseFunnel(resolvedFunnel) : []),
+    ...[...projections.entries()].filter(([, projection]) => projection.bindingState === 'missing').map(([nodeId]) => ({
+      id: 'binding:' + nodeId, severity: 'warning' as const, title: 'Cadastro vinculado indisponível',
+      detail: 'Confira as permissões e o cadastro original ou selecione outro vínculo para esta etapa.', nodeId,
+    })),
+  ], [resolvedFunnel, projections]);
   const updateInitialTraffic = (value: string) => {
     const initialTraffic = Math.max(0, Math.floor(Number(value) || 0));
     setInitialTrafficInput(initialTraffic);
@@ -511,7 +550,7 @@ export default function FunnelArchitectEditorView() {
         {isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
         {isLiveMetricsOpen && funnel.linkedProductId && orgId && <FunnelLiveMetricsDialog orgId={orgId} productId={funnel.linkedProductId} funnelTitle={funnel.title} onClose={() => setIsLiveMetricsOpen(false)}/>}
         <FunnelDiagnosticsDialog open={isDiagnosticsOpen} findings={diagnostics} onClose={() => setIsDiagnosticsOpen(false)} onSelectNode={nodeId => { setSelectedNodeIds([nodeId]); setIsInspectorOpen(true); setInspectorTab('config'); if (isFullscreen) setFullscreenPanel('inspector'); setIsDiagnosticsOpen(false); }}/>
-        {isAssistantBriefOpen && <FunnelAssistantBriefDialog funnel={funnel} onClose={() => setIsAssistantBriefOpen(false)}/>}
+        {isAssistantBriefOpen && <FunnelAssistantBriefDialog funnel={resolvedFunnel || funnel} onClose={() => setIsAssistantBriefOpen(false)}/>}
 
         {(!isFullscreen || fullscreenPanel === 'library') && <div className={isFullscreen ? 'absolute inset-x-0 bottom-0 top-16 z-20 pointer-events-none [&>*]:pointer-events-auto' : 'contents'}><FunnelBlockLibrary
           isOpen={isLibraryOpen}
@@ -597,7 +636,9 @@ export default function FunnelArchitectEditorView() {
             {funnel.nodes.map(node => (
               <FunnelCanvasNode
                 key={node.id}
-                node={node}
+                node={projections.get(node.id)?.node || node}
+                linkedRecord={projections.get(node.id)?.record}
+                bindingState={projections.get(node.id)?.bindingState}
                 isSelected={selectedNodeIds.includes(node.id)}
                 isConnectingSource={connectingFromNodeId === node.id}
                 isBottleneck={isSimulationActive && simulationResults.bottleneckIds.includes(node.id)}
@@ -605,8 +646,8 @@ export default function FunnelArchitectEditorView() {
                 observedMetrics={isFullscreen && !fullscreenPanelsVisible ? undefined : latestObservedPeriod?.nodes[node.id]}
                 shouldDim={Boolean((activeFocusId || focusMode) && !connectedNodeIds.has(node.id) && !selectedNodeIds.includes(node.id))}
                 isSimulationActive={isSimulationActive}
-                linkedICP={node.subType === 'icp_persona' ? icps.find(icp => icp.id === node.icpId) : undefined}
-                linkedTarget={node.subType === 'linked_funnel' ? availableFunnels.find(target => target.id === node.linkedFunnelId) : undefined}
+                linkedICP={node.subType === 'icp_persona' ? projections.get(node.id)?.record?.icp : undefined}
+                linkedTarget={node.subType === 'linked_funnel' && projections.get(node.id)?.bindingState === 'linked' ? availableFunnels.find(target => target.id === node.linkedFunnelId) : undefined}
                 onHover={setHoveredNodeId}
                 onMouseDown={handleNodeMouseDown}
                 onOpenEditor={handleOpenNodeEditor}
@@ -665,6 +706,8 @@ export default function FunnelArchitectEditorView() {
 
         {(!isFullscreen || fullscreenPanel === 'inspector') && <div className={isFullscreen ? 'absolute inset-x-0 bottom-0 top-16 z-20 pointer-events-none [&>*]:pointer-events-auto' : 'contents'}><FunnelNodeInspector
           activeNode={nodeEditDraft || selectedNode}
+          dataCatalog={catalog}
+          loadedSources={loadedSources}
           availableFunnels={availableFunnels}
           icps={icps}
           isOpen={isInspectorOpen}

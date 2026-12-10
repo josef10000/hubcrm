@@ -1135,3 +1135,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-10 — Detalhe próximo da Terra
 - A aproximação em dispositivos de ponteiro fino carrega superfície e nuvens nativas em 4K sob demanda; antes do zoom permanecem as texturas menores. O carregamento respeita o tamanho máximo de textura da GPU, preserva as imagens atuais em caso de falha e libera recursos substituídos e resultados tardios após desmontagem.
 - A superfície usa a composição Blue Marble com menor relevo e reflexo oceânico mais concentrado e discreto. As nuvens mantêm cobertura sem limiar duro e sombras menos contrastadas, alinhadas à mesma textura.
+
+## 2026-12-10 — Blocos do funil com cadastros reais
+- FunnelNode.dataBinding guarda fonte/id/variação e productCategory distingue físico/digital/afiliado. A biblioteca oferece os três caminhos e o inspetor permite escolher produtos e cadastros compatíveis; os IDs legados continuam reconhecidos.
+- Catálogo lazy por organização/permissão reutiliza ofertas/ICPs/funis e consulta produtos físicos, criativos, publicações/perfis e atendimentos. Listas limitadas a 500 e consultas exatas compartilhadas em tempo real preservam vínculos mais antigos e removem dados excluídos mesmo quando a lista em cache está desatualizada.
+- Resolver deriva nome/preço/plano/links/comissão sem gravar cópias no funil; projeções, diagnóstico e brief usam a mesma visão. Campos derivados são somente leitura no bloco. URLs privadas de entrega, materiais internos e credenciais ficam fora do catálogo. Produtos afiliados vinculados sem comissão não usam a comissão padrão antiga.
+- Produtos físicos abrem seu cadastro por /ecommerce?productId=...; o Studio mantém seu escopo existente. Notas, lógica e emoções permanecem manuais.

@@ -3,10 +3,15 @@ import { AlertTriangle, ArrowRight, ExternalLink, Eye, GitFork, Pencil, Pin, Tar
 import type { FunnelBlueprint, FunnelNode, ICP } from '@/types';
 import { FUNNEL_BLOCK_CATALOG } from '../../constants/funnelTemplates';
 import { EMOTION_MAP, STICKY_COLORS } from './appearance';
+import type { FunnelDataRecord } from '../data/catalogTypes';
+import type { FunnelBindingState } from '../data/resolveFunnelData';
+import { safeProductUrl } from '@/shared/products/productConfiguration';
 import { FunnelNodeIcon } from './FunnelNodeIcon';
 
 interface FunnelCanvasNodeProps {
   node: FunnelNode;
+  linkedRecord?: FunnelDataRecord;
+  bindingState?: FunnelBindingState;
   isSelected: boolean;
   isConnectingSource: boolean;
   isBottleneck: boolean;
@@ -26,7 +31,7 @@ interface FunnelCanvasNodeProps {
 }
 
 export function FunnelCanvasNode({
-  node, isSelected, isConnectingSource, isBottleneck, calculatedTraffic, observedMetrics, shouldDim,
+  node, linkedRecord, bindingState, isSelected, isConnectingSource, isBottleneck, calculatedTraffic, observedMetrics, shouldDim,
   isSimulationActive, linkedICP, linkedTarget, onHover, onMouseDown, onOpenEditor,
   onStartConnection, onInspectSubFunnel, onUpdateNode, onRemoveNode,
 }: FunnelCanvasNodeProps) {
@@ -260,7 +265,7 @@ export function FunnelCanvasNode({
         <div className="p-3 space-y-2">
           <h4 className="text-xs font-black text-white line-clamp-1 flex items-center gap-1.5">
             <Workflow className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-            {linkedTarget ? linkedTarget.title : node.label}
+            {node.label}
           </h4>
           <p className="text-[11px] text-gray-400 line-clamp-1">
             {node.subtitle || (linkedTarget ? linkedTarget.description || 'Funil operacional detalhado' : 'Selecione um funil nas configurações')}
@@ -268,13 +273,13 @@ export function FunnelCanvasNode({
 
           <div className="flex items-center justify-between text-[10px] pt-1.5 border-t border-indigo-500/10 font-bold">
             <span className="text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
-              {stageCount > 0 ? `${stageCount} etapas mapeadas` : 'Funil não selecionado'}
+              {stageCount > 0 ? `${stageCount} etapas mapeadas` : bindingState === 'linked' ? 'Funil vinculado' : 'Funil não selecionado'}
             </span>
             {node.linkedFunnelId ? (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  window.open(`/crm/funnels/${node.linkedFunnelId}`, '_blank', 'noopener,noreferrer');
+                  window.open(`/funnels/${node.linkedFunnelId}`, '_blank', 'noopener,noreferrer');
                 }}
                 className="text-gray-400 hover:text-indigo-300 flex items-center gap-1 hover:underline cursor-pointer"
                 title="Abrir no editor em nova aba"
@@ -400,7 +405,7 @@ export function FunnelCanvasNode({
             <FunnelNodeIcon name={meta?.iconName || 'Layers'} size={14} />
           </div>
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-            {node.type}
+            {bindingState === 'linked' ? 'Cadastro vinculado' : bindingState === 'missing' ? 'Indisponível' : bindingState === 'loading' ? 'Carregando' : node.type}
           </span>
         </div>
 
@@ -428,9 +433,14 @@ export function FunnelCanvasNode({
           {node.label}
         </h4>
 
+        {linkedRecord?.planLabel && <p className="truncate text-[10px] text-teal-300">{linkedRecord.planLabel}</p>}
+        {linkedRecord && <div className="flex gap-2 text-[10px]" onMouseDown={event => event.stopPropagation()}>
+          {safeProductUrl(node.url) && <a href={safeProductUrl(node.url)} onClick={event => event.stopPropagation()} target="_blank" rel="noopener noreferrer" className="text-teal-300 hover:text-white">Abrir link ↗</a>}
+          {linkedRecord.targetPath?.startsWith('/') && !linkedRecord.targetPath.startsWith('//') && <a href={linkedRecord.targetPath} onClick={event => event.stopPropagation()} target="_blank" rel="noopener noreferrer" className="text-indigo-300 hover:text-white">Cadastro ↗</a>}
+        </div>}
         {/* Preço ou Conversão */}
         <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/5">
-          {node.type === 'offer' ? <span className="font-black text-emerald-400">{node.price ? `R$ ${Number(node.price).toFixed(2)}` : 'Preço a definir'}</span> : null}
+          {node.type === 'offer' ? <span className="font-black text-emerald-400">{node.price !== undefined ? `R$ ${Number(node.price).toFixed(2)}` : 'Preço a definir'}</span> : null}
           <span className="text-gray-400 font-medium">
             Taxa: <strong className="text-indigo-300">{node.conversionRate === undefined ? 'a definir' : `${node.conversionRate}%`}</strong>
           </span>

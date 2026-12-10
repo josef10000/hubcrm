@@ -32,3 +32,13 @@ Cada funil pode apontar para uma oferta do Laboratório de Ofertas, um produto m
 A biblioteca prioriza aquisição e venda de produtos digitais e físicos, incluindo Kwai, Facebook orgânico, blog/SEO, Instagram Direct, acesso direto/indicação, produção e distribuição de conteúdo, marcação UTM, eventos de conversão, recuperação de checkout, teste A/B, atendimento pré-venda e pós-venda, entrega digital, retenção, onboarding de parceiros, campanhas colaborativas, expedição e devolução. Parcerias e atendimento têm categorias próprias. Categorias B2B e RH deixaram de ser sugeridas na biblioteca e modelos B2B foram removidos da galeria padrão; dados e funis antigos permanecem legíveis.
 
 Blocos de expedição e devolução ajudam a mapear operações físicas, mas não movimentam estoque ou financeiro. Para isso, use os módulos de Commerce e Financeiro. Modelos B2B não aparecem na galeria padrão; funis existentes nessa categoria não são apagados.
+
+### Cadastros reais nos blocos
+
+Na biblioteca, escolha Produto físico, Produto digital ou Produto afiliado. O editor da etapa permite buscar e selecionar o cadastro existente. Produtos físicos e afiliados vêm do Hub Commerce, com opções separadas por variação/SKU; digitais, cursos e software vêm de Produtos. Blocos antigos continuam utilizáveis e podem receber um vínculo.
+
+As etapas também podem selecionar páginas salvas, criativos próprios, canais/perfis presentes nas publicações, publicações de conteúdo, ICPs, subfunis e atendimentos quando houver um cadastro compatível. Blocos de lógica, notas e estados emocionais continuam como planejamento. Canais vinculados representam perfis registrados, sem executar uma publicação ou automação.
+
+O funil salva a referência do registro. Nome, plano, preço, comissão e links da visualização e projeção são resolvidos com os dados atuais. A consulta exata acompanha os registros vinculados em tempo real, inclusive fora da lista de 500 registros recentes; permissões e organização são verificadas em cada fonte. Cadastros ausentes ou inacessíveis mostram um aviso, sem apresentar valores antigos como atuais. A lista de escolha carrega fontes adicionais somente quando necessário.
+
+A edição dos dados originais fica no cadastro. Desvincular retorna ao preenchimento manual. Os links permitem abrir a página pública, o aplicativo, o checkout ou o cadastro de origem; o funil não recebe destinos privados de entrega, materiais internos nem credenciais. Afiliados sem comissão cadastrada não recebem comissão presumida na projeção.

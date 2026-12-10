@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Activity, AlertTriangle, ArrowDownToLine, ArrowUpRight, Boxes, Check, ChevronRight, CircleDollarSign, ClipboardList, ImagePlus, Package, Pencil, Plus, Search, ShoppingBag, Truck, X, Cable, ExternalLink, Store } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { useCRM } from '@crm';
 import type { CommerceChannelSettings, CommerceData, CommerceOrder, CommerceProduct, CommerceProductType, CommerceStoreLink, CommerceSupplier, InventoryItem, PurchaseOrder, VariantStock } from './contracts';
 import { brl, cents, productTypeLabel, storedCents, tracksInventory } from './contracts';
@@ -29,6 +30,7 @@ function EmptyState({ title, detail, action }: { title: string; detail: string; 
 
 export default function EcommerceView() {
   const { effectiveOrgId, hasPermission } = useCRM();
+  const [params, setParams] = useSearchParams();
   const allowed = hasPermission('MANAGE_SETTINGS');
   const [data, setData] = useState<CommerceData>(empty);
   const [storeLinks, setStoreLinks] = useState<CommerceStoreLink[]>([]);
@@ -67,6 +69,19 @@ export default function EcommerceView() {
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível salvar. Revise os campos e tente novamente.'); }
     finally { setBusy(false); }
   };
+  useEffect(() => {
+    const productId = params.get('productId');
+    if (!allowed || !productId) return;
+    const product = data.products.find(item => item.id === productId);
+    if (!product) return;
+    setTab('catalog');
+    setEditingProduct(product);
+    setModal('product');
+    const next = new URLSearchParams(params);
+    next.delete('productId');
+    setParams(next, { replace: true });
+  }, [params, setParams, data.products, allowed]);
+
   if (!allowed) return <main className="ecommerce-page"><EmptyState title="Área restrita" detail="O Hub Commerce está disponível para a administração da operação."/></main>;
   if (!effectiveOrgId) return <main className="ecommerce-page"><EmptyState title="Organização indisponível" detail="Aguarde o carregamento do espaço de trabalho."/></main>;
 
