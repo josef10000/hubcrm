@@ -46,20 +46,15 @@
   padding: clamp(1rem, 2vw, 1.3rem);
   border: 1px solid color-mix(in srgb, var(--text-muted) 19%, transparent);
   border-radius: 18px;
-  background: var(--surface-elevated);
-  background:
-    radial-gradient(ellipse at 96% 0%, color-mix(in srgb, var(--widget-accent) 9%, transparent), transparent 57%),
-    linear-gradient(150deg, color-mix(in srgb, var(--surface-elevated) 96%, transparent), color-mix(in srgb, var(--surface-bg) 87%, transparent));
+  background: var(--hub-panel-bg);
   backdrop-filter: blur(12px);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-main) 6%, transparent), 0 8px 26px rgb(0 0 0 / .09);
 }
 
 .finance-widget[data-widget] { --widget-accent: var(--primary-400); }
 .dark .finance-widget {
-  border-color: rgba(235,199,204,.12);
-  background:
-    radial-gradient(ellipse at 96% 0%, color-mix(in srgb, var(--widget-accent) 9%, transparent), transparent 57%),
-    linear-gradient(145deg, rgba(30,20,24,.92), rgba(12,14,20,.94));
+  border-color: var(--hub-panel-line);
+  background: var(--hub-panel-bg);
   box-shadow: 0 10px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025);
 }
 

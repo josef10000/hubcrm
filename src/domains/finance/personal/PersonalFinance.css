@@ -1,12 +1,5 @@
 .personal-finance {
-  --surface-bg: #0b1220;
-  --surface-elevated: #131d2f;
-  --surface-glass: #111b2b;
-  --text-main: #f4f7fc;
-  --text-muted: #a6b5cc;
-  --color-success: #52dba7;
-  --color-warning: #ffca70;
-  --color-error: #ff92a4;
+  /* Inherit the active Hub theme; local finance styles must not pin the old navy palette. */
   --color-surface-bg: var(--surface-bg);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-glass: var(--surface-glass);
@@ -17,30 +10,21 @@
   --color-accent-error: var(--color-error);
   --finance-accent: var(--primary-400);
   --finance-accent-ink: #0b1220;
-  --finance-border: #2a384f;
-  color-scheme: dark;
+  --finance-border: var(--hub-panel-line);
   font-variant-numeric: tabular-nums;
 }
 
 .theme-branco-elite .personal-finance {
-  --surface-bg: #f1f5fb;
-  --surface-elevated: #fff;
-  --surface-glass: #f8fafd;
-  --text-main: #111d31;
-  --text-muted: #4c5f7d;
-  --color-success: #047857;
-  --color-warning: #92400e;
-  --color-error: #a31f42;
   --finance-accent: var(--primary-500);
   --finance-accent-ink: #fff;
-  --finance-border: #d4dfec;
-  color-scheme: light;
 }
 
 .personal-finance-panel {
   border: 1px solid var(--finance-border);
   border-radius: 20px;
-  background: var(--surface-elevated);
+  background: var(--hub-panel-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .personal-finance :is(.bg-surface-elevated, .bg-surface-glass).border-white\/10 {
@@ -70,7 +54,8 @@
 
   .personal-finance :is(:is(select,[data-hub-select-trigger]), :is(select,[data-hub-select-trigger]) option, input:not([type="checkbox"]):not([type="color"]):not([type="file"]), textarea) {
     color: var(--text-main) !important;
-    background-color: var(--surface-bg) !important;
+    background-color: var(--hub-control-bg) !important;
+    border-color: var(--finance-border) !important;
   }
 }
 

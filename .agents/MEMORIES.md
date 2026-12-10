@@ -2,6 +2,11 @@
 
 Este arquivo armazena o histórico consolidado de decisões, integrações de APIs, estruturas de dados e regras de negócio para consultas do agente em futuras sessões de desenvolvimento.
 
+## Superfícies acompanham o tema ativo
+- Painéis e controles usam `--hub-panel-bg`, `--hub-panel-line` e `--hub-control-bg`, derivados dos tokens de superfície e texto ativos; trocar o tema não pode restaurar fundos fixos e opacos.
+- Financeiro Pessoal herda as cores globais do tema e aplica tokens de vidro aos painéis e campos, sem redefinir a antiga paleta azul-marinho local.
+- Regras visuais em `DESIGN.md` e `docs/ui-interaction-rules.md`.
+
 ---
 
 ## 1. Central de Foco & Streaming (RadioPlayer)

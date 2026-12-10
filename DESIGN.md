@@ -20,6 +20,8 @@ Padrões de interação ficam em `src/shared/ui-system/foundations.css` e os con
 
 Toda a aplicação — incluindo financeiro pessoal, CRM, Commerce, Studio, Chat, Office, relatórios, modais e menus — usa superfícies semitransparentes com os mesmos tokens de painel. Empregar `hub-panel` para superfícies compartilhadas e `hub-metric-grid`/`hub-metric-tile` para métricas. Variações por domínio ficam nos dados, gráficos e acentos semânticos, não em uma paleta de cartões independente.
 
+Os tokens `--hub-panel-bg`, `--hub-panel-line` e `--hub-control-bg` derivam de `--surface-elevated`, `--surface-glass` e `--text-muted` do tema ativo. Mantenha essa derivação: trocar o tema pode mudar matiz, contraste e acento, mas painéis e campos continuam semitransparentes. Não fixe fundos opacos por domínio, inclusive no Financeiro Pessoal. Superfícies com função própria — como telas de gráfico ou cartões bancários ilustrados — podem manter tratamento específico quando isso fizer parte da visualização.
+
 Usar três níveis: fundo ambiental escuro, painel escuro ligeiramente elevado e controles/ações claramente interativos. Bordas quentes e discretas delimitam painéis; gradientes são sutis; sombra curta ajuda separar cartões sem efeito neon. Em dados auxiliares relacionados, preferir uma linha divisória fina em vez de novos cartões. A versão clara mantém estrutura, contraste e acentos, adaptando as superfícies para tons claros.
 
 A ação principal de cada área se destaca pelo acento. Ações secundárias usam superfícies neutras e ações destrutivas têm texto ou ícone reconhecível. Não depender exclusivamente de cor, hover ou ícones sem nome acessível para explicar uma ação.

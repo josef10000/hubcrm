@@ -362,7 +362,7 @@
   .theme-branco-elite input,
   .theme-branco-elite textarea,
   .theme-branco-elite :is(select,[data-hub-select-trigger]) {
-    background-color: rgba(255, 255, 255, 0.9) !important;
+    background-color: var(--hub-control-bg) !important;
     color: #0f172a !important;
     border-color: rgba(15, 23, 42, 0.12) !important;
   }
