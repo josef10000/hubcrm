@@ -463,7 +463,26 @@ export interface OfferTestimonialItem {
   comment: string;
 }
 
+export interface ProductConfiguration {
+  kind: 'digital' | 'course' | 'software' | 'micro_saas' | 'other';
+  salesPageUrl: string;
+  appUrl: string;
+  externalCheckoutUrl: string;
+  thankYouUrl: string;
+  supportUrl: string;
+  deliveryUrl: string;
+  instructions: string;
+  planName: string;
+  businessNiche: string;
+  billingInterval: 'monthly' | 'yearly';
+  deliveryMethod: 'manual' | 'link' | 'invite' | 'license' | 'api';
+  integrationKey: string;
+  linkedFunnelId: string;
+  materials: { id: string; title: string; url: string }[];
+}
+
 export interface Offer {
+  productConfig?: ProductConfiguration;
   id: string;
   name: string;
   type: 'SUBSCRIPTION' | 'SINGLE';

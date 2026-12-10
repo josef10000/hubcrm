@@ -6,6 +6,7 @@ const sourceSchema = z.object({
   description: z.string().default(''), details: z.string().default(''), niche: z.string().default(''),
   pitchNotes: z.string().default(''), catchyName: z.string().default(''), promise: z.string().default(''),
   mechanism: z.string().default(''), headline: z.string().default(''), copyText: z.string().default(''),
+  productConfig: z.object({ linkedFunnelId: z.string().default('') }).optional(),
   productId: z.string().default(''), icpId: z.string().default(''), origin: z.string().default(''),
   displayContext: z.string().optional(), active: z.boolean().optional(), linkedOfferIds: z.array(z.string()).default([]),
   nodes: z.array(z.object({ subType: z.string().default(''), offerId: z.string().optional(), icpId: z.string().optional() })).default([]),

@@ -279,6 +279,35 @@ describe('Public Checkout Handler', () => {
       );
     });
 
+    it('usa recorrência anual explícita sem multiplicar ou descontar o preço cadastrado', async () => {
+      mockDocGet.mockResolvedValue({ data: () => ({
+        ...validOffer,
+        productConfig: { billingInterval: 'yearly', deliveryMethod: 'manual' },
+      }) });
+      const res = createRes();
+      await handler(createReq(validBody), res);
+      expect(res.statusCode).toBe(200);
+      expect(mockAsaasRequest).toHaveBeenCalledWith('/subscriptions', 'POST',
+        expect.objectContaining({ cycle: 'YEARLY', value: validOffer.price }));
+      expect(res.body.accessToken).toMatch(/^[a-f0-9]{64}$/);
+      expect(mockDocUpdate).toHaveBeenCalledWith(expect.objectContaining({
+        productAccessPaymentId: 'pay_1',
+        productAccessTokenHash: expect.any(String),
+      }));
+    });
+
+    it('preserva intervalo mensal configurado mesmo se o navegador pedir o ciclo anual legado', async () => {
+      mockDocGet.mockResolvedValue({ data: () => ({
+        ...validOffer,
+        productConfig: { billingInterval: 'monthly', deliveryMethod: 'manual' },
+      }) });
+      const res = createRes();
+      await handler(createReq({ ...validBody, clientData: { ...validBody.clientData, billingCycle: 'YEARLY' } }), res);
+      expect(res.statusCode).toBe(200);
+      expect(mockAsaasRequest).toHaveBeenCalledWith('/subscriptions', 'POST',
+        expect.objectContaining({ cycle: 'MONTHLY', value: validOffer.price }));
+    });
+
     it('deve salvar o cliente no Firestore com os dados corretos', async () => {
       const req = createReq(validBody);
       const res = createRes();

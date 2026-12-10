@@ -63,6 +63,12 @@ function publicOffer(id: string, data: FirebaseFirestore.DocumentData) {
     name: asText(data.name, 160),
     type: data.type === 'SUBSCRIPTION' ? 'SUBSCRIPTION' : 'SINGLE',
     price: asMoney(data.price),
+    ...(data.productConfig && typeof data.productConfig === 'object' && {
+      productConfig: {
+        billingInterval: data.productConfig.billingInterval === 'yearly' ? 'yearly' : 'monthly',
+        planName: asText(data.productConfig.planName, 160),
+      },
+    }),
     setupPrice: asMoney(data.setupPrice),
     maxInstallments: Number.isInteger(data.maxInstallments) && data.maxInstallments > 0
       ? Math.min(data.maxInstallments, 24)

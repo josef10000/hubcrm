@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Toaster } from 'sonner';
 import InteractiveCreditCard from '../components/InteractiveCreditCard';
+import { CheckoutProductAccess } from '../components/CheckoutProductAccess';
 import { CheckoutOfferSummary } from '../components/CheckoutOfferSummary';
 import { usePublicCheckoutState } from '../hooks/usePublicCheckoutState';
 
@@ -33,6 +34,7 @@ export default function PublicCheckoutPage() {
     reviewingCard,
     setReviewingCard,
     paymentSuccess,
+    accessLookup,
     setPaymentSuccess,
     paymentMethod,
     setPaymentMethod,
@@ -106,7 +108,7 @@ export default function PublicCheckoutPage() {
             <p><strong className="text-white">Produto:</strong> {activeOffer?.name}</p>
             <p><strong className="text-white">Valor:</strong> R$ {(paymentAmount ?? activeOffer.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           </div>
-          <p className="text-xs text-gray-500">Uma cópia do comprovante foi enviada para o seu e-mail.</p>
+          <CheckoutProductAccess lookup={accessLookup} />
         </div>
       </div>
     );

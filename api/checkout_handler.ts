@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { productAccess } from './_checkout/productAccess.js';
 import { db } from './_utils/firebase.js';
 import { asaasRequest, AsaasApiError, safeErrorResponse } from './_utils/asaas.js';
 
-type CheckoutAction = 'checkout_info' | 'checkout_pay' | 'checkout_pix' | 'checkout_boleto' | 'checkout_status';
+type CheckoutAction = 'checkout_info' | 'checkout_pay' | 'checkout_pix' | 'checkout_boleto' | 'checkout_status' | 'product_access';
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -185,6 +186,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (action === 'checkout_pix') return checkoutPix(req, res);
     if (action === 'checkout_boleto') return checkoutBoleto(req, res);
   }
+  if (req.method === 'POST' && action === 'product_access') return productAccess(req, res);
   if (req.method === 'POST' && action === 'checkout_status') {
     res.setHeader('Cache-Control', 'no-store');
     return checkoutStatus(req, res);

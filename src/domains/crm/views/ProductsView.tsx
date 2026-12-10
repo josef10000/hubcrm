@@ -6,6 +6,8 @@ import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { toast } from 'sonner';
 import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { ProductLinks } from '../components/ProductLinks';
+import { productKindLabels } from '@/shared/products/productConfiguration';
 import { restoreDefaultOffers } from '../services/restoreDefaultOffers';
 
 interface ProductOrder {
@@ -105,8 +107,8 @@ export default function ProductsView() {
           <div className="space-y-4">
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
               {canManageProducts 
-                ? 'Gerencie as ofertas disponíveis para seus clientes. Elas aparecerão na hora de criar um novo cliente.' 
-                : 'Visualize as ofertas disponíveis para seus clientes.'}
+                ? 'Organize produtos, páginas, planos e entregas em um só lugar.'
+                : 'Visualize os produtos e seus links.'}
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -129,6 +131,8 @@ export default function ProductsView() {
                       </div>
                     </div>
                     <div className="space-y-1 mb-4">
+                      {offer.productConfig && <p className="text-xs text-teal-400">{productKindLabels[offer.productConfig.kind] || 'Produto'}{offer.productConfig.planName ? ' · '+offer.productConfig.planName : ''}</p>}
+                      <ProductLinks offer={offer}/>
                       {canReadOrders && <div className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-primary-500/5 p-3">
                         <div><p className="text-[10px] text-gray-500">Pedidos pagos*</p><p className="text-sm font-bold text-gray-900 dark:text-white">{paidOrders.length}</p></div>
                         <div><p className="text-[10px] text-gray-500">Valor bruto*</p><p className="text-sm font-bold text-gray-900 dark:text-white">R$ {paidTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p></div>
@@ -145,7 +149,7 @@ export default function ProductsView() {
                         </div>
                       ))}
                       <p className="text-sm text-gray-600 dark:text-gray-400">
-                        <span className="font-medium">Tipo:</span> {offer.type === 'SUBSCRIPTION' ? 'Assinatura' : 'Pagamento Único'}
+                        <span className="font-medium">Tipo:</span> {offer.type === 'SUBSCRIPTION' ? (offer.productConfig?.billingInterval === 'yearly' ? 'Assinatura anual' : 'Assinatura mensal') : 'Pagamento Único'}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
                         <span className="font-medium">Exibição:</span> {

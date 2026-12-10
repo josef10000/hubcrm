@@ -1,14 +1,15 @@
 import React from 'react';
 import { Sparkles, Palette, MessageSquare, Zap } from 'lucide-react';
 import type { ICP, Offer, OfferTestimonialItem, OrderBump } from '@/types';
+import { OfferProductAccessTab } from './OfferProductAccessTab';
 import { OfferBumpsTab, OfferBrandingTab, OfferGeneralTab, OfferTestimonialsTab } from './OfferTabSections';
 
 
 interface OfferFormTabsProps {
   formData: Partial<Offer>;
   setFormData: React.Dispatch<React.SetStateAction<Partial<Offer>>>;
-  activeTab: 'general' | 'branding' | 'testimonials' | 'bumps';
-  setActiveTab: React.Dispatch<React.SetStateAction<'general' | 'branding' | 'testimonials' | 'bumps'>>;
+  activeTab: 'general' | 'branding' | 'testimonials' | 'bumps' | 'access';
+  setActiveTab: React.Dispatch<React.SetStateAction<'general' | 'branding' | 'testimonials' | 'bumps' | 'access'>>;
   errorMsg: string;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   handleChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
@@ -40,7 +41,7 @@ export function OfferFormTabs(props: OfferFormTabsProps) {
           {/* LADO ESQUERDO: Formulário com Abas */}
           <div className="w-full lg:w-1/2 border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col overflow-hidden bg-black/20">
             {/* Navegação de Abas */}
-            <div className="flex border-b border-white/10 bg-white/5 p-1 gap-1">
+            <div className="flex flex-wrap border-b border-white/10 bg-white/5 p-1 gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('general')}
@@ -73,6 +74,7 @@ export function OfferFormTabs(props: OfferFormTabsProps) {
                 <Zap size={14} />
                 <span>Order Bumps ({formData.orderBumps?.length || 0})</span>
               </button>
+              <button type="button" onClick={() => setActiveTab('access')} className={`flex-1 rounded-xl px-3 py-2.5 text-xs font-semibold whitespace-nowrap ${activeTab === 'access' ? 'bg-primary-500 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}>Produto e entrega</button>
             </div>
 
             <form onSubmit={onSubmit} id="offer-form" className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
@@ -81,6 +83,8 @@ export function OfferFormTabs(props: OfferFormTabsProps) {
                   {errorMsg}
                 </div>
               )}
+
+              {activeTab === 'access' && <OfferProductAccessTab formData={formData} setFormData={setFormData}/>}
 
               {/* ABA 1: DADOS PRINCIPAIS */}
               <OfferGeneralTab active={activeTab === 'general'} formData={formData} setFormData={setFormData} handleChange={handleChange} icps={icps} />

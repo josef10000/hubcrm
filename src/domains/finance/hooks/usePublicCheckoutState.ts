@@ -24,6 +24,7 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
   const submitLock = useRef(false);
   const cardAttempt = useRef<string | null>(null);
   const [reviewingCard, setReviewingCard] = useState(false);
+  const [accessLookup, setAccessLookup] = useState<{ orgId: string; clientId: string; paymentId: string; token: string } | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   // Forma de Pagamento Transparente
@@ -276,6 +277,9 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
 
       if (typeof result.amount === 'number') setPaymentAmount(result.amount);
 
+      if (effectiveOrgId && result.paymentId && result.clientId && result.accessToken) {
+        setAccessLookup({ orgId: effectiveOrgId, paymentId: result.paymentId, clientId: result.clientId, token: result.accessToken });
+      }
       if (effectiveOrgId && result.paymentId && result.clientId && result.statusToken) {
         setPaymentLookup({ orgId: effectiveOrgId, paymentId: result.paymentId, clientId: result.clientId, token: result.statusToken });
       }
@@ -329,6 +333,7 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
     reviewingCard,
     setReviewingCard,
     paymentSuccess,
+    accessLookup,
     setPaymentSuccess,
     paymentMethod,
     setPaymentMethod,

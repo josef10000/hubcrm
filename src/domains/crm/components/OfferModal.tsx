@@ -8,6 +8,7 @@ import { Offer, OfferTestimonialItem, OrderBump } from '@/types';
 import { uploadToR2 } from '@/lib/r2';
 import { toast } from 'sonner';
 import { useICPs } from '../hooks/useICPs';
+import { normalizeProductConfiguration } from '@/shared/products/productConfiguration';
 import { OfferFormTabs } from './OfferFormTabs';
 
 export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialData }: { isOpen: boolean, onClose: () => void, onSave: (data: Partial<Offer>) => void, onDelete?: (id: string) => void, initialData: Partial<Offer> | null }) {
@@ -33,7 +34,7 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
   const [errorMsg, setErrorMsg] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [benefitsInput, setBenefitsInput] = useState('');
-  const [activeTab, setActiveTab] = useState<'general' | 'branding' | 'testimonials' | 'bumps'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'branding' | 'testimonials' | 'bumps' | 'access'>('general');
   const [uploadingAvatarId, setUploadingAvatarId] = useState<string | null>(null);
   const { icps } = useICPs();
 
@@ -190,15 +191,23 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
       .map(b => b.trim())
       .filter(Boolean);
 
+    let productConfig = formData.productConfig;
+    try {
+      if (productConfig) productConfig = normalizeProductConfiguration(productConfig);
+    } catch (error) {
+      setActiveTab('access');
+      return setErrorMsg(error instanceof Error ? error.message : 'Configuração do produto inválida.');
+    }
     onSave({
       ...formData,
+      ...(productConfig ? { productConfig } : {}),
       displayContext: formData.displayContext === 'PORTAL' ? 'INTERNAL' : formData.displayContext,
       benefits: parsedBenefits
     });
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-6" onClick={onClose}>
+    <div data-dock-suppress="true" className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-6" onClick={onClose}>
       <div className="bg-[#0b0f19] text-white w-full max-w-6xl rounded-3xl shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[92vh]" onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-white/5">

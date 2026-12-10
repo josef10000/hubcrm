@@ -48,7 +48,7 @@ export function CheckoutOfferSummary({
             <div className="flex items-baseline gap-1">
               <span className="text-xs text-gray-400 font-medium">R$</span>
               <span className="text-3xl font-extrabold text-white tracking-tight">{totalPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-              {offer.type === 'SUBSCRIPTION' && <span className="text-xs text-gray-400 font-medium">/mês</span>}
+              {offer.type === 'SUBSCRIPTION' && <span className="text-xs text-gray-400 font-medium">{offer.productConfig?.billingInterval === 'yearly' ? '/ano' : '/mês'}</span>}
             </div>
           </div>
           {offer.setupPrice && offer.setupPrice > 0 && (

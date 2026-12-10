@@ -10,6 +10,7 @@ import { CRMStoreState } from '../types';
 import { logger } from '@core/utils/logger';
 import { eventBus, HUB_EVENTS } from '@core/events/eventBus';
 import { auditService } from '@/services/auditService';
+import { normalizeProductConfiguration } from '@/shared/products/productConfiguration';
 import { authFetch } from '@/lib/authFetch';
 import { queueOfficeRoomSync } from '@nexus';
 
@@ -250,6 +251,7 @@ export const createCRMSlice: StateCreator<
       
       const payload: any = {
         ...offerData,
+        ...(offerData.productConfig ? { productConfig: normalizeProductConfiguration(offerData.productConfig) } : {}),
         id,
         order: offerData.order !== undefined && offerData.order !== null ? Number(offerData.order) : 0,
         price: offerData.price !== undefined && offerData.price !== null ? Number(offerData.price) : 0,

@@ -50,3 +50,13 @@ Se você está começando agora, siga esta ordem lógica:
 - [Comunicação & Chat](./Comunicacao_Chat.md)
 - [Wiki de Conhecimento](./Wiki_Conhecimento.md)
 - [Suporte & Tickets](./Suporte_Tickets.md)
+
+### Produtos digitais, software e micro SaaS
+
+Em **Produtos → Novo Produto/Editar → Produto e entrega**, configure formato, nicho, página de vendas, aplicativo publicado, checkout externo, página de obrigado e suporte. O valor da aba Geral corresponde ao período escolhido para cada assinatura configurada, mensal ou anual. Produtos antigos mantêm seu comportamento de cobrança até receberem uma configuração explícita.
+
+A mesma aba permite cadastrar o nome do plano, selecionar o funil, guardar links de materiais internos e instruções para o comprador. O vínculo com o funil também aparece no Studio. A lista de Produtos abre os destinos em uma nova aba e mantém o checkout do Hub disponível para copiar.
+
+Escolha **Link após pagamento aprovado** para liberar o destino de entrega na confirmação do checkout próprio. A consulta usa uma credencial temporária exclusiva e valida o pedido e o pagamento no Asaas. O destino e as instruções de entrega ficam fora dos metadados públicos do checkout. Materiais internos e referências de integração permanecem internos. Um destino externo com URL pública continua sujeito aos controles de acesso do serviço que o hospeda.
+
+Convites, licenças e ativação por API ficam identificados como aguardando integração. A referência da integração é um identificador lógico. Cadastre segredos no servidor. A criação de conta, suspensão por inadimplência, renovação de licença e notificações ao comprador dependem do conector do software. Checkouts externos exigem sua própria confirmação de pagamento ou uma entrega manual. O acesso nesta versão é exibido na sessão de confirmação da compra; recuperação independente e reenvio automático exigem uma integração de entrega.

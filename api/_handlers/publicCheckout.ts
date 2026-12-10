@@ -1,3 +1,4 @@
+import { withProductAccessToken } from '../_checkout/productAccess.js';
 import { createHash } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from '../_utils/firebase.js';
@@ -101,6 +102,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           id: offerRef.id, active: true, name: offer.name || 'Produto digital',
           type: offer.type || 'SINGLE', price: offer.price || 0, setupPrice: offer.setupPrice || 0,
           orderBumps: offer.orderBumps || [],
+          ...(offer.productConfig && { productConfig: offer.productConfig }),
         },
         attribution, createdAt: Date.now(), clientId: clients.doc().id,
       };
@@ -114,7 +116,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error: 'Use os mesmos dados e itens da tentativa original para verificar o pagamento.',
       });
     }
-    if (attempt && 'result' in attempt) return res.status(200).json(attempt.result);
+    if (attempt && 'result' in attempt && attempt.result) {
+      const existingOffer = (await offerRef.get()).data();
+      return res.status(200).json(await withProductAccessToken(orgId, attempt.result, Boolean(existingOffer?.productConfig)));
+    }
     if (attempt && 'missing' in attempt) return res.status(404).json({
       code: 'CARD_NOT_STARTED', error: 'Não encontramos uma tentativa anterior. Confira o cartão antes de enviar.',
     });
@@ -142,9 +147,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const isYearly = clientData.billingCycle === 'YEARLY' && offer.type === 'SUBSCRIPTION';
+    const configuredInterval = offer.productConfig?.billingInterval;
+    const hasFixedInterval = configuredInterval === 'monthly' || configuredInterval === 'yearly';
+    const isYearly = !hasFixedInterval && clientData.billingCycle === 'YEARLY' && offer.type === 'SUBSCRIPTION';
     let value = (offer.price || 0) + bumpsTotal;
-    const cycle = 'MONTHLY';
+    const cycle = configuredInterval === 'yearly' ? 'YEARLY' : 'MONTHLY';
 
     if (isYearly) {
       value = (offer.price * 12 * 0.85) + bumpsTotal;
@@ -216,7 +223,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      // Yearly Subscription becomes a Single Payment as requested
+      // Products with a configured interval recur on that interval; legacy annual prepayment stays supported.
       if (offer.type === 'SUBSCRIPTION' && !isYearly) {
         const subscription = await asaasRequest("/subscriptions", "POST", {
           customer: asaasCustomer.id,
@@ -380,7 +387,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       lastUpdate: Date.now(),
       convertedVia: 'Pagamento Transparente',
       attribution: state?.attribution ?? attribution,
-      billingCycle: clientData.billingCycle || 'MONTHLY',
+      billingCycle: hasFixedInterval ? cycle : clientData.billingCycle || 'MONTHLY',
       invoiceUrl: checkoutUrl,
       currentPaymentId: currentPaymentId || '',
       currentSubscriptionId,
@@ -434,7 +441,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         tx.update(attemptRef, { result, completedAt: Date.now() });
         return null;
       });
-      if (previous) return res.status(200).json(previous);
+      if (previous) return res.status(200).json(await withProductAccessToken(orgId, previous, Boolean(offer.productConfig)));
     } else {
       await clientRef.set(clientRecord);
       await orderRef.set(orderRecord, { merge: true });
@@ -469,7 +476,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       console.error('[PublicCheckout] Email Automation Error:', emailErr);
     }
 
-    return res.status(200).json(result);
+    return res.status(200).json(await withProductAccessToken(orgId, result, Boolean(offer.productConfig)));
   } catch (error: unknown) {
     if (isCard) {
       // Do not echo processor errors that might include sensitive request details.

@@ -5,6 +5,7 @@ const { mockAsaasRequest, mockClientGet } = vi.hoisted(() => ({
   mockClientGet: vi.fn(),
 }));
 
+vi.mock('../_utils/authMiddleware.js', () => ({ checkRateLimit: vi.fn().mockResolvedValue(true) }));
 vi.mock('../_utils/firebase.js', () => ({
   db: {
     collection: vi.fn(() => ({

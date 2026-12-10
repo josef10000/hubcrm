@@ -3,6 +3,7 @@ import { collection, doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Offer } from '@/types';
 import { toast } from 'sonner';
+import { normalizeProductConfiguration } from '@/shared/products/productConfiguration';
 import { queueOfficeRoomSync } from '@nexus';
 
 export function useOffers(userId: string, offers: Offer[], setOffers: React.Dispatch<React.SetStateAction<Offer[]>>) {
@@ -27,6 +28,7 @@ export function useOffers(userId: string, offers: Offer[], setOffers: React.Disp
       const offerId = offerRef.id;
       const offerToSave: any = {
         ...offerData,
+        ...(offerData.productConfig ? { productConfig: normalizeProductConfiguration(offerData.productConfig) } : {}),
         id: offerId,
         name: offerData.name,
         type: offerData.type || 'SUBSCRIPTION',

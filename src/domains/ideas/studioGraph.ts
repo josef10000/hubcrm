@@ -48,7 +48,10 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
   };
   const productById = new Map<string | undefined, StudioGraphNode>(products.map(item => [item.id, lookup.get(key('product', item.id))!]));
   const icpById = new Map<string | undefined, StudioGraphNode>(icps.map(item => [item.id, lookup.get(key('icp', item.id))!]));
-  products.forEach(product => connect(productById.get(product.id), icpById.get(product.icpId)));
+  products.forEach(product => {
+    connect(productById.get(product.id), icpById.get(product.icpId));
+    connect(productById.get(product.id), lookup.get(key('funnel', product.productConfig?.linkedFunnelId || '')));
+  });
   icps.forEach(icp => (icp.linkedOfferIds || []).forEach((id: string) => connect(icpById.get(icp.id), productById.get(id))));
   blueprints.forEach(blueprint => {
     const current = lookup.get(key('offer-blueprint', blueprint.id));
