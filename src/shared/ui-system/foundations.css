@@ -49,9 +49,10 @@
 :root {
   /* Derive glass from the active theme so a theme switch never resets panels
      to a fixed opaque palette. The alpha is intentionally below full opacity. */
-  --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 76%, transparent);
+  --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 64%, transparent);
   --hub-panel-line: color-mix(in srgb, var(--text-muted) 20%, transparent);
-  --hub-control-bg: color-mix(in srgb, var(--surface-glass) 82%, transparent);
+  --hub-control-bg: color-mix(in srgb, var(--surface-glass) 74%, transparent);
+  --hub-panel-inset-bg: color-mix(in srgb, var(--surface-glass) 56%, transparent);
 }
 .hub-panel {
   border: 1px solid var(--hub-panel-line, rgba(255,255,255,.09));
@@ -136,9 +137,12 @@
 }
 
 .dark {
-  --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 76%, transparent);
+  /* `--surface-elevated` is already translucent in dark mode. Keep the final
+     panel alpha near 50%, so the environment remains clearly visible through it. */
+  --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 64%, transparent);
   --hub-panel-line: color-mix(in srgb, var(--text-muted) 20%, transparent);
-  --hub-control-bg: color-mix(in srgb, var(--surface-glass) 82%, transparent);
+  --hub-control-bg: color-mix(in srgb, var(--surface-glass) 74%, transparent);
+  --hub-panel-inset-bg: color-mix(in srgb, var(--surface-glass) 56%, transparent);
 }
 .dark:not(.theme-branco-elite) body {
   background-color: #0b0a0e;
@@ -166,9 +170,10 @@
   background: transparent !important;
 }
 .theme-branco-elite {
-  --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 76%, transparent);
+  --hub-panel-bg: color-mix(in srgb, var(--surface-elevated) 72%, transparent);
   --hub-panel-line: color-mix(in srgb, var(--text-muted) 18%, transparent);
-  --hub-control-bg: color-mix(in srgb, var(--surface-glass) 82%, transparent);
+  --hub-control-bg: color-mix(in srgb, var(--surface-glass) 74%, transparent);
+  --hub-panel-inset-bg: color-mix(in srgb, var(--surface-glass) 54%, transparent);
 }
 
 /* Native and custom form controls follow the same theme-aware glass tokens. */

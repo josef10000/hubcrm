@@ -126,7 +126,7 @@ export default function HubCentralCommandView() {
           {/* Card: Vendas digitais registradas no financeiro */}
           <div
             onClick={() => navigate('/finance')}
-            className="bg-black/40 backdrop-blur-xl border border-white/10 hover:border-primary-500/40 rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.45)] relative overflow-hidden transition-all cursor-pointer group"
+            className="hub-panel backdrop-blur-xl hover:border-primary-500/40 rounded-2xl p-4 relative overflow-hidden transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
@@ -197,7 +197,7 @@ export default function HubCentralCommandView() {
           {/* Card: Fluxo de Caixa Real */}
           <div
             onClick={() => navigate('/finance')}
-            className="bg-black/40 backdrop-blur-xl border border-white/10 hover:border-primary-500/40 rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.45)] transition-all cursor-pointer group"
+            className="hub-panel backdrop-blur-xl hover:border-primary-500/40 rounded-2xl p-4 transition-all cursor-pointer group"
           >
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
@@ -278,7 +278,7 @@ export default function HubCentralCommandView() {
         {/* COLUNA DIREITA (3 COLS) — DAVINCI IA & ATALHOS */}
         <div className="col-span-12 lg:col-span-3 space-y-4">
           {/* Card: Davinci & Agentes de IA */}
-          <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+          <div className="hub-panel backdrop-blur-xl rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-primary-500/15 text-primary-400">
@@ -374,7 +374,7 @@ export default function HubCentralCommandView() {
           </div>
 
           {/* Card: Atalhos de Produção Operacional */}
-          <div className="bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+          <div className="hub-panel backdrop-blur-xl rounded-2xl p-4">
             <div className="flex items-center justify-between mb-2.5">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-primary-500/15 text-primary-400">
