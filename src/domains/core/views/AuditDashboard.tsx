@@ -76,43 +76,43 @@ const AuditDashboard: React.FC = () => {
       </div>
 
       {/* Stats Quick View */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div style={GLASS_STYLES.base} className="p-4 rounded-2xl border-red-500/20">
+      <div className="hub-metric-grid grid grid-cols-1 md:grid-cols-3">
+        <div style={GLASS_STYLES.base} className="hub-metric-tile p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-red-500/10 rounded-lg">
+            <div data-hub-metric-icon="true" className="text-red-500">
               <Trash2 className="w-5 h-5 text-red-500" />
             </div>
             <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Exclusões (24h)</p>
-              <p className="text-2xl font-bold text-white">
+              <p data-hub-metric-label="true">Exclusões (24h)</p>
+              <p data-hub-metric-value="true">
                 {logs.filter(l => l.action.includes('DELETED') && (Date.now() - l.timestamp < 86400000)).length}
               </p>
             </div>
           </div>
         </div>
 
-        <div style={GLASS_STYLES.base} className="p-4 rounded-2xl border-amber-500/20">
+        <div style={GLASS_STYLES.base} className="hub-metric-tile p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-500/10 rounded-lg">
+            <div data-hub-metric-icon="true" className="text-amber-500">
               <AlertTriangle className="w-5 h-5 text-amber-500" />
             </div>
             <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Ações de Risco</p>
-              <p className="text-2xl font-bold text-white">
+              <p data-hub-metric-label="true">Ações de Risco</p>
+              <p data-hub-metric-value="true">
                 {logs.filter(l => (l.action.includes('DOWNLOAD') || l.action.includes('EXPORT'))).length}
               </p>
             </div>
           </div>
         </div>
 
-        <div style={GLASS_STYLES.base} className="p-4 rounded-2xl border-blue-500/20">
+        <div style={GLASS_STYLES.base} className="hub-metric-tile p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-500/10 rounded-lg">
+            <div data-hub-metric-icon="true" className="text-blue-500">
               <User className="w-5 h-5 text-blue-500" />
             </div>
             <div>
-              <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Usuários Ativos</p>
-              <p className="text-2xl font-bold text-white">
+              <p data-hub-metric-label="true">Usuários Ativos</p>
+              <p data-hub-metric-value="true">
                 {new Set(logs.map(l => l.userId)).size}
               </p>
             </div>

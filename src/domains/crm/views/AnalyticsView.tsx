@@ -382,46 +382,46 @@ export default function AnalyticsView() {
 
         {/* Visão Gerencial */}
         <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 mt-12">Visão Gerencial</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Ticket Médio</p>
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">R$ {ticketMedio.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
+        <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Ticket Médio</p>
+            <p data-hub-metric-value="true" className="mb-2">R$ {ticketMedio.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Novos Clientes (Mês)</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Novos Clientes (Mês)</p>
             <div className="flex items-end gap-3">
-              <p className="text-3xl font-bold text-emerald-400">{novosClientesMes}</p>
-              <span className="text-sm text-emerald-400/80 mb-1 font-medium">(+ R$ {mrrNovo.toLocaleString('pt-BR')})</span>
+              <p data-hub-metric-value="true" data-hub-metric-tone="success">{novosClientesMes}</p>
+              <span data-hub-metric-note="true" className="mb-1">(+ R$ {mrrNovo.toLocaleString('pt-BR')})</span>
             </div>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Cancelamentos (Total)</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Cancelamentos (Total)</p>
             <div className="flex items-end gap-3">
-              <p className="text-3xl font-bold text-red-400">{canceledClients}</p>
-              <span className="text-sm text-red-400/80 mb-1 font-medium">(- R$ {mrrPerdido.toLocaleString('pt-BR')})</span>
+              <p data-hub-metric-value="true" data-hub-metric-tone="critical">{canceledClients}</p>
+              <span data-hub-metric-note="true" className="mb-1">(- R$ {mrrPerdido.toLocaleString('pt-BR')})</span>
             </div>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">MRR Líquido (Mês)</p>
-            <p className={`text-3xl font-bold ${mrrLiquido >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">MRR Líquido (Mês)</p>
+            <p data-hub-metric-value="true" data-hub-metric-tone={mrrLiquido >= 0 ? 'success' : 'critical'}>
               {mrrLiquido >= 0 ? '+' : '-'} R$ {Math.abs(mrrLiquido).toLocaleString('pt-BR')}
             </p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Tempo Médio de Entrega</p>
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{tempoMedioEntrega.toFixed(1)} dias</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Tempo Médio de Entrega</p>
+            <p data-hub-metric-value="true">{tempoMedioEntrega.toFixed(1)} dias</p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Taxa de Briefing Concluído</p>
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{taxaBriefing}%</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Taxa de Briefing Concluído</p>
+            <p data-hub-metric-value="true">{taxaBriefing}%</p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Taxa de Indicação</p>
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{taxaIndicacao}%</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Taxa de Indicação</p>
+            <p data-hub-metric-value="true">{taxaIndicacao}%</p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Upsell por Cliente (Combo)</p>
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{taxaUpsell}%</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Upsell por Cliente (Combo)</p>
+            <p data-hub-metric-value="true">{taxaUpsell}%</p>
           </div>
         </div>
 
@@ -497,27 +497,27 @@ export default function AnalyticsView() {
 
         {/* Previsão de Caixa */}
         <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 mt-12">Previsão de Caixa (Forecast)</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Receita Prevista (30 dias)</p>
-            <p className="text-3xl font-bold text-primary-400">R$ {cash30Days.toLocaleString('pt-BR')}</p>
+        <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Receita Prevista (30 dias)</p>
+            <p data-hub-metric-value="true">R$ {cash30Days.toLocaleString('pt-BR')}</p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Receita Próxima (7 dias)</p>
-            <p className="text-3xl font-bold text-emerald-400">R$ {cash7Days.toLocaleString('pt-BR')}</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Receita Próxima (7 dias)</p>
+            <p data-hub-metric-value="true" data-hub-metric-tone="success">R$ {cash7Days.toLocaleString('pt-BR')}</p>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Cobranças em Risco</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Cobranças em Risco</p>
             <div className="flex items-end gap-3">
-              <p className="text-3xl font-bold text-red-400">R$ {overdueAmount.toLocaleString('pt-BR')}</p>
-              <span className="text-sm text-red-400/80 mb-1 font-medium">({overdueClients.length} clientes)</span>
+              <p data-hub-metric-value="true" data-hub-metric-tone="critical">R$ {overdueAmount.toLocaleString('pt-BR')}</p>
+              <span data-hub-metric-note="true" className="mb-1">({overdueClients.length} clientes)</span>
             </div>
           </div>
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Impacto de Cancelamentos</p>
+          <div className="hub-metric-tile">
+            <p data-hub-metric-label="true">Impacto de Cancelamentos</p>
             <div className="flex items-end gap-3">
-              <p className="text-3xl font-bold text-red-400">R$ {mrrPerdido.toLocaleString('pt-BR')}</p>
-              <span className="text-sm text-red-400/80 mb-1 font-medium">({canceledClients} clientes)</span>
+              <p data-hub-metric-value="true" data-hub-metric-tone="critical">R$ {mrrPerdido.toLocaleString('pt-BR')}</p>
+              <span data-hub-metric-note="true" className="mb-1">({canceledClients} clientes)</span>
             </div>
           </div>
         </div>

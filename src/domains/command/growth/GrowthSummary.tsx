@@ -43,33 +43,33 @@ export function GrowthSummary({
   return (
     <>
       {" "}
-      <div className="growth-kpis">
-        <article>
-          <span>Receita própria paga</span>
-          <strong>{money(result.gross)}</strong>
-          <small>
+      <div className="growth-kpis hub-metric-grid">
+        <article className="hub-metric-tile">
+          <span data-hub-metric-label="true">Receita própria paga</span>
+          <strong data-hub-metric-value="true">{money(result.gross)}</strong>
+          <small data-hub-metric-note="true">
             {number(result.paid.filter((o) => o.kind !== "affiliate").length)}{" "}
             pedidos pagos
           </small>
         </article>
-        <article>
-          <span>Comissões confirmadas</span>
-          <strong>{money(result.commissions)}</strong>
-          <small>Receita de produtos afiliados</small>
+        <article className="hub-metric-tile">
+          <span data-hub-metric-label="true">Comissões confirmadas</span>
+          <strong data-hub-metric-value="true">{money(result.commissions)}</strong>
+          <small data-hub-metric-note="true">Receita de produtos afiliados</small>
         </article>
-        <article>
-          <span>Conversão observada</span>
-          <strong>
+        <article className="hub-metric-tile">
+          <span data-hub-metric-label="true">Conversão observada</span>
+          <strong data-hub-metric-value="true">
             {pct(result.paid.length, result.count("session_started"))}
           </strong>
-          <small>
+          <small data-hub-metric-note="true">
             {number(result.count("session_started"))} sessões diárias/produto
           </small>
         </article>
-        <article>
-          <span>Origem de conteúdo conhecida</span>
-          <strong>{pct(result.known, result.paid.length)}</strong>
-          <small>
+        <article className="hub-metric-tile">
+          <span data-hub-metric-label="true">Origem de conteúdo conhecida</span>
+          <strong data-hub-metric-value="true">{pct(result.known, result.paid.length)}</strong>
+          <small data-hub-metric-note="true">
             {number(result.known)} de {number(result.paid.length)} vendas
           </small>
         </article>

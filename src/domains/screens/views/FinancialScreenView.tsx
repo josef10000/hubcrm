@@ -58,63 +58,63 @@ export default function FinancialScreenView() {
       <div className={`space-y-6 transition-all duration-500 ${celebrationPulse ? 'scale-[1.005]' : ''}`}>
         
         {/* ── 1. CARDS GIGANTES DE VALOR GERADO VS VALOR PAGO (GRID 4 COLUNAS) ─ */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="hub-metric-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
           
           {/* Card 1: ⚡ VALOR TOTAL GERADO HOJE */}
-          <div className="p-5 rounded-3xl bg-[#0b1122]/90 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-xl group hover:border-cyan-500/40 transition-all">
-            <div className="absolute -right-6 -bottom-6 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all" />
+          <div className="hub-metric-tile relative">
+            <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                <Zap className="w-4 h-4 text-cyan-400" />
+              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
+                <Zap data-hub-metric-icon="true" className="w-4 h-4 text-cyan-400" />
                 Valor Gerado Hoje
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              <span data-hub-metric-badge="true">
                 {metrics.totalTentativas} Cobranças
               </span>
             </div>
-            <div className="text-3xl lg:text-4xl font-black font-mono text-white tracking-tight">
+            <div data-hub-metric-value="true" className="font-mono">
               R$ {metrics.valorGerado.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <p className="text-[11px] text-gray-400 mt-2 flex items-center gap-1">
+            <p data-hub-metric-note="true" className="mt-2">
               <span>Soma dos lançamentos de entrada registrados, sem cancelados</span>
             </p>
           </div>
 
           {/* Card 2: ✅ VALOR TOTAL PAGO HOJE */}
-          <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0c1e19]/90 to-[#07130e]/90 border-2 border-emerald-500/40 shadow-2xl relative overflow-hidden backdrop-blur-xl group hover:border-emerald-400 transition-all ring-1 ring-emerald-500/20">
-            <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl group-hover:bg-emerald-500/30 transition-all" />
+          <div className="hub-metric-tile relative">
+            <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
+                <CheckCircle2 data-hub-metric-icon="true" className="w-4 h-4 text-emerald-400" />
                 Valor Pago / Caixa
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse">
+              <span data-hub-metric-badge="true">
                 {metrics.totalVendasPagas} Confirmadas
               </span>
             </div>
-            <div className="text-3xl lg:text-4xl font-black font-mono text-emerald-300 tracking-tight">
+            <div data-hub-metric-value="true" data-hub-metric-tone="success" className="font-mono">
               R$ {metrics.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <p className="text-[11px] text-emerald-400/80 mt-2 font-medium">
+            <p data-hub-metric-note="true" className="mt-2">
               Valor marcado como pago no financeiro
             </p>
           </div>
 
           {/* Card 3: 📈 TAXA DE CONVERSÃO DO CAIXA */}
-          <div className="p-5 rounded-3xl bg-[#0b1122]/90 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-xl group hover:border-indigo-500/40 transition-all">
-            <div className="absolute -right-6 -bottom-6 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-all" />
+          <div className="hub-metric-tile relative">
+            <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-indigo-400" />
+              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
+                <TrendingUp data-hub-metric-icon="true" className="w-4 h-4 text-indigo-400" />
                 Percentual pago
               </span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+              <span data-hub-metric-badge="true" className={`text-[10px] font-bold ${
                 metrics.taxaPagos >= 70 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-amber-500/10 text-amber-300 border-amber-500/20'
               }`}>
                 {metrics.taxaPagos >= 70 ? 'Maioria pagos' : 'Acompanhar'}
               </span>
             </div>
-            <div className="text-3xl lg:text-4xl font-black font-mono text-white tracking-tight flex items-baseline gap-2">
+            <div data-hub-metric-value="true" className="font-mono flex items-baseline gap-2">
               {metrics.taxaPagos.toFixed(1)}%
             </div>
             <div className="w-full bg-white/10 h-1.5 rounded-full mt-3 overflow-hidden">
@@ -123,25 +123,25 @@ export default function FinancialScreenView() {
                 style={{ width: `${Math.min(100, metrics.taxaPagos)}%` }}
               />
             </div>
-            <p className="mt-2 text-[10px] text-gray-500">{metrics.totalVendasPagas} pagos de {metrics.totalTentativas} lançamentos não cancelados</p>
+            <p data-hub-metric-note="true" className="mt-2">{metrics.totalVendasPagas} pagos de {metrics.totalTentativas} lançamentos não cancelados</p>
           </div>
 
           {/* Card 4: 🔄 PENDENTE DE RECUPERAÇÃO */}
-          <div className="p-5 rounded-3xl bg-[#140e11]/90 border border-amber-500/30 shadow-2xl relative overflow-hidden backdrop-blur-xl group hover:border-amber-400/50 transition-all">
-            <div className="absolute -right-6 -bottom-6 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all" />
+          <div className="hub-metric-tile relative">
+            <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-amber-400" />
+              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
+                <Clock data-hub-metric-icon="true" className="w-4 h-4 text-amber-400" />
                 Valor pendente
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+              <span data-hub-metric-badge="true">
                 {todayPendingTransactions.length} Pendentes
               </span>
             </div>
-            <div className="text-3xl lg:text-4xl font-black font-mono text-amber-300 tracking-tight">
+            <div data-hub-metric-value="true" data-hub-metric-tone="warning" className="font-mono">
               R$ {metrics.valorPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <p className="text-[11px] text-amber-400/80 mt-2 font-medium">
+            <p data-hub-metric-note="true" className="mt-2">
               Valor aguardando baixa ou confirmação
             </p>
           </div>

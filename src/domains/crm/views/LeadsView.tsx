@@ -166,35 +166,35 @@ export default function LeadsView() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
+      <div className="hub-metric-grid grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <Users className="w-4 h-4 text-blue-400" />
-            <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Leads Ativos</span>
+            <Users data-hub-metric-icon="true" className="w-4 h-4 text-blue-400" />
+            <span data-hub-metric-label="true">Leads Ativos</span>
           </div>
-          <p className="text-2xl font-bold text-white">{stats.activeCount}</p>
-          <button onClick={handleCleanup} className="mt-2 text-[10px] text-blue-400 hover:text-blue-300 underline font-medium">Sincronizar Banco</button>
+          <p data-hub-metric-value="true">{stats.activeCount}</p>
+          <button data-hub-metric-note="true" onClick={handleCleanup} className="mt-2 text-[10px] text-blue-400 hover:text-blue-300 underline font-medium">Sincronizar Banco</button>
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
+        <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Taxa Conversão</span>
+            <TrendingUp data-hub-metric-icon="true" className="w-4 h-4 text-emerald-400" />
+            <span data-hub-metric-label="true">Taxa Conversão</span>
           </div>
-          <p className="text-2xl font-bold text-emerald-400">{stats.conversionRate}%</p>
+          <p data-hub-metric-value="true">{stats.conversionRate}%</p>
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
+        <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <DollarSign className="w-4 h-4 text-amber-400" />
-            <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Valor Pipeline</span>
+            <DollarSign data-hub-metric-icon="true" className="w-4 h-4 text-amber-400" />
+            <span data-hub-metric-label="true">Valor Pipeline</span>
           </div>
-          <p className="text-2xl font-bold text-amber-400">R$ {stats.totalPipelineValue.toLocaleString('pt-BR')}</p>
+          <p data-hub-metric-value="true">R$ {stats.totalPipelineValue.toLocaleString('pt-BR')}</p>
         </div>
-        <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4">
+        <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <UserPlus className="w-4 h-4 text-purple-400" />
-            <span className="text-xs text-gray-500 uppercase font-bold tracking-wider">Novos (Mês)</span>
+            <UserPlus data-hub-metric-icon="true" className="w-4 h-4 text-purple-400" />
+            <span data-hub-metric-label="true">Novos (Mês)</span>
           </div>
-          <p className="text-2xl font-bold text-purple-400">{stats.thisMonthCount}</p>
+          <p data-hub-metric-value="true">{stats.thisMonthCount}</p>
         </div>
       </div>
 

@@ -19,6 +19,7 @@ Este arquivo estabelece as regras de desenvolvimento e persistência de memória
 ## 3. Regras globais de interface
 - **Dropdowns**: use `HubSelect` para escolhas e `HubAutocomplete` para texto livre com sugestões. Eles aplicam superfície opaca, cores do tema, acesso por teclado e fechamento ao clicar fora/Escape. Não use `<select>`, `<datalist>` ou `input[list]` diretamente em telas; `HubSelect` é a única exceção interna que preserva semântica de formulário.
 - **Janelas e menus flutuantes**: todo diálogo/modal fecha ao clicar no backdrop, sem fechar quando o clique ocorre no conteúdo. Popovers e menus usam `useOutsideDismiss`, registrando a camada mais interna e marcando painéis portados com `data-hub-popup` para não fechar janelas ancestrais por engano. Superfícies de tela cheia sem backdrop mantêm controle explícito de saída.
+- **Indicadores e métricas**: telas novas usam `.hub-metric-grid` e `.hub-metric-tile` com `data-hub-metric-label`, `data-hub-metric-value` e `data-hub-metric-note`. Mantenha o fundo integrado, sem cartões individuais, bordas, sombras ou caixas coloridas de ícones; use tipografia, contraste e espaço. Cor semântica fica reservada a estados importantes (`data-hub-metric-tone`). Preserve a superfície dos painéis de conteúdo e mantenha gráficos/barras quando explicam dados. Consulte `docs/ui-interaction-rules.md`.
 - **Verificação**: `npm run check:ui-controls` impede a volta de controles nativos de escolha. Revise também clique externo, Escape, clique dentro e interações aninhadas.
 
 ## 4. Deploy e Push Automático para o GitHub

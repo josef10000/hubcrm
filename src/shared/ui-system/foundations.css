@@ -45,6 +45,81 @@
   ::selection { background: color-mix(in srgb, var(--primary-400) 32%, transparent); }
 }
 
+/* Metric groups rely on type, spacing and semantic color instead of mini-cards. */
+.hub-metric-grid {
+  display: grid;
+  gap: clamp(1rem, 2.4vw, 2rem);
+}
+.hub-metric-tile {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.hub-metric-tile [data-hub-metric-icon] {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.hub-metric-tile [data-hub-metric-decoration] { display: none !important; }
+.hub-metric-tile [data-hub-metric-label] {
+  display: block;
+  color: var(--text-muted, #94a3b8) !important;
+  font-size: .75rem;
+  font-weight: 550;
+  letter-spacing: .01em;
+  line-height: 1.45;
+  text-transform: none;
+}
+.hub-metric-tile [data-hub-metric-label] [data-hub-metric-icon] {
+  margin-right: .35rem;
+  vertical-align: middle;
+}
+.hub-metric-tile [data-hub-metric-value] {
+  color: var(--text-main, #f8fafc) !important;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 720;
+  letter-spacing: -.04em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.hub-metric-tile [data-hub-metric-note] {
+  display: block;
+  margin: 0;
+  color: var(--text-muted, #94a3b8) !important;
+  font-size: .7rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.hub-metric-tile [data-hub-metric-badge] {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.hub-metric-tile [data-hub-metric-tone="success"] { color: #34d399 !important; }
+.hub-metric-tile [data-hub-metric-tone="warning"] { color: #fbbf24 !important; }
+.hub-metric-tile [data-hub-metric-tone="critical"] { color: #fb7185 !important; }
+@media (max-width: 640px) {
+  .hub-metric-tile [data-hub-metric-value] { font-size: clamp(1.35rem, 6vw, 1.7rem); }
+}
+
 @media (pointer: coarse) {
   .hub-button { min-height: 44px; min-width: 44px; }
 }

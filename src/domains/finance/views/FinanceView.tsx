@@ -209,32 +209,32 @@ export default function FinanceView() {
 
         {activeTab === 'resumo' ? (
           <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-            <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
+          <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-3 mb-8">
+            <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-gray-500 dark:text-gray-400 font-medium">Receitas registradas</h3>
-                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg"><TrendingUp size={20} /></div>
+                <h3 data-hub-metric-label="true">Receitas registradas</h3>
+                <div data-hub-metric-icon="true" className="text-emerald-400"><TrendingUp size={20} /></div>
               </div>
-              <p className="text-3xl font-bold text-gray-900 dark:text-white">R$ {totalIncome.toFixed(2).replace('.', ',')}</p>
+              <p data-hub-metric-value="true">R$ {totalIncome.toFixed(2).replace('.', ',')}</p>
             </div>
             
-            <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
+            <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-gray-500 dark:text-gray-400 font-medium">Despesas Atuais</h3>
-                <div className="p-2 bg-red-500/20 text-red-400 rounded-lg"><TrendingDown size={20} /></div>
+                <h3 data-hub-metric-label="true">Despesas Atuais</h3>
+                <div data-hub-metric-icon="true" className="text-red-400"><TrendingDown size={20} /></div>
               </div>
-              <p className="text-3xl font-bold text-gray-900 dark:text-white">R$ {totalExpenses.toFixed(2).replace('.', ',')}</p>
-              <div className={`mt-2 text-xs font-medium px-2 py-1 rounded-lg inline-block ${budgetHealth > 100 ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
+              <p data-hub-metric-value="true">R$ {totalExpenses.toFixed(2).replace('.', ',')}</p>
+              <div data-hub-metric-note="true" className={`mt-2 ${budgetHealth > 100 ? 'text-red-400' : 'text-emerald-400'}`}>
                 {totalBudget > 0 ? `${budgetHealth.toFixed(0)}% do orçamento consumido` : 'Sem orçamento planejado'}
               </div>
             </div>
 
-            <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
+            <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-gray-500 dark:text-gray-400 font-medium">Lucro Líquido</h3>
-                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg"><DollarSign size={20} /></div>
+                <h3 data-hub-metric-label="true">Lucro Líquido</h3>
+                <div data-hub-metric-icon="true" className="text-blue-400"><DollarSign size={20} /></div>
               </div>
-              <p className={`text-3xl font-bold ${netProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+              <p data-hub-metric-value="true" data-hub-metric-tone={netProfit >= 0 ? 'success' : 'critical'}>
                 R$ {netProfit.toFixed(2).replace('.', ',')}
               </p>
             </div>

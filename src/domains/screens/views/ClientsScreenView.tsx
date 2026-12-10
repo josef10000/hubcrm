@@ -84,7 +84,7 @@ export default function ClientsScreenView() {
     >
       <div className="space-y-6">
         {loadError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">Não foi possível carregar os pedidos. Verifique o acesso ao banco e tente novamente.</div>}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="hub-metric-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
           <Metric icon={ShoppingBag} label="Pedidos recebidos hoje" value={String(todayOrders.length)} color="cyan" />
           <Metric icon={CircleDollarSign} label="Valor marcado como pago" value={money(paidRevenue)} color="emerald" />
           <Metric icon={Radio} label="Pedidos pendentes" value={String(pendingOrders.length)} color="amber" />
@@ -123,6 +123,6 @@ export default function ClientsScreenView() {
 }
 
 function Metric({ icon: Icon, label, value, color, detail }: { icon: React.ElementType; label: string; value: string; color: string; detail?: string }) {
-  return <div className="rounded-3xl border border-white/10 bg-[#0b1122]/90 p-5 shadow-xl"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-400"><Icon className={`h-4 w-4 text-${color}-400`} />{label}</div><p className="mt-3 font-mono text-2xl font-black text-white">{value}</p>{detail && <p className="mt-2 text-[10px] text-gray-500">{detail}</p>}</div>;
+  return <div className="hub-metric-tile"><div className="flex items-center gap-2"><Icon data-hub-metric-icon="true" className={`h-4 w-4 text-${color}-400`} /><span data-hub-metric-label="true">{label}</span></div><p data-hub-metric-value="true" className="mt-2 font-mono">{value}</p>{detail && <p data-hub-metric-note="true" className="mt-1">{detail}</p>}</div>;
 }
 function Empty({ text }: { text: string }) { return <div className="flex min-h-28 items-center justify-center gap-2 text-center text-sm text-gray-500"><Package className="h-5 w-5" />{text}</div>; }

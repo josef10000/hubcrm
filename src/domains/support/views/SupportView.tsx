@@ -61,34 +61,34 @@ export default function SupportView() {
         </div>
 
         {/* Global Metrics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-[2]">
-          <div className="bg-white/5 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-lg">
+        <div className="hub-metric-grid grid grid-cols-2 sm:grid-cols-4 gap-4 flex-[2]">
+          <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1">
-              <Star className="w-4 h-4 text-amber-500" />
-              <span className="text-[10px] font-bold text-gray-400 uppercase">Média CSAT</span>
+              <Star data-hub-metric-icon="true" className="w-4 h-4 text-amber-500" />
+              <span data-hub-metric-label="true">Média CSAT</span>
             </div>
-            <p className="text-2xl font-black text-amber-500">{metrics.avgCsat || 'N/A'}</p>
+            <p data-hub-metric-value="true">{metrics.avgCsat || 'N/A'}</p>
           </div>
-          <div className="bg-white/5 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-lg">
+          <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1 text-red-500">
-              <Clock className="w-4 h-4" />
-              <span className="text-[10px] font-bold text-gray-400 uppercase">SLA Atrasado</span>
+              <Clock data-hub-metric-icon="true" className="w-4 h-4" />
+              <span data-hub-metric-label="true">SLA Atrasado</span>
             </div>
-            <p className="text-2xl font-black text-red-500">{metrics.slaMetrics.atrasados}</p>
+            <p data-hub-metric-value="true">{metrics.slaMetrics.atrasados}</p>
           </div>
-          <div className="bg-white/5 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-lg">
+          <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1 text-blue-500">
-              <Users className="w-4 h-4" />
-              <span className="text-[10px] font-bold text-gray-400 uppercase">Em Aberto</span>
+              <Users data-hub-metric-icon="true" className="w-4 h-4" />
+              <span data-hub-metric-label="true">Em Aberto</span>
             </div>
-            <p className="text-2xl font-black text-blue-500">{requests.filter(r => r.status !== 'concluido').length}</p>
+            <p data-hub-metric-value="true">{requests.filter(r => r.status !== 'concluido').length}</p>
           </div>
-          <div className="bg-white/5 backdrop-blur-md p-4 rounded-3xl border border-white/10 shadow-lg">
+          <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1 text-emerald-500">
-              <CheckCircle size={16} />
-              <span className="text-[10px] font-bold text-gray-400 uppercase">Resolvidos</span>
+              <CheckCircle data-hub-metric-icon="true" size={16} />
+              <span data-hub-metric-label="true">Resolvidos</span>
             </div>
-            <p className="text-2xl font-black text-emerald-500">{requests.filter(r => r.status === 'concluido').length}</p>
+            <p data-hub-metric-value="true">{requests.filter(r => r.status === 'concluido').length}</p>
           </div>
         </div>
       </div>

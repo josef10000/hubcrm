@@ -64,34 +64,34 @@ export const NexusStats: React.FC = () => {
       </div>
 
       {/* Header Stats */}
-      <div className="md:col-span-12 grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="hub-metric-grid md:col-span-12 grid grid-cols-1 sm:grid-cols-4">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white/5 border border-white/10 p-6 rounded-[2rem] flex flex-col gap-2 relative overflow-hidden group"
+          className="hub-metric-tile flex flex-col gap-2 relative"
         >
-          <div className="absolute -right-4 -top-4 w-24 h-24 bg-orange-500/10 blur-3xl rounded-full group-hover:scale-150 transition-transform duration-700" />
-          <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Streak de Sabedoria</span>
+          <div data-hub-metric-decoration="true" className="absolute -right-4 -top-4 w-24 h-24 bg-orange-500/10 blur-3xl rounded-full" />
+          <span data-hub-metric-label="true">Streak de Sabedoria</span>
           <div className="flex items-end gap-2">
-            <span className="text-4xl font-black text-orange-500">{streak}</span>
-            <span className="text-xs font-bold text-gray-400 mb-1.5 uppercase">Dias Seguidos</span>
+            <span data-hub-metric-value="true" className="text-orange-500">{streak}</span>
+            <span data-hub-metric-note="true" className="mb-1.5">Dias Seguidos</span>
           </div>
-          <i className="ph-fill ph-fire text-orange-500/20 absolute bottom-4 right-4 text-4xl" />
+          <i data-hub-metric-decoration="true" className="ph-fill ph-fire text-orange-500/20 absolute bottom-4 right-4 text-4xl" />
         </motion.div>
 
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white/5 border border-white/10 p-6 rounded-[2rem] flex flex-col gap-3 relative overflow-hidden group"
+          className="hub-metric-tile flex flex-col gap-3 relative"
         >
-          <div className="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/10 blur-3xl rounded-full group-hover:scale-150 transition-transform duration-700" />
+          <div data-hub-metric-decoration="true" className="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/10 blur-3xl rounded-full" />
           {/* Ritmo */}
           <div>
-            <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Ritmo de Leitura</span>
+            <span data-hub-metric-label="true">Ritmo de Leitura</span>
             <div className="flex items-end gap-2 mt-1">
-              <span className="text-3xl font-black text-blue-400">{readingRhythm.avgPerDay}</span>
-              <span className="text-[10px] font-bold text-gray-400 mb-1 uppercase">Pág / Dia</span>
+              <span data-hub-metric-value="true" className="text-blue-400">{readingRhythm.avgPerDay}</span>
+              <span data-hub-metric-note="true" className="mb-1">Pág / Dia</span>
             </div>
           </div>
           {/* Consistência */}
@@ -109,20 +109,20 @@ export const NexusStats: React.FC = () => {
               />
             </div>
           </div>
-          <i className="ph-fill ph-chart-line-up text-blue-500/15 absolute bottom-3 right-4 text-3xl" />
+          <i data-hub-metric-decoration="true" className="ph-fill ph-chart-line-up text-blue-500/15 absolute bottom-3 right-4 text-3xl" />
         </motion.div>
 
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white/5 border border-white/10 p-6 rounded-[2rem] flex flex-col gap-2 relative overflow-hidden group"
+          className="hub-metric-tile flex flex-col gap-2 relative"
         >
-          <div className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 blur-3xl rounded-full group-hover:scale-150 transition-transform duration-700" />
-          <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Meta de {new Date().getFullYear()}</span>
+          <div data-hub-metric-decoration="true" className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 blur-3xl rounded-full" />
+          <span data-hub-metric-label="true">Meta de {new Date().getFullYear()}</span>
           <div className="flex items-end gap-2">
-            <span className="text-4xl font-black text-emerald-500">{books.filter(b => b.status === 'finished').length}</span>
-            <span className="text-xs font-bold text-gray-400 mb-1.5 uppercase">Lidos / 50</span>
+            <span data-hub-metric-value="true" className="text-emerald-500">{books.filter(b => b.status === 'finished').length}</span>
+            <span data-hub-metric-note="true" className="mb-1.5">Lidos / 50</span>
           </div>
           <div className="w-full h-1 bg-white/5 rounded-full mt-2 overflow-hidden">
             <div className="h-full bg-emerald-500" style={{ width: `${(books.filter(b => b.status === 'finished').length / 50) * 100}%` }} />
@@ -133,19 +133,19 @@ export const NexusStats: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="bg-white/5 border border-white/10 p-6 rounded-[2rem] flex flex-col gap-2 relative overflow-hidden group"
+          className="hub-metric-tile flex flex-col gap-2 relative"
         >
-          <div className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/10 blur-3xl rounded-full group-hover:scale-150 transition-transform duration-700" />
-          <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Taxa de Retenção</span>
+          <div data-hub-metric-decoration="true" className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/10 blur-3xl rounded-full" />
+          <span data-hub-metric-label="true">Taxa de Retenção</span>
           <div className="flex items-end gap-2">
-            <span className="text-4xl font-black text-purple-500">
+            <span data-hub-metric-value="true" className="text-purple-500">
               {(() => {
                 const totalPages = books.reduce((acc, b) => acc + (b.currentPage || 0), 0);
                 if (totalPages === 0) return 0;
                 return Math.round((notes.length / totalPages) * 100);
               })()}
             </span>
-            <span className="text-xs font-bold text-gray-400 mb-1.5 uppercase">% Insights</span>
+            <span data-hub-metric-note="true" className="mb-1.5">% Insights</span>
           </div>
           <div className="mt-1 flex flex-col">
             <span className="text-[9px] font-black text-purple-400 uppercase tracking-tighter">Insights por 100 páginas</span>
@@ -153,7 +153,7 @@ export const NexusStats: React.FC = () => {
               Reflete a densidade de anotações sobre o volume lido
             </p>
           </div>
-          <div className="absolute bottom-4 right-4 bg-purple-500/10 w-10 h-10 rounded-xl flex items-center justify-center border border-purple-500/10">
+          <div data-hub-metric-badge="true" className="absolute bottom-4 right-4 flex items-center justify-center">
             <span className="text-[10px] font-black text-purple-400">{notes.length}</span>
           </div>
         </motion.div>

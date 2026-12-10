@@ -115,35 +115,35 @@ export default function MonitoringView({ clients }: { clients: Client[] }) {
       <div className="max-w-6xl mx-auto">
         
         {/* Dashboard Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-3xl p-6 shadow-lg">
+        <div className="hub-metric-grid grid grid-cols-1 md:grid-cols-3 mb-8">
+          <div className="hub-metric-tile">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-gray-500 dark:text-gray-400 font-medium">Sites Monitorados</h3>
-              <div className="w-10 h-10 rounded-full bg-primary-500/20 flex items-center justify-center text-primary-500">
+              <h3 data-hub-metric-label="true">Sites Monitorados</h3>
+              <div data-hub-metric-icon="true" className="text-primary-500">
                 <Globe size={20} />
               </div>
             </div>
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{monitors.length}</p>
+            <p data-hub-metric-value="true">{monitors.length}</p>
           </div>
           
-          <div className="bg-white dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-3xl p-6 shadow-lg">
+          <div className="hub-metric-tile">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-gray-500 dark:text-gray-400 font-medium">Sites Online</h3>
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-500">
+              <h3 data-hub-metric-label="true">Sites Online</h3>
+              <div data-hub-metric-icon="true" className="text-emerald-500">
                 <CheckCircle size={20} />
               </div>
             </div>
-            <p className="text-3xl font-bold text-emerald-500">{onlineCount}</p>
+            <p data-hub-metric-value="true" data-hub-metric-tone="success">{onlineCount}</p>
           </div>
 
-          <div className="bg-white dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-3xl p-6 shadow-lg">
+          <div className="hub-metric-tile">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-gray-500 dark:text-gray-400 font-medium">Sites Offline</h3>
-              <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center text-red-500">
+              <h3 data-hub-metric-label="true">Sites Offline</h3>
+              <div data-hub-metric-icon="true" className="text-red-500">
                 <XCircle size={20} />
               </div>
             </div>
-            <p className="text-3xl font-bold text-red-500">{offlineCount}</p>
+            <p data-hub-metric-value="true" data-hub-metric-tone="critical">{offlineCount}</p>
           </div>
         </div>
 

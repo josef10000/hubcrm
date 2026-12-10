@@ -38,12 +38,12 @@ function itemsOf<K extends PlanItem['kind']>(items: PlanItem[], kind: K) {
 }
 
 function Metrics({ children }: { children: ReactNode }) {
-  return <dl className="mb-4 flex flex-wrap gap-x-6 gap-y-2 rounded-2xl border border-text-muted/15 bg-surface-bg/50 p-3 sm:p-4">{children}</dl>;
+  return <dl className="hub-metric-grid mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] border-0 bg-transparent p-0">{children}</dl>;
 }
 
 function Metric({ label, value, alert = false }: { label: string; value: string; alert?: boolean }) {
-  return <div className="min-w-0 flex-1 basis-24"><dt className="text-xs text-text-muted">{label}</dt>
-    <dd className={`break-words text-lg font-semibold tracking-tight tabular-nums ${alert ? 'text-accent-error' : 'text-text-main'}`}>{value}</dd></div>;
+  return <div className="hub-metric-tile min-w-0 flex-1 basis-24"><dt data-hub-metric-label="true">{label}</dt>
+    <dd data-hub-metric-value="true" data-hub-metric-tone={alert ? 'critical' : undefined} className="break-words">{value}</dd></div>;
 }
 
 function RowActions({ edit, item, allowEdit }: {

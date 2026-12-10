@@ -1151,3 +1151,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Cards unificados com cor por função, miniaturas reais e zoom semântico. Geometria fixa de 248×196 e notas 256×220 mantém portas, minimapa e linhas coerentes. Rótulos de conexões são editáveis, com inspetor específico.
 - Busca centraliza o registro exibido; fases organizam Atrair/Engajar/Converter/Entregar/Reter sem descartar molduras manuais. Inspetor separa Dados vinculados de Configuração/Tarefas/Guia; ferramentas ficam em menu compacto, e tela cheia preserva Esconder tudo.
 - useFunnelHistory registra 100 alterações da sessão agrupadas por gesto/foco de campo. useFunnelDocument incorpora roteamento no documento, sincroniza tráfego ao desfazer e serializa saves; troca de escopo reinicia histórico e invalida respostas tardias. Nenhum dado original de produtos é alterado ao desfazer o funil.
+
+## 2026-12-10 — Indicadores sem mini-cartões
+- A referência visual para métricas resumidas é o fundo integrado à página, sem placa, contorno, sombra ou caixa colorida de ícone. O peso visual vem da tipografia, contraste e espaçamento; status semânticos continuam usando cor com parcimônia.
+- A base compartilhada fica em `src/shared/ui-system/foundations.css` (`.hub-metric-grid`, `.hub-metric-tile`, `data-hub-metric-*`). As regras para telas futuras foram documentadas em `docs/ui-interaction-rules.md` e `.agents/AGENTS.md`.
+- Aplicado aos resumos de pedidos e vendas, financeiro diário e pessoal, CRM, monitoramento, anúncios, ideias, leitura e auditoria. Painéis com conteúdo, formulários e widgets configuráveis preservam suas superfícies próprias.

@@ -171,10 +171,10 @@ export default function HubCentralCommandView() {
             </p>
 
             {/* Indicadores Reais */}
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/10">
-              <div className="bg-white/5 p-2 rounded-xl border border-white/10 text-left">
-                <span className="text-[9px] text-gray-400 block mb-0.5">Valor médio</span>
-                <span className="text-xs font-bold text-white block truncate">
+            <div className="hub-metric-grid grid grid-cols-3 pt-3">
+              <div className="hub-metric-tile text-left">
+                <span data-hub-metric-label="true">Valor médio</span>
+                <span data-hub-metric-value="true" className="block truncate">
                   {(metrics.monthIncomeCount ? metrics.monthIncome / metrics.monthIncomeCount : 0).toLocaleString('pt-BR', {
                     style: 'currency',
                     currency: 'BRL'
@@ -182,14 +182,14 @@ export default function HubCentralCommandView() {
                 </span>
               </div>
 
-              <div className="bg-white/5 p-2 rounded-xl border border-white/10 text-left">
-                <span className="text-[9px] text-gray-400 block mb-0.5">Recebimentos</span>
-                <span className="text-xs font-bold text-white block">{metrics.monthIncomeCount}</span>
+              <div className="hub-metric-tile text-left">
+                <span data-hub-metric-label="true">Recebimentos</span>
+                <span data-hub-metric-value="true" className="block">{metrics.monthIncomeCount}</span>
               </div>
 
-              <div className="bg-white/5 p-2 rounded-xl border border-white/10 text-left">
-                <span className="text-[9px] text-gray-400 block mb-0.5">Pagas hoje</span>
-                <span className="text-xs font-bold text-emerald-400 block">{metrics.todayIncome ? 'Sim' : '—'}</span>
+              <div className="hub-metric-tile text-left">
+                <span data-hub-metric-label="true">Pagas hoje</span>
+                <span data-hub-metric-value="true" data-hub-metric-tone="success" className="block">{metrics.todayIncome ? 'Sim' : '—'}</span>
               </div>
             </div>
           </div>
