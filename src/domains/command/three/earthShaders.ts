@@ -69,7 +69,7 @@ export function createEarthShaderMaterial(
 
         float land = max(smoothstep(0.001, 0.025, elevation),
           1.0 - smoothstep(0.0, 0.23, (albedo.b - albedo.g) / max(0.008, albedo.b)));
-        vec3 surfaceNormal = normalize(N - (east * slope.x + north * slope.y) * land * 2.1);
+        vec3 surfaceNormal = normalize(N - (east * slope.x + north * slope.y) * land * 0.7);
         float sunHeight = dot(N, L);
         float day = smoothstep(-0.10, 0.15, sunHeight);
         float sunlight = max(dot(surfaceNormal, L), 0.0);
@@ -80,8 +80,8 @@ export function createEarthShaderMaterial(
         vec3 color;
         if (uTheme < 0.5) {
           vec3 halfDir = (V + L) / max(length(V + L), 0.0001);
-          float glint = pow(max(dot(N, halfDir), 0.0), 80.0) * (1.0 - land) * day;
-          vec3 lit = albedo * (0.28 + 1.55 * sunlight) + vec3(0.24, 0.23, 0.21) * glint;
+          float glint = pow(max(dot(N, halfDir), 0.0), 140.0) * (1.0 - land) * day;
+          vec3 lit = albedo * (0.20 + 1.10 * sunlight) + vec3(0.065, 0.072, 0.08) * glint;
           vec3 dark = albedo * 0.055 + vec3(0.002, 0.004, 0.009) + cityLights;
           color = mix(dark, lit, day);
 
@@ -95,7 +95,7 @@ export function createEarthShaderMaterial(
               asin(clamp(normalize(cloudHit).y, -1.0, 1.0)) / 3.14159265359 + 0.5
             );
             float shadow = texture2D(cloudTexture, cloudUv + vec2(uCloudOffset, 0.0)).r;
-            color *= 1.0 - 0.38 * smoothstep(0.02, 0.72, shadow) * day;
+            color *= 1.0 - 0.22 * pow(clamp(shadow, 0.0, 1.0), 0.85) * day;
           }
           color += limb * mix(vec3(0.002, 0.004, 0.010), vec3(0.024, 0.092, 0.22), day);
         } else {

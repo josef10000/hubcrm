@@ -39,13 +39,13 @@ export function createCloudMaterial(texture: THREE.Texture, theme: number) {
         float day = smoothstep(-0.13, 0.18, height);
         float twilight = exp(-pow(height * 7.0, 2.0));
         float coverage = texture2D(cloudTexture, vUv + vec2(uCloudOffset, 0.0)).r;
-        float density = smoothstep(0.015, 0.80, coverage);
+        float density = pow(clamp(coverage, 0.0, 1.0), 0.82);
         vec3 light = mix(vec3(0.012, 0.023, 0.046),
-          vec3(0.48 + 0.85 * max(height, 0.0)), day);
+          vec3(0.32 + 0.64 * max(height, 0.0)), day);
         light += vec3(0.22, 0.095, 0.035) * twilight;
         float rim = pow(1.0 - max(dot(normal, normalize(vView)), 0.0), 3.0);
         light += vec3(0.045, 0.095, 0.15) * rim * day;
-        gl_FragColor = vec4(light, density * 0.94 * (1.0 - uTheme));
+        gl_FragColor = vec4(light, density * 0.86 * (1.0 - uTheme));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

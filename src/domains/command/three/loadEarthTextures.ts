@@ -21,3 +21,17 @@ export async function loadEarthTextures(width: number, height: number, pixelRati
   }
   return [day, night, relief, clouds] as const;
 }
+
+// Detail assets stay outside the initial network requests and only load on close inspection.
+export async function loadEarthDetailTextures() {
+  const loader = new THREE.TextureLoader();
+  const [day, clouds] = await Promise.all([
+    loader.loadAsync(maps['./assets/day-4096.webp']).catch(() => null),
+    loader.loadAsync(maps['./assets/clouds-4096.webp']).catch(() => null),
+  ]);
+  if (day) day.colorSpace = THREE.SRGBColorSpace;
+  for (const texture of [day, clouds]) {
+    if (texture) texture.wrapS = THREE.RepeatWrapping;
+  }
+  return { day, clouds };
+}

@@ -1131,3 +1131,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## 2026-12-10 — Produtos, software e entrega
 - Offer.productConfig é opcional e reúne formato, páginas, aplicativo, plano, periodicidade, entrega, suporte, materiais internos e vínculo ao funil. A UI fica em Produto e entrega; ambos os caminhos existentes de persistência normalizam URLs. O Studio projeta apenas o vínculo com o funil.
 - O checkout público projeta apenas plano e periodicidade. Destinos de entrega são consultados mediante capacidade temporária e verificação autoritativa do pagamento no Asaas. Materiais internos e referências de integração permanecem privados. Convites, licenças e provisionamento API dependem de integração futura, com estado explícito na UI.
+
+## 2026-12-10 — Detalhe próximo da Terra
+- A aproximação em dispositivos de ponteiro fino carrega superfície e nuvens nativas em 4K sob demanda; antes do zoom permanecem as texturas menores. O carregamento respeita o tamanho máximo de textura da GPU, preserva as imagens atuais em caso de falha e libera recursos substituídos e resultados tardios após desmontagem.
+- A superfície usa a composição Blue Marble com menor relevo e reflexo oceânico mais concentrado e discreto. As nuvens mantêm cobertura sem limiar duro e sombras menos contrastadas, alinhadas à mesma textura.

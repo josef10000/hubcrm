@@ -17,7 +17,7 @@ import {
   latLonToVector3
 } from '../three/earthGeo';
 
-import { loadEarthTextures } from '../three/loadEarthTextures';
+import { loadEarthTextures, loadEarthDetailTextures } from '../three/loadEarthTextures';
 import { CLOUD_RADIUS, CLOUD_DRIFT, createCloudMaterial } from '../three/cloudShaders';
 import { createSaleEffects } from '../three/saleEffects';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
@@ -320,6 +320,19 @@ export function InteractiveSalesGlobe() {
     };
 
     // 8. Load High-Resolution NASA Earth Textures & Custom Shaders
+    let detailRequested = false;
+    const supportsDetail = renderer.capabilities.maxTextureSize >= 4096 && window.matchMedia('(pointer: fine)').matches;
+    const replaceTexture = (material: THREE.ShaderMaterial, uniform: string, next: THREE.Texture) => {
+      const previous = material.uniforms[uniform].value as THREE.Texture | null;
+      next.anisotropy = maxAniso;
+      disposableTextures.push(next);
+      material.uniforms[uniform].value = next;
+      if (previous) {
+        const index = disposableTextures.indexOf(previous);
+        if (index !== -1) disposableTextures.splice(index, 1);
+        previous.dispose();
+      }
+    };
     let cloudMat: THREE.ShaderMaterial | null = null;
     let earthMat: THREE.ShaderMaterial | null = null;
     let outerAtmMat: THREE.ShaderMaterial | null = null;
@@ -409,6 +422,23 @@ export function InteractiveSalesGlobe() {
       const delta = Math.min(clock.getDelta(), 0.05);
       elapsed += delta;
       controls.update(delta);
+      if (supportsDetail && earthMat && !detailRequested && controls.getDistance() < 2.8) {
+        detailRequested = true;
+        void loadEarthDetailTextures().then(({ day, clouds }) => {
+          if (disposed || !earthMat) {
+            day?.dispose();
+            clouds?.dispose();
+            return;
+          }
+          if (day) replaceTexture(earthMat, 'dayTexture', day);
+          if (clouds && cloudMat) {
+            // Both materials sample this same mask so shadow and cloud remain aligned.
+            cloudMat.uniforms.cloudTexture.value = clouds;
+            replaceTexture(earthMat, 'cloudTexture', clouds);
+          } else clouds?.dispose();
+        });
+      }
+
 
       if (!isInteracting && !reducedMotion) {
         earthGroup.rotation.y += AUTO_ROTATE_SPEED * delta;
