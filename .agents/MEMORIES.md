@@ -9,6 +9,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Nenhum painel de conteúdo comum pode ser opaco, preto chapado ou azul-marinho fixo. Exceções são canvases/gráficos, mídia e prévias visuais, botões e estados semânticos.
 - Regras normativas em `DESIGN.md`, `docs/ui-interaction-rules.md` e `.agents/AGENTS.md`.
 
+## Ícones da navegação
+- Todo ícone usado em `src/constants/navigation.ts` deve ter entrada em `PremiumIcon` (`src/shared/components/Sidebar.tsx`), que também renderiza os ícones de grupo da dock. Sem a entrada, a dock mostra o fallback de interrogação.
+- Grupos e itens novos na navegação precisam atualizar o mapeamento junto com a definição da rota.
+
 ---
 
 ## 1. Central de Foco & Streaming (RadioPlayer)
