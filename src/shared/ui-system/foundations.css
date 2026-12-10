@@ -45,43 +45,55 @@
   ::selection { background: color-mix(in srgb, var(--primary-400) 32%, transparent); }
 }
 
-/* Metric groups rely on type, spacing and semantic color instead of mini-cards. */
+/* Shared Hub surfaces and compact finance-style metric cards. */
+:root:not(.dark) {
+  --hub-panel-bg: rgba(255,255,255,.78);
+  --hub-panel-line: rgba(15,23,42,.1);
+}
+.hub-panel {
+  border: 1px solid var(--hub-panel-line, rgba(255,255,255,.09));
+  border-radius: 1.1rem;
+  background: var(--hub-panel-bg, rgba(17,15,19,.88));
+  box-shadow: 0 12px 32px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
+}
 .hub-metric-grid {
   display: grid;
-  gap: clamp(1rem, 2.4vw, 2rem);
+  gap: clamp(.8rem, 1.4vw, 1.1rem);
 }
 .hub-metric-tile {
+  --hub-metric-accent: var(--primary-400, #fbbf24);
   min-width: 0 !important;
   min-height: 0 !important;
   overflow: visible !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  padding: clamp(.9rem, 1.4vw, 1.15rem) !important;
+  border: 1px solid var(--hub-panel-line, rgba(255,255,255,.09)) !important;
+  border-radius: 1.05rem !important;
+  background: var(--hub-panel-bg) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .hub-metric-tile [data-hub-metric-icon] {
   position: static !important;
-  width: auto !important;
-  height: auto !important;
-  display: inline-flex;
+  width: 2rem !important;
+  height: 2rem !important;
+  display: inline-grid;
   flex: none;
   align-items: center;
   justify-content: center;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
+  padding: .4rem !important;
+  border: 1px solid color-mix(in srgb, var(--hub-metric-accent) 22%, transparent) !important;
+  border-radius: .7rem !important;
+  background: color-mix(in srgb, var(--hub-metric-accent) 12%, transparent) !important;
   box-shadow: none !important;
+  color: var(--hub-metric-accent) !important;
 }
 .hub-metric-tile [data-hub-metric-decoration] { display: none !important; }
 .hub-metric-tile [data-hub-metric-label] {
   display: block;
-  color: var(--text-muted, #94a3b8) !important;
-  font-size: .75rem;
-  font-weight: 550;
+  color: var(--text-muted, #aaa1a5) !important;
+  font-size: .72rem;
+  font-weight: 560;
   letter-spacing: .01em;
   line-height: 1.45;
   text-transform: none;
@@ -92,8 +104,8 @@
 }
 .hub-metric-tile [data-hub-metric-value] {
   color: var(--text-main, #f8fafc) !important;
-  font-size: clamp(1.5rem, 2.2vw, 2rem);
-  font-weight: 720;
+  font-size: clamp(1.45rem, 2vw, 1.8rem);
+  font-weight: 760;
   letter-spacing: -.04em;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -102,7 +114,7 @@
   display: block;
   margin: 0;
   color: var(--text-muted, #94a3b8) !important;
-  font-size: .7rem;
+  font-size: .68rem;
   font-weight: 400;
   line-height: 1.45;
 }
@@ -119,6 +131,37 @@
 @media (max-width: 640px) {
   .hub-metric-tile [data-hub-metric-value] { font-size: clamp(1.35rem, 6vw, 1.7rem); }
 }
+
+.dark {
+  --hub-panel-bg: linear-gradient(145deg, rgba(34,22,26,.76), rgba(12,14,20,.72));
+  --hub-panel-line: rgba(235,199,204,.14);
+}
+.dark:not(.theme-branco-elite) body {
+  background-color: #0b0a0e;
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(106,39,42,.23), transparent 42rem),
+    radial-gradient(ellipse at 100% 0%, rgba(40,29,48,.2), transparent 46rem),
+    linear-gradient(145deg,#0c0a0d,#090b11 62%,#100b11);
+  background-attachment: fixed;
+}
+.dark:not(.theme-branco-elite) :is(div,section,article,aside,li)[class*="rounded-"][class*="border"][class*="bg-"]:is([class*="p-"],[class*="px-"],[class*="py-"],[class*="pt-"],[class*="pb-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-yellow-"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]):not([class*="bg-cyan-"]):not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-pink-"]):not([class*="bg-orange-"]):not([class*="bg-sky-"]):not([class*="bg-primary-500"]):not([class*="bg-primary-600"]):not(.hub-metric-tile) {
+  border-color: var(--hub-panel-line) !important;
+  background: var(--hub-panel-bg) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.025);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.dark:not(.theme-branco-elite) :is(.ecom-panel,.ecom-metric,.ecom-product-card,.ecom-order-card,.ecom-supplier-card,.ecom-connector-card,.ecom-store-link-card,.ecom-table-wrap,.ecom-tabs,.growth-panel,.personal-finance-panel,.finance-widget,.office-side-card,.office-task-card,.office-review-card,.office-selected-card,.ideas-studio-detail-panel,.hub-chat,.hub-chat-sidebar,.hub-panel) {
+  border-color: var(--hub-panel-line) !important;
+  background: var(--hub-panel-bg) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.025);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.dark:not(.theme-branco-elite) :is(main[class*="bg-"],div[class*="min-h-screen"][class*="bg-"],div[class*="min-h-full"][class*="bg-"]):not([class*="canvas"]):not([class*="office"]) {
+  background: transparent !important;
+}
+.dark.theme-branco-elite { --hub-panel-bg: rgba(255,255,255,.78); --hub-panel-line: rgba(15,23,42,.1); }
 
 @media (pointer: coarse) {
   .hub-button { min-height: 44px; min-width: 44px; }

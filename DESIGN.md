@@ -2,9 +2,11 @@
 
 ## Identidade e autoridade visual
 
-Este documento registra a identidade existente aprovada pelo usuário. O trabalho é um refinamento. Hub Central combina superfícies escuras de azul profundo, acento personalizável, ícones Lucide e tipografia Inter com suas alternativas do sistema. O tema claro já existente continua disponível.
+Hub Central usa uma linguagem unificada de painel elegante, com superfícies translúcidas que deixam o fundo ambiental aparecer. No tema escuro, carvão aquecido por nuances discretas de vinho e ameixa; no claro, vidro fosco claro. Bordas finas, cantos arredondados e acentos controlados conectam as áreas. Métricas apresentam números grandes e tabulares; rótulos menores e suaves; ícones ficam em pequenas placas translúcidas. Verde, vermelho e âmbar comunicam estados positivos, críticos e de atenção. O acento principal continua personalizável pelo tema selecionado.
 
-Crescimento usa painéis de tom carvão e verde suave para hierarquia de dados, acento vinculado ao tema do Hub e dourado para a etapa de venda. Seu tema claro adapta superfícies e contraste.
+O estilo de referência aprovado é um cartão financeiro compacto: superfície escura com leve gradiente ambiental, contorno de baixo contraste e sombra curta; título e descrição alinhados; valor em destaque; dados auxiliares organizados em linhas sem mini cartões internos; gráfico ou indicador fino quando explicar a tendência. Não usar cartões chapados azulados, bordas fortes, brilho difuso pesado ou caixas para cada número.
+
+Crescimento usa as mesmas superfícies translúcidas do Hub; verde suave e dourado marcam estados e etapas de venda. Seu tema claro adapta superfícies e contraste sem criar uma paleta de painéis à parte.
 
 Office preserva cenários e personagens pixel art; a interface de edição e acompanhamento usa os mesmos princípios de controles do Hub. Ideas Studio mantém seu acento turquesa e sua aplicação independente. Carteira e biblioteca preservam materiais e efeitos 3D como parte funcional da experiência.
 
@@ -16,7 +18,9 @@ Padrões de interação ficam em `src/shared/ui-system/foundations.css` e os con
 
 ## Superfícies e hierarquia
 
-Usar fundo, painel e elemento interativo para representar níveis de informação. Borda suave delimita agrupamentos; sombra e transparência são reservadas a camadas flutuantes e materiais já aprovados. Fundos ambientais permanecem discretos e não competem com texto, números ou sprites.
+Toda a aplicação — incluindo financeiro pessoal, CRM, Commerce, Studio, Chat, Office, relatórios, modais e menus — usa superfícies semitransparentes com os mesmos tokens de painel. Empregar `hub-panel` para superfícies compartilhadas e `hub-metric-grid`/`hub-metric-tile` para métricas. Variações por domínio ficam nos dados, gráficos e acentos semânticos, não em uma paleta de cartões independente.
+
+Usar três níveis: fundo ambiental escuro, painel escuro ligeiramente elevado e controles/ações claramente interativos. Bordas quentes e discretas delimitam painéis; gradientes são sutis; sombra curta ajuda separar cartões sem efeito neon. Em dados auxiliares relacionados, preferir uma linha divisória fina em vez de novos cartões. A versão clara mantém estrutura, contraste e acentos, adaptando as superfícies para tons claros.
 
 A ação principal de cada área se destaca pelo acento. Ações secundárias usam superfícies neutras e ações destrutivas têm texto ou ícone reconhecível. Não depender exclusivamente de cor, hover ou ícones sem nome acessível para explicar uma ação.
 
@@ -28,7 +32,7 @@ Formulários extensos abrem em janela ou painel com rolagem interna, título ace
 
 ## Layouts por superfície
 
-- Financeiro: números alinhados, valores com algarismos tabulares, navegação distinguível e ações de investimentos/patrimônio fáceis de localizar. Dados reais, estimativas e valores indisponíveis são identificados.
+- Financeiro, inclusive o pessoal: seguir os cartões de resumo da referência; números tabulares, entradas/saídas em cores semânticas, ícones em placas discretas, dados secundários alinhados e sem caixas aninhadas. Privacidade mascara todos os valores sem interromper gráficos ou movimento.
 - Studio: grafo ocupa seu painel, nunca uma faixa estreita central; inspetor lateral rola independentemente no desktop. A expansão é uma ação explícita, e a aplicação cabe na altura disponível.
 - Chat: histórico flexível, campo de mensagem acessível e dock sem sobreposição. Em celular, priorizar a conversa selecionada e oferecer retorno à lista.
 - Office: cenário e monitores permanecem protagonistas; controles de edição e informações possuem contraste e tamanho confortáveis. Tela cheia privilegia o escritório; barras ocultáveis preservam acesso por teclado e toque.

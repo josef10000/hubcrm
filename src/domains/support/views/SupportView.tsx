@@ -64,28 +64,28 @@ export default function SupportView() {
         <div className="hub-metric-grid grid grid-cols-2 sm:grid-cols-4 gap-4 flex-[2]">
           <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1">
-              <Star data-hub-metric-icon="true" className="w-4 h-4 text-amber-500" />
+              <span data-hub-metric-icon="true"><Star className="w-4 h-4" /></span>
               <span data-hub-metric-label="true">Média CSAT</span>
             </div>
             <p data-hub-metric-value="true">{metrics.avgCsat || 'N/A'}</p>
           </div>
           <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1 text-red-500">
-              <Clock data-hub-metric-icon="true" className="w-4 h-4" />
+              <span data-hub-metric-icon="true"><Clock className="w-4 h-4" /></span>
               <span data-hub-metric-label="true">SLA Atrasado</span>
             </div>
             <p data-hub-metric-value="true">{metrics.slaMetrics.atrasados}</p>
           </div>
           <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1 text-blue-500">
-              <Users data-hub-metric-icon="true" className="w-4 h-4" />
+              <span data-hub-metric-icon="true"><Users className="w-4 h-4" /></span>
               <span data-hub-metric-label="true">Em Aberto</span>
             </div>
             <p data-hub-metric-value="true">{requests.filter(r => r.status !== 'concluido').length}</p>
           </div>
           <div className="hub-metric-tile">
             <div className="flex items-center gap-2 mb-1 text-emerald-500">
-              <CheckCircle data-hub-metric-icon="true" size={16} />
+              <span data-hub-metric-icon="true"><CheckCircle size={16} /></span>
               <span data-hub-metric-label="true">Resolvidos</span>
             </div>
             <p data-hub-metric-value="true">{requests.filter(r => r.status === 'concluido').length}</p>

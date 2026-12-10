@@ -169,7 +169,7 @@ export default function LeadsView() {
       <div className="hub-metric-grid grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <Users data-hub-metric-icon="true" className="w-4 h-4 text-blue-400" />
+            <span data-hub-metric-icon="true"><Users className="w-4 h-4" /></span>
             <span data-hub-metric-label="true">Leads Ativos</span>
           </div>
           <p data-hub-metric-value="true">{stats.activeCount}</p>
@@ -177,21 +177,21 @@ export default function LeadsView() {
         </div>
         <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingUp data-hub-metric-icon="true" className="w-4 h-4 text-emerald-400" />
+            <span data-hub-metric-icon="true"><TrendingUp className="w-4 h-4" /></span>
             <span data-hub-metric-label="true">Taxa Conversão</span>
           </div>
           <p data-hub-metric-value="true">{stats.conversionRate}%</p>
         </div>
         <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <DollarSign data-hub-metric-icon="true" className="w-4 h-4 text-amber-400" />
+            <span data-hub-metric-icon="true"><DollarSign className="w-4 h-4" /></span>
             <span data-hub-metric-label="true">Valor Pipeline</span>
           </div>
           <p data-hub-metric-value="true">R$ {stats.totalPipelineValue.toLocaleString('pt-BR')}</p>
         </div>
         <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
-            <UserPlus data-hub-metric-icon="true" className="w-4 h-4 text-purple-400" />
+            <span data-hub-metric-icon="true"><UserPlus className="w-4 h-4" /></span>
             <span data-hub-metric-label="true">Novos (Mês)</span>
           </div>
           <p data-hub-metric-value="true">{stats.thisMonthCount}</p>

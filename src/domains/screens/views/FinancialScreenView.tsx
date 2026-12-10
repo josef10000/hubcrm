@@ -64,10 +64,7 @@ export default function FinancialScreenView() {
           <div className="hub-metric-tile relative">
             <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
-                <Zap data-hub-metric-icon="true" className="w-4 h-4 text-cyan-400" />
-                Valor Gerado Hoje
-              </span>
+              <span className="flex items-center gap-2"><span data-hub-metric-icon="true"><Zap className="w-4 h-4" /></span><span data-hub-metric-label="true">Valor Gerado Hoje</span></span>
               <span data-hub-metric-badge="true">
                 {metrics.totalTentativas} Cobranças
               </span>
@@ -84,10 +81,7 @@ export default function FinancialScreenView() {
           <div className="hub-metric-tile relative">
             <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
-                <CheckCircle2 data-hub-metric-icon="true" className="w-4 h-4 text-emerald-400" />
-                Valor Pago / Caixa
-              </span>
+              <span className="flex items-center gap-2"><span data-hub-metric-icon="true"><CheckCircle2 className="w-4 h-4" /></span><span data-hub-metric-label="true">Valor Pago / Caixa</span></span>
               <span data-hub-metric-badge="true">
                 {metrics.totalVendasPagas} Confirmadas
               </span>
@@ -104,10 +98,7 @@ export default function FinancialScreenView() {
           <div className="hub-metric-tile relative">
             <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
-                <TrendingUp data-hub-metric-icon="true" className="w-4 h-4 text-indigo-400" />
-                Percentual pago
-              </span>
+              <span className="flex items-center gap-2"><span data-hub-metric-icon="true"><TrendingUp className="w-4 h-4" /></span><span data-hub-metric-label="true">Percentual pago</span></span>
               <span data-hub-metric-badge="true" className={`text-[10px] font-bold ${
                 metrics.taxaPagos >= 70 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-amber-500/10 text-amber-300 border-amber-500/20'
               }`}>
@@ -130,10 +121,7 @@ export default function FinancialScreenView() {
           <div className="hub-metric-tile relative">
             <div data-hub-metric-decoration="true" className="absolute -right-6 -bottom-6 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl" />
             <div className="flex items-center justify-between mb-3">
-              <span data-hub-metric-label="true" className="flex items-center gap-1.5">
-                <Clock data-hub-metric-icon="true" className="w-4 h-4 text-amber-400" />
-                Valor pendente
-              </span>
+              <span className="flex items-center gap-2"><span data-hub-metric-icon="true"><Clock className="w-4 h-4" /></span><span data-hub-metric-label="true">Valor pendente</span></span>
               <span data-hub-metric-badge="true">
                 {todayPendingTransactions.length} Pendentes
               </span>

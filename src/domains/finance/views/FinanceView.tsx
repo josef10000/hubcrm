@@ -215,7 +215,7 @@ export default function FinanceView() {
                 <h3 data-hub-metric-label="true">Receitas registradas</h3>
                 <div data-hub-metric-icon="true" className="text-emerald-400"><TrendingUp size={20} /></div>
               </div>
-              <p data-hub-metric-value="true">R$ {totalIncome.toFixed(2).replace('.', ',')}</p>
+              <p data-hub-metric-value="true" data-hub-metric-tone="success">R$ {totalIncome.toFixed(2).replace('.', ',')}</p>
             </div>
             
             <div className="hub-metric-tile">
@@ -223,7 +223,7 @@ export default function FinanceView() {
                 <h3 data-hub-metric-label="true">Despesas Atuais</h3>
                 <div data-hub-metric-icon="true" className="text-red-400"><TrendingDown size={20} /></div>
               </div>
-              <p data-hub-metric-value="true">R$ {totalExpenses.toFixed(2).replace('.', ',')}</p>
+              <p data-hub-metric-value="true" data-hub-metric-tone="critical">R$ {totalExpenses.toFixed(2).replace('.', ',')}</p>
               <div data-hub-metric-note="true" className={`mt-2 ${budgetHealth > 100 ? 'text-red-400' : 'text-emerald-400'}`}>
                 {totalBudget > 0 ? `${budgetHealth.toFixed(0)}% do orçamento consumido` : 'Sem orçamento planejado'}
               </div>

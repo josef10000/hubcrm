@@ -1152,7 +1152,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Busca centraliza o registro exibido; fases organizam Atrair/Engajar/Converter/Entregar/Reter sem descartar molduras manuais. Inspetor separa Dados vinculados de Configuração/Tarefas/Guia; ferramentas ficam em menu compacto, e tela cheia preserva Esconder tudo.
 - useFunnelHistory registra 100 alterações da sessão agrupadas por gesto/foco de campo. useFunnelDocument incorpora roteamento no documento, sincroniza tráfego ao desfazer e serializa saves; troca de escopo reinicia histórico e invalida respostas tardias. Nenhum dado original de produtos é alterado ao desfazer o funil.
 
-## 2026-12-10 — Indicadores sem mini-cartões
-- A referência visual para métricas resumidas é o fundo integrado à página, sem placa, contorno, sombra ou caixa colorida de ícone. O peso visual vem da tipografia, contraste e espaçamento; status semânticos continuam usando cor com parcimônia.
-- A base compartilhada fica em `src/shared/ui-system/foundations.css` (`.hub-metric-grid`, `.hub-metric-tile`, `data-hub-metric-*`). As regras para telas futuras foram documentadas em `docs/ui-interaction-rules.md` e `.agents/AGENTS.md`.
-- Aplicado aos resumos de pedidos e vendas, financeiro diário e pessoal, CRM, monitoramento, anúncios, ideias, leitura e auditoria. Painéis com conteúdo, formulários e widgets configuráveis preservam suas superfícies próprias.
+## 2026-12-10 — Superfícies translúcidas em todo o Hub
+- Referência aprovada: painéis semitransparentes que deixam o fundo aparecer, carvão quente sutil no escuro, borda discreta, cantos suaves, ícone em placa translúcida e números em alto contraste. Dados auxiliares do mesmo cartão ficam em linhas sem mini cartões.
+- Estilo centralizado em `src/shared/ui-system/foundations.css` e tokens escuros atualizados em `src/index.css`; widgets do Financeiro Pessoal seguem o mesmo material em `OverviewWidgets.css`. Acentes primários mantêm o tema ativo e cores semânticas continuam funcionais.
+- Padrão documentado em `DESIGN.md`, `docs/ui-interaction-rules.md` e `.agents/AGENTS.md` para telas futuras.

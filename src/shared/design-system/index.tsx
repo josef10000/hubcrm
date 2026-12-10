@@ -50,7 +50,7 @@ export const Card = ({ children, className = '', glass = false }: { children: Re
   return (
     <div className={`
       ${glass ? 'bg-surface-glass backdrop-blur-md' : 'bg-surface-elevated'} 
-      border border-white/10 rounded-xl overflow-hidden hub-motion-surface
+      hub-panel border border-white/10 rounded-xl overflow-hidden hub-motion-surface
       ${className}
     `}>
       {children}

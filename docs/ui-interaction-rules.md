@@ -17,12 +17,12 @@ As telas usam controles consistentes do Hub, com superfície opaca, cores do tem
 - Escape fecha a camada mais interna. Em chamada ativa, tela cheia ou edição que não deve perder conteúdo, mantenha um controle explícito para sair.
 - Ao adicionar ou alterar uma janela, confira clique fora, clique dentro, Escape, dropdown aninhado e modo de tela cheia.
 
-## Blocos de métricas
+## Superfícies e blocos de métricas
 
-- Use `.hub-metric-grid` no conjunto de indicadores e `.hub-metric-tile` em cada métrica resumida. Marque rótulo, valor e apoio com `data-hub-metric-label`, `data-hub-metric-value` e `data-hub-metric-note`.
-- Mantenha o fundo integrado à tela: sem placa individual, contorno, sombra ou quadrado colorido atrás do ícone. Hierarquia vem do espaço, tipografia e contraste do valor. Ícones podem aparecer pequenos e sem moldura.
-- Use cor semântica só quando transmitir estado ou sinal de atenção; marque o valor com `data-hub-metric-tone="success|warning|critical"`. Não transforme painéis de conteúdo, formulários, tabelas, gráficos nem widgets configuráveis em métricas planas.
-- Barras de progresso e gráficos que explicam uma proporção podem permanecer; retire apenas a decoração de fundo do bloco (`data-hub-metric-decoration`). Preserve a legibilidade em tema claro/escuro e em telas estreitas.
+- Use `hub-panel` nas superfícies compartilhadas e `.hub-metric-grid`/`.hub-metric-tile` para resumos. Marque ícone, rótulo, valor, apoio e adorno com `data-hub-metric-icon`, `data-hub-metric-label`, `data-hub-metric-value`, `data-hub-metric-note` e `data-hub-metric-decoration`.
+- Siga o cartão financeiro aprovado em todas as áreas: superfícies transparentes/semitranslúcidas, carvão com nuance quente e gradiente sutil no escuro, contorno leve, cantos arredondados e sombra discreta; título e apoio suaves, valor grande e tabular; ícone em uma placa pequena e translúcida. Use detalhes semânticos para receita, despesa, alerta e resultado.
+- Dados auxiliares do mesmo resumo ficam em linhas limpas com divisor fino, sem mini cartões encaixados. Não usar placas azuladas, bordas de alto contraste ou brilhos grandes. Cor semântica fica reservada para estados (`data-hub-metric-tone="success|warning|critical"`), e o tema escolhido controla o acento principal.
+- Aplique a mesma linguagem visual em todas as áreas, inclusive Financeiro Pessoal, CRM, Commerce, Studio, Chat, Office, relatórios, menus e diálogos. Mantenha as adaptações de conteúdo e os widgets configuráveis; gráficos e barras de progresso permanecem quando explicam os dados. Tema claro adapta as superfícies sem mudar a hierarquia.
 
 ## Verificação automatizada
 

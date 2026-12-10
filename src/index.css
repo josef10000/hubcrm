@@ -49,11 +49,11 @@
   }
 
   :root.dark {
-    --surface-bg: #030712;
-    --surface-elevated: #0f172a;
-    --surface-glass: rgba(15, 23, 42, 0.7);
-    --text-main: #f3f4f6;
-    --text-muted: #9ca3af;
+    --surface-bg: #0b0a0e;
+    --surface-elevated: rgba(23, 18, 23, 0.78);
+    --surface-glass: rgba(20, 15, 20, 0.7);
+    --text-main: #f7f3f4;
+    --text-muted: #aaa0a5;
     
     background-color: var(--surface-bg);
     color: var(--text-main);
@@ -312,6 +312,11 @@
 
   /* Tema Branco Elite (Premium Glassmorphic Light Theme) */
   :root.theme-branco-elite {
+    --surface-bg: #f8fafc;
+    --surface-elevated: #ffffff;
+    --surface-glass: rgba(255,255,255,.82);
+    --text-main: #0f172a;
+    --text-muted: #475569;
     --primary-300: #94a3b8;
     --primary-400: #475569;
     --primary-500: #0f172a;
