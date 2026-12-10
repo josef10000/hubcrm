@@ -12,9 +12,10 @@ export function useOfficeDialog(onClose: () => void) {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusable = () => Array.from(root.querySelectorAll<HTMLElement>(
       'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
-    )).filter(element => element.getClientRects().length > 0);
+    )).filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0 && !element.closest('[aria-hidden="true"], [inert]'));
     focusable()[0]?.focus({ preventScroll: true });
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-hub-popup]')) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();

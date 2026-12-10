@@ -48,7 +48,7 @@ export function ReminderModal({ isOpen, onClose, onConfirm, messageText }: Remin
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-sm max-h-[90vh] bg-white dark:bg-zinc-950 rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 dark:border-white/10 flex flex-col"
+            data-hub-popup="true" className="relative w-full max-w-sm max-h-[90vh] bg-white dark:bg-zinc-950 rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 dark:border-white/10 flex flex-col"
           >
             {/* Header */}
             <div className="p-6 border-b border-gray-100 dark:border-white/10">

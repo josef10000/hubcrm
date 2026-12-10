@@ -1,3 +1,4 @@
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import {OfficeAvatar} from '../workspace/OfficeAvatar';
 import { MessageTypedContent } from '../message-content/MessageTypedContent';
 import { MessageAttachments } from '../message-content/MessageAttachments';
@@ -58,6 +59,10 @@ export default function MessageBubble({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showReadBy, setShowReadBy] = useState(false);
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
+  const emojiMenuRef = useRef<HTMLDivElement>(null);
+  const readByMenuRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(showEmojiPicker, () => setShowEmojiPicker(false), emojiMenuRef);
+  useOutsideDismiss(showReadBy, () => setShowReadBy(false), readByMenuRef);
 
   const isSelectionMode = useChatStore(state => state.isSelectionMode);
   const selectedMessageIds = useChatStore(state => state.selectedMessageIds);
@@ -205,7 +210,7 @@ export default function MessageBubble({
                 </button>
 
                 {/* Botão de Reação Rápida (Emoji) */}
-                <div className="relative">
+                <div ref={emojiMenuRef} className="relative">
                   <button 
                     onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                     className="p-1.5 text-gray-400 hover:text-amber-500 hover:bg-amber-500/10 rounded-full transition-colors"
@@ -449,7 +454,7 @@ export default function MessageBubble({
             {/* Status (Checkmarks) */}
             {isMine && !isDeleted && (
               <div className={`flex items-center justify-end mt-1`}>
-                <div className="relative">
+                <div ref={readByMenuRef} className="relative">
                   <button 
                     onClick={() => readByUsers && readByUsers.length > 0 && setShowReadBy(!showReadBy)}
                     className="hover:scale-110 transition-transform flex items-center"

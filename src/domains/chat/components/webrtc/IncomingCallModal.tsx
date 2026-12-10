@@ -11,9 +11,9 @@ export function IncomingCallModal() {
   if (!otherParticipant) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md animate-fade-in" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) void rejectCall(); }}>
       {/* Container Principal do Modal com Glassmorphism Exuberante */}
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-gray-900/85 p-8 text-center text-white shadow-2xl backdrop-blur-2xl transition-all duration-300">
+      <div data-hub-popup="true" className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-gray-900/85 p-8 text-center text-white shadow-2xl backdrop-blur-2xl transition-all duration-300">
         
         {/* Anéis de Pulsação de Chamada */}
         <div className="relative mx-auto flex h-24 w-24 items-center justify-center">

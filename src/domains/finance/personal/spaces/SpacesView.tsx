@@ -17,6 +17,7 @@ import {
   type FamilyTask, type FinanceSpace, type InvitationRole, type Participant, type SpaceExpense, type SpaceInvitation,
 } from './spaceModel';
 import { useFinanceSpaces, useSpaceDetails } from './useFinanceSpaces';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export interface SpacesProps {
   uid: string;
@@ -457,9 +458,9 @@ function MemberSpace({ space, uid, month, directories }: {
         toast.success('Permissão atualizada.');
       }}>
       <Field label="Papel">
-        <select defaultValue={space.memberRoles[action.memberUid]} name="role" className={control}>
+        <HubSelect defaultValue={space.memberRoles[action.memberUid]} name="role" className={control}>
           <option value="editor">Colaborador</option><option value="viewer">Leitura</option>
-        </select>
+        </HubSelect>
       </Field>
     </SpaceDialog>;
     if (action.type === 'remove') return <SpaceDialog title="Revogar acesso ao espaço" dismiss={dismissAction} label="Revogar"

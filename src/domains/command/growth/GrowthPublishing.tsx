@@ -3,6 +3,7 @@ import { CalendarClock, Send } from "lucide-react";
 import type { GrowthOverview } from "@/shared/growth/contracts";
 import { channelNames } from "@/shared/growth/contracts";
 import { growthRequest } from "@/shared/growth/growthApi";
+import { HubSelect } from '@/shared/components/HubSelect';
 export function GrowthPublishing({
   orgId,
   data,
@@ -72,7 +73,7 @@ export function GrowthPublishing({
       >
         <label>
           Conta / canal
-          <select name="connectionId" required>
+          <HubSelect name="connectionId" required>
             <option value="">Selecione</option>
             {data.connections
               .filter((c) => c.enabled)
@@ -82,22 +83,22 @@ export function GrowthPublishing({
                   {c.mode === "paid" ? "Pago" : "Orgânico"}
                 </option>
               ))}
-          </select>
+          </HubSelect>
         </label>
         <label>
           Produto
-          <select name="productId" required>
+          <HubSelect name="productId" required>
             <option value="">Selecione</option>
             {data.products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </HubSelect>
         </label>
         <label>
           Formato
-          <select name="format">
+          <HubSelect name="format">
             <option value="post">Postagem</option>
             <option value="reel">Reel</option>
             <option value="story">Story</option>
@@ -105,15 +106,15 @@ export function GrowthPublishing({
             <option value="pin">Pin</option>
             <option value="article">Artigo</option>
             <option value="campaign">Campanha paga</option>
-          </select>
+          </HubSelect>
         </label>
         <label>
           Objetivo
-          <select name="objective">
+          <HubSelect name="objective">
             <option value="sales">Vendas</option>
             <option value="leads">Leads</option>
             <option value="traffic">Tráfego</option>
-          </select>
+          </HubSelect>
         </label>
         <label>
           Orçamento diário em R$ (campanhas pagas)

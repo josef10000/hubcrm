@@ -16,5 +16,10 @@ Este arquivo estabelece as regras de desenvolvimento e persistência de memória
 
 ---
 
-## 3. Deploy e Push Automático para o GitHub
+## 3. Regras globais de interface
+- **Dropdowns**: use `HubSelect` para escolhas e `HubAutocomplete` para texto livre com sugestões. Eles aplicam superfície opaca, cores do tema, acesso por teclado e fechamento ao clicar fora/Escape. Não use `<select>`, `<datalist>` ou `input[list]` diretamente em telas; `HubSelect` é a única exceção interna que preserva semântica de formulário.
+- **Janelas e menus flutuantes**: todo diálogo/modal fecha ao clicar no backdrop, sem fechar quando o clique ocorre no conteúdo. Popovers e menus usam `useOutsideDismiss`, registrando a camada mais interna e marcando painéis portados com `data-hub-popup` para não fechar janelas ancestrais por engano. Superfícies de tela cheia sem backdrop mantêm controle explícito de saída.
+- **Verificação**: `npm run check:ui-controls` impede a volta de controles nativos de escolha. Revise também clique externo, Escape, clique dentro e interações aninhadas.
+
+## 4. Deploy e Push Automático para o GitHub
 - **Push Automático sem Perguntar**: Sempre que finalizar qualquer implementação, ajuste visual ou correção de código, valide o build e execute `git add`, `git commit` e `git push origin main` automaticamente, **sem precisar pedir permissão antes**.

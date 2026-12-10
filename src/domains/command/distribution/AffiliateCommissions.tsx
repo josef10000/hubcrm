@@ -8,6 +8,7 @@ import {
   type Publication,
   type Commission,
 } from "./distributionModel";
+import { HubSelect } from '@/shared/components/HubSelect';
 export function AffiliateCommissions({
   products,
   product,
@@ -79,12 +80,12 @@ export function AffiliateCommissions({
           name="amount"
           placeholder="Comissão em R$"
         />
-        <select className={field} name="stage">
+        <HubSelect className={field} name="stage">
           {stages.map((s) => (
             <option key={s}>{s}</option>
           ))}
-        </select>
-        <select className={field} name="post">
+        </HubSelect>
+        <HubSelect className={field} name="post">
           <option value="">Origem desconhecida</option>
           {posts
             .filter((p) => p.product === product)
@@ -93,7 +94,7 @@ export function AffiliateCommissions({
                 {p.channel} · {p.profile} · {p.published}
               </option>
             ))}
-        </select>
+        </HubSelect>
         <button disabled={busy}>Registrar comissão</button>
       </form>
       {commissions
@@ -110,7 +111,7 @@ export function AffiliateCommissions({
               })}
             </span>
             {c.publication && posts.find(p=>p.id===c.publication) && <a href={posts.find(p=>p.id===c.publication)?.url} target="_blank" rel="noreferrer">Publicação de origem ↗</a>}
-                <select
+                <HubSelect
               aria-label="Situação da comissão"
               className={field}
               disabled={busy}
@@ -126,7 +127,7 @@ export function AffiliateCommissions({
               {stages.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </HubSelect>
           </div>
         ))}
     </section>

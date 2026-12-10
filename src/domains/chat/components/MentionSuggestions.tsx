@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { User, Globe, Users } from 'lucide-react';
 
 import {ReferenceOptions,type HubRef} from '../workspace/HubReferences';
@@ -11,6 +13,8 @@ interface MentionSuggestionsProps {
 }
 
 export default function MentionSuggestions({ org,onReference,query, members, roles = [], onSelect, onClose }: MentionSuggestionsProps) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(true, onClose, popupRef);
   const filteredMembers = members.filter(m => 
     m.displayName.toLowerCase().includes(query.toLowerCase())
   );
@@ -29,7 +33,7 @@ export default function MentionSuggestions({ org,onReference,query, members, rol
   if (results.length === 0) return null;
 
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50 animate-in slide-in-from-bottom-2">
+    <div ref={popupRef} className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50 animate-in slide-in-from-bottom-2">
       <div className="p-3 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5">
         <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Mencionar no Hub</span>
       </div>

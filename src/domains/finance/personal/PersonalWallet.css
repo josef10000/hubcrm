@@ -168,8 +168,8 @@
 .wallet-action-trigger[data-disabled] { opacity: .5; }
 
 .wallet-action-popover {
-  --wallet-menu-surface: #152136;
-  --wallet-menu-ink: #f4f7fc;
+  --wallet-menu-surface: var(--surface-elevated, #152136);
+  --wallet-menu-ink: var(--text-main, #f4f7fc);
   --wallet-menu-danger: #ff9aac;
   z-index: 100;
   width: max-content;

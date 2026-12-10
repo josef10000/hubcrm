@@ -316,7 +316,8 @@ export function ScreenRecorderWidget() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md"
+      onMouseDown={event => { if (event.target === event.currentTarget && recordingState !== 'uploading') setIsRecorderOpen(false); }}>
       <div className="relative w-full max-w-lg overflow-hidden bg-zinc-900/90 border border-white/10 rounded-[2.5rem] shadow-2xl shadow-rose-500/10 backdrop-blur-2xl">
         {/* Header */}
         <div className="p-6 border-b border-white/5 flex items-center justify-between">

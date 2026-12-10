@@ -8,6 +8,7 @@ import WalletInstrument from './WalletInstrument';
 import CreditCardVisual from './CreditCardVisual';
 import { useFinancePrivacy } from './useFinancePrivacy';
 import './WalletIdentityFields.css';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 type Props = { kind: 'account'; instrument?: BankAccount } | { kind: 'card'; instrument?: CreditCard; virtual: boolean };
 const control = 'w-full rounded-xl border border-text-muted/25 bg-surface-bg px-3 py-2.5 text-sm !text-text-main focus-visible:outline-2 focus-visible:outline-primary-500';
@@ -89,30 +90,30 @@ export default function WalletIdentityFields(props: Props) {
   return <section className="wallet-identity-fields" aria-label={kind === 'card' ? 'Identidade do cartão' : 'Identidade da conta'}>
     <div className="wallet-identity-controls">
       <label className="wallet-identity-field">{kind === 'card' ? 'Banco emissor' : 'Banco da conta'}
-        <select aria-label={kind === 'card' ? 'Banco emissor' : 'Banco da conta'} name="bankPreset" className={control} value={bank} onChange={event => changeBank(event.target.value as BankPresetId)}>
+        <HubSelect aria-label={kind === 'card' ? 'Banco emissor' : 'Banco da conta'} name="bankPreset" className={control} value={bank} onChange={event => changeBank(event.target.value as BankPresetId)}>
           {bankPresets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+        </HubSelect>
       </label>
       {bank === 'custom' ? <label className="wallet-identity-field">Banco ou instituição
         <input aria-label="Banco ou instituição" name="bank" value={customBank} onChange={event => setCustomBank(event.target.value)} className={control} required maxLength={80} placeholder="Nome da instituição" />
       </label> : <input type="hidden" name="bank" value={bankName} />}
       <label className="wallet-identity-field">{kind === 'card' ? 'Modelo do cartão' : 'Produto da conta'}
-        <select aria-label={kind === 'card' ? 'Modelo do cartão' : 'Produto da conta'} className={control} name={kind === 'card' ? 'cardModelId' : 'accountProductId'} value={productId} onChange={event => chooseProduct(event.target.value)}>
+        <HubSelect aria-label={kind === 'card' ? 'Modelo do cartão' : 'Produto da conta'} className={control} name={kind === 'card' ? 'cardModelId' : 'accountProductId'} value={productId} onChange={event => chooseProduct(event.target.value)}>
           <option value="">{kind === 'card' ? 'Outro modelo / personalizado' : 'Outro produto / configuração manual'}</option>
           {kind === 'card' ? models.map(item => <option key={item.id} value={item.id}>{item.name} · {item.category} · {networks.find(network => network[0] === item.brand)?.[1] || item.brand}</option>)
             : accounts.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           {productId && !selectedModel && !selectedAccount && <option value={productId}>Modelo salvo anteriormente</option>}
-        </select>
+        </HubSelect>
       </label>
       <label className="wallet-identity-field">{kind === 'card' ? 'Nome do cartão' : 'Nome da conta'}
         <input aria-label={kind === 'card' ? 'Nome do cartão' : 'Nome da conta'} name="name" className={control} required maxLength={80} value={name} onChange={event => { nameEdited.current = true; setName(event.target.value); }} placeholder={kind === 'card' ? 'Meu cartão do dia a dia' : 'Minha conta do dia a dia'} />
       </label>
       {kind === 'card' ? <label className="wallet-identity-field">Bandeira
         {selectedModel ? <><input aria-label="Bandeira" className={control} value={networkName} readOnly /><input type="hidden" name="brand" value={brand} /></>
-          : <select aria-label="Bandeira" name="brand" className={control} value={brand} onChange={event => setBrand(event.target.value)}>{networks.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
+          : <HubSelect aria-label="Bandeira" name="brand" className={control} value={brand} onChange={event => setBrand(event.target.value)}>{networks.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</HubSelect>}
       </label> : <label className="wallet-identity-field">Tipo de conta
         {selectedAccount ? <><input aria-label="Tipo de conta" readOnly className={control} value={accountTypes.find(item => item.id === accountType)?.name || accountType} /><input name="accountType" type="hidden" value={accountType} /></>
-          : <select aria-label="Tipo de conta" name="accountType" className={control} value={accountType} onChange={event => setAccountType(event.target.value as BankAccountType)}>{accountTypes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
+          : <HubSelect aria-label="Tipo de conta" name="accountType" className={control} value={accountType} onChange={event => setAccountType(event.target.value as BankAccountType)}>{accountTypes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</HubSelect>}
       </label>}
       {!modelName && <p className="wallet-identity-note">{bank === 'custom' ? 'Configure a instituição e a aparência como preferir.' : 'Escolha um produto do catálogo ou mantenha uma configuração manual para o seu modelo.'}</p>}
     </div>
@@ -139,7 +140,7 @@ export default function WalletIdentityFields(props: Props) {
       <summary>Personalizar cor e acabamento</summary>
       <div className="wallet-appearance-options">
         <label className="wallet-identity-field">Cor da carteira<input type="color" aria-label="Cor da carteira" name="color" value={color} onChange={event => setColor(event.target.value)} /></label>
-        <label className="wallet-identity-field">Acabamento<select aria-label="Acabamento" name="style" className={control} value={style} onChange={event => setStyle(event.target.value as WalletStyle)}>{finishes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label className="wallet-identity-field">Acabamento<HubSelect aria-label="Acabamento" name="style" className={control} value={style} onChange={event => setStyle(event.target.value as WalletStyle)}>{finishes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</HubSelect></label>
         <button type="button" className="wallet-identity-reset" onClick={() => { setColor(referenceColor); setStyle(referenceStyle); }}><RotateCcw size={14} aria-hidden="true" /> Restaurar aparência de referência</button>
       </div>
     </details>

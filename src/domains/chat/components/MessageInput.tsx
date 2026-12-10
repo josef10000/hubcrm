@@ -339,6 +339,7 @@ export default function MessageInput(props: MessageInputProps) {
                   commands={filterCommands(slashQuery)}
                   onSelect={handleSlashCommand}
                   query={slashQuery}
+                  onClose={() => setShowSlashCommands(false)}
                 />
               )}
               <textarea 

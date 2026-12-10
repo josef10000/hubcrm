@@ -25,8 +25,8 @@
 .idea-bank-page ::selection,
 .ideas-studio-shell ::selection { color: #052d29; background: #5eead4; }
 .idea-bank-page :is(.text-slate-500, .text-slate-600) { color: var(--studio-muted); }
-.idea-bank-page :is(button, a, input, textarea, select, [role="button"]):focus-visible,
-.ideas-studio-shell :is(button, a, input, textarea, select):focus-visible,
+.idea-bank-page :is(button, a, input, textarea, :is(select,[data-hub-select-trigger]), [role="button"]):focus-visible,
+.ideas-studio-shell :is(button, a, input, textarea, :is(select,[data-hub-select-trigger])):focus-visible,
 .ideas-studio-auth button:focus-visible {
   outline: 2px solid var(--studio-focus);
   outline-offset: 3px;
@@ -34,8 +34,8 @@
 .idea-bank-page :is(input, textarea)::placeholder { color: #9aaac0; opacity: 1; }
 .idea-bank-page button { transition: background-color var(--hub-motion-duration, 160ms) ease, border-color var(--hub-motion-duration, 160ms) ease, color var(--hub-motion-duration, 160ms) ease; }
 .idea-bank-page button:disabled { cursor: not-allowed; }
-.idea-bank-page :is(input:not([type="file"]), select) { min-height: var(--hub-control-height, 40px); }
-.idea-bank-page .idea-editor :is(input, textarea, select) { border-color: var(--studio-border); }
+.idea-bank-page :is(input:not([type="file"]), :is(select,[data-hub-select-trigger])) { min-height: var(--hub-control-height, 40px); }
+.idea-bank-page .idea-editor :is(input, textarea, :is(select,[data-hub-select-trigger])) { border-color: var(--studio-border); }
 .idea-bank-page .idea-editor { max-height: min(84dvh, 820px); border-radius: 20px; }
 .idea-bank-page .idea-editor :is(.text-\[10px\], .text-xs) { font-size: 12px; line-height: 1.5; }
 .idea-editor :is(button, label:has(input[type="file"])) { min-height: 40px; }

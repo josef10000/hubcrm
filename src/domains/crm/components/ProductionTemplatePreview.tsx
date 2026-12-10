@@ -2,7 +2,7 @@ import { X, Eye, Sparkles } from 'lucide-react';
 import type { ProductionTemplate } from './productionTemplateTypes';
 export function ProductionTemplatePreview({ selectedTemplate, onClose, onDemo, onUse }: { selectedTemplate: ProductionTemplate; onClose: () => void; onDemo: (html: string) => void; onUse: (template: ProductionTemplate) => void }) {
 return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-all animate-fadeIn">
+        <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-all animate-fadeIn">
           <div className="relative w-full max-w-4xl bg-black/40 dark:bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-3xl overflow-hidden shadow-2xl backdrop-blur-md">
             
             <div className="flex items-center justify-between px-6 py-4 bg-black/40 border-b border-gray-200 dark:border-white/10">

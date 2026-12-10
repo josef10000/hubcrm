@@ -10,6 +10,7 @@ import { offerService } from '@/services/offerService';
 import { OfferBlueprint, ICP, Offer } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function OfferLabEditorView() {
   const { id } = useParams<{ id: string }>();
@@ -145,7 +146,7 @@ export default function OfferLabEditorView() {
         </div>
 
         <div className="flex items-center gap-4">
-          <select
+          <HubSelect
             value={offer.status}
             onChange={(e) => handleChange('status', e.target.value as any)}
             className="bg-gray-100 dark:bg-gray-700 border-none text-sm rounded-lg px-3 py-1.5 outline-none text-gray-700 dark:text-gray-200"
@@ -154,7 +155,7 @@ export default function OfferLabEditorView() {
             <option value="validating">Em Teste</option>
             <option value="active">Ativa</option>
             <option value="archived">Arquivada</option>
-          </select>
+          </HubSelect>
           
           <button
             onClick={handleSave}
@@ -177,7 +178,7 @@ export default function OfferLabEditorView() {
               <Package className="w-4 h-4" />
               Produto Base <span className="text-xs font-normal opacity-70">(Opcional)</span>
             </h3>
-            <select
+            <HubSelect
               value={offer.productId}
               onChange={(e) => handleChange('productId', e.target.value)}
               className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm outline-none text-gray-900 dark:text-white"
@@ -186,7 +187,7 @@ export default function OfferLabEditorView() {
               {products.map(p => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
-            </select>
+            </HubSelect>
             {selectedProduct && (
               <div className="mt-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
                 <p className="text-xs text-indigo-700 dark:text-indigo-300 font-medium">{selectedProduct.description || 'Produto sem descrição.'}</p>
@@ -199,7 +200,7 @@ export default function OfferLabEditorView() {
               <Target className="w-4 h-4" />
               Público Alvo (ICP) <span className="text-xs font-normal opacity-70">(Opcional)</span>
             </h3>
-            <select
+            <HubSelect
               value={offer.icpId}
               onChange={(e) => handleChange('icpId', e.target.value)}
               className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 text-sm outline-none text-gray-900 dark:text-white"
@@ -208,7 +209,7 @@ export default function OfferLabEditorView() {
               {icps.map(i => (
                 <option key={i.id} value={i.id}>{i.name}</option>
               ))}
-            </select>
+            </HubSelect>
 
             {selectedICP && (
               <div className="mt-4 space-y-4">

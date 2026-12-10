@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction, RefObject, ChangeEvent } from 'react';
 import { LayoutTemplate, X, Upload, Code, MousePointerClick } from 'lucide-react';
 import type { ProductionTemplate } from './productionTemplateTypes';
+import { HubSelect } from '@/shared/components/HubSelect';
 interface Props {
  editingTemplate: Partial<ProductionTemplate>;
  setEditingTemplate: Dispatch<SetStateAction<Partial<ProductionTemplate> | null>>;
@@ -22,7 +23,7 @@ interface Props {
  onClose: () => void;
 }
 export function ProductionTemplateEditor({ editingTemplate, setEditingTemplate, handleAddColor, handleColorChange, handleRemoveColor, uploadingImage, handleImageUpload, handleHtmlUpload, htmlTextareaRef, handleInsertVariableInHtml, SUGGESTED_VARIABLES, handleSelectSuggestedVariable, newVarName, setNewVarName, handleAddCustomVariable, handleRemoveCustomVariable, handleSaveTemplate, onClose }: Props) { return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+        <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-3xl bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-3xl shadow-2xl p-6 md:p-8 animate-fadeIn my-8">
             
             <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-white/10">
@@ -60,7 +61,7 @@ export function ProductionTemplateEditor({ editingTemplate, setEditingTemplate, 
                   <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">
                     Tipo de Estrutura
                   </label>
-                  <select 
+                  <HubSelect
                     value={editingTemplate.type || 'Landing Page'}
                     onChange={(e) => setEditingTemplate({ ...editingTemplate, type: e.target.value })}
                     className="w-full px-4 py-2.5 bg-black/40 dark:bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-xl text-gray-950 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
@@ -69,7 +70,7 @@ export function ProductionTemplateEditor({ editingTemplate, setEditingTemplate, 
                     <option value="SaaS" className="bg-[#0c0d0f] text-white">SaaS / Plataforma</option>
                     <option value="Institucional" className="bg-[#0c0d0f] text-white">Institucional</option>
                     <option value="E-commerce" className="bg-[#0c0d0f] text-white">E-commerce</option>
-                  </select>
+                  </HubSelect>
                 </div>
               </div>
 

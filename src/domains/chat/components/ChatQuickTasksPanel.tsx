@@ -1,3 +1,4 @@
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckSquare, X, Check, Trash } from 'lucide-react';
@@ -10,6 +11,7 @@ interface Props {
 }
 export function ChatQuickTasksPanel({ setIsTasksOpen, newTaskText, setNewTaskText, nexusTasks, setNexusTasks }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(true, () => setIsTasksOpen(false), panelRef);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [isMobilePanel, setIsMobilePanel] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches);
   useEffect(() => {

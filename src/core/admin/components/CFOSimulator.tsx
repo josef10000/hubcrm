@@ -8,6 +8,7 @@ import { db } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, doc, setDoc } from 'firebase/firestore';
 import { Building, Save, Settings, Pencil, Lock, Unlock } from 'lucide-react';
 import { SaveButton } from '@/shared/components/SaveButton';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface CFOSimulatorProps {
   effectiveOrgId: string;
@@ -228,7 +229,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
           <div className="flex flex-wrap items-center gap-4">
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase text-gray-500 block ml-1">Porte Jurídico</span>
-              <select
+              <HubSelect
                 disabled={isOfficialLocked}
                 value={officialPorte}
                 onChange={e => setOfficialPorte(e.target.value as any)}
@@ -238,12 +239,12 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
                 <option value="ME" className="bg-[#0f1117] text-white">ME (Microempresa)</option>
                 <option value="EPP" className="bg-[#0f1117] text-white">EPP (Empresa de Pequeno Porte)</option>
                 <option value="LTDA" className="bg-[#0f1117] text-white">LTDA / S.A. (Sociedade Limitada)</option>
-              </select>
+              </HubSelect>
             </div>
 
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase text-gray-500 block ml-1">Regime Fiscal</span>
-              <select
+              <HubSelect
                 disabled={isOfficialLocked}
                 value={officialRegime}
                 onChange={e => setOfficialRegime(e.target.value as any)}
@@ -253,7 +254,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
                 <option value="Simples Nacional III" className="bg-[#0f1117] text-white">Simples Nacional - Anexo III (6%)</option>
                 <option value="Simples Nacional V" className="bg-[#0f1117] text-white">Simples Nacional - Anexo V (15.5%)</option>
                 <option value="Lucro Presumido" className="bg-[#0f1117] text-white">Lucro Presumido (~15% total)</option>
-              </select>
+              </HubSelect>
             </div>
 
             {isOfficialLocked ? (
@@ -324,7 +325,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
         <div className="bg-white/5 border border-white/10 rounded-3xl p-6 shadow-xl text-left flex flex-col justify-between">
           <div>
             <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-1 block">Enquadramento Tributário da Empresa</span>
-            <select
+            <HubSelect
               value={companyRegime}
               onChange={e => setCompanyRegime(e.target.value as any)}
               className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-gray-200 focus:outline-none focus:border-primary-500 transition-all font-bold cursor-pointer mt-2"
@@ -332,7 +333,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
               <option value="SIMPLES_III" className="bg-[#0f1117] text-white">Simples Nacional - Anexo III (6%)</option>
               <option value="SIMPLES_V" className="bg-[#0f1117] text-white">Simples Nacional - Anexo V (15.5%)</option>
               <option value="LUCRO_PRESUMIDO" className="bg-[#0f1117] text-white">Lucro Presumido (~15%)</option>
-            </select>
+            </HubSelect>
           </div>
           <p className="text-[10px] text-gray-500 leading-tight mt-4">
             * O regime tributário da empresa impacta diretamente a taxa de INSS Patronal incidente sobre a contratação (20% no Lucro Presumido).

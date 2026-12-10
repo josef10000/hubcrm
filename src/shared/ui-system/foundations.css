@@ -37,7 +37,7 @@
 }
 
 @layer base {
-  :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+  :where(button, a, input, textarea, :is(select,[data-hub-select-trigger]), summary, [tabindex]):focus-visible {
     outline: 2px solid var(--hub-focus-ring);
     outline-offset: 3px;
   }

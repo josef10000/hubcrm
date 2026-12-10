@@ -64,7 +64,7 @@
 }
 .growth-page button:focus-visible,
 .growth-page input:focus-visible,
-.growth-page select:focus-visible,
+.growth-page :is(select,[data-hub-select-trigger]):focus-visible,
 .growth-page a:focus-visible {
   outline: 2px solid var(--growth-accent);
   outline-offset: 3px;
@@ -108,7 +108,7 @@
   font-size: 10px;
   letter-spacing: 0.03em;
 }
-.growth-filters select,
+.growth-filters :is(select,[data-hub-select-trigger]),
 .growth-filters input {
   width: 100%;
   background: transparent;
@@ -650,7 +650,7 @@
   font-size: 11px;
 }
 .growth-form input,
-.growth-form select,
+.growth-form :is(select,[data-hub-select-trigger]),
 .growth-form textarea {
   border: 1px solid #ffffff1a;
   background: #0b1719;
@@ -958,7 +958,7 @@
   color: #506c5c;
 }
 :root:not(.dark) .growth-form input,
-:root:not(.dark) .growth-form select,
+:root:not(.dark) .growth-form :is(select,[data-hub-select-trigger]),
 :root:not(.dark) .growth-form textarea,
 :root:not(.dark) .growth-product-settings input,
 :root:not(.dark) .growth-snippet textarea {
@@ -967,7 +967,7 @@
   border-color: #31533e33;
   color-scheme: light;
 }
-:root:not(.dark) .growth-filters select,
+:root:not(.dark) .growth-filters :is(select,[data-hub-select-trigger]),
 :root:not(.dark) .growth-filters input {
   color: #203b31;
   color-scheme: light;

@@ -89,7 +89,7 @@ export default function ExploreChannelsModal({ isOpen, onClose, onJoin, currentC
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative bg-white dark:bg-zinc-950 w-full max-w-xl rounded-[2rem] border border-gray-100 dark:border-white/10 shadow-2xl max-h-[80vh] overflow-hidden animate-in zoom-in-95 fade-in duration-300 flex flex-col">
+      <div data-hub-popup="true" className="relative bg-white dark:bg-zinc-950 w-full max-w-xl rounded-[2rem] border border-gray-100 dark:border-white/10 shadow-2xl max-h-[80vh] overflow-hidden animate-in zoom-in-95 fade-in duration-300 flex flex-col">
         {/* Header */}
         <div className="p-6 pb-4 border-b border-gray-100 dark:border-white/5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">

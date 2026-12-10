@@ -1,5 +1,6 @@
 import { Calculator } from 'lucide-react';
 import type { CreativeEntity } from '../entities/creative.entity';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface CreativePerformanceTabProps {
   investment: number; setInvestment: (value: number) => void;
@@ -106,7 +107,7 @@ export function CreativePerformanceTab({ investment, setInvestment, impressions,
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-white/5">
                 <div>
                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Classificação de Sucesso</label>
-                  <select
+                  <HubSelect
                     value={score}
                     onChange={(e: any) => setScore(e.target.value)}
                     className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors"
@@ -115,7 +116,7 @@ export function CreativePerformanceTab({ investment, setInvestment, impressions,
                     <option value="success">Criativo Vencedor (🟢 Success)</option>
                     <option value="average">Criativo Mediano (🟡 Average)</option>
                     <option value="failure">Criativo Ruim (🔴 Failure)</option>
-                  </select>
+                  </HubSelect>
                 </div>
 
                 <div className="md:col-span-2">

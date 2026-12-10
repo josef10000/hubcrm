@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Minimize2, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
@@ -114,14 +115,8 @@ export function OfficeRoom({
   useEffect(() => {
     setMenu(null);
   }, [floorId]);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(null);
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [menu]);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(Boolean(menu), () => setMenu(null), menuRef);
   const [selectedProps, setSelectedProps] = useState<string[]>([]);
   useEffect(() => {
     setSelectedProps([]);
@@ -313,6 +308,7 @@ export function OfficeRoom({
       )}
       {menu && onAgentAction && (
         <div
+          ref={menuRef}
           className="office-agent-context"
           role="dialog"
           aria-label={"Ações de " + menu.name}

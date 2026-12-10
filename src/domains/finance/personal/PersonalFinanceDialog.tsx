@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { cloneElement, useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -8,6 +9,7 @@ import {
 import type { usePersonalFinance } from './usePersonalFinance';
 import { categorize, useFinanceRules } from './tools/financeToolData';
 import WalletIdentityFields from './WalletIdentityFields';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export type FinanceDialog =
   | { type: 'account'; account?: BankAccount }
@@ -65,10 +67,10 @@ function AccountField({ accounts, label = 'Conta', name = 'bankAccountId', defau
 }) {
   return (
     <Field label={label}>
-      <select name={name} className={control} required={!optional} defaultValue={defaultValue || ''}>
+      <HubSelect name={name} className={control} required={!optional} defaultValue={defaultValue || ''}>
         <option value="">{optional ? 'Sem conta vinculada' : 'Selecione uma conta'}</option>
         {accounts.map(account => <option key={account.id} value={account.id}>{account.name}{account.archived ? ' (arquivada)' : ''}</option>)}
-      </select>
+      </HubSelect>
     </Field>
   );
 }
@@ -142,12 +144,12 @@ function EntryFields({ uid, accounts, cards, entry, settled }: { uid: string; ac
   return (
     <>
       <Field label="Tipo de lançamento">
-        <select name="kind" className={control} disabled={Boolean(entry)} value={kind} onChange={event => setKind(event.target.value as EntryKind)}>
+        <HubSelect name="kind" className={control} disabled={Boolean(entry)} value={kind} onChange={event => setKind(event.target.value as EntryKind)}>
           <option value="expense" disabled={!accounts.length && kind !== 'expense'}>Despesa em conta</option>
           <option value="income" disabled={!accounts.length && kind !== 'income'}>Receita em conta</option>
           <option value="transfer" disabled={accounts.length < 2 && kind !== 'transfer'}>Transferência entre contas</option>
           <option value="purchase" disabled={!cards.length && kind !== 'purchase'}>Compra no cartão</option>
-        </select>
+        </HubSelect>
       </Field>
       <Field label="Descrição">
         <input name="description" className={control} required maxLength={160} placeholder="Ex. supermercado" value={description} onChange={event => setDescription(event.target.value)} />
@@ -159,10 +161,10 @@ function EntryFields({ uid, accounts, cards, entry, settled }: { uid: string; ac
       {kind === 'purchase' ? (
         <div className={`grid gap-3 ${entry ? '' : 'sm:grid-cols-2'}`}>
           <Field label="Cartão">
-            <select name="cardId" className={control} required disabled={hasInstallments || settled} defaultValue={entry?.cardId ?? ''}>
+            <HubSelect name="cardId" className={control} required disabled={hasInstallments || settled} defaultValue={entry?.cardId ?? ''}>
               <option value="">Selecione um cartão</option>
               {cards.map(card => <option key={card.id} value={card.id}>{card.name}{card.archived ? ' (arquivado)' : ''}</option>)}
-            </select>
+            </HubSelect>
           </Field>
           {!entry && <Field label="Número de parcelas">
             <input name="installments" type="number" min={1} max={MAX_INSTALLMENTS} className={control} required defaultValue={1} />
@@ -181,10 +183,10 @@ function EntryFields({ uid, accounts, cards, entry, settled }: { uid: string; ac
       )}
       {cash && (
         <Field label="Situação">
-          <select name="status" className={control} defaultValue={entry?.status ?? 'paid'}>
+          <HubSelect name="status" className={control} defaultValue={entry?.status ?? 'paid'}>
             <option value="paid">{kind === 'income' ? 'Recebido' : 'Pago'}</option>
             <option value="pending">Pendente</option>
-          </select>
+          </HubSelect>
         </Field>
       )}
       {kind !== 'transfer' && (
@@ -195,19 +197,19 @@ function EntryFields({ uid, accounts, cards, entry, settled }: { uid: string; ac
             {purchaseDetails && <>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Garantia até"><input name="warrantyUntil" className={control} type="date" defaultValue={entry?.warrantyUntil} /></Field>
-                <Field label="Reembolso"><select name="reimbursement" className={control} defaultValue={entry?.reimbursement ?? ''}>
+                <Field label="Reembolso"><HubSelect name="reimbursement" className={control} defaultValue={entry?.reimbursement ?? ''}>
                   <option value="">Sem reembolso</option><option value="pending">A reembolsar</option><option value="received">Reembolsado</option>
-                </select></Field>
+                </HubSelect></Field>
               </div>
-              <Field label="Dedução no IRPF"><select name="taxDeductionCategory" className={control} defaultValue={entry?.taxDeductionCategory ?? ''}>
+              <Field label="Dedução no IRPF"><HubSelect name="taxDeductionCategory" className={control} defaultValue={entry?.taxDeductionCategory ?? ''}>
                 <option value="">Sem marcação fiscal</option>
                 {TAX_DEDUCTION_CATEGORIES.map(category => <option key={category} value={category}>{category}</option>)}
-              </select></Field>
+              </HubSelect></Field>
             </>}
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Moeda original"><select name="foreignCurrency" className={control} defaultValue={entry?.foreignCurrency ?? ''}>
+              <Field label="Moeda original"><HubSelect name="foreignCurrency" className={control} defaultValue={entry?.foreignCurrency ?? ''}>
                 <option value="">BRL</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
-              </select></Field>
+              </HubSelect></Field>
               <Field label="Valor na moeda"><input name="foreignAmount" className={control} inputMode="decimal" placeholder="Opcional"
                 defaultValue={entry?.foreignAmountCents ? brlInput.format(entry.foreignAmountCents / 100) : undefined} /></Field>
               <Field label="Câmbio em R$"><input name="exchangeRate" className={control} type="number" min="0.000001" max={100000} step="any" defaultValue={entry?.exchangeRate} /></Field>
@@ -369,7 +371,7 @@ export default function PersonalFinanceDialog({ uid, dialog, finance, onClose, o
   }
 
   return (
-    <dialog ref={element} aria-labelledby="personal-finance-dialog-title"
+    <dialog ref={element} onClick={event => dismissDialogBackdrop(event, onClose, saving.current)} aria-labelledby="personal-finance-dialog-title"
       onCancel={event => { event.preventDefault(); if (!saving.current) onClose(); }}
       className={`personal-finance-panel m-auto max-h-[90dvh] ${dialog.type === 'account' || dialog.type === 'card' ? 'w-[min(calc(100%-2rem),54rem)]' : 'w-[min(calc(100%-2rem),34rem)]'} max-w-none overflow-y-auto text-text-main shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm`}>
       <form onSubmit={submit} className="grid gap-4 p-5 sm:p-6">
@@ -409,14 +411,14 @@ export default function PersonalFinanceDialog({ uid, dialog, finance, onClose, o
                 <DateField />
               </div>
               <Field label="Mês da fatura">
-                <select name="invoiceMonth" className={control} required defaultValue={creditMonth}>
+                <HubSelect name="invoiceMonth" className={control} required defaultValue={creditMonth}>
                   {creditInvoices.length === 0 && <option value="">Sem faturas em aberto</option>}
                   {creditInvoices.map(invoice => (
                     <option key={invoice.id} value={invoice.month}>
                       Vence em {dateLabel(invoice.dueDate)} · {money(invoice.totalCents)}
                     </option>
                   ))}
-                </select>
+                </HubSelect>
               </Field>
             </>
           )}

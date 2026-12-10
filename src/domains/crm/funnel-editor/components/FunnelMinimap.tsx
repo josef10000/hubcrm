@@ -1,3 +1,4 @@
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useMemo, useRef, type PointerEvent, type RefObject } from 'react';
 import { Compass, X } from 'lucide-react';
 import type { FunnelBlueprint } from '@/types';
@@ -15,6 +16,8 @@ interface FunnelMinimapProps {
 export function FunnelMinimap({
   funnel, canvasRef, pan, zoom, onPan, onClose,
 }: FunnelMinimapProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(true, onClose, panelRef);
   const svgRef = useRef<SVGSVGElement>(null);
   const nodesById = useMemo(() => new Map(funnel.nodes.map(node => [node.id, node])), [funnel.nodes]);
 
@@ -53,7 +56,7 @@ export function FunnelMinimap({
   };
 
   return (
-    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-40 w-64 bg-[#090e1c]/95 border border-indigo-500/40 rounded-2xl shadow-2xl backdrop-blur-2xl p-2.5 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
+    <div ref={panelRef} className="absolute bottom-20 left-1/2 -translate-x-1/2 z-40 w-64 bg-[#090e1c]/95 border border-indigo-500/40 rounded-2xl shadow-2xl backdrop-blur-2xl p-2.5 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
       <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-white/10 text-[10px] font-black uppercase tracking-wider text-gray-400">
         <div className="flex items-center gap-1.5 text-indigo-400">
           <Compass className="w-3.5 h-3.5" />

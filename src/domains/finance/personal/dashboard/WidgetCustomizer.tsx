@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, RotateCcw, X } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -40,7 +41,7 @@ export function WidgetCustomizer({ layout, close, save }: {
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby={titleId} data-dock-suppress="true"
+    <dialog ref={dialog} onClick={event => dismissDialogBackdrop(event, close, busy)} aria-labelledby={titleId} data-dock-suppress="true"
       onCancel={event => { event.preventDefault(); if (!busy) close(); }}
       className="finance-widget-editor personal-finance-panel m-auto w-[calc(100%-1.5rem)] max-w-xl text-text-main backdrop:bg-black/65 backdrop:backdrop-blur-sm">
       <header className="flex items-start justify-between gap-3 border-b border-text-muted/15 p-4 sm:px-6">

@@ -3,6 +3,7 @@ import { Activity, AlertCircle, CheckCircle2, Clock3, RefreshCw, X } from 'lucid
 import type { FunnelLiveReport } from '@/shared/growth/contracts';
 import { channelNames } from '@/shared/growth/contracts';
 import { growthRequest } from '@/shared/growth/growthApi';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 const dateKey = (date: Date) => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -70,7 +71,7 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
     return { ...stage, value, rate: typeof value === 'number' && typeof previousValue === 'number' && previousValue > 0 ? value / previousValue : null };
   });
 
-  return <div className="fixed inset-0 z-[1000001] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="funnel-live-title">
+  return <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-[1000001] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="funnel-live-title">
     <section className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-emerald-300/15 bg-[#07111d] text-white shadow-2xl shadow-black/50">
       <header className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
@@ -78,7 +79,7 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
           <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 id="funnel-live-title" className="text-lg font-bold">Métricas reais do funil</h2><span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-200">Atualiza automaticamente</span></div><p className="truncate text-xs text-slate-400">{funnelTitle} · produto vinculado</p></div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <select aria-label="Período das métricas" value={days} onChange={event => setDays(Number(event.target.value))} className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white"><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select>
+          <HubSelect aria-label="Período das métricas" value={days} onChange={event => setDays(Number(event.target.value))} className="rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white"><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></HubSelect>
           <button type="button" onClick={() => setRefreshKey(value => value + 1)} disabled={loading} aria-label="Atualizar relatório" title="Consultar relatório · cache de até 4 minutos" className="rounded-xl border border-white/10 p-2 text-slate-300 hover:bg-white/10 disabled:opacity-50"><RefreshCw size={16} className={loading ? 'animate-spin' : ''}/></button>
           <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white"><X size={18}/></button>
         </div>

@@ -17,6 +17,7 @@ import BudgetPanel from '@finance/components/BudgetPanel';
 import ROIAnalysis from '@finance/components/ROIAnalysis';
 import ConciliationPanel from '../components/ConciliationPanel';
 import { usePermissions } from '@auth';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function FinanceView() {
   const { user } = useAuth();
@@ -258,7 +259,7 @@ export default function FinanceView() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Categoria</label>
-                    <select value={newTransaction.categoryName || ''} onChange={e => setNewTransaction({...newTransaction, categoryName: e.target.value})} className="w-full px-4 py-3 bg-black/20 border border-white/10 text-gray-900 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all">
+                    <HubSelect value={newTransaction.categoryName || ''} onChange={e => setNewTransaction({...newTransaction, categoryName: e.target.value})} className="w-full px-4 py-3 bg-black/20 border border-white/10 text-gray-900 dark:text-white rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all">
                       <option value="" disabled className="bg-zinc-950 dark:bg-[#030712]">Selecione uma categoria...</option>
                       {transactionCategories.filter(c => c.type === 'EXPENSE').map(cat => (
                         <option key={cat.id} value={cat.name} className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">{cat.name}</option>
@@ -272,7 +273,7 @@ export default function FinanceView() {
                           <option value="Outros" className="bg-zinc-950 dark:bg-[#030712] text-gray-900 dark:text-white">Outros</option>
                         </>
                       )}
-                    </select>
+                    </HubSelect>
                   </div>
                   <button type="submit" className="w-full py-3 bg-primary-500 hover:bg-primary-600 text-gray-900 dark:text-white rounded-xl font-medium transition-all shadow-lg shadow-primary-500/20">
                     Lançar no Caixa

@@ -8,6 +8,7 @@ import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { Plus, Trash2, Tag, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import type { TransactionCategory, TransactionType } from '@/types';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function CategoryManager() {
   const { user } = useAuth();
@@ -115,7 +116,7 @@ export default function CategoryManager() {
             </div>
             <div className="flex-1 w-full">
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Grupo DRE</label>
-              <select
+              <HubSelect
                 value={newGroup}
                 onChange={e => setNewGroup(e.target.value)}
                 className="w-full bg-white dark:bg-black/60 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2 focus:ring-2 focus:ring-primary-500 outline-none text-gray-900 dark:text-white"
@@ -127,7 +128,7 @@ export default function CategoryManager() {
                 <option value="Despesas Não-Operacionais">Despesas Não-Operacionais</option>
                 <option value="Impostos">Impostos</option>
                 <option value="Investimentos">Investimentos</option>
-              </select>
+              </HubSelect>
             </div>
             <button type="submit" className="w-full md:w-auto px-6 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-xl font-bold hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors">
               Salvar

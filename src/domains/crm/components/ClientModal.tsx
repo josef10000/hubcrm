@@ -260,7 +260,7 @@ function ClientModal({
   ] as Array<{ key: typeof activeTab; label: string }>;
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-md" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-md" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-3xl rounded-3xl shadow-2xl w-full max-w-4xl flex flex-col border border-gray-300 dark:border-white/20 overflow-hidden max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 shrink-0">
           <div className="flex items-center space-x-6">
@@ -343,7 +343,7 @@ function ClientModal({
       </div>
 
       {showCancelConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div onMouseDown={event => { if (event.target === event.currentTarget) { event.stopPropagation(); setShowCancelConfirm(false); } }} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#1a1c23] border border-gray-200 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
             <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Cancelar Assinatura?</h3>
             <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">Tem certeza que deseja cancelar a assinatura deste cliente? Esta ação não pode ser desfeita e o status será alterado para Cancelado.</p>

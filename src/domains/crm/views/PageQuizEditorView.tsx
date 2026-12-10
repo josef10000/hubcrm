@@ -243,7 +243,7 @@ export default function PageQuizEditorView() {
       {/* ── 💾 MODAL DE CONFIRMAÇÃO PARA SALVAR RASCUNHO AO SAIR ────────────── */}
       {showExitModal && (
         <div 
-          onClick={() => setShowExitModal(false)}
+          onMouseDown={event => { if (event.target === event.currentTarget) setShowExitModal(false); }}
           className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in"
         >
           <div 

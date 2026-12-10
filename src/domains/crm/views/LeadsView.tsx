@@ -7,6 +7,7 @@ import { LeadCard } from '@crm/components/leads/LeadCard';
 import { LeadFormModal } from '@crm/components/leads/LeadFormModal';
 import { Table, Avatar, Chip } from '@heroui/react';
 import { Pencil, TrashBin } from '@gravity-ui/icons';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 const LEAD_COLUMNS: { status: LeadStatus; label: string; color: string; bgColor: string }[] = [
   { status: 'Novo', label: 'Novo', color: 'text-blue-400', bgColor: 'bg-blue-500/10 border-blue-500/20' },
@@ -214,7 +215,7 @@ export default function LeadsView() {
           </div>
         </div>
 
-        <select 
+        <HubSelect
           value={filterSource} 
           onChange={(e) => setFilterSource(e.target.value || 'all')} 
           className="min-w-[180px] px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-sm outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
@@ -223,9 +224,9 @@ export default function LeadsView() {
           {LEAD_SOURCES.map(s => (
             <option key={s} value={s} className="bg-neutral-950 text-white">{s}</option>
           ))}
-        </select>
+        </HubSelect>
 
-        <select 
+        <HubSelect
           value={filterTag} 
           onChange={(e) => setFilterTag(e.target.value || 'all')} 
           className="min-w-[180px] px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-sm outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
@@ -234,7 +235,7 @@ export default function LeadsView() {
           {tags.map(tag => (
             <option key={tag.id} value={tag.id} className="bg-neutral-950 text-white">{tag.name}</option>
           ))}
-        </select>
+        </HubSelect>
       </div>
 
       {/* Kanban Board or List Table */}

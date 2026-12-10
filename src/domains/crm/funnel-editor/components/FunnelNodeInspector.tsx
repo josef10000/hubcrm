@@ -8,6 +8,7 @@ import { FunnelDataBindingEditor } from './FunnelDataBindingEditor';
 import { resolveFunnelNode } from '../data/resolveFunnelData';
 import type { useFunnelDataCatalog } from '../hooks/useFunnelDataCatalog';
 import { FunnelNodeIcon } from './FunnelNodeIcon';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export type FunnelInspectorTab = 'data' | 'config' | 'guide' | 'checklist';
 
@@ -167,7 +168,7 @@ export function FunnelNodeInspector({
                 <label className="text-[11px] font-black text-amber-300 uppercase flex items-center gap-1.5">
                   <Target size={14} /> Selecionar ICP do CRM
                 </label>
-                <select
+                <HubSelect
                   value={activeNode.icpId || ''}
                   onChange={(e) => {
                     const icpId = e.target.value;
@@ -187,7 +188,7 @@ export function FunnelNodeInspector({
                       {icp.name} ({icp.targetType || 'B2C'} - {icp.niche || 'Geral'})
                     </option>
                   ))}
-                </select>
+                </HubSelect>
               </div>
             )}
 
@@ -196,7 +197,7 @@ export function FunnelNodeInspector({
                 <label className="text-[11px] font-black text-indigo-300 uppercase flex items-center gap-1.5">
                   <GitFork size={14} /> Vincular Funil Operacional do CRM
                 </label>
-                <select
+                <HubSelect
                   value={activeNode.linkedFunnelId || ''}
                   onChange={(e) => {
                     const fId = e.target.value;
@@ -217,7 +218,7 @@ export function FunnelNodeInspector({
                       {f.title} ({f.nodes?.length || 0} etapas - {f.category})
                     </option>
                   ))}
-                </select>
+                </HubSelect>
 
                 {activeNode.linkedFunnelId && (
                   <div className="flex items-center gap-2 pt-1">

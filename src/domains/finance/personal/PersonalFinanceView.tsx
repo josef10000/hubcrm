@@ -19,6 +19,7 @@ import './PersonalFinance.css';
 import FinanceRecurrences from './FinanceRecurrences';
 import OverviewWidgets from './dashboard/OverviewWidgets';
 import { isSpending } from './dashboard/dashboardModel';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 const CalendarView = lazy(() => import('./analysis/CalendarView'));
 const AnalysisView = lazy(() => import('./analysis/AnalysisView'));
@@ -209,11 +210,11 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
             <input ref={input} type="search" value={query} onChange={event => setQuery(event.target.value)}
               aria-label="Pesquisar lançamentos" placeholder="Pesquisar" className="w-full py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary-500" />
           </label>
-          <select aria-label="Tipo de lançamento" className="min-w-0 rounded-xl border border-text-muted/28 px-3 py-2.5 text-sm" value={kind}
+          <HubSelect aria-label="Tipo de lançamento" className="min-w-0 rounded-xl border border-text-muted/28 px-3 py-2.5 text-sm" value={kind}
             onChange={event => setKind(event.target.value)}>
             <option value="">Todos os tipos</option>
             {Object.entries(labels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          </HubSelect>
           <label className="flex min-h-9 items-center gap-2 px-1 text-sm text-text-main">
             <input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> Todos os meses
           </label>

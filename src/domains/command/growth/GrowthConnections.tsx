@@ -7,6 +7,7 @@ import {
   type ChannelConnection,
 } from "@/shared/growth/contracts";
 import { growthRequest } from "@/shared/growth/growthApi";
+import { HubSelect } from '@/shared/components/HubSelect';
 export function GrowthConnections({
   orgId,
   data,
@@ -178,7 +179,7 @@ export function GrowthConnections({
             </label>
             <label>
               Tipo
-              <select
+              <HubSelect
                 name="mode"
                 defaultValue={
                   editing?.mode ||
@@ -187,7 +188,7 @@ export function GrowthConnections({
               >
                 <option value="organic">Conteúdo orgânico</option>
                 <option value="paid">Anúncio pago</option>
-              </select>
+              </HubSelect>
             </label>
             <label>
               Identificador da conta / página
@@ -326,7 +327,7 @@ export function GrowthConnections({
             </label>
             <label>
               Produtos acompanhados
-              <select
+              <HubSelect
                 name="productIds"
                 aria-label="Produtos acompanhados"
                 multiple
@@ -338,7 +339,7 @@ export function GrowthConnections({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </HubSelect>
             </label>
             <label>
               Limite diário de eventos

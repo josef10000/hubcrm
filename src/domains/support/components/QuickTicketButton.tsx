@@ -6,6 +6,7 @@ import { useAuth } from '@auth';
 import { db } from '@/lib/firebase';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { toast } from 'sonner';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export function QuickTicketButton() {
   const [isOpen, setIsOpen] = useState(false);
@@ -56,7 +57,7 @@ export function QuickTicketButton() {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setIsOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) setIsOpen(false); }}>
           <div className="bg-[#111] border border-white/10 rounded-3xl w-full max-w-md p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-3">
@@ -76,13 +77,13 @@ export function QuickTicketButton() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs text-gray-400 font-bold mb-1.5 uppercase tracking-wider">Categoria</label>
-                <select
+                <HubSelect
                   value={category}
                   onChange={e => setCategory(e.target.value)}
                   className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-sm outline-none focus:ring-2 focus:ring-primary-500/50"
                 >
                   {CATEGORIES.map(c => <option key={c} value={c} className="bg-[#111]">{c}</option>)}
-                </select>
+                </HubSelect>
               </div>
 
               <div>

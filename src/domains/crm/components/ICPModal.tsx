@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Target, Briefcase, Users, DollarSign, AlertCircle, Sparkles, Check, Plus, Trash2, Tag, BookOpen, Layers } from 'lucide-react';
 import { ICP, Offer } from '@/types';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface ICPModalProps {
   isOpen: boolean;
@@ -116,7 +117,7 @@ export default function ICPModal({ isOpen, onClose, onSave, editingICP, offers =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-gray-900 border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         
         {/* Cabeçalho do Modal */}
@@ -297,7 +298,7 @@ export default function ICPModal({ isOpen, onClose, onSave, editingICP, offers =
 
                     <div>
                       <label className="block text-xs font-medium text-gray-300 mb-1">Gênero / Público</label>
-                      <select 
+                      <HubSelect
                         value={formData.gender || 'Todos'}
                         onChange={e => setFormData(prev => ({ ...prev, gender: e.target.value }))}
                         className="w-full px-4 py-2.5 bg-black/50 border border-white/10 rounded-xl text-white text-xs outline-none focus:border-amber-500 transition-colors"
@@ -305,7 +306,7 @@ export default function ICPModal({ isOpen, onClose, onSave, editingICP, offers =
                         <option value="Todos">Todos os gêneros</option>
                         <option value="Feminino">Predominantemente Feminino</option>
                         <option value="Masculino">Predominantemente Masculino</option>
-                      </select>
+                      </HubSelect>
                     </div>
                   </div>
 

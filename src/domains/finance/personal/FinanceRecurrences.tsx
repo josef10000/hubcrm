@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarPlus, CirclePause, Pencil, Plus, RefreshCcw, X } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
@@ -6,6 +7,7 @@ import { db } from '@/lib/firebase';
 import { Badge, Button } from '@shared/design-system';
 import { money, parseMoney, today, type RecurringEntry, type RecurringEntryInput } from './ledger';
 import type { usePersonalFinance } from './usePersonalFinance';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 type Finance = ReturnType<typeof usePersonalFinance>;
 const field = 'min-w-0 rounded-xl border border-text-muted/30 bg-surface-bg px-3 py-2.5 text-sm text-text-main';
@@ -50,7 +52,7 @@ function ScheduleDialog({ finance, existing, close }: { finance: Finance; existi
   }
 
   return (
-    <dialog ref={modal} aria-labelledby="finance-recurrence-dialog-title"
+    <dialog ref={modal} onClick={event => dismissDialogBackdrop(event, close, busy)} aria-labelledby="finance-recurrence-dialog-title"
       onCancel={event => { event.preventDefault(); if (!busy) close(); }}
       className="personal-finance-panel m-auto max-h-[90dvh] w-[min(calc(100%-2rem),34rem)] max-w-none overflow-auto p-5 text-text-main shadow-2xl backdrop:bg-black/65">
       <div className="flex items-center justify-between gap-2">
@@ -61,30 +63,30 @@ function ScheduleDialog({ finance, existing, close }: { finance: Finance; existi
         <fieldset className="mt-3 grid gap-3" disabled={busy}>
           <label className="grid gap-1 text-sm">Descrição<input name="description" className={field} required maxLength={160} defaultValue={existing?.description} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">Finalidade<select name="type" className={field} defaultValue={existing?.type || 'recurring'}>
+            <label className="grid gap-1 text-sm">Finalidade<HubSelect name="type" className={field} defaultValue={existing?.type || 'recurring'}>
               <option value="recurring">Lançamento recorrente</option><option value="subscription">Assinatura</option>
-            </select></label>
-            <label className="grid gap-1 text-sm">Frequência<select name="frequency" className={field} defaultValue={existing?.frequency || 'monthly'}>
+            </HubSelect></label>
+            <label className="grid gap-1 text-sm">Frequência<HubSelect name="frequency" className={field} defaultValue={existing?.frequency || 'monthly'}>
               {Object.entries(frequencyLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select></label>
-            <label className="grid gap-1 text-sm">Tipo<select name="kind" value={kind} className={field} onChange={event => setKind(event.target.value as RecurringEntryInput['kind'])}>
+            </HubSelect></label>
+            <label className="grid gap-1 text-sm">Tipo<HubSelect name="kind" value={kind} className={field} onChange={event => setKind(event.target.value as RecurringEntryInput['kind'])}>
               <option value="expense">Despesa em conta</option><option value="income">Receita em conta</option><option value="purchase">Compra no cartão</option>
-            </select></label>
+            </HubSelect></label>
             <label className="grid gap-1 text-sm">Valor (R$)<input name="amount" inputMode="decimal" className={field} required
               defaultValue={existing ? formatNumber.format(existing.amountCents / 100) : ''} placeholder="0,00" /></label>
             <label className="grid gap-1 text-sm">Início<input name="start" type="date" className={field} defaultValue={existing?.startDate || today()} required /></label>
             <label className="grid gap-1 text-sm">Término (opcional)<input name="end" type="date" className={field} defaultValue={existing?.endDate} /></label>
           </div>
           {kind === 'purchase' ? (
-            <label className="grid gap-1 text-sm">Cartão<select name="cardId" className={field} required defaultValue={existing?.cardId || ''}>
+            <label className="grid gap-1 text-sm">Cartão<HubSelect name="cardId" className={field} required defaultValue={existing?.cardId || ''}>
               <option value="">Selecione um cartão</option>
               {finance.cards.filter(item => !item.archived || item.id === existing?.cardId).map(item => <option key={item.id} value={item.id}>{item.name}{item.archived ? ' (arquivado)' : ''}</option>)}
-            </select></label>
+            </HubSelect></label>
           ) : (
-            <label className="grid gap-1 text-sm">Conta<select name="bankAccountId" className={field} required defaultValue={existing?.bankAccountId || ''}>
+            <label className="grid gap-1 text-sm">Conta<HubSelect name="bankAccountId" className={field} required defaultValue={existing?.bankAccountId || ''}>
               <option value="">Selecione uma conta</option>
               {finance.accounts.filter(item => !item.archived || item.id === existing?.bankAccountId).map(item => <option key={item.id} value={item.id}>{item.name}{item.archived ? ' (arquivada)' : ''}</option>)}
-            </select></label>
+            </HubSelect></label>
           )}
           <label className="grid gap-1 text-sm">Categoria<input name="category" className={field} maxLength={80} defaultValue={existing?.category} /></label>
           <label className="flex items-center gap-2 text-sm"><input name="paused" type="checkbox" defaultChecked={existing?.paused} /> Pausar futuras gerações</label>

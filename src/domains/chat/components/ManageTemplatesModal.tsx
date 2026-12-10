@@ -38,7 +38,7 @@ export default function ManageTemplatesModal({ isOpen, onClose }: ManageTemplate
       />
       
       {/* Modal Container */}
-      <div className="relative bg-white dark:bg-zinc-950 w-full max-w-2xl rounded-[2rem] border border-gray-100 dark:border-white/10 shadow-2xl max-h-[85vh] overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-300">
+      <div data-hub-popup="true" className="relative bg-white dark:bg-zinc-950 w-full max-w-2xl rounded-[2rem] border border-gray-100 dark:border-white/10 shadow-2xl max-h-[85vh] overflow-hidden flex flex-col animate-in zoom-in-95 fade-in duration-300">
         
         {/* Header */}
         <div className="p-6 pb-4 border-b border-gray-100 dark:border-white/5 flex items-center justify-between bg-white dark:bg-zinc-950 shrink-0">

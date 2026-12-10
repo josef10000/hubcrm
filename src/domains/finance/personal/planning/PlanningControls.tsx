@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Pencil, Plus, Trash2, X, type LucideIcon } from 'lucide-react';
 import { Button, Card } from '@shared/design-system';
@@ -7,6 +8,8 @@ import {
   MAX_DEBT_INSTALLMENTS, type PlanInput, type PlanItem,
 } from './planningModel';
 import type { useFinancePlanning } from './useFinancePlanning';
+import { HubSelect } from '@/shared/components/HubSelect';
+import { HubAutocomplete } from '@/shared/components/HubAutocomplete';
 
 type EditableKind = Exclude<PlanInput['kind'], 'distribution'>;
 type Editable = Exclude<PlanItem, { kind: 'distribution' }>;
@@ -114,7 +117,6 @@ export function PlanEditorModal({ editor, month, categories, goals, actions, onC
   const element = useRef<HTMLDialogElement>(null);
   const busyRef = useRef(false);
   const headingId = useId();
-  const categoryList = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -213,7 +215,7 @@ export function PlanEditorModal({ editor, month, categories, goals, actions, onC
   }
 
   return (
-    <dialog ref={element} aria-labelledby={headingId}
+    <dialog ref={element} onClick={event => dismissDialogBackdrop(event, onClose, busy)} aria-labelledby={headingId}
       className="m-auto max-h-[90dvh] w-[min(100%-2rem,32rem)] overflow-y-auto rounded-3xl border border-text-muted/20 bg-surface-elevated text-text-main shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
       onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
       <form className="grid gap-4 p-5 sm:p-6" onSubmit={submit}>
@@ -227,10 +229,10 @@ export function PlanEditorModal({ editor, month, categories, goals, actions, onC
             <>
               <p className="text-sm text-text-muted">Saldo registrado de {money(editor.item.savedCents)}.</p>
               <Field label="Operação">
-                <select name="operation" aria-label="Operação" className={controlClass}>
+                <HubSelect name="operation" aria-label="Operação" className={controlClass}>
                   <option value="contribute">Adicionar valor</option>
                   <option value="withdraw">Retirar valor</option>
-                </select>
+                </HubSelect>
               </Field>
               <AmountField />
             </>
@@ -238,10 +240,9 @@ export function PlanEditorModal({ editor, month, categories, goals, actions, onC
           {isEditing && (
             <>
               <Field label={names}>
-                <input name="name" aria-label={names} list={kind === 'budget' ? categoryList : undefined}
+                <HubAutocomplete name="name" aria-label={names} options={kind === 'budget' ? categories : []}
                   className={controlClass} defaultValue={item?.name} maxLength={80} required />
               </Field>
-              {kind === 'budget' && <datalist id={categoryList}>{categories.map(category => <option key={category} value={category} />)}</datalist>}
               {kind !== 'envelope' && !isDebtLocked && (
                 <AmountField label={kind === 'budget' ? 'Limite mensal (R$)' : kind === 'debt' ? 'Total a pagar, com juros (R$)' : 'Valor (R$)'}
                   initial={item && 'amountCents' in item ? item.amountCents : undefined} />
@@ -257,9 +258,9 @@ export function PlanEditorModal({ editor, month, categories, goals, actions, onC
               {kind === 'debt' && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Tipo de dívida">
-                    <select name="debtType" aria-label="Tipo de dívida" className={controlClass} defaultValue={item?.kind === 'debt' ? item.debtType : 'loan'}>
+                    <HubSelect name="debtType" aria-label="Tipo de dívida" className={controlClass} defaultValue={item?.kind === 'debt' ? item.debtType : 'loan'}>
                       {Object.entries(debtLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
+                    </HubSelect>
                   </Field>
                   {!isDebtLocked && (
                     <Field label="Quantidade de parcelas">
@@ -273,10 +274,10 @@ export function PlanEditorModal({ editor, month, categories, goals, actions, onC
                 <>
                   <AmountField label="Porcentagem da renda (%)" name="percent" initial={item?.kind === 'envelope' ? item.percentBps : undefined} />
                   <Field label="Vincular a uma meta">
-                    <select name="goalId" aria-label="Vincular a uma meta" className={controlClass} defaultValue={item?.kind === 'envelope' ? item.goalId ?? '' : ''}>
+                    <HubSelect name="goalId" aria-label="Vincular a uma meta" className={controlClass} defaultValue={item?.kind === 'envelope' ? item.goalId ?? '' : ''}>
                       <option value="">Sem meta vinculada</option>
                       {goals.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}
-                    </select>
+                    </HubSelect>
                   </Field>
                 </>
               )}

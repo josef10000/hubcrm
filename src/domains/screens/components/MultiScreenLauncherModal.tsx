@@ -53,8 +53,8 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#090e1c] border border-white/15 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl relative p-6 lg:p-8 flex flex-col justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div data-hub-popup="true" className="bg-[#090e1c] border border-white/15 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl relative p-6 lg:p-8 flex flex-col justify-between">
         
         {/* Cabeçalho do Modal */}
         <div className="flex items-start justify-between pb-6 border-b border-white/10">

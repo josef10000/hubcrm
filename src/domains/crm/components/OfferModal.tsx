@@ -207,7 +207,7 @@ export default function OfferModal({ isOpen, onClose, onSave, onDelete, initialD
   };
 
   return (
-    <div data-dock-suppress="true" className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-6" onClick={onClose}>
+    <div data-dock-suppress="true" className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-6" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="bg-[#0b0f19] text-white w-full max-w-6xl rounded-3xl shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[92vh]" onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-white/5">

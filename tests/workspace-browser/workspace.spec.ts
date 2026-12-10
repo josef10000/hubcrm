@@ -1,6 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
 import { authEmulator, firestoreEmulator, workspaceProjectId } from './environment';
+
+
+async function selectHubOption(control: Locator, choice: string | { label?: string; value?: string }) {
+  if (await control.evaluate(element => element instanceof HTMLSelectElement)) {
+    await control.selectOption(choice as string | { label?: string; value?: string });
+    return;
+  }
+  await control.click();
+  const popupId = await control.getAttribute('aria-controls');
+  if (!popupId) throw new Error('O dropdown Hub não abriu o painel de opções.');
+  const options = control.page().locator(`#${popupId} [role="option"]`);
+  const target = typeof choice === 'string' ? choice : choice.value ?? choice.label ?? '';
+  const match = await options.evaluateAll((items, requested) => items.findIndex(item =>
+    item.getAttribute('data-option-value') === requested || (item.textContent ?? '').trim() === requested), target);
+  if (match < 0) throw new Error(`Opção não encontrada: ${target}`);
+  await options.nth(match).click();
+}
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mPk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 const emulatorPaths = `${firestoreEmulator.origin}/v1/projects/${workspaceProjectId}/databases/(default)/documents`;
@@ -168,7 +185,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.goto('/operation-desk');
   await expect(page.getByRole('heading', {name:'Lançamentos e aprovações'})).toBeVisible();
   await page.getByLabel('Título', {exact:true}).fill('Lançamento de teste');
-  await page.getByLabel('Produto', {exact:true}).selectOption('sample-product');
+  await selectHubOption(page.getByLabel('Produto', {exact:true}), 'sample-product');
   await page.getByRole('button', {name:'Criar',exact:true}).click();
   await expect(page.getByRole('heading', {name:'Lançamento de teste'})).toBeVisible();
   await expect(page.getByRole('checkbox').first()).toBeEnabled();
@@ -184,7 +201,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', {name:'Revisar página'})).toBeVisible();
   await expect(page.getByRole('button', {name:'Aprovar',exact:true})).toBeEnabled();
   await page.getByRole('button', {name:'Aprovar',exact:true}).click();
-  await page.getByLabel('Filtrar decisões').selectOption('approved');
+  await selectHubOption(page.getByLabel('Filtrar decisões'), 'approved');
   await expect(page.getByRole('heading', {name:'Revisar página'})).toBeVisible();
   await expect(page.getByRole('button', {name:'Aprovar',exact:true})).toHaveCount(0);
 
@@ -453,7 +470,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.getByRole('button', {name:'Carteira',exact:true}).click();
   await page.getByRole('button', {name:'Nova conta',exact:true}).click();
   const accountDialog = page.getByRole('dialog', {name:'Nova conta',exact:true});
-  await accountDialog.getByLabel('Banco da conta', {exact:true}).selectOption('nubank');
+  await selectHubOption(accountDialog.getByLabel('Banco da conta', {exact:true}), 'nubank');
   await expect(accountDialog.locator('[name="bank"]')).toHaveCount(1);
   await expect(accountDialog.getByLabel('Produto da conta', {exact:true})).toHaveValue('nubank-digital');
   await expect(accountDialog.getByLabel('Tipo de conta', {exact:true})).toHaveValue('Conta digital');
@@ -465,10 +482,10 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
 
   await page.getByRole('button', {name:'Novo cartão',exact:true}).click();
   const cardDialog = page.getByRole('dialog', {name:'Novo cartão',exact:true});
-  await cardDialog.getByLabel('Banco emissor', {exact:true}).selectOption('inter');
-  await cardDialog.getByLabel('Modelo do cartão', {exact:true}).selectOption('inter-gold');
+  await selectHubOption(cardDialog.getByLabel('Banco emissor', {exact:true}), 'inter');
+  await selectHubOption(cardDialog.getByLabel('Modelo do cartão', {exact:true}), 'inter-gold');
   await expect(cardDialog.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#ff7a00');
-  await cardDialog.getByLabel('Modelo do cartão', {exact:true}).selectOption('inter-prime');
+  await selectHubOption(cardDialog.getByLabel('Modelo do cartão', {exact:true}), 'inter-prime');
   await expect(cardDialog.getByLabel('Bandeira', {exact:true})).toHaveValue('Mastercard');
   await expect(cardDialog.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#373737');
   const virtualCard = cardDialog.getByRole('checkbox', { name: 'Cartão virtual' });
@@ -486,7 +503,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await cardDialog.getByLabel('Limite (R$)', {exact:true}).fill('5.000,00');
   await cardDialog.getByLabel('Dia de fechamento', {exact:true}).fill('10');
   await cardDialog.getByLabel('Dia de vencimento', {exact:true}).fill('20');
-  await cardDialog.getByLabel('Conta para pagamento', {exact:true}).selectOption({label:'Conta do teste'});
+  await selectHubOption(cardDialog.getByLabel('Conta para pagamento', {exact:true}), {label:'Conta do teste'});
   await cardDialog.getByRole('button', {name:'Salvar',exact:true}).click();
   await expect(cardDialog).toHaveCount(0);
 
@@ -551,8 +568,8 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.screenshot({path:'test-results/wallet-create-mobile.png'});
   await page.mouse.move(195,843);
   await expect(page.getByTestId('navigation-dock')).toHaveAttribute('data-hidden','true');
-  await edit.getByLabel('Banco emissor', {exact:true}).selectOption('nubank');
-  await edit.getByLabel('Modelo do cartão', {exact:true}).selectOption('nubank-ultravioleta');
+  await selectHubOption(edit.getByLabel('Banco emissor', {exact:true}), 'nubank');
+  await selectHubOption(edit.getByLabel('Modelo do cartão', {exact:true}), 'nubank-ultravioleta');
   await expect(edit.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#4c1674');
   await expect(edit.getByLabel('Nome do cartão', {exact:true})).toHaveValue('Cartão principal');
   await edit.getByRole('button', {name:'Salvar',exact:true}).click();
@@ -595,7 +612,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
-  await page.getByLabel('Iluminação do escritório',{exact:true}).selectOption('night');
+  await selectHubOption(page.getByLabel('Iluminação do escritório',{exact:true}), 'night');
   const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
   await nightLight.focus();
   await nightLight.press('End');
@@ -676,9 +693,9 @@ test('explores growth funnel, visitor journey and channel setup on desktop and m
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await expect(page.getByRole('heading',{name:'Da descoberta à venda'})).toBeVisible();
-  await page.getByLabel('Nicho',{exact:true}).selectOption('Saúde');
+  await selectHubOption(page.getByLabel('Nicho',{exact:true}), 'Saúde');
   await expect(page.getByRole('heading',{name:'Saúde',exact:true})).toBeVisible();
-  await page.getByLabel('Produto',{exact:true}).selectOption(product.id);
+  await selectHubOption(page.getByLabel('Produto',{exact:true}), product.id);
   await page.getByRole('navigation',{name:'Visualizações de crescimento'}).getByRole('button',{name:'Funil',exact:true}).click();
   await page.getByRole('button',{name:/Checkout iniciado/}).click();
   await page.getByRole('button',{name:/Visitante aaaaaaaa/}).click();
@@ -692,7 +709,7 @@ test('explores growth funnel, visitor journey and channel setup on desktop and m
   await expect(page.getByRole('button',{name:/TikTok Saúde Aguardando verificação/})).toBeVisible();
   await page.getByLabel('Nome do site',{exact:true}).fill('Blog Saúde');
   await page.getByLabel('Origem HTTPS',{exact:true}).fill('https://blog.example.test');
-  await page.getByRole('listbox',{name:'Produtos acompanhados',exact:true}).selectOption(product.id);
+  await selectHubOption(page.getByLabel('Produtos acompanhados',{exact:true}), product.id);
   await page.getByRole('button',{name:'Cadastrar site',exact:true}).click();
   await expect(page.getByRole('textbox',{name:'Código do rastreador'})).toHaveValue(/iniciarJornadaAposConsentimento/);
   await page.setViewportSize({width:390,height:844});

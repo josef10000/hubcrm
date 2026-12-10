@@ -22,8 +22,8 @@ export function ClientSelectorModal({ isOpen, onClose, onSelect }: ClientSelecto
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 w-full max-w-md rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-300" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div data-hub-popup="true" className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 w-full max-w-md rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
         {/* Header */}
         <div className="p-6 border-b border-gray-100 dark:border-white/10 flex items-center justify-between">
           <div>

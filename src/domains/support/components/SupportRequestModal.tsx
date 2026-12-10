@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, Search, User, MessageSquare, AlertTriangle, 
@@ -9,6 +10,7 @@ import {
 import { useCRM } from '@crm';
 import { toast } from 'sonner';
 import { Client } from '@/types';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface SupportRequestModalProps {
   isOpen: boolean;
@@ -25,6 +27,9 @@ export default function SupportRequestModal({ isOpen, onClose, initialClientId, 
 
   // Form State
   const [searchQuery, setSearchQuery] = useState('');
+  const [clientSearchOpen, setClientSearchOpen] = useState(false);
+  const clientSearchRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(isOpen && clientSearchOpen, () => setClientSearchOpen(false), clientSearchRef);
   const [selectedClient, setSelectedClient] = useState<Client | null>(
     initialClientId ? clients.find(c => c.id === initialClientId) || null : null
   );
@@ -154,7 +159,7 @@ export default function SupportRequestModal({ isOpen, onClose, initialClientId, 
   if (!isOpen || typeof document === 'undefined' || !document.body) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-start md:items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto pt-20 md:pt-4">
+    <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-[9999] flex items-start md:items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto pt-20 md:pt-4">
       <div className="bg-[#0f0f0f] border border-white/10 w-full max-w-4xl rounded-3xl shadow-2xl flex flex-col md:flex-row overflow-hidden animate-in fade-in zoom-in duration-300 max-h-[85vh]">
         
         {/* Left Side: Form */}
@@ -194,7 +199,7 @@ export default function SupportRequestModal({ isOpen, onClose, initialClientId, 
           <div className="space-y-6">
             {/* Cliente Search / Display - Hidden if initialClientId is provided */}
             {!initialClientId && (
-              <div className="relative">
+              <div ref={clientSearchRef} className="relative">
                 <label className="text-xs font-black uppercase tracking-widest text-gray-500 mb-2 block">Cliente</label>
                 {!selectedClient ? (
                   <div className="relative">
@@ -203,12 +208,13 @@ export default function SupportRequestModal({ isOpen, onClose, initialClientId, 
                       <input 
                         type="text"
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onFocus={() => setClientSearchOpen(true)}
+                        onChange={(e) => { setSearchQuery(e.target.value); setClientSearchOpen(true); }}
                         placeholder="Buscar por nome, WhatsApp ou e-mail..."
                         className="w-full pl-12 pr-4 py-2.5 bg-[#1a1a1a] border border-white/10 rounded-2xl text-white outline-none text-sm focus:ring-2 focus:ring-primary-500/50"
                       />
                     </div>
-                    {filteredClients.length > 0 && (
+                    {clientSearchOpen && filteredClients.length > 0 && (
                       <div className="absolute top-full left-0 w-full bg-[#1a1a1a] border border-white/10 rounded-2xl mt-2 overflow-hidden shadow-2xl z-20">
                         {filteredClients.map(c => (
                           <button
@@ -308,7 +314,7 @@ export default function SupportRequestModal({ isOpen, onClose, initialClientId, 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-black uppercase tracking-widest text-gray-500 mb-2 block">Categoria</label>
-                <select 
+                <HubSelect
                   value={category} 
                   onChange={(e) => setCategory(e.target.value || 'Suporte Técnico')}
                   className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-white text-sm outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
@@ -319,7 +325,7 @@ export default function SupportRequestModal({ isOpen, onClose, initialClientId, 
                   <option value="Bug / Erro" className="bg-neutral-950 text-white">Bug / Erro</option>
                   <option value="Sugestão" className="bg-neutral-950 text-white">Sugestão / Melhoria</option>
                   <option value="Outros" className="bg-neutral-950 text-white">Outros</option>
-                </select>
+                </HubSelect>
               </div>
               <div>
                 <label className="text-xs font-black uppercase tracking-widest text-gray-500 mb-2 block">Prioridade</label>

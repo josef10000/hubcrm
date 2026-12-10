@@ -17,6 +17,7 @@ import {
 import { exportFinanceBackup, monthCsv, readFinanceBackup, restoreFinanceBackup, type RestorePreview, type RestoreStatus } from './financeBackup';
 import { RulesPanel } from './RulesPanel';
 import { ActivityPanel } from './ActivityPanel';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export type Finance = ReturnType<typeof usePersonalFinance>;
 interface Props { uid: string; finance: Finance; month: string }
@@ -148,10 +149,10 @@ function ImportPanel({ uid, finance, rules, prefill }: { uid: string; finance: F
       <Panel title="Importar lançamentos">
         <div className="grid gap-4 lg:grid-cols-2">
           <Field label="Destino">
-            <select className={input} value={target} disabled={busy || rows.length > 0 || !destinations.length} onChange={event => setDestination(event.target.value)}>
+            <HubSelect className={input} value={target} disabled={busy || rows.length > 0 || !destinations.length} onChange={event => setDestination(event.target.value)}>
               {!destinations.length && <option value="">Nenhuma conta ou cartão ativo</option>}
               {destinations.map(item => <option key={item.value} value={item.value}>{item.group} · {item.label}</option>)}
-            </select>
+            </HubSelect>
           </Field>
           <div className="grid min-w-0 items-end">
             <FilePicker label="Escolher extrato CSV ou OFX" accept=".csv,.ofx,.qfx,.tsv,text/csv" onFile={file => void handleFile(file)} disabled={busy || !target} />
@@ -183,10 +184,10 @@ function ImportPanel({ uid, finance, rules, prefill }: { uid: string; finance: F
                     onChange={event => amend(row.id, { date: event.target.value })} />
                   <input className={input} aria-label={`Valor da linha ${index + 1}`} value={row.amountText} inputMode="decimal" disabled={busy}
                     onChange={event => amend(row.id, { amountText: event.target.value })} />
-                  <select className={input} aria-label={`Tipo da linha ${index + 1}`} value={row.kind} disabled={busy}
+                  <HubSelect className={input} aria-label={`Tipo da linha ${index + 1}`} value={row.kind} disabled={busy}
                     onChange={event => amend(row.id, { kind: event.target.value === 'income' ? 'income' : 'expense' })}>
                     <option value="expense">{asCard ? 'Compra' : 'Despesa'}</option><option value="income">{asCard ? 'Crédito' : 'Receita'}</option>
-                  </select>
+                  </HubSelect>
                   <input className={input} aria-label={`Categoria da linha ${index + 1}`} value={row.category} placeholder="Categoria" maxLength={80} disabled={busy}
                     onChange={event => amend(row.id, { category: event.target.value })} />
                   {row.duplicate && <p className="col-span-full text-xs text-text-muted">Possível duplicidade.</p>}
@@ -262,10 +263,10 @@ function QuickTemplates({ uid, draft, onUse, disabled }: { uid: string; draft: s
       {error ? <p className={`mt-2 ${muted}`}>Erro ao carregar os modelos.</p> : (
         <div className="mt-3 grid gap-3">
           {!!templates.length && <div className="flex flex-wrap gap-2">
-            <select className={`${input} flex-1 basis-44`} value={activeId} aria-label="Modelo de lançamento" onChange={event => setActiveId(event.target.value)}>
+            <HubSelect className={`${input} flex-1 basis-44`} value={activeId} aria-label="Modelo de lançamento" onChange={event => setActiveId(event.target.value)}>
               <option value="">Selecione um modelo</option>
               {templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
+            </HubSelect>
             <Button variant="secondary" disabled={!selected || disabled} onClick={() => { if (selected) onUse(selected.content); }}>Aplicar</Button>
             <Button variant="ghost" disabled={!selected || saving || disabled} onClick={() => void remove()} aria-label="Remover modelo"><Trash2 size={16} /></Button>
           </div>}
@@ -395,10 +396,10 @@ function ReceiptPanel({ uid, entries, startImport }: { uid: string; entries: Led
           <FilePicker label={file ? 'Substituir arquivo' : 'Escolher imagem ou PDF'} accept="image/jpeg,image/png,image/webp,application/pdf" onFile={setFile} disabled={busy} />
           {!!file && <p className={`break-words ${muted}`}>{file.name}</p>}
           <Field label="Lançamento vinculado">
-            <select className={input} value={entryId} onChange={event => setEntryId(event.target.value)}>
+            <HubSelect className={input} value={entryId} onChange={event => setEntryId(event.target.value)}>
               <option value="">Sem vínculo</option>
               {entries.slice(0, 250).map(item => <option key={item.id} value={item.id}>{formattedDate(item.date)} · {item.description}</option>)}
-            </select>
+            </HubSelect>
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!file || busy} className="gap-2"><FileCheck2 size={16} /> Guardar comprovante</Button>

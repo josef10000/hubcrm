@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, ChartNoAxesCombined, House, Plus, RefreshCw, Wrench, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +10,7 @@ import { assetKinds, type Asset, type Maintenance, type ReportSettings, type use
 import { monthDay, monthDayCount, monthName, numberForInput, percent, reportControl, reportHeading, reportPanel, shortDate, simulateIndependence } from './analysisUtils';
 import { InvestmentFields } from './InvestmentFields';
 import { authFetch } from '@/lib/authFetch';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 const kindLabel: Record<Asset['kind'], string> = { investment: 'Investimento', property: 'Imóvel', vehicle: 'Veículo', other: 'Outro bem' };
 
@@ -84,7 +86,7 @@ function AssetEditor({ asset, onSave, onClose }: {
   }
 
   return (
-    <dialog ref={modal} aria-labelledby={titleId} data-dock-suppress="true"
+    <dialog ref={modal} onClick={event => dismissDialogBackdrop(event, onClose, busy)} aria-labelledby={titleId} data-dock-suppress="true"
       onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
       className="personal-finance-panel m-auto max-h-[85dvh] w-[min(calc(100%-2rem),44rem)] max-w-none overflow-y-auto overscroll-contain text-text-main shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm">
     <form className="grid gap-4 p-4 sm:p-6" onSubmit={submit}>
@@ -93,12 +95,12 @@ function AssetEditor({ asset, onSave, onClose }: {
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose} aria-label="Fechar cadastro de patrimônio"><X size={18} /></Button>
       </div>
       <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Tipo"><select value={kind} name="kind" onChange={event => setKind(event.target.value as Asset['kind'])} className={reportControl}>
+        <Field label="Tipo"><HubSelect value={kind} name="kind" onChange={event => setKind(event.target.value as Asset['kind'])} className={reportControl}>
           {assetKinds.map(key => <option key={key} value={key}>{kindLabel[key]}</option>)}
-        </select></Field>
-        {investment && <label className="grid gap-1.5 text-xs font-medium text-text-muted">Cadastro do investimento<select value={marketMode ? 'market' : 'manual'} onChange={event => setMarketMode(event.target.value === 'market')} className={reportControl}>
+        </HubSelect></Field>
+        {investment && <label className="grid gap-1.5 text-xs font-medium text-text-muted">Cadastro do investimento<HubSelect value={marketMode ? 'market' : 'manual'} onChange={event => setMarketMode(event.target.value === 'market')} className={reportControl}>
           <option value="market">B3 · buscar ativo automaticamente</option><option value="manual">Renda fixa ou cadastro manual</option>
-        </select></label>}
+        </HubSelect></label>}
         {quoted ? <InvestmentFields asset={asset} /> : <>
 
         <Field label="Nome"><input name="name" className={reportControl} required maxLength={100} defaultValue={asset?.name} /></Field>
@@ -217,10 +219,10 @@ function PostAssetMovement({ asset, row, month, accounts, entries, trash, addEnt
   if (!active.length) return null;
   return expanded ? (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-      <Field label="Conta"><select name="account" className={reportControl} required defaultValue="">
+      <Field label="Conta"><HubSelect name="account" className={reportControl} required defaultValue="">
         <option value="">Selecione</option>
         {active.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
-      </select></Field>
+      </HubSelect></Field>
       <Button size="sm" type="submit" isLoading={busy}>Confirmar</Button>
       <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={() => setExpanded(false)}>Cancelar</Button>
     </form>

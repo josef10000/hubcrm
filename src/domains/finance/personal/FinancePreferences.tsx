@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Eye, LockKeyhole, PanelTopClose, X } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -134,7 +135,7 @@ export function FinancePreferences({ device, close }: { device: Device; close: (
   }
 
   return (
-    <dialog ref={dialog} onCancel={event => { event.preventDefault(); if (!busy) close(); }}
+    <dialog ref={dialog} onClick={event => dismissDialogBackdrop(event, close, busy)} onCancel={event => { event.preventDefault(); if (!busy) close(); }}
       aria-labelledby="finance-preferences-title"
       className="personal-finance-panel m-auto max-h-[90dvh] w-[min(calc(100%-2rem),31rem)] max-w-none overflow-auto p-5 text-text-main shadow-2xl backdrop:bg-black/65">
       <div className="flex items-center justify-between gap-3">

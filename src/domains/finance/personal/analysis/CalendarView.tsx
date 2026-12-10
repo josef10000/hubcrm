@@ -6,6 +6,7 @@ import { Badge, Button } from '@shared/design-system';
 import { getBankBalance, money, monthOf, today, type CardInvoice, type CreditCard as CreditCardModel, type LedgerEntry } from '../ledger';
 import type { usePersonalFinance } from '../usePersonalFinance';
 import { monthDay, monthDayCount, monthName, priorDay, reportControl, reportHeading, reportPanel, shortDate } from './analysisUtils';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface CalendarProps {
   uid: string;
@@ -173,10 +174,10 @@ export default function CalendarView({ finance, month, onPayInvoice, onOpenWalle
           </div>
           <label className="grid min-w-40 gap-1 text-xs font-medium text-text-muted">
             Conta
-            <select className={reportControl} value={accountId} onChange={event => setAccountId(event.target.value)}>
+            <HubSelect className={reportControl} value={accountId} onChange={event => setAccountId(event.target.value)}>
               <option value="">Todas as contas</option>
               {finance.accounts.map(account => <option key={account.id} value={account.id}>{account.name}{account.archived ? ' (arquivada)' : ''}</option>)}
-            </select>
+            </HubSelect>
           </label>
         </div>
         <dl className="mt-5 grid gap-3 min-[480px]:grid-cols-3">
@@ -243,10 +244,10 @@ export default function CalendarView({ finance, month, onPayInvoice, onOpenWalle
             </div>
             <label className="grid min-w-36 gap-1 text-xs font-medium text-text-muted">
               Situação
-              <select value={status} onChange={event => setStatus(event.target.value as Status | '')} className={reportControl}>
+              <HubSelect value={status} onChange={event => setStatus(event.target.value as Status | '')} className={reportControl}>
                 <option value="">Todas</option>
                 {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              </HubSelect>
             </label>
           </div>
           {listed.length ? <ul className="max-h-[34rem] divide-y divide-text-muted/15 overflow-y-auto">

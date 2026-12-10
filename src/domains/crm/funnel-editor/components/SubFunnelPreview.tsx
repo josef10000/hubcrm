@@ -13,7 +13,7 @@ export function SubFunnelPreview({
 }: SubFunnelPreviewProps) {
   return (
     <div
-      onClick={onClose}
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
       className="fixed inset-0 z-[99999] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 lg:p-8 animate-in fade-in"
     >
       <div

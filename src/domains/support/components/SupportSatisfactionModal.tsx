@@ -41,7 +41,7 @@ export default function SupportSatisfactionModal({ requestId, orgId, onClose }: 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[200] flex items-center justify-center p-4" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="bg-white dark:bg-[#0a0a0a] rounded-[2rem] border border-gray-200 dark:border-white/10 w-full max-w-md shadow-2xl overflow-hidden p-8 relative animate-in zoom-in-95 duration-300" onClick={(e) => e.stopPropagation()}>
         <button 
           onClick={onClose}

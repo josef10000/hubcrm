@@ -8,6 +8,8 @@ import {
 import type { usePersonalFinance } from '../usePersonalFinance';
 import { AmountField, controlClass, Field, Panel, readAmount } from './PlanningControls';
 import { categoryKey, displayAmount, displayMonth, simulatePurchase, type ItemOf } from './planningModel';
+import { HubSelect } from '@/shared/components/HubSelect';
+import { HubAutocomplete } from '@/shared/components/HubAutocomplete';
 
 const essentialCategories = /moradia|aluguel|condominio|alimenta|mercado|transporte|saude|farmacia|contas fixas|energia|agua/i;
 
@@ -51,9 +53,9 @@ export function ReserveCalculator({ entries, month, goal, onSave }: {
           <AmountField label="Reserva atual (R$)" value={savedText} onChange={event => setSaved(event.target.value)} required={false} />
           <AmountField label="Aporte mensal (R$)" value={contributionInput} onChange={event => setContribution(event.target.value)} required={false} />
           <Field label="Cobertura desejada">
-            <select value={months} aria-label="Cobertura desejada" className={controlClass} onChange={event => setMonths(Number(event.target.value))}>
+            <HubSelect value={months} aria-label="Cobertura desejada" className={controlClass} onChange={event => setMonths(Number(event.target.value))}>
               {[3, 6, 9, 12].map(value => <option value={value} key={value}>{value} meses</option>)}
-            </select>
+            </HubSelect>
           </Field>
         </div>
         {costInput === undefined && calculatedCost > 0 && <p className="text-xs text-text-muted">O custo inicial vem das despesas essenciais de {displayMonth(month)}.</p>}
@@ -153,20 +155,19 @@ export function PurchaseCalculator({ finance, month, budgets, categories, onWish
           </Field>
           <AmountField label="Valor total (R$)" />
           <Field label="Forma de pagamento">
-            <select aria-label="Forma de pagamento" name="mode" value={mode} className={controlClass}
+            <HubSelect aria-label="Forma de pagamento" name="mode" value={mode} className={controlClass}
               onChange={event => setMode(event.target.value as 'purchase' | 'expense')}>
               <option value="expense">À vista</option><option value="purchase" disabled={!cards.length}>Cartão de crédito</option>
-            </select>
+            </HubSelect>
           </Field>
           <Field key={mode} label={mode === 'expense' ? 'Conta para registro' : 'Cartão para simular'}>
-            <select aria-label={mode === 'expense' ? 'Conta para registro' : 'Cartão para simular'} name="source" className={controlClass} required={mode === 'purchase'}>
+            <HubSelect aria-label={mode === 'expense' ? 'Conta para registro' : 'Cartão para simular'} name="source" className={controlClass} required={mode === 'purchase'}>
               <option value="">{mode === 'expense' ? 'Somente simular' : 'Selecione um cartão'}</option>
               {(mode === 'expense' ? accounts : cards).map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-            </select>
+            </HubSelect>
           </Field>
           <Field label="Data da compra"><input name="date" type="date" className={controlClass} defaultValue={today()} required /></Field>
-          <Field label="Categoria"><input name="category" list="planning-simulation-categories" maxLength={80} className={controlClass} placeholder="Opcional" /></Field>
-          <datalist id="planning-simulation-categories">{categories.map(category => <option value={category} key={category} />)}</datalist>
+          <Field label="Categoria"><HubAutocomplete name="category" options={categories} maxLength={80} className={controlClass} placeholder="Opcional" /></Field>
           {mode === 'purchase' && <Field label="Parcelas"><input name="installments" type="number" min={1} max={MAX_INSTALLMENTS} className={controlClass} defaultValue={1} required /></Field>}
         </fieldset>
         <Button type="submit" className="min-h-9 justify-self-start" size="sm" disabled={busy}>Simular impacto</Button>

@@ -1,0 +1,22 @@
+# Regras de dropdowns e janelas
+
+As telas usam controles consistentes do Hub, com superfície opaca, cores do tema ativo e comportamento uniforme em claro, escuro, tela cheia e dispositivos touch.
+
+## Dropdowns
+
+- Use `HubSelect` para escolher entre valores e `HubAutocomplete` para texto livre com sugestões.
+- Não adicione `<select>`, `<datalist>` ou `input[list]` diretamente às telas. `HubSelect` preserva formulário, FormData e validação através de um select nativo oculto; o verificador permite isso somente no componente compartilhado.
+- O painel se posiciona junto ao controle, ajusta-se à viewport, funciona com teclado e fecha por clique fora, Escape ou seleção. Menus em tela cheia e diálogos nativos mantêm o painel na camada correta.
+- Estilize o controle visível pelo `className` e pelos tokens do sistema. Não dependa do popup nativo do navegador.
+
+## Janelas e menus flutuantes
+
+- Diálogos com backdrop fecham quando o clique começa fora do conteúdo; cliques dentro não dispensam o diálogo.
+- Confirmações retornam `false` e prompts retornam `null` quando descartados externamente, preservando o contrato de cancelamento.
+- Menus e popovers usam `useOutsideDismiss`. O clique fecha as camadas atingidas por fora, de dentro para fora, até encontrar a primeira que contém o alvo. Painéis portados recebem `data-hub-popup` para não dispensar acidentalmente uma janela ancestral que contém esse painel.
+- Escape fecha a camada mais interna. Em chamada ativa, tela cheia ou edição que não deve perder conteúdo, mantenha um controle explícito para sair.
+- Ao adicionar ou alterar uma janela, confira clique fora, clique dentro, Escape, dropdown aninhado e modo de tela cheia.
+
+## Verificação automatizada
+
+`npm run check:ui-controls` impede reintroduzir selects/datalists nativos ou `input[list]` fora dos componentes compartilhados.

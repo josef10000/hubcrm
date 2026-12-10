@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Clock, MessageSquare, CheckCircle, Trash2, User, Phone, Image as ImageIcon, Download } from 'lucide-react';
 import { useDialog } from '@auth';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface SupportCardProps {
   req: any;
@@ -49,7 +50,7 @@ export function SupportCard({ req, sla, isCritico, teamProfiles, onUpdate, onRep
             )}
             
             <div className="flex items-center gap-1.5 ml-2">
-              <select 
+              <HubSelect
                 value={req.priority || 'baixa'}
                 onChange={(e) => onUpdate(req.id, { priority: e.target.value })}
                 className={`text-[10px] font-bold uppercase p-1 px-2 rounded-lg bg-black/20 border border-white/10 outline-none cursor-pointer ${
@@ -59,7 +60,7 @@ export function SupportCard({ req, sla, isCritico, teamProfiles, onUpdate, onRep
                 <option value="alta">Alta</option>
                 <option value="media">Média</option>
                 <option value="baixa">Baixa</option>
-              </select>
+              </HubSelect>
             </div>
 
             {req.status !== 'concluido' && (
@@ -81,7 +82,7 @@ export function SupportCard({ req, sla, isCritico, teamProfiles, onUpdate, onRep
 
           <div className="flex items-center gap-2 mb-4 bg-black/20 p-2 rounded-xl border border-white/5 w-fit">
             <User size={14} className="text-gray-500" />
-            <select 
+            <HubSelect
               value={req.assignedTo || ''}
               onChange={(e) => {
                 const staff = teamProfiles.find(p => p.uid === e.target.value);
@@ -96,7 +97,7 @@ export function SupportCard({ req, sla, isCritico, teamProfiles, onUpdate, onRep
               {teamProfiles.map(staff => (
                 <option key={staff.uid} value={staff.uid} className="bg-[#0a0a0a]">{staff.displayName}</option>
               ))}
-            </select>
+            </HubSelect>
           </div>
 
           <div className="bg-white dark:bg-black/20 p-4 rounded-xl border border-gray-200 dark:border-white/5 text-gray-700 dark:text-gray-200 whitespace-pre-wrap mb-4">

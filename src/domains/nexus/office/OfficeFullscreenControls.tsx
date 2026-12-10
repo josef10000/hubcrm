@@ -1,5 +1,8 @@
+import { useRef } from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { Eye, Layers, LayoutGrid, Minimize2, Pause, Play, RotateCw } from 'lucide-react';
 import type { OfficeOperation, OfficeViewMode } from './officeModel';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface Props {
   open: boolean;
@@ -23,9 +26,14 @@ export function OfficeFullscreenControls({
   open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
   rotationOrder, onRotationOrderChange, rotationSeconds, onRotationSecondsChange, onToggleSimulation, onExit,
 }: Props) {
+  const controlsRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(open, () => onOpenChange(false), controlsRef);
   return (
-    <div className={`office-fullscreen-controls ${open ? 'is-open' : ''}`}
-      onMouseEnter={() => onOpenChange(true)} onMouseLeave={() => onOpenChange(false)}>
+    <div ref={controlsRef} className={`office-fullscreen-controls ${open ? 'is-open' : ''}`}
+      onMouseEnter={() => onOpenChange(true)} onMouseLeave={event => {
+        if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-hub-popup]')) return;
+        onOpenChange(false);
+      }}>
       <div className="office-fullscreen-edge">
         <button type="button" onClick={() => onOpenChange(!open)}
           aria-label={open ? 'Ocultar opções do escritório' : 'Mostrar opções do escritório'} aria-expanded={open} aria-controls="office-fullscreen-toolbar">
@@ -37,9 +45,9 @@ export function OfficeFullscreenControls({
           <span className="office-live-badge"><i/> {live ? 'Agentes conectados' : simulation ? 'Prévia temporária' : 'Prévia pausada'}</span>
           <label className="office-fullscreen-operation">
             <Layers size={14}/>
-            <select value={operationId} onChange={event => onSelectOperation(event.target.value)} aria-label="Selecionar operação">
+            <HubSelect value={operationId} onChange={event => onSelectOperation(event.target.value)} aria-label="Selecionar operação">
               {operations.map(operation => <option key={operation.id} value={operation.id}>{operation.name}</option>)}
-            </select>
+            </HubSelect>
           </label>
           <button type="button" aria-pressed={mode === 'floor'} className={mode === 'floor' ? 'is-active' : ''} onClick={() => onModeChange('floor')}>
             <Eye size={15}/> Um andar
@@ -53,15 +61,15 @@ export function OfficeFullscreenControls({
           {mode === 'rotate-floors' && <>
             <label className="office-rotation-control">
               <span>Ordem</span>
-              <select value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value === 'sequence' ? 'sequence' : 'random')}>
+              <HubSelect value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value === 'sequence' ? 'sequence' : 'random')}>
                 <option value="random">Aleatória</option><option value="sequence">Sequencial</option>
-              </select>
+              </HubSelect>
             </label>
             <label className="office-rotation-control">
               <span>Troca</span>
-              <select value={rotationSeconds} onChange={event => onRotationSecondsChange(Number(event.target.value))}>
+              <HubSelect value={rotationSeconds} onChange={event => onRotationSecondsChange(Number(event.target.value))}>
                 <option value={8}>8 s</option><option value={12}>12 s</option><option value={20}>20 s</option>
-              </select>
+              </HubSelect>
             </label>
           </>}
           {!live && <button type="button" onClick={onToggleSimulation}>

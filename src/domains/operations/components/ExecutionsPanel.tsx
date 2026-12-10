@@ -6,6 +6,7 @@ import { executionInputSchema, type Execution, type ExecutionInput, type Overvie
 import { formatDate, formatMoney } from '../operationsMeta';
 import type { OperationsController } from '../useOperationsCenter';
 import { Empty, Field, Status } from './OperationsElements';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function ExecutionsPanel({data,controller,requestSignal=0,selectedExecutionId}: {data:Overview;controller:OperationsController;requestSignal?:number;selectedExecutionId?:string}) {
   const [selected,setSelected] = useState(selectedExecutionId || data.executions[0]?.id || '');
@@ -22,7 +23,7 @@ export default function ExecutionsPanel({data,controller,requestSignal=0,selecte
       <Button type="button" className="gap-2" size="sm" onClick={() => setShowForm(value => !value)}><Plus size={16}/> Novo pedido</Button>
     </div>
     {showForm && <RequestForm data={data} controller={controller} onClose={() => setShowForm(false)} onSaved={id => {setShowForm(false);if(id)selectExecution(id);}}/>}
-    <div className="ops-list-toolbar"><label>Mostrar<select aria-label="Filtrar execuções" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todas as execuções</option><option value="awaiting_connection">Aguardando conexão</option><option value="queued">Na fila</option><option value="running">Em execução</option><option value="awaiting_review">Aguardando revisão</option><option value="completed">Concluídas</option><option value="failed">Falhas</option><option value="cancelled">Canceladas</option></select></label><span>{filtered.length} registro{filtered.length === 1 ? '' : 's'}</span></div>
+    <div className="ops-list-toolbar"><label>Mostrar<HubSelect aria-label="Filtrar execuções" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todas as execuções</option><option value="awaiting_connection">Aguardando conexão</option><option value="queued">Na fila</option><option value="running">Em execução</option><option value="awaiting_review">Aguardando revisão</option><option value="completed">Concluídas</option><option value="failed">Falhas</option><option value="cancelled">Canceladas</option></HubSelect></label><span>{filtered.length} registro{filtered.length === 1 ? '' : 's'}</span></div>
     {filtered.length ? <div className="ops-split ops-executions-split">
       <div className="ops-record-list" aria-label="Execuções registradas">{filtered.map(item => <button key={item.id} className="ops-record" aria-pressed={item.id === selected} onClick={() => selectExecution(item.id)}><span><strong>{item.title}</strong><Status value={item.status}/>{item.parentExecutionId&&<small>Pedido delegado</small>}<small>{formatDate(item.createdAtMs)}</small></span><ChevronRight size={16} aria-hidden="true"/></button>)}</div>
       <div className="ops-detail">{execution ? <ExecutionDetails execution={execution} data={data} controller={controller} onSelect={selectExecution}/> : <Empty title={selected?'Execução não encontrada na listagem atual':'Escolha uma execução'}>Os detalhes, resultados e ações aparecem aqui. Atualize a central ou escolha outro registro.</Empty>}</div>
@@ -44,10 +45,10 @@ function RequestForm({data,controller,onClose,onSaved}: {data:Overview;controlle
   return <form className="ops-request-form ops-form" onSubmit={submit}>
     <div className="ops-section-heading"><h3>Novo pedido</h3><Button type="button" variant="ghost" size="sm" aria-label="Fechar novo pedido" onClick={onClose}><X size={16}/></Button></div>
     <Field label="Título do pedido"><input aria-label="Título do pedido" required maxLength={160} value={draft.title} onChange={event => setDraft(current=>({...current,title:event.target.value}))} placeholder="Criar página de vendas do novo produto"/></Field>
-    <div className="ops-form-columns"><Field label="Agente do pedido"><select aria-label="Agente do pedido" required value={draft.agentId} onChange={event => {
+    <div className="ops-form-columns"><Field label="Agente do pedido"><HubSelect aria-label="Agente do pedido" required value={draft.agentId} onChange={event => {
       const next=data.agents.find(item=>item.id===event.target.value);setDraft(current=>({...current,agentId:event.target.value,kind:next?.provider==='opencode-go'?'coding':current.kind}));
-    }}><option value="">Selecione o agente</option>{data.agents.map(item=><option key={item.id} value={item.id}>{item.name}{item.enabled?'':' · desativado'}</option>)}</select></Field>
-      <Field label="Tipo de trabalho"><select aria-label="Tipo de trabalho" value={draft.kind} onChange={event=>setDraft(current=>({...current,kind:event.target.value as ExecutionInput['kind']}))}><option value="coding">Programação</option><option value="content" disabled={agent?.provider==='opencode-go'}>Conteúdo</option><option value="general" disabled={agent?.provider==='opencode-go'}>Atividade geral</option></select></Field></div>
+    }}><option value="">Selecione o agente</option>{data.agents.map(item=><option key={item.id} value={item.id}>{item.name}{item.enabled?'':' · desativado'}</option>)}</HubSelect></Field>
+      <Field label="Tipo de trabalho"><HubSelect aria-label="Tipo de trabalho" value={draft.kind} onChange={event=>setDraft(current=>({...current,kind:event.target.value as ExecutionInput['kind']}))}><option value="coding">Programação</option><option value="content" disabled={agent?.provider==='opencode-go'}>Conteúdo</option><option value="general" disabled={agent?.provider==='opencode-go'}>Atividade geral</option></HubSelect></Field></div>
     <Field label="Instruções do pedido"><textarea aria-label="Instruções do pedido" rows={5} required maxLength={20000} value={draft.instructions} onChange={event=>setDraft(current=>({...current,instructions:event.target.value}))} placeholder="Descreva o objetivo, os materiais e o resultado esperado."/></Field>
     <p className="ops-note">Pedidos de conteúdo e atividades gerais usam o provedor auxiliar. OpenCode Go é destinado a tarefas de programação.</p>
     {agent && !agent.enabled && <p className="ops-note">Habilite o agente antes de enviar um pedido.</p>}

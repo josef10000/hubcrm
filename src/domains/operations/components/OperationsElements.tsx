@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@shared/design-system';
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { statusLabels } from '../operationsMeta';
 
 export function Status({value}: {value:string}) { return <span className="ops-status" data-state={value}><i aria-hidden="true" />{statusLabels[value] || value}</span>; }
@@ -15,6 +16,7 @@ export function Modal({title,children,onClose,busy=false}: {title:string;childre
   const titleId = `ops-dialog-${title.replace(/\W/g,'-')}`;
   useEffect(() => { element.current?.showModal(); },[]);
   return <dialog ref={element} className="ops-dialog" aria-labelledby={titleId} data-dock-suppress="true"
+    onClick={event => dismissDialogBackdrop(event, onClose, busy)}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <header><h2 id={titleId}>{title}</h2><Button type="button" size="sm" variant="ghost" aria-label="Fechar janela" onClick={onClose} disabled={busy}><X size={18}/></Button></header>
     <div className="ops-dialog-body">{children}</div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Loader2, MessageSquare, Palette, Plus, ShieldCheck, Sparkles, Star, Target, Trash2, Upload, Zap } from 'lucide-react';
 import type { ICP, Offer, OfferTestimonialItem, OrderBump } from '@/types';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface OfferGeneralTabProps {
   active: boolean;
@@ -30,7 +31,7 @@ export function OfferGeneralTab({ active, formData, setFormData, handleChange, i
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-300 mb-1">Tipo de Cobrança *</label>
-                      <select
+                      <HubSelect
                         name="type"
                         required
                         value={formData.type || 'SUBSCRIPTION'}
@@ -39,12 +40,12 @@ export function OfferGeneralTab({ active, formData, setFormData, handleChange, i
                       >
                         <option value="SUBSCRIPTION">Assinatura Recorrente</option>
                         <option value="SINGLE">Pagamento Único (Avulso)</option>
-                      </select>
+                      </HubSelect>
                     </div>
 
                     <div>
                       <label className="block text-xs font-medium text-gray-300 mb-1">Contexto de Exibição *</label>
-                      <select
+                      <HubSelect
                         name="displayContext"
                         required
                         value={formData.displayContext === 'PORTAL' ? 'INTERNAL' : formData.displayContext || 'INTERNAL'}
@@ -54,7 +55,7 @@ export function OfferGeneralTab({ active, formData, setFormData, handleChange, i
                         <option value="INTERNAL">Apenas CRM (Manual)</option>
                         <option value="CHECKOUT">Apenas Página de Pagamento</option>
                         <option value="BOTH">Ambos (CRM e Página de Pagamento)</option>
-                      </select>
+                      </HubSelect>
                     </div>
                   </div>
 
@@ -64,7 +65,7 @@ export function OfferGeneralTab({ active, formData, setFormData, handleChange, i
                       <Target size={16} className="text-amber-400" />
                       <span className="text-xs font-bold text-white">Perfil de Cliente Ideal (ICP Conectado) — Opcional</span>
                     </div>
-                    <select
+                    <HubSelect
                       name="icpId"
                       value={formData.icpId || ''}
                       onChange={e => setFormData(prev => ({ ...prev, icpId: e.target.value || undefined }))}
@@ -76,7 +77,7 @@ export function OfferGeneralTab({ active, formData, setFormData, handleChange, i
                           🎯 {icp.name} ({icp.niche || 'Geral'}) — Decisor: {icp.decisionMakerRole || 'Geral'}
                         </option>
                       ))}
-                    </select>
+                    </HubSelect>
                     {formData.icpId && (
                       <p className="text-[11px] text-amber-300 italic">
                         💡 Este produto será associado ao ICP de {icps.find(i => i.id === formData.icpId)?.name || 'selecionado'}.

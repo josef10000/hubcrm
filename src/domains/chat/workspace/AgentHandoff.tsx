@@ -5,6 +5,7 @@ import { openAgentConversation } from "../agentConversations";
 import { useChatStore } from "@/store/useChatStore";
 import { toast } from "sonner";
 import type { ChatMessage } from "@/types/chat.types";
+import { HubSelect } from '@/shared/components/HubSelect';
 export function AgentHandoff({
   messages,
   chatId,
@@ -55,7 +56,7 @@ export function AgentHandoff({
     }
   }
   return (
-    <select
+    <HubSelect
       aria-label="Continuar com outro agente"
       value=""
       disabled={busy}
@@ -70,6 +71,6 @@ export function AgentHandoff({
             {a.name}
           </option>
         ))}
-    </select>
+    </HubSelect>
   );
 }

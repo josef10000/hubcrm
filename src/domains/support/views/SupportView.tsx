@@ -7,6 +7,7 @@ import { QuickTicketButton } from '@support';
 import { useState, useEffect } from 'react';
 import { useCRM } from '@crm';
 import { useCRMStore } from '@/store/useCRMStore';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function SupportView() {
   const {
@@ -114,14 +115,14 @@ export default function SupportView() {
             <ArrowRightLeft size={14} className="text-gray-500" />
             <span className="text-[10px] font-bold text-gray-500 uppercase">Ordenar por:</span>
           </div>
-          <select 
+          <HubSelect
             value={sortBy} 
             onChange={(e) => setSortBy(e.target.value as any)}
             className="bg-transparent text-xs font-bold text-gray-900 dark:text-gray-200 outline-none cursor-pointer border-none focus:ring-0"
           >
             <option value="sla" className="bg-gray-100 dark:bg-[#0a0a0a]">Urgência (SLA)</option>
             <option value="recent" className="bg-gray-100 dark:bg-[#0a0a0a]">Mais Recentes</option>
-          </select>
+          </HubSelect>
         </div>
       </div>
 

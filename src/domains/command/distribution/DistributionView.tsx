@@ -20,6 +20,7 @@ import {
   type Review,
 } from "./distributionModel";
 import { PublicationDetails } from "./PublicationDetails";
+import { HubSelect } from '@/shared/components/HubSelect';
 export default function DistributionView({ org }: { org: string }) {
   const [params] = useSearchParams();
   const { offers } = useCRM();
@@ -87,7 +88,7 @@ export default function DistributionView({ org }: { org: string }) {
       <h1 className="text-3xl font-semibold">Distribuição e desempenho</h1>
       <label className="grid gap-1">
         Produto
-        <select
+        <HubSelect
           className={field}
           value={product}
           onChange={(e) => setProduct(e.target.value)}
@@ -98,7 +99,7 @@ export default function DistributionView({ org }: { org: string }) {
               {name}
             </option>
           ))}
-        </select>
+        </HubSelect>
       </label>
       {[publications, commissions, reviews].some((r) => r.error) ? (
         <p role="alert">
@@ -134,7 +135,7 @@ export default function DistributionView({ org }: { org: string }) {
             >
               <h2>Registrar publicação · {params.get("title")}</h2>
               <div className="flex flex-wrap gap-2">
-                <select className={field} name="channel">
+                <HubSelect className={field} name="channel">
                   {[
                     "Instagram",
                     "TikTok",
@@ -147,7 +148,7 @@ export default function DistributionView({ org }: { org: string }) {
                   ].map((c) => (
                     <option key={c}>{c}</option>
                   ))}
-                </select>
+                </HubSelect>
                 <input
                   className={field}
                   name="profile"
@@ -190,7 +191,7 @@ export default function DistributionView({ org }: { org: string }) {
               ).map(([label, value, set, options]) => (
                 <label key={label}>
                   {label}{" "}
-                  <select
+                  <HubSelect
                     className={field}
                     value={value}
                     onChange={(e) => set(e.target.value)}
@@ -199,7 +200,7 @@ export default function DistributionView({ org }: { org: string }) {
                     {[...new Set(options.filter(Boolean))].map((o) => (
                       <option key={o}>{o}</option>
                     ))}
-                  </select>
+                  </HubSelect>
                 </label>
               ))}
             </div>

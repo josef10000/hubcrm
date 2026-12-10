@@ -17,10 +17,19 @@ export function WorkspaceBookForm({ setIsAddBookLinkOpen, setBookCoverResults, s
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[110] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md"
+            data-dock-suppress="true"
+            onMouseDown={event => {
+              if (event.target !== event.currentTarget) return;
+              setIsAddBookLinkOpen(false);
+              setBookCoverResults([]);
+              setSelectedPreviewCover(null);
+              setIsCategoryDropdownOpen(false);
+            }}
           >
             <motion.div 
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
+              role="dialog" aria-modal="true" aria-label="Cadastrar livro"
               className="bg-[#0a0c12] border border-white/10 rounded-[3rem] w-full max-w-2xl overflow-visible shadow-2xl p-10 space-y-8 relative"
             >
               <div className="flex items-center justify-between">

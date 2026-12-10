@@ -23,6 +23,7 @@ import { GrowthJourney } from "./GrowthJourney";
 import { GrowthConnections } from "./GrowthConnections";
 import { GrowthPublishing } from "./GrowthPublishing";
 import "./growth.css";
+import { HubSelect } from '@/shared/components/HubSelect';
 const dateKey = (date: Date) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
@@ -169,7 +170,7 @@ export default function GrowthView() {
       <section className="growth-filters" aria-label="Filtros de crescimento">
         <label>
           Nicho
-          <select
+          <HubSelect
             aria-label="Nicho"
             value={niche}
             onChange={(e) => {
@@ -187,11 +188,11 @@ export default function GrowthView() {
               .map((n) => (
                 <option key={n}>{n}</option>
               ))}
-          </select>
+          </HubSelect>
         </label>
         <label>
           Produto
-          <select
+          <HubSelect
             aria-label="Produto"
             value={product}
             onChange={(e) => changeProduct(e.target.value)}
@@ -204,11 +205,11 @@ export default function GrowthView() {
                   {p.name}
                 </option>
               ))}
-          </select>
+          </HubSelect>
         </label>
         <label>
           Canal
-          <select
+          <HubSelect
             aria-label="Canal"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
@@ -224,11 +225,11 @@ export default function GrowthView() {
                 {channelNames[c as keyof typeof channelNames] || c}
               </option>
             ))}
-          </select>
+          </HubSelect>
         </label>
         <label>
           Perfil
-          <select
+          <HubSelect
             aria-label="Perfil"
             value={profile}
             onChange={(e) => setProfile(e.target.value)}
@@ -241,7 +242,7 @@ export default function GrowthView() {
             ].map((p) => (
               <option key={p}>{p}</option>
             ))}
-          </select>
+          </HubSelect>
         </label>
         <label>
           De

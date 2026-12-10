@@ -1,11 +1,12 @@
 import '../chat-polish.css';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import {readLocalOfficeConfiguration,useOfficeRuntime} from '@nexus';
 import { useAuth } from '@auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { openAgentConversation, type AgentRecipient } from '../agentConversations';
 import { toast } from 'sonner';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useUI } from '@/contexts/UIContext';
 import { useChatList } from '@/hooks/useChatList';
 import ChatSidebar from '@chat/components/ChatSidebar';
@@ -64,8 +65,10 @@ export default function ChatView() {
   }, []);
 
   const [preview,setPreview]=useState<Preview|null>(null);
+  const previewRef = useRef<HTMLElement>(null);
+  useOutsideDismiss(Boolean(preview), () => setPreview(null), previewRef);
   useEffect(()=>{setPreview(null);},[selectedChatId,userProfile?.orgId]);
-  useEffect(()=>{if(!preview)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setPreview(null);};window.addEventListener('keydown',close);return ()=>window.removeEventListener('keydown',close);},[preview]);
+
   const selectedChat = chats.find(c => c.id === selectedChatId) || null;
 
   return (
@@ -73,7 +76,7 @@ export default function ChatView() {
       <div className="flex min-h-0 flex-1">
         <ChatSidebar chats={chats} loading={loading} selectedId={selectedChatId} onSelect={setSelectedChatId} />
         <ChatWindow key={selectedChatId} chatId={selectedChatId} chat={selectedChat} onOpenChat={id=>{setSelectedChatId(id);setSearchParams({chatId:id},{replace:true});}} onBack={() => { setSelectedChatId(null); setSearchParams({}, { replace: true }); }} />
-        {preview&&<aside aria-label="Prévia" className="fixed inset-2 z-50 overflow-auto rounded-2xl bg-surface-elevated p-5 shadow-xl lg:static lg:w-80 lg:shrink-0"><button autoFocus onClick={()=>setPreview(null)}>Fechar prévia</button><h2 className="my-4 font-semibold">{preview.title}</h2><p className="mb-4 whitespace-pre-wrap">{preview.detail}</p>{/^\/[a-z0-9]/i.test(preview.path)&&!preview.path.includes('\\')&&<a className="block py-3 text-teal-500" href={preview.path} target="_blank" rel="noopener noreferrer">Abrir no Hub ↗</a>}{preview.actions}</aside>}
+        {preview&&<aside ref={previewRef} aria-label="Prévia" className="fixed inset-2 z-50 overflow-auto rounded-2xl bg-surface-elevated p-5 shadow-xl lg:static lg:w-80 lg:shrink-0"><button autoFocus onClick={()=>setPreview(null)}>Fechar prévia</button><h2 className="my-4 font-semibold">{preview.title}</h2><p className="mb-4 whitespace-pre-wrap">{preview.detail}</p>{/^\/[a-z0-9]/i.test(preview.path)&&!preview.path.includes('\\')&&<a className="block py-3 text-teal-500" href={preview.path} target="_blank" rel="noopener noreferrer">Abrir no Hub ↗</a>}{preview.actions}</aside>}
       </div>
     </div></PreviewContext.Provider></AgentsContext.Provider>
   );

@@ -60,7 +60,7 @@
   }
 
   /* Native controls follow the active theme, including light themes. */
-  select, select option {
+  :is(select,[data-hub-select-trigger]), :is(select,[data-hub-select-trigger]) option {
     background-color: var(--surface-elevated);
     color: var(--text-main);
   }
@@ -292,7 +292,7 @@
   }
 
   /* Force premium look on selects across browsers */
-  select {
+  :is(select,[data-hub-select-trigger]) {
     appearance: none;
     -webkit-appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
@@ -356,12 +356,12 @@
 
   .theme-branco-elite input,
   .theme-branco-elite textarea,
-  .theme-branco-elite select {
+  .theme-branco-elite :is(select,[data-hub-select-trigger]) {
     background-color: rgba(255, 255, 255, 0.9) !important;
     color: #0f172a !important;
     border-color: rgba(15, 23, 42, 0.12) !important;
   }
-  .theme-branco-elite select option {
+  .theme-branco-elite :is(select,[data-hub-select-trigger]) option {
     background-color: #ffffff !important;
     color: #0f172a !important;
   }
@@ -472,7 +472,7 @@
 
 
 
-html[data-hub-privacy='active'] #root :is(input, textarea, select, [contenteditable='true']) {
+html[data-hub-privacy='active'] #root :is(input, textarea, :is(select,[data-hub-select-trigger]), [contenteditable='true']) {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   text-shadow: none !important;

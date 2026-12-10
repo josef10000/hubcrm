@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { X, FileText, MousePointerClick } from 'lucide-react';
 import type { AIPrompt } from './productionTemplateTypes';
 export function ProductionPromptEditor({ editingPrompt, onClose, onChange, onSave, onInsert, promptCrudTextareaRef, suggestedVariables }: { editingPrompt: Partial<AIPrompt>; onClose: () => void; onChange: (value: Partial<AIPrompt>) => void; onSave: () => void; onInsert: (value: string) => void; promptCrudTextareaRef: RefObject<HTMLTextAreaElement | null>; suggestedVariables: string[] }) { return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="relative w-full max-w-3xl bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-3xl shadow-2xl p-6 md:p-8 animate-fadeIn">
             
             <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-white/10">

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useAuth } from '@auth';
 import { usePresence } from '@/hooks/usePresence';
 import { ChevronDown, Circle, Coffee, Users, Clock, Globe } from 'lucide-react';
@@ -19,15 +20,7 @@ export default function UserStatusSelector() {
 
   const currentStatus = statuses.find(s => s.id === userProfile?.presenceStatus) || statuses[0];
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  useOutsideDismiss(isOpen, () => setIsOpen(false), dropdownRef);
 
   return (
     <div className="relative" ref={dropdownRef}>

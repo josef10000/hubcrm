@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Coffee, Shield, Globe, Users, Circle, Calendar } from 'lucide-react';
 import { useCRM } from '@crm';
 import { useAuth } from '@auth';
 import { getCleanPhotoURL } from '@shared/utils/avatar';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 
 interface ProfileHoverCardProps {
   userId: string;
@@ -30,7 +31,13 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
   
   const triggerRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const dismissHoverCard = useCallback(() => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    setIsVisible(false);
+  }, []);
+  useOutsideDismiss(isVisible, dismissHoverCard, triggerRef, { additionalRefs: [cardRef] });
 
   // Busca perfil e cargo do colaborador correspondente
   const rawProfile = userId === currentUserProfile?.uid 
@@ -161,6 +168,8 @@ export default function ProfileHoverCard({ userId, orgId, children, disabled = f
       {isVisible && coords && createPortal(
         <AnimatePresence>
           <motion.div
+            ref={cardRef}
+            data-hub-popup="true"
             initial={{ opacity: 0, scale: 0.95, y: 5 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 5 }}

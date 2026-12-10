@@ -108,7 +108,7 @@ export default function OnboardingTab({ onboardingAnswers, onboardingQuestions }
       </div>
 
       {showPromptModal && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div onMouseDown={event => { if (event.target === event.currentTarget) setShowPromptModal(false); }} className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
           <div className="bg-[#1a1c23] border border-white/10 rounded-3xl p-8 max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh]">
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center gap-3">

@@ -2,7 +2,7 @@ import { AlertTriangle, Save, Trash2 } from 'lucide-react';
 interface Props { setShowExitModal: (open: boolean) => void; isNew: boolean; handleManualSave: (andExit?: boolean) => Promise<void>; saving: boolean; handleDiscardAndExit: () => Promise<void>; discarding: boolean }
 export function FunnelExitDialog({ setShowExitModal, isNew, handleManualSave, saving, handleDiscardAndExit, discarding }: Props) { return (
           <div
-            onClick={() => setShowExitModal(false)}
+            onMouseDown={event => { if (event.target === event.currentTarget) setShowExitModal(false); }}
             className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
           >
             <div

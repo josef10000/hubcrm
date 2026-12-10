@@ -68,7 +68,7 @@
     color: var(--finance-accent-ink) !important;
   }
 
-  .personal-finance :is(select, select option, input:not([type="checkbox"]):not([type="color"]):not([type="file"]), textarea) {
+  .personal-finance :is(:is(select,[data-hub-select-trigger]), :is(select,[data-hub-select-trigger]) option, input:not([type="checkbox"]):not([type="color"]):not([type="file"]), textarea) {
     color: var(--text-main) !important;
     background-color: var(--surface-bg) !important;
   }

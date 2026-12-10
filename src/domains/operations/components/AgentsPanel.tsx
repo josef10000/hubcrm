@@ -7,6 +7,7 @@ import { agentInputSchema, toolNames, type Agent, type AgentInput, type Overview
 import { toolLabels } from '../operationsMeta';
 import type { OperationsController } from '../useOperationsCenter';
 import { Empty, Field } from './OperationsElements';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 const emptyAgent = (): AgentInput => ({id:crypto.randomUUID(),name:'',role:'',instructions:'',enabled:false,provider:'opencode-go',model:'',tools:[],officeAgentId:'',floorId:'',areaId:''});
 function publicAgent(agent:Agent):AgentInput {return {id:agent.id,name:agent.name,role:agent.role,instructions:agent.instructions,enabled:agent.enabled,provider:agent.provider,model:agent.model,tools:agent.tools,officeAgentId:agent.officeAgentId || '',floorId:agent.floorId || '',areaId:agent.areaId || ''};}
@@ -57,11 +58,11 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
   return <form className="ops-form" onSubmit={submit}>
     <div className="ops-form-columns"><Field label="Nome do agente"><input aria-label="Nome do agente" required maxLength={80} value={draft.name} onChange={event => change('name',event.target.value)} placeholder="DaVinci"/></Field>
       <Field label="Função"><input aria-label="Função" required maxLength={120} value={draft.role} onChange={event => change('role',event.target.value)} placeholder="Coordenação da operação"/></Field></div>
-    <Field label="Personagem do Office" hint="Associe ao personagem existente para manter a mesma representação visual."><select aria-label="Personagem do Office" value={draft.officeAgentId || ''} onChange={event => {
+    <Field label="Personagem do Office" hint="Associe ao personagem existente para manter a mesma representação visual."><HubSelect aria-label="Personagem do Office" value={draft.officeAgentId || ''} onChange={event => {
       const match=data.officeAgents?.find(item => item.id === event.target.value);change('officeAgentId',event.target.value);if(match){setDraft(current=>({...current,officeAgentId:match.id,floorId:match.floorId || '',areaId:match.areaId || ''}));}
-    }}><option value="">Sem vínculo com um personagem</option>{data.officeAgents?.map(item => <option value={item.id} key={item.id}>{item.name} · {item.role}</option>)}</select></Field>
+    }}><option value="">Sem vínculo com um personagem</option>{data.officeAgents?.map(item => <option value={item.id} key={item.id}>{item.name} · {item.role}</option>)}</HubSelect></Field>
     <Field label="Instruções do agente"><textarea aria-label="Instruções do agente" rows={5} maxLength={12000} value={draft.instructions} onChange={event => change('instructions',event.target.value)} placeholder="Responsabilidades, contexto da empresa e como você espera que o agente trabalhe."/></Field>
-    <div className="ops-form-columns"><Field label="Provedor de modelos"><select aria-label="Provedor de modelos" value={draft.provider} onChange={event => change('provider',event.target.value as AgentInput['provider'])}><option value="opencode-go">OpenCode Go · programação</option><option value="auxiliary">Provedor auxiliar · atividades gerais</option></select></Field>
+    <div className="ops-form-columns"><Field label="Provedor de modelos"><HubSelect aria-label="Provedor de modelos" value={draft.provider} onChange={event => change('provider',event.target.value as AgentInput['provider'])}><option value="opencode-go">OpenCode Go · programação</option><option value="auxiliary">Provedor auxiliar · atividades gerais</option></HubSelect></Field>
       <Field label="Modelo do agente" hint="Em branco, utiliza o modelo padrão da conexão."><input aria-label="Modelo do agente" maxLength={120} value={draft.model} onChange={event => change('model',event.target.value)}/></Field></div>
     <fieldset className="ops-tool-permissions"><legend>Ferramentas permitidas</legend><p className="ops-note">Defina as ações que este agente poderá solicitar nos módulos.</p>
       <div>{toolNames.map(tool => <label key={tool} className="ops-check"><input type="checkbox" checked={draft.tools.includes(tool)} onChange={event => toggleTool(tool,event.target.checked)}/><span>{toolLabels[tool]}</span></label>)}</div>

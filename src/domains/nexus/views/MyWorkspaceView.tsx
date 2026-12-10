@@ -480,6 +480,7 @@ export default function MyWorkspaceView() {
             />
             <motion.div 
               initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              role="dialog" aria-modal="true" aria-label="Compartilhar livro"
               className="relative w-full max-w-md bg-[#0a0c12] border border-white/10 rounded-[2.5rem] shadow-2xl overflow-hidden"
             >
               <div className="p-8 border-b border-white/5">

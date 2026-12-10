@@ -1,3 +1,4 @@
+import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { cloneElement, useEffect, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -6,6 +7,7 @@ import {
   type ExpenseInput, type FinanceSpace, type FamilyTask, type InvitationRole,
   type Participant, type ParticipantInput, type SpaceKind, type SpaceSettings,
 } from './spaceModel';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export const control = 'w-full min-w-0 rounded-xl border border-text-muted/25 bg-surface-bg px-3 py-2.5 text-sm !text-text-main focus-visible:outline-2 focus-visible:outline-primary-500';
 const moneyInput = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -78,7 +80,7 @@ export function SpaceDialog({ title, children, dismiss, submit, label = 'Salvar'
   }
 
   return (
-    <dialog ref={modal} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!saving.current) dismiss(); }}
+    <dialog ref={modal} onClick={event => dismissDialogBackdrop(event, dismiss, saving.current)} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!saving.current) dismiss(); }}
       className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-[1.4rem] border border-text-muted/25 bg-surface-elevated text-text-main shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm">
       <form onSubmit={handleSubmit} className="grid gap-4 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
@@ -106,10 +108,10 @@ export function SettingsForm({ space }: { space?: FinanceSpace }) {
       </Field>
       {space ? <input type="hidden" name="kind" value={kind} /> : (
         <Field label="Tipo">
-          <select name="kind" className={control} value={kind} onChange={event => setKind(event.target.value as SpaceKind)}>
+          <HubSelect name="kind" className={control} value={kind} onChange={event => setKind(event.target.value as SpaceKind)}>
             <option value="family">Família</option>
             <option value="travel">Viagem</option>
-          </select>
+          </HubSelect>
         </Field>
       )}
       {kind === 'travel' && <div className="grid gap-3 sm:grid-cols-2">
@@ -138,10 +140,10 @@ export function InviteForm() {
     </Field>
     <p className="text-xs text-text-muted">Peça à pessoa o ID exibido na aba Espaços da conta dela.</p>
     <Field label="Acesso">
-      <select name="role" className={control} defaultValue="editor">
+      <HubSelect name="role" className={control} defaultValue="editor">
         <option value="editor">Colaborador · registra despesas</option>
         <option value="viewer">Leitura · apenas consulta</option>
-      </select>
+      </HubSelect>
     </Field>
   </>;
 }
@@ -161,16 +163,16 @@ export function ExpenseForm({ people, uid }: { people: Participant[]; uid: strin
     </div>
     <Field label="Categoria"><input name="category" className={control} maxLength={80} placeholder="Opcional" /></Field>
     <Field label="Quem pagou">
-      <select name="paidBy" className={control} required defaultValue={preferredPayer}>
+      <HubSelect name="paidBy" className={control} required defaultValue={preferredPayer}>
         {active.map(person => <option value={person.id} key={person.id}>{person.name}</option>)}
-      </select>
+      </HubSelect>
     </Field>
     <Field label="Rateio">
-      <select name="split" className={control} defaultValue="equal">
+      <HubSelect name="split" className={control} defaultValue="equal">
         <option value="equal">Partes iguais</option>
         <option value="income">Proporcional à renda</option>
         <option value="none">Sem rateio</option>
-      </select>
+      </HubSelect>
     </Field>
     <p className="text-xs text-text-muted">O rateio considera participantes ativos e usa partes iguais se nenhuma renda tiver sido preenchida.</p>
   </>;
@@ -208,9 +210,9 @@ export function participantFrom(data: FormData): ParticipantInput {
 export function TaskForm({ people }: { people: Participant[] }) {
   return <>
     <Field label="Dependente">
-      <select name="participantId" className={control} required>
+      <HubSelect name="participantId" className={control} required>
         {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-      </select>
+      </HubSelect>
     </Field>
     <Field label="Tarefa"><input name="name" required maxLength={120} className={control} placeholder="Ex. Ajudar a organizar a casa" /></Field>
     <Amount name="amount" label="Bônus (R$)" required />

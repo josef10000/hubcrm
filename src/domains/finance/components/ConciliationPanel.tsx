@@ -5,6 +5,7 @@ import { useCRM } from '@crm';
 import { useTransactionCategories } from '@/hooks/queries/useFinance';
 import { Check, AlertCircle, Sparkles, Receipt, Calendar, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface PendingTransaction {
   id: string;
@@ -165,7 +166,7 @@ export default function ConciliationPanel() {
                   <div className="flex-1 space-y-1.5">
                     <label className="block text-[9px] font-black text-gray-500 uppercase text-left tracking-wider">Categoria Contábil</label>
                     <div className="flex gap-2">
-                      <select
+                      <HubSelect
                         value={selectedCategories[tx.id] || ''}
                         onChange={(e) => setSelectedCategories(prev => ({ ...prev, [tx.id]: e.target.value }))}
                         className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:ring-1 focus:ring-primary-500 outline-none"
@@ -187,7 +188,7 @@ export default function ConciliationPanel() {
                             <option value="Serviços Terceirizados" className="bg-[#030712] text-white">Serviços Terceirizados</option>
                           </>
                         )}
-                      </select>
+                      </HubSelect>
 
                       <button
                         onClick={() => handleCategorize(tx.id)}

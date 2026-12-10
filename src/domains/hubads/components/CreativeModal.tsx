@@ -10,6 +10,7 @@ import type { CreativeEntity } from '../entities/creative.entity';
 import type { CreativeModalProps } from './creativeModalTypes';
 import { useCreativeModalController } from '../hooks/useCreativeModalController';
 import { uploadToCloudinary } from '@/lib/cloudinary';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, defaultOrigin = 'own', products = [] }: CreativeModalProps) {
   const {
@@ -206,7 +207,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+    <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
       {/* Modal Card */}
       <div 
         className="w-full max-w-4xl bg-[#080b10] border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
@@ -263,7 +264,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Formato de Mídia</label>
-                  <select
+                  <HubSelect
                     value={type}
                     onChange={(e: any) => setType(e.target.value)}
                     className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors"
@@ -273,7 +274,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                     <option value="carousel">Carrossel</option>
                     <option value="text">Apenas Texto (Copy)</option>
                     <option value="reference">Referência Externa</option>
-                  </select>
+                  </HubSelect>
                 </div>
               </div>
 
@@ -281,7 +282,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Categoria da Peça</label>
-                  <select
+                  <HubSelect
                     value={category}
                     onChange={(e: any) => setCategory(e.target.value)}
                     className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors"
@@ -292,7 +293,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                     <option value="copy">Texto da Copy</option>
                     <option value="cta">Call to Action (CTA)</option>
                     <option value="landing_page">Landing Page</option>
-                  </select>
+                  </HubSelect>
                 </div>
 
                 {/* Upload e Inserção de Mídias */}
@@ -407,14 +408,14 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <label className="text-xs font-semibold text-gray-400">Tipo de produto
-                    <select value={productType} onChange={event => { const value = event.target.value as typeof productType; setProductType(value); if (value !== 'own') setProductId(''); }} className="mt-2 w-full px-3 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white">
+                    <HubSelect value={productType} onChange={event => { const value = event.target.value as typeof productType; setProductType(value); if (value !== 'own') setProductId(''); }} className="mt-2 w-full px-3 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white">
                       <option value="unlinked">Referência geral</option><option value="own">Produto próprio</option><option value="affiliate">Produto afiliado</option>
-                    </select>
+                    </HubSelect>
                   </label>
                   <label className="text-xs font-semibold text-gray-400">Vincular ao catálogo (opcional)
-                    <select value={productId} onChange={event => { const id = event.target.value; setProductId(id); if (id) { setProductType('own'); setProductName(products.find(product => product.id === id)?.name ?? productName); } }} className="mt-2 w-full px-3 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white">
+                    <HubSelect value={productId} onChange={event => { const id = event.target.value; setProductId(id); if (id) { setProductType('own'); setProductName(products.find(product => product.id === id)?.name ?? productName); } }} className="mt-2 w-full px-3 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white">
                       <option value="">Sem vínculo no catálogo</option>{products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
-                    </select>
+                    </HubSelect>
                   </label>
                   <label className="text-xs font-semibold text-gray-400">Nome do produto
                     <input value={productName} onChange={event => setProductName(event.target.value)} placeholder={productType === 'affiliate' ? 'Nome do produto afiliado' : 'Produto relacionado'} className="mt-2 w-full px-3 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white" />
@@ -475,7 +476,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                 {/* Status */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Status do Criativo</label>
-                  <select
+                  <HubSelect
                     value={status}
                     onChange={(e: any) => setStatus(e.target.value)}
                     className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors"
@@ -485,13 +486,13 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                     <option value="active">Veiculando Ativo (Active)</option>
                     <option value="paused">Pausado (Paused)</option>
                     <option value="archived">Arquivado (Archived)</option>
-                  </select>
+                  </HubSelect>
                 </div>
 
                 {/* Origem */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Origem da Peça</label>
-                  <select
+                  <HubSelect
                     value={origin}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setOrigin(e.target.value as typeof origin)}
                     className="w-full px-4 py-3 bg-[#0d1117] border border-white/10 rounded-xl text-white focus:outline-none focus:border-primary-500 transition-colors"
@@ -499,7 +500,7 @@ export function CreativeModal({ isOpen, onClose, onSave, onDelete, creative, def
                     <option value="own">Produção Própria</option>
                     <option value="competitor">Referência de Concorrente</option>
                     <option value="inspiration">Inpiração Externa / Outros</option>
-                  </select>
+                  </HubSelect>
                 </div>
 
                 {/* Tags */}

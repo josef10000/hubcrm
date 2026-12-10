@@ -26,7 +26,7 @@ export function WalletActionBar({ label, disabled, primary, options }: WalletAct
         <MenuButton className="wallet-action-trigger" aria-label="Mais opções" isDisabled={disabled}>
           <Ellipsis size={19} aria-hidden="true" />
         </MenuButton>
-        <Popover className="wallet-action-popover" placement="bottom end" offset={6} containerPadding={12} data-dock-suppress="true">
+        <Popover data-hub-popup="true" className="wallet-action-popover" placement="bottom end" offset={6} containerPadding={12} data-dock-suppress="true">
           <span id={menuLabel} className="sr-only">{label}</span>
           <Menu className="wallet-action-menu" aria-labelledby={menuLabel}>
             {options.map(({ label: itemLabel, icon: Icon, danger, onAction }) => (

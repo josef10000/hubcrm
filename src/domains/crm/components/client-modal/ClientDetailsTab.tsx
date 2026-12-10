@@ -4,6 +4,7 @@ import type { Client, Offer } from '@/types';
 import { getPlanPrice } from '@/helpers';
 import { timestampToDate } from '@shared/timestamps';
 import { toast } from 'sonner';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface ClientDetailsTabProps {
   formData: Partial<Client>;
@@ -35,7 +36,7 @@ export function ClientDetailsTab({
 
                   <div className="w-full">
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Tipo de Produto *</label>
-                    <select
+                    <HubSelect
                       name="productType"
                       value={formData.productType || 'digital_product'}
                       onChange={(e) => setFormData(prev => ({ ...prev, productType: e.target.value as Client['productType'] }))}
@@ -44,7 +45,7 @@ export function ClientDetailsTab({
                       <option value="digital_product" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Produto Digital</option>
                       <option value="saas_cobranca" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">SaaS de Cobrança Interna</option>
                       <option value="outros" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Outros / Serviços Gerais</option>
-                    </select>
+                    </HubSelect>
                   </div>
 
                   {formData.productType === 'saas_cobranca' && (
@@ -118,7 +119,7 @@ export function ClientDetailsTab({
 
                   <div>
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Origem do Lead {!formData.isCourtesy ? '*' : ''}</label>
-                    <select
+                    <HubSelect
                       name="leadSource"
                       value={formData.leadSource || ''}
                       onChange={(e) => setFormData(prev => ({ ...prev, leadSource: e.target.value as Client['leadSource'] }))}
@@ -132,12 +133,12 @@ export function ClientDetailsTab({
                       <option value="Instagram" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Instagram</option>
                       <option value="WhatsApp Direto" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">WhatsApp Direto</option>
                       <option value="Parceiro" className="bg-gray-200 dark:bg-zinc-950 text-gray-900 dark:text-white">Parceiro</option>
-                    </select>
+                    </HubSelect>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Responsável / Vendedor {!formData.isCourtesy ? '*' : ''}</label>
-                    <select
+                    <HubSelect
                       name="assignedTo"
                       value={formData.assignedTo || ''}
                       onChange={(e) => setFormData(prev => ({ ...prev, assignedTo: e.target.value }))}
@@ -149,7 +150,7 @@ export function ClientDetailsTab({
                           {member.uid === userProfile?.uid ? `Eu mesmo (${member.displayName})` : member.displayName}
                         </option>
                       ))}
-                    </select>
+                    </HubSelect>
                   </div>
 
                   <h3 className="text-lg font-medium text-gray-900 dark:text-white mt-8 mb-4 border-b border-gray-200 dark:border-white/10 pb-2">Configurações de Pagamento</h3>
@@ -342,7 +343,7 @@ export function ClientDetailsTab({
                       {(formData.isCombo || selectedOffer?.type === 'SINGLE') && (formData.billingType === 'CREDIT_CARD' || !formData.billingType) && (
                         <div className="mt-6">
                           <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Máximo de Parcelas (Cartão de Crédito)</label>
-                          <select
+                          <HubSelect
                             name="maxInstallments"
                             value={String(formData.maxInstallments || 12)}
                             onChange={(e) => setFormData(prev => ({ ...prev, maxInstallments: Number(e.target.value) }))}
@@ -353,7 +354,7 @@ export function ClientDetailsTab({
                                 {num === 1 ? 'À vista (1x)' : `Até ${num}x`}
                               </option>
                             ))}
-                          </select>
+                          </HubSelect>
                           <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">O cliente poderá escolher no checkout parcelar em até {formData.maxInstallments || 12} vezes.</p>
                         </div>
                       )}

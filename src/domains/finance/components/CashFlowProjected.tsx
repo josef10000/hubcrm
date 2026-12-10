@@ -7,6 +7,7 @@ import { authFetch } from '@/lib/authFetch';
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { TrendingUp, TrendingDown, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function CashFlowProjected() {
   const { effectiveOrgId, offers = [] } = useCRM();
@@ -165,7 +166,7 @@ export default function CashFlowProjected() {
                 </span>
               )}
             </div>
-            <select
+            <HubSelect
               value={projectionMonths}
               onChange={e => setProjectionMonths(Number(e.target.value))}
               className="bg-gray-100 dark:bg-black/40 px-4 py-2 rounded-xl border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white font-medium outline-none"
@@ -173,7 +174,7 @@ export default function CashFlowProjected() {
               <option value={3}>Próximos 3 meses</option>
               <option value={6}>Próximos 6 meses</option>
               <option value={12}>Próximos 12 meses</option>
-            </select>
+            </HubSelect>
           </div>
         </div>
 

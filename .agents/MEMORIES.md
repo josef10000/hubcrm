@@ -1142,6 +1142,11 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Resolver deriva nome/preço/plano/links/comissão sem gravar cópias no funil; projeções, diagnóstico e brief usam a mesma visão. Campos derivados são somente leitura no bloco. URLs privadas de entrega, materiais internos e credenciais ficam fora do catálogo. Produtos afiliados vinculados sem comissão não usam a comissão padrão antiga.
 - Produtos físicos abrem seu cadastro por /ecommerce?productId=...; o Studio mantém seu escopo existente. Notas, lógica e emoções permanecem manuais.
 
+## 2026-12-10 — Dropdowns temáticos e fechamento fora
+- Todos os 370 selects das telas foram migrados ao `HubSelect`, que preserva o select nativo oculto para formulário/validação e exibe um painel próprio com tokens Hub, teclado, viewport e suporte a modais/tela cheia. Os três datalists foram convertidos para `HubAutocomplete`, mantendo texto livre e sugestões locais.
+- Estilos de selects em folhas CSS agora também alcançam o gatilho compartilhado. `useOutsideDismiss` fecha por clique externo todas as camadas atingidas, da mais interna para fora, até encontrar a primeira que contém o alvo; menus e painéis portados usam `data-hub-popup` para não dispensar ancestrais durante interações internas. Backdrops fecham diálogos, inclusive prompts com resultado cancelado `null`.
+- `npm run check:ui-controls`, integrado ao lint, bloqueia novos `<select>`, `<datalist>` e `input[list]` em telas. As regras estão em `docs/ui-interaction-rules.md` e `.agents/AGENTS.md`.
+
 ## 2026-12-10 — Visual e navegação do Arquiteto
 - Cards unificados com cor por função, miniaturas reais e zoom semântico. Geometria fixa de 248×196 e notas 256×220 mantém portas, minimapa e linhas coerentes. Rótulos de conexões são editáveis, com inspetor específico.
 - Busca centraliza o registro exibido; fases organizam Atrair/Engajar/Converter/Entregar/Reter sem descartar molduras manuais. Inspetor separa Dados vinculados de Configuração/Tarefas/Guia; ferramentas ficam em menu compacto, e tela cheia preserva Esconder tudo.

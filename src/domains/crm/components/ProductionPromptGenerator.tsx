@@ -3,6 +3,7 @@ import { Sparkles, FileText, User, X, Globe, Eye, Palette, Copy, Check } from 'l
 import type { Client } from '@/types';
 import type { AIPrompt, ProductionTemplate } from './productionTemplateTypes';
 import type { PromptInput } from '../production/generateProductionPrompt';
+import { HubSelect } from '@/shared/components/HubSelect';
 interface Props {
  selectedTemplate: ProductionTemplate; selectedPromptId: string; setSelectedPromptId: (id: string) => void; prompts: AIPrompt[];
  selectedClientId: string; handleClientChange: (id: string) => void; clients: Client[];
@@ -12,7 +13,7 @@ interface Props {
  handleCopyPrompt: () => void; copied: boolean; onClose: () => void;
 }
 export function ProductionPromptGenerator({ selectedTemplate, selectedPromptId, setSelectedPromptId, prompts, selectedClientId, handleClientChange, clients, customAnswers, setCustomAnswers, handleInsertVariableInCustomPrompt, handleOpenDemo, promptMode, setPromptMode, getGeneratedPrompt, handleCopyPrompt, copied, onClose }: Props) { return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+        <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-6xl bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-3xl shadow-2xl p-6 md:p-8 animate-fadeIn my-8 flex flex-col max-h-[90vh]">
             
             <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-white/10">
@@ -41,7 +42,7 @@ export function ProductionPromptGenerator({ selectedTemplate, selectedPromptId, 
                     <FileText className="w-3.5 h-3.5" />
                     Selecionar Prompt de IA *
                   </label>
-                  <select 
+                  <HubSelect
                     value={selectedPromptId}
                     onChange={(e) => setSelectedPromptId(e.target.value)}
                     className="w-full px-4 py-2.5 bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-xl text-white text-xs outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
@@ -50,7 +51,7 @@ export function ProductionPromptGenerator({ selectedTemplate, selectedPromptId, 
                     {prompts.map(p => (
                       <option key={p.id} value={p.id} className="bg-[#0c0d0f] text-white">{p.name}</option>
                     ))}
-                  </select>
+                  </HubSelect>
                 </div>
 
                 {/* CRM Client Dropdown */}
@@ -59,7 +60,7 @@ export function ProductionPromptGenerator({ selectedTemplate, selectedPromptId, 
                     <User className="w-3.5 h-3.5" />
                     Puxar Cliente do CRM
                   </label>
-                  <select 
+                  <HubSelect
                     value={selectedClientId}
                     onChange={(e) => handleClientChange(e.target.value)}
                     className="w-full px-4 py-2.5 bg-[#0c0d0f] border border-gray-200 dark:border-white/10 rounded-xl text-white text-xs outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
@@ -68,7 +69,7 @@ export function ProductionPromptGenerator({ selectedTemplate, selectedPromptId, 
                     {clients.map(c => (
                       <option key={c.id} value={c.id} className="bg-[#0c0d0f] text-white">{c.name}</option>
                     ))}
-                  </select>
+                  </HubSelect>
                 </div>
 
                 {/* Variáveis Ficha */}

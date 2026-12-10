@@ -3,7 +3,8 @@ import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
 import { ChatWindowHeader } from './ChatWindowHeader';
 import { ChatMessageTimeline } from './ChatMessageTimeline';
 import { AgentDispatchStatus } from './AgentDispatchStatus';
-import React from 'react';
+import React, { useRef } from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { Search, Folder, X, ChevronDown } from 'lucide-react';
 import type { Chat, ChatMessage } from '@/types/chat.types';
 import { toast } from 'sonner';
@@ -111,6 +112,9 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
     getPinnedMessageText,
     scrollToMessage
   } = controller;
+
+  const mediaPanelRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(isMediaOpen, () => setIsMediaOpen(false), mediaPanelRef);
 
   if (!chatId || !chat) {
     return <ChatWindowEmptyState />;
@@ -423,7 +427,7 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
               onClick={() => setIsMediaOpen(false)}
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
             />
-            <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-80 lg:relative lg:inset-auto lg:z-0 border-l border-gray-100 dark:border-white/10 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
+            <div ref={mediaPanelRef} className="fixed inset-y-0 right-0 z-50 w-full sm:w-80 lg:relative lg:inset-auto lg:z-0 border-l border-gray-100 dark:border-white/10 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
           <div className="p-4 border-b border-gray-100 dark:border-white/10 flex justify-between items-center bg-white/10">
             <h4 className="text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white">Mídia & Arquivos</h4>
             <button onClick={() => setIsMediaOpen(false)} className="p-1 hover:bg-black/10 dark:hover:bg-white/10 rounded-full transition-colors">

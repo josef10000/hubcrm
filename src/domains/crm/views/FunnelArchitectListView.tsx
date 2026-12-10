@@ -1,4 +1,5 @@
-import React from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
+import React, { useRef } from 'react';
 import { useFunnelArchitectListController } from '../hooks/useFunnelArchitectListController';
 import { MARKET_FUNNEL_TEMPLATES } from '../constants/funnelTemplates';
 import { DEFAULT_VSL_BLOCKS } from '../constants/vslPageTemplates';
@@ -44,6 +45,8 @@ export default function FunnelArchitectListView() {
     handleDeleteFunnel,
     filteredFunnels
   } = useFunnelArchitectListController();
+  const createMenuRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(isCreateMenuOpen, () => setIsCreateMenuOpen(false), createMenuRef);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-[#050914] overflow-y-auto custom-scrollbar p-6 lg:p-10">
@@ -65,9 +68,9 @@ export default function FunnelArchitectListView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 relative">
+          <div ref={createMenuRef} className="flex items-center gap-3 relative">
             <button
-              onClick={() => setIsTemplateModalOpen(true)}
+              onClick={() => { setIsCreateMenuOpen(false); setIsTemplateModalOpen(true); }}
               className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold rounded-xl border border-white/10 transition-all flex items-center gap-2 hover:border-indigo-500/50 shadow-sm"
             >
               <Sparkles className="w-4 h-4 text-amber-400" />
@@ -205,7 +208,7 @@ export default function FunnelArchitectListView() {
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <button
-                onClick={() => setIsTemplateModalOpen(true)}
+                onClick={() => { setIsCreateMenuOpen(false); setIsTemplateModalOpen(true); }}
                 className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-2"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -384,7 +387,7 @@ export default function FunnelArchitectListView() {
 
         {/* Modal de Templates de 1-Clique */}
         {isTemplateModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+          <div onMouseDown={event => { if (event.target === event.currentTarget) setIsTemplateModalOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
             <div className="bg-[#0b1222] border border-white/10 rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
               
               <div className="p-6 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">

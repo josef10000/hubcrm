@@ -5,6 +5,7 @@ import { connectionInputSchema, type Connection, type ConnectionInput, type Over
 import { providerMeta, formatDate } from '../operationsMeta';
 import type { OperationsController } from '../useOperationsCenter';
 import { Field, Modal, Status } from './OperationsElements';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 function publicFields(connection: Connection): ConnectionInput {
   return {id:connection.id,label:connection.label,url:connection.url,enabled:connection.enabled,model:connection.model,
@@ -57,9 +58,9 @@ function ConnectionEditor({connection,data,controller}: {connection:Connection;d
       </Field>}
       {connection.id === 'evolution' && <>
         <Field label="Instância do WhatsApp"><input aria-label="Instância do WhatsApp" maxLength={80} pattern="[a-zA-Z0-9_-]*" value={draft.instance} onChange={event => change('instance',event.target.value)} placeholder="hub-central"/></Field>
-        <Field label="Agente responsável"><select aria-label="Agente responsável" value={draft.agentId || ''} onChange={event => change('agentId',event.target.value)}>
+        <Field label="Agente responsável"><HubSelect aria-label="Agente responsável" value={draft.agentId || ''} onChange={event => change('agentId',event.target.value)}>
           <option value="">Escolha um agente</option>{data.agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name} · {agent.role}</option>)}
-        </select></Field>
+        </HubSelect></Field>
         <Field label="Números autorizados" hint="Um número por linha, com código do país. Ex.: +5511999999999.">
           <textarea aria-label="Números autorizados" rows={3} value={draft.allowedNumbers.join('\n')} onChange={event => change('allowedNumbers',event.target.value.split('\n'))}/>
         </Field>

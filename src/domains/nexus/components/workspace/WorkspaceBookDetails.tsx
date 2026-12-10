@@ -22,6 +22,7 @@ export function WorkspaceBookDetails({ books, communityBooks, viewingBookDetails
               initial={{ opacity: 0, scale: 0.9, y: 50 }} 
               animate={{ opacity: 1, scale: 1, y: 0 }} 
               exit={{ opacity: 0, scale: 0.9, y: 50 }}
+              role="dialog" aria-modal="true" aria-label="Detalhes do livro"
               className="relative w-full max-w-4xl bg-[#0a0c12] border border-white/10 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col md:flex-row h-full max-h-[600px]"
             >
               <button 

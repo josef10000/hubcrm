@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { BotCommand } from '@/helpers/botCommands';
 import { Bot } from 'lucide-react';
 
@@ -6,13 +7,16 @@ interface SlashCommandSuggestionsProps {
   commands: BotCommand[];
   onSelect: (command: BotCommand) => void;
   query: string;
+  onClose(): void;
 }
 
-export default function SlashCommandSuggestions({ commands, onSelect, query }: SlashCommandSuggestionsProps) {
+export default function SlashCommandSuggestions({ commands, onSelect, query, onClose }: SlashCommandSuggestionsProps) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(commands.length > 0, onClose, popupRef);
   if (commands.length === 0) return null;
 
   return (
-    <div className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-200 z-50">
+    <div ref={popupRef} className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-200 z-50">
       <div className="p-3 border-b border-gray-100 dark:border-white/5 flex items-center gap-2">
         <div className="w-6 h-6 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-lg flex items-center justify-center">
           <Bot size={14} className="text-white" />

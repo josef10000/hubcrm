@@ -5,6 +5,7 @@ import type { FunnelDataRecord } from '../data/catalogTypes';
 import { recordsForNode, sourcesForNode } from '../data/bindingOptions';
 import { resolveFunnelNode } from '../data/resolveFunnelData';
 import { safeProductUrl } from '@/shared/products/productConfiguration';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface Props {
   node: FunnelNode;
@@ -51,13 +52,13 @@ export function FunnelDataBindingEditor({ node, records, loadedSources, errors, 
   }
   return <section className="space-y-3 rounded-2xl border border-teal-300/15 bg-teal-300/[0.03] p-3" aria-label="Vínculo com dados reais">
     <h3 className="text-xs font-semibold text-teal-200">Dados do Hub Central</h3>
-    {node.type === 'offer' && <label className="block space-y-1 text-xs text-slate-400">Categoria do produto<select className={fieldClass} value={node.productCategory || (node.subType.startsWith('affiliate_') ? 'affiliate' : 'digital')} onChange={event => changeCategory(event.target.value as FunnelProductCategory)}><option value="physical">Físico</option><option value="digital">Digital / software</option><option value="affiliate">Afiliado</option></select></label>}
+    {node.type === 'offer' && <label className="block space-y-1 text-xs text-slate-400">Categoria do produto<HubSelect className={fieldClass} value={node.productCategory || (node.subType.startsWith('affiliate_') ? 'affiliate' : 'digital')} onChange={event => changeCategory(event.target.value as FunnelProductCategory)}><option value="physical">Físico</option><option value="digital">Digital / software</option><option value="affiliate">Afiliado</option></HubSelect></label>}
     <label className="block space-y-1 text-xs text-slate-400">Buscar cadastro<input className={fieldClass} value={search} onChange={event => setSearch(event.target.value)} placeholder="Nome do produto, página ou cadastro…"/></label>
-    <label className="block space-y-1 text-xs text-slate-400">{node.type === 'offer' ? 'Produto cadastrado' : 'Cadastro vinculado'}<select className={fieldClass} value={projection.record?.key || (projection.bindingState !== 'unbound' ? '__unavailable' : '')} onChange={event => choose(event.target.value)}>
+    <label className="block space-y-1 text-xs text-slate-400">{node.type === 'offer' ? 'Produto cadastrado' : 'Cadastro vinculado'}<HubSelect className={fieldClass} value={projection.record?.key || (projection.bindingState !== 'unbound' ? '__unavailable' : '')} onChange={event => choose(event.target.value)}>
       <option value="">Sem vínculo · preenchimento manual</option>
       {projection.bindingState !== 'unbound' && !projection.record && <option value="__unavailable" disabled>{projection.bindingState === 'loading' ? 'Aguardando cadastro vinculado…' : 'Cadastro indisponível · selecione outro'}</option>}
       {visibleOptions.map(record => <option key={record.key} value={record.key}>{record.title}</option>)}
-    </select></label>
+    </HubSelect></label>
     {pending && <p role="status" className="text-xs text-slate-400">Carregando cadastros disponíveis…</p>}
     {!pending && !options.length && <p className="text-xs text-slate-400">Nenhum cadastro disponível para este bloco e categoria.</p>}
     {failed.map(source => <p key={source} role="alert" className="text-xs text-amber-200">{errors[source]}</p>)}

@@ -495,6 +495,7 @@ export default function LiquidGlassDock() {
 
           {/* Avatar do Fundador */}
           <motion.div
+            data-dock-profile-trigger="true"
             animate={getScaleForIdx(visibleGroups.length + 4)}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
             onMouseEnter={() => {

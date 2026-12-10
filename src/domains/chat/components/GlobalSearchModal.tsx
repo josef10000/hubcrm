@@ -4,6 +4,7 @@ import { useChatStore } from '@/store/useChatStore';
 import { ChatMessage } from '@/types/chat.types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -100,7 +101,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Caixa do Modal com Design Premium */}
-      <div className="relative w-full max-w-2xl h-[85vh] sm:h-[650px] bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-zoom-in">
+      <div data-hub-popup="true" className="relative w-full max-w-2xl h-[85vh] sm:h-[650px] bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-zoom-in">
         
         {/* Cabeçalho */}
         <div className="p-4 border-b border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between">
@@ -165,7 +166,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 <label className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-1">
                   <MessageSquare className="w-3 h-3" /> Tipo
                 </label>
-                <select
+                <HubSelect
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
                   className="w-full p-2 text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-700 dark:text-zinc-300 focus:outline-none"
@@ -175,7 +176,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   <option value="media">Mídia / Anexos</option>
                   <option value="poll">Enquetes</option>
                   <option value="approval">Aprovações</option>
-                </select>
+                </HubSelect>
               </div>
 
               {/* Filtro por Remetente */}
@@ -183,7 +184,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 <label className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider flex items-center gap-1">
                   <User className="w-3 h-3" /> Remetente
                 </label>
-                <select
+                <HubSelect
                   value={selectedSenderId}
                   onChange={(e) => setSelectedSenderId(e.target.value)}
                   className="w-full p-2 text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-700 dark:text-zinc-300 focus:outline-none"
@@ -192,7 +193,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   {senders.map(s => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
-                </select>
+                </HubSelect>
               </div>
 
               {/* Filtro por Datas */}

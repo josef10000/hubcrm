@@ -192,8 +192,8 @@ export default function RoleManagement() {
 
       {/* Modal de Edição */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl custom-scrollbar">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) setIsModalOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-label={editingRole ? `Editar cargo: ${editingRole.name}` : 'Novo cargo'} className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl custom-scrollbar">
             <div className="sticky top-0 px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between bg-zinc-900 z-10">
               <h3 className="font-bold text-gray-900 dark:text-white flex items-center">
                 <Shield size={20} className="text-primary-500 mr-2" /> 

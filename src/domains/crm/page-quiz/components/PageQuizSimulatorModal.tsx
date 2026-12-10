@@ -41,7 +41,7 @@ export function PageQuizSimulatorModal({
 
   return (
     <div
-      onClick={onClose}
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
       className="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-lg flex items-center justify-center p-4 animate-in fade-in"
     >
       <div

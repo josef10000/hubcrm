@@ -7,6 +7,7 @@ import { useNexusStore } from '@store/useNexusStore';
 import RichTextEditor from '@shared/components/RichTextEditor';
 // Componentes do HeroUI removidos para evitar erros de tipo
 import { Bold, Italic, Underline } from '@gravity-ui/icons';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 interface WikiEditorModalProps {
   isOpen: boolean;
@@ -191,7 +192,7 @@ export default function WikiEditorModal({ isOpen, onClose, initialData }: WikiEd
                 </h3>
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-2 uppercase tracking-widest">Vincular Livro</label>
-                  <select
+                  <HubSelect
                     value={formData.relatedBookId || ''}
                     onChange={(e) => setFormData({ ...formData, relatedBookId: e.target.value })}
                     className="w-full px-4 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-primary-500/50 appearance-none cursor-pointer"
@@ -200,7 +201,7 @@ export default function WikiEditorModal({ isOpen, onClose, initialData }: WikiEd
                     {books.map(book => (
                       <option key={book.id} value={book.id} className="bg-[#0c0d0f] text-white">{book.title}</option>
                     ))}
-                  </select>
+                  </HubSelect>
                   <p className="mt-2 text-[10px] text-gray-500 italic font-medium">Exibirá a capa do livro no artigo.</p>
                 </div>
               </div>

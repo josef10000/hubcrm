@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, type NavigateFunction } from 'react-router-dom';
 import { User, Wallet, Settings, Shield, LogOut } from 'lucide-react';
@@ -7,6 +7,7 @@ import { signOut } from 'firebase/auth';
 import { toast } from 'sonner';
 import { getCleanPhotoURL } from '@shared/utils/avatar';
 import type { useAuth, usePermissions } from '@auth';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 
 interface DockProfileMenuProps {
   profileMenuOpen: boolean;
@@ -21,6 +22,10 @@ interface DockProfileMenuProps {
 const isValidPhotoURL = (url: unknown): url is string => typeof url === 'string' && url.trim() !== '' && url !== 'undefined' && url !== 'null' && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:'));
 
 export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfile, user, setProfileMenuOpen, navigate, hasPermission }: DockProfileMenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => { triggerRef.current = document.querySelector('[data-dock-profile-trigger]'); }, []);
+  useOutsideDismiss(profileMenuOpen, () => setProfileMenuOpen(false), menuRef, { additionalRefs: [triggerRef] });
   const signOutAccount = async () => {
     setProfileMenuOpen(false);
     try { await signOut(auth); navigate('/'); }
@@ -31,6 +36,8 @@ export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfil
         <AnimatePresence>
           {profileMenuOpen && (
             <motion.div
+              ref={menuRef}
+              data-hub-popup="true"
               initial={{ opacity: 0, y: 10, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}

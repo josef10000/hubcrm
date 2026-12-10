@@ -1,3 +1,4 @@
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { catalogSource, searchAssetCatalog, type CatalogAsset } from './assetCatalog';
 import { Search } from 'lucide-react';
@@ -14,6 +15,8 @@ export function InvestmentFields({ asset }: { asset?: Asset }) {
     ticker: asset.ticker, name: asset.name, category: asset.category,
     priceCents: asset.quotePriceCents ?? (asset.quantity ? Math.round(asset.currentCents / asset.quantity) : null), updatedAt: asset.quoteUpdatedAt ?? '', changePercent: asset.quoteChangePercent,
   } : null);
+  const searchArea = useRef<HTMLDivElement>(null);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [search, setSearch] = useState(asset?.ticker ?? '');
   const results = useMemo(() => selected ? [] : searchAssetCatalog(search), [search, selected]);
   const suggestionsId = useId();
@@ -34,7 +37,19 @@ export function InvestmentFields({ asset }: { asset?: Asset }) {
   const totalCost = Math.round(referencePrice * count);
 
   useEffect(() => () => quoteRequest.current?.abort(), []);
+  useEffect(() => {
+    if (!suggestionsOpen) return;
+    const closeOutside = (event: Event) => {
+      if (!searchArea.current?.contains(event.target as Node)) setSuggestionsOpen(false);
+    };
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('focusin', closeOutside);
+    };
+  }, [suggestionsOpen]);
+  useOutsideDismiss(suggestionsOpen && results.length > 0, () => setSuggestionsOpen(false), searchArea);
   async function choose(asset: CatalogAsset) {
+    setSuggestionsOpen(false);
     quoteRequest.current?.abort();
     const controller = new AbortController();
     quoteRequest.current = controller;
@@ -53,20 +68,22 @@ export function InvestmentFields({ asset }: { asset?: Asset }) {
   }
 
   return <div className="grid min-w-0 gap-3 sm:col-span-2">
+    <div ref={searchArea} className="grid gap-3">
     <div className="flex items-end gap-2">
       <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium text-text-muted">Buscar investimento pelo nome ou ticker
-        <input className={reportControl} value={search} onChange={event => { quoteRequest.current?.abort(); setSearch(event.target.value); setSelected(null); setBusy(false); setError(''); }} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} role="combobox" aria-autocomplete="list" aria-expanded={results.length > 0} aria-controls={suggestionsId} placeholder="Comece por H, PETR ou o nome do ativo" />
+        <input className={reportControl} value={search} onFocus={() => setSuggestionsOpen(true)} onChange={event => { setSuggestionsOpen(true); quoteRequest.current?.abort(); setSearch(event.target.value); setSelected(null); setBusy(false); setError(''); }} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); if (event.key === 'Escape' && suggestionsOpen && results.length > 0) { event.preventDefault(); event.stopPropagation(); setSuggestionsOpen(false); } }} role="combobox" aria-autocomplete="list" aria-expanded={suggestionsOpen && results.length > 0} aria-controls={suggestionsId} placeholder="Comece por H, PETR ou o nome do ativo" />
       </label>
       <Search size={18} className="mb-3 shrink-0 text-text-muted" aria-hidden="true" />
     </div>
     {busy && <p role="status" className="text-xs text-text-muted">Consultando cotação do ativo selecionado…</p>}
     {error && <p role="alert" className="text-sm text-accent-error">{error}</p>}
-    {results.length > 0 && <ul id={suggestionsId} aria-label="Ativos encontrados" className="max-h-48 overflow-y-auto rounded-xl border border-text-muted/20 divide-y divide-text-muted/15">
-      {results.map(result => <li key={result.ticker}><button type="button" onClick={() => void choose(result)} className="flex w-full items-center justify-between gap-3 p-3 text-left text-sm hover:bg-primary-500/10 focus-visible:outline-primary-500">
+    {suggestionsOpen && results.length > 0 && <ul role="listbox" id={suggestionsId} aria-label="Ativos encontrados" className="max-h-48 overflow-y-auto rounded-xl border border-text-muted/20 bg-surface-elevated text-text-main shadow-xl divide-y divide-text-muted/15">
+      {results.map(result => <li key={result.ticker}><button role="option" aria-selected={false} type="button" onClick={() => void choose(result)} className="flex w-full items-center justify-between gap-3 p-3 text-left text-sm hover:bg-primary-500/10 focus-visible:outline-primary-500">
         <span><strong>{result.ticker}</strong> · {result.name}<span className="block text-xs text-text-muted">{result.category}</span></span>
       </button></li>)}
     </ul>}
     {!selected && /^[A-Z]{4}[0-9]{1,2}$/.test(search.trim().toUpperCase()) && !results.some(result => result.ticker === search.trim().toUpperCase()) && <button type="button" className="text-left text-sm text-primary-500" onClick={() => void choose({ ticker: search.trim().toUpperCase(), name: search.trim().toUpperCase(), category: 'Renda variável' })}>Consultar ticker {search.trim().toUpperCase()} fora do catálogo</button>}
+    </div>
     <p className="text-xs text-text-muted">Catálogo local adaptado de ações e FIIs · Dados: <a href={catalogSource.url} target="_blank" rel="noreferrer" className="underline">Lummios</a>, <a href={catalogSource.licenseUrl} target="_blank" rel="noreferrer" className="underline">{catalogSource.license}</a>. Digitar não consome consultas de cotação.</p>
     {selected ? <>
       <div className="rounded-xl border border-primary-500/20 bg-primary-500/5 p-3 text-sm"><strong>{selected.ticker} · {selected.name}</strong><p className="mt-1 text-xs text-text-muted">{selected.category} · Identificação do catálogo; cotação consultada na brapi. Cotações com atraso da fonte.</p></div>

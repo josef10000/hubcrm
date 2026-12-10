@@ -14,6 +14,7 @@ import { CreativeEntity } from '../entities/creative.entity';
 import { HubAdsStats } from '../components/HubAdsStats';
 import { CreativeCard } from '../components/CreativeCard';
 import { CreativeModal } from '../components/CreativeModal';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function HubAdsView() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -215,7 +216,7 @@ export default function HubAdsView() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Seletor de plataforma */}
-            <select
+            <HubSelect
               value={filterPlatform}
               onChange={(e) => setFilterPlatform(e.target.value)}
               className="px-3 py-2.5 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-primary-500/50 transition-colors"
@@ -225,10 +226,10 @@ export default function HubAdsView() {
               <option value="Google">Google Ads</option>
               <option value="TikTok">TikTok Ads</option>
               <option value="LinkedIn">LinkedIn Ads</option>
-            </select>
+            </HubSelect>
 
             {/* Seletor de status */}
-            <select
+            <HubSelect
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="px-3 py-2.5 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-primary-500/50 transition-colors"
@@ -239,10 +240,10 @@ export default function HubAdsView() {
               <option value="active">Ativo (Rodando)</option>
               <option value="paused">Pausado</option>
               <option value="archived">Arquivado</option>
-            </select>
+            </HubSelect>
 
             {/* Seletor de categoria */}
-            <select
+            <HubSelect
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
               className="px-3 py-2.5 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-primary-500/50 transition-colors"
@@ -254,7 +255,7 @@ export default function HubAdsView() {
               <option value="copy">Copy</option>
               <option value="cta">CTA</option>
               <option value="landing_page">Landing Page</option>
-            </select>
+            </HubSelect>
 
             {/* Alternador de filtros avançados */}
             <button
@@ -285,14 +286,14 @@ export default function HubAdsView() {
         {(activeCollection === 'swipes' || showAdvancedFilters || filterOrigin !== 'all' || filterScore !== 'all') && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-white/5 flex-wrap">
             {activeCollection === 'swipes' && <>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nicho<select value={filterNiche} onChange={event => setFilterNiche(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os nichos</option>{uniqueValues('niche').map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Gênero / público<select value={filterGender} onChange={event => setFilterGender(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os públicos</option>{uniqueValues('audienceGender').map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Mercado<select value={filterMarket} onChange={event => setFilterMarket(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os mercados</option>{uniqueValues('market').map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Tipo de produto<select value={filterProductType} onChange={event => setFilterProductType(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os tipos</option><option value="own">Próprio</option><option value="affiliate">Afiliado</option><option value="unlinked">Referência geral</option></select></label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nicho<HubSelect value={filterNiche} onChange={event => setFilterNiche(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os nichos</option>{uniqueValues('niche').map(value => <option key={value} value={value}>{value}</option>)}</HubSelect></label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Gênero / público<HubSelect value={filterGender} onChange={event => setFilterGender(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os públicos</option>{uniqueValues('audienceGender').map(value => <option key={value} value={value}>{value}</option>)}</HubSelect></label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Mercado<HubSelect value={filterMarket} onChange={event => setFilterMarket(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os mercados</option>{uniqueValues('market').map(value => <option key={value} value={value}>{value}</option>)}</HubSelect></label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Tipo de produto<HubSelect value={filterProductType} onChange={event => setFilterProductType(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os tipos</option><option value="own">Próprio</option><option value="affiliate">Afiliado</option><option value="unlinked">Referência geral</option></HubSelect></label>
             </>}
             <div>
               <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Origem da Peça</label>
-              <select
+              <HubSelect
                 value={filterOrigin}
                 onChange={(e) => setFilterOrigin(e.target.value)}
                 className="w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-primary-500/50"
@@ -301,12 +302,12 @@ export default function HubAdsView() {
                 <option value="own">Produção Própria</option>
                 <option value="competitor">Referência de Concorrente</option>
                 <option value="inspiration">Inspiração Externa</option>
-              </select>
+              </HubSelect>
             </div>
 
             <div>
               <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Classificação / Performance</label>
-              <select
+              <HubSelect
                 value={filterScore}
                 onChange={(e) => setFilterScore(e.target.value)}
                 className="w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-primary-500/50"
@@ -316,7 +317,7 @@ export default function HubAdsView() {
                 <option value="success">Criativo Vencedor (🟢)</option>
                 <option value="average">Criativo Mediano (🟡)</option>
                 <option value="failure">Criativo Ruim (🔴)</option>
-              </select>
+              </HubSelect>
             </div>
           </div>
         )}

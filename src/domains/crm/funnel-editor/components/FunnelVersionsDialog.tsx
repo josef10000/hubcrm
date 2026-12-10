@@ -1,6 +1,7 @@
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { useFunnelDocument } from '../hooks/useFunnelDocument';
+import { HubSelect } from '@/shared/components/HubSelect';
 
 type Version = ReturnType<typeof useFunnelDocument>['versions'][number];
 interface FunnelVersionsDialogProps {
@@ -28,14 +29,14 @@ export function FunnelVersionsDialog({ open, versions, loading, saving, onClose,
   }, [compareVersionId, versions]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[1000000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="funnel-version-title" className="w-full max-w-xl overflow-hidden rounded-2xl border border-indigo-400/30 bg-[#090e1c] text-white shadow-2xl" onClick={event => event.stopPropagation()}>
         <header className="flex items-center justify-between border-b border-white/10 p-5">
           <div><h2 id="funnel-version-title" className="text-lg font-bold">Histórico de versões</h2><p className="mt-1 text-xs text-gray-400">Até 20 salvamentos manuais recentes</p></div>
           <button type="button" onClick={onClose} className="rounded-lg p-2 text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Fechar histórico"><X size={18} /></button>
         </header>
         <div className="max-h-[60vh] space-y-2 overflow-y-auto p-4">
-          {versions.length > 1 && <div className="rounded-xl border border-indigo-300/15 bg-indigo-300/[0.04] p-3"><label className="flex items-center gap-2 text-xs font-semibold text-slate-300"><ArrowLeftRight size={15} className="text-indigo-200"/>Comparar uma versão com a mais recente<select value={compareVersionId} onChange={event => setCompareVersionId(event.target.value)} className="ml-auto max-w-[60%] rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-xs text-white"><option value="">Escolha uma versão</option>{versions.slice(1).map(version => <option key={version.id} value={version.id}>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(version.createdAt)} · {version.snapshot.title || 'Sem título'}</option>)}</select></label>{comparison && <p className="mt-2 text-[11px] text-slate-400">Comparando com a versão mais recente: {comparison.nodeDelta >= 0 ? '+' : ''}{comparison.nodeDelta} blocos · {comparison.connectionDelta >= 0 ? '+' : ''}{comparison.connectionDelta} conexões{comparison.titleChanged ? ' · título alterado' : ''}. Métricas e conteúdo dos blocos permanecem no snapshot para consulta.</p>}</div>}
+          {versions.length > 1 && <div className="rounded-xl border border-indigo-300/15 bg-indigo-300/[0.04] p-3"><label className="flex items-center gap-2 text-xs font-semibold text-slate-300"><ArrowLeftRight size={15} className="text-indigo-200"/>Comparar uma versão com a mais recente<HubSelect value={compareVersionId} onChange={event => setCompareVersionId(event.target.value)} className="ml-auto max-w-[60%] rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-xs text-white"><option value="">Escolha uma versão</option>{versions.slice(1).map(version => <option key={version.id} value={version.id}>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(version.createdAt)} · {version.snapshot.title || 'Sem título'}</option>)}</HubSelect></label>{comparison && <p className="mt-2 text-[11px] text-slate-400">Comparando com a versão mais recente: {comparison.nodeDelta >= 0 ? '+' : ''}{comparison.nodeDelta} blocos · {comparison.connectionDelta >= 0 ? '+' : ''}{comparison.connectionDelta} conexões{comparison.titleChanged ? ' · título alterado' : ''}. Métricas e conteúdo dos blocos permanecem no snapshot para consulta.</p>}</div>}
           {loading ? <p className="py-8 text-center text-sm text-gray-400">Carregando versões…</p>
             : versions.length === 0 ? <p className="py-8 text-center text-sm text-gray-400">Ainda não há versões salvas manualmente.</p>
               : versions.map(version => (
