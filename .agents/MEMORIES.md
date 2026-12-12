@@ -1197,3 +1197,12 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - distribution-save configura growth_sites quando trackingEnabled e produto são válidos. O trecho do Hub Journey depende de consentimento no site. Métricas entram via gateway com leases, revisão da conta e horários observados. Adaptador inicial do YouTube consulta estatísticas públicas. Outros conectores precisam de adaptadores e autorizações.
 - Hub Links usa slug global opaco, UTMs, pausa e expiração. Contagem de requisições não equivale a pessoas únicas. O domínio curto próprio depende do proxy da VPS.
 - deploy/data-service oferece PostgreSQL, API privada, importação/exportação tipada, backup e restauração. O corte dos adaptadores e a substituição da autenticação estão documentados em docs/VPS_DATA_MIGRATION.md. Firebase continua ativo. Nenhum dado real foi migrado.
+
+
+## 2026-12-12 — Navegação, leitura e conforto
+- Meu espaço oferece atalhos recentes, favoritos, reordenação e retomada explícita da última tela. Persistência por uid/org no dispositivo com rotas conhecidas e somente tab/view. Não mantém formulários montados ao navegar.
+- Modo foco usa UIContext existente e oculta cabeçalho/dock com saída visível. Escape respeita popups. Busca Ctrl+K ganha correspondência sem acentos, prévias laterais de clientes/produtos e novos atalhos respeitando permissões. Histórico completo continua no cadastro.
+- Conversar com Davinci no produto prepara rascunho editável, resolve agente real configurado e preserva texto anterior. Nenhuma mensagem automática. Runtime conectado continua necessário para respostas.
+- Canais tem catálogo recolhível, estados baseados em verificação real e filtros locais por organização. Saúde mostra amostra da fila, horário da telemetria e ausência de informação de backup explicitamente.
+- Aparência agrupa controles, presets preservam preferências não relacionadas e CSS respeita movimento reduzido do dispositivo. Carregamento de rota usa skeleton translúcido acessível. Regras registradas em DESIGN.md e docs/ui-interaction-rules.md.
+- Studio troca overflow hidden por clip nos ancestrais fixos para impedir rolagem causada pelo foco. Painéis de detalhes continuam com rolagem própria.

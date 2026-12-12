@@ -1,5 +1,5 @@
 import { useAuth } from '@auth';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUI } from '@/contexts/UIContext';
 import { appearanceOptions, defaultStyle, parseAppearance } from '@/contexts/useAppearance';
 import { HubSelect } from '@/shared/components/HubSelect';
@@ -11,10 +11,10 @@ const presets = [
   ['Eclipse','preto-absoluto','warm'], ['Aurora','midnight','aurora'],
 ] as const;
 export function Presets(){
-  const {setThemeColor,setAtmosphere, setStyle,setDensity,setGlassLevel} = useUI();
+  const {themeColor, setThemeColor,setAtmosphere, setStyle,setDensity,setGlassLevel} = useUI();
   return <section className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-    {presets.map(([name,color,atmosphere])=><button key={name} type="button" className="rounded-xl text-sm text-text-main p-2 text-left hover:bg-surface-glass"
-      onClick={()=>{setThemeColor(color);setAtmosphere(atmosphere);setStyle({...defaultStyle,background:name==='Aurora'?'motion':'gradient'});}}>
+    {presets.map(([name,color,atmosphere])=><button key={name} type="button" aria-pressed={themeColor === color} className="rounded-xl text-sm text-text-main p-2 text-left hover:bg-surface-glass"
+      onClick={()=>{setThemeColor(color);setAtmosphere(atmosphere);setStyle(previous=>({...previous,background:name==='Aurora'?'motion':'gradient'}));}}>
       <span className="block h-9 mb-1 rounded-lg border border-text-muted/20" style={{background:'linear-gradient(125deg,'+getThemePalette(color).primaryHex+', '+(color==='branco-elite'?'#dbeafe':'#14141a')+')'}}/>
       {name}
     </button>)}
@@ -45,6 +45,13 @@ export function AppearanceOptions(){
   const {user} = useAuth();
   const {style,setStyle} = useUI();
   const [notice,setNotice] = useState('');
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [city,setCity] = useState(!!localStorage.getItem('hubcrm-solar'));
   const locate = () => {
     if (!navigator.geolocation) return setNotice('Localização indisponível.');
@@ -73,8 +80,15 @@ export function AppearanceOptions(){
   }
   return <section className="space-y-3">
     <h4 className="font-semibold text-text-main">Ajustes de exibição</h4>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {(Object.keys(fields) as (keyof typeof fields)[]).map(key=>{
+    <p className="text-xs text-text-muted">Abra apenas o grupo que deseja ajustar. As escolhas ficam salvas neste dispositivo.</p>
+    {[
+      {name:'Leitura e movimento', keys:['font','scale','spacing','motion']},
+      {name:'Fundo, vidro e Terra', keys:['background','corners','blur','globe']},
+      {name:'Dock e tema automático', keys:['dock','size','magnify','schedule','day','night']},
+    ].map(group=><details key={group.name} className="rounded-xl border border-text-muted/15 px-3 py-2">
+      <summary className="cursor-pointer py-1 text-sm font-medium text-text-main">{group.name}</summary>
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {(group.keys as (keyof typeof fields)[]).map(key=>{
         if ((key==='day'||key==='night') && style.schedule==='manual') return null;
         const [label,...names]=fields[key];
         return <div key={key} className="min-w-0 text-xs text-text-muted">
@@ -85,9 +99,13 @@ export function AppearanceOptions(){
           </HubSelect>
         </div>;
       })}
+      </div>
+    </details>)}
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {style.schedule!=='manual' && (style.schedule==='clock'||!city) && (['sunrise','sunset'] as const).map(k=><label key={k} className="text-xs">{k==='sunrise'?'Início do dia':'Início da noite'}
         <input type="time" className="block px-3 rounded-lg" value={style[k]} onChange={e=>setStyle(parseAppearance({...style,[k]:e.target.value}))}/></label>)}
     </div>
+    <p className="text-xs text-text-muted">{reducedMotion ? 'Seu dispositivo solicita redução de movimento. As animações CSS da interface acompanham essa preferência.' : 'A interface também respeita a preferência de redução de movimento do dispositivo.'}</p>
     {style.schedule==='solar' && <div className="text-xs text-text-muted">A posição aproximada fica neste dispositivo. Sem ela, valem os horários manuais.
       <button className="block text-primary-400 py-2" onClick={locate}>{city?'Atualizar localização':'Usar localização'}</button>
       {city&&<button onClick={()=>{localStorage.removeItem('hubcrm-solar');setCity(false);setStyle({...style,schedule:'clock'});setNotice('Localização apagada.');}}>Apagar localização</button>}</div>}

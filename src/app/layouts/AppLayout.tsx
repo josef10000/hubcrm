@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import LiquidGlassDock from '@shared/components/LiquidGlassDock';
 import { Header } from './Header';
 import { useRadioStore } from '@/store/useRadioStore';
+import { useUI } from '@/contexts/UIContext';
+import { WorkspaceNavigation } from './WorkspaceNavigation';
 
 const RadioPlayer = lazy(() => import('@shared/components/RadioPlayer/RadioPlayer'));
 
@@ -29,6 +31,14 @@ function FocusStation() {
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { focusMode, setFocusMode } = useUI();
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('[role="dialog"], [data-hub-popup]')) setFocusMode(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [setFocusMode]);
 
   const isStandaloneChat =
     pathname === '/chat' && window.location.search.includes('standalone=true');
@@ -38,11 +48,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <main className="flex-1 flex flex-col h-screen w-full overflow-hidden relative z-20">
-        {!isStandaloneChat && <Header currentPath={pathname} navigate={navigate} />}
+        {!isStandaloneChat && !focusMode && <Header currentPath={pathname} navigate={navigate} />}
+        {!isStandaloneChat && <WorkspaceNavigation focused={focusMode} onFocus={setFocusMode} />}
 
         <div
           className={`flex-1 min-h-0 ${isChat ? 'flex flex-col overflow-hidden' : 'overflow-auto custom-scrollbar'} ${
-            !isStandaloneChat && !isDashboard && !isChat ? 'pb-24' : ''
+            !isStandaloneChat && !focusMode && !isDashboard && !isChat ? 'pb-24' : ''
           }`}
         >
           {children}
@@ -50,7 +61,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Dock Inferior Única Liquid Glass (Solopreneur + Squad IA) */}
-      {!isStandaloneChat && <LiquidGlassDock />}
+      {!isStandaloneChat && !focusMode && <LiquidGlassDock />}
 
       {/* Reprodutor de Rádio e Focus Station Integrado à Dock */}
       <FocusStation />

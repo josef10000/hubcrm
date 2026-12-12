@@ -31,3 +31,12 @@ Toda a interface usa vidro semitransparente derivado do tema ativo: painéis, ca
 ## Verificação automatizada
 
 `npm run check:ui-controls` impede reintroduzir selects/datalists nativos ou `input[list]` fora dos componentes compartilhados.
+
+
+## Navegação e leitura contextual
+
+Use a busca global existente para destinos e registros autorizados. Prévias laterais apresentam informações disponíveis e um atalho para o cadastro completo, com Escape, foco contido e retorno ao controle de origem. Dados ausentes não viram métricas fictícias.
+
+Meu espaço mantém atalhos recentes e favoritos por conta e organização no dispositivo. Guarda somente destinos conhecidos e filtros de navegação. Formulários e rascunhos continuam sob responsabilidade de cada módulo. O modo foco oculta o cabeçalho e a dock e oferece saída explícita.
+
+Catálogos extensos ficam recolhíveis. Estados operacionais dependem de verificação e telemetria reais. Falta de observação, especialmente de backups, aparece como informação indisponível. Preferências de redução de movimento do dispositivo têm prioridade sobre animações CSS.

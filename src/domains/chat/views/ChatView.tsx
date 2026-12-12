@@ -1,4 +1,6 @@
 import '../chat-polish.css';
+import { appendAgentContext } from '../agentDraft';
+import { useChatStore } from '@/store/useChatStore';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import {readLocalOfficeConfiguration,useOfficeRuntime} from '@nexus';
 import { useAuth } from '@auth';
@@ -29,6 +31,7 @@ export default function ChatView() {
     ...incoming,
   })) ?? configuredAgents, [runtime.snapshot, configuredAgents]);
   const [openingAgent, setOpeningAgent] = useState(false);
+  const handledAgentRequest = useRef<string | null>(null);
   useEffect(() => {
     if (!userProfile?.orgId) {setAgents([]);return;}
     const local=readLocalOfficeConfiguration(localStorage,userProfile.uid).agents;
@@ -44,15 +47,28 @@ export default function ChatView() {
     setOpeningAgent(true);
     try {
       const id = await openAgentConversation(userProfile.orgId, user.uid, agent);
+      const brief = searchParams.get('brief')?.slice(0, 700);
+      if (brief) {
+        const store = useChatStore.getState();
+        const previous = store.drafts[id] || '';
+        store.setDraft(id, appendAgentContext(previous, brief));
+      }
+      handledAgentRequest.current = JSON.stringify([userProfile.orgId, user.uid, agentId, '']);
       setSelectedChatId(id);
       setSearchParams({ agentId }, { replace: true });
     } catch { toast.error('Não foi possível abrir a conversa do agente.'); }
     finally { setOpeningAgent(false); }
   }
   useEffect(() => {
-    const agentId = searchParams.get('agentId');
-    if (agentId && agents.length && !selectedChatId) void selectAgent(agentId);
-  }, [searchParams, agents, selectedChatId]);
+    const requestedAssistant = searchParams.get('assistant');
+    const matched = requestedAssistant === 'davinci' ? agents.find(agent => agent.name.toLowerCase().replace(/[^a-z]/g, '') === 'davinci') : undefined;
+    const agentId = searchParams.get('agentId') || matched?.id;
+    const brief = searchParams.get('brief') || '';
+    const request = JSON.stringify([userProfile?.orgId, user?.uid, agentId, brief]);
+    if (!agentId || !agents.some(agent => agent.id === agentId) || openingAgent || handledAgentRequest.current === request) return;
+    handledAgentRequest.current = request;
+    void selectAgent(agentId);
+  }, [searchParams, agents, openingAgent, userProfile?.orgId, user?.uid]);
   // Ativar Modo Foco ao entrar no Chat e fechar a sidebar do CRM
   useEffect(() => {
     const originalFocus = focusMode;
@@ -73,6 +89,7 @@ export default function ChatView() {
 
   return (
     <AgentsContext.Provider value={agents}><PreviewContext.Provider value={setPreview}><div data-conversation-open={Boolean(selectedChatId)} className="hub-chat m-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[2rem] border border-gray-200 bg-white shadow-2xl animate-in fade-in duration-500 dark:border-white/10 dark:bg-black/40 dark:backdrop-blur-xl">
+      {searchParams.get("brief") && <div className="border-b border-current/10 px-4 py-3 text-sm"><p>Contexto pronto para conversar com um agente. A mensagem será um rascunho para você revisar.</p><p className="mt-1 text-xs text-text-muted">Selecione o agente no menu de nova conversa caso o Davinci ainda não esteja configurado.</p></div>}
       <div className="flex min-h-0 flex-1">
         <ChatSidebar chats={chats} loading={loading} selectedId={selectedChatId} onSelect={setSelectedChatId} />
         <ChatWindow key={selectedChatId} chatId={selectedChatId} chat={selectedChat} onOpenChat={id=>{setSelectedChatId(id);setSearchParams({chatId:id},{replace:true});}} onBack={() => { setSelectedChatId(null); setSearchParams({}, { replace: true }); }} />

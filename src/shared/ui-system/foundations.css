@@ -260,3 +260,18 @@
   .hub-panel button, [data-hub-select-trigger], [role="listbox"] [role="option"] {min-height:44px;}
   .hub-workspace :is(input,textarea) {font-size:max(1rem,16px)}
 }
+
+/* Reduce interface animation while preserving interactive canvas scenes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hub-motion-fast: 0.01ms;
+    --hub-motion-duration: 0.01ms;
+    --hub-motion-deliberate: 0.01ms;
+  }
+  .hub-workspace :is(*, *::before, *::after) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

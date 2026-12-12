@@ -193,3 +193,12 @@
 .studio-expand-details { display: none; }
   .ideas-studio-workspace[data-expanded="true"] > .ideas-studio-graph-panel { visibility: visible; }
 }
+
+/* Hidden overflow can still scroll when keyboard focus reveals a descendant.
+   Only the inspector and research panes should own scroll positions. */
+.ideas-studio-shell,
+.ideas-studio-shell .ideas-studio-content:has(> *),
+.ideas-studio-shell .ideas-studio-idea-page,
+.ideas-studio-shell .ideas-studio-layout,
+.ideas-studio-shell .ideas-studio-workspace,
+.ideas-studio-shell .studio-learning { overflow: clip; }

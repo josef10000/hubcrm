@@ -824,6 +824,18 @@ test('business tools for verified owner use existing workspace and isolated reco
     await page.getByRole('navigation',{name:'Áreas da Central'}).getByRole('button',{name:area,exact:true}).click();
     await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
   }
+  const workspaceNavigation = page.locator('[data-workspace-navigation]');
+  await expect(workspaceNavigation).toBeVisible();
+  await expect(page.getByTestId('navigation-dock')).toHaveCount(1);
+  await workspaceNavigation.getByRole('button', { name: 'Foco', exact: true }).click();
+  await expect(workspaceNavigation).toHaveCount(0);
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await expect(page.getByTestId('navigation-dock')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Canais, sites e distribuição', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sair do modo foco', exact: true }).click();
+  await expect(workspaceNavigation).toBeVisible();
+  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByTestId('navigation-dock')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -894,6 +906,15 @@ test('Ideas Studio keeps long notes and research controls reachable without scro
       await page.setViewportSize({ width, height });
       await page.getByRole('button', { name: 'Mapa', exact: true }).click();
       const graph = page.locator('.ideas-studio-graph-panel');
+      // Keyboard focus must never scroll the clipped workspace ancestors.
+      const workspaceScroll = () => graph.evaluate((el) => {
+        const positions: number[] = [];
+        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+          if (parent.matches('.ideas-studio-workspace, .ideas-studio-layout, .ideas-studio-idea-page, .ideas-studio-content, .ideas-studio-shell')) positions.push(parent.scrollTop);
+        }
+        return positions;
+      });
+      expect((await workspaceScroll()).every((top) => top === 0)).toBe(true);
       const before = await graph.boundingBox();
       expect(before!.height).toBeGreaterThan(height > 500 && width > 760 ? 400 : 195);
       if (width === 1280) {
@@ -917,6 +938,7 @@ test('Ideas Studio keeps long notes and research controls reachable without scro
       await page.screenshot({ path: `test-results/studio-long-${width}.png` });
       await scrollToEnd(details);
       expect(await graph.boundingBox()).toEqual(before);
+      expect((await workspaceScroll()).every((top) => top === 0)).toBe(true);
       if (width === 390) {
         await page.getByRole('button', { name: 'Ampliar detalhes' }).click();
         expect((await details.boundingBox())!.height).toBeGreaterThan(400);

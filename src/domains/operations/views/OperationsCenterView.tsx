@@ -27,14 +27,15 @@ export default function OperationsCenterView() {
   const orgId=effectiveOrgId || (userProfile?.orgId!=='pending'?userProfile?.orgId:'') || user?.uid;
   const [searchParams,setSearchParams]=useSearchParams();
   const executionId=searchParams.get('executionId') || undefined;
-  const [tab,setTab]=useState<Tab>(executionId?'executions':'overview');
+  const requestedTab=searchParams.get('tab');
+  const [tab,setTab]=useState<Tab>(executionId?'executions':tabs.find(item=>item.id===requestedTab)?.id || 'overview');
+  useEffect(()=>{if(!executionId&&tabs.some(item=>item.id===requestedTab))setTab(requestedTab as Tab);},[requestedTab,executionId]);
   useEffect(()=>{if(executionId)setTab('executions');},[executionId]);
   function navigateTab(next: Tab) {
-    if (next !== 'executions' && executionId) {
-      const params = new URLSearchParams(searchParams);
-      params.delete('executionId');
-      setSearchParams(params, { replace: true });
-    }
+    const updated = new URLSearchParams(searchParams);
+    updated.set('tab',next);
+    if(next!=='executions')updated.delete('executionId');
+    setSearchParams(updated,{replace:true});
     setTab(next);
     setRequestSignal(0);
   }

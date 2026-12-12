@@ -5,6 +5,8 @@ import { useUI } from '@/contexts/UIContext';
 import { useCRM } from '@crm';
 import { useClients } from '@/hooks/queries/useClients';
 import { usePermissions } from '@auth';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
+import { RecordPreview, type RecordPreviewData } from './RecordPreview';
 import { AppPermission } from '@/constants/permissions';
 import {
   Search,
@@ -51,6 +53,7 @@ interface CommandItem {
   shortcut: string;
   icon: React.ComponentType<any>;
   permission?: AppPermission;
+  ownerOnly?: boolean;
 }
 
 export function CommandPalette() {
@@ -61,7 +64,9 @@ export function CommandPalette() {
   const { userProfile } = useAuth();
   const { hasPermission } = usePermissions();
   const { themeColor, setIsModalOpen } = useUI();
-  const { setEditingClient } = useCRM();
+  const { setEditingClient, offers, setEditingOffer, setIsOfferModalOpen } = useCRM();
+  const { isOwner } = useOrgQueryScope();
+  const [preview, setPreview] = useState<RecordPreviewData | null>(null);
   const { data: clients = [] } = useClients();
   const inputRef = useRef<HTMLInputElement>(null);
   const paletteRef = useRef<HTMLDivElement>(null);
@@ -75,6 +80,10 @@ export function CommandPalette() {
 
   // Lista de destinos completa e detalhada baseada nas rotas internas
   const allDestinations: CommandItem[] = useMemo(() => [
+    { id: 'cmd-new-product', name: 'Criar produto', description: 'Abrir um novo cadastro no catálogo', shortcut: 'np', icon: Package, permission: 'MANAGE_CLIENTS', onSelect: () => { setEditingOffer(null); setIsOfferModalOpen(true); } },
+    { id: 'cmd-distribution', name: 'Canais e sites', description: 'Contas sociais, publicações e métricas observadas', path: '/business?tab=distribuicao', shortcut: 'cs', icon: Compass, ownerOnly: true },
+    { id: 'cmd-links', name: 'Hub Links', description: 'Links rastreados, UTMs, expiração e cliques', path: '/business?tab=links', shortcut: 'lk', icon: Compass, ownerOnly: true },
+    { id: 'cmd-health', name: 'Saúde das integrações', description: 'Conexões, filas e diagnóstico da operação', path: '/operations?tab=health', shortcut: 'sa', icon: ShieldAlert, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-operations', name: 'Integrações & Agentes', description: 'Conexões, Hermes, OpenCode Go, WhatsApp e VPS', path: '/operations', shortcut: 'co', icon: Bot, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-growth', name: 'Crescimento e jornada', description: 'Nichos, produtos, funil, visitantes e canais', path: '/growth', shortcut: 'cj', icon: GitFork, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-operation-desk', name: 'Lançamentos e aprovações', description: 'Checklists de produtos e decisões da operação', path: '/operation-desk', shortcut: 'la', icon: LayoutDashboard },
@@ -102,21 +111,23 @@ export function CommandPalette() {
     { id: 'cmd-wiki', name: 'Wiki & Memória', description: 'Base de conhecimento e segundo cérebro', path: '/wiki', shortcut: 'wi', icon: BookOpen },
     { id: 'cmd-settings', name: 'Configurações', description: 'Configurações gerais da conta e preferências', path: '/settings', shortcut: 'cf', icon: Settings },
     { id: 'cmd-workspace', name: 'Hub Office (Workspace)', description: 'Anotador, gestão e metas de consistência', path: '/workspace', shortcut: 'wo', icon: Sparkles }
-  ], [userProfile?.uid]);
+  ], [userProfile?.uid, setEditingOffer, setIsOfferModalOpen]);
 
   // Filtra comandos e clientes reais baseado no termo pesquisado e nas permissões do usuário
   const filteredCommands = useMemo(() => {
-    const searchLower = search.trim().toLowerCase();
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const searchLower = normalize(search.trim());
 
     const matchingRoutes = allDestinations.filter(cmd => {
+      if (cmd.ownerOnly && !isOwner) return false;
       if (cmd.permission && !hasPermission(cmd.permission)) {
         return false;
       }
       if (!searchLower) return true;
       return (
-        cmd.name.toLowerCase().includes(searchLower) ||
-        cmd.description.toLowerCase().includes(searchLower) ||
-        cmd.shortcut.toLowerCase().includes(searchLower)
+        normalize(cmd.name).includes(searchLower) ||
+        normalize(cmd.description).includes(searchLower) ||
+        normalize(cmd.shortcut).includes(searchLower)
       );
     });
 
@@ -124,9 +135,9 @@ export function CommandPalette() {
 
     const matchingClients: CommandItem[] = (clients || [])
       .filter(c =>
-        (c.name || '').toLowerCase().includes(searchLower) ||
-        (c.email || '').toLowerCase().includes(searchLower) ||
-        (c.whatsapp || '').toLowerCase().includes(searchLower)
+        normalize(c.name || '').includes(searchLower) ||
+        normalize(c.email || '').includes(searchLower) ||
+        normalize(c.whatsapp || '').includes(searchLower)
       )
       .slice(0, 6)
       .map(client => ({
@@ -136,13 +147,16 @@ export function CommandPalette() {
         shortcut: 'CLIENTE',
         icon: Users,
         onSelect: () => {
-          setEditingClient(client);
-          setIsModalOpen(true);
+          setPreview({ title: client.name || 'Cliente sem nome', kind: 'Cliente', fields: [{ label: 'Situação', value: client.status || 'Cadastro' }, { label: 'Plano', value: client.plan || 'Não informado' }], open: () => { setEditingClient(client); setIsModalOpen(true); } });
         }
       }));
 
-    return [...matchingClients, ...matchingRoutes];
-  }, [search, allDestinations, clients, hasPermission, setEditingClient, setIsModalOpen]);
+    const matchingProducts: CommandItem[] = (offers || []).filter(offer => normalize(offer.name || '').includes(searchLower)).slice(0, 6).map(offer => ({
+      id: 'product-' + offer.id, name: offer.name || 'Produto sem nome', description: 'Produto · Consultar cadastro', shortcut: 'PRODUTO', icon: Package,
+      onSelect: () => setPreview({ title: offer.name || 'Produto sem nome', kind: 'Produto', fields: [{ label: 'Origem', value: 'Catálogo de produtos' }], discuss: () => navigate('/chat?' + new URLSearchParams({ assistant: 'davinci', brief: `Quero conversar sobre o produto ${offer.name}. Referência no Hub: /products?offerId=${encodeURIComponent(offer.id)}` }).toString()), open: () => navigate('/products?offerId=' + encodeURIComponent(offer.id)) }),
+    }));
+    return [...matchingClients, ...matchingProducts, ...matchingRoutes];
+  }, [search, allDestinations, clients, hasPermission, setEditingClient, setIsModalOpen, offers, isOwner, navigate]);
 
   // Encontra a melhor sugestão para auto-complete
   const autocompleteSuggestion = useMemo(() => {
@@ -206,6 +220,8 @@ export function CommandPalette() {
           if (autocompleteSuggestion) {
             e.preventDefault();
             setSearch(autocompleteSuggestion);
+          } else if (e.key === 'Tab') {
+            e.preventDefault(); inputRef.current?.focus();
           }
           break;
         case 'Enter': {
@@ -228,6 +244,12 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, filteredCommands, selectedIndex, autocompleteSuggestion, navigate]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    return () => { if (previous?.isConnected) previous.focus(); };
+  }, [isOpen]);
+
   // Fechar ao clicar fora
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -242,7 +264,13 @@ export function CommandPalette() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  useEffect(() => { setPreview(null); setIsOpen(false); }, [userProfile?.uid, userProfile?.orgId]);
+
+  useEffect(() => {
+    if (isOpen) paletteRef.current?.querySelector('[data-command-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, isOpen]);
+
+  if (!isOpen) return preview ? <RecordPreview data={preview} onClose={() => setPreview(null)} /> : null;
 
   const glowStyles: Record<string, string> = {
     blue: 'shadow-[0_0_25px_rgba(59,130,246,0.2)] border-blue-500/30',
@@ -260,7 +288,8 @@ export function CommandPalette() {
     <div className="fixed inset-0 z-[9999] flex items-start justify-center pt-[14vh] px-4 bg-slate-950/65 backdrop-blur-sm animate-fade-in">
       <div
         ref={paletteRef}
-        className={`w-full max-w-lg overflow-hidden rounded-2xl border bg-slate-950/90 backdrop-blur-xl transition-all duration-300 ${activeGlow}`}
+        role="dialog" aria-modal="true" aria-label="Busca e ações do Hub Central"
+        className={`hub-panel w-full max-w-lg overflow-hidden rounded-2xl border backdrop-blur-xl transition-all motion-reduce:transition-none duration-300 ${activeGlow}`}
       >
         {/* Input de Busca com auto-complete */}
         <div className="relative flex items-center px-4 py-3.5 border-b border-white/10">
@@ -277,7 +306,9 @@ export function CommandPalette() {
             ref={inputRef}
             type="text"
             className="w-full bg-transparent border-0 outline-none text-white text-sm font-medium placeholder-slate-500 focus:ring-0"
-            placeholder="Buscar clientes, módulos, funis ou ofertas..."
+            aria-label="Pesquisar clientes, produtos e módulos"
+            role="combobox" aria-expanded="true" aria-controls="hub-command-results" aria-activedescendant={filteredCommands[selectedIndex] ? `command-${filteredCommands[selectedIndex].id}` : undefined}
+            placeholder="Buscar clientes, produtos ou módulos..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -297,14 +328,14 @@ export function CommandPalette() {
         </div>
 
         {/* Lista de Resultados */}
-        <div className="max-h-[360px] overflow-y-auto py-2 custom-scrollbar">
+        <div id="hub-command-results" role="listbox" aria-label="Resultados da busca" className="max-h-[min(360px,55dvh)] overflow-y-auto py-2 custom-scrollbar">
           {filteredCommands.length > 0 ? (
             filteredCommands.map((cmd, idx) => {
               const Icon = cmd.icon;
               const isSelected = idx === selectedIndex;
               return (
                 <div
-                  key={cmd.id}
+                  key={cmd.id} id={`command-${cmd.id}`} role="option" aria-selected={isSelected} data-command-selected={isSelected}
                   className={`flex items-center justify-between px-4 py-2.5 mx-2 rounded-xl cursor-pointer transition-colors ${
                     isSelected
                       ? 'bg-primary-500/15 text-white border border-primary-500/30'
@@ -350,7 +381,7 @@ export function CommandPalette() {
         </div>
 
         {/* Rodapé Informativo */}
-        <div className="flex items-center justify-between px-4 py-2 border-t border-white/5 bg-slate-950 text-[10px] text-slate-500 font-medium">
+        <div className="flex items-center justify-between px-4 py-2 border-t border-white/5 bg-transparent text-[10px] text-slate-500 font-medium">
           <div className="flex items-center gap-1">
             <span>Use</span>
             <kbd className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-400 font-bold uppercase select-none">↓↑</kbd>

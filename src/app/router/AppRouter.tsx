@@ -87,10 +87,14 @@ export function AppRouter() {
 
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#030712] flex items-center justify-center">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="h-12 w-12 rounded-full border-2 border-primary-500/30 border-t-primary-500 animate-spin"></div>
-          <p className="text-gray-500 text-xs font-medium uppercase tracking-widest">Sincronizando Hub...</p>
+      <div role="status" aria-label="Carregando tela" className="flex min-h-[60dvh] w-full items-center justify-center p-6 text-text-muted">
+        <div className="w-full max-w-3xl space-y-5 motion-safe:animate-pulse" aria-hidden="true">
+          <div className="h-6 w-44 rounded-lg bg-current/10" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[0, 1, 2].map((item) => <div key={item} className="hub-panel h-28" />)}
+          </div>
+          <div className="hub-panel h-48" />
+          <p className="text-center text-sm">Carregando tela…</p>
         </div>
       </div>
     }>

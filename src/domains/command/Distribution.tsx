@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Globe, Film, Layers, Plus, RefreshCw, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,7 +8,12 @@ import { useOffers } from '@/hooks/queries/useCRMQueries';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { schemas, platforms, type Kind } from '@/shared/distribution';
 
-const labels = { account: 'Contas', site: 'Sites', content: 'Conteúdos e DNA', publication: 'Publicações' };
+const labels = {
+  account: 'Contas',
+  site: 'Sites',
+  content: 'Conteúdos e DNA',
+  publication: 'Publicações',
+};
 const names: Record<string, string> = {
   youtube: 'YouTube / Shorts',
   tiktok: 'TikTok',
@@ -40,7 +45,8 @@ const names: Record<string, string> = {
   other: 'Outra plataforma',
 };
 const field = 'mt-1 block w-full rounded-xl border border-text-muted/20 bg-transparent px-3 py-2';
-const button = 'rounded-xl border border-current/15 px-3 py-2 text-sm hover:text-primary-400 disabled:opacity-40';
+const button =
+  'rounded-xl border border-current/15 px-3 py-2 text-sm hover:text-primary-400 disabled:opacity-40';
 type Value = string | number | boolean | string[];
 type Row = {
   id: string;
@@ -88,7 +94,14 @@ const blank = (kind: Kind): Record<string, Value> => ({
         agentId: '',
       }
     : kind === 'site'
-      ? { url: '', kind: 'blog', niche: '', productId: '', agentId: '', trackingEnabled: false }
+      ? {
+          url: '',
+          kind: 'blog',
+          niche: '',
+          productId: '',
+          agentId: '',
+          trackingEnabled: false,
+        }
       : kind === 'content'
         ? {
             productId: '',
@@ -102,7 +115,14 @@ const blank = (kind: Kind): Record<string, Value> => ({
             cta: '',
             costCents: 0,
           }
-        : { contentId: '', accountId: '', remoteId: '', url: '', publishedAt: Date.now(), linkId: '' }),
+        : {
+            contentId: '',
+            accountId: '',
+            remoteId: '',
+            url: '',
+            publishedAt: Date.now(),
+            linkId: '',
+          }),
 });
 export function PlatformLogo({ platform, size = 28 }: { platform: string; size?: number }) {
   return platforms.includes(platform as (typeof platforms)[number]) && platform !== 'other' ? (
@@ -123,12 +143,33 @@ export default function Distribution({ orgId }: { orgId: string }) {
   return <Workspace key={orgId} orgId={orgId} />;
 }
 function Workspace({ orgId }: { orgId: string }) {
-  const [kind, setKind] = useState<Kind>('account');
+  const storageKey = 'hub-distribution-filters:' + orgId;
+  const [preferences] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) || '{}') as Record<string, string>;
+    } catch {
+      return {} as Record<string, string>;
+    }
+  });
+  const [kind, setKind] = useState<Kind>(
+    Object.hasOwn(labels, preferences.kind) ? (preferences.kind as Kind) : 'account',
+  );
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [accountState, setAccountState] = useState('');
   const [draft, setDraft] = useState<Record<string, Value> | null>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const [search, setSearch] = useState('');
-  const [platform, setPlatform] = useState('');
+  const [search, setSearch] = useState(preferences.search || '');
+  const [platform, setPlatform] = useState(
+    platforms.includes(preferences.platform as (typeof platforms)[number]) ? preferences.platform : '',
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ kind, search, platform }));
+    } catch {
+      /* Storage may be unavailable. */
+    }
+  }, [kind, search, platform, storageKey]);
   const { data: offers } = useOffers();
   const masked = useHubPrivacy();
   const list = useQuery({
@@ -141,8 +182,10 @@ function Workspace({ orgId }: { orgId: string }) {
   const rows = (data?.[groups[kind]] || []) as Row[];
   const shown = rows.filter(
     (row) =>
-      (!platform || (row.platform || data?.accounts.find((a) => a.id === row.accountId)?.platform) === platform) &&
-      row.name.toLowerCase().includes(search.toLowerCase()),
+      (!platform ||
+        (row.platform || data?.accounts.find((a) => a.id === row.accountId)?.platform) === platform) &&
+      row.name.toLowerCase().includes(search.toLowerCase()) &&
+      (kind !== 'account' || !accountState || accountStatus(row) === accountState),
   );
   const edit = (row: Row) => {
     setDraft(schemas[kind].parse(rowWithoutServer(row)));
@@ -163,7 +206,10 @@ function Workspace({ orgId }: { orgId: string }) {
     setBusy(true);
     setStatus('');
     try {
-      await growthRequest(orgId, 'distribution-save', { kind, record: input.data });
+      await growthRequest(orgId, 'distribution-save', {
+        kind,
+        record: input.data,
+      });
       await list.refetch();
       setDraft(null);
       setStatus('Cadastro salvo. A conexão só será confirmada após verificação do worker.');
@@ -178,10 +224,18 @@ function Workspace({ orgId }: { orgId: string }) {
     setBusy(true);
     setStatus('');
     try {
-      const record = schemas.account.parse({ ...rowWithoutServer(row), enabled: !row.enabled });
-      await growthRequest(orgId, 'distribution-save', { kind: 'account', record });
+      const record = schemas.account.parse({
+        ...rowWithoutServer(row),
+        enabled: !row.enabled,
+      });
+      await growthRequest(orgId, 'distribution-save', {
+        kind: 'account',
+        record,
+      });
       await list.refetch();
-      setStatus(record.enabled ? 'Conta habilitada para o próximo worker.' : 'Sincronização da conta pausada.');
+      setStatus(
+        record.enabled ? 'Conta habilitada para o próximo worker.' : 'Sincronização da conta pausada.',
+      );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Não foi possível atualizar a conta.');
     } finally {
@@ -207,7 +261,11 @@ function Workspace({ orgId }: { orgId: string }) {
   const choose = (key: string, label: string, options: { id: string; name: string }[]) => (
     <label className="block text-sm" key={key}>
       {label}
-      <HubSelect className={field} value={String(draft?.[key] ?? '')} onChange={(e) => patch(key, e.target.value)}>
+      <HubSelect
+        className={field}
+        value={String(draft?.[key] ?? '')}
+        onChange={(e) => patch(key, e.target.value)}
+      >
         <option value="">Escolha…</option>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
@@ -223,8 +281,8 @@ function Workspace({ orgId }: { orgId: string }) {
         <div>
           <h2 className="text-xl font-semibold">Canais, sites e distribuição</h2>
           <p className="mt-1 max-w-3xl text-sm text-text-muted">
-            Organize cada perfil, blog e publicação. Um conteúdo pode ter várias distribuições, cada uma com sua
-            origem e métricas.
+            Organize cada perfil, blog e publicação. Um conteúdo pode ter várias distribuições, cada uma com
+            sua origem e métricas.
           </p>
         </div>
         <button className={button} disabled={list.isFetching} onClick={() => void list.refetch()}>
@@ -243,6 +301,7 @@ function Workspace({ orgId }: { orgId: string }) {
               setDraft(null);
               setStatus('');
               setPlatform('');
+              setAccountState('');
             }}
           >
             {labels[k]}
@@ -250,36 +309,71 @@ function Workspace({ orgId }: { orgId: string }) {
         ))}
       </div>
       {kind === 'account' && (
-        <div
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7"
-          aria-label="Catálogo de plataformas"
-        >
-          {platforms
-            .filter((p) => p !== 'other')
-            .map((p) => {
-              const registered = data?.accounts.filter((a) => a.platform === p && !a.archived) || [];
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={platform === p}
-                  onClick={() => {
-                    setPlatform(platform === p ? '' : p);
-                    setSearch('');
-                  }}
-                  className="hub-panel flex min-w-0 items-center gap-3 px-3 py-4 text-left transition hover:-translate-y-0.5 aria-pressed:ring-1 aria-pressed:ring-primary-400"
-                >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5">
-                    <PlatformLogo platform={p} size={23} />
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block truncate text-xs">{names[p]}</b>
-                    <small className="text-text-muted">{registered.length} contas</small>
-                  </span>
-                </button>
-              );
-            })}
-        </div>
+        <section className="space-y-3" aria-label="Situação das plataformas">
+          <div className="flex flex-wrap gap-2">
+            {[
+              ['', 'Todas as contas'],
+              ['operational', 'Em operação'],
+              ['attention', 'Precisam de atenção'],
+              ['paused', 'Pausadas'],
+              ['archived', 'Arquivadas'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                className={button + ' aria-pressed:text-primary-400'}
+                aria-pressed={accountState === value}
+                onClick={() => setAccountState(value)}
+              >
+                {label}
+                {value && data
+                  ? ` · ${data.accounts.filter((row) => accountStatus(row) === value).length}`
+                  : ''}
+              </button>
+            ))}
+          </div>
+          <button
+            className={button}
+            aria-expanded={catalogOpen}
+            aria-controls="distribution-platform-catalog"
+            onClick={() => setCatalogOpen(!catalogOpen)}
+          >
+            {catalogOpen ? 'Recolher catálogo de plataformas' : 'Explorar plataformas disponíveis'}
+          </button>
+          {catalogOpen && (
+            <div
+              id="distribution-platform-catalog"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7"
+              aria-label="Catálogo de plataformas"
+            >
+              {platforms
+                .filter((p) => p !== 'other')
+                .map((p) => {
+                  const registered = data?.accounts.filter((a) => a.platform === p && !a.archived) || [];
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-pressed={platform === p}
+                      onClick={() => {
+                        setPlatform(platform === p ? '' : p);
+                        setSearch('');
+                        setAccountState('');
+                      }}
+                      className="hub-panel flex min-w-0 items-center gap-3 px-3 py-4 text-left transition motion-safe:hover:-translate-y-0.5 aria-pressed:ring-1 aria-pressed:ring-primary-400"
+                    >
+                      <PlatformLogo platform={p} size={23} />
+                      <span className="min-w-0">
+                        <b className="block truncate text-xs">{names[p]}</b>
+                        <small className="text-text-muted">
+                          {registered.length ? `${registered.length} contas` : 'Disponível para cadastro'}
+                        </small>
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+        </section>
       )}
       {data?.partial && (
         <p role="alert">
@@ -313,7 +407,10 @@ function Workspace({ orgId }: { orgId: string }) {
         <button
           className={button}
           onClick={() => {
-            setDraft({ ...blank(kind), ...(kind === 'account' && platform ? { platform } : {}) });
+            setDraft({
+              ...blank(kind),
+              ...(kind === 'account' && platform ? { platform } : {}),
+            });
             setStatus('');
           }}
         >
@@ -438,7 +535,8 @@ function Workspace({ orgId }: { orgId: string }) {
                     type="datetime-local"
                     className={field}
                     value={new Date(
-                      Number(draft.publishedAt) - new Date(Number(draft.publishedAt)).getTimezoneOffset() * 60000,
+                      Number(draft.publishedAt) -
+                        new Date(Number(draft.publishedAt)).getTimezoneOffset() * 60000,
                     )
                       .toISOString()
                       .slice(0, 16)}
@@ -603,7 +701,8 @@ function Workspace({ orgId }: { orgId: string }) {
                           <b data-hub-metric-value>
                             {masked
                               ? '****'
-                              : row.latestMetrics?.[metric] === null || row.latestMetrics?.[metric] === undefined
+                              : row.latestMetrics?.[metric] === null ||
+                                  row.latestMetrics?.[metric] === undefined
                                 ? '—'
                                 : row.latestMetrics[metric]!.toLocaleString('pt-BR')}
                           </b>
@@ -614,11 +713,12 @@ function Workspace({ orgId }: { orgId: string }) {
                       Recebido em {date(row.observedAt)} · Próxima consulta {date(row.nextSyncAt)}
                     </p>
                     <code className="block break-all rounded-xl border border-current/10 p-3 text-xs">
-                      utm_source={brand}&amp;utm_medium=organic&amp;utm_content={row.id}
+                      utm_source={brand}&amp;utm_medium=organic&amp;utm_content=
+                      {row.id}
                     </code>
                     <p className="text-xs text-text-muted">
-                      Use a publicação como UTM de conteúdo para relacionar as visitas. Links compartilhados na bio
-                      podem identificar somente o perfil.
+                      Use a publicação como UTM de conteúdo para relacionar as visitas. Links compartilhados
+                      na bio podem identificar somente o perfil.
                     </p>
                   </>
                 )}
@@ -633,10 +733,29 @@ function Workspace({ orgId }: { orgId: string }) {
           {!shown.length && (
             <div className="hub-panel space-y-2 p-8">
               <Layers className="text-primary-400" />
-              <p>Nenhum cadastro encontrado.</p>
-              <p className="text-sm text-text-muted">
-                Adicione {labels[kind].toLowerCase()} para organizar a operação antes de conectar o worker.
+              <h3 className="font-semibold">
+                {rows.length ? 'Nenhum resultado com estes filtros' : onboarding[kind].title}
+              </h3>
+              <p className="max-w-xl text-sm text-text-muted">
+                {rows.length
+                  ? 'Limpe os filtros para voltar a ver seus cadastros.'
+                  : onboarding[kind].description}
               </p>
+              <button
+                className={button}
+                onClick={() => {
+                  if (rows.length) {
+                    setSearch('');
+                    setPlatform('');
+                    setAccountState('');
+                  } else {
+                    setDraft(blank(kind));
+                    setStatus('');
+                  }
+                }}
+              >
+                {rows.length ? 'Limpar filtros' : onboarding[kind].action}
+              </button>
             </div>
           )}
         </div>
@@ -648,6 +767,38 @@ function Workspace({ orgId }: { orgId: string }) {
     </div>
   );
 }
+
+function accountStatus(row: Row) {
+  if (row.archived) return 'archived';
+  if (!row.enabled) return 'paused';
+  return row.verification === 'verified' && !row.lastError ? 'operational' : 'attention';
+}
+const onboarding = {
+  account: {
+    title: 'Sua distribuição começa com uma conta',
+    description:
+      'Cadastre um perfil e seu nicho. Depois, configure a credencial no servidor e habilite a coleta. Uma conta só aparece em operação após a verificação real.',
+    action: 'Cadastrar primeira conta',
+  },
+  site: {
+    title: 'Acompanhe o caminho até seu produto',
+    description:
+      'Adicione o blog ou página, vincule o produto e ative o rastreamento. O cadastro fornece o código para instalar após o consentimento do visitante.',
+    action: 'Cadastrar primeiro site',
+  },
+  content: {
+    title: 'Uma ideia, várias distribuições',
+    description:
+      'Registre o conteúdo original, seu produto e a chamada principal. Cada publicação poderá apontar para essa mesma origem.',
+    action: 'Criar primeiro conteúdo',
+  },
+  publication: {
+    title: 'Conecte a publicação ao conteúdo original',
+    description:
+      'Cadastre antes uma conta e um conteúdo. Depois, informe o link ou identificador da publicação para receber métricas quando o conector estiver disponível.',
+    action: 'Cadastrar publicação',
+  },
+};
 
 function siteSnippet(row: Row) {
   const options = {

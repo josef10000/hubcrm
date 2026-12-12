@@ -58,3 +58,10 @@ Conferir desktop 1440×900, notebook 1280×720 e celular 390×844. Conferir tema
 ## Impeccable no desenvolvimento
 
 Usar a versão 4.12.1, Apache-2.0, para contexto, detector e revisão. Instalação de skills local ao projeto, sem hooks automáticos e sem live mode no site publicado. As preferências aprovadas acima prevalecem sobre sugestões estéticas genéricas. O detector é evidência de problemas; não determina sozinho a qualidade do produto.
+
+
+### Conforto e navegação
+
+Menus de preferências e catálogos extensos usam seções recolhíveis. Estados vazios explicam a próxima ação. Carregamento de rotas usa estrutura visual translúcida com anúncio acessível, sem indicar sincronização de dados quando apenas o código da tela está carregando.
+
+A busca oferece prévias laterais para registros autorizados. Meu espaço guarda atalhos recentes e favoritos no dispositivo. Foco tem saída visível e Escape, preservando o fechamento prioritário de diálogos. Movimento reduzido do dispositivo prevalece sobre as animações CSS.

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { Activity, Cable, DatabaseBackup, Download, ListChecks, Server } from 'lucide-react';
 import { Button } from '@shared/design-system';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import type { Overview } from '@/shared/operations/contracts';
@@ -18,6 +18,18 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
   const show = (value: string | number) => masked ? '****' : value;
   const fresh = gatewayIsFresh(runtime);
   const host = runtime?.host;
+  const enabled = connections.filter(item => item.enabled);
+  const connectionErrors = enabled.filter(item => item.status === 'error');
+  const waiting = executions.filter(item => item.status === 'queued' || item.status === 'awaiting_connection');
+  const running = executions.filter(item => item.status === 'running');
+  const services = Object.entries(runtime?.services || {});
+  const backup = services.find(([name]) => /^(backup|backups)$/i.test(name))?.[1];
+  const healthSummary = [
+    { label: 'Gateway da VPS', value: fresh ? 'Sinal recente' : runtime ? 'Sinal antigo' : 'Aguardando conexão', note: 'Último sinal · ' + show(formatDate(runtime?.lastSeenAtMs)), icon: Server, tone: fresh ? 'success' : 'warning' },
+    { label: 'Conexões habilitadas', value: show(enabled.length), note: connectionErrors.length ? show(connectionErrors.length) + ' com erro informado' : 'Consulte a verificação de cada provedor abaixo', icon: Cable, tone: connectionErrors.length ? 'critical' : 'neutral' },
+    { label: 'Na fila carregada', value: show(waiting.length), note: show(running.length) + ' em execução · amostra dos últimos 50 pedidos', icon: ListChecks, tone: waiting.length ? 'warning' : 'neutral' },
+    { label: 'Monitoramento de backup', value: backup ? backup.status === 'ready' ? 'Disponível' : backup.status === 'error' ? 'Erro informado' : 'Sem confirmação' : 'Não informado', note: backup?.note ? String(show(backup.note)) : 'A VPS ainda não informou o resultado dos backups', icon: DatabaseBackup, tone: backup?.status === 'error' ? 'critical' : 'neutral' },
+  ];
   const [year, month, day] = usage.day.split('-').map(Number);
   const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const projected = Math.round(usage.monthlySpentCents / day * days);
@@ -74,6 +86,18 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
       <div><h2>Saúde da infraestrutura</h2><p>Relatório diário · {show(usage.day)} UTC</p></div>
       <Button type="button" variant="secondary" disabled={masked} onClick={download} className="gap-2"><Download size={16}/> Baixar relatório</Button>
     </section>
+    <div className="hub-metric-grid my-5" aria-label="Resumo da saúde operacional">
+      {healthSummary.map(({ label, value, note, icon: Icon, tone }) => <div className="hub-metric-tile" data-hub-metric-tone={tone} key={label}>
+        <Icon size={19} data-hub-metric-icon aria-hidden="true"/>
+        <span data-hub-metric-label>{label}</span><strong data-hub-metric-value data-hub-metric-tone={tone}>{value}</strong>
+        <span data-hub-metric-note>{note}</span>
+      </div>)}
+    </div>
+    <div className="ops-actions flex-wrap" aria-label="Atalhos de diagnóstico">
+      <a className="ops-text-button" href="#health-connections">Ver conexões</a>
+      <a className="ops-text-button" href="#health-failures">Revisar falhas</a>
+      <Link className="ops-text-button" to="/business?tab=distribuicao">Sincronização de canais</Link>
+    </div>
     {alerts.length > 0 && <ul className="ops-feedback ops-feedback-error flex-col !items-start" role="status">
       {alerts.map(alert => <li key={alert}>{alert}</li>)}
     </ul>}
@@ -88,11 +112,13 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
       </li>)}</ul>
       <p className="ops-note">Projeção mensal de {show(formatMoney(projected))} pela média dos dias corridos, incluindo o dia em andamento. Exclui reservas abertas e contas dos provedores de infraestrutura.</p>
     </section>
-    <section className="ops-divider">
+    <section className="ops-divider" id="health-connections">
       <h3>VPS · {fresh ? 'Sinal recente' : 'Sem sinal recente'}</h3>
       <p className="ops-note">Último sinal · {show(formatDate(runtime?.lastSeenAtMs))}</p>
       <dl className="ops-facts">{resources.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ? show(value) : 'Não informado'}</dd></div>)}</dl>
-      <ul className="ops-recent-list">{connections.filter(c => c.enabled).map(c => <li key={c.id}><div><strong>{providerMeta[c.id].name}</strong>
+      <h4>Conexões habilitadas</h4>
+      {enabled.length === 0 && <p className="ops-note">Nenhuma conexão habilitada. Configure os provedores na aba Conexões e verifique a comunicação antes de iniciar os agentes.</p>}
+      <ul className="ops-recent-list">{enabled.map(c => <li key={c.id}><div><strong>{providerMeta[c.id].name}</strong>
         <small>{show(formatDate(c.lastCheckedAtMs))}</small></div><Status value={c.status}/></li>)}</ul>
       <p className="ops-note">Consulte as cotas e faturas diretamente nos provedores. A central ainda não recebe essas medições.</p>
       <div className="ops-actions flex-wrap">
@@ -101,7 +127,15 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
         <a className="ops-text-button" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel ↗</a>
       </div>
     </section>
-    <section className="ops-divider"><h3>Falhas nas últimas execuções</h3>
+    <section className="ops-divider">
+      <h3 className="flex items-center gap-2"><Activity size={17} aria-hidden="true"/> Serviços informados pela VPS</h3>
+      <p className="ops-note">{fresh ? 'Estado recebido no último sinal do gateway.' : 'Sem sinal recente. Os estados abaixo podem estar desatualizados.'}</p>
+      {services.length ? <ul className="ops-recent-list">{services.map(([name, service]) => <li key={name}>
+        <div><strong>{name}</strong><small>{service.note ? show(service.note) : 'Sem observação adicional'}{service.version ? ' · versão ' + show(service.version) : ''}</small></div>
+        <Status value={service.status === 'ready' ? 'connected' : service.status === 'unavailable' ? 'awaiting_server' : service.status === 'unknown' ? 'not_configured' : 'error'}/>
+      </li>)}</ul> : <p className="ops-note">Aguardando telemetria dos serviços. O consumo de APIs e o histórico de backups só poderão ser confirmados quando os provedores enviarem essas informações.</p>}
+    </section>
+    <section className="ops-divider" id="health-failures"><h3>Falhas nas últimas execuções</h3>
       {errors.length === 0 ? <p className="ops-note">Nenhuma falha entre os pedidos carregados.</p> :
         <ul className="ops-recent-list">{errors.map(item => <li key={item.id}>
           <div><strong>{agentName(item.agentId)} · {item.errorCode || 'Falha sem código'}</strong>
