@@ -9,6 +9,8 @@ import { HubSelect } from '@/shared/components/HubSelect';
 const Scenario = lazy(() => import('./Scenario').then((m) => ({ default: m.Scenario })));
 const Experiments = lazy(() => import('./Experiments'));
 const Automations = lazy(() => import('./Automations'));
+const Distribution = lazy(() => import('./Distribution'));
+const HubLinks = lazy(() => import('./HubLinks'));
 const Vault = lazy(() => import('./Vault'));
 const Insights = lazy(() => import('./Insights'));
 
@@ -42,6 +44,8 @@ const sections = [
   'Automações',
   'Biblioteca',
   'Experimentos',
+  'Canais e sites',
+  'Links',
 ];
 const tabs = [
   'vendas',
@@ -55,11 +59,13 @@ const tabs = [
   'automacoes',
   'biblioteca',
   'experimentos',
+  'distribuicao',
+  'links',
 ];
 const groups = [
   ['Acompanhar', 0, 5, 6, 7],
   ['Planejar', 1, 4, 10],
-  ['Gerenciar', 8, 9, 2, 3],
+  ['Gerenciar', 11, 12, 8, 9, 2, 3],
 ] as const;
 const day = (ms: number) => new Date(ms - 10800000).toISOString().slice(0, 10);
 const sources = ['Digital', 'Físico', 'Afiliado'];
@@ -167,7 +173,7 @@ export default function BusinessView() {
       </nav>
       {active >= 4 ? (
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
-          {active === 4 ? (
+          {active === 11 ? <Distribution orgId={orgId}/> : active === 12 ? <HubLinks orgId={orgId}/> : active === 4 ? (
             <Scenario masked={privateMode} />
           ) : active === 8 ? (
             <Automations orgId={orgId} />

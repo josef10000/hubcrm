@@ -40,7 +40,12 @@ export default async function growthHandler(
       throw new OperationsError(413, "too_large", "Requisição muito grande.");
     if (!["GET", "POST"].includes(req.method || ""))
       throw new OperationsError(405, "method", "Método não permitido.");
-    const isRead = ["research", "intelligence", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    if (op === "link-resolve") {
+      if(req.method!=="GET"&&req.method!=="HEAD")return res.status(405).end();
+      const { resolveLink } = await import("../_growth/links.js");
+      return resolveLink(req,res);
+    }
+    const isRead = ["distribution-list", "links-list","research", "intelligence", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -70,6 +75,14 @@ export default async function growthHandler(
         const { radar } = await import("../_growth/radar.js");
         return res.status(200).json(await radar(orgId, op, body.input, uid));
       }
+      if (op === "distribution-list" || op === "distribution-save") {
+        const { distribution } = await import("../_growth/distribution.js");
+        return res.status(200).json(await distribution(orgId, uid, op, body.input));
+      }
+      if (op === "links-list" || op === "links-save") {
+        const { linksAction } = await import("../_growth/links.js");
+        return res.status(200).json(await linksAction(orgId, uid, op, body.input));
+      }
       if (op === "automation") {
         const { automation } = await import("../_growth/automation.js");
         return res.status(200).json(await automation(orgId, body.input, uid));
@@ -81,6 +94,10 @@ export default async function growthHandler(
     }
     const input = record(body.input),
       root = orgRef(orgId);
+    if(op==="worker-distribution-claim" || op==="worker-distribution-metrics" || op==="worker-distribution-site") {
+      const { distribution } = await import("../_growth/distribution.js");
+      return res.status(200).json(await distribution(orgId, "gateway", op, body.input));
+    }
     if (op === "business") {
       const { business } = await import("../_growth/business.js");
       return res.status(200).json(await business(orgId,req.query.from,req.query.to));

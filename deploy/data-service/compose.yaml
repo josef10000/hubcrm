@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hub
+      POSTGRES_USER: hub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - hub-data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/001-hub.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U hub -d hub]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8092:8092"]
+    environment:
+      DATABASE_URL: postgres://hub:${POSTGRES_PASSWORD}@db:5432/hub
+      DATA_SIGNING_KEY: ${DATA_SIGNING_KEY:?Set DATA_SIGNING_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8092/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+volumes:
+  hub-data:

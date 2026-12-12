@@ -1191,3 +1191,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Mantenha o grafo fixo e a rolagem nativa nos painéis. O resumo de indicadores no Studio fica em Ferramentas e as opções de filtragem ficam no botão Filtros. Uma grade de indicadores sempre montada consumia até 249 px no celular por causa da regra global de métricas.
 - Memória e Radar têm duas áreas independentes com linhas minmax(0, ...). O texto da nota usa a mesma rolagem dos detalhes. Em telas estreitas, Ampliar detalhes e Voltar à visualização alternam o painel sem perder a seleção.
 - Teste de regressão em tests/workspace-browser/workspace.spec.ts com notas extensas em 1280×720, 1024×600, 390×700 e 844×390. A barra nativa é habilitada no Chromium para testar o arraste.
+
+## 2026-12-12 — Distribuição, links e preparação da VPS
+- Central de Negócios tem Canais e sites e Links. Catálogo de 27 plataformas com marcas locais e opção Outra. Contas múltiplas com habilitação e pausa. Sites, conteúdos com DNA e publicações referenciam a organização.
+- distribution-save configura growth_sites quando trackingEnabled e produto são válidos. O trecho do Hub Journey depende de consentimento no site. Métricas entram via gateway com leases, revisão da conta e horários observados. Adaptador inicial do YouTube consulta estatísticas públicas. Outros conectores precisam de adaptadores e autorizações.
+- Hub Links usa slug global opaco, UTMs, pausa e expiração. Contagem de requisições não equivale a pessoas únicas. O domínio curto próprio depende do proxy da VPS.
+- deploy/data-service oferece PostgreSQL, API privada, importação/exportação tipada, backup e restauração. O corte dos adaptadores e a substituição da autenticação estão documentados em docs/VPS_DATA_MIGRATION.md. Firebase continua ativo. Nenhum dado real foi migrado.

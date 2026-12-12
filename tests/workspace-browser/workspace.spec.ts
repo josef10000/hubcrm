@@ -806,6 +806,8 @@ test('business tools for verified owner use existing workspace and isolated reco
       const op=url.searchParams.get('op');
       const json=op==='intelligence'?{from:'2026-12-11',to:'2026-12-11',metrics:{orders:1,cents:1200,sessions:22},summary:'Resumo de teste',activity:[],agents:[],partial:[],signals:[],readAt:Date.now()}
         :op==='pulse-config'?{periods:[],channels:[],ready:['chat'],history:[]}
+        :op==='distribution-list'?{accounts:[],sites:[],contents:[],publications:[],partial:false}
+        :op==='links-list'?{links:[],partial:false}
         :op==='automation'?{flows:[],runs:[],agents:[]}
         :op==='business'?{sales:[],partial:false,duplicates:0,invalid:0,tracking:{backend:'firestore',dailyLimit:1000},readAt:Date.now()}:{};
       return route.fulfill({json});
@@ -818,7 +820,7 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await page.getByRole('link',{name:'Central de negócios'}).click();
-  for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault']]){
+  for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault'],['Links','Hub Links'],['Canais e sites','Canais, sites e distribuição']]){
     await page.getByRole('navigation',{name:'Áreas da Central'}).getByRole('button',{name:area,exact:true}).click();
     await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
   }
