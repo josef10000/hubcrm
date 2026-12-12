@@ -1186,3 +1186,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Agentes existentes sem piloto configurado ficam no nível 2. Aprovação por tentativa, limites e pausa valem no servidor. A execução requer gateway e runtime conectados. Automações de pagamento consultam lotes de 25 no cron ou sob demanda.
 - Dados comerciais têm limites sinalizados. O Hub Vault preserva versões, verifica referências em amostra e arquiva materiais. Arquivos enviados ao R2 têm URL pública. O experimento A/B opcional usa Hub Journey após consentimento.
 - Consulte docs/CENTRAL_NEGOCIOS.md para configuração, escopo, testes e dependências. Nenhum aplicativo Android foi criado.
+
+## 2026-12-12 — Espaço e rolagem do Ideas Studio
+- Mantenha o grafo fixo e a rolagem nativa nos painéis. O resumo de indicadores no Studio fica em Ferramentas e as opções de filtragem ficam no botão Filtros. Uma grade de indicadores sempre montada consumia até 249 px no celular por causa da regra global de métricas.
+- Memória e Radar têm duas áreas independentes com linhas minmax(0, ...). O texto da nota usa a mesma rolagem dos detalhes. Em telas estreitas, Ampliar detalhes e Voltar à visualização alternam o painel sem perder a seleção.
+- Teste de regressão em tests/workspace-browser/workspace.spec.ts com notas extensas em 1280×720, 1024×600, 390×700 e 844×390. A barra nativa é habilitada no Chromium para testar o arraste.

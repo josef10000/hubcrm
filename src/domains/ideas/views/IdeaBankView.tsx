@@ -1,7 +1,7 @@
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Radar, Brain, Bookmark, ExternalLink, GitBranch, Grid2X2, Inbox, Layers3, Link2, List, LoaderCircle, Maximize2, Minimize2, Plus, Search, Sparkles, Trash2, Upload, Wrench, X } from 'lucide-react';
+import { SlidersHorizontal, Radar, Brain, Bookmark, ExternalLink, GitBranch, Grid2X2, Inbox, Layers3, Link2, List, LoaderCircle, Maximize2, Minimize2, Plus, Search, Sparkles, Trash2, Upload, Wrench, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth, usePermissions } from '@auth';
 import { ideasService, type IdeaRecord, type IdeaRelation, type IdeaStatus } from '../ideasService';
@@ -41,8 +41,13 @@ export default function IdeaBankView({ standalone = false }: { standalone?: bool
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsRef = useRef<HTMLDivElement>(null);
   useOutsideDismiss(toolsOpen, () => setToolsOpen(false), toolsRef);
+  const [filtersOpen,setFiltersOpen] = useState(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  useOutsideDismiss(filtersOpen, () => setFiltersOpen(false), filtersRef);
+  const [detailsExpanded,setDetailsExpanded] = useState(false);
   const [draftKind, setDraftKind] = useState(draftTypes[0]);
   const [search, setSearch] = useState(''); const [collectionFilter, setCollectionFilter] = useState(''); const [statusFilter, setStatusFilter] = useState<IdeaStatus | 'all'>('all'); const [tagFilter, setTagFilter] = useState(''); const [kindFilter, setKindFilter] = useState(''); const [reminderFilter, setReminderFilter] = useState(false);
+  const filterCount = [collectionFilter, statusFilter !== 'all', tagFilter, kindFilter, reminderFilter].filter(Boolean).length;
   const [selectedId, setSelectedId] = useState(''); const [editing, setEditing] = useState<IdeaRecord | null>(null); const [showForm, setShowForm] = useState(false); const [form, setForm] = useState(initialForm); const [saving, setSaving] = useState(false); const [uploading, setUploading] = useState(false); const [relationId, setRelationId] = useState(''); const [relationLabel, setRelationLabel] = useState('Relacionada a');
   const reload = useCallback(async () => { if (!orgId) { setLoading(false); return; } setLoading(true); try { const data = await ideasService.list(orgId); setIdeas(data); if (data.length) setSelectedId(current => current || data[0].id); } catch { toast.error('Não foi possível carregar suas ideias.'); } finally { setLoading(false); } }, [orgId]);
   useEffect(() => { void reload(); }, [reload]);
@@ -125,25 +130,164 @@ export default function IdeaBankView({ standalone = false }: { standalone?: bool
   }
   const setIdeaTags = (tag: string) => setSearch(tag);
 
+  const actions = (
+    <div className="studio-actions flex items-center gap-2">
+      {!standalone && (
+        <a
+          href={`${window.location.origin}/ideas-studio`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-sm text-slate-200 hover:bg-white/[.08]"
+        >
+          <ExternalLink size={15} /> Abrir Ideas Studio
+        </a>
+      )}
+      <div
+        ref={toolsRef}
+        className="relative"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setToolsOpen(false);
+        }}
+      >
+        <button
+          aria-expanded={toolsOpen}
+          aria-label="Ferramentas"
+          aria-controls="idea-tools-menu"
+          onClick={() => setToolsOpen((open) => !open)}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-sm text-slate-200 hover:bg-white/[.08]"
+        >
+          <Wrench size={15} />
+          <span>Ferramentas</span>
+        </button>
+        {toolsOpen && (
+          <div
+            id="idea-tools-menu"
+            className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#101a28] p-2 shadow-2xl"
+          >
+            {standalone && (
+              <p className="border-b border-white/10 px-3 py-2 text-xs text-slate-300">
+                {ideas.length} ideias · {ideas.filter((i) => i.status === 'inbox').length} na entrada ·{' '}
+                {collections.length} coleções · {ideas.reduce((n, i) => n + i.relations.length, 0) / 2} conexões
+              </p>
+            )}
+            {getIdeaTools().map((tool) => (
+              <button
+                key={tool.id}
+                onClick={() => {
+                  void tool.run({ ideas });
+                  setToolsOpen(false);
+                }}
+                className="block w-full rounded-xl px-3 py-2.5 text-left hover:bg-white/[.06]"
+              >
+                <span className="block text-sm text-slate-100">{tool.label}</span>
+                <span className="mt-1 block text-[10px] leading-4 text-slate-500">{tool.description}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <button
+        aria-label="Guardar ideia"
+        onClick={openCreate}
+        className="inline-flex items-center gap-2 rounded-xl bg-teal-300 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-teal-500/15 transition hover:bg-teal-200"
+      >
+        <Plus size={17} />
+        <span>Guardar ideia</span>{' '}
+        <kbd className="ml-1 hidden rounded bg-black/10 px-1.5 py-0.5 text-[10px] sm:inline">⌘ ⇧ I</kbd>
+      </button>
+    </div>
+  );
+  const filters = (
+    <>
+      <HubSelect
+        aria-label="Filtrar por coleção"
+        value={collectionFilter}
+        onChange={(e) => setCollectionFilter(e.target.value)}
+        className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"
+      >
+        <option value="">Todas as coleções</option>
+        {collections.map((c) => (
+          <option key={c}>{c}</option>
+        ))}
+      </HubSelect>
+      <HubSelect
+        aria-label="Filtrar por estado"
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value as IdeaStatus | 'all')}
+        className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"
+      >
+        <option value="all">Todos os estados</option>
+        {statuses.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </HubSelect>
+      <HubSelect
+        aria-label="Filtrar por etiqueta"
+        value={tagFilter}
+        onChange={(e) => setTagFilter(e.target.value)}
+        className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"
+      >
+        <option value="">Todas as etiquetas</option>
+        {[...new Set(ideas.flatMap((i) => i.tags))].sort().map((tag) => (
+          <option key={tag}>{tag}</option>
+        ))}
+      </HubSelect>
+      <HubSelect
+        aria-label="Filtrar por tipo"
+        value={kindFilter}
+        onChange={(e) => setKindFilter(e.target.value)}
+        className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"
+      >
+        <option value="">Todos os tipos</option>
+        {[...new Set(graphNodes.map((n) => n.nodeKind))].map((kind) => (
+          <option key={kind} value={kind}>
+            {studioKindLabel[kind]}
+          </option>
+        ))}
+      </HubSelect>
+      <button
+        type="button"
+        aria-pressed={reminderFilter}
+        onClick={() => setReminderFilter((v) => !v)}
+        className={`rounded-xl border px-3 py-2.5 text-xs ${reminderFilter ? 'border-amber-300/40 bg-amber-300/10 text-amber-200' : 'border-white/10 text-slate-400 hover:text-white'}`}
+      >
+        Retomar hoje
+      </button>
+    </>
+  );
   return <main className={`idea-bank-page min-h-full bg-[#080d16] text-slate-100 ${standalone ? 'ideas-studio-idea-page' : ''}`}><div className={`mx-auto flex min-h-full max-w-[1700px] flex-col gap-5 p-5 md:p-8 ${standalone ? 'ideas-studio-layout' : ''}`}>
-    <header className={`flex flex-wrap items-end justify-between gap-4 ${standalone ? 'ideas-studio-page-header' : ''}`}><div><h1 className="text-3xl font-semibold tracking-tight">{standalone ? 'Ideas Studio' : 'Banco de Ideias'}</h1><p className="mt-2 max-w-2xl text-sm text-slate-400">{standalone ? 'Seu banco de ideias, referências e conexões.' : 'Guarde referências agora. Conecte os pontos quando a ideia começar a tomar forma.'}</p></div><div className="flex items-center gap-2">{!standalone&&<a href={`${window.location.origin}/ideas-studio`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-sm text-slate-200 hover:bg-white/[.08]"><ExternalLink size={15}/> Abrir Ideas Studio</a>}<div ref={toolsRef} className="relative" onKeyDown={event=>{if(event.key==='Escape')setToolsOpen(false);}}><button aria-expanded={toolsOpen} aria-controls="idea-tools-menu" onClick={()=>setToolsOpen(open=>!open)} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-sm text-slate-200 hover:bg-white/[.08]"><Wrench size={15}/> Ferramentas</button>{toolsOpen&&<div id="idea-tools-menu" className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#101a28] p-2 shadow-2xl">{getIdeaTools().map(tool=><button key={tool.id} onClick={()=>{void tool.run({ideas});setToolsOpen(false);}} className="block w-full rounded-xl px-3 py-2.5 text-left hover:bg-white/[.06]"><span className="block text-sm text-slate-100">{tool.label}</span><span className="mt-1 block text-[10px] leading-4 text-slate-500">{tool.description}</span></button>)}</div>}</div><button onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-teal-300 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-teal-500/15 transition hover:bg-teal-200"><Plus size={17}/> Guardar ideia <kbd className="ml-1 hidden rounded bg-black/10 px-1.5 py-0.5 text-[10px] sm:inline">⌘ ⇧ I</kbd></button></div></header>
+    {!standalone && <>
+    <header className={`flex flex-wrap items-end justify-between gap-4 ${standalone ? 'ideas-studio-page-header' : ''}`}><div><h1 className="text-3xl font-semibold tracking-tight">{standalone ? 'Ideas Studio' : 'Banco de Ideias'}</h1><p className="mt-2 max-w-2xl text-sm text-slate-400">{standalone ? 'Seu banco de ideias, referências e conexões.' : 'Guarde referências agora. Conecte os pontos quando a ideia começar a tomar forma.'}</p></div>{actions}</header>
     <section className={`hub-metric-grid grid gap-3 md:grid-cols-3 ${standalone ? 'ideas-studio-stats' : ''}`}><Stat icon={<Inbox size={16}/>} label="Na entrada" value={ideas.filter(i=>i.status==='inbox').length}/><Stat icon={<GitBranch size={16}/>} label="Conexões" value={ideas.reduce((n,i)=>n+i.relations.length,0)/2}/><Stat icon={<Layers3 size={16}/>} label="Coleções" value={collections.length}/></section>
-    <section className={`flex flex-wrap items-center gap-2 rounded-2xl border border-white/8 bg-white/[.025] p-3 ${standalone ? 'ideas-studio-filters' : ''}`}><div className="relative min-w-[190px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16}/><input aria-label="Buscar ideias e itens do Hub" value={search} onChange={e=>setSearch(e.target.value)} placeholder={researchMode?"Pesquisar temas, conceitos e decisões…":"Buscar ideia, link, etiqueta ou próximo passo…"} className="w-full rounded-xl border border-white/10 bg-[#0d1420] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-teal-300/50"/></div><HubSelect aria-label="Filtrar por coleção" value={collectionFilter} onChange={e=>setCollectionFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"><option value="">Todas as coleções</option>{collections.map(c=><option key={c}>{c}</option>)}</HubSelect><HubSelect aria-label="Filtrar por estado" value={statusFilter} onChange={e=>setStatusFilter(e.target.value as IdeaStatus | 'all')} className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"><option value="all">Todos os estados</option>{statuses.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</HubSelect><HubSelect aria-label="Filtrar por etiqueta" value={tagFilter} onChange={e=>setTagFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"><option value="">Todas as etiquetas</option>{[...new Set(ideas.flatMap(i=>i.tags))].sort().map(tag=><option key={tag}>{tag}</option>)}</HubSelect><HubSelect aria-label="Filtrar por tipo" value={kindFilter} onChange={e=>setKindFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#0d1420] px-3 py-2.5 text-sm text-slate-300"><option value="">Todos os tipos</option>{[...new Set(graphNodes.map(n=>n.nodeKind))].map(kind=><option key={kind} value={kind}>{studioKindLabel[kind]}</option>)}</HubSelect><button type="button" aria-pressed={reminderFilter} onClick={()=>setReminderFilter(v=>!v)} className={`rounded-xl border px-3 py-2.5 text-xs ${reminderFilter?'border-amber-300/40 bg-amber-300/10 text-amber-200':'border-white/10 text-slate-400 hover:text-white'}`}>Retomar hoje</button><div className="flex rounded-xl border border-white/10 bg-[#0d1420] p-1">{([['graph', GitBranch, 'Mapa'], ['mural', Grid2X2, 'Mural'], ['list', List, 'Lista'], ['memory', Brain, 'Memória'], ['radar', Radar, 'Radar']] as const).map(([id, Icon, label])=><button key={id} aria-label={label} aria-pressed={mode===id} onClick={()=>setMode(id)} title={label} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs ${mode===id?'bg-teal-300 text-slate-950':'text-slate-400 hover:text-white'}`}><Icon size={14}/><span className="hidden sm:inline">{label}</span></button>)}</div></section>
+    </>}
+    <section className={`flex flex-wrap items-center gap-2 rounded-2xl border border-white/8 bg-white/[.025] p-3 ${standalone ? 'ideas-studio-filters' : ''}`}><div className="relative min-w-[190px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16}/><input aria-label="Buscar ideias e itens do Hub" value={search} onChange={e=>setSearch(e.target.value)} placeholder={researchMode?"Pesquisar temas, conceitos e decisões…":"Buscar ideia, link, etiqueta ou próximo passo…"} className="w-full rounded-xl border border-white/10 bg-[#0d1420] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-teal-300/50"/></div>{standalone ? <div ref={filtersRef} className="studio-filter-anchor">
+        <button type="button" aria-expanded={filtersOpen} aria-controls="studio-filter-options" className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 text-sm aria-expanded:text-teal-200" onClick={()=>setFiltersOpen(v=>!v)}>
+          <SlidersHorizontal size={15}/>Filtros{filterCount>0 && <span className="text-teal-300">{filterCount}</span>}
+        </button>
+        {filtersOpen && <div id="studio-filter-options" className="hub-panel" data-hub-popup="true">
+          {filters}
+          <button type="button" onClick={()=>{setCollectionFilter('');setStatusFilter('all');setTagFilter('');setKindFilter('');setReminderFilter(false);}}>Limpar filtros</button>
+        </div>}
+      </div> : filters}<div className="studio-modes flex rounded-xl border border-white/10 bg-[#0d1420] p-1">{([['graph', GitBranch, 'Mapa'], ['mural', Grid2X2, 'Mural'], ['list', List, 'Lista'], ['memory', Brain, 'Memória'], ['radar', Radar, 'Radar']] as const).map(([id, Icon, label])=><button key={id} aria-label={label} aria-pressed={mode===id} onClick={()=>{setDetailsExpanded(false);setMode(id)}} title={label} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs ${mode===id?'bg-teal-300 text-slate-950':'text-slate-400 hover:text-white'}`}><Icon size={14}/><span className="hidden sm:inline">{label}</span></button>)}</div>{standalone && actions}</section>
     {researchMode&&orgId?<StudioKnowledge
       key={orgId+mode} orgId={orgId} userId={userId} owner={isOwner&&user?.emailVerified===true}
       radar={mode==='radar'} index={knowledgeIndex} filtered={filtered} selectedId={selectedId} ideas={ideas}
       select={setSelectedId} search={setSearch} reload={reload} create={openCreate}
       open={id=>{setSelectedId(id);setMode('graph');setSearch('');setTagFilter('');setKindFilter('');setReminderFilter(false);setStatusFilter('all');setCollectionFilter('');}}
       patch={(id,patch)=>setIdeas(items=>items.map(i=>i.id===id?{...i,...patch}:i))}
-    />:<section className={`grid min-h-[590px] flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_350px] ${standalone ? 'ideas-studio-workspace' : ''}`}>
+    />:<section data-expanded={detailsExpanded} className={`grid min-h-[590px] flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_350px] ${standalone ? 'ideas-studio-workspace' : ''}`}>
       <div ref={mode === 'graph' ? graphRef : null} className={`idea-graph-panel ideas-studio-graph-panel relative overflow-hidden rounded-3xl border border-white/10 bg-[#0b1320] shadow-2xl ${mode === 'graph' ? 'h-[590px] min-h-[590px]' : 'min-h-[590px]'}`}>
         {loading ? <div className="flex h-full min-h-[590px] items-center justify-center text-teal-300"><LoaderCircle className="animate-spin"/></div> : filtered.length === 0 ? <Empty onCreate={openCreate} hasAny={ideas.length>0}/> : mode==='graph' ? <><IdeaConstellation ideas={filtered} selectedId={selectedId} onSelect={setSelectedId} backdrop={backdrop} clustered={clustered}/><div className="idea-graph-toolbar"><p className="idea-graph-summary"><span className="text-teal-200">{filtered.length} itens</span><span className="idea-graph-help"> · ideias e criações do Hub · arraste para explorar</span></p><div className="idea-graph-controls"><button aria-pressed={clustered} onClick={()=>setClustered(value=>!value)} className={`rounded-md px-2 py-1.5 text-xs ${clustered?'bg-teal-300 text-slate-950':'text-slate-300 hover:bg-white/10'}`}>Agrupar tipos</button><div className="idea-graph-backgrounds" role="group" aria-label="Fundo do gráfico">{([['deep','Azul'],['black','Preto'],['paper','Papel']] as const).map(([id,label])=><button key={id} aria-pressed={backdrop===id} onClick={()=>setBackdrop(id)} className={`rounded-md px-2 py-1.5 text-xs ${backdrop===id?'bg-teal-300 text-slate-950':'text-slate-300 hover:bg-white/10'}`}>{label}</button>)}</div><button onClick={()=>void toggleGraphFullscreen()} aria-label={graphFullscreen?'Sair da tela cheia':'Expandir gráfico'} title={graphFullscreen?'Sair da tela cheia':'Expandir gráfico'} className="rounded-lg p-2 text-slate-200 hover:bg-white/10">{graphFullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button></div></div><button onClick={()=>{setSelectedId('');}} className="absolute bottom-4 left-4 rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-slate-300 backdrop-blur hover:text-white">Visão geral</button></> : mode==='mural' ? <div className="idea-mural grid auto-rows-max grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3">{filtered.map(i=><IdeaCard key={i.id} idea={i} active={i.id===selectedId} onClick={()=>setSelectedId(i.id)} onTag={setIdeaTags}/>)}</div> : <div className="idea-list divide-y divide-white/5 overflow-y-auto">{filtered.map(i=><button key={i.id} onClick={()=>setSelectedId(i.id)} className={`flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-white/[.04] ${i.id===selectedId?'bg-teal-300/[.06]':''}`}><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-300/10 text-teal-200">{i.imageUrl?<img src={i.imageUrl} alt="" className="h-full w-full rounded-xl object-cover"/>:<Bookmark size={17}/>}</div><div className="min-w-0 flex-1"><div className="truncate font-medium">{i.title}</div><p className="mt-1 truncate text-xs text-slate-500">{i.body||i.url||'Sem anotação adicional'}</p></div><span className="hidden text-xs text-slate-500 sm:inline">{i.relations.length} conexões</span></button>)}</div>}
       </div>
-      <aside className={`ideas-studio-detail-panel flex flex-col rounded-3xl border border-white/10 bg-[#0d1420] p-5 ${mode === 'graph' ? 'min-h-0' : 'min-h-[590px]'}`}>{selected ? <><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold leading-snug">{selected.title}</h2>{selected.draftType&&<span className="mt-2 inline-flex rounded-full bg-indigo-300/10 px-2.5 py-1 text-[10px] text-indigo-200">Rascunho de {selected.draftType}</span>}</div><button onClick={()=>openEdit(selected)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Editar</button></div>{selected.imageUrl&&<img src={selected.imageUrl} alt="Referência visual da ideia" className="mb-4 max-h-52 w-full rounded-2xl object-cover"/>}{selected.body&&<p className="whitespace-pre-wrap text-sm leading-6 text-slate-300">{selected.body}</p>}{(selected.audience||selected.problem||selected.promise||selected.hook||selected.channel||selected.nextStep||selected.revisitAt)&&<div className="mt-4 grid gap-2 rounded-xl border border-white/8 bg-white/[.025] p-3">{selected.audience&&<p className="text-xs text-slate-400"><span className="text-slate-500">Público/nicho · </span>{selected.audience}</p>}{selected.channel&&<p className="text-xs text-slate-400"><span className="text-slate-500">Canal · </span>{selected.channel}</p>}{selected.problem&&<p className="text-xs leading-5 text-slate-400"><span className="text-slate-500">Problema · </span>{selected.problem}</p>}{selected.promise&&<p className="text-xs leading-5 text-slate-400"><span className="text-slate-500">Promessa · </span>{selected.promise}</p>}{selected.hook&&<p className="text-xs leading-5 text-slate-400"><span className="text-slate-500">Gancho · </span>{selected.hook}</p>}{selected.nextStep&&<p className="text-xs leading-5 text-teal-100"><span className="text-teal-300/70">Próxima ação · </span>{selected.nextStep}</p>}{selected.revisitAt&&<p className="text-xs text-amber-200"><span className="text-amber-300/70">Retomar em · </span>{selected.revisitAt.toLocaleDateString('pt-BR')}</p>}</div>}{selected.url&&<a href={selected.url} target="_blank" rel="noreferrer" className="mt-4 flex items-center gap-2 truncate rounded-xl border border-white/8 bg-white/[.03] p-3 text-sm text-teal-200 hover:bg-white/[.06]"><ExternalLink size={15}/><span className="truncate">{selected.url}</span></a>}<div className="mt-4 flex flex-wrap gap-1.5">{selected.tags.map(t=><button onClick={()=>setTagFilter(t)} key={t} className="rounded-full border border-teal-300/15 bg-teal-300/[.07] px-2.5 py-1 text-[11px] text-teal-100">#{t}</button>)}</div>{selected.collection&&<p className="mt-3 text-xs text-slate-500">Coleção <span className="text-slate-300">{selected.collection}</span></p>}
+      <aside tabIndex={0} aria-label="Detalhes da seleção" key={selectedId} className={`ideas-studio-detail-panel flex flex-col rounded-3xl border border-white/10 bg-[#0d1420] p-5 ${mode === 'graph' ? 'min-h-0' : 'min-h-[590px]'}`}>
+        {standalone && <button type="button" className="studio-expand-details" aria-expanded={detailsExpanded} onClick={()=>setDetailsExpanded(v=>!v)}>{detailsExpanded?'Voltar à visualização':'Ampliar detalhes'}</button>}
+        {selected ? <><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold leading-snug">{selected.title}</h2>{selected.draftType&&<span className="mt-2 inline-flex rounded-full bg-indigo-300/10 px-2.5 py-1 text-[10px] text-indigo-200">Rascunho de {selected.draftType}</span>}</div><button onClick={()=>openEdit(selected)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Editar</button></div>{selected.imageUrl&&<img src={selected.imageUrl} alt="Referência visual da ideia" className="mb-4 max-h-52 w-full rounded-2xl object-cover"/>}{selected.body&&<p className="whitespace-pre-wrap text-sm leading-6 text-slate-300">{selected.body}</p>}{(selected.audience||selected.problem||selected.promise||selected.hook||selected.channel||selected.nextStep||selected.revisitAt)&&<div className="mt-4 grid gap-2 rounded-xl border border-white/8 bg-white/[.025] p-3">{selected.audience&&<p className="text-xs text-slate-400"><span className="text-slate-500">Público/nicho · </span>{selected.audience}</p>}{selected.channel&&<p className="text-xs text-slate-400"><span className="text-slate-500">Canal · </span>{selected.channel}</p>}{selected.problem&&<p className="text-xs leading-5 text-slate-400"><span className="text-slate-500">Problema · </span>{selected.problem}</p>}{selected.promise&&<p className="text-xs leading-5 text-slate-400"><span className="text-slate-500">Promessa · </span>{selected.promise}</p>}{selected.hook&&<p className="text-xs leading-5 text-slate-400"><span className="text-slate-500">Gancho · </span>{selected.hook}</p>}{selected.nextStep&&<p className="text-xs leading-5 text-teal-100"><span className="text-teal-300/70">Próxima ação · </span>{selected.nextStep}</p>}{selected.revisitAt&&<p className="text-xs text-amber-200"><span className="text-amber-300/70">Retomar em · </span>{selected.revisitAt.toLocaleDateString('pt-BR')}</p>}</div>}{selected.url&&<a href={selected.url} target="_blank" rel="noreferrer" className="mt-4 flex items-center gap-2 truncate rounded-xl border border-white/8 bg-white/[.03] p-3 text-sm text-teal-200 hover:bg-white/[.06]"><ExternalLink size={15}/><span className="truncate">{selected.url}</span></a>}<div className="mt-4 flex flex-wrap gap-1.5">{selected.tags.map(t=><button onClick={()=>setTagFilter(t)} key={t} className="rounded-full border border-teal-300/15 bg-teal-300/[.07] px-2.5 py-1 text-[11px] text-teal-100">#{t}</button>)}</div>{selected.collection&&<p className="mt-3 text-xs text-slate-500">Coleção <span className="text-slate-300">{selected.collection}</span></p>}
         <div className="mt-4 rounded-xl border border-white/8 bg-white/[.025] p-3"><p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Pranchetas conectadas</p>{selected.canvasIds.map(id=>{const board=canvases.find(c=>c.id===id);return board?<Link key={id} to={canvasPath(id)} className="mb-2 flex items-center gap-2 truncate text-xs text-indigo-200 hover:text-indigo-100"><Layers3 size={13}/>{board.title}</Link>:null;})}<div className="mt-2 flex gap-2"><HubSelect aria-label="Conectar a uma prancheta" value={canvasChoice} onChange={e=>setCanvasChoice(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#080d16] px-2 py-2 text-xs text-slate-300"><option value="">Escolha uma prancheta…</option>{canvases.filter(c=>!selected.canvasIds.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</HubSelect><button onClick={()=>void sendIdeaToCanvas()} disabled={!canvasChoice} className="rounded-lg bg-indigo-300 px-3 text-slate-950 disabled:opacity-40" title="Adicionar esta ideia ao Canvas"><ExternalLink size={14}/></button></div><button onClick={()=>navigate(standalone?'/ideas-studio/canvas':'/canvas')} className="mt-2 text-[10px] text-indigo-300 hover:text-indigo-200">Abrir todas as pranchetas →</button></div>
         <div className="mt-4 rounded-xl border border-indigo-300/15 bg-indigo-300/[.04] p-3"><p className="text-xs font-semibold text-indigo-100">Levar adiante</p><p className="mt-1 text-[11px] leading-4 text-slate-500">Crie um rascunho conectado para desenvolver esta ideia antes de cadastrar o item no módulo definitivo.</p><div className="mt-2 flex gap-2"><HubSelect aria-label="Tipo de rascunho" value={draftKind} onChange={e=>setDraftKind(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#080d16] px-2 py-2 text-xs text-slate-300">{draftTypes.map(type=><option key={type}>{type}</option>)}</HubSelect><button type="button" disabled={saving} onClick={()=>void createLinkedDraft(selected)} className="rounded-lg bg-indigo-300 px-3 text-xs font-semibold text-slate-950 disabled:opacity-50">Criar rascunho</button></div></div>
         <div className="mt-6 border-t border-white/8 pt-4"><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold">Conexões</h3><span className="text-xs text-slate-500">{selectedGraphNode?.relations.length || 0}</span></div>{!selectedGraphNode?.relations.length?<p className="mb-3 text-xs leading-5 text-slate-500">Ligue esta ideia a outras para construir seu mapa de pensamento.</p>:<div className="mb-3 space-y-1.5">{(selectedGraphNode?.relations || []).map(r=>{const other=graphNodes.find(i=>i.id===r.id);return other?<div key={r.id} className="group flex items-center gap-2 rounded-xl bg-white/[.035] p-2"><button onClick={()=>setSelectedId(other.id)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm text-slate-200">{other.title}</span><span className="text-[10px] text-slate-500">{r.label} · {studioKindLabel[other.nodeKind]}</span></button>{selected.relations.some(link=>link.id===other.id)&&<button onClick={()=>void removeRelation(other.id)} title="Desconectar" aria-label={`Desconectar ${other.title}`} className="idea-disconnect text-slate-400 hover:text-rose-300"><X size={14}/></button>}</div>:null;})}</div>}<div className="grid gap-2"><HubSelect aria-label="Ideia para conectar" value={relationId} onChange={e=>setRelationId(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#080d16] px-3 py-2.5 text-xs text-slate-300"><option value="">Escolha uma ideia…</option>{ideas.filter(i=>i.id!==selected.id&&!selected.relations.some(r=>r.id===i.id)).map(i=><option value={i.id} key={i.id}>{i.title}</option>)}</HubSelect><div className="flex gap-2"><HubSelect aria-label="Tipo de conexão" value={relationLabel} onChange={e=>setRelationLabel(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#080d16] px-2 py-2 text-xs text-slate-300">{relationTypes.map(t=><option key={t}>{t}</option>)}</HubSelect><button aria-label="Conectar ideias" onClick={()=>void addRelation()} disabled={!relationId} className="rounded-xl bg-teal-300 px-3 text-slate-950 disabled:opacity-40"><Link2 size={15}/></button></div></div></div>
-        <div className="mt-auto space-y-3 border-t border-white/8 pt-4"><label htmlFor="idea-status" className="block text-xs font-medium text-slate-400">Estado da ideia</label><HubSelect id="idea-status" value={selected.status} onChange={e=>void setStatus(selected,e.target.value as IdeaStatus)} className="w-full rounded-xl border border-white/10 bg-[#080d16] px-3 py-2.5 text-sm text-slate-200">{statuses.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</HubSelect><div className="flex gap-2"><button onClick={()=>void removeIdea(selected)} className="flex items-center gap-2 rounded-xl border border-rose-400/20 px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10"><Trash2 size={14}/> Excluir</button><span className="ml-auto self-center text-[10px] text-slate-600">Salva na organização</span></div></div></> : selectedGraphNode?.system ? <div className="flex min-h-0 flex-1 flex-col"><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold leading-snug">{selectedGraphNode.title}</h2><p className="mt-2 text-xs text-teal-200">{studioKindLabel[selectedGraphNode.nodeKind]}</p></div></div>{selectedGraphNode.subtitle&&<p className="text-xs text-slate-500">{selectedGraphNode.subtitle}</p>}{selectedGraphNode.body&&<p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-300">{selectedGraphNode.body}</p>}<h3 className="mb-2 mt-6 text-sm font-semibold">Conexões <span className="text-slate-500">{selectedGraphNode.relations.length}</span></h3><div className="space-y-1.5">{selectedGraphNode.relations.map(relation=>{const other=graphNodes.find(node=>node.id===relation.id);return other?<button key={relation.id} onClick={()=>setSelectedId(other.id)} className="flex w-full items-center gap-2 rounded-xl bg-white/[.035] p-3 text-left hover:bg-white/[.07]"><span className="min-w-0 flex-1 truncate text-sm">{other.title}</span><span className="text-[10px] text-slate-500">{studioKindLabel[other.nodeKind]}</span></button>:null;})}</div>{selectedGraphNode.targetPath&&<Link to={selectedGraphNode.targetPath} className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-teal-300 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-teal-200">Abrir no Hub <ExternalLink size={15}/></Link>}<p className="mt-3 text-[10px] leading-4 text-slate-600">Este item é sincronizado automaticamente a partir do Hub. Edite-o no módulo de origem.</p></div> : <div className="flex flex-1 flex-col items-center justify-center text-center"><GitBranch className="mb-3 text-teal-300"/><h3 className="font-medium">Seu espaço de conexões</h3><p className="mt-2 text-xs leading-5 text-slate-500">Selecione um nó no mapa ou um cartão para ver detalhes e criar relações.</p></div>}</aside>
+        <div className="mt-auto space-y-3 border-t border-white/8 pt-4"><label htmlFor="idea-status" className="block text-xs font-medium text-slate-400">Estado da ideia</label><HubSelect id="idea-status" value={selected.status} onChange={e=>void setStatus(selected,e.target.value as IdeaStatus)} className="w-full rounded-xl border border-white/10 bg-[#080d16] px-3 py-2.5 text-sm text-slate-200">{statuses.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</HubSelect><div className="flex gap-2"><button onClick={()=>void removeIdea(selected)} className="flex items-center gap-2 rounded-xl border border-rose-400/20 px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10"><Trash2 size={14}/> Excluir</button><span className="ml-auto self-center text-[10px] text-slate-600">Salva na organização</span></div></div></> : selectedGraphNode?.system ? <div className="flex flex-col"><div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold leading-snug">{selectedGraphNode.title}</h2><p className="mt-2 text-xs text-teal-200">{studioKindLabel[selectedGraphNode.nodeKind]}</p></div></div>{selectedGraphNode.subtitle&&<p className="text-xs text-slate-500">{selectedGraphNode.subtitle}</p>}{selectedGraphNode.body&&<p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-300">{selectedGraphNode.body}</p>}<h3 className="mb-2 mt-6 text-sm font-semibold">Conexões <span className="text-slate-500">{selectedGraphNode.relations.length}</span></h3><div className="space-y-1.5">{selectedGraphNode.relations.map(relation=>{const other=graphNodes.find(node=>node.id===relation.id);return other?<button key={relation.id} onClick={()=>setSelectedId(other.id)} className="flex w-full items-center gap-2 rounded-xl bg-white/[.035] p-3 text-left hover:bg-white/[.07]"><span className="min-w-0 flex-1 truncate text-sm">{other.title}</span><span className="text-[10px] text-slate-500">{studioKindLabel[other.nodeKind]}</span></button>:null;})}</div>{selectedGraphNode.targetPath&&<Link to={selectedGraphNode.targetPath} className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-teal-300 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-teal-200">Abrir no Hub <ExternalLink size={15}/></Link>}<p className="mt-3 text-[10px] leading-4 text-slate-600">Este item é sincronizado automaticamente a partir do Hub. Edite-o no módulo de origem.</p></div> : <div className="flex flex-1 flex-col items-center justify-center text-center"><GitBranch className="mb-3 text-teal-300"/><h3 className="font-medium">Seu espaço de conexões</h3><p className="mt-2 text-xs leading-5 text-slate-500">Selecione um nó no mapa ou um cartão para ver detalhes e criar relações.</p></div>}</aside>
     </section>}<p className={`text-center text-[11px] text-slate-600 ${standalone ? 'ideas-studio-footnote' : ''}`}>As ideias são privadas da sua organização · imagens armazenadas no R2 · <span className="text-slate-500">Ctrl/⌘ + Shift + I para capturar</span></p>
   </div>
   {showForm && <div onMouseDown={event => { if (event.target === event.currentTarget) setShowForm(false); }} className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">

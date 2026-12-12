@@ -824,3 +824,114 @@ test('business tools for verified owner use existing workspace and isolated reco
   }
   expect(errors).toEqual([]);
 });
+
+test('Ideas Studio keeps long notes and research controls reachable without scrolling the page', async ({
+  playwright,
+  request,
+  baseURL,
+}) => {
+  test.setTimeout(150000);
+  const browser = await playwright.chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=OverlayScrollbar'],
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+  });
+  try {
+    const page = await browser.newPage({ baseURL });
+    const { orgId, email, password } = await seedWorkspace(request);
+    await Promise.all(
+      Array.from({ length: 16 }, async (_, i) => {
+        const result = await request.patch(`${emulatorPaths}/organizations/${orgId}/ideas/long-${i}`, {
+          headers: adminHeaders,
+          data: {
+            fields: {
+              title: stringValue('Ideia de teste ' + i),
+              body: stringValue('Texto de uma ideia longa. '.repeat(55)),
+              status: stringValue('inbox'),
+              createdAt: { timestampValue: '2026-12-11T12:00:00Z' },
+            },
+          },
+        });
+        await expect(result).toBeOK();
+      }),
+    );
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === baseURL && url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
+      if ([baseURL, authEmulator.origin, firestoreEmulator.origin].includes(url.origin)) return route.continue();
+      return route.abort();
+    });
+    await page.goto('/');
+    await page.getByPlaceholder('seu@email.com').fill(email);
+    await page.locator('input[type=password]').fill(password);
+    await page.getByRole('button', { name: 'Entrar Agora' }).click();
+    await expect(page.locator('canvas').first()).toBeVisible();
+    await page.goto('/ideas-studio');
+    const details = page.locator('.ideas-studio-detail-panel');
+    await expect(details.locator('h2')).toBeVisible();
+    async function scrollToEnd(panel: Locator) {
+      const box = await panel.boundingBox();
+      expect(box!.height).toBeGreaterThan(145);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+      await panel.hover();
+      await page.mouse.wheel(0, 6000);
+      await expect
+        .poll(() => panel.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+        .toBeLessThan(2);
+      expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await panel.focus();
+      await page.keyboard.press('Home');
+      await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBe(0);
+    }
+    for (const [width, height] of [
+      [1280, 720],
+      [1024, 600],
+      [390, 700],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.getByRole('button', { name: 'Mapa', exact: true }).click();
+      const graph = page.locator('.ideas-studio-graph-panel');
+      const before = await graph.boundingBox();
+      expect(before!.height).toBeGreaterThan(height > 500 && width > 760 ? 400 : 195);
+      if (width === 1280) {
+        const panel = (await details.boundingBox())!;
+        const gutter = await details.evaluate((el) => el.getBoundingClientRect().width - el.clientWidth - 2);
+        expect(gutter).toBeGreaterThan(0);
+        const x = panel.x + panel.width - gutter / 2 - 1;
+        await page.mouse.move(x, panel.y + 28);
+        await page.mouse.down();
+        await page.mouse.move(x, panel.y + panel.height - 20, { steps: 10 });
+        await page.mouse.up();
+        await expect.poll(() => details.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+        await details.focus();
+        await page.keyboard.press('Home');
+        await expect.poll(() => details.evaluate((el) => el.scrollTop)).toBe(0);
+      }
+      await page.getByRole('button', { name: 'Filtros', exact: true }).click();
+      await expect(page.getByRole('combobox', { name: 'Filtrar por tipo' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#studio-filter-options')).toBeHidden();
+      await page.screenshot({ path: `test-results/studio-long-${width}.png` });
+      await scrollToEnd(details);
+      expect(await graph.boundingBox()).toEqual(before);
+      if (width === 390) {
+        await page.getByRole('button', { name: 'Ampliar detalhes' }).click();
+        expect((await details.boundingBox())!.height).toBeGreaterThan(400);
+        await page.getByRole('button', { name: 'Voltar à visualização' }).click();
+      }
+      for (const mode of ['Radar', 'Memória']) {
+        await page.getByRole('button', { name: mode, exact: true }).click();
+        await scrollToEnd(page.locator('.studio-learning > aside'));
+        await scrollToEnd(page.locator('.studio-learning > article'));
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollHeight <= innerHeight + 1 && window.scrollY === 0,
+        ),
+      ).toBe(true);
+    }
+  } finally {
+    await browser.close();
+  }
+});

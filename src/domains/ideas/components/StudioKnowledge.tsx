@@ -74,8 +74,8 @@ export function StudioKnowledge(props: Props) {
   const item = active?.node;
   const history = active?.idea?.research || [];
   return (
-    <section className="studio-learning grid min-h-0 flex-1 gap-3 overflow-y-auto lg:grid-cols-[minmax(260px,32%)_1fr]">
-      <aside className="hub-panel max-h-72 space-y-3 overflow-y-auto p-4 lg:max-h-none">
+    <section className="studio-learning grid min-h-0 flex-1 gap-3">
+      <aside tabIndex={0} aria-label="Itens do Studio" className="hub-panel space-y-3 p-4">
         <h2 className="text-lg font-semibold">{radar ? 'Radar de oportunidades' : 'Memória empresarial'}</h2>
         <p className="text-xs leading-5 text-slate-400">
           {radar
@@ -115,7 +115,8 @@ export function StudioKnowledge(props: Props) {
       {item && (
         <article
           key={item.id}
-          className="hub-panel min-w-0 space-y-5 p-5 [overflow-wrap:anywhere] lg:overflow-y-auto"
+          tabIndex={0} aria-label="Detalhes do item"
+          className="hub-panel min-w-0 space-y-5 p-5 [overflow-wrap:anywhere]"
         >
           <header className="flex flex-wrap items-start justify-between gap-3">
             <h2 className="text-xl font-semibold">{item.title}</h2>
@@ -140,7 +141,7 @@ export function StudioKnowledge(props: Props) {
               )}
             </div>
           </header>
-          <p className="max-h-40 overflow-y-auto whitespace-pre-line text-sm text-slate-300">{item.body}</p>
+          <p className="whitespace-pre-line text-sm text-slate-300">{item.body}</p>
           {active.idea && radar && !masked && <Assessment idea={active.idea} {...props} />}
           <div className="space-y-2">
             <h3 className="text-sm font-semibold">Conexões sugeridas e materiais reutilizáveis</h3>

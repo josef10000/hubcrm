@@ -144,7 +144,7 @@ export function StudioAnalysis({ orgId, brief, title }: { orgId: string; brief: 
     <details className="space-y-3 text-xs" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer text-teal-200">Compartilhar contexto com um agente</summary>
       <p>Revise o material antes de enviá-lo para a fila de Operações.</p>
-      <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words">{brief}</pre>
+      <pre className="whitespace-pre-wrap break-words">{brief}</pre>
       {agents.isError ? (
         <button onClick={() => void agents.refetch()}>Falha ao carregar agentes · Repetir</button>
       ) : !agents.data?.length ? (

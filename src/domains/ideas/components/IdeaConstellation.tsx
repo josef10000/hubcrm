@@ -79,22 +79,25 @@ export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'dee
       for (const node of nodes) { const idea = ideaById.get(node.id); if (!idea) continue; ctx.shadowBlur = node.id === selectedRef.current ? 28 : 15; ctx.shadowColor = node.color; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2); ctx.fillStyle = node.id === selectedRef.current ? node.color : `${node.color}b8`; ctx.fill(); ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius + 4, 0, Math.PI * 2); ctx.strokeStyle = node.id === selectedRef.current ? `${node.color}88` : `${node.color}24`; ctx.stroke(); if (view.scale < .52 && node.id !== selectedRef.current) continue; ctx.font = `${node.id === selectedRef.current ? '600 13px' : '500 11px'} Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = theme === 'paper' ? '#23313a' : '#eef5ff'; const label = idea.title.length > 24 ? idea.title.slice(0, 23) + '…' : idea.title; ctx.fillText(label || 'Ideia sem título', node.x, node.y + node.radius + 18); }
       ctx.restore();
       // Compact overview minimap: keeps the overall constellation visible while zoomed in.
-      const mapWidth = Math.min(148, Math.max(104, width * .22)), mapHeight = 78, mapX = 14, mapY = height - mapHeight - 14;
-      ctx.save(); ctx.fillStyle = 'rgba(5,10,17,.72)'; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(mapX, mapY, mapWidth, mapHeight, 10); ctx.fill(); ctx.stroke();
-      if (nodes.length) {
-        const minX = Math.min(...nodes.map(node => node.x)), maxX = Math.max(...nodes.map(node => node.x));
-        const minY = Math.min(...nodes.map(node => node.y)), maxY = Math.max(...nodes.map(node => node.y));
-        const scale = Math.min((mapWidth - 18) / Math.max(maxX - minX, 1), (mapHeight - 18) / Math.max(maxY - minY, 1));
-        const offsetX = mapX + (mapWidth - (maxX - minX) * scale) / 2, offsetY = mapY + (mapHeight - (maxY - minY) * scale) / 2;
-        for (const node of nodes) { ctx.beginPath(); ctx.arc(offsetX + (node.x - minX) * scale, offsetY + (node.y - minY) * scale, node.id === selectedRef.current ? 2.8 : 1.7, 0, Math.PI * 2); ctx.fillStyle = node.color; ctx.fill(); }
-        const worldLeft = (-width / 2 - view.x) / view.scale, worldRight = (width / 2 - view.x) / view.scale;
-        const worldTop = (-height / 2 - view.y) / view.scale, worldBottom = (height / 2 - view.y) / view.scale;
-        const left = offsetX + (worldLeft - minX) * scale, right = offsetX + (worldRight - minX) * scale;
-        const top = offsetY + (worldTop - minY) * scale, bottom = offsetY + (worldBottom - minY) * scale;
-        ctx.strokeStyle = 'rgba(94,234,212,.8)'; ctx.lineWidth = 1; ctx.strokeRect(Math.max(mapX, left), Math.max(mapY, top), Math.max(0, Math.min(mapX + mapWidth, right) - Math.max(mapX, left)), Math.max(0, Math.min(mapY + mapHeight, bottom) - Math.max(mapY, top)));
+      if (height >= 360 && width >= 420) {
+        const mapWidth = Math.min(148, Math.max(104, width * .22)), mapHeight = 78, mapX = 14, mapY = height - mapHeight - 62;
+        ctx.save(); ctx.fillStyle = 'rgba(5,10,17,.72)'; ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(mapX, mapY, mapWidth, mapHeight, 10); ctx.fill(); ctx.stroke();
+        if (nodes.length) {
+          const minX = Math.min(...nodes.map(node => node.x)), maxX = Math.max(...nodes.map(node => node.x));
+          const minY = Math.min(...nodes.map(node => node.y)), maxY = Math.max(...nodes.map(node => node.y));
+          const scale = Math.min((mapWidth - 18) / Math.max(maxX - minX, 1), (mapHeight - 18) / Math.max(maxY - minY, 1));
+          const offsetX = mapX + (mapWidth - (maxX - minX) * scale) / 2, offsetY = mapY + (mapHeight - (maxY - minY) * scale) / 2;
+          for (const node of nodes) { ctx.beginPath(); ctx.arc(offsetX + (node.x - minX) * scale, offsetY + (node.y - minY) * scale, node.id === selectedRef.current ? 2.8 : 1.7, 0, Math.PI * 2); ctx.fillStyle = node.color; ctx.fill(); }
+          const worldLeft = (-width / 2 - view.x) / view.scale, worldRight = (width / 2 - view.x) / view.scale;
+          const worldTop = (-height / 2 - view.y) / view.scale, worldBottom = (height / 2 - view.y) / view.scale;
+          const left = offsetX + (worldLeft - minX) * scale, right = offsetX + (worldRight - minX) * scale;
+          const top = offsetY + (worldTop - minY) * scale, bottom = offsetY + (worldBottom - minY) * scale;
+          ctx.strokeStyle = 'rgba(94,234,212,.8)'; ctx.lineWidth = 1; ctx.strokeRect(Math.max(mapX, left), Math.max(mapY, top), Math.max(0, Math.min(mapX + mapWidth, right) - Math.max(mapX, left)), Math.max(0, Math.min(mapY + mapHeight, bottom) - Math.max(mapY, top)));
+        }
+        ctx.restore();
       }
-      ctx.restore(); frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     const point = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(), v = viewRef.current; return { x: (e.clientX - r.left - width / 2 - v.x) / v.scale, y: (e.clientY - r.top - height / 2 - v.y) / v.scale }; };
