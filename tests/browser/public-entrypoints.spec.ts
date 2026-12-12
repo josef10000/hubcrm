@@ -88,3 +88,27 @@ test('opens a public proposal with only its projected data', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Proposta de teste' })).toBeVisible();
   await expect(page.getByRole('button', { name: /aprovar proposta/i })).toBeVisible();
 });
+
+test('Journey keeps a stable experiment assignment only after consent', async ({page}) => {
+  await page.route('**/ab-test',route=>route.fulfill({contentType:'text/html',body:'<html><body></body></html>'}));
+  await page.route('**/ab-events',route=>route.fulfill({json:{}}));
+  await page.goto('/ab-test');
+  await page.addScriptTag({url:'/assets/hub-journey.js'});
+  const groups=await page.evaluate(()=>{
+    const sdk=(window as unknown as {HubJourney:{init:(options:object)=>void;revoke:()=>void}}).HubJourney;
+    const settings={endpoint:location.origin+'/ab-events',experiment:['a1','b1']};
+    const variant=()=>document.documentElement.dataset.hubVariant;
+    sdk.init(settings);
+    const before=variant();
+    sdk.init({...settings,consent:true});
+    const first=variant();
+    sdk.init({...settings,consent:true});
+    const second=variant();
+    sdk.revoke();
+    return {before,first,second,after:variant()};
+  });
+  expect(groups.before).toBeUndefined();
+  expect(['a','b']).toContain(groups.first);
+  expect(groups.first).toBe(groups.second);
+  expect(groups.after).toBeUndefined();
+});

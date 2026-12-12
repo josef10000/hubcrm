@@ -40,7 +40,7 @@ export async function writeCredential(orgId: string, provider: string, secret: s
   await secretRef(orgId, provider).set({ sealed, updatedAtMs: Date.now() });
 }
 export function publicExecution(data: FirebaseFirestore.DocumentData, id: string): Execution {
-  const fields = ['requestKey', 'title', 'instructions', 'agentId', 'kind', 'source', 'chatId', 'messageId', 'status', 'attempt', 'createdAtMs', 'updatedAtMs', 'startedAtMs', 'finishedAtMs', 'resultText', 'errorCode', 'artifactLinks', 'reservedCents', 'actualCostCents'];
+  const fields = ['requestKey', 'title', 'instructions', 'agentId', 'kind', 'source', 'chatId', 'messageId', 'status', 'attempt', 'createdAtMs', 'updatedAtMs', 'authorizedAtMs', 'authorizedVersion', 'startedAtMs', 'finishedAtMs', 'resultText', 'errorCode', 'artifactLinks', 'reservedCents', 'actualCostCents'];
   return { ...Object.fromEntries(fields.filter(key => data[key] !== undefined).map(key => [key, data[key]])), id } as Execution;
 }
 export function connectionPublic(data: ConnectionInput): Connection {

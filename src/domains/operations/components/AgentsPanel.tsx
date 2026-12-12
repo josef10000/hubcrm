@@ -1,3 +1,4 @@
+import { allowsTool, pilotDetails, pilotFor, pilotLevels } from '@/shared/operations/pilot';
 import { useState, type FormEvent } from 'react';
 import { Bot, Import, MessageCircle, Plus, Save } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -11,8 +12,8 @@ import AgentJournal, { joinContext, splitContext } from './AgentJournal';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { HubSelect } from '@/shared/components/HubSelect';
 
-const emptyAgent = (): AgentInput => ({id:crypto.randomUUID(),name:'',role:'',instructions:'',enabled:false,provider:'opencode-go',model:'',tools:[],officeAgentId:'',floorId:'',areaId:''});
-function publicAgent(agent:Agent):AgentInput {return {id:agent.id,name:agent.name,role:agent.role,instructions:agent.instructions,enabled:agent.enabled,provider:agent.provider,model:agent.model,tools:agent.tools,officeAgentId:agent.officeAgentId || '',floorId:agent.floorId || '',areaId:agent.areaId || ''};}
+const emptyAgent = (): AgentInput => ({id:crypto.randomUUID(),name:'',role:'',instructions:'',enabled:false,provider:'opencode-go',model:'',tools:[],pilot:{...pilotFor({}),level:0},officeAgentId:'',floorId:'',areaId:''});
+function publicAgent(agent:Agent):AgentInput {return {id:agent.id,name:agent.name,role:agent.role,instructions:agent.instructions,enabled:agent.enabled,provider:agent.provider,model:agent.model,tools:agent.tools,pilot:pilotFor(agent),officeAgentId:agent.officeAgentId || '',floorId:agent.floorId || '',areaId:agent.areaId || ''};}
 
 export default function AgentsPanel({data,controller,orgId,uid}: {data:Overview;controller:OperationsController;orgId:string;uid:string}) {
   const [selected,setSelected] = useState(data.agents[0]?.id || '');
@@ -50,6 +51,7 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
   const [draft,setDraft] = useState(() => ({ ...initial, instructions: splitContext(initial.instructions).instructions }));
   const [memory,setMemory] = useState(() => splitContext(initial.instructions).memory);
   const masked = useHubPrivacy();
+  const pilot = pilotFor(draft);
   const instructions = joinContext(draft.instructions, memory);
   const [validation,setValidation] = useState('');
   function change<K extends keyof AgentInput>(key:K,value:AgentInput[K]) {setDraft(current => ({...current,[key]:value}));}
@@ -73,9 +75,32 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
     {!masked && <p className="ops-note">Instruções e memória · {instructions.length.toLocaleString('pt-BR')} / 12.000 caracteres</p>}
     <div className="ops-form-columns"><Field label="Provedor de modelos"><HubSelect aria-label="Provedor de modelos" value={draft.provider} onChange={event => change('provider',event.target.value as AgentInput['provider'])}><option value="opencode-go">OpenCode Go · programação</option><option value="auxiliary">Provedor auxiliar · atividades gerais</option></HubSelect></Field>
       <Field label="Modelo do agente" hint="Em branco, utiliza o modelo padrão da conexão."><input aria-label="Modelo do agente" maxLength={120} value={draft.model} onChange={event => change('model',event.target.value)}/></Field></div>
-    <fieldset className="ops-tool-permissions"><legend>Ferramentas permitidas</legend><p className="ops-note">Defina as ações que este agente poderá solicitar nos módulos.</p>
-      <div>{toolNames.map(tool => <label key={tool} className="ops-check"><input type="checkbox" checked={draft.tools.includes(tool)} onChange={event => toggleTool(tool,event.target.checked)}/><span>{toolLabels[tool]}</span></label>)}</div>
+    <fieldset className="ops-tool-permissions">
+      <legend>Piloto automático</legend>
+      <Field label="Autonomia"><HubSelect aria-label="Autonomia" value={pilot.level}
+        onChange={event=>change('pilot',{...pilot,level:Number(event.target.value)})}>
+        {pilotLevels.map((label,index)=><option key={label} value={index}>{index} · {label}</option>)}
+      </HubSelect></Field>
+      <p className="ops-note">{pilotDetails[pilot.level]}</p>
+      <div className="ops-form-columns ops-form-thirds">
+        <Field label="Início"><input type="time" aria-label="Início do turno" required value={pilot.start} onChange={event=>change('pilot',{...pilot,start:event.target.value})}/></Field>
+        <Field label="Fim"><input type="time" aria-label="Fim do turno" required value={pilot.end} onChange={event=>change('pilot',{...pilot,end:event.target.value})}/></Field>
+        {!masked && <Field label="Reserva por tarefa (US$)"><input type="number" min="0" step="0.01" required aria-label="Reserva do agente (US$)" key={initial.id}
+          defaultValue={pilot.taskLimitCents/100} onChange={event=>change('pilot',{...pilot,taskLimitCents:Math.round(event.target.valueAsNumber*100)})}/></Field>}
+      </div>
+      <p className="ops-note">Horário de Brasília. Horários iguais liberam o dia inteiro. Vale a menor reserva entre agente e organização. Zero bloqueia novas tarefas.</p>
     </fieldset>
+    <fieldset className="ops-tool-permissions"><legend>Ferramentas permitidas</legend><p className="ops-note">Defina as ações que este agente poderá solicitar nos módulos.</p>
+      <div>{toolNames.map(tool => <label key={tool} className="ops-check"><input type="checkbox" disabled={!allowsTool(pilot.level,tool)} checked={allowsTool(pilot.level,tool)&&draft.tools.includes(tool)} onChange={event => toggleTool(tool,event.target.checked)}/><span>{toolLabels[tool]}</span></label>)}</div>
+    </fieldset>
+    {pilot.level>=3 && draft.tools.length>0 && <fieldset className="ops-tool-permissions">
+      <legend>Exigir autorização prévia</legend>
+      <p className="ops-note">Se uma ferramenta marcada estiver liberada, cada pedido precisa da sua autorização antes de iniciar. A autorização vale para a tentativa inteira.</p>
+      <div>{draft.tools.filter(tool=>allowsTool(pilot.level,tool)).map(tool=><label className="ops-check" key={tool}>
+        <input type="checkbox" checked={pilot.reviewTools.includes(tool)} onChange={event=>change('pilot',{...pilot,reviewTools:event.target.checked?[...pilot.reviewTools,tool]:pilot.reviewTools.filter(t=>t!==tool)})}/>
+        <span>{toolLabels[tool]}</span>
+      </label>)}</div>
+    </fieldset>}
     <label className="ops-check"><input type="checkbox" checked={draft.enabled} onChange={event => change('enabled',event.target.checked)}/><span>Habilitar este agente para receber tarefas</span></label>
     <p className="ops-note">Identificador: <code>{draft.id}</code></p>
     {validation && <p className="ops-error" role="alert">{validation}</p>}

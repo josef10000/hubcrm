@@ -1,3 +1,4 @@
+import { allowsTool, pilotFor, pilotGate } from '../../src/shared/operations/pilot.js';
 import { db } from '../_utils/firebase.js';
 import { AUDIO_TRANSCRIPTION_INSTRUCTION, defaultPolicy, sourceAudioFromAttachments, type Agent, type ExecutionInput, type ExecutionResultInput, type OperationsPolicy } from '../../src/shared/operations/contracts.js';
 import { OperationsError, record } from './errors.js';
@@ -116,19 +117,21 @@ export async function claimExecution(orgId: string, workerId: string) {
       const data = snapshot.data();
       const agent = agents.get(data.agentId);
       const provider = agent ? providers.get(agent.provider) : undefined;
-      return agent?.enabled === true && Boolean(agent.model) && provider?.enabled === true && provider.credentialConfigured === true &&
+      return agent?.enabled === true && pilotGate(agent, data, now) === 'open' && Boolean(agent.model) && provider?.enabled === true && provider.credentialConfigured === true &&
         (agent.provider !== 'opencode-go' || data.kind === 'coding');
     });
     if (!candidate) return { execution: null };
     const buckets = budgetBuckets(now);
     const [month, day] = await Promise.all([transaction.get(usageRef(orgId, buckets.month)), transaction.get(usageRef(orgId, buckets.day))]);
-    const reserve = policy.perTaskBudgetCents;
+    const agent = agents.get(candidate.data().agentId)!;
+    const pilot = pilotFor(agent);
+    const reserve = Math.min(policy.perTaskBudgetCents, pilot.taskLimitCents);
     if (count(month.data()?.spentCents) + count(month.data()?.reservedCents) + reserve > policy.monthlyBudgetCents ||
       count(day.data()?.spentCents) + count(day.data()?.reservedCents) + reserve > policy.dailyBudgetCents) return { execution: null };
     const token = newLease();
     const leaseExpiresAtMs = now + policy.maxTaskMinutes * 60_000 + 30_000;
     const updated = { ...candidate.data(), agentId: String(candidate.data().agentId), status: 'running', attempt: count(candidate.data().attempt) + 1, updatedAtMs: now, startedAtMs: now,
-      leaseTokenHash: digest(token), leaseExpiresAtMs, workerId, reservedCents: reserve,
+      agentVersion: agent.updatedAtMs ?? 0, leaseTokenHash: digest(token), leaseExpiresAtMs, workerId, reservedCents: reserve,
       chargeMonth: buckets.month, chargeDay: buckets.day, settled: false, errorCode: '' };
     transaction.set(candidate.ref, updated);
     transaction.set(config, { activeExecutionIds: [...ids, candidate.id] }, { merge: true });
@@ -136,7 +139,8 @@ export async function claimExecution(orgId: string, workerId: string) {
       transaction.set(usageRef(orgId, bucket), { spentCents: count(snapshot.data()?.spentCents), reservedCents: count(snapshot.data()?.reservedCents) + reserve, updatedAtMs: now }, { merge: true });
     }
     const sourceAudio = candidate.data()?.sourceAudio;
-    return { execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: agents.get(updated.agentId), policy };
+    return { execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
+      policy: { ...policy, perTaskBudgetCents: reserve } };
   });
 }
 
@@ -144,7 +148,9 @@ export async function isLeaseActive(orgId: string, id: string, token: string) {
   const [execution, config] = await Promise.all([executionRef(orgId, id).get(), configRef(orgId).get()]);
   const data = execution.data();
   if (!data || !leaseActive(data, token, Date.now()) || policyFrom(config.data()).paused) return false;
-  return (await agentRef(orgId, data.agentId).get()).data()?.enabled === true;
+  const agent = (await agentRef(orgId, data.agentId).get()).data() as Agent | undefined;
+  return !!agent && pilotGate(agent, data, Date.now()) === 'open' &&
+    (data.agentVersion ?? 0) === (agent.updatedAtMs ?? 0) && count(config.data()?.stoppedAtMs) < data.startedAtMs;
 }
 
 function settleBudget(transaction: FirebaseFirestore.Transaction, orgId: string, data: FirebaseFirestore.DocumentData,
@@ -168,7 +174,11 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
     const usages = await Promise.all([data.chargeMonth, data.chargeDay].map(bucket => transaction.get(usageRef(orgId, bucket))));
     const policy = policyFrom(configSnapshot.data());
     const actual = input.costCents ?? count(data.reservedCents);
-    const status = input.status === 'failed' ? 'failed' : policy.requireReview ? 'awaiting_review' : 'completed';
+    const agent = (await transaction.get(agentRef(orgId, data.agentId))).data() as Agent | undefined;
+    const blocked = !agent || policy.paused || pilotGate(agent, data, now) !== 'open' ||
+      (data.agentVersion ?? 0) !== (agent.updatedAtMs ?? 0) || count(configSnapshot.data()?.stoppedAtMs) >= data.startedAtMs;
+    const review = blocked || policy.requireReview || !agent || pilotFor(agent).level <= 2 || actual > count(data.reservedCents);
+    const status = input.status === 'failed' ? 'failed' : review ? 'awaiting_review' : 'completed';
     const links = [...(Array.isArray(data.artifactLinks) ? data.artifactLinks : []), ...input.artifactLinks];
     const uniqueLinks = links.filter((link, index) => links.findIndex(item => item.url === link.url) === index).slice(0, 50);
     let chat: FirebaseFirestore.DocumentReference | undefined;
@@ -177,7 +187,6 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
       chat = orgRef(orgId).collection('chats').doc(data.chatId);
       chatData = (await transaction.get(chat)).data();
     }
-    const agent = (await transaction.get(agentRef(orgId, data.agentId))).data();
     const evolutionData = evolution.data();
     const deliveryAllowed = status === 'completed' && data.source === 'whatsapp' && data.whatsapp && evolutionData?.enabled === true &&
       evolutionData.autoReply === true && evolutionData.instance === data.whatsapp.instance &&
@@ -188,8 +197,8 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
     transaction.set(ref, updated);
     settleBudget(transaction, orgId, data, usages, actual, now);
     transaction.set(configRef(orgId), { activeExecutionIds: activeIds(configSnapshot.data()).filter(id => id !== ref.id) }, { merge: true });
-    if (chat && chatData && chatData.agentId === data.agentId && chatData.routingMode === 'agent' && Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
-      const text = input.resultText || (status === 'failed' ? 'Não consegui concluir este pedido. Consulte a execução na Central de Integrações.' : 'A execução foi concluída.');
+    if (!blocked && chat && chatData && chatData.agentId === data.agentId && chatData.routingMode === 'agent' && Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
+      const text = status === 'awaiting_review' ? 'O resultado está aguardando sua revisão na Central de Integrações.' : input.resultText || (status === 'failed' ? 'Não consegui concluir este pedido. Consulte a execução na Central de Integrações.' : 'A execução foi concluída.');
       const message = { text, senderId: `agent:${data.agentId}`, senderName: String(agent?.name || 'Agente'), attachments: [], mentions: [],
         type: 'bot_response', isBot: true, botName: String(agent?.name || 'Agente'), createdAt: new Date(now), status: 'sent', executionId: ref.id };
       transaction.set(chat.collection('messages').doc(`execution_${ref.id}_${data.attempt}`), message);
@@ -273,6 +282,19 @@ export async function changeExecution(orgId: string, id: string, action: string)
     const buckets = [...new Set(activeRows.flatMap(item => item.data()?.status === 'running' && item.data()?.settled !== true
       ? [item.data()?.chargeMonth, item.data()?.chargeDay].filter((bucket): bucket is string => typeof bucket === 'string') : []))];
     const usageSnapshots = await Promise.all(buckets.map(bucket => transaction.get(usageRef(orgId, bucket))));
+    if (action === 'approve' && data.source === 'chat' && data.chatId && data.resultText) {
+      const chat = orgRef(orgId).collection('chats').doc(data.chatId);
+      const chatData = (await transaction.get(chat)).data();
+      if (chatData?.agentId === data.agentId && chatData?.routingMode === 'agent' &&
+        Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
+        const message = { text: String(data.resultText), senderId: 'agent:' + data.agentId,
+          senderName: 'Agente', type: 'bot_response', isBot: true, botName: 'Agente', status: 'sent',
+          attachments: [], mentions: [], executionId: id, createdAt: new Date(now) };
+        transaction.set(chat.collection('messages').doc('approved_' + id + '_' + data.attempt), message);
+        transaction.update(chat, { lastMessage: { text: message.text.slice(0, 300), senderId: message.senderId,
+          senderName: message.senderName, createdAt: message.createdAt }, updatedAt: message.createdAt });
+      }
+    }
     const balances = new Map(buckets.map((bucket, index) => [bucket, {
       spentCents: count(usageSnapshots[index].data()?.spentCents), reservedCents: count(usageSnapshots[index].data()?.reservedCents),
     }]));
@@ -286,7 +308,7 @@ export async function changeExecution(orgId: string, id: string, action: string)
     for (const [bucket, balance] of balances) transaction.set(usageRef(orgId, bucket), { ...balance, updatedAtMs: now }, { merge: true });
     const settlesPrimary = data.status === 'running' && data.settled !== true;
     transaction.update(ref, { status: target, updatedAtMs: now, leaseExpiresAtMs: 0, leaseTokenHash: '',
-      ...(action === 'retry' ? { errorCode: '', resultText: '', settled: false } : { finishedAtMs: now }),
+      ...(action === 'retry' ? { errorCode: '', resultText: '', settled: false, authorizedAtMs: 0, authorizedVersion: 0 } : { finishedAtMs: now }),
       ...(settlesPrimary ? { actualCostCents: count(data.reservedCents), costEstimated: true, settled: true } : {}) });
     const cancelledIds = new Set([id, ...descendants.filter(child => !['completed', 'failed', 'cancelled'].includes(String(child.data().status))).map(child => child.id)]);
     for (const child of descendants) if (cancelledIds.has(child.id)) {

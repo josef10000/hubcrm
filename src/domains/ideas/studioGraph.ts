@@ -30,7 +30,12 @@ const node = (kind: StudioNodeKind, id: string, title: string, body: string, tar
 
 export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, creatives, canvases, orgId, standalone }: StudioGraphSources): StudioGraphNode[] {
   
-  const nodes: StudioGraphNode[] = ideas.map(idea => ({ ...idea, nodeKind: 'idea', sourceId: idea.id, system: false }));
+  const nodes: StudioGraphNode[] = ideas.map(idea => {
+    const projected = { ...idea };
+    delete projected.research;
+    delete projected.rating;
+    return { ...projected, nodeKind: 'idea', sourceId: idea.id, system: false };
+  });
   const lookup = new Map<string, StudioGraphNode>();
   const add = (entry: StudioGraphNode) => { nodes.push(entry); lookup.set(key(entry.nodeKind, entry.sourceId), entry); };
 
@@ -42,9 +47,9 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
   canvases.forEach(canvas => add(node('canvas', canvas.id, canvas.title, 'Prancheta do Canvas', `${standalone ? "/ideas-studio/canvas" : "/canvas"}/${encodeURIComponent(canvas.id)}`, 'Prancheta')));
 
   const connect = (a: StudioGraphNode | undefined, b: StudioGraphNode | undefined, label = 'Relacionada a') => {
-    if (!a || !b || a.id === b.id || a.relations.some(relation => relation.id === b.id)) return;
-    a.relations = [...a.relations, { id: b.id, label } satisfies IdeaRelation];
-    b.relations = [...b.relations, { id: a.id, label } satisfies IdeaRelation];
+    if (!a || !b || a.id === b.id) return;
+    if (!a.relations.some(relation => relation.id === b.id)) a.relations = [...a.relations, { id: b.id, label } satisfies IdeaRelation];
+    if (!b.relations.some(relation => relation.id === a.id)) b.relations = [...b.relations, { id: a.id, label } satisfies IdeaRelation];
   };
   const productById = new Map<string | undefined, StudioGraphNode>(products.map(item => [item.id, lookup.get(key('product', item.id))!]));
   const icpById = new Map<string | undefined, StudioGraphNode>(icps.map(item => [item.id, lookup.get(key('icp', item.id))!]));

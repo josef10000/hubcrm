@@ -1179,3 +1179,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - A conciliação do Asaas consulta lotes no servidor, sem emitir cobranças. O checkout preserva o identificador de tentativa para Pix, boleto e cartão. Eventos de jornada com falha têm fila persistente e reprocessamento diário.
 - Perfis de aparência ficam em appearanceProfiles por uid, com imagem local. A revogação de sessões depende da renovação dos tokens. O Canvas restaura versões manuais em cópias. A busca do chat abrange mensagens carregadas.
 - O carregamento de leads depende da tela. O Firestore em tempo real distingue a primeira leitura de uma coleção vazia e propaga falhas. Os testes de interface usam HubSelect.
+
+## 2026-12-12 — Operação assistida, sem Android
+- Em /business, use tab=inteligencia, historico, pulse, automacoes, biblioteca, experimentos ou simulador. As áreas carregam sob demanda. O Pulse segue o cron diário das 11 UTC e começa desligado. Alertas internos não incluem valores financeiros. Entrega externa exige destino privado configurado e escolha explícita.
+- O Arquiteto aceita /funnels?idea=... e mantém o pipeline dentro dos funis. Ideas Studio tem view=memory e view=radar. A pesquisa externa passa pelo gateway e pela revisão do proprietário antes de virar ideia.
+- Agentes existentes sem piloto configurado ficam no nível 2. Aprovação por tentativa, limites e pausa valem no servidor. A execução requer gateway e runtime conectados. Automações de pagamento consultam lotes de 25 no cron ou sob demanda.
+- Dados comerciais têm limites sinalizados. O Hub Vault preserva versões, verifica referências em amostra e arquiva materiais. Arquivos enviados ao R2 têm URL pública. O experimento A/B opcional usa Hub Journey após consentimento.
+- Consulte docs/CENTRAL_NEGOCIOS.md para configuração, escopo, testes e dependências. Nenhum aplicativo Android foi criado.

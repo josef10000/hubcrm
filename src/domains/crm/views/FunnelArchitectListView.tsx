@@ -1,3 +1,4 @@
+import { ProductPipelineStart } from '../funnel-editor/components/ProductPipelineStart';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import React, { useRef } from 'react';
 import { useFunnelArchitectListController } from '../hooks/useFunnelArchitectListController';
@@ -148,6 +149,8 @@ export default function FunnelArchitectListView() {
             )}
           </div>
         </div>
+
+        <ProductPipelineStart create={handleUseTemplate} busy={creating} />
 
         {/* Barra de Filtros e Busca */}
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white/[0.02] border border-white/10 p-3 rounded-2xl">

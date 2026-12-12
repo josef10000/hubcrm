@@ -1,10 +1,13 @@
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { evidenceSchema, ratingSchema, type Evidence, type Rating } from './knowledge';
+import { runTransaction, addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export type IdeaStatus = 'inbox' | 'exploring' | 'chosen' | 'archived';
 export type IdeaRelation = { id: string; label: string };
 export interface IdeaRecord {
   id: string;
+  research?: Evidence[];
+  rating?: Rating;
   title: string;
   body: string;
   url: string;
@@ -32,6 +35,11 @@ const dateValue = (value: unknown): Date | undefined => {
   return undefined;
 };
 const clean = (item: Record<string, unknown>): IdeaRecord => ({
+  research: Array.isArray(item.research) ? item.research.slice(-100).flatMap(row => {
+    const parsed = evidenceSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  }) : [],
+  rating: ratingSchema.safeParse(item.rating).data,
   id: String(item.id || ''), title: String(item.title || ''), body: String(item.body || ''), url: String(item.url || ''), imageUrl: String(item.imageUrl || ''),
   tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [], collection: String(item.collection || ''),
   audience: String(item.audience || ''), problem: String(item.problem || ''), promise: String(item.promise || ''), hook: String(item.hook || ''), channel: String(item.channel || ''), nextStep: String(item.nextStep || ''), draftType: String(item.draftType || ''), revisitAt: dateValue(item.revisitAt),
@@ -40,6 +48,37 @@ const clean = (item: Record<string, unknown>): IdeaRecord => ({
   createdAt: dateValue(item.createdAt), updatedAt: dateValue(item.updatedAt),
 });
 export const ideasService = {
+  async research(orgId:string, id:string, evidence?:Evidence, rating?:Rating) {
+    const ref=doc(path(orgId),id);
+    return runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists()) throw new Error('Ideia removida');
+      const saved=clean({...snap.data(),id});
+      const research=saved.research||[];
+      if(evidence) {
+        if(research.length>=100) throw new Error('Limite de 100 registros atingido.');
+        research.push(evidenceSchema.parse(evidence));
+      }
+      const patch={research,...(rating?{rating:ratingSchema.parse(rating)}:{})};
+      tx.update(ref,{...patch,updatedAt:serverTimestamp()});
+      return patch;
+    });
+  },
+  async connect(orgId:string,id:string,target:string,system:boolean,label:string) {
+    if(id===target) return;
+    return runTransaction(db,async tx=>{
+      const links=[[id,target],...(system?[]:[[target,id]])];
+      const docs=await Promise.all(links.map(([from])=>tx.get(doc(path(orgId),from))));
+      docs.forEach((snap,i)=>{
+        if(!snap.exists()) throw new Error('Ideia removida');
+        const relations=clean(snap.data()).relations;
+        const destination=links[i][1];
+        if(!relations.some(r=>r.id===destination)){
+          tx.update(snap.ref,{relations:[...relations,{id:destination,label}],updatedAt:serverTimestamp()});
+        }
+      });
+    });
+  },
   async get(orgId: string, id: string): Promise<IdeaRecord | null> {
     const snapshot = await getDoc(doc(db, 'organizations', orgId, 'ideas', id));
     return snapshot.exists() ? clean({ id: snapshot.id, ...snapshot.data() }) : null;

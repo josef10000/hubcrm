@@ -43,9 +43,15 @@ export default function OperationsCenterView() {
   const [requestSignal,setRequestSignal]=useState(0);
   return <div className="ops-center">
     <header className="ops-header"><div><h1>Integrações e agentes</h1><p>Configure suas conexões, acompanhe as tarefas e prepare a operação real.</p></div>
-      <div className="ops-actions"><Button type="button" variant="secondary" size="sm" className="gap-2" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)} aria-label="Atualizar central"><RefreshCw size={16}/><span>Atualizar</span></Button>
+      <div className="ops-actions">
+        {data && <Button type="button" variant="secondary" size="sm" disabled={Boolean(busy)}
+          onClick={()=>void controller.mutate(data.policy.paused?'resume-operations':'pause-operations')}>
+          {data.policy.paused?'Retomar agentes':'Pausar todos os agentes'}
+        </Button>}
+        <Button type="button" variant="secondary" size="sm" className="gap-2" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)} aria-label="Atualizar central"><RefreshCw size={16}/><span>Atualizar</span></Button>
         <Button type="button" size="sm" className="gap-2" disabled={!data} onClick={()=>{setTab('executions');setRequestSignal(value=>value+1);}}><Plus size={16}/> Novo pedido</Button></div>
     </header>
+    {data?.policy.paused&&<p role="status" className="ops-callout">Agentes pausados. Novas chamadas estão bloqueadas. A VPS interrompe tarefas ativas na próxima verificação. Ações já concluídas permanecem registradas.</p>}
     {error&&<div className="ops-feedback ops-feedback-error" role="alert"><span>{error}</span><Button type="button" variant="ghost" size="sm" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)}>Tentar novamente</Button></div>}
     {notice&&<div className="ops-feedback" role="status"><span>{notice}</span><button type="button" aria-label="Dispensar confirmação" onClick={controller.clearNotice}><X size={16}/></button></div>}
     <div className="ops-layout">
@@ -57,7 +63,7 @@ export default function OperationsCenterView() {
           {tab==='connections'&&<ConnectionsPanel data={data} controller={controller}/>}
           {tab==='agents'&&orgId&&user&&<AgentsPanel data={data} controller={controller} orgId={orgId} uid={user.uid}/>}
           {tab==='executions'&&<ExecutionsPanel data={data} controller={controller} requestSignal={requestSignal} selectedExecutionId={executionId}/>}
-          {tab==='policies'&&<PolicyPanel data={data} controller={controller}/>}
+          {tab==='policies'&&<PolicyPanel key={String(data.policy.paused)} data={data} controller={controller}/>}
           {tab==='installation'&&<InstallationPanel data={data} controller={controller}/>}
         </>}
       </main>

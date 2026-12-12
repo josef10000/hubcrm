@@ -31,6 +31,12 @@ export async function runDailyCron(_req: VercelRequest, res: VercelResponse) {
     const orgPromises = orgsSnapshot.docs.map(async (orgDoc) => {
       const orgId = orgDoc.id;
       results.processedOrgs++;
+      await Promise.all([
+        import('../_growth/automation.js').then(m => m.runAutomations(orgId))
+          .catch(() => console.error('[Cron] Falha nas automações')),
+        import('../_growth/insights.js').then(m => m.schedulePulse(orgId))
+          .catch(() => console.error('[Cron] Falha no Pulse')),
+      ]);
 
       //--- MÓDULO B: AUDITORIA FINANCEIRA (ASZAS) ---
       // Pegar a chave do Asaas nas preferências da organização

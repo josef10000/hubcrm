@@ -35,8 +35,6 @@ export default function PolicyPanel({data,controller}: {data:Overview;controller
       <div className="ops-form-columns"><Field label="Tarefas simultâneas"><input aria-label="Tarefas simultâneas" type="number" min={1} max={5} required value={draft.maxConcurrent} onChange={event=>setDraft(current=>({...current,maxConcurrent:Number(event.target.value)}))}/></Field>
         <Field label="Tempo máximo por tarefa (minutos)"><input aria-label="Tempo máximo por tarefa (minutos)" type="number" min={1} max={60} required value={draft.maxTaskMinutes} onChange={event=>setDraft(current=>({...current,maxTaskMinutes:Number(event.target.value)}))}/></Field></div>
       <label className="ops-check"><input type="checkbox" checked={draft.requireReview} onChange={event=>setDraft(current=>({...current,requireReview:event.target.checked}))}/><span>Encaminhar resultados para minha revisão</span></label>
-      <label className="ops-check"><input type="checkbox" checked={draft.paused} onChange={event=>setDraft(current=>({...current,paused:event.target.checked}))}/><span>Pausar novas execuções</span></label>
-      <p className="ops-note">A pausa impede novas tarefas. Execuções já iniciadas são acompanhadas pela aba Execuções e podem ser canceladas individualmente.</p>
       {validation&&<p className="ops-error" role="alert">{validation}</p>}
       <Button type="submit" className="gap-2" disabled={Boolean(controller.busy)}><Save size={16}/> Salvar políticas</Button>
     </form>

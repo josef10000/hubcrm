@@ -1,0 +1,259 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { HubSelect } from '@/shared/components/HubSelect';
+import { growthRequest } from '@/shared/growth/growthApi';
+import { periods, currency, type Activity, type Intelligence, type PeriodKey } from '@/shared/intelligence';
+import PulseDelivery from './PulseDelivery';
+
+const fmt = (n: number) =>
+  new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+function Timeline({ events }: { events: Activity[] }) {
+  const [term, setTerm] = useState('');
+  const [limit, setLimit] = useState(40);
+  const [filters, set] = useState<Record<string, string>>({});
+  const fields = ['module', 'agent', 'product', 'niche'] as const;
+  const rows = events.filter(
+    (e) =>
+      fields.every((k) => !filters[k] || filters[k] === e[k]) &&
+      Object.values(e).join(' ').toLowerCase().includes(term.trim().toLowerCase()),
+  );
+  return (
+    <section className="space-y-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        <input
+          type="search"
+          aria-label="Pesquisar atividade"
+          placeholder="Buscar atividade…"
+          className="rounded-xl border border-current/15 p-2"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+        />
+        {fields.map((k, i) => {
+          const label = ['Módulos', 'Agentes ou autores', 'Produtos', 'Nichos ou categorias'][i];
+          return (
+            <HubSelect
+              key={k}
+              aria-label={label}
+              value={filters[k] || ''}
+              onChange={(e) => set({ ...filters, [k]: e.target.value })}
+            >
+              <option value="">{label}</option>
+              {[...new Set(events.map((e) => e[k]).filter(Boolean))].sort().map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </HubSelect>
+          );
+        })}
+      </div>
+      <p className="text-xs text-text-muted">
+        {rows.length} registros · Horário de Brasília. Alterações de cadastro mostram o estado mais recente. A
+        auditoria preserva os eventos registrados.
+      </p>
+      <ol className="border-l border-current/15 pl-4">
+        {rows.slice(0, limit).map((e) => (
+          <li key={e.id} className="relative border-b border-current/10">
+            <span className="absolute -left-[21px] top-6 h-2 w-2 rounded-full bg-primary-400" />
+            <Link
+              to={e.link}
+              target={e.link === '/ideas-studio' ? '_blank' : undefined}
+              rel="noopener noreferrer"
+              className="grid gap-1 py-4 hover:text-primary-400 md:grid-cols-[9rem_1fr_auto]"
+            >
+              <time className="text-xs text-text-muted">{fmt(e.at)}</time>
+              <div className="min-w-0 break-words">
+                <b>{e.title}</b>
+                <p className="text-sm text-text-muted">
+                  {[e.module, e.agent, e.product !== e.title && e.product, e.niche].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <span className="text-xs">{e.status} ↗</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {!rows.length && <p>Nenhum evento neste recorte.</p>}
+      {limit < rows.length && <button onClick={() => setLimit(limit + 40)}>Carregar mais</button>}
+    </section>
+  );
+}
+export default function Insights({ orgId, mode, masked }: { orgId: string; mode: string; masked: boolean }) {
+  const [windowKey, setKey] = useState<PeriodKey>(mode === 'historico' ? 'today' : 'daily');
+  const [agent, setAgent] = useState('');
+  const [requestKey, setRequest] = useState(() => crypto.randomUUID());
+  const query = useQuery({
+    queryKey: ['intelligence', orgId, windowKey],
+    queryFn: ({ signal }) =>
+      growthRequest<Intelligence>(orgId, 'intelligence', undefined, { window: windowKey }, signal),
+    staleTime: 90000,
+    retry: 1,
+    enabled: !masked,
+  });
+  const task = useMutation({
+    mutationFn: () =>
+      growthRequest<{ status: string }>(orgId, 'insight-action', {
+        agentId: agent,
+        window: windowKey,
+        requestKey,
+      }),
+  });
+  const data = query.data;
+  const pulse = mode === 'pulse';
+  useEffect(
+    () => () => {
+      window.speechSynthesis?.cancel();
+    },
+    [masked, mode, windowKey],
+  );
+  if (masked) return <p className="hub-panel p-6">**** · Relatório oculto pelo modo privacidade.</p>;
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">
+            {pulse ? 'Hub Pulse' : mode === 'historico' ? 'Linha do tempo' : 'Inteligência comercial'}
+          </h2>
+          <p className="text-sm text-text-muted">
+            {data && data.from + ' a ' + data.to + ' · Consulta em ' + fmt(data.readAt)}
+          </p>
+        </div>
+        <div className="w-64">
+          <HubSelect
+            aria-label="Janela de análise"
+            value={windowKey}
+            onChange={(e) => {
+              setKey(e.target.value as PeriodKey);
+              task.reset();
+              setRequest(crypto.randomUUID());
+            }}
+          >
+            {Object.entries(periods).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </HubSelect>
+        </div>
+      </header>
+      {query.isError ? (
+        <button onClick={() => void query.refetch()}>Dados indisponíveis · Tentar novamente</button>
+      ) : !data ? (
+        <p role="status">Consultando indicadores…</p>
+      ) : (
+        <>
+          {!!data.partial.length && (
+            <p role="alert" className="text-amber-500">
+              Leitura parcial · {data.partial.join(' · ')}
+            </p>
+          )}
+          {mode === 'historico' ? (
+            <Timeline key={windowKey} events={data.activity} />
+          ) : (
+            <>
+              <section className="hub-panel space-y-4 p-5">
+                <p className="max-w-3xl text-lg leading-relaxed">{data.summary}</p>
+                <p className="text-xs text-text-muted">
+                  Regras locais · Valores comerciais após estornos registrados, antes de custos. Afiliados entram
+                  pela comissão.{' '}
+                  {windowKey === 'today'
+                    ? 'O dia em andamento não é comparado.'
+                    : 'Comparação com o período anterior completo quando há dados suficientes.'}
+                </p>
+                {pulse && 'speechSynthesis' in window && (
+                  <div className="flex gap-4 text-primary-400">
+                    <button
+                      onClick={() => {
+                        speechSynthesis.cancel();
+                        const speech = new SpeechSynthesisUtterance(data.summary);
+                        speech.lang = 'pt-BR';
+                        speechSynthesis.speak(speech);
+                      }}
+                    >
+                      Ouvir resumo
+                    </button>
+                    <button onClick={() => speechSynthesis.cancel()}>Parar</button>
+                  </div>
+                )}
+                {!pulse && (
+                  <div className="hub-metric-grid sm:grid-cols-3">
+                    {[
+                      ['Vendas', data.metrics.orders],
+                      ['Receita comercial', currency(data.metrics.cents)],
+                      ['Sessões', data.metrics.sessions],
+                    ].map(([label, value]) => (
+                      <div className="hub-metric-tile" key={label}>
+                        <span data-hub-metric-label>{label}</span>
+                        <strong data-hub-metric-value>{value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+              <div className="grid gap-3 md:grid-cols-2">
+                {data.signals.map((s) => (
+                  <article key={s.title} className="hub-panel space-y-2 p-5">
+                    <b
+                      className={
+                        s.priority === 'attention'
+                          ? 'text-amber-500'
+                          : s.priority === 'good'
+                            ? 'text-emerald-500'
+                            : ''
+                      }
+                    >
+                      {s.title}
+                    </b>
+                    <p className="text-sm text-text-muted">{s.evidence}</p>
+                    <Link className="text-sm text-primary-400" to={s.link}>
+                      {s.action} →
+                    </Link>
+                  </article>
+                ))}
+              </div>
+              <section className="hub-panel space-y-3 p-5">
+                <h3>Análise por agente</h3>
+                <p className="text-sm text-text-muted">
+                  Envia apenas os indicadores agregados para a fila. A execução depende da VPS, do agente e das
+                  aprovações de Operações.
+                </p>
+                {data.agents.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <HubSelect
+                      aria-label="Agente responsável"
+                      value={agent}
+                      onChange={(e) => {
+                        setAgent(e.target.value);
+                        task.reset();
+                        setRequest(crypto.randomUUID());
+                      }}
+                    >
+                      <option value="">Escolha um agente</option>
+                      {data.agents.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </HubSelect>
+                    <button
+                      disabled={!agent || task.isPending || task.isSuccess}
+                      onClick={() => task.mutate()}
+                      className="text-primary-400 disabled:opacity-50"
+                    >
+                      Solicitar análise
+                    </button>
+                  </div>
+                )}
+                {task.isError && <p role="alert">{task.error.message}</p>}
+                {task.isSuccess && <p role="status">Pedido registrado · {task.data.status}</p>}
+                <Link to="/operations">Abrir Operações →</Link>
+              </section>
+            </>
+          )}
+        </>
+      )}
+      {pulse && <PulseDelivery orgId={orgId} />}
+    </div>
+  );
+}

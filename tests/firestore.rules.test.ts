@@ -88,6 +88,20 @@ describe('Firestore security rules', () => {
     await assertSucceeds(deleteDoc(personal));
   });
 
+  it('keeps enterprise records scoped to the verified owner and automation state server-only', async () => {
+    const owner = authenticatedDb('owner', 'jfs102019@hotmail.com', { email_verified: true });
+    const staff = authenticatedDb('staff-user', 'staff@example.com');
+    for (const group of ['enterpriseAssets', 'enterpriseExperiments', 'enterpriseScenarios']) {
+      const path = 'organizations/owner/'+group+'/record';
+      await assertSucceeds(setDoc(doc(owner,path), {name:'teste'}));
+      await assertFails(getDoc(doc(staff,path)));
+      await assertFails(setDoc(doc(owner,'organizations/other/'+group+'/record'), {name:'teste'}));
+    }
+    for(const group of ['enterprisePulse','enterpriseAudit','enterpriseAutomations','enterpriseAutomationRuns']){
+      await assertFails(setDoc(doc(owner,'organizations/owner/'+group+'/record'), {name:'teste'}));
+    }
+  });
+
   beforeAll(async () => {
     const rules = await readFile('firestore.rules', 'utf8');
     environment = await initializeTestEnvironment({

@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(now);
   memory.rows.set(currentPath, { agentId: 'davinci', status: 'running', leaseTokenHash: leaseHash,
     leaseExpiresAtMs: now + 60_000, attempt: 1, artifactLinks: [], createdByUid: 'human-owner' });
-  memory.rows.set(agentPath, { enabled: true, tools });
+  memory.rows.set(agentPath, { enabled: true, tools, pilot: { level: 4, start: '00:00', end: '00:00', reviewTools: [], taskLimitCents: 100 } });
   memory.rows.set(configPath, { policy: { paused: false } });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -82,12 +82,25 @@ describe('operation domain tools', () => {
     expect(memory.writes).toBe(0);
   });
 
+  it.each([0, 1, 2])('blocks writes at level %i without prior approval', async level => {
+    memory.rows.set(agentPath, { enabled: true, tools, pilot: { level, start: '00:00', end: '00:00', reviewTools: [], taskLimitCents: 100 } });
+    await expect(executeOperationTool(context())).rejects.toMatchObject({ code: 'PILOT_RESTRICTED' });
+    expect(memory.writes).toBe(0);
+  });
+
+  it('does not restore previous leases after emergency stop', async () => {
+    memory.rows.set(configPath, { policy: { paused: false }, stoppedAtMs: now - 100 });
+    memory.rows.set(currentPath, { ...memory.rows.get(currentPath), startedAtMs: now - 200 });
+    await expect(executeOperationTool(context())).rejects.toMatchObject({ code: 'OPERATIONS_PAUSED' });
+    expect(memory.writes).toBe(0);
+  });
+
   it('honors tool revocation and pause even for an otherwise idempotent replay', async () => {
     await executeOperationTool(context());
     const writes = memory.writes;
     memory.rows.set(agentPath, { enabled: true, tools: [] });
     await expect(executeOperationTool(context())).rejects.toMatchObject({ code: 'TOOL_NOT_ALLOWED' });
-    memory.rows.set(agentPath, { enabled: true, tools });
+    memory.rows.set(agentPath, { enabled: true, tools, pilot: { level: 4, start: '00:00', end: '00:00', reviewTools: [], taskLimitCents: 100 } });
     memory.rows.set(configPath, { policy: { paused: true } });
     await expect(executeOperationTool(context())).rejects.toMatchObject({ code: 'OPERATIONS_PAUSED' });
     expect(memory.writes).toBe(writes);

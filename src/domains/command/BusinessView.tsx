@@ -1,12 +1,16 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { useOffers } from '@/hooks/queries/useCRMQueries';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { HubSelect } from '@/shared/components/HubSelect';
-import { Scenario } from './Scenario';
+const Scenario = lazy(() => import('./Scenario').then((m) => ({ default: m.Scenario })));
+const Experiments = lazy(() => import('./Experiments'));
+const Automations = lazy(() => import('./Automations'));
+const Vault = lazy(() => import('./Vault'));
+const Insights = lazy(() => import('./Insights'));
 
 type Sale = {
   id: string;
@@ -26,7 +30,37 @@ type Report = {
   tracking: { backend: string; dailyLimit: number };
   readAt: number;
 };
-const sections = ['Vendas', 'Lançamentos', 'Saúde dos dados', 'Decisões', 'Simulador'];
+const sections = [
+  'Vendas',
+  'Lançamentos',
+  'Saúde dos dados',
+  'Decisões',
+  'Simulador',
+  'Inteligência',
+  'Linha do tempo',
+  'Pulse',
+  'Automações',
+  'Biblioteca',
+  'Experimentos',
+];
+const tabs = [
+  'vendas',
+  'lancamentos',
+  'saude',
+  'decisoes',
+  'simulador',
+  'inteligencia',
+  'historico',
+  'pulse',
+  'automacoes',
+  'biblioteca',
+  'experimentos',
+];
+const groups = [
+  ['Acompanhar', 0, 5, 6, 7],
+  ['Planejar', 1, 4, 10],
+  ['Gerenciar', 8, 9, 2, 3],
+] as const;
 const day = (ms: number) => new Date(ms - 10800000).toISOString().slice(0, 10);
 const sources = ['Digital', 'Físico', 'Afiliado'];
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -36,7 +70,9 @@ export default function BusinessView() {
   const { orgId, uid, isOwner } = useOrgQueryScope();
   const privateMode = useHubPrivacy();
   const { data: offers, isPending, isError } = useOffers();
-  const [section, setSection] = useState(sections[0]);
+  const [params, setParams] = useSearchParams();
+  const active = Math.max(0, tabs.indexOf(params.get('tab') || ''));
+  const section = sections[active];
   const [days, setDays] = useState(1);
   const [filter, setFilter] = useState('');
   const [shown, setShown] = useState(30);
@@ -47,7 +83,7 @@ export default function BusinessView() {
   const report = useQuery({
     queryKey: ['business', orgId, uid, from, to],
     queryFn: ({ signal }) => growthRequest<Report>(orgId!, 'business', undefined, { from, to }, signal),
-    enabled: !!orgId && isOwner && section !== sections[4] && section !== sections[1],
+    enabled: !!orgId && isOwner && [0, 2, 3].includes(active),
     staleTime: 90000,
     refetchInterval: 180000,
     retry: 1,
@@ -110,23 +146,53 @@ export default function BusinessView() {
           Operações e agentes →
         </Link>
       </header>
-      <nav className="my-5 flex flex-wrap gap-2">
-        {sections.map((t) => (
-          <button
-            key={t}
-            aria-pressed={t === section}
-            onClick={() => setSection(t)}
-            className="rounded-xl px-3 py-2 text-sm aria-pressed:bg-primary-500/15 aria-pressed:text-primary-400"
-          >
-            {t}
-          </button>
+      <nav aria-label="Áreas da Central" className="my-5 flex flex-wrap gap-3 border-y border-current/10 py-3">
+        {groups.map(([label, ...ids]) => (
+          <div key={label} className="min-w-0">
+            <div className="pl-2 text-[10px] font-semibold uppercase tracking-widest text-text-muted">{label}</div>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {ids.map((i) => (
+                <button
+                  key={i}
+                  aria-pressed={i === active}
+                  onClick={() => setParams({ tab: tabs[i] })}
+                  className="rounded-xl px-2 py-2 text-sm hover:bg-white/5 aria-pressed:bg-primary-500/15 aria-pressed:text-primary-400"
+                >
+                  {sections[i]}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
-      {section === sections[4] ? (
-        <Scenario masked={privateMode} />
+      {active >= 4 ? (
+        <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
+          {active === 4 ? (
+            <Scenario masked={privateMode} />
+          ) : active === 8 ? (
+            <Automations orgId={orgId} />
+          ) : active === 9 ? (
+            <Vault orgId={orgId} />
+          ) : active === 10 ? (
+            <Experiments orgId={orgId} />
+          ) : (
+            <Insights key={orgId + uid} orgId={orgId} mode={tabs[active]} masked={privateMode} />
+          )}
+        </Suspense>
       ) : section === sections[1] ? (
         <section className="hub-panel space-y-4 p-5">
           <h2 className="font-semibold">Preparação do lançamento</h2>
+          <div className="flex flex-wrap gap-4 text-sm text-primary-400">
+            <Link to={'/funnels?idea=' + encodeURIComponent(selected?.name || '')}>
+              Iniciar pipeline no Arquiteto →
+            </Link>
+            <a href="/ideas-studio?view=radar" target="_blank" rel="noopener noreferrer">
+              Radar de oportunidades ↗
+            </a>
+            <a href="/ideas-studio?view=memory" target="_blank" rel="noopener noreferrer">
+              Memória empresarial ↗
+            </a>
+          </div>
           {isError ? (
             'Catálogo indisponível'
           ) : isPending ? (

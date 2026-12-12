@@ -1,3 +1,4 @@
+import { ProductionPlan } from '../funnel-editor/components/ProductionPlan';
 import { useFunnelGestures } from '../funnel-editor/hooks/useFunnelGestures';
 import { useFunnelSelectionController } from '../funnel-editor/hooks/useFunnelSelectionController';
 import { useFunnelFullscreen } from '../funnel-editor/hooks/useFunnelFullscreen';
@@ -609,6 +610,15 @@ export default function FunnelArchitectEditorView() {
         onOpenVersions={handleOpenVersions}
         onSave={() => handleManualSave()}
         onToggleFullscreenPanels={handleToggleFullscreenPanels}
+      />}
+
+      {!isFullscreen && !isInspectorOpen && <ProductionPlan
+        funnel={funnel}
+        onFocus={handleSearchResult}
+        onEdit={(nodeId, changes) => setFunnel(previous => previous ? {
+          ...previous,
+          nodes: previous.nodes.map(node => node.id === nodeId ? { ...node, ...changes } : node),
+        } : null)}
       />}
 
       {isFullscreen && <FunnelFullscreenControls onHideAll={handleToggleFullscreenPanels} onExit={handleToggleFullscreen} options={[

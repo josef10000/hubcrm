@@ -30,6 +30,17 @@
     try { var previous=JSON.parse(sessionStorage.getItem('hc_journey_session')||'null');if(previous&&previous.expires>Date.now()){session=previous.id;expires=previous.expires;} } catch (_) {}
     if(!session){session=uuid();expires=Date.now()+30*60000;}
     source=query();
+    // Opt-in, stable assignment on the same browser. No storage before consent.
+    var pair=options.experiment;
+    if(Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(function(id){
+      return typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id);
+    })){
+      var seed=pair.join(':')+':'+visitor, hash=2166136261;
+      for(var i=0;i<seed.length;i++)hash=Math.imul(hash^seed.charCodeAt(i),16777619);
+      var index=hash>>>31;
+      source.content=source.publicationId=pair[index];
+      document.documentElement.dataset.hubVariant=index?'b':'a';
+    }else delete document.documentElement.dataset.hubVariant;
     send('session_started');send('page_view');
     if(options.productId)send('product_view');
   }
@@ -44,5 +55,5 @@
     }
     if(anchor.hasAttribute('data-hub-track'))send(anchor.getAttribute('data-hub-track')||'link_click');
   });
-  window.HubJourney={init:init,track:function(kind,extra){send(kind,extra);},revoke:function(){settings=null;session='';visitor='';document.cookie=cookieName+'=; Max-Age=0; Path=/; SameSite=Lax';try{sessionStorage.removeItem('hc_journey_session');}catch(_){}},version:1};
+  window.HubJourney={init:init,track:function(kind,extra){send(kind,extra);},revoke:function(){delete document.documentElement.dataset.hubVariant;settings=null;session='';visitor='';document.cookie=cookieName+'=; Max-Age=0; Path=/; SameSite=Lax';try{sessionStorage.removeItem('hc_journey_session');}catch(_){}},version:1};
 })();

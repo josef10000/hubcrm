@@ -1,3 +1,5 @@
+import { pilotGate, allowsTool, pilotFor } from '@/shared/operations/pilot';
+import { toolLabels } from '../operationsMeta';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronRight, Copy, ExternalLink, Plus, RotateCcw, Send, Square, X } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -17,15 +19,19 @@ export default function ExecutionsPanel({data,controller,requestSignal=0,selecte
   useEffect(()=>{if(selectedExecutionId)setSelected(selectedExecutionId);},[selectedExecutionId]);
   function selectExecution(id:string) {setSelected(id);const params=new URLSearchParams(searchParams);params.set('executionId',id);setSearchParams(params,{replace:true});}
   const execution = data.executions.find(item => item.id === selected);
-  const filtered = data.executions.filter(item => filter === 'all' || item.status === filter);
+  const gateFor = (item: Execution) => {
+    const agent = data.agents.find(entry=>entry.id===item.agentId);
+    return agent && ['queued','awaiting_connection'].includes(item.status) ? pilotGate(agent,item,Date.now()) : undefined;
+  };
+  const filtered = data.executions.filter(item => filter === 'all' || item.status === filter || (filter==='approval' && gateFor(item)==='approval'));
   return <>
     <div className="ops-section-heading"><div><h2>Execuções</h2><p>Acompanhe o caminho do pedido até a entrega nos módulos.</p></div>
       <Button type="button" className="gap-2" size="sm" onClick={() => setShowForm(value => !value)}><Plus size={16}/> Novo pedido</Button>
     </div>
     {showForm && <RequestForm data={data} controller={controller} onClose={() => setShowForm(false)} onSaved={id => {setShowForm(false);if(id)selectExecution(id);}}/>}
-    <div className="ops-list-toolbar"><label>Mostrar<HubSelect aria-label="Filtrar execuções" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todas as execuções</option><option value="awaiting_connection">Aguardando conexão</option><option value="queued">Na fila</option><option value="running">Em execução</option><option value="awaiting_review">Aguardando revisão</option><option value="completed">Concluídas</option><option value="failed">Falhas</option><option value="cancelled">Canceladas</option></HubSelect></label><span>{filtered.length} registro{filtered.length === 1 ? '' : 's'}</span></div>
+    <div className="ops-list-toolbar"><label>Mostrar<HubSelect aria-label="Filtrar execuções" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todas as execuções</option><option value="approval">Autorização prévia</option><option value="awaiting_connection">Aguardando conexão</option><option value="queued">Na fila</option><option value="running">Em execução</option><option value="awaiting_review">Aguardando revisão</option><option value="completed">Concluídas</option><option value="failed">Falhas</option><option value="cancelled">Canceladas</option></HubSelect></label><span>{filtered.length} registro{filtered.length === 1 ? '' : 's'}</span></div>
     {filtered.length ? <div className="ops-split ops-executions-split">
-      <div className="ops-record-list" aria-label="Execuções registradas">{filtered.map(item => <button key={item.id} className="ops-record" aria-pressed={item.id === selected} onClick={() => selectExecution(item.id)}><span><strong>{item.title}</strong><Status value={item.status}/>{item.parentExecutionId&&<small>Pedido delegado</small>}<small>{formatDate(item.createdAtMs)}</small></span><ChevronRight size={16} aria-hidden="true"/></button>)}</div>
+      <div className="ops-record-list" aria-label="Execuções registradas">{filtered.map(item => <button key={item.id} className="ops-record" aria-pressed={item.id === selected} onClick={() => selectExecution(item.id)}><span><strong>{item.title}</strong>{gateFor(item)==='approval'?<small>Aguardando sua autorização</small>:<Status value={item.status}/>}{item.parentExecutionId&&<small>Pedido delegado</small>}<small>{formatDate(item.createdAtMs)}</small></span><ChevronRight size={16} aria-hidden="true"/></button>)}</div>
       <div className="ops-detail">{execution ? <ExecutionDetails execution={execution} data={data} controller={controller} onSelect={selectExecution}/> : <Empty title={selected?'Execução não encontrada na listagem atual':'Escolha uma execução'}>Os detalhes, resultados e ações aparecem aqui. Atualize a central ou escolha outro registro.</Empty>}</div>
     </div> : <Empty title={filter === 'all' ? 'Seu próximo pedido começa aqui' : 'Nenhuma execução neste estado'} action={filter === 'all' ? <Button type="button" variant="secondary" onClick={() => setShowForm(true)}>Registrar primeiro pedido</Button> : undefined}>{filter === 'all' ? 'Você já pode organizar um pedido. A execução real começa quando o agente e o servidor estiverem conectados.' : 'Troque o filtro para consultar os outros registros.'}</Empty>}
   </>;
@@ -67,17 +73,25 @@ function ExecutionDetails({execution,data,controller,onSelect}: {execution:Execu
   const busy = Boolean(controller.busy);
   const action=(value:string)=>void controller.mutate('execution-action',{executionId:execution.id,action:value});
   const agent=data.agents.find(item=>item.id===execution.agentId);
+  const gate=agent && ['queued','awaiting_connection'].includes(execution.status) ? pilotGate(agent,execution,Date.now()) : undefined;
   return <>
     <div className="ops-section-heading"><div><h3>{execution.title}</h3><p>{agent?.name || execution.agentId} · {execution.source === 'whatsapp' ? 'WhatsApp' : execution.source === 'chat' ? 'Hub Chat' : 'Hub Central'}</p></div><Status value={execution.status}/></div>
     {execution.parentExecutionId&&<p className="ops-note">Pedido delegado · <button type="button" className="ops-text-button" onClick={()=>onSelect(execution.parentExecutionId!)}>Abrir pedido original <ChevronRight size={13}/></button></p>}
     <dl className="ops-facts"><div><dt>Criado</dt><dd>{formatDate(execution.createdAtMs)}</dd></div><div><dt>Última atualização</dt><dd>{formatDate(execution.updatedAtMs)}</dd></div><div><dt>Tentativa</dt><dd>{execution.attempt}</dd></div><div><dt>Uso informado</dt><dd>{execution.actualCostCents === undefined ? 'Não informado' : formatMoney(execution.actualCostCents)}</dd></div></dl>
-    {execution.status === 'awaiting_connection' && <p className="ops-callout">O pedido está salvo e aguarda a conexão necessária. Ainda não houve execução pelo agente.</p>}
+    {gate==='approval' && agent && <section className="ops-callout">
+      <p>Este pedido exige autorização antes de iniciar. Ferramentas disponíveis nesta tentativa</p>
+      <p>{agent.tools.filter(tool=>allowsTool(pilotFor(agent).level,tool)).map(tool=>toolLabels[tool]).join(' · ') || 'Nenhuma'}</p>
+      <Button type="button" disabled={busy} onClick={()=>void controller.mutate('authorize-execution',{executionId:execution.id,agentVersion:agent.updatedAtMs ?? 0,attempt:execution.attempt})}>Autorizar esta tentativa</Button>
+    </section>}
+    {gate==='blocked' && <p className="ops-callout">Pedido bloqueado pelo perfil, desativação ou limite do agente.</p>}
+    {gate==='hours' && <p className="ops-callout">Aguardando o horário permitido para o agente.</p>}
+    {gate==='open' && execution.status === 'awaiting_connection' && <p className="ops-callout">O pedido está salvo e aguarda a conexão necessária. Ainda não houve execução pelo agente.</p>}
     <section className="ops-divider"><h4>Instruções</h4><p className="ops-prewrap">{execution.instructions}</p></section>
     {execution.resultText && <section className="ops-divider"><div className="ops-section-heading"><h4>Resultado</h4><Button type="button" variant="ghost" size="sm" aria-label="Copiar resultado" onClick={async()=>{try{await navigator.clipboard.writeText(execution.resultText || '');setCopied('Resultado copiado.');}catch{setCopied('Não foi possível copiar automaticamente. Selecione o texto para copiar.');}}}><Copy size={15}/></Button></div><div className="ops-prewrap ops-result">{execution.resultText}</div>{copied&&<p role="status" className="ops-note">{copied}</p>}</section>}
     {execution.errorCode && <p className="ops-error ops-divider" role="status">Motivo registrado: {execution.errorCode}</p>}
     {execution.artifactLinks.length > 0 && <section className="ops-divider"><h4>Entregas e vínculos</h4><ul className="ops-artifacts">{execution.artifactLinks.map((link,index)=>{const url=safeLink(link.url);return url?<li key={`${url}-${index}`}><a href={url} target={url.startsWith('/')?undefined:'_blank'} rel="noopener noreferrer">{link.label}<ExternalLink size={14}/></a></li>:null;})}</ul></section>}
     <div className="ops-actions ops-divider">
-      {execution.status==='awaiting_review'&&<><Button type="button" disabled={busy} onClick={()=>action('approve')} className="gap-2"><Check size={16}/> Aprovar resultado</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>action('reject')}>Solicitar revisão</Button></>}
+      {execution.status==='awaiting_review'&&<><Button type="button" disabled={busy} onClick={()=>action('approve')} className="gap-2"><Check size={16}/> {execution.source==='chat'?'Aprovar e enviar ao chat':'Aprovar resultado'}</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>action('reject')}>Solicitar revisão</Button></>}
       {['failed','cancelled'].includes(execution.status)&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>action('retry')} className="gap-2"><RotateCcw size={16}/> Tentar novamente</Button>}
       {['awaiting_connection','queued','running','awaiting_review'].includes(execution.status)&&<Button type="button" variant="ghost" disabled={busy} onClick={()=>action('cancel')} className="gap-2"><Square size={14}/> Cancelar execução</Button>}
     </div>

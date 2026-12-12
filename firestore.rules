@@ -659,6 +659,16 @@ service cloud.firestore {
       allow update: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_SETTINGS');
       allow create, delete: if isOwnerEmail();
 
+      function enterpriseOwner() {
+        return isOwnerEmail() && request.auth.token.email_verified == true
+          && (request.auth.uid == orgId || getUserData().orgId == orgId);
+      }
+      match /enterpriseAssets/{id} { allow read, write: if enterpriseOwner(); }
+      match /enterpriseExperiments/{id} { allow read, write: if enterpriseOwner(); }
+      match /enterpriseScenarios/{id} { allow read, write: if enterpriseOwner(); }
+      match /enterpriseAutomations/{id} { allow read: if enterpriseOwner(); }
+      match /enterpriseAutomationRuns/{id} { allow read: if enterpriseOwner(); }
+
       // Configuração compartilhada do Hub Office (layout e cadastro dos agentes).
       // O navegador pode editar o layout; atividade real é escrita pelo serviço (Admin SDK).
       match /agent_office/{configId} {

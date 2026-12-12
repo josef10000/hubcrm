@@ -66,6 +66,15 @@ export interface Connection extends ConnectionInput {
   version?: string;
 }
 
+const wallTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Informe um horário válido.');
+export const pilotSchema = z.object({
+  level: z.number().int().min(0).max(4),
+  start: wallTime,
+  end: wallTime,
+  taskLimitCents: centsSchema,
+  reviewTools: z.array(toolNameSchema).max(toolNames.length),
+}).strict();
+export type Pilot = z.infer<typeof pilotSchema>;
 export const agentInputSchema = z.object({
   id: agentIdSchema,
   name: z.string().trim().min(1).max(80),
@@ -74,6 +83,7 @@ export const agentInputSchema = z.object({
   enabled: z.boolean().default(false),
   provider: z.enum(['opencode-go', 'auxiliary']).default('opencode-go'),
   model: z.string().trim().max(120).default(''),
+  pilot: pilotSchema.optional(),
   tools: z.array(toolNameSchema).max(toolNames.length).default([]).transform(values => [...new Set(values)]),
   officeAgentId: optionalAgentId,
   floorId: optionalAgentId,
@@ -161,6 +171,8 @@ export const executionSchema = executionInputSchema.extend({
   attempt: z.number().int().min(0).max(100),
   createdAtMs: timeSchema,
   updatedAtMs: timeSchema,
+  authorizedAtMs: timeSchema.optional(),
+  authorizedVersion: timeSchema.optional(),
   startedAtMs: timeSchema.optional(),
   finishedAtMs: timeSchema.optional(),
   resultText: z.string().max(60_000).optional(),

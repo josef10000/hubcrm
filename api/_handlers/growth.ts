@@ -40,7 +40,7 @@ export default async function growthHandler(
       throw new OperationsError(413, "too_large", "Requisição muito grande.");
     if (!["GET", "POST"].includes(req.method || ""))
       throw new OperationsError(405, "method", "Método não permitido.");
-    const isRead = ["business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    const isRead = ["research", "intelligence", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -66,6 +66,18 @@ export default async function growthHandler(
           "org_forbidden",
           "Organização não autorizada.",
         );
+      if (op === "research" || op === "review-research") {
+        const { radar } = await import("../_growth/radar.js");
+        return res.status(200).json(await radar(orgId, op, body.input, uid));
+      }
+      if (op === "automation") {
+        const { automation } = await import("../_growth/automation.js");
+        return res.status(200).json(await automation(orgId, body.input, uid));
+      }
+      if (["pulse-config", "pulse-save", "intelligence", "insight-action"].includes(op)) {
+        const { handleInsights } = await import("../_growth/insights.js");
+        return res.status(200).json(await handleInsights(orgId, uid, op, isRead ? req.query : body.input));
+      }
     }
     const input = record(body.input),
       root = orgRef(orgId);
@@ -206,6 +218,10 @@ export default async function growthHandler(
         tx.update(ref, { status: "cancelled" });
       });
       return res.status(200).json({ ok: true });
+    }
+    if (op === "worker-research") {
+      const { radar } = await import("../_growth/radar.js");
+      return res.status(200).json(await radar(orgId, op, body.input));
     }
     if (op === "worker-claim")
       return res

@@ -1,3 +1,5 @@
+import type { Agent } from '../../src/shared/operations/contracts.js';
+import { allowsTool, pilotFor, pilotGate } from '../../src/shared/operations/pilot.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { db } from '../_utils/firebase.js';
 import { prepareToolMutation } from './toolingDrafts.js';
@@ -69,7 +71,12 @@ export async function executeOperationTool(ctx: OperationToolContext): Promise<O
     if (!agentSnapshot.exists || agent?.enabled !== true || !Array.isArray(agent.tools) || !agent.tools.includes(toolName)) {
       throw new OperationToolError(403, 'TOOL_NOT_ALLOWED', 'Este agente não tem permissão para usar a ferramenta.');
     }
-    if (policySnapshot.data()?.policy?.paused === true) throw new OperationToolError(409, 'OPERATIONS_PAUSED', 'As operações estão pausadas.');
+    const currentAgent = agent as Agent;
+    if (pilotGate(currentAgent, execution, now) !== 'open' || !allowsTool(pilotFor(currentAgent).level, toolName) ||
+      (execution.agentVersion ?? 0) !== (agent.updatedAtMs ?? 0)) {
+      throw new OperationToolError(403, 'PILOT_RESTRICTED', 'A política do agente bloqueou esta ação.');
+    }
+    if (policySnapshot.data()?.policy?.paused === true || (policySnapshot.data()?.stoppedAtMs ?? 0) >= execution.startedAtMs) throw new OperationToolError(409, 'OPERATIONS_PAUSED', 'As operações estão pausadas.');
     if (toolName === 'execution.read') return { execution: await readRelatedExecution(transaction, ctx, execution), replayed: false };
     if (receipt.exists) {
       const previous = receipt.data();

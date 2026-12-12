@@ -1,6 +1,6 @@
 import type { CommerceChannelSettings, CommerceOrder, CommerceOrderLine } from './contracts';
 
-import { lineRevenue, netOrderRevenue, isSettled } from '@/shared/commercialRevenue';
+import { contributionCents, lineRevenue, netOrderRevenue, isSettled } from '@/shared/commercialRevenue';
 export { netOrderRevenue, isSettled };
 
 function lineCost(order: CommerceOrder, line: CommerceOrderLine) {
@@ -9,11 +9,7 @@ function lineCost(order: CommerceOrder, line: CommerceOrderLine) {
 }
 
 export function orderContribution(order: CommerceOrder, settings: CommerceChannelSettings) {
-  if (!isSettled(order)) return 0;
-  const revenue = netOrderRevenue(order);
-  const productCost = order.lines.reduce((sum, line) => sum + lineCost(order, line), 0);
-  const variable = Math.round(revenue * (settings.marketplacePercent + settings.paymentPercent + settings.taxPercent) / 100);
-  return revenue - productCost - variable - settings.packingCents - settings.shippingSubsidyCents;
+  return contributionCents(order, settings);
 }
 
 export function productTotals(orders: CommerceOrder[]) {

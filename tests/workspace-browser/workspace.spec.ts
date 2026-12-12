@@ -23,9 +23,9 @@ function stringValue(value: string) {
   return { stringValue: value };
 }
 
-async function seedWorkspace(api: APIRequestContext) {
+async function seedWorkspace(api: APIRequestContext, owner = false) {
   const orgId = `org-${randomUUID()}`;
-  const email = `canvas-${orgId}@example.test`;
+  const email = owner ? 'jfs102019@hotmail.com' : `canvas-${orgId}@example.test`;
   const password = 'local-test-password';
   const account = await api.post(`${authEmulator.origin}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
     data: { email, password, returnSecureToken: true },
@@ -33,6 +33,11 @@ async function seedWorkspace(api: APIRequestContext) {
   await expect(account).toBeOK();
   const body = await account.json() as { localId: string };
   const uid = body.localId;
+  if (owner) {
+    await expect(await api.post(`${authEmulator.origin}/identitytoolkit.googleapis.com/v1/accounts:update?key=demo-key`, {
+      headers: adminHeaders, data: { localId: uid, emailVerified: true },
+    })).toBeOK();
+  }
   const permissions = ['MANAGE_SETTINGS', 'MANAGE_FINANCE', 'MANAGE_CLIENTS', 'MANAGE_LEADS', 'MANAGE_TEAM', 'MANAGE_SUPPORT', 'MANAGE_WIKI', 'VIEW_REPORTS'];
 
   async function put(path: string, fields: Record<string, unknown>) {
@@ -788,4 +793,34 @@ test('personal finance saves widget layout and masks values and charts', async (
   const secondBox = await slots.nth(1).boundingBox();
   expect(firstBox && secondBox && secondBox.y > firstBox.y).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+
+test('business tools for verified owner use existing workspace and isolated records', async ({page, request, baseURL}) => {
+  const {email,password} = await seedWorkspace(request,true);
+  const errors:Error[]=[];
+  page.on('pageerror', error=>errors.push(error));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin===baseURL && url.pathname.startsWith('/api/')){
+      const op=url.searchParams.get('op');
+      const json=op==='intelligence'?{from:'2026-12-11',to:'2026-12-11',metrics:{orders:1,cents:1200,sessions:22},summary:'Resumo de teste',activity:[],agents:[],partial:[],signals:[],readAt:Date.now()}
+        :op==='pulse-config'?{periods:[],channels:[],ready:['chat'],history:[]}
+        :op==='automation'?{flows:[],runs:[],agents:[]}
+        :op==='business'?{sales:[],partial:false,duplicates:0,invalid:0,tracking:{backend:'firestore',dailyLimit:1000},readAt:Date.now()}:{};
+      return route.fulfill({json});
+    }
+    if([baseURL,authEmulator.origin,firestoreEmulator.origin].includes(url.origin))return route.continue();
+    return route.abort();
+  });
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('link',{name:'Central de negócios'}).click();
+  for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault']]){
+    await page.getByRole('navigation',{name:'Áreas da Central'}).getByRole('button',{name:area,exact:true}).click();
+    await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  }
+  expect(errors).toEqual([]);
 });

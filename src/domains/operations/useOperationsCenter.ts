@@ -4,6 +4,8 @@ import type { OperationsPulse, OperationsSnapshot } from '@/shared/operations/co
 import { FULL_SNAPSHOT_INTERVAL_MS, GATEWAY_FRESHNESS_MS, mergeOperationsPulse, nextOperationsPollMs, visibleOperationsData } from './operationsSync';
 
 const labels: Record<string,string> = {
+  'pause-operations':'Agentes pausados.', 'resume-operations':'Agentes liberados conforme suas políticas.',
+  'authorize-execution':'Tentativa autorizada. O início depende do horário, orçamento e conexão.',
   'save-connection':'Conexão salva.', 'save-agent':'Agente salvo.', 'save-policy':'Políticas atualizadas.',
   'create-execution':'Pedido registrado.', 'execution-action':'Execução atualizada.', 'store-secret':'Credencial protegida no servidor.',
   'pairing-token':'Credencial do gateway gerada.', 'test-connection':'Teste de conexão concluído.',

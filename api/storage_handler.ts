@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { verifyHubOwner } from './_utils/authMiddleware.js';
 import { getFirebaseAdmin } from './_utils/firebase.js';
 
 // Singleton para o S3Client para reaproveitamento de conexões e redução de overhead
@@ -87,6 +88,19 @@ async function handleUploadUrl(req: VercelRequest, res: VercelResponse) {
     if (!safeChannelId || safeChannelId.split('/').some((segment: string) => segment === '.' || segment === '..')) {
       return res.status(400).json({ error: 'Pasta de destino inválida.' });
     }
+    const vault = safeChannelId.startsWith('vault/');
+    if (vault) {
+      const uid = await verifyHubOwner(req, res);
+      if (!uid) return;
+      const segments = safeChannelId.split('/');
+      if (segments.length !== 3 || channelId !== safeChannelId || !segments[1] || !segments[2]) {
+        return res.status(400).json({ error: 'Destino inválido para o Hub Vault.' });
+      }
+      if (uid !== segments[1]) {
+        const profile = await getFirebaseAdmin().firestore().collection('profiles').doc(uid).get();
+        if (profile.data()?.orgId !== segments[1]) return res.status(403).json({ error: 'Organização inválida.' });
+      }
+    }
     if (safeChannelId.startsWith('ecommerce/') && !String(fileType).startsWith('image/')) {
       return res.status(415).json({ error: 'O Hub Ecommerce aceita somente imagens neste destino.' });
     }
@@ -111,7 +125,9 @@ async function handleUploadUrl(req: VercelRequest, res: VercelResponse) {
         return res.status(403).json({ error: 'Apenas a gestão da organização pode enviar imagens do catálogo.' });
       }
     }
-    const fileKey = safeChannelId.startsWith('ecommerce/')
+    const fileKey = vault
+      ? `${safeChannelId}/${crypto.randomUUID()}-${sanitizedName}`
+      : safeChannelId.startsWith('ecommerce/')
       ? `${safeChannelId}/images/${Date.now()}-${sanitizedName}`
       : `chat/channels/${safeChannelId}/${category}s/${Date.now()}-${sanitizedName}`;
 

@@ -3,7 +3,7 @@ import { orgRef } from '../_operations/store.js';
 import { expiringCache } from '../_utils/expiringCache.js';
 import { period } from './report.js';
 import { trackingBudget } from './ingestion.js';
-import { netOrderRevenue } from '../../src/shared/commercialRevenue.js';
+import { contributionCents, netOrderRevenue } from '../../src/shared/commercialRevenue.js';
 
 const cache = expiringCache<Awaited<ReturnType<typeof collect>>>(90000, 12);
 export function business(orgId: string, from: unknown, to: unknown) {
@@ -40,7 +40,11 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
   ]);
   // Inequality filters on both fields would exclude historical records without paidAt.
   const physical = [...paid.docs, ...created.docs.filter((doc) => doc.data().paidAt == null)];
+  const settings = physical.length ? await root.collection('ecommerce_channel_settings').limit(50).get() : null;
+  const byChannel = new Map(settings?.docs.map((d) => [d.id, d.data()]));
   const sales: {
+    contribution?: number;
+    niche: string;
     id: string;
     at: number;
     origin: string;
@@ -88,7 +92,25 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
         }
         payments.add(row.paymentId);
       }
+      const channelId = String(row.channel || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 80);
+      const config = byChannel.get(channelId);
+      const contribution =
+        commerce && config
+          ? contributionCents(
+              row as Parameters<typeof contributionCents>[0],
+              config as Parameters<typeof contributionCents>[1],
+            )
+          : NaN;
       sales.push({
+        niche: String(row.niche || row.productConfig?.businessNiche || '').slice(0, 80),
+        ...(Number.isSafeInteger(contribution) ? { contribution } : {}),
         id: origin + ':' + doc.id,
         at,
         origin,

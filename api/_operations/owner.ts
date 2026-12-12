@@ -1,3 +1,4 @@
+import { needsAuthorization, pilotFor } from '../../src/shared/operations/pilot.js';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../_utils/firebase.js';
@@ -5,7 +6,7 @@ import {
   agentInputSchema, connectionInputSchema, defaultPolicy, executionInputSchema, OPERATIONS_CONTRACT_VERSION,
   policySchema, providerIdSchema, providerIds, type Agent, type OfficeAgentReference, type OperationsPulse, type OperationsSnapshot, type OperationsUsage, type Overview,
 } from '../../src/shared/operations/contracts.js';
-import { audit, configRef, connectionPublic, connectionRef, gatewayRef, orgRef, publicExecution, readAgents, readConnections, runtimeRef, writeCredential } from './store.js';
+import { audit, agentRef, executionRef, configRef, connectionPublic, connectionRef, gatewayRef, orgRef, publicExecution, readAgents, readConnections, runtimeRef, writeCredential } from './store.js';
 import { allowedHosts, digest, encryptionReady } from './security.js';
 import { OperationsError, parseInput, record, safeId } from './errors.js';
 import { budgetBuckets, changeExecution, createExecution } from './executions.js';
@@ -97,12 +98,51 @@ export async function ownerOperation(orgId: string, uid: string, op: string, bod
   if (op === 'save-agent') {
     const agent = parseInput(agentInputSchema, body.agent);
     await orgRef(orgId).collection('operationAgents').doc(agent.id).set({ ...agent, updatedAtMs: Date.now() });
-    await audit(orgId, 'agent_saved', agent.id);
+    await audit(orgId, 'agent_saved', agent.id, 'Nível ' + pilotFor(agent).level + ' · ' + agent.tools.length + ' ferramentas');
     return { agent };
+  }
+  if (op === 'pause-operations' || op === 'resume-operations') {
+    const paused = op === 'pause-operations';
+    const batch = db.batch();
+    const now = Date.now();
+    batch.set(configRef(orgId), { policy: { paused }, updatedAtMs: now, ...(paused ? { stoppedAtMs: now } : {}) }, { merge: true });
+    batch.create(orgRef(orgId).collection('operationEvents').doc(), {
+      action: paused ? 'operations_paused' : 'operations_resumed', entityId: 'policy', atMs: now, actor: uid,
+    });
+    await batch.commit();
+    return { paused };
+  }
+  if (op === 'authorize-execution') {
+    const id = safeId(body.executionId);
+    return db.runTransaction(async transaction => {
+      const ref = executionRef(orgId, id);
+      const task = (await transaction.get(ref)).data();
+      if (!task || !['queued', 'awaiting_connection'].includes(task.status)) {
+        throw new OperationsError(409, 'not_pending', 'O pedido não está aguardando autorização.');
+      }
+      const agent = (await transaction.get(agentRef(orgId, task.agentId))).data() as Agent | undefined;
+      if (!agent?.enabled || !needsAuthorization(agent) || body.agentVersion !== (agent.updatedAtMs ?? 0) ||
+        body.attempt !== task.attempt) {
+        throw new OperationsError(409, 'stale_authorization', 'Atualize os dados e confira novamente a autorização.');
+      }
+      const now = Date.now();
+      transaction.update(ref, { authorizedAtMs: now, authorizedVersion: agent.updatedAtMs ?? 0, authorizedBy: uid, updatedAtMs: now });
+      transaction.create(orgRef(orgId).collection('operationEvents').doc(), {
+        action: 'execution_authorized', entityId: id, actor: uid, detail: agent.id, atMs: now,
+      });
+      return { id };
+    });
   }
   if (op === 'save-policy') {
     const policy = parseInput(policySchema, body.policy);
-    await configRef(orgId).set({ policy, updatedAtMs: Date.now() }, { merge: true });
+    await db.runTransaction(async transaction => {
+      const ref = configRef(orgId);
+      const snapshot = await transaction.get(ref);
+      if ((snapshot.data()?.policy?.paused === true) !== policy.paused) {
+        throw new OperationsError(409, 'pause_changed', 'Use o botão da central para pausar ou retomar. Atualize a tela antes de salvar.');
+      }
+      transaction.set(ref, { policy, updatedAtMs: Date.now() }, { merge: true });
+    });
     await audit(orgId, 'policy_saved');
     return { policy };
   }
