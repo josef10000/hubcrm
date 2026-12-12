@@ -1,3 +1,4 @@
+import { isComboNearRenewal } from '@/shared/renewal';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { webcrypto } from 'node:crypto';
 
@@ -21,25 +22,6 @@ const isChurnRisk = (client: { lastContactAt?: number }, churnRiskDays: number):
   if (!client.lastContactAt) return true;
   const diff = (Date.now() - client.lastContactAt) / (1000 * 60 * 60 * 24);
   return diff > churnRiskDays;
-};
-
-const isComboNearRenewal = (client: { comboRenewalDate?: string }): boolean => {
-  if (!client.comboRenewalDate) return false;
-  
-  const parts = client.comboRenewalDate.split('-');
-  if (parts.length !== 3) return false;
-  
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1;
-  const day = parseInt(parts[2], 10);
-  
-  const renewalZero = new Date(year, month, day);
-  
-  const today = new Date();
-  const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  
-  const diffDays = Math.round((renewalZero.getTime() - todayZero.getTime()) / (1000 * 60 * 60 * 24));
-  return diffDays <= 15 && diffDays >= 0;
 };
 
 const generatePublicToken = (): string => {
@@ -95,6 +77,19 @@ describe('CRM Slice — Lógicas Puras', () => {
   });
 
   describe('isComboNearRenewal', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-12T12:00:00Z'));
+    });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('respeita a virada do dia em São Paulo e ignora datas inválidas', () => {
+      const now = new Date('2026-12-12T01:00:00Z');
+      expect(isComboNearRenewal({ comboRenewalDate: '2026-12-26' }, now)).toBe(true);
+      expect(isComboNearRenewal({ comboRenewalDate: '2026-12-27' }, now)).toBe(false);
+      expect(isComboNearRenewal({ comboRenewalDate: '2026-02-30' }, new Date('2026-02-25T10:00:00Z'))).toBe(false);
+    });
+
     it('deve retornar false quando não tem comboRenewalDate', () => {
       expect(isComboNearRenewal({})).toBe(false);
     });

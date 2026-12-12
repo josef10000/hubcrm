@@ -30,9 +30,7 @@ export default function PublicCheckoutPage() {
     submitting,
     setSubmitting,
     submitLock,
-    cardAttempt,
-    reviewingCard,
-    setReviewingCard,
+    reviewingPayment,
     paymentSuccess,
     accessLookup,
     setPaymentSuccess,
@@ -57,7 +55,6 @@ export default function PublicCheckoutPage() {
     selectedBumpIds,
     setSelectedBumpIds,
     activeOffer,
-    cardAttemptKey,
     logoToDisplay,
     customAccentColor,
     toggleBump,
@@ -261,7 +258,7 @@ export default function PublicCheckoutPage() {
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
-                      disabled={submitting || reviewingCard}
+                      disabled={submitting || reviewingPayment || !!paymentLookup}
                       onClick={() => setPaymentMethod('PIX')}
                       className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all ${paymentMethod === 'PIX' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400 shadow-lg shadow-emerald-500/20' : 'bg-black/40 border-white/10 text-gray-400 hover:text-white hover:bg-white/5'}`}
                     >
@@ -272,7 +269,7 @@ export default function PublicCheckoutPage() {
 
                     <button
                       type="button"
-                      disabled={submitting || reviewingCard}
+                      disabled={submitting || reviewingPayment || !!paymentLookup}
                       onClick={() => setPaymentMethod('CREDIT_CARD')}
                       className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all ${paymentMethod === 'CREDIT_CARD' ? 'bg-primary-500/20 border-primary-500 text-primary-400 shadow-lg shadow-primary-500/20' : 'bg-black/40 border-white/10 text-gray-400 hover:text-white hover:bg-white/5'}`}
                     >
@@ -283,7 +280,7 @@ export default function PublicCheckoutPage() {
 
                     <button
                       type="button"
-                      disabled={submitting || reviewingCard}
+                      disabled={submitting || reviewingPayment || !!paymentLookup}
                       onClick={() => setPaymentMethod('BOLETO')}
                       className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all ${paymentMethod === 'BOLETO' ? 'bg-blue-500/20 border-blue-500 text-blue-400 shadow-lg shadow-blue-500/20' : 'bg-black/40 border-white/10 text-gray-400 hover:text-white hover:bg-white/5'}`}
                     >
@@ -336,7 +333,7 @@ export default function PublicCheckoutPage() {
                   )}
 
                   {/* FORMULÁRIO DE CARTÃO DE CRÉDITO COM CARTÃO 3D INTERATIVO */}
-                  {paymentMethod === 'CREDIT_CARD' && !reviewingCard && (
+                  {paymentMethod === 'CREDIT_CARD' && !reviewingPayment && (
                     <div className="p-5 bg-black/40 border border-white/10 rounded-2xl space-y-4 animate-in fade-in duration-300">
                       
                       {/* CARTÃO VIRTUAL 3D INTERATIVO (Gira ao focar no CVV) */}
@@ -445,7 +442,7 @@ export default function PublicCheckoutPage() {
 
                 </div>
 
-                {reviewingCard && (
+                {reviewingPayment && !paymentLookup && (
                   <p role="status" className="rounded-xl border border-amber-500/30 p-3 text-sm text-amber-200">
                     Verifique o pagamento com os mesmos dados da compra. Não pague de outra forma até confirmar o resultado.
                   </p>
@@ -467,7 +464,7 @@ export default function PublicCheckoutPage() {
                     <>
                       <Lock size={18} />
                       <span>
-                        {paymentLookup ? 'Aguardando confirmação' : reviewingCard ? 'Verificar pagamento' : paymentMethod === 'PIX' ? 'Gerar PIX Instantâneo' : paymentMethod === 'CREDIT_CARD' ? 'Pagar com Cartão de Crédito' : 'Gerar Boleto Bancário'}
+                        {paymentLookup ? 'Aguardando confirmação' : reviewingPayment ? 'Verificar pagamento' : paymentMethod === 'PIX' ? 'Gerar PIX Instantâneo' : paymentMethod === 'CREDIT_CARD' ? 'Pagar com Cartão de Crédito' : 'Gerar Boleto Bancário'}
                       </span>
                     </>
                   )}

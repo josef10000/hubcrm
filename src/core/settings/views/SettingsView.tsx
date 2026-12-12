@@ -1,4 +1,8 @@
 import React from 'react';
+import { AppearanceOptions, Presets } from './AppearanceOptions';
+import { SessionSettings } from './SessionSettings';
+import { AppearanceProfiles } from './AppearanceProfiles';
+import { defaultStyle } from '@/contexts/useAppearance';
 import { Link } from 'react-router-dom';
 import { Settings, LogOut, RotateCcw, Check, Eye, Sparkles, PanelsTopLeft, Palette } from 'lucide-react';
 import { useCRM } from '@crm';
@@ -12,7 +16,7 @@ import { usePermissions } from '@auth';
 export default function SettingsView() {
   const {
     themeColor, setThemeColor, atmosphere, setAtmosphere,
-    glassLevel, setGlassLevel, density, setDensity,
+    glassLevel, setGlassLevel, density, setDensity, setStyle,
   } = useUI();
   const {
     churnRiskDays,
@@ -44,7 +48,7 @@ export default function SettingsView() {
 
   return (
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-8">Configurações</h2>
         {hasPermission('MANAGE_SETTINGS') && <Link to="/operations" className="mb-6 block rounded-xl border border-text-muted/20 bg-surface-elevated p-4 text-text-main hover:border-primary-400">
           <span className="block font-semibold">Integrações e Agentes</span>
@@ -59,7 +63,8 @@ export default function SettingsView() {
 
           <p className="text-sm text-text-muted mb-6">Personalize o clima visual do Hub. As escolhas são aplicadas na hora e salvas neste dispositivo.</p>
 
-          <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
+          <Presets/>
+          <div className="grid mt-6 gap-5 lg:grid-cols-[1fr_300px]">
             <div className="space-y-6 min-w-0">
               <div>
                 <div className="flex items-center gap-2 mb-2"><Palette size={16} className="text-primary-400"/><h4 className="font-medium text-text-main">Paleta e cor de destaque</h4></div>
@@ -93,15 +98,18 @@ export default function SettingsView() {
               <ChoiceGroup title="Densidade da interface" icon={<PanelsTopLeft size={16}/>} value={density} onChange={setDensity}
                 choices={[
                   { id: 'comfortable', label: 'Confortável', note: 'Respiro padrão' },
+                  { id: 'spacious', label: 'Ampla', note: 'Mais espaço entre itens' },
                   { id: 'compact', label: 'Compacta', note: 'Mais conteúdo nos painéis' },
                 ]} />
-              <button type="button" onClick={() => { setThemeColor('orange'); setAtmosphere('warm'); setGlassLevel('balanced'); setDensity('comfortable'); }}
+              <AppearanceOptions/>
+              <AppearanceProfiles colors={[...colorThemes,...aestheticThemes].map(t=>t.id)} />
+              <button type="button" onClick={() => { setStyle(defaultStyle); setThemeColor('orange'); setAtmosphere('warm'); setGlassLevel('balanced'); setDensity('comfortable'); }}
                 className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-text-muted hover:bg-surface-glass/60 hover:text-text-main">
                 <RotateCcw size={14}/> Restaurar aparência padrão
               </button>
             </div>
 
-            <aside className="self-start rounded-2xl p-4" style={{ background: 'var(--hub-panel-bg)', border: '1px solid var(--hub-panel-line)', backdropFilter: 'blur(14px)' }}>
+            <aside className="hub-panel self-start lg:sticky lg:top-5 p-4" >
               <span className="text-[10px] uppercase tracking-[.16em] text-primary-400">Prévia visual</span>
               <div className="mt-3 flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-text-main">Visão de operação</p><p className="mt-1 text-xs text-text-muted">Aparência aplicada no Hub</p></div><span className="rounded-lg bg-primary-500/15 p-2 text-primary-400"><Sparkles size={16}/></span></div>
               <div className="mt-5"><p className="text-xs text-text-muted">Exemplo de métrica</p><strong className="mt-1 block text-2xl tabular-nums text-text-main">R$ 12.480</strong><div className="mt-2 flex items-center gap-2 text-xs"><span className="text-emerald-400">+12,8%</span><span className="text-text-muted">dados ilustrativos</span></div></div>
@@ -148,6 +156,7 @@ export default function SettingsView() {
           </div>
         </div>
 
+        <SessionSettings/>
         <div className="bg-red-500/5 backdrop-blur-xl border border-red-500/20 rounded-3xl p-8 shadow-lg mb-8">
           <h3 className="text-lg font-semibold text-red-500 mb-6 flex items-center">
             <LogOut className="mr-2" size={20} />

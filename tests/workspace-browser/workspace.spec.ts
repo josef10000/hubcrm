@@ -3,20 +3,16 @@ import { expect, test, type APIRequestContext, type Locator } from '@playwright/
 import { authEmulator, firestoreEmulator, workspaceProjectId } from './environment';
 
 
-async function selectHubOption(control: Locator, choice: string | { label?: string; value?: string }) {
-  if (await control.evaluate(element => element instanceof HTMLSelectElement)) {
-    await control.selectOption(choice as string | { label?: string; value?: string });
-    return;
-  }
+async function selectHubOption(control: Locator, choice: string | { label: string }) {
   await control.click();
+  await expect(control).toHaveAttribute('aria-expanded', 'true');
   const popupId = await control.getAttribute('aria-controls');
   if (!popupId) throw new Error('O dropdown Hub não abriu o painel de opções.');
-  const options = control.page().locator(`#${popupId} [role="option"]`);
-  const target = typeof choice === 'string' ? choice : choice.value ?? choice.label ?? '';
-  const match = await options.evaluateAll((items, requested) => items.findIndex(item =>
-    item.getAttribute('data-option-value') === requested || (item.textContent ?? '').trim() === requested), target);
-  if (match < 0) throw new Error(`Opção não encontrada: ${target}`);
-  await options.nth(match).click();
+  const popup = control.page().locator(`[role="listbox"][id="${popupId}"]`);
+  const option = typeof choice === 'string'
+    ? popup.locator(`[role="option"][data-option-value="${choice}"]`)
+    : popup.getByRole('option', {name: choice.label, exact: true});
+  await option.click();
 }
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mPk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
@@ -110,6 +106,11 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.locator('canvas').first()).toBeVisible();
   expect(resourceUrls.some(url => url.includes('InteractiveSalesGlobe-'))).toBe(true);
 
+  await expect(page.getByRole('link', { name: 'Central de negócios' })).toHaveCount(0);
+  await page.goto('/business');
+  await expect(page.getByText('Consolidação disponível para o proprietário da organização.')).toBeVisible();
+  expect(resourceUrls.some(url => url.includes('op=business'))).toBe(false);
+
   await page.goto('/canvas/inexistente');
   await expect(page).toHaveURL('/canvas');
   expect(resourceUrls.some(url => url.includes('CanvasSurface-'))).toBe(false);
@@ -185,7 +186,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.goto('/operation-desk');
   await expect(page.getByRole('heading', {name:'Lançamentos e aprovações'})).toBeVisible();
   await page.getByLabel('Título', {exact:true}).fill('Lançamento de teste');
-  await selectHubOption(page.getByLabel('Produto', {exact:true}), 'sample-product');
+  await selectHubOption(page.getByRole('combobox', { name: 'Produto', exact: true }), 'sample-product');
   await page.getByRole('button', {name:'Criar',exact:true}).click();
   await expect(page.getByRole('heading', {name:'Lançamento de teste'})).toBeVisible();
   await expect(page.getByRole('checkbox').first()).toBeEnabled();
@@ -201,7 +202,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', {name:'Revisar página'})).toBeVisible();
   await expect(page.getByRole('button', {name:'Aprovar',exact:true})).toBeEnabled();
   await page.getByRole('button', {name:'Aprovar',exact:true}).click();
-  await selectHubOption(page.getByLabel('Filtrar decisões'), 'approved');
+  await selectHubOption(page.getByRole('combobox', { name: 'Filtrar decisões', exact: true }), 'approved');
   await expect(page.getByRole('heading', {name:'Revisar página'})).toBeVisible();
   await expect(page.getByRole('button', {name:'Aprovar',exact:true})).toHaveCount(0);
 
@@ -370,10 +371,10 @@ test('opens and saves investments from the personal finance patrimony action', a
   await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true }).fill('H');
-  await expect(dialog.getByRole('button', { name: /HGLG11/ })).toBeVisible();
+  await expect(dialog.getByRole('option', { name: /HGLG11/ })).toBeVisible();
   expect(quoteRequests).toBe(0);
   await dialog.getByLabel('Buscar investimento pelo nome ou ticker', { exact: true }).fill('Petrobras');
-  await dialog.getByRole('button', { name: /PETR4 · PETROBRAS/ }).click();
+  await dialog.getByRole('option', { name: /PETR4 · PETROBRAS/ }).click();
   await expect(dialog.getByText('Valor da posição:')).toBeVisible();
   await expect.poll(() => quoteRequests).toBe(1);
   await dialog.getByLabel('Quantidade', { exact: true }).fill('2');
@@ -470,9 +471,9 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.getByRole('button', {name:'Carteira',exact:true}).click();
   await page.getByRole('button', {name:'Nova conta',exact:true}).click();
   const accountDialog = page.getByRole('dialog', {name:'Nova conta',exact:true});
-  await selectHubOption(accountDialog.getByLabel('Banco da conta', {exact:true}), 'nubank');
+  await selectHubOption(accountDialog.getByRole('combobox', { name: 'Banco da conta', exact: true }), 'nubank');
   await expect(accountDialog.locator('[name="bank"]')).toHaveCount(1);
-  await expect(accountDialog.getByLabel('Produto da conta', {exact:true})).toHaveValue('nubank-digital');
+  await expect(accountDialog.locator('select[name="accountProductId"]')).toHaveValue('nubank-digital');
   await expect(accountDialog.getByLabel('Tipo de conta', {exact:true})).toHaveValue('Conta digital');
   await expect(accountDialog.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#820ad1');
   await accountDialog.getByLabel('Nome da conta', {exact:true}).fill('Conta do teste');
@@ -482,10 +483,10 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
 
   await page.getByRole('button', {name:'Novo cartão',exact:true}).click();
   const cardDialog = page.getByRole('dialog', {name:'Novo cartão',exact:true});
-  await selectHubOption(cardDialog.getByLabel('Banco emissor', {exact:true}), 'inter');
-  await selectHubOption(cardDialog.getByLabel('Modelo do cartão', {exact:true}), 'inter-gold');
+  await selectHubOption(cardDialog.getByRole('combobox', { name: 'Banco emissor', exact: true }), 'inter');
+  await selectHubOption(cardDialog.getByRole('combobox', { name: 'Modelo do cartão', exact: true }), 'inter-gold');
   await expect(cardDialog.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#ff7a00');
-  await selectHubOption(cardDialog.getByLabel('Modelo do cartão', {exact:true}), 'inter-prime');
+  await selectHubOption(cardDialog.getByRole('combobox', { name: 'Modelo do cartão', exact: true }), 'inter-prime');
   await expect(cardDialog.getByLabel('Bandeira', {exact:true})).toHaveValue('Mastercard');
   await expect(cardDialog.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#373737');
   const virtualCard = cardDialog.getByRole('checkbox', { name: 'Cartão virtual' });
@@ -503,7 +504,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await cardDialog.getByLabel('Limite (R$)', {exact:true}).fill('5.000,00');
   await cardDialog.getByLabel('Dia de fechamento', {exact:true}).fill('10');
   await cardDialog.getByLabel('Dia de vencimento', {exact:true}).fill('20');
-  await selectHubOption(cardDialog.getByLabel('Conta para pagamento', {exact:true}), {label:'Conta do teste'});
+  await selectHubOption(cardDialog.getByRole('combobox', { name: 'Conta para pagamento', exact: true }), {label:'Conta do teste'});
   await cardDialog.getByRole('button', {name:'Salvar',exact:true}).click();
   await expect(cardDialog).toHaveCount(0);
 
@@ -559,17 +560,17 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await more.click();
   await cardMenu.getByRole('menuitem', { name: 'Editar' }).click();
   const edit = page.getByRole('dialog', {name:'Editar cartão',exact:true});
-  await expect(edit.getByLabel('Modelo do cartão', {exact:true})).toHaveValue('inter-prime');
+  await expect(edit.locator('select[name="cardModelId"]')).toHaveValue('inter-prime');
   await expect(edit.getByLabel('Nome do cartão', {exact:true})).toHaveValue('Cartão principal');
   await page.setViewportSize({width:390,height:844});
-  await edit.getByLabel('Banco emissor', {exact:true}).scrollIntoViewIfNeeded();
-  await expect(edit.getByLabel('Banco emissor', {exact:true})).toBeInViewport();
+  await edit.getByRole('combobox', { name: 'Banco emissor', exact: true }).scrollIntoViewIfNeeded();
+  await expect(edit.getByRole('combobox', { name: 'Banco emissor', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/wallet-create-mobile.png'});
   await page.mouse.move(195,843);
   await expect(page.getByTestId('navigation-dock')).toHaveAttribute('data-hidden','true');
-  await selectHubOption(edit.getByLabel('Banco emissor', {exact:true}), 'nubank');
-  await selectHubOption(edit.getByLabel('Modelo do cartão', {exact:true}), 'nubank-ultravioleta');
+  await selectHubOption(edit.getByRole('combobox', { name: 'Banco emissor', exact: true }), 'nubank');
+  await selectHubOption(edit.getByRole('combobox', { name: 'Modelo do cartão', exact: true }), 'nubank-ultravioleta');
   await expect(edit.getByLabel('Cor da carteira', {exact:true})).toHaveValue('#4c1674');
   await expect(edit.getByLabel('Nome do cartão', {exact:true})).toHaveValue('Cartão principal');
   await edit.getByRole('button', {name:'Salvar',exact:true}).click();
@@ -612,7 +613,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
-  await selectHubOption(page.getByLabel('Iluminação do escritório',{exact:true}), 'night');
+  await selectHubOption(page.getByRole('combobox', { name: 'Iluminação do escritório', exact: true }), 'night');
   const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
   await nightLight.focus();
   await nightLight.press('End');
@@ -693,9 +694,9 @@ test('explores growth funnel, visitor journey and channel setup on desktop and m
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await expect(page.getByRole('heading',{name:'Da descoberta à venda'})).toBeVisible();
-  await selectHubOption(page.getByLabel('Nicho',{exact:true}), 'Saúde');
+  await selectHubOption(page.getByRole('combobox', { name: 'Nicho', exact: true }), 'Saúde');
   await expect(page.getByRole('heading',{name:'Saúde',exact:true})).toBeVisible();
-  await selectHubOption(page.getByLabel('Produto',{exact:true}), product.id);
+  await selectHubOption(page.getByRole('combobox', { name: 'Produto', exact: true }), product.id);
   await page.getByRole('navigation',{name:'Visualizações de crescimento'}).getByRole('button',{name:'Funil',exact:true}).click();
   await page.getByRole('button',{name:/Checkout iniciado/}).click();
   await page.getByRole('button',{name:/Visitante aaaaaaaa/}).click();
@@ -709,7 +710,7 @@ test('explores growth funnel, visitor journey and channel setup on desktop and m
   await expect(page.getByRole('button',{name:/TikTok Saúde Aguardando verificação/})).toBeVisible();
   await page.getByLabel('Nome do site',{exact:true}).fill('Blog Saúde');
   await page.getByLabel('Origem HTTPS',{exact:true}).fill('https://blog.example.test');
-  await selectHubOption(page.getByLabel('Produtos acompanhados',{exact:true}), product.id);
+  await selectHubOption(page.getByRole('combobox', { name: 'Produtos acompanhados', exact: true }), product.id);
   await page.getByRole('button',{name:'Cadastrar site',exact:true}).click();
   await expect(page.getByRole('textbox',{name:'Código do rastreador'})).toHaveValue(/iniciarJornadaAposConsentimento/);
   await page.setViewportSize({width:390,height:844});

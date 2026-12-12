@@ -1,23 +1,22 @@
+import { subscribeHistory, emptyHistory, type ChatHistory } from './chatHistory';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { 
   collection, query, where, orderBy, onSnapshot, doc, 
   addDoc, updateDoc, serverTimestamp, Timestamp, arrayUnion, arrayRemove,
-  getDoc, setDoc, deleteDoc, limit, writeBatch
+  getDoc, setDoc, deleteDoc, writeBatch
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Chat, ChatMessage, TypingIndicator } from '@/types/chat.types';
 import { toast } from 'sonner';
 import { Logger } from '@/lib/logger';
 
-interface ChatState {
+interface ChatState extends ChatHistory {
   // Data
   chats: Chat[];
   activeChatId: string | null;
-  messages: ChatMessage[];
   typing: TypingIndicator[];
   loadingChats: boolean;
-  loadingMessages: boolean;
   error: string | null;
 
   drafts: { [chatId: string]: string };
@@ -93,10 +92,9 @@ export const useChatStore = create<ChatState>()(
     (set, get) => ({
   chats: [],
   activeChatId: null,
-  messages: [],
+  ...emptyHistory,
   typing: [],
   loadingChats: true,
-  loadingMessages: false,
   error: null,
   drafts: {},
   selectedMessageIds: [],
@@ -132,7 +130,7 @@ export const useChatStore = create<ChatState>()(
   },
 
   setActiveChat: (chatId) => {
-    set({ activeChatId: chatId, messages: [], loadingMessages: !!chatId });
+    set({ ...emptyHistory, activeChatId: chatId, typing: [], loadingMessages: !!chatId });
   },
 
   setDraft: (chatId, text) => {
@@ -147,37 +145,16 @@ export const useChatStore = create<ChatState>()(
   loadMessages: (orgId: string, chatId: string, userId?: string) => {
     if (!orgId || !chatId) return () => {};
 
-    set({ loadingMessages: true });
-    
-    // Listener de Mensagens (limitado a 100 mais recentes para performance)
-    const qMsg = query(
-      collection(db, 'organizations', orgId, 'chats', chatId, 'messages'),
-      orderBy('createdAt', 'desc'),
-      limit(100)
-    );
-
-    const unsubscribeMsg = onSnapshot(qMsg, (snapshot) => {
-      const msgs = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as ChatMessage)).reverse(); // Reverte de DESC para ASC para a UI
-      set({ messages: msgs, loadingMessages: false });
-
-      // Verificar Notificações (Última mensagem enviada por outros)
-      if (msgs.length > 0 && userId) {
-        const lastMsg = msgs[msgs.length - 1];
-        
-        if (lastMsg.senderId !== userId) {
-          // Marcar como lido no Firestore em tempo real enquanto o chat está aberto
-          get().markAsRead(orgId, chatId, userId);
-
-          const isMentioned = lastMsg.mentions?.includes(userId) || lastMsg.mentionAll;
-          if (isMentioned && Notification.permission === 'granted') {
-            new Notification(`${lastMsg.senderName} te mencionou`, {
-              body: lastMsg.text,
-              icon: lastMsg.senderPhotoURL || '/logo192.png'
-            });
-          }
+    set({ ...emptyHistory, loadingMessages: true });
+    const unsubscribeMsg = subscribeHistory(orgId, chatId, set, lastMsg => {
+      if (userId && lastMsg.senderId !== userId) {
+        get().markAsRead(orgId, chatId, userId);
+        if ((lastMsg.mentions?.includes(userId) || lastMsg.mentionAll) &&
+            typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification(lastMsg.senderName + ' te mencionou', {
+            body: document.documentElement.dataset.hubPrivacy ? 'Nova mensagem' : lastMsg.text,
+            icon: lastMsg.senderPhotoURL || '/logo192.png',
+          });
         }
       }
     });

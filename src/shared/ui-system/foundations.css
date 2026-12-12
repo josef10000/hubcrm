@@ -71,11 +71,11 @@
   overflow: visible !important;
   padding: clamp(.9rem, 1.4vw, 1.15rem) !important;
   border: 1px solid var(--hub-panel-line, rgba(255,255,255,.09)) !important;
-  border-radius: 1.05rem !important;
+  border-radius: var(--hub-radius-panel, 1.05rem) !important;
   background: var(--hub-panel-bg) !important;
   box-shadow: 0 10px 28px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--hub-blur, 12px));
+  -webkit-backdrop-filter: blur(var(--hub-blur, 12px));
 }
 .hub-metric-tile [data-hub-metric-icon] {
   position: static !important;
@@ -175,15 +175,15 @@
   border-color: var(--hub-panel-line) !important;
   background: var(--hub-panel-bg) !important;
   box-shadow: 0 10px 28px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.025);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(var(--hub-blur, 14px));
+  -webkit-backdrop-filter: blur(var(--hub-blur, 14px));
 }
 :is(.ecom-panel,.ecom-metric,.ecom-product-card,.ecom-order-card,.ecom-supplier-card,.ecom-connector-card,.ecom-store-link-card,.ecom-table-wrap,.ecom-tabs,.growth-panel,.personal-finance-panel,.finance-widget,.office-side-card,.office-task-card,.office-review-card,.office-selected-card,.ideas-studio-detail-panel,.hub-chat,.hub-chat-sidebar,.hub-panel) {
   border-color: var(--hub-panel-line) !important;
   background: var(--hub-panel-bg) !important;
   box-shadow: 0 10px 28px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.025);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(var(--hub-blur, 14px));
+  -webkit-backdrop-filter: blur(var(--hub-blur, 14px));
 }
 .dark:not(.theme-branco-elite) :is(main[class*="bg-"],div[class*="min-h-screen"][class*="bg-"],div[class*="min-h-full"][class*="bg-"]):not([class*="canvas"]):not([class*="office"]) {
   background: transparent !important;
@@ -226,4 +226,37 @@
   }
 
   .hub-button:active { transform: none; }
+}
+
+.hub-workspace { font-family: var(--hub-font, Inter), system-ui, sans-serif; }
+.hub-workspace .font-sans { font-family: inherit; }
+:root:not([data-hub-background="photo"]) .hub-wallpaper { display: none; }
+[data-hub-background="photo"] .hub-wallpaper { opacity:.3; mix-blend-mode:normal; }
+[data-hub-background="dots"] .hub-atmosphere {
+  background: radial-gradient(circle, color-mix(in srgb,var(--text-muted) 20%,transparent) 1px,transparent 1px) 0 0 / 22px 22px;
+}
+[data-hub-background="motion"] .hub-atmosphere {
+  background: radial-gradient(ellipse at 35% 45%, color-mix(in srgb,var(--primary-500) 15%, transparent),transparent 55%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-hub-background="motion"]:not([data-hub-motion="off"]) .hub-atmosphere { animation: hub-aurora 17s ease-in-out infinite alternate; }
+  @keyframes hub-aurora { from { transform: translate(-18%, -8%); } to { transform: translate(35%, 12%); } }
+}
+[data-hub-motion="off"] .hub-workspace :is(*, *::after, *::before) { transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important; }
+[data-hub-motion="soft"] .hub-workspace * { transition-duration:100ms!important; }
+[data-hub-density="spacious"] .hub-panel {padding:1.5rem}
+[data-hub-density="spacious"] .hub-metric-grid {gap:1.35rem}
+[data-hub-density="spacious"] .hub-metric-tile {padding:1.35rem!important}
+[data-hub-dock-bar] > button { width:var(--hub-dock-size);height:var(--hub-dock-size);display:grid;place-items:center; }
+@media(min-width: 820px){
+  [data-hub-dock="left"] :is([data-testid="navigation-dock"],[data-dock-hint]) {left:1rem; translate:0 var(--tw-translate-y, 0)}
+  [data-hub-dock="right"] :is([data-testid="navigation-dock"],[data-dock-hint]) {left:auto;right:1rem;translate:0 var(--tw-translate-y, 0)}
+}
+@media(pointer:coarse) {
+  .hub-workspace {height:100dvh}
+  [data-testid="navigation-dock"] {bottom:calc(.5rem + env(safe-area-inset-bottom))}
+  [data-hub-dock-bar] {scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+  [data-hub-dock-bar] > button {scroll-snap-align:center}
+  .hub-panel button, [data-hub-select-trigger], [role="listbox"] [role="option"] {min-height:44px;}
+  .hub-workspace :is(input,textarea) {font-size:max(1rem,16px)}
 }

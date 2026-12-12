@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fetch from 'node-fetch';
 import monitorsHandler from './_logic/uptimerobot/monitors.js';
 import manualTriggerHandler from './_logic/email/manual-trigger.js';
-import { db } from './_utils/firebase.js';
+import { db, getFirebaseAdmin } from './_utils/firebase.js';
 import { verifyAuth } from './_utils/authMiddleware.js';
 import { processSingleOrgReconciliation } from './_cron/finance_reconciler.js';
 import { processOrganizationFinance } from './_cron/finance_engine.js';
@@ -15,6 +15,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'revoke-my-sessions': {
+        res.setHeader('Cache-Control', 'no-store');
+        if (req.method !== 'POST') return res.status(405).json({error: 'Método não permitido.'});
+        const uid = await verifyAuth(req, res, {requireRecentPassword: true});
+        if (!uid) return;
+        try {
+          // Only the identity verified by Firebase may be affected.
+          await getFirebaseAdmin().auth().revokeRefreshTokens(uid);
+          return res.status(200).json({revoked: true});
+        } catch {
+          return res.status(503).json({error: 'Não foi possível revogar as sessões.'});
+        }
+      }
       case 'growth': {
         const { default: growthHandler } = await import('./_handlers/growth.js');
         return await growthHandler(req, res);

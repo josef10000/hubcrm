@@ -22,8 +22,8 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
   const [paymentAmount, setPaymentAmount] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
-  const cardAttempt = useRef<string | null>(null);
-  const [reviewingCard, setReviewingCard] = useState(false);
+  const checkoutAttempt = useRef<string | null>(null);
+  const [reviewingPayment, setReviewingPayment] = useState(false);
   const [accessLookup, setAccessLookup] = useState<{ orgId: string; clientId: string; paymentId: string; token: string } | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
@@ -135,31 +135,40 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
   }, [paymentLookup, paymentSuccess]);
 
   const activeOffer = offers.find(offer => offer.id === clientData.offerId);
-  const cardAttemptKey = effectiveOrgId && activeOffer?.id
+  const checkoutAttemptKey = effectiveOrgId && activeOffer?.id
     ? `hubcheckout:card:${effectiveOrgId}:${activeOffer.id}` : null;
 
   useEffect(() => {
-    if (!cardAttemptKey) return;
+    checkoutAttempt.current = null;
+    setReviewingPayment(false);
+    setPaymentLookup(null);
+    setAccessLookup(null);
+    setPaymentSuccess(false);
+    setPixResult(null);
+    setBoletoResult(null);
+    setPaymentAmount(null);
+    setPaymentMethod('PIX');
+    if (!checkoutAttemptKey) return;
     try {
-      const saved = window.sessionStorage.getItem(cardAttemptKey);
+      const saved = window.sessionStorage.getItem(checkoutAttemptKey);
       if (!saved) return;
-      const { id, bumpIds, billingCycle } = JSON.parse(saved);
+      const { id, bumpIds, billingCycle, method } = JSON.parse(saved);
       if (typeof id !== 'string') return;
-      cardAttempt.current = id;
-      setReviewingCard(true);
-      setPaymentMethod('CREDIT_CARD');
+      checkoutAttempt.current = id;
+      setReviewingPayment(true);
+      setPaymentMethod(method === 'PIX' || method === 'BOLETO' ? method : 'CREDIT_CARD');
       if (Array.isArray(bumpIds)) setSelectedBumpIds(bumpIds.filter(id => typeof id === 'string'));
       setClientData(previous => ({ ...previous, billingCycle: billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY' }));
     } catch {
       // Only an opaque attempt ID and cart selection are kept in browser storage.
     }
-  }, [cardAttemptKey]);
+  }, [checkoutAttemptKey]);
 
   const logoToDisplay = activeOffer?.logoUrl || ownerSettings?.logoUrl || "/hub-central-dark.svg";
   const customAccentColor = activeOffer?.accentColor || '#f97316';
 
   const toggleBump = (bumpId: string) => {
-    if (reviewingCard || submitting) return;
+    if (reviewingPayment || submitting || paymentLookup) return;
     setSelectedBumpIds(prev =>
       prev.includes(bumpId) ? prev.filter(id => id !== bumpId) : [...prev, bumpId]
     );
@@ -206,7 +215,7 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
     }
 
     const isCard = paymentMethod === 'CREDIT_CARD';
-    if (isCard && !reviewingCard) {
+    if (isCard && !reviewingPayment) {
       if (!cardData.number || !cardData.holderName || !cardData.expiryMonth || !cardData.expiryYear || !cardData.ccv) {
         toast.error('Preencha todos os dados do cartão de crédito.');
         return;
@@ -216,13 +225,13 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
     submitLock.current = true;
     setSubmitting(true);
     try {
-      if (isCard && !cardAttempt.current && cardAttemptKey) {
+      if (!checkoutAttempt.current && checkoutAttemptKey) {
         const id = window.crypto.randomUUID();
         // Commit the key before sending so a refresh can recover the same purchase.
-        window.sessionStorage.setItem(cardAttemptKey, JSON.stringify({
-          id, bumpIds: selectedBumpIds, billingCycle: clientData.billingCycle,
+        window.sessionStorage.setItem(checkoutAttemptKey, JSON.stringify({
+          id, method: paymentMethod, bumpIds: selectedBumpIds, billingCycle: clientData.billingCycle,
         }));
-        cardAttempt.current = id;
+        checkoutAttempt.current = id;
       }
       const response = await fetch('/api/public_checkout', {
         method: 'POST',
@@ -254,8 +263,8 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
           },
           selectedBumpIds,
           paymentMethod,
-          attemptId: isCard ? cardAttempt.current : undefined,
-          creditCard: isCard && !reviewingCard ? {
+          attemptId: checkoutAttempt.current,
+          creditCard: isCard && !reviewingPayment ? {
             holderName: cardData.holderName,
             number: cardData.number.replace(/\D/g, ''),
             expiryMonth: cardData.expiryMonth,
@@ -268,7 +277,7 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
       const result = await response.json();
       if (!response.ok) {
         if (isCard && ['CARD_REJECTED', 'CARD_NOT_STARTED'].includes(result.code)) {
-          setReviewingCard(false);
+          setReviewingPayment(false);
           toast.error(result.error);
           return;
         }
@@ -284,30 +293,31 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
         setPaymentLookup({ orgId: effectiveOrgId, paymentId: result.paymentId, clientId: result.clientId, token: result.statusToken });
       }
 
-      if (paymentMethod === 'PIX' && result.pixData) {
+      if (['CONFIRMED', 'RECEIVED', 'PAID'].includes(result.paymentStatus)) {
+        setPaymentSuccess(true);
+        toast.success('Pagamento confirmado!');
+      } else if (paymentMethod === 'PIX' && result.pixData) {
         setPixResult(result.pixData);
         toast.success('QR Code e Chave PIX gerados com sucesso!');
       } else if (isCard) {
-        if (['CONFIRMED', 'RECEIVED', 'PAID'].includes(result.paymentStatus)) {
-          setPaymentSuccess(true);
-          toast.success('Pagamento no cartão aprovado com sucesso!');
-        } else {
-          toast.success('Transação enviada para processamento!');
-        }
+        setReviewingPayment(true);
       } else if (paymentMethod === 'BOLETO' && result.boletoData) {
         setBoletoResult(result.boletoData);
         toast.success('Boleto bancário gerado!');
       } else if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
+      } else {
+        setPaymentLookup(null);
+        throw new Error('Cobrança registrada. Verifique novamente para consultar os dados de pagamento.');
       }
 
-    } catch (error: any) {
-      if (isCard && cardAttempt.current) {
-        setReviewingCard(true);
-        toast.error(error.message || 'Verifique a mesma tentativa antes de fazer outro pagamento.');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : '';
+      if (checkoutAttempt.current) {
+        setReviewingPayment(true);
+        toast.error(message || 'Verifique a mesma tentativa antes de fazer outro pagamento.');
       } else {
-        toast.error(isCard ? 'Não foi possível guardar a tentativa neste navegador. Nenhum pagamento foi enviado.'
-          : (error.message || 'Falha ao processar o pagamento.'));
+        toast.error('Não foi possível guardar a tentativa neste navegador. Nenhum pagamento foi enviado.');
       }
     } finally {
       submitLock.current = false;
@@ -329,9 +339,9 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
     submitting,
     setSubmitting,
     submitLock,
-    cardAttempt,
-    reviewingCard,
-    setReviewingCard,
+    checkoutAttempt,
+    reviewingPayment,
+    setReviewingPayment,
     paymentSuccess,
     accessLookup,
     setPaymentSuccess,
@@ -356,7 +366,7 @@ export function usePublicCheckoutState({ effectiveOrgId, requestedOfferId, searc
     selectedBumpIds,
     setSelectedBumpIds,
     activeOffer,
-    cardAttemptKey,
+    checkoutAttemptKey,
     logoToDisplay,
     customAccentColor,
     toggleBump,

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { hashKey, useQuery, useQueryClient, QueryClient, QueryKey, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import { skipToken, hashKey, useQuery, useQueryClient, QueryClient, QueryKey, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import { onSnapshot, Query, DocumentReference, DocumentSnapshot, QuerySnapshot, FirestoreError } from 'firebase/firestore';
 import { Logger } from '@/lib/logger';
 
@@ -49,8 +49,9 @@ export function useFirestoreQuery<T>(
   useEffect(() => {
     if (!query || !enabled) return;
     return retainSubscription(queryClient, key, () => onSnapshot(
-      query,
+      query, { includeMetadataChanges: true },
       (snapshot: QuerySnapshot) => {
+        if (snapshot.metadata.fromCache && snapshot.empty) return;
         const data = snapshot.docs.map(doc => ({
           ...doc.data(),
           id: doc.id
@@ -61,27 +62,18 @@ export function useFirestoreQuery<T>(
       },
       (error: FirestoreError) => {
         Logger.error(`[ReactQuery] Error on query ${queryKey.join('-')}:`, error);
-        if (error.code === 'permission-denied' || error.code === 'unauthenticated') {
-          queryClient.setQueryData<T[]>(queryKey, []);
-        }
+        const entry = queryClient.getQueryCache().find({ queryKey, exact: true });
+        entry?.setState({ data: undefined, error, status: 'error', errorUpdatedAt: Date.now(), fetchStatus: 'idle' });
       }
     ));
   }, [key, query, queryClient, enabled]);
 
-  // O React Query lida com o estado, loading, caching, etc.
-  // A queryFn apenas aguarda os dados caso ainda não estejam no cache.
-  // Como o useEffect já preenche o cache via onSnapshot, a queryFn raramente será "a única fonte" de loading, mas garante compatibilidade.
-  return useQuery({
-    queryKey,
-    queryFn: async () => {
-      // Retornamos os dados atuais do cache, ou um array vazio temporariamente até o snapshot bater
-      return queryClient.getQueryData<T[]>(queryKey) || [];
-    },
-    ...options,
-    enabled: enabled ? options?.enabled : false,
-    // Prevenimos que o refetch natural sobrescreva nosso estado em tempo real
-    staleTime: Infinity, 
+  // Only the first snapshot can establish whether the collection is empty.
+  const result = useQuery<T[], Error>({
+    queryKey, queryFn: skipToken, ...options, enabled: false, staleTime: Infinity,
   });
+  return { ...result, isLoading: enabled && result.isPending } as UseQueryResult<T[], Error>;
+
 }
 
 /**

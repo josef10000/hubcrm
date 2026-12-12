@@ -1,3 +1,4 @@
+import { PrivateChart, PrivateMoney, PrivateNumber, PrivateText } from '@/shared/components/PrivateValues';
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Trash2, PieChart, Activity, Target, Tag, Receipt } from 'lucide-react';
 import { useCRM } from '@crm';
@@ -33,7 +34,7 @@ export default function FinanceView() {
   const { data: clientsData } = useClients();
   const clients = clientsData || [];
   
-  const { data: transactionsData } = useTransactions();
+  const { data: transactionsData, isPending: awaitingLedger, error: ledgerError } = useTransactions();
   const transactions = transactionsData || [];
   
   const { data: categoriesData } = useTransactionCategories();
@@ -58,6 +59,14 @@ export default function FinanceView() {
         </div>
       </div>
     );
+  }
+
+  if (ledgerError || awaitingLedger) {
+    const denied = ledgerError && 'code' in ledgerError && ledgerError.code === 'permission-denied';
+    return <section className="hub-panel m-6 p-5" role="status">
+      {denied ? 'Sem acesso aos lançamentos.' : ledgerError ? 'Não foi possível consultar os lançamentos.' : 'Carregando lançamentos…'}
+      {ledgerError && !denied && <button className="ml-3 text-primary-400" onClick={() => window.location.reload()}>Tentar novamente</button>}
+    </section>;
   }
 
   const totalIncome = (transactions || []).filter(t => t.type === 'INCOME' && String(t.status || '').toUpperCase() === 'PAID').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
@@ -108,7 +117,7 @@ export default function FinanceView() {
         const limit = budgets.find(b => b.categoryId === selectedCat.id && b.year === currentYear && b.month === currentMonth)?.amount;
         
         if (limit && (monthlySpent + Number(newTransaction.amount)) > limit) {
-          toast.warning(`Alerta: Este lançamento excede o orçamento de R$ ${limit.toFixed(2)} para ${selectedCat.name}.`, {
+          toast.warning('Este lançamento excede o orçamento da categoria selecionada.', {
             duration: 6000,
             position: 'top-center'
           });
@@ -201,7 +210,7 @@ export default function FinanceView() {
             Asaas · Categorizar
             {pendingConciliationCount > 0 && (
               <span className="ml-1 px-2 py-0.5 text-[10px] font-bold bg-red-500 text-white rounded-full animate-pulse">
-                {pendingConciliationCount}
+                <PrivateNumber value={pendingConciliationCount} />
               </span>
             )}
           </button>
@@ -215,7 +224,7 @@ export default function FinanceView() {
                 <h3 data-hub-metric-label="true">Receitas registradas</h3>
                 <div data-hub-metric-icon="true" className="text-emerald-400"><TrendingUp size={20} /></div>
               </div>
-              <p data-hub-metric-value="true" data-hub-metric-tone="success">R$ {totalIncome.toFixed(2).replace('.', ',')}</p>
+              <p data-hub-metric-value="true" data-hub-metric-tone="success"><PrivateMoney value={totalIncome} /></p>
             </div>
             
             <div className="hub-metric-tile">
@@ -223,9 +232,9 @@ export default function FinanceView() {
                 <h3 data-hub-metric-label="true">Despesas Atuais</h3>
                 <div data-hub-metric-icon="true" className="text-red-400"><TrendingDown size={20} /></div>
               </div>
-              <p data-hub-metric-value="true" data-hub-metric-tone="critical">R$ {totalExpenses.toFixed(2).replace('.', ',')}</p>
+              <p data-hub-metric-value="true" data-hub-metric-tone="critical"><PrivateMoney value={totalExpenses} /></p>
               <div data-hub-metric-note="true" className={`mt-2 ${budgetHealth > 100 ? 'text-red-400' : 'text-emerald-400'}`}>
-                {totalBudget > 0 ? `${budgetHealth.toFixed(0)}% do orçamento consumido` : 'Sem orçamento planejado'}
+                <PrivateText>{totalBudget > 0 ? `${budgetHealth.toFixed(0)}% do orçamento consumido` : 'Sem orçamento planejado'}</PrivateText>
               </div>
             </div>
 
@@ -235,7 +244,7 @@ export default function FinanceView() {
                 <div data-hub-metric-icon="true" className="text-blue-400"><DollarSign size={20} /></div>
               </div>
               <p data-hub-metric-value="true" data-hub-metric-tone={netProfit >= 0 ? 'success' : 'critical'}>
-                R$ {netProfit.toFixed(2).replace('.', ',')}
+                <PrivateMoney value={netProfit} />
               </p>
             </div>
           </div>
@@ -244,6 +253,7 @@ export default function FinanceView() {
             <div className="lg:col-span-1">
               <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Novo Lançamento</h3>
+                <PrivateChart>
                 <form onSubmit={handleAddTransaction} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Descrição</label>
@@ -279,6 +289,7 @@ export default function FinanceView() {
                     Lançar no Caixa
                   </button>
                 </form>
+                </PrivateChart>
               </div>
             </div>
 
@@ -288,8 +299,8 @@ export default function FinanceView() {
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Desempenho da operação</h3>
                         </div>
                 {<div className="grid sm:grid-cols-2 gap-4">
-                  <div className="rounded-2xl bg-emerald-500/5 border border-emerald-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Receitas registradas</p><p className="text-xl font-bold text-emerald-400">R$ {totalIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p><p className="mt-2 text-[11px] text-gray-500">Baseado nas entradas registradas como pagas no financeiro.</p></div>
-                  <div className="rounded-2xl bg-rose-500/5 border border-rose-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Despesas registradas</p><p className="text-xl font-bold text-rose-400">R$ {totalExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p><p className="mt-2 text-[11px] text-gray-500">Inclui despesas lançadas no caixa..</p></div>
+                  <div className="rounded-2xl bg-emerald-500/5 border border-emerald-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Receitas registradas</p><p className="text-xl font-bold text-emerald-400"><PrivateMoney value={totalIncome} /></p><p className="mt-2 text-[11px] text-gray-500">Baseado nas entradas registradas como pagas no financeiro.</p></div>
+                  <div className="rounded-2xl bg-rose-500/5 border border-rose-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Despesas registradas</p><p className="text-xl font-bold text-rose-400"><PrivateMoney value={totalExpenses} /></p><p className="mt-2 text-[11px] text-gray-500">Inclui despesas lançadas no caixa..</p></div>
                   <div className="sm:col-span-2 rounded-2xl bg-white/5 border border-white/10 p-5"><p className="text-sm font-medium text-gray-200">Acompanhe o resultado por produto e campanha</p><p className="text-xs text-gray-500 mt-1">Use ROI por Oferta e Analytics de Vendas para comparar as vendas e os canais da operação.</p></div>
                 </div>}
               </div>
@@ -298,24 +309,26 @@ export default function FinanceView() {
           </>
         ) : activeTab === 'dre' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <DREWidget />
+            <PrivateChart><DREWidget /></PrivateChart>
           </div>
         ) : activeTab === 'fluxo' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
-            <CashFlowProjected />
-            <CashFlowForecastChart />
+            <PrivateChart>
+              <CashFlowProjected />
+              <CashFlowForecastChart />
+            </PrivateChart>
           </div>
         ) : activeTab === 'orcamento' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <BudgetPanel />
+            <PrivateChart><BudgetPanel /></PrivateChart>
           </div>
         ) : activeTab === 'roi' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <ROIAnalysis />
+            <PrivateChart><ROIAnalysis /></PrivateChart>
           </div>
         ) : activeTab === 'conciliation' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <ConciliationPanel />
+            <PrivateChart><ConciliationPanel /></PrivateChart>
           </div>
         ) : null}
 

@@ -1,24 +1,11 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, type Unsubscribe, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { CommerceChannelSettings, CommerceData, CommerceOrder, CommerceProduct, CommerceStoreLink, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
+import type { CommerceChannelSettings, CommerceOrder, CommerceProduct, CommerceStoreLink, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
 import { tracksInventory } from './contracts';
 
 const root = (orgId: string, name: string) => collection(db, 'organizations', orgId, name);
 const inventoryId = (productId: string, variantId: string) => `${productId}__${variantId}`;
 const stamp = () => Date.now();
-
-export function subscribeCommerce(orgId: string, receive: (data: CommerceData) => void, fail: (error: Error) => void): Unsubscribe {
-  const data: CommerceData = { products: [], inventory: [], suppliers: [], purchases: [], orders: [], movements: [], channelSettings: [] };
-  const collections: [string, keyof CommerceData, number][] = [
-    ['ecommerce_products', 'products', 1000], ['ecommerce_inventory', 'inventory', 3000], ['ecommerce_suppliers', 'suppliers', 300],
-    ['ecommerce_purchases', 'purchases', 200], ['ecommerce_orders', 'orders', 500], ['ecommerce_movements', 'movements', 100], ['ecommerce_channel_settings', 'channelSettings', 100],
-  ];
-  const stops = collections.map(([name, key, maxRows]) => onSnapshot(query(root(orgId, name), orderBy('createdAt', 'desc'), limit(maxRows)), snapshot => {
-    (data as unknown as Record<string, unknown>)[key] = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-    receive({ ...data });
-  }, fail));
-  return () => stops.forEach(stop => stop());
-}
 
 export async function saveProduct(orgId: string, product: Omit<CommerceProduct, 'id'>, existingId?: string, newId?: string) {
   const inventoryTracked = tracksInventory(product as CommerceProduct);
@@ -96,7 +83,7 @@ export async function saveStoreLink(orgId: string, store: Omit<CommerceStoreLink
   return ref.id;
 }
 export async function getStoreLinks(orgId: string): Promise<CommerceStoreLink[]> {
-  const result = await getDocs(query(root(orgId, 'ecommerce_store_links'), orderBy('createdAt', 'desc'), limit(300)));
+  const result = await getDocs(query(root(orgId, 'ecommerce_store_links'), orderBy('createdAt', 'desc')));
   return result.docs.map(item => ({ ...item.data(), id: item.id }) as CommerceStoreLink);
 }
 export async function deleteStoreLink(orgId: string, storeId: string) {
@@ -150,7 +137,7 @@ export async function receivePurchase(orgId: string, purchase: PurchaseOrder, re
     tx.update(purchaseRef, { lines: nextLines, status: complete ? 'received' : 'partial', updatedAt: stamp() });
   });
 }
-export async function createCommerceOrder(orgId: string, order: Omit<CommerceOrder, 'id'>, inventory: InventoryItem[], products: CommerceProduct[]) {
+export async function createCommerceOrder(orgId: string, order: Omit<CommerceOrder, 'id'>, products: CommerceProduct[]) {
   const orderRef = doc(root(orgId, 'ecommerce_orders'));
   const productById = new Map(products.map(product => [product.id, product]));
   const orderWithInventorySnapshot = { ...order, lines: order.lines.map(line => {
@@ -178,13 +165,17 @@ export async function createCommerceOrder(orgId: string, order: Omit<CommerceOrd
     const invRefs = stockLines.map(line => doc(root(orgId, 'ecommerce_inventory'), inventoryId(line.productId, line.variantId)));
     const snaps = await Promise.all(invRefs.map(ref => tx.get(ref)));
     for (let i = 0; i < stockLines.length; i++) {
-      const line = stockLines[i], snap = snaps[i], current = inventory.find(item => item.productId === line.productId && item.variantId === line.variantId);
-      const onHand = snap.exists() ? Number(snap.data().onHand) || 0 : current?.onHand || 0;
-      const reserved = snap.exists() ? Number(snap.data().reserved) || 0 : current?.reserved || 0;
+      const line = stockLines[i], snap = snaps[i];
+      if (!snap.exists()) throw new Error('Estoque ausente para ' + line.sku + '. Atualize o catálogo antes de vender.');
+      const onHand = Number(snap.data().onHand) || 0;
+      const reserved = Number(snap.data().reserved) || 0;
       if (onHand - reserved < line.qty) throw new Error(`Estoque insuficiente para ${line.sku}. Disponível: ${onHand - reserved}.`);
       tx.set(invRefs[i], { productId: line.productId, variantId: line.variantId, onHand, reserved: reserved + line.qty, location: snap.exists() ? String(snap.data().location || '') : '', createdAt: snap.exists() ? snap.data().createdAt : stamp(), updatedAt: stamp() }, { merge: true });
     }
-    tx.set(orderRef, { ...orderWithInventorySnapshot, createdAt: stamp(), updatedAt: stamp() });
+    const createdAt = stamp();
+    tx.set(orderRef, { ...orderWithInventorySnapshot, createdAt, updatedAt: createdAt,
+      ...(order.status === 'paid' ? { paidAt: createdAt } : {}),
+    });
   });
   return orderRef.id;
 }
@@ -202,7 +193,7 @@ export async function updateOrderStatus(orgId: string, order: CommerceOrder, nex
     const orderSnap = await tx.get(orderRef);
     if (!orderSnap.exists() || orderSnap.data().status !== order.status) throw new Error('O pedido foi atualizado em outra tela. Atualize e confira o status.');
     if (!releasing && !consuming && !returning) {
-      tx.update(orderRef, { status: nextStatus, ...(trackingCode !== undefined ? { trackingCode: trackingCode.trim() } : {}), updatedAt: stamp() });
+      tx.update(orderRef, { status: nextStatus, ...(nextStatus === 'paid' ? { paidAt: stamp() } : {}), ...(trackingCode !== undefined ? { trackingCode: trackingCode.trim() } : {}), updatedAt: stamp() });
       return;
     }
     const quantities = new Map<string, { productId: string; variantId: string; sku: string; qty: number }>();

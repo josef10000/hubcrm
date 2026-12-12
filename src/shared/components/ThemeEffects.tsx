@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useUI } from '@/contexts/UIContext';
 import { Star, Heart, Leaf, Sparkles, Snowflake } from 'lucide-react';
 
@@ -36,7 +36,8 @@ const TwinklingStar = ({ top, left, delay }: any) => (
 );
 
 export default function ThemeEffects() {
-  const { themeColor } = useUI();
+  const { themeColor, style } = useUI();
+  const reduced = useReducedMotion();
 
   const particles = useMemo(() => {
     return Array.from({ length: 20 }).map((_, i) => ({
@@ -57,6 +58,7 @@ export default function ThemeEffects() {
     }));
   }, []);
 
+  if (reduced || style.motion !== 'full') return null;
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       <AnimatePresence>

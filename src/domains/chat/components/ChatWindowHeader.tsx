@@ -1,3 +1,4 @@
+import { useChatStore } from '@/store/useChatStore';
 import React from 'react';
 import { Phone, Video, Search, Folder, CheckSquare, Info, ExternalLink, MoreVertical } from 'lucide-react';
 import { ChatIdentityHeader } from './ChatIdentityHeader';
@@ -14,6 +15,8 @@ interface ChatWindowHeaderProps {
 
 export function ChatWindowHeader({ chat, onBack, controller, onExportConversation }: ChatWindowHeaderProps) {
   const otherUserId = controller.otherUserId;
+  const older = useChatStore(state => state.loadOlder);
+  const loadingOlder = useChatStore(state => state.loadingOlder);
   return (
     <>
       {/* Header do Chat */}
@@ -127,6 +130,13 @@ export function ChatWindowHeader({ chat, onBack, controller, onExportConversatio
           </div>
         </div>
       </div>
+      {controller.isSearchOpen && controller.searchTerm.trim() && (
+        <div className="flex items-center flex-wrap gap-3 px-4 py-2 text-xs text-text-muted">
+          <span role="status">{controller.searchMatches.length} resultado(s) nas mensagens carregadas</span>
+          {older && <button onClick={older} type="button" disabled={loadingOlder}
+            className="text-primary-400 underline">{loadingOlder ? 'Buscando…' : 'Buscar nas anteriores'}</button>}
+        </div>
+      )}
     </>
   );
 }

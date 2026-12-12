@@ -50,7 +50,7 @@ export interface AuthenticatedRequest extends VercelRequest {
   uid?: string;
 }
 
-type AuthOptions = { requireOwner?: boolean };
+type AuthOptions = { requireOwner?: boolean; requireRecentPassword?: boolean };
 
 /**
  * Verifies Firebase ID token from Authorization header.
@@ -82,6 +82,13 @@ export async function verifyAuth(
   try {
     const firebaseAdmin = getFirebaseAdmin();
     const decoded = await firebaseAdmin.auth().verifyIdToken(idToken, true);
+    if (options.requireRecentPassword) {
+      const age = Math.floor(Date.now() / 1000) - decoded.auth_time;
+      if (!Number.isFinite(age) || age < -30 || age > 120 || decoded.firebase?.sign_in_provider !== 'password') {
+        res.status(403).json({ error: 'Confirme a senha novamente para continuar.' });
+        return null;
+      }
+    }
     const isOwner = decoded.email === SUPER_ADMIN_EMAIL && decoded.email_verified === true;
     if (options.requireOwner && !isOwner) {
       res.status(403).json({ error: 'Apenas a conta verificada do proprietário pode executar esta operação.' });

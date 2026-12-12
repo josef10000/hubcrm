@@ -40,7 +40,7 @@ export default defineConfig(({mode}) => {
             }
             if (/\/node_modules\/(react|react-dom|react-router|react-router-dom)\//.test(id)) return 'vendor';
             if (/\/node_modules\/(@firebase|firebase)\//.test(id)) return 'firebase';
-            if (/\/node_modules\/(lucide-react|motion|sonner)\//.test(id)) return 'ui';
+            if (/\/node_modules\/(sonner)\//.test(id)) return 'ui';
             if (id.includes('/node_modules/recharts/')) return 'charts';
           },
         },

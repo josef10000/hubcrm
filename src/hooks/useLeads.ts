@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useCRM } from '@crm';
+import { useCRM, useMappedLeads } from '@crm';
 import { useAuth } from '@auth';
 import { useDialog } from '@auth';
 import { leadService } from '../services/leadService';
@@ -12,7 +12,8 @@ export type LeadFilterMode = 'all' | 'mine';
 export function useLeads() {
   const { user } = useAuth();
   const { hasPermission } = usePermissions();
-  const { leads: rawLeads = [], effectiveOrgId = '', userProfile, teamProfiles, tags, orgRoles } = useCRM();
+  const rawLeads = useMappedLeads();
+  const { effectiveOrgId = '', userProfile, teamProfiles, tags, orgRoles } = useCRM();
   const { confirm } = useDialog();
   
   const [searchTerm, setSearchTerm] = useState('');

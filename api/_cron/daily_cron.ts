@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from '../_utils/firebase.js';
 import { asaasRequest } from '../_utils/asaas.js';
+import { reconcileCheckoutJourneys } from '../_growth/checkoutJourney.js';
 import { pruneD1Journey } from '../_growth/d1Journey.js';
 
 export async function runDailyCron(_req: VercelRequest, res: VercelResponse) {
@@ -90,6 +91,10 @@ export async function runDailyCron(_req: VercelRequest, res: VercelResponse) {
     });
 
     await Promise.allSettled(orgPromises);
+    results.checkoutJourneys = await reconcileCheckoutJourneys().catch(() => {
+      console.error('[Daily Cron] Falha na reconciliação de jornadas.');
+      return { unavailable: true };
+    });
 
     return res.status(200).json({ 
       success: true, 

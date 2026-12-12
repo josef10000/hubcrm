@@ -1,3 +1,5 @@
+import { isComboNearRenewal } from '@/shared/renewal';
+import { reconcilePayments } from '@/services/paymentSync';
 import { useState, useMemo, useCallback } from 'react';
 import { collection, doc, setDoc, deleteDoc, updateDoc, query, where, getDocs } from 'firebase/firestore';
 import { toast } from 'sonner';
@@ -38,80 +40,11 @@ export function useClients(opts: UseClientsOptions) {
     return false;
   }, [churnRiskDays]);
 
-  const isComboNearRenewal = useCallback((client: Client) => {
-    if (!client.isCombo || !client.comboRenewalDate) return false;
-    const renewalDate = new Date(client.comboRenewalDate + 'T12:00:00Z');
-    const today = new Date();
-    const diffTime = renewalDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays <= 30 && diffDays >= -7;
-  }, []);
-
-  // ═══ Sync Payments ═══
   const syncPayments = async () => {
+    if (isSyncing) return;
     setIsSyncing(true);
     try {
-      const clientsToSync = clients.filter((c) => c.asaasCustomerId && c.status !== 'Cancelado' && !c.isCourtesy);
-      let updatedCount = 0;
-
-      for (const client of clientsToSync) {
-        try {
-          const paymentsRes = await authFetch(`/api/asaas/payments?customer=${client.asaasCustomerId}`);
-          let subscription = null;
-          if (client.asaasSubscriptionId) {
-            const subRes = await authFetch(`/api/asaas/subscriptions/${client.asaasSubscriptionId}`);
-            if (subRes.ok) {
-              const subData = await subRes.json();
-              subscription = subData.subscription;
-            }
-          }
-
-          if (paymentsRes.ok) {
-            const paymentsData = await paymentsRes.json();
-            const payments = paymentsData.data || [];
-
-            if (payments.length > 0) {
-              let targetPayment = payments.find((p: any) => p.status === 'OVERDUE');
-              if (!targetPayment) targetPayment = payments.find((p: any) => p.status === 'PENDING');
-              if (!targetPayment) targetPayment = [...payments].sort((a: any, b: any) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime())[0];
-
-              const latestPayment = targetPayment;
-              const status = latestPayment.status;
-
-              let newPaymentStatus: 'PENDING' | 'RECEIVED' | 'OVERDUE' | 'N/A' = 'PENDING';
-              let newSiteStatus: SiteStatus = client.status;
-
-              if (status === 'RECEIVED' || status === 'CONFIRMED') {
-                newPaymentStatus = 'RECEIVED';
-                newSiteStatus = 'Ativo';
-              } else if (status === 'OVERDUE') {
-                newPaymentStatus = 'OVERDUE';
-                newSiteStatus = 'Inadimplente';
-              }
-
-              const nextDueDate = status === 'PENDING' || status === 'OVERDUE' ? latestPayment.dueDate : subscription?.nextDueDate || client.nextDueDate;
-
-              if (newPaymentStatus !== client.paymentStatus || newSiteStatus !== client.status || nextDueDate !== client.nextDueDate || (latestPayment.invoiceUrl && latestPayment.invoiceUrl !== client.invoiceUrl)) {
-                const updatedClient = {
-                  ...client,
-                  paymentStatus: newPaymentStatus,
-                  status: newSiteStatus,
-                  nextDueDate: nextDueDate,
-                  invoiceUrl: latestPayment.invoiceUrl || client.invoiceUrl,
-                };
-                await setDoc(doc(db, 'organizations', userId, 'clients', client.id), updatedClient, { merge: true });
-                updatedCount++;
-              }
-            }
-          }
-        } catch (e) {
-          console.error(`Error syncing client ${client.name}:`, e);
-        }
-      }
-
-      if (updatedCount > 0) console.log(`Synced ${updatedCount} clients`);
-    } catch (error) {
-      console.error('Error syncing payments:', error);
+      return await reconcilePayments(userId, clients);
     } finally {
       setIsSyncing(false);
     }

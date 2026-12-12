@@ -129,6 +129,8 @@ const validOffer = {
 };
 
 const validBody = {
+  paymentMethod: 'PIX',
+  attemptId: '2b361da7-0759-4f07-9d65-44da98c7cead',
   orgId: 'org-123',
   clientData: {
     name: 'João Silva',
@@ -313,7 +315,7 @@ describe('Public Checkout Handler', () => {
       const res = createRes();
       await handler(req, res);
 
-      expect(mockDocSet).toHaveBeenCalledWith(
+      expect(ledger.get('organizations/org-123/clients/new-client-id')).toEqual(
         expect.objectContaining({
           id: 'new-client-id',
           name: 'João Silva',
@@ -422,7 +424,7 @@ describe('Public Checkout Handler', () => {
       const res = createRes();
       await handler(req, res);
 
-      expect(mockDocSet).toHaveBeenCalledWith(
+      expect(ledger.get('organizations/org-123/clients/new-client-id')).toEqual(
         expect.objectContaining({
           contracts: expect.arrayContaining([
             expect.objectContaining({
@@ -440,13 +442,70 @@ describe('Public Checkout Handler', () => {
       const res = createRes();
       await handler(req, res);
 
-      expect(mockDocSet).toHaveBeenCalledWith(
+      expect(ledger.get('organizations/org-123/clients/new-client-id')).toEqual(
         expect.objectContaining({
           contracts: [],
         })
       );
     });
   });
+  describe.each(['PIX', 'BOLETO'])('Recuperação de %s', paymentMethod => {
+    const payload = { ...validBody, paymentMethod };
+    const payment = { id: 'pay_xyz', customer: 'cus_xyz', status: 'PENDING', invoiceUrl: 'https://example.test/invoice' };
+    const submit = async (body = payload) => {
+      const res = createRes();
+      await handler(createReq(body), res);
+      return res;
+    };
+    const creates = () => mockAsaasRequest.mock.calls.filter(([url, method]) => method === 'POST' && url === '/payments');
+    let loseResponse: boolean;
+    beforeEach(() => {
+      loseResponse = false;
+      mockDocGet.mockResolvedValue({ data: () => ({ ...validOffer, type: 'SINGLE' }) });
+      mockAsaasRequest.mockImplementation(async (endpoint: string) => {
+        if (endpoint.startsWith('/customers?')) return { data: [{ id: payment.customer }] };
+        if (endpoint === '/payments') {
+          if (loseResponse) throw new Error('Lost response');
+          return payment;
+        }
+        if (endpoint === '/payments/' + payment.id) return payment;
+        if (endpoint === '/payments?externalReference=' + creates()[0]?.[2]?.externalReference) return { data: [payment] };
+        if (endpoint.endsWith('/pixQrCode')) return { encodedImage: 'base64', payload: 'pix' };
+        if (endpoint.endsWith('/identificationField')) return { identificationField: 'boleto' };
+        throw new Error('Unexpected endpoint');
+      });
+    });
+    it('exige identificador antes de consultar o provedor', async () => {
+      expect((await submit({ ...payload, attemptId: '' })).statusCode).toBe(400);
+      expect(mockAsaasRequest).not.toHaveBeenCalled();
+    });
+    it('cria uma única cobrança concorrente e não permite trocar o meio de pagamento', async () => {
+      const results = await Promise.all([submit(), submit()]);
+      expect(results.some(res => res.statusCode === 200)).toBe(true);
+      const result = await submit();
+      expect(result.body.paymentId).toBe(payment.id);
+      expect(paymentMethod === 'PIX' ? result.body.pixData.payload : result.body.boletoData.identificationField).toBe(paymentMethod.toLowerCase());
+      expect((await submit({ ...payload, paymentMethod: paymentMethod === 'PIX' ? 'BOLETO' : 'PIX' })).statusCode).toBe(409);
+      expect(creates()).toHaveLength(1);
+      expect(sendFaturaEmitidaEmail).toHaveBeenCalledTimes(1);
+    });
+    it('recupera a cobrança pela referência depois de falha de rede', async () => {
+      loseResponse = true;
+      expect((await submit()).statusCode).toBe(503);
+      expect((await submit()).body.paymentId).toBe(payment.id);
+      expect(creates()).toHaveLength(1);
+    });
+    it('grava pedido e cliente juntos mesmo depois de falha na transação', async () => {
+      rejectNextOrderCommit = true;
+      expect((await submit()).statusCode).toBe(503);
+      expect(ledger.has('organizations/org-123/clients/new-client-id')).toBe(false);
+      expect(ledger.has('organizations/org-123/orders/pay_xyz')).toBe(false);
+      expect((await submit()).statusCode).toBe(200);
+      expect(ledger.get('organizations/org-123/orders/pay_xyz').clientId).toBe('new-client-id');
+      expect(creates()).toHaveLength(1);
+    });
+  });
+
   describe('Retomada de cartão', () => {
     const body = {
       ...validBody,
@@ -488,7 +547,7 @@ describe('Public Checkout Handler', () => {
           if (creationResponseLost) throw new Error('Simulated lost creation response');
           return payment();
         }
-        if (endpoint === '/payments?externalReference=hubcheckout-' + body.attemptId) return { data: [payment()] };
+        if (endpoint.startsWith('/payments?externalReference=hubcheckout-')) return { data: [payment()] };
         if (endpoint === '/subscriptions' && method === 'POST') return { id: 'sub_card' };
         if (endpoint === '/subscriptions/sub_card/payments') return { data: [payment()] };
         if (endpoint === '/payments/pay_card') return payment();

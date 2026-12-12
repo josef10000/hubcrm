@@ -1,434 +1,112 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import {
-  TrendingUp,
-  DollarSign,
-  ArrowUpRight,
-  Bot,
-  Rocket,
-  ChevronRight,
-  SlidersHorizontal,
-  AlertCircle,
-  LifeBuoy,
-  Plus,
-  BarChart3,
-  GitFork,
-  Eye,
-  EyeOff,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useClients } from '@/hooks/queries/useClients';
-import { useTransactions } from '@/hooks/queries/useFinance';
-import { useAuth } from '@auth';
-import { useCRM } from '@crm';
-import { useUI } from '@/contexts/UIContext';
-import { getThemePalette } from '@shared/utils/themePalette';
-import { getPlanPrice } from '@/helpers';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
+import { titles, useOrbitLayout, type Panel, type Widget } from '../hooks/useOrbitLayout';
+import { useExecutiveCash } from '../hooks/useExecutiveCash';
+import { AgentPanel, CashPanel, QuickLinks, widgetIcons } from '../components/ExecutivePanels';
+import type { GlobeQuality } from '../components/InteractiveSalesGlobe';
+import './Executive.css';
 
-const InteractiveSalesGlobe = lazy(() =>
-  import('../components/InteractiveSalesGlobe').then(({ InteractiveSalesGlobe }) => ({ default: InteractiveSalesGlobe }))
-);
-
-function LoadingGlobe() {
-  return (
-    <div className="grid h-[405px] w-full place-items-center xl:h-[455px]" role="status">
-      <span className="sr-only">Carregando mapa de vendas</span>
-      <div className="h-9 w-9 animate-spin rounded-full border-2 border-primary-500/20 border-t-primary-500" />
-    </div>
-  );
-}
+const Globe = lazy(() => import('../components/InteractiveSalesGlobe').then(module => ({ default: module.InteractiveSalesGlobe })));
 
 export default function HubCentralCommandView() {
-  const navigate = useNavigate();
-  const { userProfile } = useAuth();
-  const { supportRequests = [] } = useCRM();
-  const { themeColor } = useUI();
-  const palette = getThemePalette(themeColor);
-  const [showOrbitPanels, setShowOrbitPanels] = useState(() => localStorage.getItem('hub-executive-orbit-panels') !== 'hidden');
-  useEffect(() => localStorage.setItem('hub-executive-orbit-panels', showOrbitPanels ? 'visible' : 'hidden'), [showOrbitPanels]);
+  const { orgId, uid, can, isOwner } = useOrgQueryScope();
+  const storage = `hub-executive:v2:${uid}:${orgId}`;
+  return <Dashboard key={storage} storage={storage} org={orgId} uid={uid} finance={can('MANAGE_FINANCE')} owner={isOwner} />;
+}
 
-  // 1. Dados Reais de Clientes e Vendas (Firestore)
-  const { data: clients = [] } = useClients();
-
-  // 2. Dados Reais de Transações / Financeiro (Firestore)
-  const { data: transactions = [] } = useTransactions();
-
-  // 3. Cálculos 100% Reais com base nos dados do banco
-  const metrics = useMemo(() => {
-    const clientsList = clients || [];
-    const activeClients = clientsList.filter(
-      c => c.status === 'Ativo' || c.paymentStatus === 'RECEIVED'
-    );
-    const overdueClients = clientsList.filter(
-      c => c.status === 'Inadimplente' || c.paymentStatus === 'OVERDUE'
-    );
-
-    const totalMrr = activeClients.reduce(
-      (acc, c) => acc + getPlanPrice(c.plan, c.billingCycle, c),
-      0
-    );
-    const averageTicket = activeClients.length > 0 ? totalMrr / activeClients.length : 0;
-
-    const validTransactions = (transactions || []).filter(
-      t => String(t.status || '').toUpperCase() !== 'CANCELLED'
-    );
-
-    const today = new Date();
-    const paidIncome = validTransactions.filter(t =>
-      String(t.type || '').toUpperCase() === 'INCOME' &&
-      String(t.status || '').toUpperCase() === 'PAID'
-    );
-    const monthIncome = paidIncome.filter(t => {
-      const date = new Date(t.paymentDate || t.date);
-      return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
-    });
-    const todayIncome = paidIncome.filter(t => {
-      const date = new Date(t.paymentDate || t.date);
-      return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() === today.getDate();
-    });
-
-    const income = paidIncome
-      .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-
-    const expense = validTransactions
-      .filter(t => String(t.type || '').toUpperCase() === 'EXPENSE' && String(t.status || '').toUpperCase() === 'PAID')
-      .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-
-    const overdueTransactions = validTransactions.filter(
-      t => String(t.status || '').toUpperCase() === 'OVERDUE'
-    );
-    const openTickets = (supportRequests || []).filter(
-      (s: any) => s.status === 'aberto' || s.status === 'em_analise'
-    );
-    const netEstimated = income - expense;
-    const margin = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
-
-    return {
-      activeCount: activeClients.length,
-      totalClients: clientsList.length,
-      overdueCount: overdueClients.length + overdueTransactions.length,
-      openTicketsCount: openTickets.length,
-      mrr: totalMrr,
-      averageTicket,
-      income,
-      monthIncome: monthIncome.reduce((sum, t) => sum + (Number(t.amount) || 0), 0),
-      todayIncome: todayIncome.reduce((sum, t) => sum + (Number(t.amount) || 0), 0),
-      monthIncomeCount: monthIncome.length,
-      expense,
-      netEstimated,
-      margin: Math.max(0, Math.min(100, margin))
-    };
-  }, [clients, transactions, supportRequests]);
-
-  const firstName = userProfile?.displayName?.split(' ')[0] || 'José';
-
-  return (
-    <div className="min-h-full bg-transparent text-white flex flex-col font-sans select-none overflow-x-hidden px-5 pt-3 pb-24 relative z-10">
-      <div className="mx-auto flex w-full max-w-[1720px] justify-end pb-2">
-        <button type="button" onClick={() => setShowOrbitPanels(value => !value)} aria-expanded={showOrbitPanels}
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs text-text-muted hover:bg-surface-glass/60 hover:text-text-main transition-colors">
-          {showOrbitPanels ? <EyeOff size={14}/> : <Eye size={14}/>}
-          {showOrbitPanels ? 'Recolher painéis' : 'Mostrar painéis'}
+function Dashboard({ storage, org, uid, finance, owner }: {
+  storage: string; org?: string; uid?: string; finance: boolean; owner: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [quality, setQuality] = useState<GlobeQuality>(() => {
+    const saved = localStorage.getItem('hub-globe-quality');
+    return saved === 'economy' || saved === 'high' ? saved : 'auto';
+  });
+  const popover = useRef<HTMLDivElement>(null);
+  const drag = useRef<Widget | null>(null);
+  useOutsideDismiss(editing, () => setEditing(false), popover);
+  const { panels, focus, flipFocus, profiles, active, activate, move, toggle, reset, saveError } = useOrbitLayout(storage);
+  const [awake, setAwake] = useState(!document.hidden);
+  useEffect(() => {
+    const update = () => setAwake(!document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  const masked = useHubPrivacy();
+  const visible = focus ? [] : panels.filter(item => item.visible);
+  const live = awake && finance && !masked && visible.some(item => item.expanded && (item.id === 'cash' || item.id === 'revenue'));
+  const cash = useExecutiveCash(org, uid, live);
+  const split = Math.ceil(visible.length / 2);
+  const widget = ({ id, expanded, large }: Panel) => {
+    const Icon = widgetIcons[id];
+    return <section key={id} className="hub-panel orbit-widget" data-large={large && expanded}>
+      <div className="orbit-row">
+        <button type="button" className="orbit-heading" aria-expanded={expanded} onClick={() => toggle(id, 'expanded')}>
+          <Icon size={17} />{titles[id]}<ChevronDown size={15} />
         </button>
+        {expanded && <button type="button" aria-label={`${large ? 'Reduzir' : 'Ampliar'} ${titles[id]}`} onClick={() => toggle(id, 'large')}>
+          {large ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+        </button>}
       </div>
-      {/* CORPO PRINCIPAL COM GLOBO 3D REALISTA THREE.JS E PAINÉIS LATERAIS */}
-      <div className={`flex-1 grid grid-cols-12 gap-5 max-w-[1720px] mx-auto w-full items-center transition-[grid-template-columns] duration-300 ${showOrbitPanels ? '' : 'gap-0'}`}>
-        {/* COLUNA ESQUERDA (3 COLS) — VENDAS REAIS & FINANCEIRO */}
-        <div className={`${showOrbitPanels ? 'col-span-12 lg:col-span-3 space-y-4' : 'hidden'}`}>
-          {/* Card: Vendas digitais registradas no financeiro */}
-          <div
-            onClick={() => navigate('/finance')}
-            className="hub-panel backdrop-blur-xl hover:border-primary-500/40 rounded-2xl p-4 relative overflow-hidden transition-all cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-primary-500/15 text-primary-400">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-semibold text-white">Receitas pagas no mês</h3>
-                  <span className="text-[10px] text-gray-400">Lançamentos liquidados no financeiro</span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-500 group-hover:text-primary-400 transition-colors" />
-            </div>
-
-            {/* Valor Principal Real */}
-            <div className="flex items-baseline justify-between mt-2.5 mb-1">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-black text-white tracking-tight">
-                  {metrics.monthIncome.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                </span>
-                {metrics.monthIncomeCount > 0 && (
-                  <span className="text-xs font-bold text-emerald-400 flex items-center">
-                    <ArrowUpRight className="w-3 h-3" /> {metrics.monthIncomeCount} lançamentos
-                  </span>
-                )}
-              </div>
-
-              <div className="h-6 w-14 shrink-0">
-                <svg className="w-full h-full" viewBox="0 0 60 20">
-                  <path
-                    d="M0,18 Q15,12 25,14 T45,8 T60,2"
-                    fill="none"
-                    stroke="var(--primary-400)"
-                    strokeWidth="2.5"
-                  />
-                </svg>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-gray-400 mb-3">
-              {metrics.todayIncome.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} registrado hoje
-            </p>
-
-            {/* Indicadores Reais */}
-            <div className="hub-metric-grid grid grid-cols-3 pt-3">
-              <div className="hub-metric-tile text-left">
-                <span data-hub-metric-label="true">Valor médio</span>
-                <span data-hub-metric-value="true" className="block truncate">
-                  {(metrics.monthIncomeCount ? metrics.monthIncome / metrics.monthIncomeCount : 0).toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL'
-                  })}
-                </span>
-              </div>
-
-              <div className="hub-metric-tile text-left">
-                <span data-hub-metric-label="true">Recebimentos</span>
-                <span data-hub-metric-value="true" className="block">{metrics.monthIncomeCount}</span>
-              </div>
-
-              <div className="hub-metric-tile text-left">
-                <span data-hub-metric-label="true">Pagas hoje</span>
-                <span data-hub-metric-value="true" data-hub-metric-tone="success" className="block">{metrics.todayIncome ? 'Sim' : '—'}</span>
-              </div>
-            </div>
+      {expanded && awake && (id === 'links' ? <QuickLinks large={large} /> : id === 'agent' ?
+        <AgentPanel org={org} large={large} masked={masked} /> :
+        <CashPanel revenue={id === 'revenue'} large={large} totals={cash?.totals}
+          message={!finance ? 'Acesso restrito' : masked ? 'R$ ****' : cash?.message} />)}
+    </section>;
+  };
+  return <div className="orbit" data-focus={!visible.length}>
+    <div className="orbit-tools">
+      {owner && <Link to="/business">Central de negócios</Link>}
+      <div ref={popover} className="relative">
+        <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}><SlidersHorizontal size={15}/> Layout</button>
+        {editing && <div className="hub-panel orbit-editor" data-hub-popup>
+          <strong>Layout neste dispositivo</strong>
+          <div className="orbit-row">{profiles.map((label, index) =>
+            <button key={label} type="button" aria-pressed={active === index} onClick={() => activate(index)}>{label}</button>)}</div>
+          <p>Arraste ou use as setas para ordenar os painéis.</p>
+          {panels.map(({ id, visible: shown }, i) => <div key={id} className="orbit-row" draggable
+            onDragStart={event => { drag.current = id; event.dataTransfer.setData('text/plain', id); }}
+            onDragOver={event => event.preventDefault()} onDragEnd={() => { drag.current = null; }}
+            onDrop={event => { event.preventDefault(); if (drag.current) move(drag.current, i); drag.current = null; }}>
+            <GripVertical size={14}/><span>{titles[id]}</span>
+            <button type="button" aria-label={`Subir ${titles[id]}`} disabled={!i} onClick={() => move(id, i - 1)}><ArrowUp size={15}/></button>
+            <button type="button" aria-label={`Descer ${titles[id]}`} disabled={i === panels.length - 1} onClick={() => move(id, i + 1)}><ArrowDown size={15}/></button>
+            <button type="button" aria-label={`${shown ? 'Ocultar' : 'Mostrar'} ${titles[id]}`} onClick={() => { if (focus) flipFocus(); toggle(id, 'visible'); }}>
+              {shown ? <Eye size={15}/> : <EyeOff size={15}/>}
+            </button>
+          </div>)}
+          <p>Qualidade do globo</p>
+          <div className="orbit-row" role="group" aria-label="Qualidade do globo">
+            {(['auto', 'economy', 'high'] as const).map(value =>
+              <button key={value} type="button" aria-pressed={quality === value} onClick={() => {
+                setQuality(value);
+                localStorage.setItem('hub-globe-quality', value);
+              }}>
+                {{ auto: 'Automática', economy: 'Econômica', high: 'Alta' }[value]}
+              </button>)}
           </div>
-
-          {/* Card: Fluxo de Caixa Real */}
-          <div
-            onClick={() => navigate('/finance')}
-            className="hub-panel backdrop-blur-xl hover:border-primary-500/40 rounded-2xl p-4 transition-all cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-primary-500/15 text-primary-400">
-                  <DollarSign className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-semibold text-white">Financeiro</h3>
-                  <span className="text-[10px] text-gray-400">Fluxo de caixa consolidado</span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-500 group-hover:text-primary-400 transition-colors" />
-            </div>
-
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-2 flex-1 min-w-0">
-                <div className="flex justify-between items-center text-xs gap-2">
-                  <span className="text-gray-400">Receitas</span>
-                  <span className="font-bold text-emerald-400 truncate">
-                    {metrics.income.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center text-xs gap-2">
-                  <span className="text-gray-400">Despesas</span>
-                  <span className="font-bold text-rose-400 truncate">
-                    {metrics.expense.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                  </span>
-                </div>
-
-                <div className="flex justify-between items-center text-xs pt-1.5 border-t border-white/10 gap-2">
-                  <span className="text-primary-400 font-semibold">Saldo</span>
-                  <span className="font-extrabold text-white truncate">
-                    {metrics.netEstimated.toLocaleString('pt-BR', {
-                      style: 'currency',
-                      currency: 'BRL'
-                    })}
-                  </span>
-                </div>
-              </div>
-
-              {/* Anel de Margem Real */}
-              <div className="relative w-16 h-16 flex items-center justify-center shrink-0">
-                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                  <path
-                    className="text-white/10"
-                    strokeWidth="3.5"
-                    stroke="currentColor"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                  <path
-                    className="text-primary-400"
-                    strokeDasharray={`${metrics.margin}, 100`}
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    stroke="currentColor"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                </svg>
-                <div className="absolute flex flex-col items-center">
-                  <span className="text-[8px] text-gray-400 uppercase">Margem</span>
-                  <span className="text-xs font-black text-white">{metrics.margin}%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* COLUNA CENTRAL (6 COLS) — GLOBO 3D REALISTA THREE.JS INTERATIVO */}
-        <div className={`col-span-12 ${showOrbitPanels ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col items-center justify-center relative transition-all duration-300`}>
-          <Suspense fallback={<LoadingGlobe />}>
-            <InteractiveSalesGlobe />
-          </Suspense>
-        </div>
-
-        {/* COLUNA DIREITA (3 COLS) — DAVINCI IA & ATALHOS */}
-        <div className={`${showOrbitPanels ? 'col-span-12 lg:col-span-3 space-y-4' : 'hidden'}`}>
-          {/* Card: Davinci & Agentes de IA */}
-          <div className="hub-panel backdrop-blur-xl rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-primary-500/15 text-primary-400">
-                  <Bot className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-semibold text-white">Agentes de IA</h3>
-                  <span className="text-[10px] text-gray-400">Davinci • Orquestrador</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                <span className="text-[10px] font-bold text-emerald-400">Online</span>
-              </div>
-            </div>
-
-            {/* Balão Inteligente do Davinci com Radar Operacional Real */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3 mb-3 space-y-2">
-              <div className="flex items-start gap-2.5">
-                <div
-                  className="w-8 h-8 rounded-full border border-primary-500/35 bg-primary-500 flex items-center justify-center text-white shrink-0"
-                  style={{ boxShadow: `0 0 14px rgba(${palette.rgb}, 0.3)` }}
-                >
-                  <Bot className="w-4 h-4" />
-                </div>
-                <p className="text-[11px] text-gray-300 leading-relaxed text-left">
-                  {metrics.activeCount === 0
-                    ? `Olá, ${firstName}! Central pronta para escalar novas ofertas e funis.`
-                    : `${firstName}, monitorando ${metrics.activeCount} ${
-                        metrics.activeCount === 1 ? 'cliente ativo' : 'clientes ativos'
-                      } e seu fluxo financeiro em tempo real.`}
-                </p>
-              </div>
-
-              {(metrics.overdueCount > 0 || metrics.openTicketsCount > 0) && (
-                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/10">
-                  {metrics.overdueCount > 0 && (
-                    <button
-                      onClick={() => navigate('/billing')}
-                      className="flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] font-semibold text-rose-400 hover:bg-rose-500/20 transition cursor-pointer"
-                    >
-                      <AlertCircle className="w-3 h-3" />
-                      {metrics.overdueCount} pendência(s) financeira(s)
-                    </button>
-                  )}
-                  {metrics.openTicketsCount > 0 && (
-                    <button
-                      onClick={() => navigate('/support')}
-                      className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[10px] font-semibold text-amber-400 hover:bg-amber-500/20 transition cursor-pointer"
-                    >
-                      <LifeBuoy className="w-3 h-3" />
-                      {metrics.openTicketsCount} chamado(s) em aberto
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Ações Rápidas em 2 Colunas (Zero Texto Cortado) */}
-            <div className="grid grid-cols-2 gap-2 mb-3">
-              <button
-                onClick={() => navigate('/offers')}
-                className="px-2.5 py-2 rounded-xl bg-primary-500/15 hover:bg-primary-500/25 border border-primary-500/30 hover:border-primary-500/50 text-[11px] font-semibold text-primary-400 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>Nova Oferta</span>
-              </button>
-              <button
-                onClick={() => navigate('/funnels')}
-                className="px-2.5 py-2 rounded-xl bg-primary-500/15 hover:bg-primary-500/25 border border-primary-500/30 hover:border-primary-500/50 text-[11px] font-semibold text-primary-400 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <GitFork className="w-3.5 h-3.5 shrink-0" />
-                <span>Ver Funis</span>
-              </button>
-              <button
-                onClick={() => navigate('/analytics')}
-                className="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 hover:border-primary-500/35 text-[11px] font-medium text-gray-300 hover:text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <BarChart3 className="w-3.5 h-3.5 text-primary-400 shrink-0" />
-                <span>Analytics</span>
-              </button>
-            </div>
-
-            <div className="flex items-center justify-end pt-2 border-t border-white/10 text-xs">
-              <button
-                onClick={() => navigate('/settings')}
-                className="text-gray-400 hover:text-white flex items-center gap-1 text-[11px] cursor-pointer transition-colors"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Configurações & Tema
-              </button>
-            </div>
-          </div>
-
-          {/* Card: Atalhos de Produção Operacional */}
-          <div className="hub-panel backdrop-blur-xl rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-primary-500/15 text-primary-400">
-                  <Rocket className="w-4 h-4" />
-                </div>
-                <h3 className="text-xs font-semibold text-white">Laboratórios de Produção</h3>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <button
-                onClick={() => navigate('/offers')}
-                className="w-full p-2.5 rounded-xl bg-white/5 hover:bg-primary-500/10 border border-white/10 hover:border-primary-500/35 flex items-center justify-between transition-all cursor-pointer text-left group"
-              >
-                <span className="text-xs font-medium text-gray-300 group-hover:text-white">
-                  Laboratório de Ofertas
-                </span>
-                <ChevronRight className="w-3.5 h-3.5 text-gray-500 group-hover:text-primary-400 transition-colors" />
-              </button>
-
-              <button
-                onClick={() => navigate('/funnels')}
-                className="w-full p-2.5 rounded-xl bg-white/5 hover:bg-primary-500/10 border border-white/10 hover:border-primary-500/35 flex items-center justify-between transition-all cursor-pointer text-left group"
-              >
-                <span className="text-xs font-medium text-gray-300 group-hover:text-white">
-                  Arquiteto de Funis
-                </span>
-                <ChevronRight className="w-3.5 h-3.5 text-gray-500 group-hover:text-primary-400 transition-colors" />
-              </button>
-
-              <button
-                onClick={() => navigate('/hub-ads')}
-                className="w-full p-2.5 rounded-xl bg-white/5 hover:bg-primary-500/10 border border-white/10 hover:border-primary-500/35 flex items-center justify-between transition-all cursor-pointer text-left group"
-              >
-                <span className="text-xs font-medium text-gray-300 group-hover:text-white">
-                  Criativos & HubAds
-                </span>
-                <ChevronRight className="w-3.5 h-3.5 text-gray-500 group-hover:text-primary-400 transition-colors" />
-              </button>
-            </div>
-          </div>
-        </div>
+          <div className="orbit-row"><button type="button" onClick={() => { reset(); if (focus) flipFocus(); }}><RotateCcw size={14}/> Restaurar</button>
+            <button type="button" onClick={() => setEditing(false)}>Concluir</button></div>
+        </div>}
       </div>
+      <button type="button" onClick={() => { if (!panels.some(p => p.visible)) reset(); if (focus || visible.length) flipFocus(); }} aria-expanded={!!visible.length}>
+        {visible.length ? <EyeOff size={15}/> : <Eye size={15}/>}
+        {visible.length ? 'Recolher painéis' : 'Mostrar painéis'}
+      </button>
     </div>
-  );
+    {saveError && <p role="status">Layout disponível apenas nesta sessão.</p>}
+    <div className="orbit-grid">
+      <div className="orbit-side">{visible.slice(0, split).map(widget)}</div>
+      <div className="orbit-planet">
+        <Suspense fallback={<span role="status">Carregando mapa de vendas…</span>}>
+          <Globe focus={!visible.length} quality={quality}/>
+        </Suspense>
+      </div>
+      <div className="orbit-side">{visible.slice(split).map(widget)}</div>
+    </div>
+  </div>;
 }

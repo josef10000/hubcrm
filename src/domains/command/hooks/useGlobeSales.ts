@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { netOrderRevenue } from '@/shared/commercialRevenue';
 import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
@@ -53,9 +54,8 @@ interface OrderRecord {
 }
 
 function localDayStart() {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
+  const day = new Date(Date.now() - 10800000).toISOString().slice(0, 10);
+  return Date.parse(day + 'T00:00:00-03:00');
 }
 
 function text(value: unknown) {
@@ -66,10 +66,14 @@ function normalizeSale(id: string, value: OrderRecord): GlobeSale | null {
   if (value.status !== 'paid') return null;
   const paidAt = typeof value.paidAt === 'number' ? value.paidAt : NaN;
   if (!Number.isFinite(paidAt)) return null;
-  const regionLat = typeof value.regionLat === 'number' && value.regionLat >= -90 && value.regionLat <= 90
-    ? value.regionLat : undefined;
-  const regionLon = typeof value.regionLon === 'number' && value.regionLon >= -180 && value.regionLon <= 180
-    ? value.regionLon : undefined;
+  const regionLat =
+    typeof value.regionLat === 'number' && value.regionLat >= -90 && value.regionLat <= 90
+      ? value.regionLat
+      : undefined;
+  const regionLon =
+    typeof value.regionLon === 'number' && value.regionLon >= -180 && value.regionLon <= 180
+      ? value.regionLon
+      : undefined;
   const attribution = value.attribution || {};
   const channel = text(attribution.utmSource) || text(attribution.source) || 'Checkout próprio';
   return {
@@ -88,6 +92,7 @@ function normalizeSale(id: string, value: OrderRecord): GlobeSale | null {
 export function useGlobeSales() {
   const { orgId, can } = useOrgQueryScope();
   const canReadSales = can('MANAGE_FINANCE');
+  const commerce = can('MANAGE_SETTINGS');
   const [dayStart, setDayStart] = useState(localDayStart);
   const [sales, setSales] = useState<GlobeSale[]>([]);
   const [notice, setNotice] = useState<GlobeSaleNotice | null>(null);
@@ -101,7 +106,7 @@ export function useGlobeSales() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       const nextDayStart = localDayStart();
-      setDayStart(previous => previous === nextDayStart ? previous : nextDayStart);
+      setDayStart((previous) => (previous === nextDayStart ? previous : nextDayStart));
     }, 60_000);
     return () => window.clearInterval(timer);
   }, []);
@@ -126,63 +131,109 @@ export function useGlobeSales() {
       where('paidAt', '>=', dayStart),
       orderBy('paidAt', 'desc'),
     );
-    const unsubscribe = onSnapshot(todayPaidOrders, snapshot => {
-      const currentSales = snapshot.docs
-        .map(document => normalizeSale(document.id, document.data() as OrderRecord))
-        .filter((sale): sale is GlobeSale => sale !== null);
-      setSales(currentSales);
-      setLoading(false);
-      setUnavailable(false);
-
-      if (initialized.current) {
-        const addedSales = snapshot.docChanges()
-          .filter(change => change.type === 'added')
-          .map(change => normalizeSale(change.doc.id, change.doc.data() as OrderRecord))
-          .filter((sale): sale is GlobeSale => sale !== null && sale.paidAt >= dayStart);
-        if (addedSales.length) {
-          pendingSales.current.push(...addedSales);
-          if (groupTimer.current === null) {
-            groupTimer.current = window.setTimeout(() => {
-              const group = pendingSales.current.splice(0);
-              groupTimer.current = null;
-              if (!group.length) return;
-              const latest = group.reduce((a, b) => a.paidAt >= b.paidAt ? a : b);
-              setNotice({
-                id: `${latest.id}-${Date.now()}`,
-                count: group.length,
-                amount: group.reduce((sum, sale) => sum + sale.amount, 0),
-                productName: group.length === 1 ? latest.productName : 'Novas vendas',
-                channel: group.length === 1 ? latest.channel : 'Vários canais',
-                regionName: group.length === 1 ? latest.regionName : undefined,
-                regions: regionsOfSales(group),
-              });
-              if (dismissTimer.current !== null) window.clearTimeout(dismissTimer.current);
-              dismissTimer.current = window.setTimeout(() => setNotice(null), 6500);
-            }, 1200);
+    const sources = new Map<string, GlobeSale[]>();
+    let failed = false;
+    const listen = (source: typeof todayPaidOrders, kind: 'checkout' | 'physical' | 'legacy') =>
+      onSnapshot(
+        source,
+        (snapshot) => {
+          if (failed) return;
+          const rows: GlobeSale[] = [];
+          for (const document of snapshot.docs) {
+            const data = document.data();
+            if (kind === 'checkout') {
+              const sale = normalizeSale(document.id, data);
+              if (sale) rows.push(sale);
+            } else if (
+              (kind !== 'legacy' || data.paidAt == null) &&
+              ['paid', 'shipped', 'picking', 'delivered', 'returned'].includes(data.status) &&
+              Array.isArray(data.lines)
+            ) {
+              const amount = netOrderRevenue(data as Parameters<typeof netOrderRevenue>[0]) / 100;
+              const paidAt = data.paidAt ?? data.createdAt;
+              if (amount > 0 && paidAt >= dayStart)
+                rows.push({
+                  id: 'physical:' + document.id,
+                  amount,
+                  paidAt,
+                  productName: text(data.lines[0]?.productName) || 'Pedido físico',
+                  channel: text(data.channel) || 'Hub Commerce',
+                });
+            }
           }
-        }
-      }
-      initialized.current = true;
-    }, error => {
-      console.error('[InteractiveSalesGlobe] Não foi possível carregar as vendas do dia.', error);
-      setSales([]);
-      setLoading(false);
-      setUnavailable(true);
-    });
+          const previous = new Set(sources.get(kind)?.map((row) => row.id));
+          sources.set(kind, rows);
+          if (sources.size < (commerce ? 3 : 1)) return;
+          setSales([...sources.values()].flat().sort((a, b) => b.paidAt - a.paidAt));
+          setLoading(false);
+          setUnavailable(false);
+          if (initialized.current) {
+            const addedSales = rows.filter((row) => !previous.has(row.id));
+            if (addedSales.length) {
+              pendingSales.current.push(...addedSales);
+              if (groupTimer.current === null) {
+                groupTimer.current = window.setTimeout(() => {
+                  const group = pendingSales.current.splice(0);
+                  groupTimer.current = null;
+                  if (!group.length) return;
+                  const latest = group.reduce((a, b) => (a.paidAt >= b.paidAt ? a : b));
+                  setNotice({
+                    id: `${latest.id}-${Date.now()}`,
+                    count: group.length,
+                    amount: group.reduce((sum, sale) => sum + sale.amount, 0),
+                    productName: group.length === 1 ? latest.productName : 'Novas vendas',
+                    channel: group.length === 1 ? latest.channel : 'Vários canais',
+                    regionName: group.length === 1 ? latest.regionName : undefined,
+                    regions: regionsOfSales(group),
+                  });
+                  if (dismissTimer.current !== null) window.clearTimeout(dismissTimer.current);
+                  dismissTimer.current = window.setTimeout(() => setNotice(null), 6500);
+                }, 1200);
+              }
+            }
+          }
+          initialized.current = true;
+        },
+        (error) => {
+          failed = true;
+          console.error('[InteractiveSalesGlobe] Não foi possível carregar as vendas do dia.', error);
+          setSales([]);
+          setLoading(false);
+          setUnavailable(true);
+        },
+      );
+    const unsubscribe = listen(todayPaidOrders, 'checkout');
+    const stopCommerce = commerce
+      ? listen(
+          query(
+            collection(db, 'organizations', orgId, 'ecommerce_orders'),
+            where('paidAt', '>=', dayStart),
+          ),
+          'physical',
+        )
+      : undefined;
+    const stopLegacy = commerce
+      ? listen(query(collection(db, 'organizations', orgId, 'ecommerce_orders'), where('createdAt', '>=', dayStart)), 'legacy')
+      : undefined;
     return () => {
+      stopLegacy?.();
       unsubscribe();
+      stopCommerce?.();
       pendingSales.current = [];
       if (groupTimer.current !== null) window.clearTimeout(groupTimer.current);
       if (dismissTimer.current !== null) window.clearTimeout(dismissTimer.current);
       groupTimer.current = null;
       dismissTimer.current = null;
     };
-  }, [orgId, canReadSales, dayStart]);
+  }, [orgId, canReadSales, dayStart, commerce]);
 
-  useEffect(() => () => {
-    if (groupTimer.current !== null) window.clearTimeout(groupTimer.current);
-    if (dismissTimer.current !== null) window.clearTimeout(dismissTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (groupTimer.current !== null) window.clearTimeout(groupTimer.current);
+      if (dismissTimer.current !== null) window.clearTimeout(dismissTimer.current);
+    },
+    [],
+  );
 
   return { sales, notice, loading, unavailable };
 }

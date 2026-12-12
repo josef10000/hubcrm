@@ -47,7 +47,6 @@ function useCRMProviderValue() {
   }, [orgId, user?.uid]);
 
   const { data: clientsData = EMPTY_CLIENTS } = useClients();
-  const { data: leadsData = EMPTY_LEADS } = useLeads();
   const { data: offers } = useOffers();
   const { data: tags = [] } = useTags();
   const { data: teamProfiles = [] } = useTeamProfiles();
@@ -58,18 +57,12 @@ function useCRMProviderValue() {
     return { ...client, ...normalized, whatsapp: normalized.whatsapp ?? '' };
   }), [clientsData]);
 
-  const leads = React.useMemo<Lead[]>(() => leadsData.map(lead => ({
-    ...lead,
-    ...LeadMapper.toEntity(lead),
-  })), [leadsData]);
-
   // Adaptador para manter compatibilidade com o código legado que usa useCRM()
   return {
     ...store,
     effectiveOrgId: orgId ?? '',
     userProfile,
     clients,
-    leads,
     offers,
     tags,
     teamProfiles,
@@ -102,3 +95,11 @@ export function useCRM() {
   return context;
 }
 
+
+export function useMappedLeads() {
+  const { data: leadsData = EMPTY_LEADS } = useLeads();
+  return React.useMemo<Lead[]>(() => leadsData.map(lead => ({
+    ...lead,
+    ...LeadMapper.toEntity(lead),
+  })), [leadsData]);
+}

@@ -111,7 +111,7 @@ export default function LiquidGlassDock() {
     <>
       {dockHoverCapable && !modalProtected && !composerFocused && (
         <div
-          className="pointer-events-none fixed bottom-0 left-1/2 z-[69] flex h-6 w-[min(24rem,calc(100vw-1.25rem))] -translate-x-1/2 items-end justify-center pb-1.5"
+          data-dock-hint="" className="pointer-events-none fixed bottom-0 left-1/2 z-[69] flex h-6 w-[min(24rem,calc(100vw-1.25rem))] -translate-x-1/2 items-end justify-center pb-1.5"
           aria-hidden="true"
         >
           <div
@@ -315,7 +315,7 @@ export default function LiquidGlassDock() {
         {/* BARRA ÚNICA LIQUID GLASS DOCK */}
         <div
           className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-[26px] border backdrop-blur-[32px] saturate-[195%] overflow-x-auto no-scrollbar max-w-full transition-[box-shadow,border-color] duration-200 motion-reduce:transition-none"
-          style={dockBarStyle}
+          data-hub-dock-bar="" role="group" aria-label="Atalhos do Hub" style={dockBarStyle}
         >
           {/* Favoritos */}
           <motion.button
@@ -494,7 +494,7 @@ export default function LiquidGlassDock() {
           </motion.button>
 
           {/* Avatar do Fundador */}
-          <motion.div
+          <motion.button type="button" aria-expanded={profileMenuOpen} aria-label="Perfil e configurações"
             data-dock-profile-trigger="true"
             animate={getScaleForIdx(visibleGroups.length + 4)}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
@@ -521,7 +521,7 @@ export default function LiquidGlassDock() {
                 )}
               </div>
             </>
-          </motion.div>
+          </motion.button>
         </div>
       </div>
     </>

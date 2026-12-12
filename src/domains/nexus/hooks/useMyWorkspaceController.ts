@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@auth';
-import { useCRM } from '@crm';
+import { useCRM, useMappedLeads } from '@crm';
 import { useDialog } from '@auth';
 import { toast } from 'sonner';
 import { format, isToday } from 'date-fns';
@@ -15,7 +15,8 @@ import { PHILOSOPHICAL_QUOTES } from '../constants/philosophicalQuotes';
 
 export function useMyWorkspaceController() {
   const { userProfile, user } = useAuth();
-  const { teamProfiles, leads, clients } = useCRM();
+  const leads = useMappedLeads();
+  const { teamProfiles, clients } = useCRM();
   const { confirm, alert } = useDialog();
 
   // Zustand Store - Seletores

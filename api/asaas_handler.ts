@@ -1,3 +1,4 @@
+import syncPayments from './_logic/asaas/sync-payments.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import customersHandler from './_logic/asaas/customers.js';
 import updateCustomerHandler from './_logic/asaas/update-customer.js';
@@ -32,6 +33,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await updateCustomerHandler(req, res);
       
       // Pagamentos
+      case 'sync-payments':
+        return await syncPayments(req, res);
       case 'payments':
         return await paymentsHandler(req, res);
       case 'edit-payment':

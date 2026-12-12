@@ -7,9 +7,10 @@ import {
   updateDoc,
   deleteDoc,
   query,
-  where,
+  writeBatch,
+  Bytes,
   orderBy,
-  Timestamp,
+
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -24,9 +25,72 @@ export interface CanvasDocument {
   updatedAt?: any;
 }
 
-const COLLECTION_NAME = 'canvases';
+export interface CanvasCheckpoint {
+  id: string;
+  label: string;
+  date: Date;
+}
+
+// Reserved virtual board, never added to the canvas list. Version metadata
+// is queried separately from the drawing so history doesn't download all artwork.
+const history = (orgId: string, canvasId: string, userId: string) =>
+  collection(db, 'organizations', orgId, 'canvases', `history:${canvasId.length}:${canvasId}:${userId}`, 'records');
+const chunks = (orgId: string, versionId: string) =>
+  collection(db, 'organizations', orgId, 'canvases', 'checkpoint:' + versionId, 'records');
+
 
 export const canvasService = {
+  async listCheckpoints(orgId: string, canvasId: string, userId: string): Promise<CanvasCheckpoint[]> {
+    const rows = await getDocs(query(history(orgId, canvasId, userId), orderBy('savedAt', 'desc')));
+    return rows.docs.map(row => ({
+      id: row.id, label: row.get('label'), date: row.get('savedAt')?.toDate() ?? new Date(),
+    }));
+  },
+
+  async saveCheckpoint(orgId: string, canvasId: string, userId: string, label: string, snapshot: object) {
+    const meta = doc(history(orgId, canvasId, userId));
+    const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
+    if (bytes.length > 8_000_000) throw new Error('Canvas too large');
+    const batch = writeBatch(db);
+    const size = 700_000;
+    for (let offset = 0; offset < bytes.length; offset += size) {
+      batch.set(doc(chunks(orgId, meta.id), String(offset / size)), {
+        bytes: Bytes.fromUint8Array(bytes.subarray(offset, offset + size)),
+      });
+    }
+    batch.set(meta, { label, savedAt: serverTimestamp(), length: bytes.length, parts: Math.ceil(bytes.length / size) });
+    await batch.commit();
+  },
+
+  async restoreCheckpoint(orgId: string, canvasId: string, userId: string, versionId: string, title: string) {
+    const meta = await getDoc(doc(history(orgId, canvasId, userId), versionId));
+    if (!meta.exists()) throw new Error('Version missing');
+    const parts = await getDocs(chunks(orgId, versionId));
+    if (!parts.size || parts.size !== meta.get('parts')) throw new Error('Incomplete version');
+    const bytes = parts.docs.sort((a,b) => Number(a.id) - Number(b.id)).map(part => (part.get('bytes') as Bytes).toUint8Array());
+    const binary = new Blob(bytes.map(b => new Uint8Array(b)));
+    if (binary.size !== meta.get('length')) throw new Error('Invalid length');
+    const snapshot = JSON.parse(await binary.text());
+    if (!snapshot?.schema || !snapshot.store || !Object.keys(snapshot.store).length) throw new Error('Invalid drawing');
+    const target = doc(collection(db, 'organizations', orgId, 'canvases'));
+    const records = Object.entries<Record<string, unknown>>(snapshot.store);
+    // A parent becomes visible only after all records exist. A stale snapshot
+    // in the parent would resurrect deleted shapes on later reloads.
+    for (let i = 0; i < records.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const [id, record] of records.slice(i, i + 400)) {
+        if (id !== record.id || id.includes('/') || typeof record.typeName !== 'string') throw new Error('Invalid record');
+        batch.set(doc(target, 'records', id), record);
+      }
+      if (i + 400 >= records.length) batch.set(target, {
+        title: title + ' · cópia de ' + meta.get('label'), document: '{}', createdBy: userId, isPublic: false,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    }
+    return target.id;
+  },
+
   // Get all canvases (either public or owned by the user)
   async getCanvases(orgId: string, userId: string): Promise<CanvasDocument[]> {
     if (!orgId) return [];

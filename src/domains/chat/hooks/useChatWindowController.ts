@@ -1,3 +1,4 @@
+import { matchesMessage } from '../components/chatSearch';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Chat, ChatMessage } from '@/types/chat.types';
@@ -67,17 +68,16 @@ export function useChatWindowController({ chatId, chat }: Pick<ChatWindowProps, 
   // Resetar a interação quando mudar de chat para permitir exibir o divisor de novas mensagens novamente
   useEffect(() => {
     setHasInteracted(false);
+    setShowScrollToBottom(false);
+    setSearchTerm('');
   }, [chatId]);
 
   // Filtragem de Mensagens (Ocultar Threads do fluxo principal)
   const mainMessages = messages.filter(m => !m.parentMessageId);
   const filteredMessages = mainMessages;
 
-  const searchMatches = searchTerm
-    ? mainMessages.filter(msg =>
-        msg.text?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        msg.senderName?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
+  const searchMatches = searchTerm.trim()
+    ? mainMessages.filter(msg => matchesMessage(msg, searchTerm))
     : [];
 
   // Foco inicial e rolagem para o primeiro match ao buscar
@@ -86,7 +86,7 @@ export function useChatWindowController({ chatId, chat }: Pick<ChatWindowProps, 
       setCurrentMatchIndex(0);
       scrollToMessage(searchMatches[0].id);
     }
-  }, [searchTerm]);
+  }, [searchTerm, searchMatches[0]?.id]);
 
   // Atalho global de teclado Ctrl+Shift+F
   useEffect(() => {
@@ -128,15 +128,15 @@ export function useChatWindowController({ chatId, chat }: Pick<ChatWindowProps, 
   const lastSeen = otherUser?.lastSeen;
   const isOnline = status === 'online' && (Date.now() - (lastSeen || 0) < 120000); // 2 mins threshold
 
-  // Auto-scroll para o final ao receber mensagens
+  const latestId = mainMessages.at(-1)?.id;
   useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && !showScrollToBottom && !searchTerm.trim()) {
       scrollRef.current.scrollTo({
         top: scrollRef.current.scrollHeight,
         behavior: 'smooth'
       });
     }
-  }, [messages]);
+  }, [latestId, chatId]);
 
   // Assinar o chat em tempo real para pins imediatos
   useEffect(() => {

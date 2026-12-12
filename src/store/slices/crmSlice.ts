@@ -1,3 +1,5 @@
+import { isComboNearRenewal } from '@/shared/renewal';
+import { reconcilePayments, type SyncReport } from '@/services/paymentSync';
 import { StateCreator } from 'zustand';
 import { 
   collection, doc, setDoc, deleteDoc, 
@@ -27,7 +29,7 @@ export interface CRMSlice {
   handleDeleteOffer: (offerId: string) => Promise<void>;
   isChurnRisk: (client: Client, churnRiskDays: number) => boolean;
   isComboNearRenewal: (client: Client) => boolean;
-  syncPayments: () => Promise<void>;
+  syncPayments: (clients: Client[]) => Promise<SyncReport | undefined>;
 }
 
 export const createCRMSlice: StateCreator<
@@ -159,8 +161,9 @@ export const createCRMSlice: StateCreator<
                   }
                   const pData = await paymentsResponse.json();
                   
-                  const payments = pData.payments || [];
-                  const latestPayment = payments.find((p: any) => p.status === 'PENDING' || p.status === 'OVERDUE') || payments[0];
+                  const payments: { subscription?: string; invoiceUrl?: string; bankSlipUrl?: string; invoiceHtmlUrl?: string; status: string }[] =
+                    (pData.data || []).filter((item: { subscription?: string }) => item.subscription === sub.id);
+                  const latestPayment = payments.find(p => p.status === 'PENDING' || p.status === 'OVERDUE') || payments[0];
                   
                   if (latestPayment?.invoiceUrl || latestPayment?.bankSlipUrl) {
                     client.invoiceUrl = latestPayment.invoiceUrl || latestPayment.bankSlipUrl || latestPayment.invoiceHtmlUrl;
@@ -307,30 +310,15 @@ export const createCRMSlice: StateCreator<
     return diff > churnRiskDays;
   },
 
-  isComboNearRenewal: (client) => {
-    if (!client.comboRenewalDate) return false;
-    
-    const parts = client.comboRenewalDate.split('-');
-    if (parts.length !== 3) return false;
-    
-    const year = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10) - 1;
-    const day = parseInt(parts[2], 10);
-    
-    const renewalZero = new Date(year, month, day);
-    
-    const today = new Date();
-    const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    
-    const diffDays = Math.round((renewalZero.getTime() - todayZero.getTime()) / (1000 * 60 * 60 * 24));
-    return diffDays <= 15 && diffDays >= 0;
+  isComboNearRenewal,
+  syncPayments: async clients => {
+    const { effectiveOrgId, isSyncing } = get();
+    if (isSyncing || !effectiveOrgId) return;
+    set({ isSyncing: true });
+    try {
+      return await reconcilePayments(effectiveOrgId, clients);
+    } finally {
+      set({ isSyncing: false });
+    }
   },
-
-  syncPayments: async () => {
-    toast.promise(new Promise(r => setTimeout(r, 2000)), {
-      loading: 'Sincronizando pagamentos...',
-      success: 'Pagamentos sincronizados!',
-      error: 'Erro na sincronização.'
-    });
-  }
 });

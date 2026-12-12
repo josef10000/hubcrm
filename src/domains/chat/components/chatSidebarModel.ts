@@ -1,12 +1,13 @@
+import { normalizeSearch } from './chatSearch';
 import type { Chat } from '@/types/chat.types';
 
 export type ChatSidebarTab = 'chats' | 'channels' | 'saved';
 
 export function filterChatList(chats: Chat[], searchTerm: string, type: Chat['type'] | 'not-channel') {
-  const normalizedTerm = searchTerm.toLowerCase();
+  const normalizedTerm = normalizeSearch(searchTerm);
   return chats.filter(chat => {
     const matchesType = type === 'not-channel' ? chat.type !== 'channel' : chat.type === type;
-    return matchesType && chat.name.toLowerCase().includes(normalizedTerm);
+    return matchesType && normalizeSearch([chat.name, chat.description, chat.lastMessage?.text].join(' ')).includes(normalizedTerm);
   });
 }
 

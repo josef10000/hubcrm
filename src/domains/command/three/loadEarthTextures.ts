@@ -4,8 +4,8 @@ import { createEarthFallbackTexture } from './earthGeo';
 // Vite emits content-hashed URLs. Only the selected resolution is requested.
 const maps = import.meta.glob<string>('./assets/*.webp', { eager: true, import: 'default', query: '?url' });
 
-export async function loadEarthTextures(width: number, height: number, pixelRatio: number) {
-  const resolution = width >= 600 || Math.min(width, height) * pixelRatio >= 750 ? 2048 : 1024;
+export async function loadEarthTextures(width: number, height: number, pixelRatio: number, economy = false) {
+  const resolution = !economy && (width >= 600 || Math.min(width, height) * pixelRatio >= 750) ? 2048 : 1024;
   const loader = new THREE.TextureLoader();
   const load = (layer: string) => loader.loadAsync(maps[`./assets/${layer}-${resolution}.webp`]);
   const [day, night, relief, clouds] = await Promise.all([

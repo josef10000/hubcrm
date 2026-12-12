@@ -1,13 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { Bell, Search, Filter, Info, Mail, LayoutGrid, List, SlidersHorizontal, RefreshCw } from 'lucide-react';
+import { Bell, Search, Info } from 'lucide-react';
 import { useCRM } from '@crm';
-import { useAuth } from '@auth';
-import { useUI } from '@/contexts/UIContext';
+import { PaymentSyncPanel } from './PaymentSyncPanel';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { ClientNotificationCard } from '@crm';
 import { timestampToMillis } from '@shared/timestamps';
 
 export default function NotificationsView() {
-  const { clients, isSyncing, syncPayments } = useCRM();
+  const { clients } = useCRM();
+  const { isOwner, uid, orgId } = useOrgQueryScope();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
 
@@ -71,6 +72,8 @@ export default function NotificationsView() {
           </div>
         </div>
 
+        {isOwner && uid && orgId && <PaymentSyncPanel key={uid + ':' + orgId} scope={uid + ':' + orgId} />}
+
         {/* Toolbar de Busca e Filtros */}
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:max-w-md">
@@ -98,15 +101,6 @@ export default function NotificationsView() {
                 {status.toUpperCase()}
               </button>
             ))}
-            <div className="w-px h-6 bg-white/10 mx-2"></div>
-            <button 
-              onClick={syncPayments}
-              disabled={isSyncing}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-50"
-            >
-              <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} />
-              SYNC
-            </button>
           </div>
         </div>
 

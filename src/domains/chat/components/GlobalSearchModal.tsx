@@ -1,3 +1,4 @@
+import { matchesMessage } from './chatSearch';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X, Calendar, Filter, User, ArrowRight, MessageSquare, Image, BarChart2, CheckCircle2 } from 'lucide-react';
 import { useChatStore } from '@/store/useChatStore';
@@ -55,12 +56,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     if (!isOpen) return [];
 
     return messages.filter(msg => {
-      // 1. Filtro de Texto
-      if (queryText.trim() !== '') {
-        const textMatch = msg.text?.toLowerCase().includes(queryText.toLowerCase());
-        const senderMatch = msg.senderName?.toLowerCase().includes(queryText.toLowerCase());
-        if (!textMatch && !senderMatch) return false;
-      }
+      if (!matchesMessage(msg, queryText)) return false;
 
       // 2. Filtro de Tipo
       if (selectedType !== 'all') {
@@ -77,12 +73,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       if (msg.createdAt) {
         const msgTime = msg.createdAt.toMillis ? msg.createdAt.toMillis() : 0;
         if (startDate) {
-          const start = new Date(startDate).getTime();
+          const start = new Date(startDate + 'T00:00:00').getTime();
           if (msgTime < start) return false;
         }
         if (endDate) {
           // Adiciona 23h59m59s para abranger todo o dia final
-          const end = new Date(endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+          const end = new Date(endDate + 'T23:59:59.999').getTime();
           if (msgTime > end) return false;
         }
       }

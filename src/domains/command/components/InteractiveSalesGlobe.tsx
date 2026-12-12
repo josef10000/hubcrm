@@ -29,10 +29,28 @@ const AUTO_ROTATE_SPEED = 0.045;
 
 const _localSunPos = new THREE.Vector3();
 
-export function InteractiveSalesGlobe() {
+function globeStyle() {
+  const value = localStorage.getItem('hubcrm-globe-style');
+  return value === 'operation' || value === 'minimal' ? value : 'realistic';
+}
+
+export type GlobeQuality = 'auto' | 'economy' | 'high';
+
+export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { focus?: boolean; quality?: GlobeQuality }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'satellite' | 'operations'>('satellite');
+  const [style, setStyle] = useState(globeStyle);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const viewMode: 'satellite' | 'operations' = style === 'operation' ? 'operations' : 'satellite';
+  useEffect(() => {
+    const onChange = () => setStyle(globeStyle());
+    window.addEventListener('hub-globe-style', onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.removeEventListener('hub-globe-style', onChange);
+      window.removeEventListener('storage', onChange);
+    };
+  }, []);
   const { themeColor } = useUI();
   const palette = getThemePalette(themeColor);
   const { sales, notice, loading: salesLoading, unavailable: salesUnavailable } = useGlobeSales();
@@ -40,7 +58,7 @@ export function InteractiveSalesGlobe() {
   const saleEffectRef = useRef<((sale: GlobeSaleNotice) => void) | null>(null);
   const modeMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
   const operationsOverlayRef = useRef<THREE.Group | null>(null);
-  const viewModeRef = useRef(viewMode);
+  const viewModeRef = useRef<'satellite' | 'operations'>(viewMode);
 
   const dailyTotal = useMemo(() => sales.reduce((sum, sale) => sum + sale.amount, 0), [sales]);
 
@@ -90,7 +108,11 @@ export function InteractiveSalesGlobe() {
     if (!container) return;
 
     let disposed = false;
+    setLoading(true);
+    setWebglFailed(false);
     const initialPalette = getThemePalette(themeColor);
+    const hardwareLimited = window.matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4;
+    const economy = quality === 'economy' || (quality === 'auto' && hardwareLimited);
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 430;
 
@@ -103,18 +125,25 @@ export function InteractiveSalesGlobe() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !economy,
         alpha: true,
-        powerPreference: 'high-performance'
+        powerPreference: economy ? 'low-power' : 'default'
       });
     } catch {
+      setWebglFailed(true);
       setLoading(false);
       return;
     }
 
     renderer.setClearColor(0x000000, 0);
+    const limited = economy || (quality === 'auto' && renderer.capabilities.maxTextureSize < 4096);
+    const pixelRatio = () => {
+      const area = Math.max(1, container.clientWidth * container.clientHeight);
+      const cap = quality === 'economy' ? 1 : limited ? 1.35 : 2;
+      return Math.min(window.devicePixelRatio, cap, Math.sqrt((limited ? 1_500_000 : 4_000_000) / area));
+    };
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(pixelRatio());
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
@@ -321,7 +350,7 @@ export function InteractiveSalesGlobe() {
 
     // 8. Load High-Resolution NASA Earth Textures & Custom Shaders
     let detailRequested = false;
-    const supportsDetail = renderer.capabilities.maxTextureSize >= 4096 && window.matchMedia('(pointer: fine)').matches;
+    const supportsDetail = !limited && renderer.capabilities.maxTextureSize >= 4096;
     const replaceTexture = (material: THREE.ShaderMaterial, uniform: string, next: THREE.Texture) => {
       const previous = material.uniforms[uniform].value as THREE.Texture | null;
       next.anisotropy = maxAniso;
@@ -338,7 +367,7 @@ export function InteractiveSalesGlobe() {
     let outerAtmMat: THREE.ShaderMaterial | null = null;
     let innerAtmMat: THREE.ShaderMaterial | null = null;
 
-    loadEarthTextures(width, height, renderer.getPixelRatio()).then(([dayMap, nightMap, bumpMap, cloudMap]) => {
+    loadEarthTextures(width, height, renderer.getPixelRatio(), limited).then(([dayMap, nightMap, bumpMap, cloudMap]) => {
       for (const texture of [dayMap, nightMap, bumpMap, cloudMap]) {
         if (!texture) continue;
         if (disposed) texture.dispose();
@@ -388,17 +417,19 @@ export function InteractiveSalesGlobe() {
       const w = container.clientWidth || 640;
       const h = container.clientHeight || 430;
       camera.aspect = w / h;
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(22)) / Math.min(1, camera.aspect)));
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(pixelRatio());
     };
 
     const resizeObserver = new ResizeObserver(handleResize);
+    handleResize();
     resizeObserver.observe(container);
 
     // 10. Animation Loop
-    const clock = new THREE.Clock();
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lastFrame = performance.now();
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let elapsed = 0;
     let lastSolarMinute = -1;
     let frameId = 0;
@@ -419,8 +450,14 @@ export function InteractiveSalesGlobe() {
       if (!isVisible || document.hidden) return;
       frameId = requestAnimationFrame(animate);
 
-      const delta = Math.min(clock.getDelta(), 0.05);
-      elapsed += delta;
+      const now = performance.now();
+      if (limited && (!isInteracting || quality === 'economy') && now - lastFrame < 32) return;
+      const delta = Math.min((now - lastFrame) / 1000, 0.05);
+      lastFrame = now;
+      const motion = document.documentElement.dataset.hubMotion;
+      const reducedMotion = motionPreference.matches || motion === 'off';
+      const visualDelta = reducedMotion ? 0 : delta * (motion === 'soft' ? .45 : 1);
+      elapsed += visualDelta;
       controls.update(delta);
       if (supportsDetail && earthMat && !detailRequested && controls.getDistance() < 2.8) {
         detailRequested = true;
@@ -441,7 +478,7 @@ export function InteractiveSalesGlobe() {
 
 
       if (!isInteracting && !reducedMotion) {
-        earthGroup.rotation.y += AUTO_ROTATE_SPEED * delta;
+        earthGroup.rotation.y += AUTO_ROTATE_SPEED * visualDelta;
       }
 
       // A posição solar muda de forma desprezível por quadro; atualize no máximo uma vez por minuto.
@@ -499,10 +536,10 @@ export function InteractiveSalesGlobe() {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [quality]);
 
   return (
-    <div className="relative w-full h-[405px] xl:h-[455px] flex items-center justify-center select-none overflow-hidden group" data-sales-count={privateMode ? undefined : sales.length} data-globe-mode={viewMode}>
+    <div className="relative w-full flex items-center justify-center select-none overflow-hidden group" data-sales-count={privateMode ? undefined : sales.length} data-globe-mode={viewMode}>
       {/* Halo ambiente suave na cor do tema ativo */}
       <div
         className="absolute w-72 h-72 rounded-full blur-[90px] opacity-20 pointer-events-none transition-colors duration-700"
@@ -513,18 +550,21 @@ export function InteractiveSalesGlobe() {
       <div
         ref={mountRef}
         className="w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing relative z-10"
+        aria-label="Terra interativa. Arraste para girar ou use a roda para aproximar."
+        role="img"
       />
 
-      <div className="absolute right-3 top-3 z-30 flex rounded-xl border border-white/10 bg-black/55 p-1 shadow-lg backdrop-blur-xl" role="group" aria-label="Modo do globo">
-        <button type="button" aria-pressed={viewMode === 'satellite'} onClick={() => setViewMode('satellite')}
-          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold transition-colors ${viewMode === 'satellite' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}`}>
+      {!focus && !webglFailed && <div className="absolute right-3 top-3 z-30 flex hub-panel p-1" role="group" aria-label="Modo do globo">
+        <button type="button" aria-pressed={style === 'realistic'} onClick={() => setStyle('realistic')}
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${style === 'realistic' ? 'bg-primary-400/20 text-text-main' : 'text-text-muted hover:text-text-main'}`}>
           <Globe2 size={13} aria-hidden="true" /> Satélite
         </button>
-        <button type="button" aria-pressed={viewMode === 'operations'} onClick={() => setViewMode('operations')}
-          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold transition-colors ${viewMode === 'operations' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}`}>
+        <button type="button" aria-pressed={viewMode === 'operations'} onClick={() => setStyle('operation')}
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${viewMode === 'operations' ? 'bg-primary-400/20 text-text-main' : 'text-text-muted hover:text-text-main'}`}>
           <Radar size={13} aria-hidden="true" /> Operação
         </button>
-      </div>
+      </div>}
+      {webglFailed && <p className="absolute z-20" role="status">Este dispositivo não conseguiu abrir o globo 3D.</p>}
 
       {/* Spinner suave enquanto carrega as texturas em alta resolução */}
       {loading && (
@@ -533,12 +573,7 @@ export function InteractiveSalesGlobe() {
         </div>
       )}
 
-      {/* Dica de Interatividade Flutuante */}
-      <div className="absolute top-2 left-1/2 -translate-x-1/2 pointer-events-none opacity-65 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-[10px] text-primary-300 whitespace-nowrap z-20">
-        🖱️ Arraste para girar • Scroll para zoom
-      </div>
-
-      {notice && (
+      {!focus && style !== 'minimal' && notice && (
         <div key={notice.id} role="status" aria-live="polite"
           className="absolute left-3 top-12 z-30 max-w-[min(19rem,calc(100%-1.5rem))] animate-in fade-in slide-in-from-top-2 duration-300 rounded-xl border border-emerald-300/25 bg-[#061510]/90 px-3 py-2 shadow-xl backdrop-blur-xl motion-reduce:animate-none">
           <p className="text-[11px] font-bold text-emerald-200">
@@ -551,7 +586,7 @@ export function InteractiveSalesGlobe() {
         </div>
       )}
 
-      <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />
+      {!focus && style !== 'minimal' && <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />}
     </div>
   );
 }

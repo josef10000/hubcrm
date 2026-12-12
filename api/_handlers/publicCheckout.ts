@@ -1,13 +1,17 @@
 import { withProductAccessToken } from '../_checkout/productAccess.js';
-import { createHash } from 'node:crypto';
+import { keyOf } from '../_growth/journeyKeys.js';
+import { createHash, randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db } from '../_utils/firebase.js';
 import { AsaasApiError, asaasRequest } from '../_utils/asaas.js';
 import { sendFaturaEmitidaEmail } from '../../src/services/emailService.js';
 import { generatePublicToken } from '../_utils/tokens.js';
 
-type CardAttempt = {
+type CheckoutAttempt = {
   fingerprint: string;
+  preparationId?: string | null;
+  preparingUntil?: number;
+  reference?: string;
   offer: FirebaseFirestore.DocumentData;
   attribution: Record<string, string>;
   createdAt: number;
@@ -25,9 +29,12 @@ const sellsAtCheckout = (offer: FirebaseFirestore.DocumentData) =>
 
 const paid = (status: unknown) => ['RECEIVED', 'CONFIRMED', 'PAID'].includes(String(status).toUpperCase());
 const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const pendingCard = (res: VercelResponse) => res.status(503).json({
+const review = (res: VercelResponse, isCard: boolean) => res.status(503).json(isCard ? {
   code: 'CARD_REVIEW',
   error: 'Ainda não foi possível confirmar o cartão. Verifique este mesmo pagamento antes de pagar de outra forma.',
+} : {
+  code: 'PAYMENT_REVIEW',
+  error: 'Cobrança em verificação. Consulte a mesma tentativa antes de pagar novamente.',
 });
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -43,7 +50,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const isCard = req.body?.paymentMethod === 'CREDIT_CARD';
+  res.setHeader('Cache-Control', 'no-store');
+  const billingType = req.body?.paymentMethod;
+  const isCard = billingType === 'CREDIT_CARD';
+  const preparationId = randomUUID();
+  let preparing: FirebaseFirestore.DocumentReference | undefined;
   try {
     const { orgId, clientData, briefingAnswers, selectedBumpIds } = req.body ?? {};
 
@@ -61,43 +72,52 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return [key, typeof value === 'string' ? value.trim().slice(0, key === 'referrer' || key === 'landingPage' ? 500 : 180) : ''];
     }));
 
-    if (isCard && [clientData.name, clientData.email, clientData.whatsapp, clientData.cpfCnpj]
+    if ([clientData.name, clientData.email, clientData.whatsapp, clientData.cpfCnpj]
       .some(value => typeof value !== 'string' || !value.trim())) {
       return res.status(400).json({ error: 'Preencha todos os dados pessoais obrigatórios.' });
     }
 
     const { attemptId } = req.body;
-    if (isCard && (typeof attemptId !== 'string' || !uuidV4.test(attemptId))) {
-      return res.status(400).json({ error: 'Atualize a página antes de pagar com cartão.' });
+    if (!['PIX', 'BOLETO', 'CREDIT_CARD'].includes(billingType) || typeof attemptId !== 'string' || !uuidV4.test(attemptId)) {
+      return res.status(400).json({ error: 'Atualize a página antes de pagar.' });
     }
 
     const orgRef = db.collection('organizations').doc(orgId);
     // Admin-only document. Never persist card number, expiry date or security code.
-    const attemptRef = isCard ? orgRef.collection('cardCheckoutAttempts').doc(attemptId) : null;
+    // Keep the existing collection and card fingerprints so in-flight cards remain recoverable.
+    const attemptRef = orgRef.collection('cardCheckoutAttempts').doc(attemptId);
     const cleanCpfCnpj = typeof clientData.cpfCnpj === 'string' ? clientData.cpfCnpj.replace(/\D/g, '') : '';
-    const fingerprint = isCard ? createHash('sha256').update(JSON.stringify([
+    const fingerprint = createHash('sha256').update(JSON.stringify([
+      ...(isCard ? [] : [billingType]),
       clientData.offerId, String(clientData.email).trim().toLowerCase(),
       cleanCpfCnpj, clientData.billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY',
       Array.isArray(selectedBumpIds) ? [...new Set(selectedBumpIds.filter(id => typeof id === 'string'))].sort() : [],
-    ])).digest('hex') : '';
+    ])).digest('hex');
     const offerRef = orgRef.collection('offers').doc(clientData.offerId);
     const clients = orgRef.collection('clients');
-    const attempt = attemptRef ? await db.runTransaction(async tx => {
-      const existing = (await tx.get(attemptRef)).data() as CardAttempt | undefined;
+    const attempt = await db.runTransaction(async tx => {
+      const existing = (await tx.get(attemptRef)).data() as CheckoutAttempt | undefined;
       if (existing) {
         if (existing.fingerprint !== fingerprint) return { conflict: true } as const;
         if (existing.result) return { result: existing.result } as const;
-        const retryCard = existing.cardRejected === true && Boolean(req.body.creditCard);
+        if (existing.preparationId) {
+          if ((existing.preparingUntil ?? 0) > Date.now()) return { busy: true } as const;
+          if (isCard && !req.body.creditCard) return { missing: true } as const;
+          tx.update(attemptRef, { preparationId, preparingUntil: Date.now() + 90_000 });
+          return { state: existing, owner: true, retryCard: false } as const;
+        }
+        const retryCard = isCard && existing.cardRejected === true && Boolean(req.body.creditCard);
         if (retryCard) tx.update(attemptRef, { cardRejected: false });
         return { state: existing, owner: false, retryCard } as const;
       }
       // A status-only request with no matching attempt must not start a charge.
-      if (!req.body.creditCard) return { missing: true } as const;
+      if (isCard && !req.body.creditCard) return { missing: true } as const;
       const offer = (await tx.get(offerRef)).data();
       if (!offer) return { notFound: true } as const;
       if (!sellsAtCheckout(offer)) return { inactive: true } as const;
-      const state: CardAttempt = {
-        fingerprint,
+      const state: CheckoutAttempt = {
+        fingerprint, preparationId, preparingUntil: Date.now() + 90_000,
+        reference: 'hubcheckout-' + keyOf(orgId, attemptId),
         offer: {
           id: offerRef.id, active: true, name: offer.name || 'Produto digital',
           type: offer.type || 'SINGLE', price: offer.price || 0, setupPrice: offer.setupPrice || 0,
@@ -108,31 +128,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       };
       tx.create(attemptRef, state);
       return { state, owner: true, retryCard: false } as const;
-    }) : null;
+    });
 
-    if (attempt && 'conflict' in attempt) {
+    if ('busy' in attempt) return review(res, isCard);
+    if ('conflict' in attempt) {
       return res.status(409).json({
-        code: 'CARD_REVIEW',
+        code: isCard ? 'CARD_REVIEW' : 'PAYMENT_REVIEW',
         error: 'Use os mesmos dados e itens da tentativa original para verificar o pagamento.',
       });
     }
-    if (attempt && 'result' in attempt && attempt.result) {
+    if ('result' in attempt && attempt.result) {
       const existingOffer = (await offerRef.get()).data();
       return res.status(200).json(await withProductAccessToken(orgId, attempt.result, Boolean(existingOffer?.productConfig)));
     }
-    if (attempt && 'missing' in attempt) return res.status(404).json({
+    if ('missing' in attempt) return res.status(404).json({
       code: 'CARD_NOT_STARTED', error: 'Não encontramos uma tentativa anterior. Confira o cartão antes de enviar.',
     });
-    const state = attempt && 'state' in attempt ? attempt.state : undefined;
-    const offer = state?.offer ?? (attempt ? undefined : (await offerRef.get()).data());
-    if (!offer && !(attempt && 'inactive' in attempt)) {
-      return res.status(404).json({ error: 'Oferta não encontrada ou inativa' });
-    }
-    if (!offer || (!state && !sellsAtCheckout(offer))) return res.status(400).json({ error: 'Esta oferta não está mais disponível' });
-
-    let asaasCustomer;
-    const resuming = attempt && 'owner' in attempt && !attempt.owner;
-    const recoveryReference = attemptRef ? `hubcheckout-${attemptId}` : '';
+    if ('inactive' in attempt) return res.status(400).json({ error: 'Esta oferta não está mais disponível' });
+    if (!('state' in attempt) || !attempt.state) return res.status(404).json({ error: 'Oferta não encontrada ou inativa' });
+    const state = attempt.state;
+    const offer = state.offer;
+    let asaasCustomer: { id: string } | undefined;
+    const resuming = !attempt.owner;
+    const recoveryReference = state.reference || `hubcheckout-${attemptId}`;
 
     // 3. Calculate Final Price com Order Bumps
     let bumpsTotal = 0;
@@ -169,7 +187,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let boletoData: any = null;
     let paymentStatusResult = 'PENDING';
 
-    const billingType = req.body.paymentMethod || 'UNDEFINED';
     const dueDate = new Date((state?.createdAt ?? Date.now()) + 86400000).toISOString().split('T')[0];
 
     if (resuming) {
@@ -187,10 +204,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (!currentSubscriptionId && subscriptions?.data?.length === 1) {
           currentSubscriptionId = subscriptions.data[0].id;
         }
-        if (!currentSubscriptionId) return pendingCard(res);
+        if (!currentSubscriptionId) return review(res, isCard);
         const payments = await asaasRequest(`/subscriptions/${currentSubscriptionId}/payments`, 'GET');
         // Without a saved ID, accept only an unambiguous first payment.
-        if (payments.data?.length !== 1) return pendingCard(res);
+        if (payments.data?.length !== 1) return review(res, isCard);
         const payment = payments.data[0];
         currentPaymentId = payment.id;
         checkoutUrl = payment.invoiceUrl || '';
@@ -198,7 +215,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         asaasCustomer = { id: state?.customerId || payment.customer };
       } else {
         const payments = await asaasRequest(`/payments?externalReference=${recoveryReference}`, 'GET');
-        if (payments.data?.length !== 1) return pendingCard(res);
+        if (payments.data?.length !== 1) return review(res, isCard);
         const payment = payments.data[0];
         currentPaymentId = payment.id;
         checkoutUrl = payment.invoiceUrl || '';
@@ -206,6 +223,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         asaasCustomer = { id: state?.customerId || payment.customer };
       }
     } else {
+      preparing = attemptRef;
       if (cleanCpfCnpj && (cleanCpfCnpj.length === 11 || cleanCpfCnpj.length === 14)) {
         const existing = await asaasRequest(`/customers?cpfCnpj=${cleanCpfCnpj}`, "GET");
         if (existing.data && existing.data.length > 0) {
@@ -223,12 +241,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
+      if (!asaasCustomer?.id) throw new Error('Customer unavailable');
+      const preparedCustomerId = asaasCustomer.id;
+      // Fence concurrent workers before the first money-moving request. After this point
+      // a retry can only look up the provider reference, never create another payment.
+      const mayCharge = await db.runTransaction(async tx => {
+        const claim = (await tx.get(attemptRef)).data();
+        if (claim?.preparationId !== preparationId) return false;
+        tx.update(attemptRef, { preparationId: null, customerId: preparedCustomerId });
+        return true;
+      });
+      preparing = undefined;
+      if (!mayCharge) return review(res, isCard);
+
       // Products with a configured interval recur on that interval; legacy annual prepayment stays supported.
       if (offer.type === 'SUBSCRIPTION' && !isYearly) {
         const subscription = await asaasRequest("/subscriptions", "POST", {
           customer: asaasCustomer.id,
           billingType: billingType,
-          ...(attemptRef ? { externalReference: recoveryReference } : {}),
+          externalReference: recoveryReference,
           value: value,
           nextDueDate: dueDate,
           cycle: cycle,
@@ -236,7 +267,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           observations: `Referência: ${offer.id}`
         });
         currentSubscriptionId = subscription.id || '';
-        if (attemptRef && currentSubscriptionId) {
+        if (currentSubscriptionId) {
           await attemptRef.update({ subscriptionId: currentSubscriptionId, customerId: asaasCustomer.id });
         }
 
@@ -253,7 +284,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const payment = await asaasRequest("/payments", "POST", {
           customer: asaasCustomer.id,
           billingType: billingType,
-          ...(attemptRef ? { externalReference: recoveryReference } : {}),
+          externalReference: recoveryReference,
           value: total,
           dueDate,
           description: isYearly ? `Plano Anual: ${offer.name}${bumpsDescriptionText}` : `Compra: ${offer.name}${bumpsDescriptionText}`,
@@ -265,8 +296,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    if (attemptRef && (!currentPaymentId || !asaasCustomer?.id)) return pendingCard(res);
-    if (attemptRef && !resuming) {
+    if (!currentPaymentId || !asaasCustomer?.id) return review(res, isCard);
+    if (!resuming || !state.paymentId) {
       await attemptRef.update({
         paymentId: currentPaymentId, subscriptionId: currentSubscriptionId,
         checkoutUrl, customerId: asaasCustomer.id,
@@ -281,7 +312,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           pixData = {
             encodedImage: pixRes.encodedImage,
             payload: pixRes.payload,
-            expirationDate: pixRes.expirationDate
+            expirationDate: pixRes.expirationDate ?? null
           };
         }
       } catch (pixErr) {
@@ -290,7 +321,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // 4.2 Processar CARTÃO DE CRÉDITO se dados informados
-    if (attemptRef && !paid(paymentStatusResult)) {
+    if (isCard && !paid(paymentStatusResult)) {
       // Rechecking an ambiguous payment is read-only; a definite rejection can
       // allow another explicit submission against this same provider charge.
       if ((resuming && !(attempt && 'retryCard' in attempt && attempt.retryCard))
@@ -298,7 +329,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (state?.cardRejected && !req.body.creditCard) {
           return res.status(422).json({ code: 'CARD_REJECTED', error: 'Cartão recusado. Confira os dados do cartão.' });
         }
-        return pendingCard(res);
+        return review(res, isCard);
       }
       try {
         const cardRes = await asaasRequest(`/payments/${currentPaymentId}/payWithCreditCard`, "POST", {
@@ -327,9 +358,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             });
           }
         }
-        if (!paid(paymentStatusResult)) return pendingCard(res);
+        if (!paid(paymentStatusResult)) return review(res, isCard);
       }
-      if (!paid(paymentStatusResult)) return pendingCard(res);
+      if (!paid(paymentStatusResult)) return review(res, isCard);
     }
 
     // 4.3 Processar BOLETO se selecionado
@@ -339,7 +370,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (boletoRes && boletoRes.identificationField) {
           boletoData = {
             identificationField: boletoRes.identificationField,
-            barCode: boletoRes.barCode,
+            barCode: boletoRes.barCode ?? null,
             bankSlipUrl: checkoutUrl
           };
         }
@@ -349,7 +380,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // 5. Register Lead in CRM
-    const clientRef = state ? clients.doc(state.clientId) : clients.doc();
+    const clientRef = clients.doc(state.clientId);
     const annualNote = isYearly ? "\n[OBS: Plano Anual - Validade: 12 meses (Renovação Manual)]" : "";
 
     const isSingleSale = offer.type === 'SINGLE';
@@ -428,29 +459,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       paymentStatus: paymentStatusResult,
     };
 
-    if (attemptRef) {
-      const previous = await db.runTransaction(async tx => {
-        const existing = (await tx.get(attemptRef)).data();
-        if (existing?.result) return existing.result;
-        const existingOrder = (await tx.get(orderRef)).data();
-        tx.create(clientRef, clientRecord);
-        tx.set(orderRef, {
-          ...orderRecord,
-          fulfillmentStatus: existingOrder?.fulfillmentStatus ?? orderRecord.fulfillmentStatus,
-        }, { merge: true });
-        tx.update(attemptRef, { result, completedAt: Date.now() });
-        return null;
-      });
-      if (previous) return res.status(200).json(await withProductAccessToken(orgId, previous, Boolean(offer.productConfig)));
-    } else {
-      await clientRef.set(clientRecord);
-      await orderRef.set(orderRecord, { merge: true });
-    }
+    const journeyJob = state.attribution.visitorId && /^[A-Za-z0-9_-]{1,128}$/.test(state.attribution.journeySiteId)
+      ? db.collection('checkoutJourneyJobs').doc(keyOf(orgId, orderId)) : null;
+    const previous = await db.runTransaction(async tx => {
+      const existing = (await tx.get(attemptRef)).data();
+      if (existing?.result) return existing.result;
+      const existingOrder = (await tx.get(orderRef)).data();
+      if (existingOrder?.clientId && existingOrder.clientId !== clientRef.id) throw new Error('Order already associated');
+      tx.create(clientRef, clientRecord);
+      tx.set(orderRef, {
+        ...orderRecord,
+        ...(existingOrder?.status === 'paid' && { status: 'paid', paidAt: existingOrder.paidAt ?? Date.now() }),
+        fulfillmentStatus: existingOrder?.fulfillmentStatus ?? orderRecord.fulfillmentStatus,
+      }, { merge: true });
+      tx.update(attemptRef, { result, completedAt: Date.now() });
+      if (journeyJob) tx.create(journeyJob, { orgId, orderId, nextAt: Date.now() + 60_000, retries: 0 });
+      return null;
+    });
+    if (previous) return res.status(200).json(await withProductAccessToken(orgId, previous, Boolean(offer.productConfig)));
 
-    try {
-      const { bindCheckoutJourney } = await import('../_growth/checkoutJourney.js');
-      await bindCheckoutJourney(orgId, clientRef.id, orderId, state?.attribution ?? attribution);
-    } catch { console.warn('[Checkout] Journey association deferred.'); }
+    if (journeyJob) {
+      try {
+        const { bindCheckoutJourney } = await import('../_growth/checkoutJourney.js');
+        await bindCheckoutJourney(orgId, clientRef.id, orderId, state.attribution, journeyJob);
+      } catch { console.warn('[Checkout] Journey association queued.'); }
+    }
 
     // 6. Send Email Automation
     try {
@@ -477,13 +510,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     return res.status(200).json(await withProductAccessToken(orgId, result, Boolean(offer.productConfig)));
-  } catch (error: unknown) {
-    if (isCard) {
-      // Do not echo processor errors that might include sensitive request details.
-      console.error('[PublicCheckout] Não foi possível concluir a tentativa de cartão.');
-      return pendingCard(res);
+  } catch {
+    if (preparing) {
+      const ref = preparing;
+      // The provider charge was never submitted. A retry may safely resume preparation.
+      await db.runTransaction(async tx => {
+        if ((await tx.get(ref)).data()?.preparationId === preparationId) tx.update(ref, { preparingUntil: 0 });
+      }).catch(() => undefined);
     }
-    console.error('[PublicCheckout] Error:', error);
-    return res.status(500).json({ error: 'Não foi possível processar o pedido.' });
+    console.error('[PublicCheckout] Não foi possível concluir a tentativa.');
+    return review(res, isCard);
   }
 }

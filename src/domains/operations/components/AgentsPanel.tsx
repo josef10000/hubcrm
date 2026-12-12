@@ -7,6 +7,8 @@ import { agentInputSchema, toolNames, type Agent, type AgentInput, type Overview
 import { toolLabels } from '../operationsMeta';
 import type { OperationsController } from '../useOperationsCenter';
 import { Empty, Field } from './OperationsElements';
+import AgentJournal, { joinContext, splitContext } from './AgentJournal';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 const emptyAgent = (): AgentInput => ({id:crypto.randomUUID(),name:'',role:'',instructions:'',enabled:false,provider:'opencode-go',model:'',tools:[],officeAgentId:'',floorId:'',areaId:''});
@@ -37,7 +39,7 @@ export default function AgentsPanel({data,controller,orgId,uid}: {data:Overview;
           : <Empty title="Seu primeiro agente">Importe os personagens do Office ou cadastre o DaVinci para definir como ele trabalhará.</Empty>}
       </div>
       <div className="ops-detail">
-        <AgentEditor key={agent?.id || newAgent.id} initial={agent ? publicAgent(agent) : newAgent} data={data} controller={controller} onSaved={setSelected}/>
+        <AgentEditor key={JSON.stringify([orgId,uid,agent?.id || newAgent.id])} initial={agent ? publicAgent(agent) : newAgent} data={data} controller={controller} onSaved={setSelected}/>
         {agent && <div className="ops-actions ops-divider"><Button type="button" variant="secondary" disabled={opening} onClick={() => void openChat(agent)} className="gap-2"><MessageCircle size={16}/> Conversar com {agent.name}</Button><p className="ops-note">Respostas automáticas dependem da conexão ao Hermes.</p></div>}
       </div>
     </div>
@@ -45,13 +47,18 @@ export default function AgentsPanel({data,controller,orgId,uid}: {data:Overview;
 }
 
 function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data:Overview;controller:OperationsController;onSaved:(id:string)=>void}) {
-  const [draft,setDraft] = useState(initial);
+  const [draft,setDraft] = useState(() => ({ ...initial, instructions: splitContext(initial.instructions).instructions }));
+  const [memory,setMemory] = useState(() => splitContext(initial.instructions).memory);
+  const masked = useHubPrivacy();
+  const instructions = joinContext(draft.instructions, memory);
   const [validation,setValidation] = useState('');
   function change<K extends keyof AgentInput>(key:K,value:AgentInput[K]) {setDraft(current => ({...current,[key]:value}));}
   function toggleTool(value:ToolName,checked:boolean) {change('tools',checked ? [...draft.tools,value] : draft.tools.filter(item => item !== value));}
   async function submit(event:FormEvent) {
     event.preventDefault();setValidation('');
-    const parsed=agentInputSchema.safeParse(draft);
+    if (masked) return;
+    if (instructions.length > 12000) { setValidation('Instruções e memória devem caber em 12.000 caracteres.'); return; }
+    const parsed=agentInputSchema.safeParse({...draft, instructions});
     if (!parsed.success) {setValidation(parsed.error.issues[0]?.message || 'Confira os dados do agente.');return;}
     if (await controller.mutate('save-agent',{agent:parsed.data})) onSaved(parsed.data.id);
   }
@@ -61,7 +68,9 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
     <Field label="Personagem do Office" hint="Associe ao personagem existente para manter a mesma representação visual."><HubSelect aria-label="Personagem do Office" value={draft.officeAgentId || ''} onChange={event => {
       const match=data.officeAgents?.find(item => item.id === event.target.value);change('officeAgentId',event.target.value);if(match){setDraft(current=>({...current,officeAgentId:match.id,floorId:match.floorId || '',areaId:match.areaId || ''}));}
     }}><option value="">Sem vínculo com um personagem</option>{data.officeAgents?.map(item => <option value={item.id} key={item.id}>{item.name} · {item.role}</option>)}</HubSelect></Field>
-    <Field label="Instruções do agente"><textarea aria-label="Instruções do agente" rows={5} maxLength={12000} value={draft.instructions} onChange={event => change('instructions',event.target.value)} placeholder="Responsabilidades, contexto da empresa e como você espera que o agente trabalhe."/></Field>
+    {!masked && <Field label="Instruções do agente"><textarea aria-label="Instruções do agente" rows={5} maxLength={12000} value={draft.instructions} onChange={event => change('instructions',event.target.value)} placeholder="Responsabilidades, contexto da empresa e como você espera que o agente trabalhe."/></Field>}
+    <AgentJournal data={data} agentId={initial.id} memory={memory} onChange={setMemory}/>
+    {!masked && <p className="ops-note">Instruções e memória · {instructions.length.toLocaleString('pt-BR')} / 12.000 caracteres</p>}
     <div className="ops-form-columns"><Field label="Provedor de modelos"><HubSelect aria-label="Provedor de modelos" value={draft.provider} onChange={event => change('provider',event.target.value as AgentInput['provider'])}><option value="opencode-go">OpenCode Go · programação</option><option value="auxiliary">Provedor auxiliar · atividades gerais</option></HubSelect></Field>
       <Field label="Modelo do agente" hint="Em branco, utiliza o modelo padrão da conexão."><input aria-label="Modelo do agente" maxLength={120} value={draft.model} onChange={event => change('model',event.target.value)}/></Field></div>
     <fieldset className="ops-tool-permissions"><legend>Ferramentas permitidas</legend><p className="ops-note">Defina as ações que este agente poderá solicitar nos módulos.</p>
@@ -70,6 +79,6 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
     <label className="ops-check"><input type="checkbox" checked={draft.enabled} onChange={event => change('enabled',event.target.checked)}/><span>Habilitar este agente para receber tarefas</span></label>
     <p className="ops-note">Identificador: <code>{draft.id}</code></p>
     {validation && <p className="ops-error" role="alert">{validation}</p>}
-    <Button type="submit" disabled={Boolean(controller.busy)} className="gap-2"><Save size={16}/> Salvar agente</Button>
+    <Button type="submit" disabled={masked || Boolean(controller.busy)} className="gap-2"><Save size={16}/> Salvar agente</Button>
   </form>;
 }

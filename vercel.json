@@ -19,6 +19,7 @@
     { "source": "/api/asaas/create-customer", "destination": "/api/asaas_handler?action=create-customer" },
     { "source": "/api/asaas/update-customer", "destination": "/api/asaas_handler?action=update-customer" },
     
+    { "source": "/api/asaas/sync-payments", "destination": "/api/asaas_handler?action=sync-payments" },
     { "source": "/api/asaas/payments", "destination": "/api/asaas_handler?action=payments" },
     { "source": "/api/asaas/edit-payment", "destination": "/api/asaas_handler?action=edit-payment" },
     { "source": "/api/asaas/delete-payment", "destination": "/api/asaas_handler?action=delete-payment" },

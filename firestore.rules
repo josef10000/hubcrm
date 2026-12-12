@@ -6,6 +6,15 @@ service cloud.firestore {
     // Funções de Ajuda (Helper Functions)
     // ===============================================================
     
+    match /appearanceProfiles/{uid}/profiles/{profileId} {
+      function myAppearance() { return request.auth != null && request.auth.uid == uid; }
+      allow read, delete: if myAppearance();
+      allow create, update: if myAppearance()
+        && request.resource.data.keys().hasOnly(['name', 'style'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.style is string && request.resource.data.style.size() <= 1500;
+    }
+
     function isAuthenticated() {
       return request.auth != null;
     }

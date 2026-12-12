@@ -1,3 +1,4 @@
+import { useChatStore } from '@/store/useChatStore';
 import React from 'react';
 import type { Chat, ChatMessage } from '@/types/chat.types';
 import { isSameDay, formatChatDividerDate } from '@/helpers/chatHelpers';
@@ -66,6 +67,9 @@ export function ChatMessageTimeline({
   onCreateTicket,
   onConvertToTask,
 }: ChatMessageTimelineProps) {
+  const loadOlder = useChatStore(state => state.loadOlder);
+  const loadingOlder = useChatStore(state => state.loadingOlder);
+  const historyError = useChatStore(state => state.historyError);
   return (
     <div
       ref={scrollRef}
@@ -77,7 +81,15 @@ export function ChatMessageTimeline({
       }}
       className="hub-chat-history flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 custom-scrollbar"
     >
-      {loading ? (
+      {!loading && loadOlder && (
+        <div className="flex justify-center pb-3">
+          <button type="button" disabled={loadingOlder} onClick={loadOlder}
+            className="rounded-full px-4 py-2 text-xs text-text-main bg-surface-glass hover:text-primary-400 disabled:opacity-60">
+            {loadingOlder ? 'Buscando histórico…' : 'Carregar mensagens anteriores'}
+          </button>
+        </div>
+      )}
+      {historyError ? <p role="alert" className="p-4 text-center text-sm text-text-main">{historyError}</p> : loading ? (
         <div role="status" className="flex flex-col items-center justify-center h-full text-gray-600 dark:text-gray-300">
           <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mb-4" />
           <p className="text-xs font-bold uppercase tracking-widest">Carregando mensagens...</p>

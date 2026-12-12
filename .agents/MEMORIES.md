@@ -1172,3 +1172,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Referência aprovada: painéis semitransparentes que deixam o fundo aparecer, carvão quente sutil no escuro, borda discreta, cantos suaves, ícone em placa translúcida e números em alto contraste. Dados auxiliares do mesmo cartão ficam em linhas sem mini cartões.
 - Estilo centralizado em `src/shared/ui-system/foundations.css` e tokens escuros atualizados em `src/index.css`; widgets do Financeiro Pessoal seguem o mesmo material em `OverviewWidgets.css`. Acentes primários mantêm o tema ativo e cores semânticas continuam funcionais.
 - Padrão documentado em `DESIGN.md`, `docs/ui-interaction-rules.md` e `.agents/AGENTS.md` para telas futuras.
+
+## 2026-12-12 — Visão Executiva e integridade comercial
+- A Visão Executiva guarda três layouts locais por conta e organização. A Central de negócios em /business é exclusiva do proprietário. Os dados comerciais são uma consulta consolidada com cache de 90 segundos e limite sinalizado de 3 mil documentos por origem. Não substituem o fluxo de caixa.
+- Pedidos físicos antigos sem paidAt usam createdAt. Consultar separadamente para não excluir registros sem esse campo. Comissões de afiliados, devoluções e duplicação digital por paymentId têm teste no emulador.
+- A conciliação do Asaas consulta lotes no servidor, sem emitir cobranças. O checkout preserva o identificador de tentativa para Pix, boleto e cartão. Eventos de jornada com falha têm fila persistente e reprocessamento diário.
+- Perfis de aparência ficam em appearanceProfiles por uid, com imagem local. A revogação de sessões depende da renovação dos tokens. O Canvas restaura versões manuais em cópias. A busca do chat abrange mensagens carregadas.
+- O carregamento de leads depende da tela. O Firestore em tempo real distingue a primeira leitura de uma coleção vazia e propaga falhas. Os testes de interface usam HubSelect.

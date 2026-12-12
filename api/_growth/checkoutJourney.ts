@@ -9,6 +9,7 @@ export async function bindCheckoutJourney(
   clientId: string,
   orderId: string,
   attribution: Record<string, string>,
+  job?: FirebaseFirestore.DocumentReference,
 ) {
   if (!attribution.visitorId || !attribution.journeySiteId) return;
   const root = orgRef(orgId),
@@ -16,13 +17,14 @@ export async function bindCheckoutJourney(
   const visitorRef = root.collection("growth_visitors").doc(visitorKey),
     orderRef = root.collection("orders").doc(orderId);
   const d1Visitor = await readD1Visitor(orgId, [visitorKey]);
-  await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const [visitor, site, order] = await Promise.all([
       tx.get(visitorRef),
       tx.get(root.collection("growth_sites").doc(attribution.journeySiteId)),
       tx.get(orderRef),
     ]);
-    if ((!visitor.exists && !d1Visitor) || !site.exists || !order.exists) return;
+    if ((!visitor.exists && !d1Visitor) || !site.exists || !order.exists || order.data()?.clientId !== clientId) return false;
+    if (job) tx.delete(job);
     const data = visitor.data() ?? {},
       conflict = Boolean(data.clientId && data.clientId !== clientId);
     const firstTouch = [data.firstTouch, d1Visitor?.firstTouch].filter(Boolean).sort((a, b) => a.at - b.at)[0] ?? null;
@@ -53,5 +55,29 @@ export async function bindCheckoutJourney(
       },
       { merge: true },
     );
+    return true;
   });
+}
+
+/** Daily bounded replay. Each job contains only IDs and scheduling metadata. */
+export async function reconcileCheckoutJourneys() {
+  const batch = await db.collection('checkoutJourneyJobs').where('nextAt', '<=', Date.now())
+    .orderBy('nextAt').limit(25).get();
+  const results = await Promise.allSettled(batch.docs.map(async job => {
+    const { orgId, orderId, retries } = job.data();
+    try {
+      const order = (await orgRef(orgId).collection('orders').doc(orderId).get()).data();
+      if (!order) return await job.ref.delete();
+      if (await bindCheckoutJourney(orgId, order.clientId, orderId, order.attribution, job.ref)) return true;
+    } catch {
+      // Provider failure or missing attribution. Never affect checkout or recreate a deleted job.
+    }
+    await job.ref.update({
+      retries: retries + 1,
+      nextAt: retries >= 6 ? null : Date.now() + 12 * 3_600_000,
+      state: retries >= 6 ? 'needs_review' : 'retry',
+    });
+    return false;
+  }));
+  return { checked: batch.size, linked: results.filter(result => result.status === 'fulfilled' && result.value === true).length };
 }

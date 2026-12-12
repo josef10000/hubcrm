@@ -16,7 +16,7 @@ export function useLiquidGlassDockController() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, userProfile, unreadAlertsCount = 0 } = useAuth();
-  const { pinnedItems, togglePinItem, themeColor } = useUI();
+  const { pinnedItems, togglePinItem, themeColor, style } = useUI();
   const { supportRequests = [] } = useCRM();
   const { hasPermission } = usePermissions();
   const { totalUnread: chatUnreadCount } = useGlobalChatAlerts();
@@ -74,7 +74,8 @@ export function useLiquidGlassDockController() {
         return;
       }
       const distanceFromBottom = window.innerHeight - event.clientY;
-      const nearCenter = Math.abs(event.clientX - window.innerWidth / 2) <= 192;
+      const hint = distanceFromBottom <= 10 && document.querySelector('[data-dock-hint]')?.getBoundingClientRect();
+      const nearCenter = distanceFromBottom <= 10 && (hint ? event.clientX >= hint.left && event.clientX <= hint.right : Math.abs(event.clientX - window.innerWidth / 2) <= 192);
       if (distanceFromBottom <= 10 && nearCenter) {
         window.clearTimeout(hideTimerRef.current);
         hideTimerRef.current = undefined;
@@ -240,8 +241,9 @@ export function useLiquidGlassDockController() {
   };
 
   const getScaleForIdx = (idx: number) => {
-    if (hoveredIdx === null) return { scale: 1, y: 0 };
+    if (!dockHoverCapable || style.motion === 'off' || style.magnify === 'none' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || hoveredIdx === null) return { scale: 1, y: 0 };
     const dist = Math.abs(hoveredIdx - idx);
+    if (style.motion === 'soft' || style.magnify === 'soft') return dist === 0 ? { scale: 1.08, y: -3 } : { scale: 1, y: 0 };
     if (dist === 0) return { scale: 1.18, y: -7 };
     if (dist === 1) return { scale: 1.07, y: -3 };
     return { scale: 1, y: 0 };

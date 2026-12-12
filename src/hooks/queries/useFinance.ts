@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, or, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useFirestoreQuery } from '../useFirestoreRealtime';
 import { useCRMStore } from '@/store/useCRMStore';
@@ -25,22 +25,18 @@ export function useCommissions(enabled = true) {
   );
 }
 
-export function useTransactions() {
-  const orgId = useCRMStore((state) => state.effectiveOrgId);
-
-  const firestoreQuery = useMemo(() => {
-    if (!orgId) return null;
-    return query(
-      collection(db, 'organizations', orgId, 'transactions'),
-      orderBy('date', 'desc')
-    );
-  }, [orgId]);
-
-  return useFirestoreQuery<Transaction>(
-    ['transactions', orgId],
-    firestoreQuery,
-    { enabled: !!orgId }
-  );
+export function useTransactions(enabled = true, since?: number) {
+  const orgId = useCRMStore(state => state.effectiveOrgId);
+  const { user } = useAuth();
+  const { hasPermission } = usePermissions();
+  const canRead = enabled && !!user && hasPermission('MANAGE_FINANCE');
+  const source = useMemo(() => {
+    if (!orgId || !canRead) return null;
+    const ref = collection(db, 'organizations', orgId, 'transactions');
+    return since ? query(ref, or(where('date', '>=', since), where('paymentDate', '>=', since)))
+      : query(ref, orderBy('date', 'desc'));
+  }, [orgId, canRead, since]);
+  return useFirestoreQuery<Transaction>(['transactions', orgId, user?.uid, canRead, since], source);
 }
 
 export function useTransactionCategories() {

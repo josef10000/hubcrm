@@ -73,6 +73,21 @@ async function seedFirestore() {
 }
 
 describe('Firestore security rules', () => {
+  it('limits appearance profiles to their author and the expected fields', async () => {
+    const path = 'appearanceProfiles/staff-user/profiles/office';
+    const personal = doc(authenticatedDb('staff-user', 'staff@example.com'), path);
+    const other = doc(authenticatedDb('foreign-staff', 'foreign@example.com'), path);
+    const profile = { name: 'Office', style: '{}' };
+    await assertSucceeds(setDoc(personal, profile));
+    await assertSucceeds(getDoc(personal));
+    await assertFails(getDoc(other));
+    await assertFails(setDoc(other, profile));
+    await assertFails(deleteDoc(other));
+    await assertFails(updateDoc(personal, { role: 'admin' }));
+    await assertFails(updateDoc(personal, { style: 'x'.repeat(1501) }));
+    await assertSucceeds(deleteDoc(personal));
+  });
+
   beforeAll(async () => {
     const rules = await readFile('firestore.rules', 'utf8');
     environment = await initializeTestEnvironment({

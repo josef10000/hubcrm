@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useAppearance, useScheduledTheme } from './useAppearance';
 import { SiteStatus } from '@/types';
 
 export type CRMView = 'dashboard' | 'analytics' | 'support' | 'finance' | 'settings' | 'calendar' | 'referrals' | 'marketing' | 'products' | 'monitoring' | 'map' | 'leads';
 
-interface UIContextType {
+interface UIContextType extends ReturnType<typeof useAppearance> {
   // Navigation
   view: CRMView;
   setView: (view: CRMView) => void;
@@ -44,7 +45,7 @@ interface UIContextType {
   setAtmosphere: (value: UIContextType['atmosphere']) => void;
   glassLevel: 'subtle' | 'balanced' | 'defined';
   setGlassLevel: (value: UIContextType['glassLevel']) => void;
-  density: 'comfortable' | 'compact';
+  density: 'comfortable' | 'compact' | 'spacious';
   setDensity: (value: UIContextType['density']) => void;
 
   // Modals (Client)
@@ -88,7 +89,14 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [currentPage, setCurrentPage] = useState(1);
   const clientsPerPage = 9;
   
-  const [themeColor, setThemeColor] = useState(() => localStorage.getItem('hubcrm-theme') || 'orange');
+  const { style, setStyle } = useAppearance();
+  const [manualColor, setManualColor] = useState(() => localStorage.getItem('hubcrm-manual-color') || localStorage.getItem('hubcrm-theme') || 'orange');
+  const themeColor = useScheduledTheme(style, manualColor);
+  const setThemeColor = (color: string) => {
+    localStorage.setItem('hubcrm-manual-color', color);
+    setManualColor(color);
+    setStyle(prev => ({ ...prev, schedule: 'manual' }));
+  };
   const [atmosphere, setAtmosphere] = useState<UIContextType['atmosphere']>(() => {
     const saved = localStorage.getItem('hubcrm-atmosphere');
     return saved === 'ocean' || saved === 'aurora' || saved === 'neutral' ? saved : 'warm';
@@ -97,7 +105,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     const saved = localStorage.getItem('hubcrm-glass');
     return saved === 'subtle' || saved === 'defined' ? saved : 'balanced';
   });
-  const [density, setDensity] = useState<UIContextType['density']>(() => localStorage.getItem('hubcrm-density') === 'compact' ? 'compact' : 'comfortable');
+  const [density, setDensity] = useState<UIContextType['density']>(() => localStorage.getItem('hubcrm-density') === 'spacious' ? 'spacious' : localStorage.getItem('hubcrm-density') === 'compact' ? 'compact' : 'comfortable');
 
   // Aplicar tema dinamicamente
   useEffect(() => {
@@ -169,7 +177,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     sortBy, setSortBy,
     filterTagId, setFilterTagId,
     currentPage, setCurrentPage, clientsPerPage,
-    themeColor, setThemeColor,
+    themeColor, setThemeColor, style, setStyle,
     atmosphere, setAtmosphere,
     glassLevel, setGlassLevel,
     density, setDensity,

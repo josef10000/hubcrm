@@ -33,7 +33,7 @@ export default function AgentOfficeView() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const orgId = useCRMStore(state => state.effectiveOrgId);
-  const { data: transactions } = useTransactions();
+  const { data: transactions } = useTransactions(true, new Date().setHours(0, 0, 0, 0));
   const runtimeState = useOfficeRuntime(orgId);
   const runtime = runtimeState.snapshot;
   const {

@@ -7,10 +7,11 @@ import { usePermissions } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 
 // Layouts & Shell
-import { AppLayout } from '../layouts/AppLayout';
-import { WorkspaceShell } from '../shell/WorkspaceShell';
+const AppLayout = lazy(() => import('../layouts/AppLayout').then(m => ({default:m.AppLayout})));
+const WorkspaceShell = lazy(() => import('../shell/WorkspaceShell').then(m => ({default:m.WorkspaceShell})));
 import { AuthGuard, AccountAccessGuard } from './RouteGuards';
 
+const BusinessView = lazy(() => import('@/domains/command/BusinessView'));
 const GrowthView = lazy(() => import('@/domains/command/growth/GrowthView'));
 const HubCentralCommandView = lazy(() => import('@/domains/command/views/HubCentralCommandView'));
 const OperationsCenterView = lazy(() => import('@/domains/operations/views/OperationsCenterView'));
@@ -62,7 +63,7 @@ const IdeaBankView = lazy(() => import('@/domains/ideas/views/IdeaBankView'));
 const PublicCheckoutPage = lazy(() => import('@finance/views/PublicCheckoutPage'));
 const CheckoutPayView = lazy(() => import('@finance/views/CheckoutPayView'));
 const ProposalPublicView = lazy(() => import('@commercial/views/ProposalPublicView'));
-import { GlobalModals } from '../shell/GlobalModals';
+const GlobalModals = lazy(() => import('../shell/GlobalModals').then(m => ({default:m.GlobalModals})));
 import { useAppTitle } from './useAppTitle';
 import { IdeasStudioGate, IdeasStudioShell } from '@/domains/ideas/components/IdeasStudioShell';
 
@@ -130,6 +131,7 @@ export function AppRouter() {
                           />
                       } />
                       <Route path="/referrals" element={<ReferralsView clients={clients} user={user!} />} />
+                      <Route path="/business" element={<BusinessView />} />
                       <Route path="/growth" element={<GrowthView />} />
                       <Route path="/operation-desk" element={<OperationDeskView />} />
                       <Route path="/operations" element={<OperationsCenterView />} />

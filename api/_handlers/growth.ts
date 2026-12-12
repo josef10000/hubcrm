@@ -40,7 +40,7 @@ export default async function growthHandler(
       throw new OperationsError(413, "too_large", "Requisição muito grande.");
     if (!["GET", "POST"].includes(req.method || ""))
       throw new OperationsError(405, "method", "Método não permitido.");
-    const isRead = ["overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    const isRead = ["business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -69,6 +69,10 @@ export default async function growthHandler(
     }
     const input = record(body.input),
       root = orgRef(orgId);
+    if (op === "business") {
+      const { business } = await import("../_growth/business.js");
+      return res.status(200).json(await business(orgId,req.query.from,req.query.to));
+    }
     if (op === "overview")
       return res
         .status(200)

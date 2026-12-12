@@ -1,3 +1,4 @@
+import { PrivateChart, PrivateMoney, PrivateNumber } from '@/shared/components/PrivateValues';
 import React, { useState } from 'react';
 import { CreditCard, AlertTriangle, UserCheck, Activity, CheckCircle, Trash2, TrendingDown } from 'lucide-react';
 import { useCRM } from '@crm';
@@ -96,22 +97,20 @@ export default function BillingView() {
                     <p className="text-sm text-red-400/70">Receita pausada por falta de pagamento</p>
                   </div>
                 </div>
-                <p className="text-4xl font-black text-red-500">R$ {totalOverdue.toFixed(2).replace('.', ',')}</p>
+                <p className="text-4xl font-black text-red-500"><PrivateMoney value={totalOverdue} /></p>
               </div>
 
               <div className="bg-black/40 dark:bg-zinc-950/5 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-8 rounded-3xl shadow-lg">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Métrica de Recuperação</h3>
                 <div className="flex items-end gap-2 text-3xl font-bold text-emerald-500">
-                  {delinquentClients.length} <span className="text-sm text-gray-500 mb-1 font-normal">clientes em atraso</span>
-                </div>
-                <div className="w-full bg-gray-200 dark:bg-white/5 h-2 rounded-full mt-4 overflow-hidden">
-                  <div className="bg-red-500 h-full w-[15%]" />
+                  <PrivateNumber value={delinquentClients.length} /> <span className="text-sm text-gray-500 mb-1 font-normal">clientes em atraso</span>
                 </div>
               </div>
             </div>
 
             <div className="bg-black/40 dark:bg-zinc-950/5 backdrop-blur-xl border border-gray-200 dark:border-white/10 p-6 rounded-3xl shadow-lg">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Lista de Inadimplência Crítica</h3>
+              <PrivateChart>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {delinquentClients.map(c => (
                   <div key={c.id} className="bg-red-500/5 border border-red-500/20 p-4 rounded-2xl flex items-center justify-between group hover:bg-red-500/10 transition-all">
@@ -119,7 +118,7 @@ export default function BillingView() {
                       <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                       <div>
                         <p className="font-bold text-gray-900 dark:text-white">{c.name}</p>
-                        <p className="text-[10px] text-red-400 uppercase font-black">R$ {getPlanPrice(c.plan, c.billingCycle, c).toFixed(2).replace('.', ',')}</p>
+                        <p className="text-[10px] text-red-400 uppercase font-black"><PrivateMoney value={getPlanPrice(c.plan, c.billingCycle, c)} /></p>
                       </div>
                     </div>
                     <button className="p-2 bg-red-500 text-white rounded-xl opacity-0 group-hover:opacity-100 transition-all shadow-lg shadow-red-500/20">
@@ -134,6 +133,7 @@ export default function BillingView() {
                   </div>
                 )}
               </div>
+              </PrivateChart>
             </div>
           </div>
         ) : activeTab === 'comissoes' ? (
@@ -142,14 +142,14 @@ export default function BillingView() {
               <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
                 <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-1">A Pagar</h3>
                 <p className="text-3xl font-bold text-yellow-500">
-                  R$ {commissions.filter(c => c.status === 'PENDING').reduce((acc, c) => acc + c.amount, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  <PrivateMoney value={commissions.filter(c => c.status === 'PENDING').reduce((acc, c) => acc + c.amount, 0)} />
                 </p>
-                <p className="text-xs text-gray-500 mt-2">{commissions.filter(c => c.status === 'PENDING').length} comissões pendentes</p>
+                <p className="text-xs text-gray-500 mt-2"><PrivateNumber value={commissions.filter(c => c.status === 'PENDING').length} /> comissões pendentes</p>
               </div>
               <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
                 <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-1">Total Pago</h3>
                 <p className="text-3xl font-bold text-emerald-500">
-                  R$ {commissions.filter(c => c.status === 'PAID').reduce((acc, c) => acc + c.amount, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  <PrivateMoney value={commissions.filter(c => c.status === 'PAID').reduce((acc, c) => acc + c.amount, 0)} />
                 </p>
                 <p className="text-xs text-gray-500 mt-2">Repassado aos vendedores</p>
               </div>
@@ -157,6 +157,7 @@ export default function BillingView() {
 
             <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Gestão de Comissões</h3>
+              <PrivateChart>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -188,7 +189,7 @@ export default function BillingView() {
                               {comm.status === 'PAID' ? 'Pago' : 'Pendente'}
                             </span>
                           </td>
-                          <td className="py-4 font-bold text-gray-900 dark:text-white text-right">R$ {comm.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                          <td className="py-4 font-bold text-gray-900 dark:text-white text-right"><PrivateMoney value={comm.amount} /></td>
                           <td className="py-4 text-right">
                             <div className="flex justify-end gap-2">
                               {comm.status === 'PENDING' && (
@@ -215,11 +216,12 @@ export default function BillingView() {
                   </tbody>
                 </table>
               </div>
+              </PrivateChart>
             </div>
           </div>
         ) : activeTab === 'conciliacao' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <BankReconciliation />
+            <PrivateChart><BankReconciliation /></PrivateChart>
           </div>
         ) : activeTab === 'categorias' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">

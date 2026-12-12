@@ -18,18 +18,22 @@ interface WorkspaceShellProps {
  */
 export function WorkspaceShell({ children, isBirthday }: WorkspaceShellProps) {
   const { user, userProfile } = useAuth();
+  const image = React.useSyncExternalStore(subscribeWallpaper, () => user && localStorage.getItem('hubcrm-wallpaper-'+user.uid));
+  const wallpaper=image?.startsWith('data:image/jpeg;base64,') ? image : userProfile?.wallpaperUrl;
 
   return (
-    <div className="flex h-screen bg-[#030712] font-sans overflow-hidden text-gray-900 dark:text-gray-100 relative">
+
+    <div className="hub-workspace flex h-screen font-sans overflow-hidden text-gray-900 dark:text-gray-100 relative">
       {/* Background Wallpaper Layer */}
-      {userProfile?.wallpaperUrl && (
+      {wallpaper && (
         <div 
-          className="absolute inset-0 z-0 bg-cover bg-center opacity-20 pointer-events-none mix-blend-overlay transition-all duration-1000"
-          style={{ backgroundImage: `url(${userProfile.wallpaperUrl})` }}
+          className="hub-wallpaper absolute inset-0 z-0 bg-cover bg-center opacity-20 pointer-events-none mix-blend-overlay transition-all duration-1000"
+          style={{ backgroundImage: `url(${JSON.stringify(wallpaper)})` }}
         />
       )}
 
       {/* Modern Glassmorphism Background Accents */}
+      <div aria-hidden="true" className="hub-atmosphere absolute inset-0 pointer-events-none" />
       <ThemeEffects />
       <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-primary-600/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen z-0"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-primary-600/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen z-0"></div>
@@ -51,6 +55,11 @@ export function WorkspaceShell({ children, isBirthday }: WorkspaceShellProps) {
       <CommandPalette />
     </div>
   );
+}
+
+function subscribeWallpaper(refresh: () => void) {
+  window.addEventListener('hub-wallpaper',refresh);
+  return ()=>window.removeEventListener('hub-wallpaper',refresh);
 }
 
 function PresenceLifecycle() {
