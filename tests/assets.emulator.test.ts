@@ -16,9 +16,9 @@ test('assets accept only same-organization products and reject stale concurrent 
   const edits=await Promise.allSettled([digitalAssets(org,uid,'assets-save',{...created,name:'Versão A'}),digitalAssets(org,uid,'assets-save',{...created,name:'Versão B'})]);
   expect(edits.filter(result=>result.status==='fulfilled')).toHaveLength(1);
   expect(edits.filter(result=>result.status==='rejected')).toHaveLength(1);
-  const listed=await digitalAssets(org,uid,'assets-list',undefined) as {assets:DigitalAsset[]};
+  const listed=await digitalAssets(org,uid,'assets-list',undefined) as unknown as {assets:DigitalAsset[]};
   expect(listed.assets).toHaveLength(1);
   expect(listed.assets[0].productIds).toEqual([productId]);
-  expect((await digitalAssets(other,uid,'assets-list',undefined) as {assets:DigitalAsset[]}).assets).toHaveLength(0);
+  expect((await digitalAssets(other,uid,'assets-list',undefined) as unknown as {assets:DigitalAsset[]}).assets).toHaveLength(0);
  }finally{await app.delete();}
 });
