@@ -9,6 +9,15 @@ describe('projeção mensal', () => {
     expect(result.requiredOrders).toBe(3000);
     expect(result.results.map((r) => r.gross)).toEqual([48000, 60000, 72000]);
   });
+  it('combina produtos com tickets e custos diferentes sem multiplicar vendas pelo número de itens', () => {
+    const result = project({ ...planDefaults, days: 30, conversion: 2, mix: [
+      { name: 'A', price: 20, daily: 5, unit: 4 },
+      { name: 'B', price: 50, daily: 2, unit: 10 },
+    ] })!;
+    expect(result.visits).toBe(10500);
+    expect(result.results[1]).toMatchObject({ orders: 210, gross: 6000, goods: 1200, profit: 4800 });
+    expect(project({ ...planDefaults, mix: [{ name: '', price: 10, daily: 1, unit: 0 }] })).toBeNull();
+  });
   it('considera o custo dos pedidos devolvidos e despesas independentes', () => {
     const result = project({
       ...planDefaults,

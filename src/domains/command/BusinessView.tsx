@@ -11,6 +11,9 @@ const Experiments = lazy(() => import('./Experiments'));
 const Automations = lazy(() => import('./Automations'));
 const Distribution = lazy(() => import('./Distribution'));
 const HubLinks = lazy(() => import('./HubLinks'));
+const DigitalAssets = lazy(() => import('./DigitalAssets'));
+const DependencyMap = lazy(() => import('./DependencyMap'));
+const DecisionCenter = lazy(() => import('./DecisionCenter'));
 const Vault = lazy(() => import('./Vault'));
 const Insights = lazy(() => import('./Insights'));
 
@@ -46,6 +49,8 @@ const sections = [
   'Experimentos',
   'Canais e sites',
   'Links',
+  'Ativos digitais',
+  'Dependências',
 ];
 const tabs = [
   'vendas',
@@ -61,11 +66,13 @@ const tabs = [
   'experimentos',
   'distribuicao',
   'links',
+  'ativos',
+  'dependencias',
 ];
 const groups = [
   ['Acompanhar', 0, 5, 6, 7],
   ['Planejar', 1, 4, 10],
-  ['Gerenciar', 11, 12, 8, 9, 2, 3],
+  ['Gerenciar', 11, 12, 13, 14, 8, 9, 2, 3],
 ] as const;
 const day = (ms: number) => new Date(ms - 10800000).toISOString().slice(0, 10);
 const sources = ['Digital', 'Físico', 'Afiliado'];
@@ -171,9 +178,11 @@ export default function BusinessView() {
           </div>
         ))}
       </nav>
-      {active >= 4 ? (
+      {active === 3 ? (
+        <Suspense fallback={<p role="status">Abrindo decisões…</p>}><DecisionCenter orgId={orgId} products={checks.map(c=>({id:c.id,name:c.name,missing:c.tasks.filter(t=>!t[1]).map(t=>t[0])}))} sales={rows} quality={data?{invalid:data.invalid,duplicates:data.duplicates,partial:data.partial}:undefined} masked={privateMode}/></Suspense>
+      ) : active >= 4 ? (
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
-          {active === 11 ? <Distribution orgId={orgId}/> : active === 12 ? <HubLinks orgId={orgId}/> : active === 4 ? (
+          {active === 11 ? <Distribution orgId={orgId}/> : active === 12 ? <HubLinks orgId={orgId}/> : active === 13 ? <DigitalAssets orgId={orgId}/> : active === 14 ? <DependencyMap orgId={orgId}/> : active === 4 ? (
             <Scenario masked={privateMode} />
           ) : active === 8 ? (
             <Automations orgId={orgId} />

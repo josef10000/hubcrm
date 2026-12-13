@@ -1206,3 +1206,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Canais tem catálogo recolhível, estados baseados em verificação real e filtros locais por organização. Saúde mostra amostra da fila, horário da telemetria e ausência de informação de backup explicitamente.
 - Aparência agrupa controles, presets preservam preferências não relacionadas e CSS respeita movimento reduzido do dispositivo. Carregamento de rota usa skeleton translúcido acessível. Regras registradas em DESIGN.md e docs/ui-interaction-rules.md.
 - Studio troca overflow hidden por clip nos ancestrais fixos para impedir rolagem causada pelo foco. Painéis de detalhes continuam com rolagem própria.
+
+
+## 2026-12-13 — Visão operacional ampliada
+- Central de Negócios agrega inventário de ativos digitais por organização, decisões, dependências, histórico por intervalo e simulação de mix de produtos. A estrutura não possui campo próprio para chaves e orienta o uso do cofre, embora observações livres aceitem qualquer texto. Mapa diferencia vínculos explícitos de associação por domínio inferida.
+- Jornada no Crescimento reproduz eventos observados e pagamentos confirmados, com lacunas reais e limites de identificação/consulta sinalizados. Não atribuir pessoas entre canais sem evidência.
+- Visão Executiva oferece modo ambiente via Fullscreen API com relógio e saída explícita. Privacidade e globo seguem os controles existentes. Radar e Memória já ficam no Ideas Studio. A sala de reunião já existe no Office, sem deliberação autônoma enquanto runtime de agentes não estiver conectado.
+- Avaliar decisões com fonte, período e status observados. Índice de autonomia, se exibido, deriva de execuções e aprovações registradas e nunca de porcentagens ilustrativas.

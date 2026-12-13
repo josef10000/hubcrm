@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { OperationalIndependence } from './OperationalIndependence';
 import { useState, useEffect } from 'react';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { LabRecords, MetricTile, field } from './LabRecords';
-import { planDefaults, project, brl, percentage, quantity, todayBR, type Plan } from './laboratory';
+import { planDefaults, project, effectivePlan, brl, percentage, quantity, todayBR, type Plan } from './laboratory';
 
-const labels: Record<keyof Plan, string> = {
+const labels: Record<keyof typeof planDefaults, string> = {
   target: 'Meta de receita (R$)',
   price: 'Ticket médio (R$)',
   products: 'Produtos',
@@ -58,20 +59,35 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
         key={orgId}
         orgId={orgId}
         bucket="enterpriseScenarios"
-        create={() => ({ ...planDefaults })}
+        create={(): Plan => ({ ...planDefaults })}
         valid={valid}
       >
         {(p, edit) => {
           const result = project(p);
+          const mix = Array.isArray(p.mix) ? p.mix : [];
+          const effective = effectivePlan(p);
+          const updateLine = (index: number, changes: Partial<(typeof mix)[number]>) => edit({ ...p, mix: mix.map((line, i) => i === index ? { ...line, ...changes } : line) });
           return (
             <>
+              <div className="mb-5 border-b border-text-muted/15 pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h3 className="font-semibold">Composição por produto</h3><p className="text-sm text-text-muted">Opcional. Adicione até 50 produtos com preços e custos diferentes. As taxas gerais abaixo são hipóteses comuns a todos.</p></div>
+                  <button type="button" className="hub-button" disabled={mix.length >= 50} onClick={() => edit({ ...p, mix: [...mix, { name: `Produto ${mix.length + 1}`, price: p.price, daily: p.daily, unit: p.unit }] })}>Adicionar produto</button>
+                </div>
+                {mix.length > 0 && <div className="mt-3 space-y-2">{mix.map((line, index) => <div key={index} className="grid gap-2 rounded-xl border border-text-muted/15 p-3 sm:grid-cols-[minmax(8rem,1fr)_repeat(3,minmax(6rem,.65fr))_auto]">
+                  <label className="text-xs">Produto<input className={field} value={line.name} onChange={e => updateLine(index, { name: e.target.value })} /></label>
+                  {([['price', 'Preço (R$)'], ['daily', 'Vendas/dia'], ['unit', 'Custo/pedido (R$)']] as const).map(([key, label]) => <label key={key} className="text-xs">{label}<input className={field} type="number" min={0} step="any" value={Number.isFinite(line[key]) ? line[key] : ''} onChange={e => updateLine(index, { [key]: e.target.valueAsNumber })} /></label>)}
+                  <button type="button" className="hub-button self-end" aria-label={`Remover ${line.name}`} onClick={() => edit({ ...p, mix: mix.filter((_, i) => i !== index) })}>Remover</button>
+                </div>)}<p className="text-sm text-text-muted">Mix estimado de {quantity(effective?.daily || 0)} vendas por dia, ticket ponderado {brl(effective?.price || 0)}. Os campos Produtos, Vendas diárias, Ticket e Custo por pedido abaixo ficam como referência para quando o mix estiver vazio.</p></div>}
+              </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {(Object.keys(labels) as (keyof Plan)[]).map((k) => (
+                {(Object.keys(labels) as (keyof typeof planDefaults)[]).map((k) => (
                   <label className="text-sm" key={k}>
                     {labels[k]}
                     <input
                       type="number"
                       min={0}
+                      disabled={mix.length > 0 && ['products','daily','price','unit'].includes(k)}
                       step={k === 'days' || k === 'products' ? 1 : 'any'}
                       className={field}
                       value={Number.isFinite(p[k]) ? p[k] : ''}
@@ -99,7 +115,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
                       note={
                         result.goalVisits === null
                           ? 'Reembolso integral'
-                          : quantity(Math.ceil(result.goalVisits / p.products)) + ' por produto'
+                          : quantity(Math.ceil(result.goalVisits / (mix.length || p.products))) + ' por produto, média'
                       }
                     />
                     <MetricTile
@@ -120,7 +136,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
                     />
                   </div>
                   <p className="mb-3 text-sm text-text-muted">
-                    O cenário provável parte das vendas diárias informadas. Com as mesmas {quantity(result.visits)}{' '}
+                    O cenário provável parte das vendas diárias informadas e do mix quando preenchido. São hipóteses, não previsão garantida. Com as mesmas {quantity(result.visits)}{' '}
                     visitas, variamos a conversão. Taxas incidem sobre o bruto e impostos sobre o valor após
                     reembolsos.
                   </p>
@@ -185,6 +201,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
           );
         }}
       </LabRecords>
+      <OperationalIndependence orgId={orgId} masked={masked} />
     </section>
   );
 }

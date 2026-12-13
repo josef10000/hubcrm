@@ -45,7 +45,7 @@ export default async function growthHandler(
       const { resolveLink } = await import("../_growth/links.js");
       return resolveLink(req,res);
     }
-    const isRead = ["distribution-list", "links-list","research", "intelligence", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    const isRead = ["assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -79,6 +79,10 @@ export default async function growthHandler(
         const { distribution } = await import("../_growth/distribution.js");
         return res.status(200).json(await distribution(orgId, uid, op, body.input));
       }
+      if (op === "assets-list" || op === "assets-save") {
+        const { digitalAssets } = await import("../_growth/assets.js");
+        return res.status(200).json(await digitalAssets(orgId, uid, op, body.input));
+      }
       if (op === "links-list" || op === "links-save") {
         const { linksAction } = await import("../_growth/links.js");
         return res.status(200).json(await linksAction(orgId, uid, op, body.input));
@@ -87,7 +91,7 @@ export default async function growthHandler(
         const { automation } = await import("../_growth/automation.js");
         return res.status(200).json(await automation(orgId, body.input, uid));
       }
-      if (["pulse-config", "pulse-save", "intelligence", "insight-action"].includes(op)) {
+      if (["pulse-config", "pulse-save", "intelligence", "intelligence-range", "insight-action"].includes(op)) {
         const { handleInsights } = await import("../_growth/insights.js");
         return res.status(200).json(await handleInsights(orgId, uid, op, isRead ? req.query : body.input));
       }

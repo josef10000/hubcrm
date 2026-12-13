@@ -36,3 +36,14 @@ Siga [Integrações e agentes](CENTRAL_INTEGRACOES_AGENTES.md) para parear o gat
 ```
 
 Origens aceitas incluem Pesquisa, Google Trends, Pinterest, TikTok, YouTube, Marketplace e Cliente. O Hub elimina duplicatas por fonte e ID. A sugestão só vira ideia compartilhada quando o proprietário aceita no Radar. Uma fonte nova precisa de um coletor autorizado. O Hub não acessa automaticamente as contas dessas plataformas.
+
+
+## Ampliação operacional de dezembro de 2026
+
+O inventário de ativos digitais associa domínios, perfis, servidores, integrações e assinaturas aos produtos cadastrados. Guarde credenciais no cofre de conexões. A tela de dependências diferencia relações cadastradas de coincidência inferida pelo domínio e não trata uma configuração pausada como indisponibilidade confirmada.
+
+A Central de Decisões reúne pendências existentes, lançamentos, cadastro de produtos e integridade do relatório. A consulta histórica aceita intervalo de até 31 dias e compara com a janela anterior equivalente. Dados além do limite de leitura são indicados como parciais. O simulador aceita uma composição de produtos com preços, volumes e custos distintos. Seus resultados são projeções baseadas nos parâmetros exibidos.
+
+A jornada do lead reproduz somente eventos observados e vendas confirmadas ligadas ao identificador disponível. A reprodução visual acelera o intervalo, e os horários exibidos são os registrados. A identificação entre navegadores, aparelhos ou plataformas depende dos dados e consentimento efetivamente recebidos.
+
+O modo ambiente da Visão Executiva usa a tela cheia do navegador. O globo continua ativo e a máscara de privacidade existente continua sendo aplicada. O Radar e a Memória empresarial são acessados no Ideas Studio. Reuniões no Office dependem de uma instrução ou execução real dos agentes quando o runtime estiver conectado.

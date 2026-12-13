@@ -22,6 +22,23 @@ function Dashboard({ storage, org, uid, finance, owner }: {
   storage: string; org?: string; uid?: string; finance: boolean; owner: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [ambient, setAmbient] = useState(false);
+  const [clock, setClock] = useState(() => new Date());
+  const orbitRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const update = () => setAmbient(document.fullscreenElement === orbitRef.current);
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+  useEffect(() => {
+    if (!ambient) return;
+    const timer = window.setInterval(() => setClock(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [ambient]);
+  async function toggleAmbient() {
+    if (document.fullscreenElement === orbitRef.current) await document.exitFullscreen();
+    else await orbitRef.current?.requestFullscreen();
+  }
   const [quality, setQuality] = useState<GlobeQuality>(() => {
     const saved = localStorage.getItem('hub-globe-quality');
     return saved === 'economy' || saved === 'high' ? saved : 'auto';
@@ -58,9 +75,11 @@ function Dashboard({ storage, org, uid, finance, owner }: {
           message={!finance ? 'Acesso restrito' : masked ? 'R$ ****' : cash?.message} />)}
     </section>;
   };
-  return <div className="orbit" data-focus={!visible.length}>
+  return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient}>
+    {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual">{clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
     <div className="orbit-tools">
       {owner && <Link to="/business">Central de negócios</Link>}
+      <button type="button" onClick={() => void toggleAmbient()}>Modo ambiente</button>
       <div ref={popover} className="relative">
         <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}><SlidersHorizontal size={15}/> Layout</button>
         {editing && <div className="hub-panel orbit-editor" data-hub-popup>

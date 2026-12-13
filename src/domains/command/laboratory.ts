@@ -23,8 +23,21 @@ export const planDefaults = {
   hosting: 0,
   ai: 0,
 };
-export type Plan = typeof planDefaults;
-export function project(plan: Plan) {
+export type ProductLine = { name: string; price: number; daily: number; unit: number };
+export type Plan = typeof planDefaults & { mix?: ProductLine[] };
+export function effectivePlan(plan: Plan): Plan | null {
+  if (plan.mix === undefined) return plan;
+  if (!Array.isArray(plan.mix)) return null;
+  if (!plan.mix.length) return plan;
+  if (plan.mix.length > 50 || plan.mix.some((line) => !line || typeof line.name !== 'string' || !line.name.trim() || [line.price, line.daily, line.unit].some((n) => !Number.isFinite(n) || n < 0 || n > 1e9) || line.price <= 0)) return null;
+  const daily = plan.mix.reduce((total, line) => total + line.daily, 0);
+  if (!daily || !Number.isSafeInteger(Math.round(daily * 1e4))) return null;
+  return { ...plan, products: 1, daily, price: plan.mix.reduce((total, line) => total + line.price * line.daily, 0) / daily, unit: plan.mix.reduce((total, line) => total + line.unit * line.daily, 0) / daily, mix: undefined };
+}
+
+export function project(input: Plan) {
+  const plan = effectivePlan(input);
+  if (!plan) return null;
   const {
     target,
     price,
@@ -44,7 +57,7 @@ export function project(plan: Plan) {
   } = plan;
   if (
     !Object.keys(planDefaults).every((k) => {
-      const v = plan[k as keyof Plan];
+      const v = plan[k as keyof typeof planDefaults];
       return Number.isFinite(v) && v >= 0 && v <= 1e9;
     }) ||
     ![products, days].every((n) => n >= 1 && Number.isInteger(n)) ||

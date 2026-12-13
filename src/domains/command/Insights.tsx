@@ -8,13 +8,15 @@ import PulseDelivery from './PulseDelivery';
 
 const fmt = (n: number) =>
   new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
-function Timeline({ events }: { events: Activity[] }) {
+function Timeline({ events, data }: { events: Activity[]; data: Intelligence }) {
   const [term, setTerm] = useState('');
   const [limit, setLimit] = useState(40);
+  const [day, setDay] = useState('');
   const [filters, set] = useState<Record<string, string>>({});
   const fields = ['module', 'agent', 'product', 'niche'] as const;
   const rows = events.filter(
     (e) =>
+      (!day || new Date(e.at - 10800000).toISOString().slice(0, 10) === day) &&
       fields.every((k) => !filters[k] || filters[k] === e[k]) &&
       Object.values(e).join(' ').toLowerCase().includes(term.trim().toLowerCase()),
   );
@@ -29,6 +31,9 @@ function Timeline({ events }: { events: Activity[] }) {
           value={term}
           onChange={(e) => setTerm(e.target.value)}
         />
+        <label className="text-xs text-text-muted">Dia em Brasília
+          <input type="date" value={day} min={data.from} max={data.to} onChange={(e) => setDay(e.target.value)} className="mt-1 block w-full rounded-xl border border-current/15 bg-transparent p-2" />
+        </label>
         {fields.map((k, i) => {
           const label = ['Módulos', 'Agentes ou autores', 'Produtos', 'Nichos ou categorias'][i];
           return (
@@ -48,9 +53,22 @@ function Timeline({ events }: { events: Activity[] }) {
           );
         })}
       </div>
+      <section className="hub-panel space-y-2 p-4" aria-label="Comparação do período">
+        <p className="text-xs text-text-muted">{data.from} a {data.to} · Período anterior equivalente {data.previousMetrics ? 'disponível' : 'indisponível'} · {data.partial.length ? 'Leitura parcial' : 'Leitura completa'} · Consulta em {fmt(data.readAt)}</p>
+        <div className="hub-metric-grid sm:grid-cols-3">
+          {[
+            ['Vendas', data.metrics.orders, data.previousMetrics?.orders],
+            ['Receita comercial', currency(data.metrics.cents), data.previousMetrics && currency(data.previousMetrics.cents)],
+            ['Sessões', data.metrics.sessions, data.previousMetrics?.sessions],
+          ].map(([label, value, before]) => <div className="hub-metric-tile" key={label}>
+            <span data-hub-metric-label>{label}</span><strong data-hub-metric-value>{value}</strong>
+            <span data-hub-metric-note>Anterior {before ?? '—'}</span>
+          </div>)}
+        </div>
+        <p className="text-xs text-text-muted">Valores de vendas e tráfego registrados. Cadastros mostram a versão atual, com a data do evento consultado.</p>
+      </section>
       <p className="text-xs text-text-muted">
-        {rows.length} registros · Horário de Brasília. Alterações de cadastro mostram o estado mais recente. A
-        auditoria preserva os eventos registrados.
+        {rows.length} registros · Horário de Brasília. Eventos limitados a 100 por fonte no intervalo. Fonte exibida em cada registro.
       </p>
       <ol className="border-l border-current/15 pl-4">
         {rows.slice(0, limit).map((e) => (
@@ -66,7 +84,7 @@ function Timeline({ events }: { events: Activity[] }) {
               <div className="min-w-0 break-words">
                 <b>{e.title}</b>
                 <p className="text-sm text-text-muted">
-                  {[e.module, e.agent, e.product !== e.title && e.product, e.niche].filter(Boolean).join(' · ')}
+                  {[e.module, e.agent, e.product !== e.title && e.product, e.niche, e.dateKind || 'Data registrada'].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <span className="text-xs">{e.status} ↗</span>
@@ -81,12 +99,18 @@ function Timeline({ events }: { events: Activity[] }) {
 }
 export default function Insights({ orgId, mode, masked }: { orgId: string; mode: string; masked: boolean }) {
   const [windowKey, setKey] = useState<PeriodKey>(mode === 'historico' ? 'today' : 'daily');
+  const [historyRange, setHistoryRange] = useState<{ from: string; to: string } | null>(null);
+  const [fromInput, setFromInput] = useState('');
+  const [toInput, setToInput] = useState('');
+  const [rangeError, setRangeError] = useState('');
   const [agent, setAgent] = useState('');
   const [requestKey, setRequest] = useState(() => crypto.randomUUID());
   const query = useQuery({
-    queryKey: ['intelligence', orgId, windowKey],
+    queryKey: ['intelligence', orgId, windowKey, historyRange],
     queryFn: ({ signal }) =>
-      growthRequest<Intelligence>(orgId, 'intelligence', undefined, { window: windowKey }, signal),
+      historyRange && mode === 'historico'
+        ? growthRequest<Intelligence>(orgId, 'intelligence-range', undefined, historyRange, signal)
+        : growthRequest<Intelligence>(orgId, 'intelligence', undefined, { window: windowKey }, signal),
     staleTime: 90000,
     retry: 1,
     enabled: !masked,
@@ -119,12 +143,27 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
             {data && data.from + ' a ' + data.to + ' · Consulta em ' + fmt(data.readAt)}
           </p>
         </div>
+        {mode === 'historico' && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          const start = Date.parse(fromInput + 'T00:00:00-03:00');
+          const end = Date.parse(toInput + 'T23:59:59.999-03:00');
+          if (Number.isFinite(start) && Number.isFinite(end) && start <= end && end - start <= 31 * 86400000 && end <= Date.now() + 86400000) { setRangeError(''); setHistoryRange({ from: fromInput, to: toInput }); }
+          else setRangeError('Escolha um intervalo passado de até 31 dias.');
+        }}>
+          <label className="text-xs">De<input className="block rounded-xl border border-current/15 bg-transparent p-2" type="date" max={new Date().toISOString().slice(0, 10)} required value={fromInput} onChange={(event) => setFromInput(event.target.value)} /></label>
+          <label className="text-xs">Até<input className="block rounded-xl border border-current/15 bg-transparent p-2" type="date" max={new Date().toISOString().slice(0, 10)} required value={toInput} onChange={(event) => setToInput(event.target.value)} /></label>
+          <button type="submit" className="hub-button">Explorar período</button>
+          {historyRange && <button type="button" onClick={() => setHistoryRange(null)}>Voltar ao período rápido</button>}
+          <p className="w-full text-xs text-text-muted">Selecione até 31 dias por consulta.</p>
+          {rangeError && <p role="alert" className="w-full text-xs text-amber-500">{rangeError}</p>}
+        </form>}
         <div className="w-64">
           <HubSelect
             aria-label="Janela de análise"
             value={windowKey}
             onChange={(e) => {
               setKey(e.target.value as PeriodKey);
+              setHistoryRange(null);
               task.reset();
               setRequest(crypto.randomUUID());
             }}
@@ -149,7 +188,7 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
             </p>
           )}
           {mode === 'historico' ? (
-            <Timeline key={windowKey} events={data.activity} />
+            <Timeline key={windowKey + (historyRange?.from || '')} events={data.activity} data={data} />
           ) : (
             <>
               <section className="hub-panel space-y-4 p-5">

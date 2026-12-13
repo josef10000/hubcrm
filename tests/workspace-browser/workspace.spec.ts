@@ -808,6 +808,7 @@ test('business tools for verified owner use existing workspace and isolated reco
         :op==='pulse-config'?{periods:[],channels:[],ready:['chat'],history:[]}
         :op==='distribution-list'?{accounts:[],sites:[],contents:[],publications:[],partial:false}
         :op==='links-list'?{links:[],partial:false}
+        :op==='assets-list'?{assets:[],partial:false}
         :op==='automation'?{flows:[],runs:[],agents:[]}
         :op==='business'?{sales:[],partial:false,duplicates:0,invalid:0,tracking:{backend:'firestore',dailyLimit:1000},readAt:Date.now()}:{};
       return route.fulfill({json});
@@ -820,7 +821,7 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await page.getByRole('link',{name:'Central de negócios'}).click();
-  for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault'],['Links','Hub Links'],['Canais e sites','Canais, sites e distribuição']]){
+  for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault'],['Links','Hub Links'],['Canais e sites','Canais, sites e distribuição'],['Decisões','O que precisa de você'],['Ativos digitais','Ativos digitais'],['Dependências','Mapa de dependências']]){
     await page.getByRole('navigation',{name:'Áreas da Central'}).getByRole('button',{name:area,exact:true}).click();
     await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
   }
@@ -831,7 +832,7 @@ test('business tools for verified owner use existing workspace and isolated reco
   await expect(workspaceNavigation).toHaveCount(0);
   await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(page.getByTestId('navigation-dock')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Canais, sites e distribuição', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mapa de dependências', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sair do modo foco', exact: true }).click();
   await expect(workspaceNavigation).toBeVisible();
   await expect(page.getByRole('banner')).toBeVisible();

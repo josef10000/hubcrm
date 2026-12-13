@@ -98,3 +98,8 @@
 @media (pointer: coarse) {
   .orbit-widget button, .orbit-tools button, .orbit-widget nav a, .orbit-cta { min-height: 44px; min-width: 40px; }
 }
+
+.orbit:fullscreen { width:100vw; height:100dvh; overflow:auto; background:var(--background, #07111b); padding:2rem; }
+.orbit[data-ambient="true"] .orbit-tools { display:none; }
+.orbit-ambient-clock { display:flex; align-items:center; justify-content:space-between; gap:1rem; font-variant-numeric:tabular-nums; font-size:clamp(1rem,2vw,2rem); margin-bottom:1rem; }
+.orbit-ambient-clock button { font-size:.85rem; border:1px solid currentColor; border-radius:1rem; padding:.5rem .8rem; }

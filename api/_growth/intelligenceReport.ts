@@ -16,6 +16,14 @@ import {
 } from '../../src/shared/intelligence.js';
 
 const cache = expiringCache<Intelligence>(90000, 12);
+export function intelligenceRange(org: string, from: string, to: string) {
+  const start = Date.parse(from + 'T00:00:00-03:00');
+  const end = Date.parse(to + 'T23:59:59.999-03:00');
+  const previous = start - (end - start + 1);
+  return cache.get(JSON.stringify([org, 'range', from, to]), () =>
+    load(org, 'daily', { from, to, start, end, previous: new Date(previous - 10800000).toISOString().slice(0, 10) }),
+  );
+}
 export function intelligence(org: string, key: PeriodKey, now = Date.now()) {
   const range = windowFor(key, now);
   return cache.get(JSON.stringify([org, key, range.to]), () => load(org, key, range));
@@ -78,6 +86,7 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
           return {
             id: name + '/' + doc.id,
             at: Number(row[field]?.toMillis?.() ?? row[field]),
+            dateKind: field === 'createdAt' ? 'Criação registrada' : field === 'updatedAt' || field === 'updatedAtMs' ? 'Última atualização' : 'Evento registrado',
             module,
             link,
             title: text(row.title || row.name || row.action || row.flow?.name || row.platform) || module,
@@ -145,6 +154,7 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
     activity.push({
       id: s.id,
       at: s.at,
+      dateKind: s.estimated ? 'Data estimada' : 'Venda registrada',
       title: s.origin + ' · ' + s.channel + (s.estimated ? ' · data estimada' : ''),
       module: 'Vendas',
       product: s.product,
@@ -173,6 +183,7 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
     partial,
     summary,
     metrics,
+    previousMetrics: previous,
     activity: activity.sort((a, b) => b.at - a.at),
     signals,
     agents: agents.map(({ id, name }) => ({ id, name })),

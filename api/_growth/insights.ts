@@ -5,7 +5,7 @@ import { parseInput, OperationsError } from '../_operations/errors.js';
 import { createExecution } from '../_operations/executions.js';
 import { agentIdSchema, requestKeySchema } from '../../src/shared/operations/contracts.js';
 import { brDay, type Delivery, type PulsePreferences, type PulseConfig } from '../../src/shared/intelligence.js';
-import { intelligence } from './intelligenceReport.js';
+import { intelligence, intelligenceRange } from './intelligenceReport.js';
 
 const cadence = z.enum(['daily', 'weekly', 'monthly']);
 const windowKey = z.enum(['today', 'daily', 'weekly', 'monthly']);
@@ -31,6 +31,14 @@ function ready(org: string) {
 export async function handleInsights(org: string, uid: string, op: string, raw: unknown) {
   const root = orgRef(org);
   if (op === 'intelligence') return intelligence(org, parseInput(z.object({ window: windowKey }), raw).window);
+  if (op === 'intelligence-range') {
+    const { from, to } = parseInput(z.object({ from: z.iso.date(), to: z.iso.date() }), raw);
+    const start = Date.parse(from + 'T00:00:00-03:00');
+    const end = Date.parse(to + 'T23:59:59.999-03:00');
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || end - start > 31 * 86400000 || end > Date.now() + 86400000)
+      throw new OperationsError(400, 'invalid_period', 'Período inválido. Escolha até 31 dias anteriores à data atual.');
+    return intelligenceRange(org, from, to);
+  }
   if (op === 'insight-action') {
     const { agentId, window, requestKey } = parseInput(
       z.object({ agentId: agentIdSchema, window: windowKey, requestKey: requestKeySchema }),

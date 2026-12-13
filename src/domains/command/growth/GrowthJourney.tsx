@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Clock, ExternalLink } from "lucide-react";
+import { ArrowLeft, Clock, ExternalLink, Pause, Play, RotateCcw } from "lucide-react";
 import { stageNames, type JourneyEvent } from "@/shared/growth/contracts";
 import { growthRequest } from "@/shared/growth/growthApi";
 import { useCRM } from "@crm";
 import { useUI } from "@/contexts/UIContext";
 import { money } from "./growthModel";
+import { gapLabel, journeySteps } from "./journeyReplay";
 interface JourneyReply {
   visitor: {
     id: string;
@@ -38,6 +39,10 @@ export function GrowthJourney({
   const [data, setData] = useState<JourneyReply | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false);
+  const [replay, setReplay] = useState(false);
+  const [step, setStep] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  useEffect(() => { setReplay(false); setStep(0); }, [visitorKey]);
   useEffect(() => {
     const abort = new AbortController();
     setData(null);
@@ -72,6 +77,12 @@ export function GrowthJourney({
       setLoading(false);
     }
   }
+  const steps = data ? journeySteps(data.events, data.orders) : [];
+  useEffect(() => {
+    if (!replay || steps.length < 2 || step >= steps.length - 1) return;
+    const timer = window.setTimeout(() => setStep(current => current + 1), 1200 / speed);
+    return () => window.clearTimeout(timer);
+  }, [replay, step, speed, steps.length]);
   const firstSale = data?.orders
     .filter((o) => o.status === "paid" && o.paidAt)
     .sort((a, b) => a.paidAt! - b.paidAt!)[0];
@@ -131,47 +142,32 @@ export function GrowthJourney({
               </strong>
             </div>
           </div>
-          <ol className="growth-timeline">
-            {[...data.events]
-              .sort((a, b) => a.occurredAt - b.occurredAt)
-              .map((event) => (
-                <li key={event.id}>
-                  <i />
-                  <time>
-                    {new Date(event.occurredAt).toLocaleString("pt-BR")}
-                  </time>
-                  <h3>{stageNames[event.kind]}</h3>
-                  <p>
-                    {event.source} {event.medium ? "· " + event.medium : ""}
-                  </p>
-                  <code>{event.path}</code>
-                  {event.campaign && <small>Campanha · {event.campaign}</small>}
-                </li>
-              ))}
-            {data.orders.map((order) => (
-              <li key={"order-" + order.id} className="is-sale">
-                <i />
-                <time>
-                  {order.paidAt
-                    ? new Date(order.paidAt).toLocaleString("pt-BR")
-                    : "Sem data de pagamento"}
-                </time>
-                <h3>
-                  {order.status === "paid"
-                    ? "Pagamento confirmado"
-                    : order.status}
-                </h3>
-                <p>
-                  {order.productName} · {money(order.amount)}
-                </p>
-              </li>
-            ))}
+          {steps.length > 0 && <div className="growth-replay hub-panel" aria-label="Reprodução da jornada">
+            <div className="growth-replay-heading"><div><strong>Reproduzir jornada</strong><small>{steps.length} etapas observadas · {new Date(steps[step]?.at ?? 0).toLocaleString('pt-BR')}</small></div><span>{step + 1} / {steps.length}</span></div>
+            <div className="growth-replay-controls">
+              <button type="button" onClick={() => { if(step >= steps.length - 1) setStep(0); setReplay(value => !value); }} aria-label={replay ? 'Pausar reprodução' : 'Iniciar reprodução'}>{replay ? <Pause size={16}/> : <Play size={16}/>} {replay ? 'Pausar' : 'Reproduzir'}</button>
+              <button type="button" onClick={() => {setReplay(false);setStep(0);}} aria-label="Recomeçar reprodução"><RotateCcw size={16}/> Início</button>
+              <button type="button" onClick={() => setSpeed(value => value === 1 ? 2 : value === 2 ? 4 : 1)} aria-label="Velocidade da reprodução">{speed}×</button>
+            </div>
+            <label className="growth-replay-range">Etapa <input type="range" min={0} max={steps.length - 1} value={step} onChange={event => {setReplay(false);setStep(Number(event.target.value));}} aria-label="Selecionar etapa da jornada"/></label>
+            <p className="growth-footnote">A reprodução acelera a passagem entre etapas para visualização. Os horários reais aparecem na linha do tempo.</p>
+          </div>}
+          <ol className="growth-timeline" aria-label="Eventos observados em ordem cronológica">
+            {steps.map((item, index) => <li key={item.id} className={`${item.kind === 'sale' ? 'is-sale' : ''} ${index === step ? 'is-active' : ''} ${replay && index > step ? 'is-future' : ''}`}>
+              <i />
+              {index > 0 && <small className="growth-gap">Após {gapLabel(Math.max(0, item.at - steps[index - 1].at))}</small>}
+              <time dateTime={new Date(item.at).toISOString()}>{new Date(item.at).toLocaleString('pt-BR')}</time>
+              <h3>{item.kind === 'sale' ? 'Pagamento confirmado' : stageNames[item.event.kind]}</h3>
+              {item.kind === 'sale' ? <p>{item.order.productName} · {money(item.order.amount)}</p> : <><p>{item.event.source} {item.event.medium ? '· ' + item.event.medium : ''}</p><code>{item.event.path}</code>{item.event.campaign && <small>Campanha · {item.event.campaign}</small>}</>}
+            </li>)}
           </ol>
+          {steps.length === 0 && <p className="growth-footnote">Ainda não há eventos observados ou pagamentos confirmados nesta jornada.</p>}
           {data.nextBefore && (
             <button disabled={loading} onClick={() => void more()}>
               Carregar contatos anteriores
             </button>
           )}
+          {data.nextBefore && <p className="growth-footnote">A reprodução mostra os contatos carregados. Carregue os anteriores para ampliar a sequência.</p>}
           {data.relatedPartial && (
             <p className="growth-footnote">
               Esta jornada reúne até 20 identidades de navegador ou canal

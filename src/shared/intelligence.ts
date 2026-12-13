@@ -15,6 +15,7 @@ export type Signal = {
 export type Activity = {
   id: string;
   at: number;
+  dateKind?: string;
   title: string;
   module: string;
   product: string;
@@ -47,6 +48,7 @@ export type Intelligence = {
   activity: Activity[];
   agents: { id: string; name: string }[];
   metrics: ReturnType<typeof summarize>;
+  previousMetrics?: ReturnType<typeof summarize>;
   readAt: number;
 };
 export const brDay = (at: number) => new Date(at - 10800000).toISOString().slice(0, 10);
