@@ -662,6 +662,9 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   page.on('pageerror', error => errors.push(error.message));
   const {email,password,orgId}=await seedWorkspace(request);
   await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.route('https://api.open-meteo.com/**',route=>route.fulfill({json:{
+    current:{precipitation:1,cloud_cover:86},daily:{sunrise:[Date.now()/1000-3600],sunset:[Date.now()/1000+36000]}
+  }}));
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
@@ -671,6 +674,10 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  const rain=page.getByRole('button',{name:'Chuva nas janelas'});
+  await expect(rain).toHaveAttribute('aria-pressed','true');
+  await rain.click();
+  await expect(rain).toHaveAttribute('aria-pressed','false');
   const officeCanvas = page.locator('.office-phaser-host canvas');
   const viewport = page.viewportSize()!;
   await page.setViewportSize({width:1233,height:610});
@@ -688,6 +695,11 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.agent-office-fullscreen')).toHaveCount(0);
   await page.screenshot({path:'test-results/office-day.png'});
   await page.getByRole('button',{name:'Configurar escritório'}).click();
+  await page.locator('.office-weather summary').click();
+  await expect(page.locator('.office-weather')).toContainText('Carapicuíba');
+  await page.getByRole('button',{name:'Voltar ao automático'}).click();
+  await expect(rain).toHaveAttribute('aria-pressed','true');
+  await page.locator('.office-weather summary').click();
   await selectHubOption(page.getByRole('combobox', { name: 'Iluminação do escritório', exact: true }), 'night');
   const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
   await nightLight.focus();

@@ -1259,3 +1259,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Em `office/furnitureLayout.ts`, `fitFurniture` verifica o tipo da sala, a área útil, as paredes e a folga da entrada antes de posicionar um móvel. As escadas e o elevador pertencem ao saguão.
 - A mesa de reunião depende de sala de reunião. Sofá, pufes e mesa de centro dependem da sala de descanso. Ao carregar plantas antigas, reposicionar o que cabe e omitir peças sem espaço. Nunca usar coordenadas de corredor como alternativa.
 - Os perfis de sala em `officePlan.ts` fornecem largura e recuos tanto às colisões quanto ao desenho. Materiais e padrões do piso pertencem à arte de cada sala em `roomArt.ts`.
+
+## Paisagem compartilhada do Office
+- A vista do corredor e das salas usa uma única textura de céu por cena, recortada por posição horizontal. Não desenhar cidades independentes nos fundos das salas. Os andares usam tempo absoluto para sincronizar nuvens, luzes e chuva.
+- O provedor em `AgentOfficeView` compartilha clima e controle manual entre os andares. `officeWeather.tsx` consulta Open-Meteo por cidade, com Carapicuíba como padrão, sem persistência no Firestore ou acesso ao GPS pelo Office. A preferência de cidade e a desconexão ficam no navegador.

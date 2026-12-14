@@ -1,3 +1,4 @@
+import { paintSky, sunlight } from "./sky";
 import { roomPlan, advanceDoor, opening } from "./officePlan";
 import { paintDoor } from "./doors";
 import { paintStation } from "./stationMotion";
@@ -85,7 +86,49 @@ export class OfficeScene extends Phaser.Scene {
   preload() {
     for (const item of propCatalog) if (item.src) this.load.image(item.kind, item.src);
   }
-  rain = false;
+  private sky?: Phaser.Textures.CanvasTexture;
+  private nextSky = 0;
+  private tint?: Phaser.GameObjects.Graphics;
+  private sun = sunlight(Date.now(), "auto");
+  private shadows: Phaser.GameObjects.Ellipse[] = [];
+  private paintDaylight(time: number) {
+    if (!this.sky || !this.tint || time < this.nextSky) return;
+    const now = Date.now();
+    const { lighting, weather, rain, reducedMotion, nightBrightness } = this.state;
+    this.nextSky = time + (reducedMotion ? 1000 : rain ? 65 : 150);
+    this.sun = sunlight(now, lighting, weather);
+    paintSky(this.sky.context, this.sun, now, !!rain, weather?.clouds ?? 0.2, reducedMotion);
+    const { daylight, gold, shadow } = this.sun;
+    const strength = daylight * (rain ? 0.08 : 1 - (weather?.clouds ?? 0.2) * 0.84);
+    const tint = this.tint.clear();
+    tint
+      .fillStyle(0x102645, (1 - daylight) * (0.32 - nightIntensity(nightBrightness ?? 75) * 0.0012))
+      .fillRect(0, 0, this.viewport.worldWidth, H);
+    tint.fillStyle(0xff9953, gold * 0.13).fillRect(0, 0, this.viewport.worldWidth, H);
+    for (const s of this.shadows) {
+      s.setX(s.getData("base") + shadow * strength * 15).setAlpha(0.09 + 0.13 * strength);
+    }
+    if (this.state.editing) return;
+    for (const area of this.state.areas) {
+      if (area.y * 6.4 >= 355) continue;
+      const cx = area.x * 10 * this.viewport.stretch,
+        y = area.y * 6.4 - 47;
+      const dx = shadow * 54;
+      for (let i = -1; i <= 1; i++) {
+        const x = cx + i * 27;
+        tint.fillStyle(0xffebad, 0.13 * strength);
+        tint.fillPoints(
+          [
+            { x, y },
+            { x: x + 22, y },
+            { x: x + 22 + dx, y: y + 77 },
+            { x: x + dx, y: y + 77 },
+          ],
+          true,
+        );
+      }
+    }
+  }
   private atmosphere?: Phaser.GameObjects.Graphics;
   zoomBy(delta: number) {
     this.userZoom = Phaser.Math.Clamp(
@@ -98,7 +141,7 @@ export class OfficeScene extends Phaser.Scene {
   create() {
     this.atmosphere = this.add.graphics().setDepth(1900);
     this.events.on("update", (time: number) => {
-      if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.rain, this.viewport.stretch);
+      if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
     });
     this.input.mouse?.disableContextMenu();
     this.cameras.main.setBounds(0, 0, this.viewport.worldWidth, H);
@@ -177,6 +220,7 @@ export class OfficeScene extends Phaser.Scene {
     });
   }
   private rebuild() {
+    this.sun = sunlight(Date.now(), this.state.lighting, this.state.weather);
     this.background?.destroy(true);
     this.plaques = [];
     this.doors = [];
@@ -194,12 +238,16 @@ export class OfficeScene extends Phaser.Scene {
     base.height = H;
     drawHall(base.getContext("2d")!, this.state);
     this.textures.addCanvas(hall, base);
+    this.shadows = [];
+    this.nextSky = 0;
+    this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
+    this.background.add(this.add.image(0, 5, "shared-city").setOrigin(0).setDisplaySize(worldWidth, 59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
     this.obstacles = [{ x: 500, y: 48, w: 1000, h: 76 }];
     for (const area of this.state.areas) {
       const x = Math.round(area.x * 10),
         y = Math.round(area.y * 6.4);
-      const night = this.state.lighting === "night";
+      const night = this.sun.daylight < 0.25;
       const plan = roomPlan(area, this.state.areas);
       const { kind, facade } = plan;
       const roomKey = ["suite", kind, night, plan.lower, plan.width].join("-");
@@ -217,6 +265,16 @@ export class OfficeScene extends Phaser.Scene {
         });
         this.textures.addCanvas(roomKey, canvas);
       }
+      const scale = worldWidth / 1400;
+      const start = Math.max(0, Math.round((x * stretch - roomWidth / 2 + 8) / scale));
+      const end = Math.min(1400, Math.round((x * stretch + roomWidth / 2 - 8) / scale));
+      this.background.add(
+        this.add
+          .image(0, y - 91, "shared-city")
+          .setOrigin(0)
+          .setScale(scale, 31 / 60)
+          .setCrop(start, 0, end - start, 60),
+      );
       this.background.add(this.add.image(x * stretch, y, roomKey));
       const plaque = this.add
         .text(x * stretch, y - 102, area.name.slice(0, 26), {
@@ -307,6 +365,7 @@ export class OfficeScene extends Phaser.Scene {
         .ellipse(x * stretch + 3, y + 8, width * 0.85, 16, 0x30281e, 0.15)
         .setDepth(y - 1)
         .setData("officeProp", true);
+      this.shadows.push(shadow.setData("base", x * stretch));
       if (this.state.editing) shadow.setVisible(false);
       // Props remain independent scene objects so their depth follows their position.
       image.setData("officeProp", true);
@@ -317,17 +376,7 @@ export class OfficeScene extends Phaser.Scene {
         h: (prop.rotation ?? 0) % 180 ? size * 0.85 : Math.min(42, image.displayHeight * 0.5),
       });
     }
-    const night = this.state.lighting === "night";
-    const tint = this.add.graphics().setDepth(2000);
-    if (night)
-      tint
-        .fillStyle(0x102645, 0.32 - nightIntensity(this.state.nightBrightness ?? 75) * 0.0012)
-        .fillRect(0, 0, this.viewport.worldWidth, H);
-    else {
-      tint.fillStyle(this.state.lighting === "evening" ? 0xffae65 : 0xfff0b4, 0.1);
-      tint.fillTriangle(35, 72, 234, 72, 372, 481);
-    }
-    tint.setData("officeProp", true);
+    this.tint = this.add.graphics().setDepth(2000).setData("officeProp", true);
     if (this.state.season?.toLowerCase().includes("natal") || this.state.celebration) {
       const decor = this.add.graphics().setDepth(1500).setData("officeProp", true);
       for (let x = 20; x < this.viewport.worldWidth; x += 40) {
@@ -398,6 +447,7 @@ export class OfficeScene extends Phaser.Scene {
         this.rebuild();
       }
     }
+    this.paintDaylight(time);
     for (const object of this.children.list) {
       if (object instanceof Phaser.GameObjects.Image && object.name)
         object.setTint(
@@ -721,7 +771,7 @@ export class OfficeScene extends Phaser.Scene {
         image.angle,
       );
     }
-    if (this.state.lighting === "night" || this.state.lighting === "evening") {
+    if (this.sun.daylight < 1) {
       const occupied = this.state.areas.map((area) =>
         [...this.actors.values()].some(
           (actor) =>
@@ -746,7 +796,7 @@ export class OfficeScene extends Phaser.Scene {
       this.lamps
         .setScale(this.viewport.stretch, 1)
         .setVisible(true)
-        .setAlpha(this.state.lighting === "evening" ? 0.55 : 1);
+        .setAlpha(1 - this.sun.daylight);
       if (signature !== this.lampSignature) {
         paintOfficeLamps(
           this.lamps,

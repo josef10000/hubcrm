@@ -1,6 +1,7 @@
+import { OfficeWeather } from "../officeWeather";
 import { officeViewport } from "./panorama";
 import { Ambience } from "./Ambience";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { OfficeSceneState } from "./sceneTypes";
 
 export function PhaserOffice({ state }: { state: OfficeSceneState }) {
@@ -9,10 +10,11 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   const sceneRef = useRef<{
     state: OfficeSceneState;
     resetCamera: () => void;
-    rain: boolean;
+
     zoomBy: (amount: number) => void;
   } | null>(null);
-  const [rain, setRain] = useState(false);
+  const climate = useContext(OfficeWeather);
+  state = { ...state, weather: climate?.conditions, rain: climate?.rain };
   const [error, setError] = useState(false);
   latest.current = state;
   useEffect(() => {
@@ -70,13 +72,8 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   return (
     <div ref={host} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
       <Ambience
-        rain={rain}
-        toggle={() => {
-          if (sceneRef.current) {
-            sceneRef.current.rain = !rain;
-            setRain(!rain);
-          }
-        }}
+        rain={Boolean(state.rain)}
+        toggle={() => climate?.toggle()}
         zoom={(n) => sceneRef.current?.zoomBy(n)}
       />
       <button

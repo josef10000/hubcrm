@@ -973,3 +973,10 @@
 .office-lift button:disabled { opacity:.55; }
 .office-lift button:enabled:hover { background:color-mix(in srgb,var(--primary,#269889) 55%,#132635); color:white; }
 @media(max-width:600px){.office-lift { bottom:auto; top:10px; left:28px; }.office-lift span{display:none}.office-lift > div { bottom:auto; top:42px; left:0; transform:none; }}
+
+.office-weather { padding:8px 0; font-size:13px; }
+.office-weather summary { cursor:pointer; }
+.office-weather form { display:flex; gap:6px; margin:8px 0; }
+.office-weather form input { flex:1; border:1px solid var(--office-line); background:var(--hub-control-bg); padding:6px; border-radius:8px; }
+.office-weather button { padding:5px 9px; margin:4px 0; }
+.office-weather a { text-decoration:underline; }

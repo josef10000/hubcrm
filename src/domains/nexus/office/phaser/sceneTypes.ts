@@ -1,3 +1,4 @@
+import type { Conditions } from "./sky";
 import type {
   OfficeAgent,
   OfficeArea,
@@ -22,6 +23,8 @@ export interface OfficeSceneState {
   selectedProps?: string[];
   selectProp?: (id: string, multiple: boolean) => void;
   lighting: string;
+  weather?: Conditions;
+  rain?: boolean;
   nightBrightness?: number;
   season?: string;
   celebration?: string;

@@ -134,15 +134,6 @@ export function OfficeRoom({
   useEffect(() => {
     setSelectedProps([]);
   }, [floorId, editingLayout]);
-  const hour = new Date().getHours();
-  const effectiveLight =
-    lighting === "auto"
-      ? hour < 6 || hour >= 20
-        ? "night"
-        : hour >= 17
-          ? "evening"
-          : "day"
-      : lighting;
   const sceneProps = fitFurniture(areas, [
     ...props.filter((p) => !p.hidden).map(p=>{
       if(hasLift && p.kind==="stairs" && p.id===floorId+"-stairs" && !props.some(q=>q.kind==="elevator"&&!q.hidden))
@@ -216,7 +207,7 @@ export function OfficeRoom({
           followId:
             cameraAgentId ||
             (activityCamera && meeting ? meeting.participants[0] : undefined),
-          lighting: effectiveLight,
+          lighting,
           nightBrightness,
           meeting,
           season,

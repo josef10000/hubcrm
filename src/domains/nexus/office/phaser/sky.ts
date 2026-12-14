@@ -1,0 +1,129 @@
+export interface Conditions {
+  sunrise: number;
+  sunset: number;
+  rain: boolean;
+  clouds: number;
+  updated: number;
+}
+const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const smooth = (n: number) => {
+  const v = clamp(n);
+  return v * v * (3 - 2 * v);
+};
+
+export function sunlight(now: number, mode: string, weather?: Conditions) {
+  const d = new Date(now);
+  const dawn = weather?.sunrise ?? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 6).getTime();
+  const dusk = weather?.sunset ?? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18, 30).getTime();
+  const manual: Record<string, number> = { morning: 0.038, day: 0.47, evening: 0.995, night: 1.45 };
+  const progress = manual[mode] ?? (now - dawn) / (dusk - dawn);
+  const edge = Math.min(progress, 1 - progress);
+  const daylight = smooth((edge + 0.075) / 0.18);
+  const gold = 1 - smooth(Math.abs(edge) / 0.135);
+  const angle = clamp(progress);
+  const length = 86400000 - (dusk - dawn);
+  const moon = mode === "night" ? 0.37 : clamp((now - dusk + (now < dawn ? 86400000 : 0)) / length);
+  return { daylight, gold, angle, moon, shadow: Math.cos(angle * Math.PI) };
+}
+
+const blend = (a: number, b: number, t: number) => {
+  const channel = (s: number) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+  return "rgb(" + channel(16) + "," + channel(8) + "," + channel(0) + ")";
+};
+const hash = (n: number) => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5453) % 1;
+
+// A single panoramic strip. Each window reveals the corresponding slice of this same image.
+export function paintSky(
+  ctx: CanvasRenderingContext2D,
+  light: ReturnType<typeof sunlight>,
+  now: number,
+  rain: boolean,
+  cover: number,
+  reduced: boolean,
+) {
+  const { daylight: day, gold, angle, moon } = light;
+  const w = ctx.canvas.width;
+  const t = reduced ? 0 : now % 3600000;
+  const sky = ctx.createLinearGradient(0, 0, 0, 60);
+  sky.addColorStop(0, blend(0x0b1537, 0x62b6db, day));
+  sky.addColorStop(1, blend(0x795b87, 0xffebbf, day));
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, 60);
+  const glow = ctx.createLinearGradient(0, 0, 0, 45);
+  glow.addColorStop(0, "#ae6585");
+  glow.addColorStop(1, "#ffac59");
+  ctx.globalAlpha = gold * 0.88;
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, 60);
+  ctx.fillStyle = "#fffcec";
+  for (let i = 1; i < 115; i++) {
+    ctx.globalAlpha = (1 - day) * (0.6 + 0.36 * Math.sin((t * Math.PI) / 1800 + i));
+    ctx.fillRect(Math.floor(hash(i) * w), Math.floor(hash(i + 555) * 38), i % 9 ? 1 : 2, 1);
+  }
+  const lunar = day < 0.18;
+  const phase = lunar ? moon : angle;
+  const x = Math.round((0.065 + phase * 0.85) * w),
+    y = Math.round(28 - 18 * Math.sin(phase * Math.PI));
+  ctx.globalAlpha = lunar ? 1 - day : clamp(day * 2);
+  const halo = ctx.createRadialGradient(x, y, 2, x, y, 28);
+  halo.addColorStop(0, lunar ? "#bccfffbe" : "#fff6b3ee");
+  halo.addColorStop(1, "#fff1ad00");
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 28, y - 28, 56, 56);
+  ctx.fillStyle = lunar ? "#ebefff" : "#fff6c5";
+  for (let dy = -6; dy <= 6; dy++) {
+    const half = Math.round(Math.sqrt(36 - dy * dy));
+    ctx.fillRect(x - half, y + dy, lunar ? Math.max(1, half + 2) : half * 2 + 1, 1);
+  }
+  ctx.globalAlpha = 1;
+  const clouds = rain ? 1 : cover;
+  ctx.fillStyle = blend(0x243451, 0x788c9e, day);
+  ctx.globalAlpha = clouds * 0.6;
+  ctx.fillRect(0, 0, w, 60);
+  for (let i = 0; i < 8 + clouds * 24; i++) {
+    const left = Math.floor(((hash(i + 22) + (t * (i % 2 ? 9 : 15)) / 3600000) % 1) * (w + 110)) - 100;
+    const top = Math.floor(hash(300 + i) * 23) + 3;
+    ctx.globalAlpha = 0.23 + clouds * 0.29;
+    ctx.fillStyle = blend(0x4c5175, rain ? 0xb3c1c9 : 0xfff5e8, day);
+    ctx.fillRect(left, top + 5, 76, 3);
+    ctx.fillRect(left + 12, top + 2, 43, 3);
+    ctx.fillRect(left + 20, top, 21, 2);
+  }
+  ctx.globalAlpha = 1;
+  for (let layer = 0; layer < 2; layer++) {
+    const width = layer ? 30 : 20;
+    const shade = layer ? blend(0x172440, 0x486775, day) : blend(0x353959, 0x849ca7, day);
+    for (let i = 0; i * width < w; i++) {
+      const left = i * width,
+        h = 10 + Math.floor(hash(i + layer * 200) * (layer ? 20 : 30));
+      ctx.fillStyle = shade;
+      ctx.fillRect(left, 60 - h, width, h);
+      ctx.fillRect(left + 5, 57 - h, 7, 3);
+      ctx.fillStyle = "#ffffff16";
+      ctx.fillRect(left, 60 - h, 3, h);
+      for (let j = 4; j < h - 2; j += 6)
+        for (let k = 4; k < width - 2; k += 6) {
+          const id = i * 41 + j * 7 + k + layer * 900;
+          const threshold = hash(id);
+          ctx.fillStyle =
+            threshold < 0.67 * (1 - day) + 0.08 * clouds
+              ? id % 3
+                ? "#ffcf83"
+                : "#ffecba"
+              : day > 0.6
+                ? "#d6f6fa73"
+                : "#a8b3e52b";
+          ctx.fillRect(left + k, 60 - h + j, 3, 3);
+        }
+    }
+  }
+  if (rain) {
+    ctx.fillStyle = "#c2e6ff93";
+    for (let i = 0; i < 180; i++) {
+      const x = Math.floor(hash(i + 410) * w),
+        y = Math.floor((hash(i + 800) * 68 + t * 0.068) % 68) - 8;
+      ctx.fillRect(x, y, 1, 4);
+      ctx.fillRect(x - 1, y + 4, 1, 4);
+    }
+  }
+}

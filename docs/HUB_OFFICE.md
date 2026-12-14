@@ -79,3 +79,11 @@ Passe o mouse sobre um agente ou selecione-o para consultar o nome e o estado. A
 A mesa de reunião só aparece em uma sala de reunião. O sofá, os pufes e a mesa de centro ficam na área de descanso. A mesa de sinuca fica na sala de jogos e a bancada e a geladeira ficam na cozinha. Ao abrir um andar salvo, o Office tenta reposicionar os móveis fora de lugar e remove da planta os que não cabem. Ao editar, se não houver espaço compatível, o Office avisa e mantém a configuração anterior.
 
 O tipo da sala define o acabamento do piso, a largura máxima e os recuos junto às entradas. O corredor mantém o acabamento escolhido para o andar. Os agentes seguem os contornos dessas paredes.
+
+### Janelas, sol e clima
+
+Em **Configurar → Iluminação → Luz local**, o amanhecer e o entardecer acompanham os horários de nascer e pôr do sol da cidade selecionada. Manhã, Dia, Entardecer e Noite fixam a iluminação para visualização. O corredor e as salas usam recortes da mesma paisagem. O movimento dos astros é uma representação visual, sem cálculo de posição astronômica precisa.
+
+**Configurar → Clima** permite trocar ou desconectar a cidade. O padrão é Carapicuíba, SP. A escolha fica no navegador. A busca envia o nome digitado ao serviço de geocodificação do [Open-Meteo](https://open-meteo.com/). A previsão usa as coordenadas públicas da cidade e dispensa GPS. As estimativas de precipitação e nebulosidade são atualizadas a cada 15 minutos com a página visível. Se a consulta falhar, o Office usa o relógio do dispositivo e desliga a chuva automática.
+
+O botão de chuva altera todas as janelas durante a sessão. Para retomar os dados da cidade, escolha **Configurar → Clima → Voltar ao automático**.

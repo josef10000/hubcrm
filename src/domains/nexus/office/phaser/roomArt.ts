@@ -112,30 +112,7 @@ export function drawRoom(
   function skyline(x: number, w: number) {
     r(x + 2, 14, w, 35, shadow);
     frame(x, 10, w, 37, ink, "#907265");
-    r(x + 3, 12, w - 6, 31, night ? "#263155" : "#7ebdcd");
-    r(x + 3, 23, w - 6, 19, night ? "#414572" : "#a4d6d6");
-    r(x + 3, 29, w - 6, 13, night ? "#785478" : "#f1dcae");
-    for (let layer = 0; layer < 2; layer++) {
-      for (let offset = 3; offset < w - 5;) {
-        const width = Math.min(w - offset - 3, 6 + roll(13)),
-          height = 5 + roll(layer ? 11 : 20);
-        const tone = night ? (layer ? "#222c49" : "#484a6b") : layer ? "#527c86" : "#769ca5";
-        r(x + offset, 43 - height, width, height, tone);
-        r(x + offset, 43 - height, 2, height, "#fffac22e");
-        if (height > 15) r(x + offset + 2, 39 - height, 1, 5, tone);
-        for (let i = 2; i < width - 1; i += 4)
-          for (let j = 3; j < height - 1; j += 4)
-            if (roll(4))
-              r(
-                x + offset + i,
-                43 - height + j,
-                2,
-                2,
-                night ? (roll(2) ? "#ffd897" : "#91c6cc") : "#daf3dc91",
-              );
-        offset += width + roll(3);
-      }
-    }
+    ctx.clearRect(x + 3, 12, w - 6, 31);
     const panes = Math.max(3, Math.round(w / 25));
     for (let k = 1; k < panes; k++) {
       const bar = x + Math.floor((w * k) / panes);
@@ -351,15 +328,6 @@ export function drawRoom(
     r(7, 54, 3 + i, 142, "#21162510");
     r(260 + extra - i, 54, 3 + i, 142, "#21162510");
   }
-  if (!night && !bottomEntry) {
-    // Window reflections stop at the edge of the room.
-    for (let y = 55; y < 137; y++) {
-      const dx = Math.floor((y - 55) * 0.56);
-      for (let i = -2; i <= 1; i++) {
-        r(center + i * 26 - dx, y, 23, 1, y < 100 ? "#fff7d52b" : "#fff7d517");
-      }
-    }
-  }
   ctx.save();
   if (bottomEntry) {
     // Lower rooms face the hall. Draw only the two wall sections flanking the doorway.
@@ -397,8 +365,9 @@ export function drawRoom(
   }
   if (kind === "lounge") {
     if (bottomEntry) {
+      skyline(22, ctx.canvas.width - 44);
       coffeeBar(15, center - 66);
-      shelf(center + 55, center - 72);
+      shelf(ctx.canvas.width - 66, 50);
     } else {
       skyline(30, 210 + extra);
       const barWidth = Math.min(164 + extra, 186);
@@ -441,6 +410,7 @@ export function drawRoom(
     skyline(107, 74 + extra);
     rack(210 + extra);
   } else {
+    skyline(86, 98 + extra);
     shelf(16, 66);
     shelf(188 + extra, 66);
     if (!bottomEntry) {

@@ -2,9 +2,8 @@ import type Phaser from "phaser";
 import type { OfficeSceneState } from "./sceneTypes";
 
 export function drawHall(ctx: CanvasRenderingContext2D, state: OfficeSceneState) {
-  const width = ctx.canvas.width, stretch = width / 1000;
-  const night = state.lighting === "night",
-    dusk = state.lighting === "evening";
+  const width = ctx.canvas.width,
+    stretch = width / 1000;
   function block(color: string, x: number, y: number, w: number, h: number) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -33,22 +32,7 @@ export function drawHall(ctx: CanvasRenderingContext2D, state: OfficeSceneState)
       }
   }
   block("#151e29", 0, 0, width, 76);
-  const sky = ctx.createLinearGradient(0, 0, 0, 65);
-  sky.addColorStop(0, night ? "#131d40" : dusk ? "#715580" : "#7eb5c8");
-  sky.addColorStop(1, night ? "#53557a" : dusk ? "#fab475" : "#ffe6bb");
-  ctx.fillStyle = sky;
-  ctx.fillRect(8, 5, width - 16, 59);
-  for (let layer = 0; layer < 2; layer++) {
-    for (let x = 8; x < width - 10; x += layer ? 32 : 21) {
-      const height = 10 + Math.round((layer ? 24 : 39) * Math.abs(Math.sin(x * 32.3)));
-      const shade = night ? ["#373c60", "#202740"] : dusk ? ["#956c7a", "#594d63"] : ["#87a7ad", "#546d7a"];
-      block(shade[layer], x, 64 - height, layer ? 30 : 19, height);
-      block(shade[layer], x + 5, 61 - height, 8, 3);
-      for (let i = 4; i < height; i += 6)
-        for (let j = 3; j < (layer ? 28 : 16); j += 6)
-          if ((x + j * 3 + i * 7) % 13 < 7) block(night || dusk ? "#ffd990" : "#bad5d3", x + j, 64 - i, 3, 3);
-    }
-  }
+  ctx.clearRect(8, 5, width - 16, 59);
   for (let x = 0; x < width; x += 100) {
     block("#ffffff1f", x + 7, 5, 27, 59);
     block("#23323e", x, 0, 7, 66);
@@ -91,7 +75,6 @@ export function animateHall(
   g: Phaser.GameObjects.Graphics,
   state: OfficeSceneState,
   time: number,
-  rain: boolean,
   stretch: number,
 ) {
   g.clear();
@@ -118,14 +101,6 @@ export function animateHall(
       900 * stretch + Math.round(14 * Math.cos(angle)),
       33 + Math.round(14 * Math.sin(angle)),
     );
-  }
-  if (rain) {
-    g.lineStyle(1, 0xc8eeff, 0.62);
-    for (let i = 0; i < 118 * stretch; i++) {
-      const x = ((i * 137) % (1000 * stretch - 20)) + 10,
-        y = 6 + ((i * 29 + t * 0.055) % 49);
-      if (x % 100 > 9 && Math.abs(x - 330 * stretch) > 28 && Math.abs(x - 670 * stretch) > 28) g.lineBetween(x, y, x - 2, y + 7);
-    }
   }
   if (!state.editing)
     for (const area of state.areas) {

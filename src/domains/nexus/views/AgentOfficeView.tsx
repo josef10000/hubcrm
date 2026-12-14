@@ -1,3 +1,4 @@
+import { OfficeWeather, WeatherSettings, useOfficeWeather } from "../office/officeWeather";
 import { fitFurniture } from "../office/furnitureLayout";
 import { FloorPresentation } from '../office/FloorPresentation';
 import { openAgentConversation } from '@/domains/chat';
@@ -35,6 +36,7 @@ import { HubSelect } from '@/shared/components/HubSelect';
 export default function AgentOfficeView() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const climate=useOfficeWeather();
   const orgId = useCRMStore(state => state.effectiveOrgId);
   const { data: transactions } = useTransactions(true, new Date().setHours(0, 0, 0, 0));
   const runtimeState = useOfficeRuntime(orgId);
@@ -372,7 +374,7 @@ export default function AgentOfficeView() {
     ? runtime.agents.some(agent => agent.status !== 'offline') ? 'Ao vivo' : 'Sem sinal recente'
     : runtimeState.error ? 'Prévia local' : simulation ? 'Demonstração' : 'Demonstração pausada';
 
-  return <div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>
+  return <OfficeWeather.Provider value={climate}><div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>
     {!fullscreen && <header className="office-studio-bar">
       <div className="office-studio-title">
         <button type="button" className="office-icon-button" onClick={() => navigate('/workspace')} aria-label="Voltar ao espaço de trabalho"><ArrowLeft size={17}/></button>
@@ -407,6 +409,7 @@ export default function AgentOfficeView() {
             <label>Iluminação<HubSelect value={lighting} aria-label="Iluminação do escritório" onChange={event=>changeLighting(event.target.value)}>
               <option value="auto">Luz local</option><option value="morning">Manhã</option><option value="day">Dia</option><option value="evening">Entardecer</option><option value="night">Noite</option>
             </HubSelect></label>
+            <WeatherSettings/>
             <label>Luz noturna<input type="range" min="25" max="100" step="5" value={nightBrightness} aria-label="Intensidade da luz noturna" onChange={event=>changeNightBrightness(Number(event.target.value))}/><output>{nightBrightness}%</output></label>
             <button type="button" aria-pressed={activityCamera} onClick={()=>{setFollowingId('');setActivityCamera(value=>!value)}}><Video size={16}/>Câmera de atividade {activityCamera && <Check size={15}/>}</button>
             {!runtime && <button type="button" onClick={toggleSimulation}>{simulation?<Pause size={16}/>:<Play size={16}/>} {simulation?'Pausar demonstração':'Iniciar demonstração'}</button>}
@@ -465,5 +468,5 @@ export default function AgentOfficeView() {
     {typeof document !== 'undefined' && createPortal(<AnimatePresence>{editingAgent !== undefined && <motion.div key="agent-editor" className="office-agent-editor-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AgentEditor agent={editingAgent ?? undefined} agents={displayAgents} floors={floors} defaultFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSave={saveAgent} onClose={() => setEditingAgent(undefined)}/></motion.div>}</AnimatePresence>, document.body)}
     <AnimatePresence>{editingSpaces && <motion.div key="space-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><SpaceEditor operations={operations} activeOperationId={activeOperation?.id ?? MAIN_OPERATION_ID} floors={floors} selectedFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSelectOperation={selectOperation} onAddOperation={addOperation} onRenameOperation={renameOperation} onDeleteOperation={deleteOperation} onSelectFloor={selectFloor} onAddFloor={addFloor} onRenameFloor={renameFloor} onDeleteFloor={deleteFloor} onUpdateFloor={updateFloor} onAddArea={addArea} onUpdateArea={updateArea} onDeleteArea={deleteArea} onAddProp={addProp} onUpdateProp={updateProp} onDeleteProp={deleteProp} onDuplicateProp={duplicateProp} onClose={() => setEditingSpaces(false)}/></motion.div>}</AnimatePresence>
     <AnimatePresence>{editingEvents && <motion.div key="event-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><EventSettingsEditor settings={eventSettings} metrics={metrics} onUpdate={updateEventSettings} onPreview={previewCelebration} onPreviewSeason={previewSeason} onClose={() => setEditingEvents(false)}/></motion.div>}</AnimatePresence>
-  </div>;
+  </div></OfficeWeather.Provider>;
 }
