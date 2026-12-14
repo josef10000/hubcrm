@@ -622,6 +622,13 @@ test('cycles full-screen Office floors from the overview and returns to the grid
   await click('Operações e andares');
   await click('Novo andar');
   await page.getByRole('dialog').getByRole('button',{ name:'Fechar',exact:true }).click();
+  const lift = page.getByRole('group',{name:'Escolha o andar'});
+  await click('Elevador');
+  await lift.getByRole('button').first().click();
+  await expect(lift).toBeHidden();
+  await click('Elevador');
+  await expect(lift.getByRole('button').first()).toBeDisabled();
+  await lift.getByRole('button').last().click();
   await click('Configurar escritório');
   await click('Todos os andares');
   const grid = page.locator('.office-floor-board');

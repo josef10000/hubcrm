@@ -43,12 +43,16 @@ export function planOfficeLife(
   now: number,
 ) {
   const poses = new Map<string, OfficeLifePose>();
-  const socialAgents = agents
+  if (!enabled) return poses;
+  const available = agents
     .filter(
       (agent) =>
         !agent.walking && (agent.status === "idle" || agent.status === "break"),
     )
     .sort((a, b) => a.id.localeCompare(b.id));
+  // Change the pairing only after the quiet interval, so nobody leaves mid-conversation.
+  const first = Math.floor(now / 135000) % Math.max(available.length, 1);
+  const socialAgents = available.slice(first).concat(available.slice(0, first));
   const lounge = areas.find((room) => room.kind === "lounge");
   const nearLounge = (point: {x:number; y:number}) =>
     !!lounge && Math.abs(point.x - lounge.x) < 14 && Math.abs(point.y - lounge.y) < 18;
@@ -59,10 +63,10 @@ export function planOfficeLife(
   };
   // Reserve the café before assigning independent breaks, regardless of agent order.
   let loungeVisitors = socialAgents.length >= 2 && canChat(socialAgents[0], socialAgents[1]) ? 2 : 0;
+  const cafeTable = props.find(p => !p.hidden && p.kind === "coffee-table" && nearLounge(p));
   const occupied = new Map<string, number>();
   for (const agent of [...agents].sort((a, b) => a.id.localeCompare(b.id))) {
     if (
-      !enabled ||
       agent.status === "offline" ||
       agent.status === "blocked" ||
       agent.status === "review" ||
@@ -129,27 +133,32 @@ export function planOfficeLife(
       atDesk || kind === "pouf" || kind === "sofa" || kind === "chair";
     const rotation = item?.rotation ?? 0;
     const angle = (rotation * Math.PI) / 180;
+    const scaledWidth = (item?.size ?? 0) * 0.75;
     const side =
-      kind === "pool-table"
-        ? (slot ? 1 : -1) * (furniture!.size / 2 + 18)
+      kind === "coffee-table" ? (slot ? 1 : -1) * (scaledWidth/2+24) : kind === "pool-table"
+        ? (slot ? 1 : -1) * (scaledWidth / 2 + 18)
         : kind === "sofa"
-          ? (slot ? 1 : -1) * furniture!.size * 0.22
+          ? (slot ? 1 : -1) * Math.max(18, scaledWidth * 0.25)
           : 0;
-    const offset = kind === "pool-table" ? 0 : seated && !atDesk ? 32 : 38;
+    const offset = kind === "pool-table" || kind === "coffee-table" ? 0 : seated ? 30 : 32;
     const dx = side * Math.cos(angle) - offset * Math.sin(angle);
     const dy = side * Math.sin(angle) + offset * Math.cos(angle);
     const pair = Math.floor(socialIndex / 2);
     const socialRoom =
       pair === 0 && lounge ? lounge : (otherRooms[pair % otherRooms.length] ?? home);
+    const table = pair === 0 && cafeTable && Math.abs(cafeTable.x - socialRoom.x) < 6 ? cafeTable : undefined;
+    // Stand to either side of the table, not between the table and the doorway.
+    const chatX = table?.x ?? socialRoom.x;
+    const chatY = table?.y ?? socialRoom.y + 7;
     const x = item
       ? item.x + dx / 10
       : social
-        ? socialRoom.x + (socialIndex % 2 ? 4 : -4)
+        ? chatX + (socialIndex % 2 ? 4 : -4)
         : (atDesk ? home.x : area.x) + ((seed % 3) - 1) * 7;
     const y = item
       ? item.y + dy / 6.4
       : social
-        ? socialRoom.y + 10
+        ? chatY
         : (atDesk ? home.y : area.y) + 8;
     const facing = !item
       ? undefined
@@ -162,12 +171,14 @@ export function planOfficeLife(
           : dy > 0
             ? "up"
             : "down";
+    // Shared world time gives the pair alternating turns despite different arrival times.
+    const speaking = Math.floor(now / 3500) % 2 === socialIndex % 2 && now % 3500 < 2950;
     const label = atDesk
       ? station
         ? "Na estação"
         : "Lendo"
       : social
-        ? "Conversando · ambiente"
+        ? speaking ? "Conversando · ambiente" : "Ouvindo · ambiente"
         : kind === "coffee-table" || kind === "kitchen-counter"
           ? "Pausa para café"
           : kind === "pool-table"
@@ -184,7 +195,7 @@ export function planOfficeLife(
                     ? "Aguardando elevador"
                     : "Passeando";
     poses.set(agent.id, {
-      x: clamp(x, 9, 88),
+      x: clamp(x, item ? 4 : 9, item ? 96 : 88),
       y: clamp(y, item ? 17 : 31, item ? 94 : 86),
       moving: !atDesk && elapsed < 6500,
       label,

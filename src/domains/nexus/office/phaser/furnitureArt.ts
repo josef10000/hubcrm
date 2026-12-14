@@ -138,7 +138,7 @@ const ink = 0x222632;
 const gold = 0xe0b16b;
 const cream = 0xf9e9c4;
 
-function seat(art: Graphics, cx: number, y: number, front: boolean) {
+export function seat(art: Graphics, cx: number, y: number, front: boolean) {
   const { rect, panel } = painter(art);
   const x = cx - 13;
   rect(x + 3, y + 25, 24, 4, 0x1d1725, 0.32);
@@ -172,30 +172,16 @@ function display(
   y: number,
   w: number,
   h: number,
-  chart: boolean,
 ) {
   const { rect, panel } = painter(art);
   panel(x, y, w, h, ink);
-  rect(x + 2, y + 2, w - 4, h - 5, 0x163243);
-  rect(x + 2, y + 2, w - 4, 2, 0x426179);
-  rect(x + 4, y + 2, 2, 1, 0xff9780);
-  rect(x + 7, y + 2, 2, 1, gold);
-  rect(x + 10, y + 2, 2, 1, 0x7fe2d4);
-  rect(x + 2, y + 4, 4, h - 7, 0x284758);
-  if (chart) {
-    const heights = [4, 6, 4, 7, 9, 7];
-    heights.forEach((bar, i) =>
-      rect(x + 8 + i * 4, y + h - 4 - bar, 3, bar, i === 4 ? gold : 0x53c6c7),
-    );
-  } else {
-    const colors = [0x70dfdf, 0x99aedf, 0x83c6af, gold, 0xa1b3dc];
-    for (let row = 0; row < Math.floor((h - 8) / 3); row++) {
-      const left = x + 8 + (row % 3) * 2;
-      rect(left, y + 6 + row * 3, 4, 2, colors[row % colors.length]);
-      rect(left + 6, y + 6 + row * 3, w - 22 - (row % 3) * 3, 2, 0x6299a8);
-    }
+  // Glass and bezel in standby. The active overlay uses the same local pixel grid.
+  rect(x + 2, y + 2, w - 4, h - 5, 0x172935);
+  rect(x + 2, y + 2, w - 4, 3, 0x2a3c49);
+  for (let i = 0; i < h - 5; i++) {
+    rect(x + 3 + i, y + h - 4 - i, 4, 1, 0x364853, 0.5);
   }
-  rect(x + w - 6, y + h - 2, 2, 1, 0x7fffe9);
+  rect(x + w - 6, y + h - 2, 2, 1, 0xb78a51);
   rect(x + 1, y + 1, w - 2, 1, 0x54626f);
 }
 
@@ -242,7 +228,7 @@ export function drawStation(art: Graphics, system: string): void {
     rect(6 + ((i * 17) % 80), 21 + ((i * 7) % 16), 7, 1, 0x975c43, 0.47);
   panel(29, 25, 46, 13, 0x524645);
   if (system === "laptop") {
-    display(art, 33, 10, 34, 19, false);
+    display(art, 33, 10, 34, 19);
     panel(32, 28, 36, 11, 0xc5cecd);
     keyboard(art, 36, 28);
     rect(45, 37, 10, 2, 0x7c8d97);
@@ -259,7 +245,7 @@ export function drawStation(art: Graphics, system: string): void {
       rect(cx - 3, 21, 6, 7, ink);
       rect(cx - 1, 23, 2, 4, 0x6b7a80);
       panel(cx - 8, 26, 16, 3, ink);
-      display(art, cx - width / 2, 2, width, 22, cx === 68);
+      display(art, cx - width / 2, 2, width, 22);
     }
     keyboard(art, 36, 29);
     if (!dual) {
@@ -280,7 +266,6 @@ export function drawStation(art: Graphics, system: string): void {
   panel(10, 17, 5, 5, 0x6c9b4c);
   rect(8, 13, 3, 10, 0x83ab55);
   rect(9, 13, 2, 4, 0xbad474);
-  seat(art, 50, 43, true);
 }
 
 export function drawConference(art: Graphics): void {

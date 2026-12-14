@@ -65,3 +65,11 @@ A planta inicial do Phaser usa a camada de objetos de `src/domains/nexus/office/
 Em **Configurar escritório → Mover móveis**, selecione um móvel e abra **Arte local**. Escolha um PNG próprio ou licenciado de até 12 MB e 16 megapixels. Para uma folha de peças, selecione a grade de 16, 32 ou 48 px e clique nos dois cantos opostos da peça. Confira a prévia e use **Aplicar a este tipo**. O recorte substitui o desenho de todos os móveis desse tipo sem mudar as colisões. Use **Restaurar arte original** para desfazer.
 
 O recorte fica no armazenamento local do navegador por usuário e organização. Limpar os dados do site apaga a personalização. O editor aceita arquivos PNG individuais e usa a decoração original do Hub por padrão.
+
+### Circulação e elevador
+
+As salas da planta principal compartilham um corredor central. As salas de baixo também dão acesso ao corredor inferior. Deixe o centro das entradas livre ao mover móveis. As portas de vidro abrem por proximidade e aguardam a passagem do último agente antes de fechar. Com movimento reduzido, a abertura é imediata.
+
+Em uma operação com dois ou mais andares, abra **Elevador** na visualização de um andar e escolha o destino. A troca muda o andar exibido e preserva a lotação dos agentes. A apresentação automática continua disponível em **Todos os andares**.
+
+Passe o mouse sobre um agente ou selecione-o para consultar o nome e o estado. As estações com arte nativa animam cadeira e monitor quando o agente chega para trabalhar. As pausas e conversas são animações locais e preservam o estado da tarefa recebido do servidor.

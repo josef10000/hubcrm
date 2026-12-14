@@ -17,3 +17,13 @@ describe('office activity stages', () => {
     expect(snapshot?.agents[0].artifactPath).toBeUndefined();
   });
 });
+
+it('alternates observation with writing and allows pauses between sips', () => {
+  expect(officeActivity('No quadro de ideias', 0).pose).toBe('stand');
+  expect(officeActivity('No quadro de ideias', 4000).pose).toBe('use');
+  expect(officeActivity('No quadro de ideias', 10000).pose).toBe('stand');
+  expect(officeActivity('Pausa para café', 11000).pose).toBe('stand');
+  expect(officeActivity('Pausa para café', 18000).pose).toBe('drink');
+  expect(officeActivity('Ouvindo · ambiente', 0).pose).toBe('stand');
+  expect(officeActivity('Conversando · ambiente', 3900).pose).toBe('talk');
+});

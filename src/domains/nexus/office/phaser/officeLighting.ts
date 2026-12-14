@@ -23,12 +23,12 @@ export function paintOfficeLamps(
       .fillRoundedRect(x - 9, y - 5, 18, 5, 2);
   };
   for (const x of [55, 330, 670, 945])
-    for (const y of [68, 327, 591]) lamp(x, y, true);
+    for (const y of [68, 296, 573]) lamp(x, y, true);
   for (const station of workingStations)
     graphics
       .fillStyle(0x83d9e1, 0.12 * intensity)
       .fillEllipse(station.x * 10, station.y * 6.4 - 18, 54, 26);
   areas.forEach((area, index) =>
-    lamp(area.x * 10, area.y * 6.4 - 47, occupied[index]),
+    lamp(area.x * 10 + (area.y * 6.4 >= 355 ? 94 : 0), area.y * 6.4 - 47, occupied[index]),
   );
 }

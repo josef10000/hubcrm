@@ -1,3 +1,6 @@
+import { roomPlan, advanceDoor, opening } from "./officePlan";
+import { paintDoor } from "./doors";
+import { paintStation } from "./stationMotion";
 import { officeViewport } from "./panorama";
 import { drawRoom } from "./roomArt";
 import { drawHall, animateHall } from "./hall";
@@ -52,6 +55,14 @@ export class OfficeScene extends Phaser.Scene {
   private reservations: Point[] = [];
   private lamps?: Phaser.GameObjects.Graphics;
   private lampSignature = "";
+  private doors: Array<Point & { open: number; until: number; graphic: Phaser.GameObjects.Graphics }> = [];
+  private stations: Array<{
+    prop: OfficeProp;
+    image: Phaser.GameObjects.Image;
+    graphic: Phaser.GameObjects.Graphics;
+    amount: number;
+    lastPaint?: string;
+  }> = [];
   private plaques: Phaser.GameObjects.Text[] = [];
   private dragging = false;
   private manualCamera = false;
@@ -137,7 +148,12 @@ export class OfficeScene extends Phaser.Scene {
           if (!child.getData("station"))
             this.footprint
               ?.lineStyle(2, 0x84e2b8, 0.9)
-              .strokeRect(px * this.viewport.stretch - child.displayWidth / 2 - 12, py - 25, child.displayWidth + 24, 62);
+              .strokeRect(
+                px * this.viewport.stretch - child.displayWidth / 2 - 12,
+                py - 25,
+                child.displayWidth + 24,
+                62,
+              );
         }
       },
     );
@@ -163,6 +179,8 @@ export class OfficeScene extends Phaser.Scene {
   private rebuild() {
     this.background?.destroy(true);
     this.plaques = [];
+    this.doors = [];
+    this.stations = [];
     this.background = this.add.container(0, 0).setDepth(-10);
     const hall = "office-hall";
     if (this.textures.exists(hall)) this.textures.remove(hall);
@@ -186,19 +204,20 @@ export class OfficeScene extends Phaser.Scene {
       const x = Math.round(area.x * 10),
         y = Math.round(area.y * 6.4);
       const night = this.state.lighting === "night";
-      const roomKey = "suite-" + kind + "-" + night;
-      const roomWidth = Math.round(270 * stretch);
+      const plan = roomPlan(area, this.state.areas);
+      const roomKey = ["suite", kind, night, plan.lower, plan.width].join("-");
+      const roomWidth = Math.round(plan.width * stretch);
       if (this.textures.exists(roomKey) && this.textures.get(roomKey).getSourceImage().width !== roomWidth)
         this.textures.remove(roomKey);
       if (!this.textures.exists(roomKey)) {
         const canvas = document.createElement("canvas");
         canvas.width = roomWidth;
         canvas.height = 206;
-        drawRoom(canvas.getContext("2d")!, kind, night);
+        drawRoom(canvas.getContext("2d")!, kind, night, plan.lower, Math.round(opening * stretch));
         this.textures.addCanvas(roomKey, canvas);
       }
       const shadow = this.add.graphics();
-      shadow.fillStyle(0x0c1020, 0.28).fillRect((x - 136) * stretch, y - 99, 276 * stretch, 211);
+      shadow.fillStyle(0x0c1020, 0.28).fillRect((x - plan.width / 2) * stretch, y - 99, roomWidth, 211);
       this.background.add(shadow);
       this.background.add(this.add.image(x * stretch, y, roomKey));
       const plaque = this.add
@@ -213,19 +232,21 @@ export class OfficeScene extends Phaser.Scene {
         .setOrigin(0.5, 0.5);
       this.background.add(plaque);
       this.plaques.push(plaque);
-      this.obstacles.push(
-        { x, y: y - 76, w: 270, h: 54 },
-        ...[-1, 1].flatMap((side) => [
-          { x: x + side * 110, y: y - 24, w: 21, h: 18 },
-          { x: x + side * 131, y: y + 23, w: 8, h: 155 },
-          { x: x + side * 112, y: y + 99, w: 46, h: 8 },
-        ]),
-      );
+      this.obstacles.push(...plan.walls);
+      for (const door of plan.doors) {
+        const graphic = this.add
+          .graphics()
+          .setPosition(door.x * stretch, door.y)
+          .setDepth(door.y)
+          .setData("officeProp", true);
+        paintDoor(graphic, 0, stretch);
+        this.doors.push({ ...door, graphic, open: 0, until: 0 });
+      }
     }
     for (const prop of this.state.props) {
       const x = prop.x * 10,
         y = prop.y * 6.4;
-      const size = prop.kind === "meeting-table" ? 144 : prop.size;
+      const size = 0.75 * (prop.kind === "meeting-table" ? 144 : prop.size);
       const width = size * Math.min(1.18, Math.sqrt(stretch));
       const key = this.textures.exists("local-" + prop.kind)
         ? "local-" + prop.kind
@@ -263,6 +284,16 @@ export class OfficeScene extends Phaser.Scene {
         .setDepth(y)
         .setName(prop.id)
         .setFlipX((prop.rotation ?? 0) % 360 >= 180);
+      if (prop.kind === "workstation" && !key.startsWith("local-")) {
+        this.stations.push({
+          prop,
+          image,
+          amount: 0,
+          graphic: this.add.graphics().setData("officeProp", true),
+        });
+      }
+      if (!this.state.editing && this.state.openLift && (prop.kind === "stairs" || prop.kind === "elevator"))
+        image.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.state.openLift?.());
       image.setAngle(prop.rotation ?? 0).setFlipX(false);
       if (this.state.editing) {
         image
@@ -347,6 +378,7 @@ export class OfficeScene extends Phaser.Scene {
         this.state.lighting,
         this.state.nightBrightness,
         this.state.editing,
+        Boolean(this.state.openLift),
         this.state.season,
         this.state.celebration,
       ]);
@@ -389,6 +421,7 @@ export class OfficeScene extends Phaser.Scene {
       Date.now(),
     );
     this.reservations = [];
+    const seatedIds = new Set<string>();
     for (const agent of this.state.agents) {
       const area = this.state.areas.find((a) => a.id === agent.areaId) ?? {
         x: 50,
@@ -424,7 +457,7 @@ export class OfficeScene extends Phaser.Scene {
         const sprite = this.add
           .image(spawn.x, spawn.y, this.texture(agent, "down", "stand", 0))
           .setOrigin(0.5, 0.91)
-          .setScale(1.6);
+          .setScale(1.2);
         sprite
           .setInteractive({ useHandCursor: true })
           .on("pointerdown", () =>
@@ -556,6 +589,7 @@ export class OfficeScene extends Phaser.Scene {
       );
       const stationary = !moving && !actor.route.length;
       const atStation = arrived && !seat && plan?.label === "Na estação";
+      if (atStation) seatedIds.add(agent.id);
       const seated =
         agent.accessibility === "wheelchair" || (arrived && (Boolean(seat) || Boolean(plan?.seated)));
       const greeting =
@@ -604,7 +638,7 @@ export class OfficeScene extends Phaser.Scene {
           : Math.floor(time / POSE_DURATION[pose]) % POSE_FRAMES[pose];
       const screenX = actor.point.x * this.viewport.stretch;
       actor.sprite
-        .setScale(1.6 * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
+        .setScale(1.2 * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
         .setTexture(this.texture(agent, dir, pose, frame, carrying))
         .setPosition(screenX, actor.point.y)
         .setDepth(actor.point.y + 10);
@@ -619,24 +653,31 @@ export class OfficeScene extends Phaser.Scene {
       actor.label
         .setText(agent.name + signal + (stateBadge.label ? "\n" + stateBadge.label : ""))
         .setDepth(1800)
-        .setVisible(!this.state.editing);
+        .setVisible(!this.state.editing && (actor.hovered || this.state.selectedId === agent.id));
       const label = actor.label;
-      const labelX = Phaser.Math.Clamp(screenX, label.width / 2 + 10, this.viewport.worldWidth - label.width / 2 - 4);
-      const below = actor.point.y + 5;
-      const overlaps = this.plaques.some(p =>
-        Math.abs(p.x - labelX) < (p.width + label.width) / 2 + 5 &&
-        below < p.y + p.height / 2 && below + label.height > p.y - p.height / 2
+      const labelX = Phaser.Math.Clamp(
+        screenX,
+        label.width / 2 + 10,
+        this.viewport.worldWidth - label.width / 2 - 4,
       );
-      const labelY = overlaps || below + label.height > H
-        ? Math.max(0, actor.point.y - actor.sprite.displayHeight - label.height)
-        : below;
+      const below = actor.point.y + 5;
+      const overlaps = this.plaques.some(
+        (p) =>
+          Math.abs(p.x - labelX) < (p.width + label.width) / 2 + 5 &&
+          below < p.y + p.height / 2 &&
+          below + label.height > p.y - p.height / 2,
+      );
+      const labelY =
+        overlaps || below + label.height > H
+          ? Math.max(0, actor.point.y - actor.sprite.displayHeight - label.height)
+          : below;
       label.setPosition(labelX, labelY);
       actor.aid.clear().setDepth(actor.point.y + 12);
-      if (!this.state.editing)
+      if (label.visible)
         actor.aid
           .fillStyle(stateBadge.color)
           .fillCircle(labelX - label.width / 2 - 5, labelY + label.height / 2, 3);
-      actor.aid.fillStyle(0x273c3b, 0.18).fillEllipse(screenX, actor.point.y - 1, 30, 9);
+      actor.aid.fillStyle(0x273c3b, 0.18).fillEllipse(screenX, actor.point.y - 1, 22, 7);
       const x = screenX,
         y = actor.point.y;
       if (agent.accessibility === "wheelchair") {
@@ -645,12 +686,42 @@ export class OfficeScene extends Phaser.Scene {
         actor.aid.lineBetween(x - 12, y - 14, x + 6, y - 14).lineBetween(x + 6, y - 14, x + 14, y + 2);
       }
       if (agent.accessibility === "cane")
-        actor.aid.lineStyle(3, 0x876147).lineBetween(x + 15, y - 28, x + 12, y);
+        actor.aid.lineStyle(3, 0x876147).lineBetween(x + 11, y - 21, x + 9, y);
       if (agent.accessibility === "prosthesis")
         actor.aid.lineStyle(3, 0xa2bac0).lineBetween(x + 6, y - 13, x + 6, y - 1);
-      if (agent.accessibility === "hearing-aid") actor.aid.fillStyle(0xe1c487).fillRect(x + 12, y - 46, 4, 6);
+      if (agent.accessibility === "hearing-aid") actor.aid.fillStyle(0xe1c487).fillRect(x + 9, y - 34, 4, 6);
     }
-    if (this.state.lighting === "night") {
+    const points = [...this.actors.values()].map((actor) => actor.point);
+    const instant = this.state.reducedMotion || !this.state.animated;
+    for (const door of this.doors) {
+      const previous = door.open;
+      advanceDoor(door, points, time, delta, instant);
+      if (previous !== door.open) paintDoor(door.graphic, door.open, this.viewport.stretch);
+    }
+    for (const station of this.stations) {
+      const { prop, image, graphic } = station;
+      const id = prop.agentId ?? "";
+      const active = seatedIds.has(id);
+      const step = instant ? 1 : delta / 350;
+      station.amount = Phaser.Math.Clamp(station.amount + (active ? step : -step), 0, 1);
+      const working = active && this.actors.get(id)?.agent.status === "working";
+      const frame = working && !instant ? Math.floor(time / 185) : 0;
+      const key = [image.x, image.y, image.depth, station.amount, working, frame].join(":");
+      if (station.lastPaint === key) continue;
+      station.lastPaint = key;
+      paintStation(
+        graphic.clear().setDepth(image.depth + 1),
+        image.x,
+        image.y,
+        image.displayWidth,
+        prop.workstationModel ?? "desktop",
+        working,
+        station.amount,
+        instant ? 0 : time,
+        image.angle,
+      );
+    }
+    if (this.state.lighting === "night" || this.state.lighting === "evening") {
       const occupied = this.state.areas.map((area) =>
         [...this.actors.values()].some(
           (actor) =>
@@ -662,7 +733,8 @@ export class OfficeScene extends Phaser.Scene {
       const workingStations = this.state.props.filter(
         (prop) =>
           prop.kind === "workstation" &&
-          this.state.agents.some((agent) => agent.id === prop.agentId && agent.status === "working"),
+          seatedIds.has(prop.agentId ?? "") &&
+          this.actors.get(prop.agentId ?? "")?.agent.status === "working",
       );
       const signature = JSON.stringify([
         this.state.areas,
@@ -671,7 +743,10 @@ export class OfficeScene extends Phaser.Scene {
         workingStations,
       ]);
       if (!this.lamps) this.lamps = this.add.graphics().setDepth(2001);
-      this.lamps.setScale(this.viewport.stretch, 1).setVisible(true);
+      this.lamps
+        .setScale(this.viewport.stretch, 1)
+        .setVisible(true)
+        .setAlpha(this.state.lighting === "evening" ? 0.55 : 1);
       if (signature !== this.lampSignature) {
         paintOfficeLamps(
           this.lamps,
@@ -708,7 +783,11 @@ export class OfficeScene extends Phaser.Scene {
     if (!this.manualCamera) {
       const cx = (followed?.point.x ?? W / 2) * this.viewport.stretch,
         cy = followed?.point.y ?? H / 2;
-      camera.scrollX = Phaser.Math.Linear(camera.scrollX, cx - this.viewport.worldWidth / 2, this.state.reducedMotion ? 1 : 0.035);
+      camera.scrollX = Phaser.Math.Linear(
+        camera.scrollX,
+        cx - this.viewport.worldWidth / 2,
+        this.state.reducedMotion ? 1 : 0.035,
+      );
       camera.scrollY = Phaser.Math.Linear(camera.scrollY, cy - H / 2, this.state.reducedMotion ? 1 : 0.035);
     }
   }

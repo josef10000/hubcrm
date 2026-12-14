@@ -75,3 +75,30 @@ it("keeps the café available for at most two simultaneous visitors", () => {
     expect(visitors.length).toBeLessThanOrEqual(2);
   }
 });
+
+it("alternates speakers, rotates café partners and keeps both visitors clear of the table", () => {
+  const floor = starterFloors[0];
+  const agents = starterAgents.slice(0,4).map(agent => ({...agent, status:"idle" as const}));
+  const scene = (now:number) => planOfficeLife(agents, floor.areas, floor.props ?? [], true, now);
+  const table = floor.props!.find(prop => prop.kind === "coffee-table")!;
+  const start = scene(50000);
+  const nextTurn = scene(53500);
+  const nextRound = scene(185000);
+  const visitors = [...start.entries()].filter(([,pose])=>pose.social && Math.abs(pose.x-table.x)<6);
+  expect(visitors).toHaveLength(2);
+  expect(visitors.filter(([,pose])=>pose.label.startsWith("Conversando"))).toHaveLength(1);
+  for (const [id, pose] of visitors) {
+    expect(pose.y).toBeCloseTo(table.y);
+    expect(Math.abs(pose.x-table.x)).toBeGreaterThan(3);
+    expect(nextTurn.get(id)?.label).not.toBe(pose.label);
+    expect(nextTurn.get(id)?.partner).toBe(pose.partner);
+    expect(nextRound.get(id)?.partner).not.toBe(pose.partner);
+  }
+});
+
+it("faces a board on the far right without standing in the middle of the hallway", () => {
+  const board = {id:"ideas", name:"Quadro", kind:"whiteboard" as const, x:96, y:50, size:44};
+  const agent = {...starterAgents[0],status:"idle" as const};
+  const poses = Array.from({length:12},(_,i)=>planOfficeLife([agent],[],[board],true,i*30000).get(agent.id));
+  expect(poses.find(p=>p?.propId === board.id)).toMatchObject({x:96,y:55,facing:"up"});
+});

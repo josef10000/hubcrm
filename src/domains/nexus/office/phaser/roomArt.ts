@@ -1,21 +1,31 @@
 // Extend the floor and windows while keeping pixel ornaments at native size.
 // Bake once per room theme. The artwork never changes the navigation grid.
+// Wall, rug and woven edging. All departments share the same oak floor.
 const palettes: Record<string, string[]> = {
-  bay: ["#916043", "#bc8256", "#af8056", "#3e515c", "#bf995d"],
-  "private-office": ["#744537", "#995d42", "#754438", "#354553", "#cb9d62"],
-  "team-office": ["#98684c", "#c58760", "#668482", "#405b68", "#8bc5bc"],
-  finance: ["#71513f", "#956b50", "#46665d", "#264a46", "#d9b069"],
-  content: ["#ae7556", "#d39b70", "#b56d5d", "#813f50", "#f4b47d"],
-  development: ["#465264", "#566479", "#45566e", "#293b50", "#5eafc1"],
-  meeting: ["#88614e", "#b67e50", "#597b7a", "#364957", "#bba67f"],
-  game: ["#555462", "#645e76", "#64547a", "#413257", "#aa87cf"],
-  kitchen: ["#a7a39a", "#c5bfb0", "#8faaa3", "#426962", "#efb369"],
-  lounge: ["#9e6143", "#bd8654", "#c08159", "#40635b", "#e5ba75"],
-  presentation: ["#69767b", "#859091", "#51637a", "#374661", "#7c9bc6"],
+  bay: ["#69717a", "#577572", "#d4b987"],
+  "private-office": ["#615356", "#455d62", "#c89f6e"],
+  "team-office": ["#657c7c", "#46656e", "#a1bdb3"],
+  finance: ["#5b7368", "#687866", "#ddb77c"],
+  content: ["#bb8768", "#974f54", "#efbf85"],
+  development: ["#4d6072", "#475a6b", "#88b8ba"],
+  meeting: ["#647c74", "#59736c", "#c8ba8e"],
+  game: ["#665c7a", "#513c63", "#ac8cc7"],
+  kitchen: ["#8faaa3", "#426962", "#efb369"],
+  lounge: ["#a97b5d", "#456d66", "#dcb680"],
+  presentation: ["#69778a", "#374661", "#92aed1"],
 };
-export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boolean): void {
+export function drawRoom(
+  ctx: CanvasRenderingContext2D,
+  kind: string,
+  night: boolean,
+  bottomEntry = false,
+  gap = 40,
+): void {
   const extra = ctx.canvas.width - 270;
-  const [dark, light, wall, rug, trim] = palettes[kind] ?? palettes.bay;
+  const center = Math.floor(ctx.canvas.width / 2);
+  const [wall, rug, trim] = palettes[kind] ?? palettes.bay;
+  const dark = "#b5865c",
+    light = "#e3be8b";
   let seed = kind.split("").reduce((a, v) => a + v.charCodeAt(0), 117);
   function roll(n: number) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -115,13 +125,25 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
         offset += width + roll(3);
       }
     }
-    for (let k = 1; k < 4; k++) {
-      const bar = x + Math.floor((w * k) / 4);
+    const panes = Math.max(3, Math.round(w / 25));
+    for (let k = 1; k < panes; k++) {
+      const bar = x + Math.floor((w * k) / panes);
       for (let i = 0; i < 22; i++) r(bar - i - 3, 13 + i, 3, 1, "#fffbe52b");
       r(bar, 12, 3, 31, ink);
       r(bar + 2, 12, 1, 31, "#aa8c71");
     }
     r(x + 2, 18, w - 4, 2, ink);
+    if (w >= 72) {
+      // Linen drapes drawn back from the window.
+      for (const edge of [x + 1, x + w - 10]) {
+        r(edge, 10, 9, 35, "#77675c");
+        r(edge + 1, 11, 7, 32, "#e3daca");
+        r(edge + 2, 12, 2, 31, "#fff6dc");
+        r(edge + 5, 12, 1, 30, "#bba69e");
+        frame(edge, 30, 9, 4, wood, trim);
+      }
+      r(x - 1, 9, w + 2, 2, "#302a31");
+    }
     r(x - 2, 44, w + 4, 4, wood);
     r(x - 2, 44, w + 4, 2, "#deb580");
   }
@@ -176,12 +198,72 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
       r(x + 15, y + 8, 10, 2, ink);
     }
   }
+  function coffeeBar(x: number, width: number) {
+    // The counter stays entirely within the back-wall collision strip.
+    r(x + 3, 40, width, 21, shadow);
+    frame(x, 36, width, 20, ink, "#8e533b");
+    for (let dx = 3; dx < width - 4; dx += 5) {
+      r(x + dx, 40, 3, 13, "#bf8052");
+      r(x + dx, 40, 1, 13, "#db9d65");
+    }
+    r(x + 2, 52, width - 4, 2, wood);
+    frame(x - 2, 32, width + 4, 8, ink, "#bc8457");
+    r(x - 1, 33, width + 2, 4, "#f6dca7");
+    // Espresso machine with hopper, pressure dial and enamel cup.
+    frame(x + 8, 10, 11, 7, ink, "#704333");
+    frame(x + 4, 15, 24, 21, ink, "#687480");
+    r(x + 5, 16, 22, 5, "#c6c7bc");
+    r(x + 6, 17, 7, 3, "#33474c");
+    r(x + 7, 18, 4, 1, "#85dece");
+    r(x + 22, 17, 3, 3, "#bc5442");
+    r(x + 7, 22, 17, 11, "#292633");
+    r(x + 14, 22, 4, 4, "#ada99f");
+    r(x + 17, 23, 9, 2, ink);
+    for (const dx of [12, 33, 44]) {
+      frame(x + dx + 5, 29, 4, 4, cream, wood);
+      r(x + dx, 28, 6, 6, "#fff6dc");
+      r(x + dx + 1, 28, 4, 1, wood);
+      r(x + dx - 1, 34, 8, 1, "#b8acab");
+    }
+    for (let dx = 61; dx < Math.min(width - 18, 135); dx += 29) {
+      frame(x + dx - 3, 29, 22, 7, "#755142", "#e9c692");
+      for (let n = 0; n < 3; n++) {
+        const sx = x + dx + n * 5;
+        r(sx, 27 - (n % 2), 5, 6, "#a85732");
+        r(sx + 1, 27 - (n % 2), 3, 4, "#ffbb5f");
+        r(sx + 2, 28 - (n % 2), 2, 1, cream);
+      }
+    }
+  }
+  function globe(x: number) {
+    r(x - 2, 38, 4, 7, wood);
+    frame(x - 8, 43, 16, 4, ink, trim);
+    for (let dy = -12; dy <= 12; dy++) {
+      const dx = Math.round(Math.sqrt(144 - dy * dy));
+      r(x - dx - 1, 27 + dy, 2 * dx + 3, 1, ink);
+      r(x - dx, 27 + dy, 2 * dx + 1, 1, dy < 6 ? "#5293a2" : "#42687c");
+      if (dy > -10 && dy < 10) {
+        r(x - dx + 1, 27 + dy, Math.round(dx * (0.45 + 0.22 * Math.cos(dy))), 1, "#afbd77");
+        r(x + Math.floor(dx / 3), 27 + dy, dy < 1 ? 6 : 3, 1, "#7d995e");
+      }
+      r(x + Math.round(1.25 * dx), 28 + dy, 2, 1, "#e1b763");
+    }
+    r(x - 5, 19, 4, 2, "#fcf6d9");
+    r(x - 7, 21, 2, 3, "#fcf6d9");
+  }
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   // Recessed floor, staggered planks or ceramic tiles, and soft contact shade.
   r(2, 5, 268 + extra, 201, shadow);
   r(6, 48, 258 + extra, 155, dark);
-  const tiles = ["meeting", "development", "game", "presentation", "kitchen"].includes(kind);
+  const tiles = kind === "kitchen";
+  if (bottomEntry) {
+    r(center - gap, 0, gap * 2, 55, light);
+    for (let y = 4; y < 55; y += 10) {
+      r(center - gap, y, gap * 2, 1, dark);
+      r(center - 18 + (y % 23), y, 1, 10, dark);
+    }
+  }
   ctx.save();
   ctx.beginPath();
   ctx.rect(6, 54, 258 + extra, 150);
@@ -201,8 +283,10 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
   }
   ctx.restore();
   if (kind !== "kitchen") {
-    const w = Math.round(extra * 0.48) + (kind === "meeting" ? 194 : kind === "content" ? 134 : kind === "development" ? 180 : 154),
-      x = (270 + extra - w) / 2;
+    const w =
+        Math.round(extra * 0.48) +
+        (kind === "meeting" ? 194 : kind === "content" ? 134 : kind === "development" ? 180 : 154),
+      x = Math.floor((270 + extra - w) / 2);
     r(x + 3, 81, w, 95, shadow);
     frame(x, 78, w, 95, ink, rug);
     frame(x + 3, 81, w - 6, 89, trim, rug);
@@ -240,6 +324,23 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
     r(7, 54, 3 + i, 142, "#21162510");
     r(260 + extra - i, 54, 3 + i, 142, "#21162510");
   }
+  if (!night && !bottomEntry) {
+    // Window reflections stop at the edge of the room.
+    for (let y = 55; y < 137; y++) {
+      const dx = Math.floor((y - 55) * 0.56);
+      for (let i = -2; i <= 1; i++) {
+        r(center + i * 26 - dx, y, 23, 1, y < 100 ? "#fff7d52b" : "#fff7d517");
+      }
+    }
+  }
+  ctx.save();
+  if (bottomEntry) {
+    // Lower rooms face the hall. Draw only the two wall sections flanking the doorway.
+    ctx.beginPath();
+    ctx.rect(0, 0, center - gap, 206);
+    ctx.rect(center + gap, 0, ctx.canvas.width - center - gap, 206);
+    ctx.clip();
+  }
   // The wall is a stack of moulding, inset panelling and baseboards.
   frame(2, 1, 266 + extra, 54, ink, wall);
   for (let x = 7; x < 260 + extra; x += 13) {
@@ -259,15 +360,28 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
     r(x + 2, 5, 2, 192, "#c58c59");
   }
   for (const [x, w] of [
-    [2, 46 + Math.round(extra * 0.17)],
-    [210 + Math.round(extra * 0.79), 58 + Math.round(extra * 0.21)],
+    [2, center - gap - 2],
+    [center + gap, center - gap - 2],
   ]) {
     r(x, 190, w, 14, ink);
     r(x + 1, 191, w - 2, 6, wood);
     r(x + 1, 191, w - 2, 3, trim);
     r(x + 1, 198, w - 2, 3, "#483235");
   }
-  if (kind === "development") {
+  if (kind === "lounge") {
+    if (bottomEntry) {
+      coffeeBar(15, center - 66);
+      shelf(center + 55, center - 72);
+    } else {
+      skyline(30, 210 + extra);
+      const barWidth = Math.min(164 + extra, 186);
+      coffeeBar(center - Math.floor(barWidth / 2), barWidth);
+      if (center > 171) {
+        shelf(17, center - 125);
+        cabinet(ctx.canvas.width - 77);
+      }
+    }
+  } else if (kind === "development") {
     rack(15);
     rack(52);
     skyline(101, 73 + extra);
@@ -279,7 +393,8 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
   } else if (kind === "finance") {
     cabinet(21);
     skyline(88, 96 + extra);
-    cabinet(208 + extra);
+    shelf(198 + extra, 52);
+    globe(161 + extra);
   } else if (kind === "meeting" || kind === "team-office") {
     skyline(25, 220 + extra);
   } else if (kind === "kitchen") {
@@ -301,23 +416,13 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
   } else {
     shelf(16, 66);
     shelf(188 + extra, 66);
-    if (kind === "lounge") skyline(97, 77 + extra);
-    else {
+    if (!bottomEntry) {
       ctx.save();
       ctx.translate(Math.floor(extra / 2), 0);
       frame(104, 11, 62, 34, ink, trim);
       r(106, 13, 58, 30, "#28353e");
       // Pixel sunburst in a framed print.
-      const colors = [
-        "#ff8e32",
-        "#72b977",
-        "#0a9cc7",
-        "#067bb5",
-        "#1abca1",
-        "#e0ae43",
-        "#ff6029",
-        "#ea462e",
-      ];
+      const colors = ["#ff8e32", "#72b977", "#0a9cc7", "#067bb5", "#1abca1", "#e0ae43", "#ff6029", "#ea462e"];
       for (let i = 0; i < 8; i++) {
         const theta = (Math.PI * i) / 4;
         for (let d = 5; d <= 11; d++) {
@@ -331,6 +436,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
     }
   }
   const sconces: Record<string, number[]> = {
+    lounge: [22, 246],
     meeting: [17, 252],
     "team-office": [17, 252],
     development: [94, 183],
@@ -341,6 +447,14 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
     content: [90, 186],
   };
   for (const x of sconces[kind] ?? [90, 181]) lamp(x > 135 ? x + extra : x);
+  ctx.restore();
+  if (bottomEntry) {
+    for (const post of [center - gap - 5, center + gap]) {
+      r(post, 1, 5, 55, ink);
+      r(post + 1, 2, 3, 52, "#b7855d");
+      r(post + 1, 2, 1, 52, "#e6b578");
+    }
+  }
   plant(24, 80);
   plant(245 + extra, 80);
   ctx.restore();

@@ -5,6 +5,7 @@ import type {
   OfficeMeeting,
 } from "../officeModel";
 export interface OfficeSceneState {
+  openLift?: () => void;
   furnitureArt?:Record<string,HTMLImageElement>;
   agents: OfficeAgent[];
   areas: OfficeArea[];

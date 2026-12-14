@@ -9,14 +9,14 @@ export function drawHall(ctx: CanvasRenderingContext2D, state: OfficeSceneState)
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
   }
-  block("#292c35", 0, 0, width, 640);
-  for (let y = 74; y < 640; y += 28)
-    for (let x = -28; x < width; x += 56) {
-      const offset = (y - 74) % 56 ? 28 : 0;
-      block(state.floorColor, x + offset, y, 55, 27);
-      block("rgba(32,39,53," + (0.68 + 0.05 * Math.sin(y + x)) + ")", x + offset, y, 55, 27);
-      block("#ffffff0c", x + offset, y, 55, 1);
-      block("#ffffff09", x + offset, y, 1, 27);
+  block("#664c41", 0, 0, width, 640);
+  for (let y = 74; y < 640; y += 14)
+    for (let x = -56; x < width; x += 112) {
+      const offset = (y - 74) % 28 ? 56 : 0;
+      block(state.floorColor, x + offset, y, 111, 13);
+      block("rgba(58,38,31," + (0.26 + 0.05 * Math.sin(y + x)) + ")", x + offset, y, 111, 13);
+      block("#ffffff0c", x + offset, y, 111, 1);
+      block("#ffffff09", x + offset, y, 1, 13);
     }
   // Continuous runner with a stitched brass border.
   for (const y of [327, 605]) {

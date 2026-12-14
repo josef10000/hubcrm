@@ -1249,3 +1249,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 
 ## Hub Office · Decoração própria
 - Retirado o importador de pacotes ZIP. O Phaser volta a usar a decoração original e mantém os recortes PNG individuais. Dados legados do pacote ficam inativos, sem alterar plantas, agentes ou móveis personalizados.
+
+## Hub Office com planta contínua
+- O Phaser mantém coordenadas lógicas de 1000 × 640. Em `phaser/officePlan.ts`, a largura e as aberturas alimentam arte, portas por proximidade e colisões. Verificar os caminhos entre todos os ambientes ao mudar a planta.
+- Móveis e agentes usam 75% da escala anterior. As estações animadas respeitam a preferência de movimento reduzido e a substituição por PNG local. O elevador troca a visualização entre andares da mesma operação, sem transferir agentes ou gravar tarefas.
+- Ponto anterior à alteração em `pre-office-living-feb9c10`. Cobertura do elevador e da apresentação em `tests/workspace-browser/workspace.spec.ts`.

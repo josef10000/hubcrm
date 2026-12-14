@@ -3,7 +3,7 @@ import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Minimize2, Play, Trash2 } from "lucide-react";
+import { ArrowUpDown, Minimize2, Play, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
 import { agentPose, HabblaudCharacter } from "../officeArt/HabblaudCharacter";
 import { getFloorAgents, statusLabel } from "./officeModel";
@@ -61,7 +61,7 @@ export function OfficeRoom({
   stationAgents,
   areas,
   props = [],
-  floorId,
+  floors, onRide, floorId,
   floorStyle,
   floorColor,
   meeting,
@@ -93,6 +93,8 @@ export function OfficeRoom({
   stationAgents: OfficeAgent[];
   areas: OfficeArea[];
   props?: OfficeProp[];
+  floors?: OfficeFloor[];
+  onRide?: (id:string)=>void;
   floorId: string;
   floorStyle: OfficeFloorStyle;
   floorColor: string;
@@ -115,9 +117,14 @@ export function OfficeRoom({
 }) {
   const reducedMotion = Boolean(useReducedMotion());
   const art=useLocalFurniture();
+  const [liftOpen,setLiftOpen]=useState(false);
+  const liftRef=useRef<HTMLDivElement>(null);
+  const hasLift=Boolean(onRide && floors && floors.length>1 && !editingLayout && !presenting);
+  useOutsideDismiss(liftOpen,()=>setLiftOpen(false),liftRef);
   const [menuSnapshot, setMenu] = useState<OfficeAgent | null>(null);
   const menu = agents.find((agent) => agent.id === menuSnapshot?.id) ?? null;
   useEffect(() => {
+    setLiftOpen(false);
     setMenu(null);
   }, [floorId, fullscreen]);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -136,7 +143,13 @@ export function OfficeRoom({
           : "day"
       : lighting;
   const sceneProps: OfficeProp[] = [
-    ...props.filter((p) => !p.hidden),
+    ...props.filter((p) => !p.hidden).map(p=>{
+      if(hasLift && p.kind==="stairs" && p.id===floorId+"-stairs" && !props.some(q=>q.kind==="elevator"&&!q.hidden))
+        return {...p,kind:"elevator" as const,size:88,x:p.x===96 && p.y===94 ? 70 : p.x};
+      if(p.kind==="plant" && p.y===28 && ((p.x===33 && p.id===floorId+"-plant-left") || (p.x===67 && p.id===floorId+"-plant-right")))
+        return {...p,y:47};
+      return p;
+    }),
     ...stationAgents
       .filter(
         (agent) =>
@@ -153,14 +166,14 @@ export function OfficeRoom({
         };
         const team=stationAgents.filter(a=>a.floorId===floorId && a.areaId===agent.areaId);
         const slot=team.indexOf(agent);
-        const count=Math.min(2,team.length);
+        const count=Math.min(3,team.length);
         if(slot>=count)return null;
         return {
           id: "workstation:" + agent.id,
           name: "Estação de " + agent.name,
           kind: "workstation" as const,
           agentId: agent.id,
-          x: area.x + (count===1?0:slot===0?-5.5:5.5),
+          x: area.x + ((slot-(count-1)/2)*(count===3?8:11)),
           y: area.y+1,
           size: 94,
           workstationModel: agent.workstationModel,
@@ -189,7 +202,8 @@ export function OfficeRoom({
           editing: editingLayout,
           animated: simulation || liveAgents,
           reducedMotion,
-          selectedId,
+          selectedId:menu?.id ?? selectedId,
+          openLift:hasLift?()=>setLiftOpen(true):undefined,
           selectedProps,
           selectProp: (id, multiple) =>
             setSelectedProps((current) =>
@@ -319,6 +333,17 @@ export function OfficeRoom({
           )}
         </div>
       )}
+      {hasLift && <div className="office-lift" ref={liftRef}>
+        <button type="button" aria-label="Elevador" aria-expanded={liftOpen} onClick={()=>setLiftOpen(v=>!v)}>
+          <ArrowUpDown size={16}/><span>Elevador</span>
+        </button>
+        {liftOpen && <div role="group" aria-label="Escolha o andar" className="hub-panel" data-hub-popup="">
+          {floors?.map((floor,index)=><button type="button" key={floor.id} disabled={floor.id===floorId}
+            onClick={()=>{setLiftOpen(false);onRide?.(floor.id);}}>
+            <b>{String(index+1).padStart(2,"0")}</b>{floor.name}
+          </button>)}
+        </div>}
+      </div>}
       {menu && onAgentAction && (
         <div
           ref={menuRef}
