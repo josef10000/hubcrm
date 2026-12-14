@@ -40,3 +40,8 @@ Use a busca global existente para destinos e registros autorizados. Prévias lat
 Meu espaço mantém atalhos recentes e favoritos por conta e organização no dispositivo. Guarda somente destinos conhecidos e filtros de navegação. Formulários e rascunhos continuam sob responsabilidade de cada módulo. O modo foco oculta o cabeçalho e a dock e oferece saída explícita.
 
 Catálogos extensos ficam recolhíveis. Estados operacionais dependem de verificação e telemetria reais. Falta de observação, especialmente de backups, aparece como informação indisponível. Preferências de redução de movimento do dispositivo têm prioridade sobre animações CSS.
+
+
+## Campos numéricos
+
+O Hub oculta as setas nativas dos campos `type=number` em todos os temas para preservar a aparência dos controles. O campo continua numérico, editável pelo teclado e sujeito a `min`, `max` e `step`. Quando uma tarefa exigir botões de ajuste, use controles explícitos com rótulos acessíveis e cores do tema.

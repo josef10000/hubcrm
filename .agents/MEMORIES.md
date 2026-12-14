@@ -1213,3 +1213,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Jornada no Crescimento reproduz eventos observados e pagamentos confirmados, com lacunas reais e limites de identificação/consulta sinalizados. Não atribuir pessoas entre canais sem evidência.
 - Visão Executiva oferece modo ambiente via Fullscreen API com relógio e saída explícita. Privacidade e globo seguem os controles existentes. Radar e Memória já ficam no Ideas Studio. A sala de reunião já existe no Office, sem deliberação autônoma enquanto runtime de agentes não estiver conectado.
 - Avaliar decisões com fonte, período e status observados. Índice de autonomia, se exibido, deriva de execuções e aprovações registradas e nunca de porcentagens ilustrativas.
+
+
+## 2026-12-14 — Campos numéricos uniformes
+- Os controles nativos de incremento dos navegadores foram ocultados globalmente em foundations.css. Inputs numéricos preservam semântica, validação e teclas de seta. Documentado em docs/ui-interaction-rules.md.

@@ -275,3 +275,16 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Numeric values use the Hub field surface without browser-specific spinner buttons.
+   Native keyboard increment/decrement and input validation remain available. */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
