@@ -93,3 +93,9 @@ O botão de chuva altera todas as janelas durante a sessão. Para retomar os dad
 Na operação principal, escolha **Jogos** no elevador ou no seletor de andar. O salão usa toda a área sob as janelas, com um piso contínuo e sem divisórias. A simulação permite que os agentes visitem os fliperamas, as mesas e os sofás nas pausas. Os jogos são cenários animados para os agentes. Não há controle de partidas pelo usuário.
 
 Use **Configurar → Mover móveis** para reorganizar as peças. Se excluir o andar, use **Configurar → Operações e andares → Modelo → Jogos · salão aberto → Novo andar** para recriá-lo. O mesmo modelo pode ser usado em outras operações.
+
+### Chegadas e saídas pelo elevador
+
+Ao abrir um andar, você vê quem já está nele. Enquanto o andar permanece aberto, quem chega sai pela porta do elevador e segue a pé até seu destino. Quem vai embora caminha até a cabine e sai de cena quando a porta fecha. A luz verde indica a abertura da porta. Com várias chegadas, cada agente espera o anterior liberar a passagem.
+
+Em **Todos os andares**, a cabine de destino aguarda o fim da saída no andar de origem. Se estiver reorganizando móveis, deixe espaço para circulação diante do elevador. As viagens aguardam o fim da edição.

@@ -1267,3 +1267,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Salão de jogos
 - O andar Jogos usa uma única área do tipo game com openPlan. O Phaser ignora as paredes e portas de sala nesse andar e usa o desenho de arcade e os obstáculos dos próprios móveis.
 - O campo gamesAdded na operação registra a instalação inicial para preservar exclusões manuais. O salão não cria agentes e a simulação de pausas não altera eventos ou agentes reais.
+
+## Trânsito entre andares no Hub Office
+- A primeira renderização de cada andar mostra a ocupação atual. Nas atualizações seguintes o Phaser usa LiftTraffic para enfileirar entradas, manter agentes em trânsito até a porta fechar e cancelar saídas desfeitas. O elevador usa uma célula navegável e tem uma posição alternativa em plantas sem acesso.
+- FullscreenFloorBoard compartilha LiftRegistry entre as cenas para impedir que o mesmo agente apareça nos dois andares durante uma viagem. O controle é visual e local, sem gravações adicionais no runtime.

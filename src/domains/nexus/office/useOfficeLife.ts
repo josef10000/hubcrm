@@ -146,7 +146,6 @@ export function planOfficeLife(
           "kitchen-counter",
           "whiteboard",
           "chair",
-          "elevator",
         ].includes(prop.kind) &&
         (occupied.get(prop.id) || 0) < (prop.kind === "pool-table" || prop.kind === "sofa" ? 2 : 1),
     );
@@ -221,9 +220,7 @@ export function planOfficeLife(
                 ? "Lendo"
                 : kind === "whiteboard"
                   ? "No quadro de ideias"
-                  : kind === "elevator"
-                    ? "Aguardando elevador"
-                    : "Passeando";
+                  : "Passeando";
     poses.set(agent.id, {
       x: clamp(x, item ? 4 : 9, item ? 96 : 88),
       y: clamp(y, item ? 17 : 31, item ? 94 : 86),

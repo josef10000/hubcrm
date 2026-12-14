@@ -1,3 +1,4 @@
+import { LiftRegistry } from "./phaser/liftTraffic";
 import { fitFurniture } from "./furnitureLayout";
 import { FloorInterval } from './FloorPresentation';
 import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
@@ -62,7 +63,7 @@ export function OfficeRoom({
   stationAgents,
   areas,
   props = [],
-  floors, onRide, floorId,
+  floors, onRide, floorId, registry,
   floorStyle,
   floorColor,
   meeting,
@@ -94,6 +95,7 @@ export function OfficeRoom({
   stationAgents: OfficeAgent[];
   areas: OfficeArea[];
   props?: OfficeProp[];
+  registry?: LiftRegistry;
   floors?: OfficeFloor[];
   onRide?: (id:string)=>void;
   floorId: string;
@@ -136,7 +138,7 @@ export function OfficeRoom({
   }, [floorId, editingLayout]);
   const sceneProps = fitFurniture(areas, [
     ...props.filter((p) => !p.hidden).map(p=>{
-      if(hasLift && p.kind==="stairs" && p.id===floorId+"-stairs" && !props.some(q=>q.kind==="elevator"&&!q.hidden))
+      if(!editingLayout && p.kind==="stairs" && p.id===floorId+"-stairs" && !props.some(q=>q.kind==="elevator"&&!q.hidden))
         return {...p,kind:"elevator" as const,size:88,x:p.x===96 && p.y===94 ? 70 : p.x};
       return p;
     }),
@@ -180,6 +182,7 @@ export function OfficeRoom({
     >
       <PhaserOffice
         state={{
+          floorId, registry,
           cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,
           areas,
@@ -432,6 +435,7 @@ export function FullscreenFloorBoard({
   onSelectFloor: (id: string) => void;
   onSelectAgent: (agent: OfficeAgent) => void;
 }) {
+  const [registry]=useState(()=>new LiftRegistry());
   return (
     <section
       className="office-floor-board"
@@ -493,6 +497,7 @@ export function FullscreenFloorBoard({
                   areas={floor.areas}
                   props={floor.props ?? []}
                   floorId={floor.id}
+                  registry={registry}
                   floorStyle={floor.floorStyle}
                   floorColor={floor.floorColor}
                   meeting={meeting}

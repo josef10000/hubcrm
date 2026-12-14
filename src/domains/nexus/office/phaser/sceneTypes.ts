@@ -1,3 +1,4 @@
+import type { LiftRegistry } from "./liftTraffic";
 import type { Conditions } from "./sky";
 import type {
   OfficeAgent,
@@ -12,6 +13,8 @@ export interface OfficeSceneState {
   areas: OfficeArea[];
   props: OfficeProp[];
   cameraKey?: string;
+  floorId: string;
+  registry?: LiftRegistry;
   floorColor: string;
   floorStyle: string;
   editing: boolean;

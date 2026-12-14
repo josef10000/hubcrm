@@ -1126,3 +1126,38 @@ test('replay and recovery preserve private drafts after reconnection', async ({p
   await open.click();
   await expect(title).toHaveValue('Rascunho offline');
 });
+
+test('Office lift opens on arrival and only closes behind a departing visitor on a stationary floor', async ({page,request})=>{
+  const {orgId,email,password}=await seedWorkspace(request);
+  const publish=async(present:boolean)=>{
+    const fields={id:stringValue('visitor'),name:stringValue('Visitante'),floorId:stringValue('office-arcade'),areaId:stringValue('office-arcade-hall'),status:stringValue('idle')};
+    await expect(await request.patch(`${emulatorPaths}/organizations/${orgId}/agent_office/runtime`,{
+      headers:adminHeaders,data:{fields:{mode:stringValue('live'),agents:{arrayValue:{values:present?[{mapValue:{fields}}]:[]}}}}
+    })).toBeOK();
+  };
+  await publish(false);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  await expect(page.getByText('Sem sinal recente',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Elevador'}).click();
+  await page.getByRole('group',{name:'Escolha o andar'}).getByRole('button',{name:/Jogos/}).click();
+  await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  const canvas=page.locator('.office-phaser-host canvas');
+  const lamp=()=>canvas.evaluate(el=>{
+    const c=el as HTMLCanvasElement;
+    const [r,g]=c.getContext('2d')!.getImageData(Math.round(c.width*.744)-5,551,1,1).data;
+    return g-r;
+  });
+  await expect.poll(lamp).toBeLessThan(-20);
+  await publish(true);
+  await expect.poll(lamp,{intervals:[100]}).toBeGreaterThan(50);
+  await expect.poll(lamp,{timeout:20000}).toBeLessThan(-20);
+  await publish(false);
+  await expect.poll(lamp,{intervals:[120],timeout:30000}).toBeGreaterThan(50);
+  await expect.poll(lamp).toBeLessThan(-20);
+});

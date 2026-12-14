@@ -1,3 +1,5 @@
+import { isAccess, landing, LiftTraffic } from "./liftTraffic";
+import { paintLift } from "./liftArt";
 import { cabinet, gameCarpet, machineDisplay } from "./arcadeArt";
 import { isGamesFloor } from "../gamesFloor";
 import { paintSky, sunlight } from "./sky";
@@ -44,6 +46,7 @@ interface Actor {
   hovered: boolean;
   completedUntil: number;
   nextPlan: number;
+  arriving: boolean;
 }
 const W = 1000,
   H = 640;
@@ -75,6 +78,20 @@ export class OfficeScene extends Phaser.Scene {
   private lastAuto = false;
   private lastFollow = "";
   private cameraKey?: string;
+  private viewedFloor?: string;
+  private traffic = new LiftTraffic();
+  private entrance: Point | null = null;
+  private shutters?: Phaser.GameObjects.Graphics;
+  private removeActor(id: string) {
+    const actor = this.actors.get(id);
+    if (!actor) return;
+    actor.sprite.destroy();
+    actor.label.destroy();
+    actor.aid.destroy();
+    this.actors.delete(id);
+    this.heldCups.delete(id);
+    this.state.registry?.release(id, this);
+  }
   private footprint?: Phaser.GameObjects.Graphics;
   private groupDrag = new Map<string, Point>();
   resetCamera() {
@@ -144,6 +161,9 @@ export class OfficeScene extends Phaser.Scene {
     this.manualCamera = true;
   }
   create() {
+    const clearRegistry = () => this.state.registry?.clear(this);
+    this.events.once("shutdown", clearRegistry);
+    this.events.once("destroy", clearRegistry);
     this.atmosphere = this.add.graphics().setDepth(1900);
     this.events.on("update", (time: number) => {
       if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
@@ -309,7 +329,9 @@ export class OfficeScene extends Phaser.Scene {
         this.doors.push({ ...door, graphic, open: 0, until: 0 });
       }
     }
+    const access = this.state.props.find((p) => p.kind === "elevator") ?? this.state.props.find(isAccess);
     for (const prop of this.state.props) {
+      if (!this.state.editing && prop === access) continue;
       const x = prop.x * 10,
         y = prop.y * 6.4;
       const size = 0.75 * (prop.kind === "meeting-table" ? 144 : prop.size);
@@ -396,6 +418,21 @@ export class OfficeScene extends Phaser.Scene {
         h: (prop.rotation ?? 0) % 180 ? size * 0.85 : height,
       });
     }
+    this.entrance = landing(this.state.props, this.obstacles);
+    this.shutters = undefined;
+    if (!this.state.editing && this.entrance) {
+      const { x, y } = this.entrance;
+      const cabin = this.add
+        .rectangle(x * stretch, y - 28, 60, 56, 0x182a38)
+        .setDepth(-1)
+        .setData("officeProp", true);
+      if (this.state.openLift)
+        cabin.setInteractive({ useHandCursor: true }).on("pointerdown", (p: Phaser.Input.Pointer) => {
+          if (p.event.target === this.game.canvas) this.state.openLift?.();
+        });
+      this.shutters = this.add.graphics().setData("officeProp", true).setDepth(1700);
+      paintLift(this.shutters, this.entrance, stretch, this.traffic.open);
+    }
     this.tint = this.add.graphics().setDepth(2000).setData("officeProp", true);
     if (this.state.season?.toLowerCase().includes("natal") || this.state.celebration) {
       const decor = this.add.graphics().setDepth(1500).setData("officeProp", true);
@@ -479,15 +516,34 @@ export class OfficeScene extends Phaser.Scene {
           this.state.editing && this.state.selectedProps?.includes(object.name) ? 0xa8efd2 : 0xffffff,
         );
     }
+    // A newly opened floor is a snapshot. Only subsequent changes are trips.
+    const snapshot = this.viewedFloor !== this.state.floorId;
+    if (snapshot) {
+      for (const id of this.actors.keys()) this.removeActor(id);
+      this.viewedFloor = this.state.floorId;
+      this.traffic = new LiftTraffic();
+    }
     const active = new Set(this.state.agents.map((a) => a.id));
-    for (const [id, actor] of this.actors)
-      if (!active.has(id)) {
-        actor.sprite.destroy();
-        actor.label.destroy();
-        actor.aid.destroy();
-        this.actors.delete(id);
-        this.heldCups.delete(id);
-      }
+    const entrance = this.entrance;
+    const registry = this.state.registry;
+    const available = (id: string) => !registry || registry.available(id, this);
+    const previous = this.traffic.open;
+    const trip =
+      !snapshot && entrance && !this.state.editing
+        ? this.traffic.step(
+            active,
+            new Map([...this.actors].map(([id, actor]) => [id, actor.point])),
+            entrance,
+            time,
+            this.state.reducedMotion,
+            available,
+          )
+        : {};
+    if (trip.leave) this.removeActor(trip.leave);
+    if (this.shutters && entrance && (previous !== this.traffic.open || snapshot))
+      paintLift(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
+    const departures = [...this.actors.values()].filter((actor) => !active.has(actor.agent.id));
+    const travelers = [...departures.map((a) => a.agent), ...this.state.agents];
     const life = planOfficeLife(
       this.state.agents,
       this.state.areas,
@@ -497,7 +553,11 @@ export class OfficeScene extends Phaser.Scene {
     );
     this.reservations = [];
     const seatedIds = new Set<string>();
-    for (const agent of this.state.agents) {
+    for (const agent of travelers) {
+      const departing = !active.has(agent.id);
+      const held = trip.hold === agent.id;
+      const entering = trip.enter === agent.id;
+      if (!this.actors.has(agent.id) && !entering && (!snapshot || !available(agent.id))) continue;
       const area = this.state.areas.find((a) => a.id === agent.areaId) ?? {
         x: 50,
         y: 55,
@@ -515,19 +575,26 @@ export class OfficeScene extends Phaser.Scene {
             Math.abs(p.y - meetingArea.y) < 16,
         );
       const seat =
-        meetingArea && meeting?.participants.includes(agent.id)
+        !departing && meetingArea && meeting?.participants.includes(agent.id)
           ? conferenceSeat(
               meeting.participants.indexOf(agent.id),
               meeting.participants.length,
               table || meetingArea,
             )
           : null;
-      const goal = { x: (seat ?? target).x * 10, y: (seat ?? target).y * 6.4 };
+      let goal =
+        departing && entrance ? entrance : { x: (seat ?? target).x * 10, y: (seat ?? target).y * 6.4 };
+      // Keep idle destinations clear of the lift even in custom layouts.
+      if (!departing && entrance && Math.hypot(goal.x - entrance.x, goal.y - entrance.y) < 60) {
+        goal = officeSpot(goal, [...this.obstacles, { ...entrance, w: 90, h: 90 }], []) ?? goal;
+      }
       let actor = this.actors.get(agent.id);
       const others = [...this.actors.values()].filter((other) => other !== actor);
       const reserved = [...this.reservations, ...others.map((other) => other.route.at(-1) ?? other.point)];
       if (!actor) {
-        const spawn = officeSpot(goal, this.obstacles, [...reserved, ...others.map((other) => other.point)]);
+        const spawn = entering
+          ? entrance
+          : officeSpot(goal, this.obstacles, [...reserved, ...others.map((other) => other.point)]);
         if (!spawn) continue;
         const sprite = this.add
           .image(spawn.x, spawn.y, this.texture(agent, "down", "stand", 0))
@@ -536,7 +603,8 @@ export class OfficeScene extends Phaser.Scene {
         sprite.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
           // Phaser also receives window presses over the HTML floor picker.
           if (pointer.event.target !== this.game.canvas || this.state.editing) return;
-          this.state.select(this.state.agents.find((current) => current.id === agent.id) ?? agent);
+          const current = this.state.agents.find((a) => a.id === agent.id);
+          if (current) this.state.select(current);
         });
         const label = this.add
           .text(spawn.x, spawn.y + 8, agent.name, {
@@ -564,6 +632,7 @@ export class OfficeScene extends Phaser.Scene {
           hovered: false,
           completedUntil: 0,
           nextPlan: 0,
+          arriving: entering,
         };
         sprite.on("pointerover", () => {
           const current = this.actors.get(agent.id);
@@ -574,14 +643,18 @@ export class OfficeScene extends Phaser.Scene {
           if (current) current.hovered = false;
         });
         this.actors.set(agent.id, actor);
+        registry?.claim(agent.id, this);
       }
+      if (actor.sprite.input) actor.sprite.input.enabled = !departing && !held;
+      actor.sprite.setAlpha(held ? this.traffic.open : 1);
+      actor.aid.setAlpha(held ? this.traffic.open : 1);
       if (actor.agent.status !== agent.status || actor.agent.task !== agent.task)
         actor.signalUntil = time + 9000;
       if (actor.agent.status === "working" && agent.status === "idle") actor.completedUntil = time + 3000;
       actor.agent = agent;
       const changed = Math.hypot(goal.x - actor.goal.x, goal.y - actor.goal.y) > 14;
       // Recover from furniture dragged onto a stopped agent, without routing through it.
-      if (!this.state.editing && actor.goal.x === -100) {
+      if (!this.state.editing && !entering && actor.goal.x === -100) {
         actor.point =
           officeSpot(
             actor.point,
@@ -592,7 +665,9 @@ export class OfficeScene extends Phaser.Scene {
       if (
         !this.state.editing &&
         time > actor.nextPlan &&
-        (changed || (!actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) > 36))
+        (changed ||
+          (!actor.route.length &&
+            Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) > (departing ? 4 : 36)))
       ) {
         actor.arrivedAt = 0;
         actor.goal = goal;
@@ -603,7 +678,7 @@ export class OfficeScene extends Phaser.Scene {
       this.reservations.push(endpoint);
       const next = actor.route[0];
       let moving = false;
-      if (next && !this.state.editing && this.state.animated) {
+      if (next && !held && !this.state.editing && (this.state.animated || departing || actor.arriving)) {
         const distance = Math.hypot(next.x - actor.point.x, next.y - actor.point.y);
         const direction: Dir =
           Math.abs(next.x - actor.point.x) > Math.abs(next.y - actor.point.y)
@@ -617,7 +692,13 @@ export class OfficeScene extends Phaser.Scene {
           actor.facing = direction;
           actor.turnUntil = time + 110;
         }
-        const maximum = agent.personality === "calm" ? 0.04 : agent.personality === "active" ? 0.065 : 0.052;
+        const maximum = departing
+          ? 0.097
+          : agent.personality === "calm"
+            ? 0.04
+            : agent.personality === "active"
+              ? 0.065
+              : 0.052;
         const braking = actor.route.length <= 2 ? Math.max(0.3, distance / 24) : 1;
         actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking, 0.18);
         const speed = Math.min(distance, Math.min(delta, 60) * actor.speed);
@@ -648,6 +729,13 @@ export class OfficeScene extends Phaser.Scene {
           actor.nextPlan = time + 1500;
         }
       }
+      if (
+        !held &&
+        !next &&
+        entrance &&
+        Math.hypot(actor.point.x - entrance.x, actor.point.y - entrance.y) > 43
+      )
+        actor.arriving = false;
       if (!next && !actor.arrivedAt) actor.arrivedAt = time;
       const arrived = !actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) < 26;
       const companion = plan?.partner ? this.actors.get(plan.partner) : undefined;
@@ -728,7 +816,9 @@ export class OfficeScene extends Phaser.Scene {
       actor.label
         .setText(agent.name + signal + (stateBadge.label ? "\n" + stateBadge.label : ""))
         .setDepth(1800)
-        .setVisible(!this.state.editing && (actor.hovered || this.state.selectedId === agent.id));
+        .setVisible(
+          !held && !departing && !this.state.editing && (actor.hovered || this.state.selectedId === agent.id),
+        );
       const label = actor.label;
       const labelX = Phaser.Math.Clamp(
         screenX,
