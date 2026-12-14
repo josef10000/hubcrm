@@ -793,7 +793,7 @@
 .office-phaser-room details { max-height:220px; overflow:auto; pointer-events:auto; }
 .office-phaser-room details button { display:flex; gap:6px; padding:5px; }
 .office-camera-reset { position:absolute; z-index:40; bottom:12px; right:12px; padding:7px 11px; border:1px solid #ffffff35; border-radius:9px; background:#172932dd; color:#ecf4ef; font-size:11px; cursor:pointer; }
-.office-editor-tools { max-width:min(94%,470px); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.office-editor-tools { width:min(94%,470px); max-height:calc(100% - 88px);overflow:auto;white-space:normal; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .office-editor-tools details label { display:flex; gap:8px; padding:5px; }
 .office-editor-actions { display:flex; gap:6px; flex-wrap:wrap; }
 .office-editor-actions button { padding:5px 8px; border:1px solid #ffffff35; border-radius:6px; }
@@ -801,3 +801,130 @@
 .office-night-brightness { display:flex; align-items:center; gap:7px; color:#c8d5da; font-size:11px; }
 .office-night-brightness input { width:85px; accent-color:#e8c58a; }.office-night-brightness output { min-width:30px; font-variant-numeric:tabular-nums; }
 .office-agent-context > span { color:#e5c88f; font-size:11px; }
+
+/* The map shares the Hub's available viewport with one compact toolbar. */
+[data-hub-scroll-area]:has(> .office-studio) { padding-bottom: 0; overflow: clip; }
+.agent-office-page.office-studio {
+  --office-ink: var(--text-main);
+  --office-muted: var(--text-muted);
+  --office-line: var(--hub-panel-line);
+  --office-glass: color-mix(in srgb, var(--surface-bg) 96%, transparent);
+  display:flex; flex-direction:column; gap:10px;
+  height:100%; min-height:0; padding:10px clamp(10px,2vw,28px) 12px;
+  color:var(--office-ink); background:transparent; color-scheme:inherit;
+}
+.office-studio-bar,.office-studio-title,.office-studio-actions,.office-studio-floor,
+.office-studio-edit,.office-studio-settings label,.office-studio-status {
+  display:flex; align-items:center; gap:8px;
+}
+.office-studio-bar {
+  position:relative; z-index:60; justify-content:space-between;
+  margin-inline:auto; width:min(100%,1680px);
+}
+.office-studio-title h1 { font-size:19px; font-weight:680; letter-spacing:-.035em; white-space:nowrap; }
+.office-studio-title { gap:12px; }
+.office-studio-status { color:var(--office-muted); font-size:12px; }
+.office-studio-status i { width:6px; height:6px; border-radius:50%; background:#dea34b; }
+.office-studio-status[data-live=true] i { background:#37c095; }
+.office-studio-floor { min-width:0; color:var(--office-muted); }
+.office-studio-floor [data-hub-select-trigger] { max-width:clamp(140px,19vw,312px); }
+.office-studio-bar button,.office-studio-edit button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:38px; padding:6px 11px; cursor:pointer;
+  border:1px solid var(--office-line); border-radius:11px;
+  background:var(--hub-panel-bg); color:inherit;
+  font:inherit; font-size:13px; font-weight:550;
+}
+.office-studio-bar button:is(:hover,[aria-expanded=true],[aria-pressed=true]),
+.office-studio-edit button:hover,.office-studio-actions>button:last-child {
+  background:color-mix(in srgb,var(--primary-400) 13%, transparent);
+  border-color:color-mix(in srgb,var(--primary-400) 36%, transparent);
+}
+.office-studio-actions b { color:var(--office-muted); font-weight:500; font-variant-numeric:tabular-nums; }
+.office-studio-edit { justify-content:center; }
+.office-studio-settings {
+  position:absolute; z-index:90; right:0; top:calc(100% + 8px);
+  width:min(345px,100%); padding:14px; max-height:min(69dvh,610px);
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  background:var(--office-glass); backdrop-filter:blur(22px);
+  border:1px solid var(--office-line); border-radius:18px; box-shadow:0 16px 44px #0004;
+}
+.office-studio-settings>button {
+  width:100%; border-color:transparent; background:transparent;
+  justify-content:flex-start; gap:12px; min-height:40px;
+}
+.office-studio-settings>button svg { color:var(--office-muted); }
+.office-studio-settings .office-side-heading { margin-bottom:5px; }
+.office-studio-settings .office-side-heading h2 { color:var(--office-ink); }
+.office-studio-settings label { font-size:13px; justify-content:space-between; min-height:44px; }
+.office-studio-settings label [data-hub-select-trigger] { width:180px; max-width:58%; }
+.office-studio-settings input { min-width:0; width:42%; accent-color:var(--primary-400); }
+.office-studio-settings hr { margin-block:6px; border-color:var(--office-line); }
+.office-studio-settings small { display:block; font-size:10px; color:var(--office-muted); margin-top:10px; }
+.office-studio-settings .office-compact-floor { display:none; }
+.office-studio .agent-office-body {
+  position:relative; flex:1; min-height:0; min-width:0; max-width:none;
+  width:100%; align-items:stretch; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr); gap:12px;
+}
+.office-studio .agent-office-map-column {
+  display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; position:relative;
+  justify-items:center; container-type:size;
+}
+.office-studio .agent-office-map-column > .office-room {
+  min-height:0; width:min(100cqw,calc((100cqh - 26px)*1.5625)); height:auto;
+  align-self:center; aspect-ratio:1000/640; background:transparent;
+  box-shadow:0 8px 28px #0002; border-radius:14px;
+}
+.office-studio .agent-office-map-footer {
+  width:min(100cqw,calc((100cqh - 26px)*1.5625)); padding:6px 4px 0;
+  color:var(--office-muted); font-size:11px; flex-wrap:nowrap; white-space:nowrap;
+}
+.office-studio .office-map-credit { overflow:hidden; text-overflow:ellipsis; }
+.office-studio .agent-office-sidebar {
+  display:flex; flex-direction:column; min-height:0; overflow:auto;
+  overscroll-behavior:contain; scrollbar-width:thin; overflow-wrap:anywhere;
+}
+.office-studio .agent-office-sidebar :is(h2,h3,strong,.office-chat-button,.office-icon-button,.office-task-card strong) { color:var(--office-ink); }
+.office-studio .agent-office-sidebar .office-task-card { background:transparent; border-inline:0; border-radius:0; padding-inline:0; }
+.office-studio .office-agent-list { grid-template-columns:minmax(0,1fr); }
+.office-studio .office-agent-row.is-selected { background:color-mix(in srgb,var(--primary-400) 10%, transparent); }
+.office-studio .office-selected-card > .office-chat-button:last-child { background:color-mix(in srgb,var(--primary-400) 16%, transparent); }
+.office-studio.agent-office-fullscreen {
+  height:100dvh; padding:0; background:var(--surface-bg); overflow:hidden;
+}
+.office-studio.agent-office-fullscreen .agent-office-map-column { grid-template-rows:minmax(0,1fr); }
+.office-studio.agent-office-fullscreen .agent-office-map-column > .office-room {
+  width:min(100cqw,156.25cqh); border-radius:0;
+}
+@media(min-width:980px){
+  .office-studio .agent-office-body[data-roster=true] { grid-template-columns:minmax(0,1fr) clamp(308px,24vw,365px); }
+}
+@media(max-width:979px){
+  .office-studio .agent-office-sidebar {
+    position:absolute; inset:0 0 0 auto; width:min(100%,358px); z-index:55; border-radius:16px;
+    background:var(--office-glass); backdrop-filter:blur(22px); box-shadow:0 12px 32px #0003;
+  }
+  .office-studio-actions>button>span,.office-studio-actions>div>button>span { display:none; }
+}
+@media(max-width:760px){
+  .office-studio-floor {display:none}
+  .office-studio-settings .office-compact-floor {display:flex}
+  .office-studio-title { display:grid; grid-template-columns:auto auto; column-gap:8px; row-gap:0; }
+  .office-studio-title>button { grid-row:span 2; }
+  .office-studio-title h1 {font-size:16px;line-height:1.1}
+  .office-studio-status {font-size:10px;gap:4px}
+  .office-studio-actions {gap:4px}
+  .office-studio-bar button,.office-studio-edit button { min-height:40px;padding-inline:8px;gap:5px; }
+  .office-studio .office-camera-reset { bottom:6px;right:6px; }
+  .office-studio .agent-office-map-footer {gap:9px;font-size:10px}
+  .office-studio .office-map-credit {display:none}
+}
+@media(max-width:380px){
+  .office-studio-actions b,.office-studio-title>button {display:none}
+  .office-studio-title { grid-template-columns:auto }
+}
+@media(max-height:540px){
+  .office-studio:not(.agent-office-fullscreen){padding-block:4px;gap:4px}
+  .office-studio-settings {max-height:calc(100dvh - 175px)}
+}

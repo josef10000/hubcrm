@@ -1,3 +1,4 @@
+import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
@@ -110,11 +111,12 @@ export function OfficeRoom({
   season?: string;
 }) {
   const reducedMotion = Boolean(useReducedMotion());
+  const art=useLocalFurniture();
   const [menuSnapshot, setMenu] = useState<OfficeAgent | null>(null);
   const menu = agents.find((agent) => agent.id === menuSnapshot?.id) ?? null;
   useEffect(() => {
     setMenu(null);
-  }, [floorId]);
+  }, [floorId, fullscreen]);
   const menuRef = useRef<HTMLDivElement>(null);
   useOutsideDismiss(Boolean(menu), () => setMenu(null), menuRef);
   const [selectedProps, setSelectedProps] = useState<string[]>([]);
@@ -136,6 +138,7 @@ export function OfficeRoom({
       .filter(
         (agent) =>
           agent.floorId === floorId &&
+          !areas.some(area=>area.id===agent.areaId && ['meeting','lounge','game','kitchen'].includes(area.kind||'')) &&
           !props.some(
             (p) => p.kind === "workstation" && p.agentId === agent.id,
           ),
@@ -145,21 +148,25 @@ export function OfficeRoom({
           x: 50,
           y: 55,
         };
+        const team=stationAgents.filter(a=>a.floorId===floorId && a.areaId===agent.areaId);
+        const slot=team.indexOf(agent);
+        const count=Math.min(2,team.length);
+        if(slot>=count)return null;
         return {
           id: "workstation:" + agent.id,
           name: "Estação de " + agent.name,
           kind: "workstation" as const,
           agentId: agent.id,
-          x: area.x,
-          y: area.y,
-          size: 74,
+          x: area.x + (count===1?0:slot===0?-5.5:5.5),
+          y: area.y+1,
+          size: 94,
           workstationModel: agent.workstationModel,
         };
-      }),
+      }).filter(item=>item!==null),
   ];
   const select = (agent: OfficeAgent) => {
     onSelect(agent);
-    setMenu(agent);
+    if(fullscreen && onAgentAction)setMenu(agent);
   };
   return (
     <div
@@ -172,6 +179,7 @@ export function OfficeRoom({
           agents,
           areas,
           props: sceneProps,
+          furnitureArt:art.images,
           floorColor,
           floorStyle,
           editing: editingLayout,
@@ -229,6 +237,7 @@ export function OfficeRoom({
               </label>
             ))}
           </details>
+          {selectedProps.length===1&&sceneProps.filter(prop=>prop.id===selectedProps[0]).map(prop=><LocalFurniturePicker key={prop.id} prop={prop} art={art}/>)}
           {selectedProps.length > 0 && (
             <div className="office-editor-actions">
               <button

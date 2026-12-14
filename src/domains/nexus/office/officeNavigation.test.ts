@@ -34,6 +34,31 @@ describe("office navigation", () => {
       end = { x: 600, y: 300 };
     const before = officeRoute(start, end, []);
     const after = officeRoute(start, end, [{ x: 480, y: 300, w: 120, h: 72 }]);
-    expect(after.length).toBeGreaterThan(before.length);
+    // Diagonal steps cover more ground even when both paths have as many nodes.
+    const distance = (route:typeof before) => route.reduce((sum,point,index)=>{
+      const previous = route[index-1] ?? start;
+      return sum+Math.hypot(point.x-previous.x,point.y-previous.y);
+    },0);
+    expect(distance(after)).toBeGreaterThan(distance(before));
   });
+});
+
+it("takes direct diagonal routes but cannot slip through blocked corners", () => {
+  const a = { x: 120, y: 120 },
+    b = { x: 144, y: 144 };
+  expect(officeRoute(a, b, [])).toEqual([{ x: 132, y: 132 }, b]);
+  const walls = [
+    { x: 132, y: 120, w: 4, h: 4 },
+    { x: 120, y: 132, w: 4, h: 4 },
+  ];
+  const route = officeRoute(a, b, walls);
+  expect(route[0]).not.toEqual({ x: 132, y: 132 });
+  expect(route.at(-1)).toEqual(b);
+});
+
+it("stops at a reachable boundary if a floor is divided", () => {
+  const route = officeRoute({ x: 120, y: 120 }, { x: 360, y: 120 }, [
+    { x: 240, y: 320, w: 6, h: 640 },
+  ]);
+  expect(route.at(-1)).toEqual({ x: 228, y: 120 });
 });

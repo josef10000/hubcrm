@@ -1,3 +1,4 @@
+import headquarters from './headquarters.tmj.json';
 import { Armchair, Coffee, DoorOpen, Gamepad2, Presentation, Users } from 'lucide-react';
 
 export type AgentStatus = 'idle' | 'working' | 'review' | 'break' | 'blocked' | 'offline';
@@ -87,24 +88,40 @@ export const LEGACY_STORAGE_VERSION = 1;
 export const MAIN_FLOOR_ID = 'floor-main';
 export const MAIN_OPERATION_ID = 'operation-main';
 export const furniture = '/assets/agent-office/furniture';
-const starterAreas: OfficeArea[] = [
-  { id: 'ops', name: 'Operações', x: 22, y: 31, color: '#67c9c0', kind: 'bay' },
-  { id: 'finance', name: 'Financeiro', x: 75, y: 31, color: '#7dbb82', kind: 'bay' },
-  { id: 'content', name: 'Conteúdo', x: 24, y: 71, color: '#d48dc1', kind: 'bay' },
-  { id: 'development', name: 'Desenvolvimento', x: 74, y: 71, color: '#dfa950', kind: 'bay' },
-  { id: 'meeting-room', name: 'Sala de reunião', x: 50, y: 50, color: '#8dbeb6', kind: 'meeting' },
-];
+const starterAreas:OfficeArea[]=headquarters.layers[0].objects.map(room=>({
+  id:room.properties.find(p=>p.name==='key')!.value, name:room.name,
+  x:room.x/10,y:room.y/6.4,kind:room.type as OfficeRoomKind,
+  color:room.properties.find(p=>p.name==='accent')!.value,
+}));
+const oldCenters:Record<string,number[]>={ops:[22,31],finance:[75,31],content:[24,71],development:[74,71],'meeting-room':[50,50]};
+const oldProps:Record<string,number[]>={stairs:[91,82],sofa:[47,53],'coffee-table':[51,37],bookshelf:[6,57],whiteboard:[94,57],'plant-left':[6,35],'plant-right':[94,35],'meeting-table':[50,53]};
+function upgradeHeadquarters(floor:OfficeFloor){
+  if(floor.id!==MAIN_FLOOR_ID||floor.areas.length!==5||new Set(floor.areas.map(a=>a.id)).size!==5||!floor.areas.every(a=>Array.isArray(oldCenters[a.id])&&oldCenters[a.id][0]===a.x&&oldCenters[a.id][1]===a.y))return floor;
+  const areas=floor.areas.map(area=>{
+    const position=starterAreas.find(a=>a.id===area.id)!;
+    return {...area,x:position.x,y:position.y};
+  });
+  areas.push({...starterAreas[5]});
+  const defaults=createDefaultFurnitureProps(floor.id,areas);
+  const props=Array.isArray(floor.props) ? floor.props.map(prop=>{
+    const old=oldProps[prop.id.slice(floor.id.length+1)];
+    const next=defaults.find(item=>item.id===prop.id);
+    return next&&old&&old[0]===prop.x&&old[1]===prop.y ? {...prop,x:next.x,y:next.y}:prop;
+  }) : undefined;
+  return {...floor,areas,props};
+}
 function createDefaultFurnitureProps(floorId: string, areas: OfficeArea[]): OfficeProp[] {
   const meetingRoom = areas.find(area => area.kind === 'meeting') ?? { x: 50, y: 50 };
+  const lounge=areas.find(a=>a.kind==='lounge')??{x:50,y:25};
   const standard: OfficeProp[] = [
     { id: `${floorId}-meeting-table`, kind: 'meeting-table', name: 'Mesa de reunião', x: meetingRoom.x, y: Math.min(88, meetingRoom.y + 3), size: 140 },
-    { id: `${floorId}-stairs`, kind: 'stairs', name: 'Escada para os andares', x: 91, y: 82, size: 70 },
-    { id: `${floorId}-sofa`, kind: 'sofa', name: 'Sofá', x: 47, y: 53, size: 112 },
-    { id: `${floorId}-coffee-table`, kind: 'coffee-table', name: 'Mesa de centro', x: 51, y: 37, size: 50 },
-    { id: `${floorId}-bookshelf`, kind: 'bookshelf', name: 'Estante', x: 6, y: 57, size: 62 },
-    { id: `${floorId}-whiteboard`, kind: 'whiteboard', name: 'Quadro branco', x: 94, y: 57, size: 60 },
-    { id: `${floorId}-plant-left`, kind: 'plant', name: 'Planta de canto', x: 6, y: 35, size: 44 },
-    { id: `${floorId}-plant-right`, kind: 'plant', name: 'Planta de canto', x: 94, y: 35, size: 44 },
+    { id: `${floorId}-stairs`, kind: 'stairs', name: 'Escada para os andares', x: 96, y: 94, size: 54 },
+    { id: `${floorId}-sofa`, kind: 'sofa', name: 'Sofá', x: lounge.x, y: lounge.y, size: 112 },
+    { id: `${floorId}-coffee-table`, kind: 'coffee-table', name: 'Mesa de centro', x: lounge.x, y: lounge.y+9, size: 50 },
+    { id: `${floorId}-bookshelf`, kind: 'bookshelf', name: 'Estante', x: 4, y: 50, size: 44 },
+    { id: `${floorId}-whiteboard`, kind: 'whiteboard', name: 'Quadro branco', x: 96, y: 50, size: 44 },
+    { id: `${floorId}-plant-left`, kind: 'plant', name: 'Planta de canto', x: 33, y: 28, size: 34 },
+    { id: `${floorId}-plant-right`, kind: 'plant', name: 'Planta de canto', x: 67, y: 28, size: 34 },
   ];
   return [...standard, ...areas.flatMap(area => createRoomFurniture(floorId, area))];
 }
@@ -281,7 +298,8 @@ export function migrateFloorFurniture(floor: OfficeFloor): OfficeFloor {
   return normalizeOfficeFloor({ ...floor, props: existing });
 }
 
-export function normalizeOfficeFloor(floor: OfficeFloor): OfficeFloor {
+export function normalizeOfficeFloor(input: OfficeFloor): OfficeFloor {
+  const floor=upgradeHeadquarters(input);
   return {
     ...floor,
     purpose: floor.purpose ?? 'Operação geral',

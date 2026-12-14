@@ -8,6 +8,21 @@ import {
 import { getOfficeFinanceMetrics } from './useOfficeEvents';
 
 describe('Office configuration', () => {
+  it('upgrades only the original floor and keeps moved or deleted furniture', () => {
+    const floor = starterFloors[0];
+    const centers = [[22,31],[75,31],[24,71],[74,71],[50,50]];
+    const areas = floor.areas.slice(0,5).map((a,i) => ({...a, x:centers[i][0], y:centers[i][1]}));
+    const props = floor.props?.map(p => p.kind === 'sofa' ? {...p,x:47,y:53} : {...p,x:11});
+    const legacy = {...floor,areas,props};
+    const upgraded = normalizeOfficeFloor(legacy);
+    expect(upgraded.areas).toEqual(floor.areas);
+    expect(upgraded.props?.find(p=>p.kind==='sofa')).toEqual(floor.props?.find(p=>p.kind==='sofa'));
+    expect(upgraded.props?.find(p=>p.kind==='plant')?.x).toBe(11);
+    expect(normalizeOfficeFloor({...legacy,props:[]}).props).toEqual([]);
+    const custom = areas.map(a=>({...a,x:a.x+1}));
+    expect(normalizeOfficeFloor({...legacy,areas:custom}).areas).toEqual(custom);
+  });
+
   it('keeps the removal of all furniture after local and shared reloads', () => {
     const floors = [{ ...starterFloors[0], props: [] }];
     const config = { ...initialOfficeConfiguration, floors };

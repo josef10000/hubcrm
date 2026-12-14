@@ -235,6 +235,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.goto('/workspace/office');
   await expect(page.locator('.office-room').first()).toBeVisible();
   await page.screenshot({path:'test-results/office-layout.png'});
+  await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
   await page.getByRole('button', { name: /Conversar diretamente com/ }).click();
   await expect(page).toHaveURL(/\/chat\?agentId=/);
   await expect(page.getByText('Agente · conversa direta', {exact:true})).toBeVisible();
@@ -618,24 +619,35 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  await page.screenshot({path:'test-results/office-day.png'});
+  await page.getByRole('button',{name:'Configurar escritório'}).click();
   await selectHubOption(page.getByRole('combobox', { name: 'Iluminação do escritório', exact: true }), 'night');
   const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
   await nightLight.focus();
   await nightLight.press('End');
   await expect(nightLight).toHaveValue('100');
   expect(await page.evaluate(()=>localStorage.getItem('office-night-brightness'))).toBe('100');
+  await page.keyboard.press('Escape');
   await page.screenshot({path:'test-results/office-night-desktop.png'});
   await page.locator('.office-phaser-room .sr-only button').first().press('Enter');
-  const agentCard=page.getByRole('dialog',{name:/Ações de/});
-  await expect(agentCard.locator('p')).not.toBeEmpty();
+  const agentCard=page.locator('#office-roster');
+  await expect(agentCard.locator('.office-selected-agent p').first()).not.toBeEmpty();
   await page.keyboard.press('Escape');
   await expect(agentCard).toHaveCount(0);
 
+  await page.getByRole('button',{name:'Configurar escritório',exact:true}).click();
   await page.getByRole('button',{name:'Mover móveis',exact:true}).click();
-  await page.locator('.office-editor-tools summary').click();
+  await page.locator('.office-editor-tools summary').first().click();
   const furniture=page.locator('.office-editor-tools input[type="checkbox"]');
   const count=await furniture.count();
   await furniture.first().check();
+  const art = page.locator('.office-editor-tools details').filter({hasText:'Arte local'});
+  await art.locator('summary').click();
+  await art.locator('input[type=file]').setInputFiles({name:'piece.png',mimeType:'image/png',buffer:png});
+  await art.getByRole('button',{name:'Aplicar a este tipo'}).click();
+  await art.getByRole('button',{name:'Restaurar arte original'}).click();
+  await expect(art.getByRole('button',{name:'Restaurar arte original'})).toHaveCount(0);
+  await art.locator('summary').click();
   await page.getByRole('button',{name:'Girar 90°',exact:true}).click();
   await page.getByRole('button',{name:'Duplicar',exact:true}).click();
   await expect(furniture).toHaveCount(count+1);
@@ -644,6 +656,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.getByRole('button',{name:'Concluir posição',exact:true}).click();
   await page.screenshot({path:'test-results/office-life-desktop.png'});
 
+  await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
   await page.getByRole('button',{name:/Conversar diretamente com/}).click();
   const portrait=page.locator('.hub-chat-identity img');
   await expect(portrait).toHaveAttribute('src',/^data:image\/png/);

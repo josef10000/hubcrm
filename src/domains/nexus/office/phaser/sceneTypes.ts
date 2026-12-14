@@ -5,6 +5,7 @@ import type {
   OfficeMeeting,
 } from "../officeModel";
 export interface OfficeSceneState {
+  furnitureArt?:Record<string,HTMLImageElement>;
   agents: OfficeAgent[];
   areas: OfficeArea[];
   props: OfficeProp[];

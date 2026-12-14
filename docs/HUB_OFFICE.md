@@ -57,3 +57,11 @@ A sala usa uma perspectiva 2D 3/4 um pouco mais elevada, com maior área de piso
 ## Integração futura
 
 O documento de runtime é um contrato de leitura, não um executor. A futura VPS/orquestrador deverá autenticar-se no servidor, validar entradas e escrever snapshots/eventos com Admin SDK. Não colocar chave de API, token de agente ou credencial de servidor no navegador. O Hub Office ainda não conecta Telegram, OpenCode, Codex ou qualquer VPS.
+
+## Planta e arte do escritório
+
+A planta inicial do Phaser usa a camada de objetos de `src/domains/nexus/office/headquarters.tmj.json`. No Tiled, mantenha o mapa de 100 × 64 células de 10 px, os identificadores `key`, o tipo de sala e a propriedade `accent`. A posição de cada ponto corresponde ao centro da sala. A atualização automática reconhece as cinco salas nas posições originais. Plantas reposicionadas ficam como estão. Salas de trabalho recebem até duas estações automáticas. É possível adicionar móveis manualmente.
+
+Em **Configurar escritório → Mover móveis**, selecione um móvel e abra **Arte local**. Escolha um PNG próprio ou licenciado de até 12 MB e 16 megapixels. Para uma folha de peças, selecione a grade de 16, 32 ou 48 px e clique nos dois cantos opostos da peça. Confira a prévia e use **Aplicar a este tipo**. O recorte substitui o desenho de todos os móveis desse tipo sem mudar as colisões. Use **Restaurar arte original** para desfazer.
+
+O recorte fica no armazenamento local do navegador por usuário e organização. Limpar os dados do site apaga a personalização. Nenhuma folha do [Modern Interiors de LimeZu](https://limezu.itch.io/moderninteriors) está incluída. Confira a licença do pacote escolhido antes do uso.
