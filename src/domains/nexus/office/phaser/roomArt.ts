@@ -1,6 +1,17 @@
 // Extend the floor and windows while keeping pixel ornaments at native size.
 // Bake once per room theme. The artwork never changes the navigation grid.
-// Wall, rug and woven edging. All departments share the same oak floor.
+// Grout or seams, base tone and surface pattern.
+const floors: Record<string, [string, string, string]> = {
+  finance: ["#674735", "#af7955", "planks"],
+  lounge: ["#ae9377", "#ecd5ab", "ceramic"],
+  kitchen: ["#80918d", "#d2ded2", "ceramic"],
+  content: ["#9a6348", "#d39968", "parquet"],
+  game: ["#493e54", "#615772", "carpet"],
+  development: ["#4e5a63", "#738792", "slate"],
+  meeting: ["#805438", "#bd895c", "parquet"],
+  presentation: ["#565a71", "#797f92", "carpet"],
+  "private-office": ["#553937", "#996450", "planks"],
+};
 const palettes: Record<string, string[]> = {
   bay: ["#69717a", "#577572", "#d4b987"],
   "private-office": ["#615356", "#455d62", "#c89f6e"],
@@ -20,12 +31,12 @@ export function drawRoom(
   night: boolean,
   bottomEntry = false,
   gap = 40,
+  facade = { left: 0, right: 0, depth: 0 },
 ): void {
   const extra = ctx.canvas.width - 270;
   const center = Math.floor(ctx.canvas.width / 2);
   const [wall, rug, trim] = palettes[kind] ?? palettes.bay;
-  const dark = "#b5865c",
-    light = "#e3be8b";
+  const [dark, light, pattern] = floors[kind] ?? ["#b5865c", "#e3be8b", "planks"];
   let seed = kind.split("").reduce((a, v) => a + v.charCodeAt(0), 117);
   function roll(n: number) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -256,7 +267,7 @@ export function drawRoom(
   // Recessed floor, staggered planks or ceramic tiles, and soft contact shade.
   r(2, 5, 268 + extra, 201, shadow);
   r(6, 48, 258 + extra, 155, dark);
-  const tiles = kind === "kitchen";
+  const tiles = pattern !== "planks";
   if (bottomEntry) {
     r(center - gap, 0, gap * 2, 55, light);
     for (let y = 4; y < 55; y += 10) {
@@ -269,20 +280,36 @@ export function drawRoom(
   ctx.rect(6, 54, 258 + extra, 150);
   ctx.clip();
   for (let row = 0; row < 16; row++) {
-    const h = tiles ? 19 : 10,
-      w = tiles ? 32 : 60,
+    const h = tiles ? 22 : 10,
+      w = pattern === "slate" ? 42 : tiles ? 22 : 60,
       y = 54 + row * h;
     for (let x = 6 - (tiles ? 0 : (row * 19) % w); x < 264 + extra; x += w) {
       r(x + 1, y + 1, w - 1, h - 1, light);
       r(x + 1, y + 1, w - 1, h - 1, ["#ffe79c15", "#37233712", "#37233722", "#ffe79c07"][roll(4)]);
       r(x + 1, y + 1, w - 1, 1, "#ffe7ad31");
+      if (pattern === "parquet") {
+        const vertical = (row + (x - 6) / w) % 2 === 0;
+        for (let k = 5; k < 21; k += 5)
+          r(
+            x + (vertical ? k : 1),
+            y + (vertical ? 1 : k),
+            vertical ? 1 : 20,
+            vertical ? 20 : 1,
+            "#633b2d42",
+          );
+      } else if (pattern === "ceramic") {
+        r(x + 1, y + 1, 3, 3, trim);
+        r(x + w - 3, y + h - 3, 3, 3, "#69564450");
+      } else if (pattern === "carpet") {
+        for (let k = 0; k < 38; k++) r(x + 1 + roll(w - 2), y + 1 + roll(h - 2), 1, 1, "#fff7ce32");
+      }
       if (!tiles)
         for (let i = 0; i < 4; i++)
           r(x + 2 + roll(37), y + 3 + roll(6), 4 + roll(17), 1, roll(2) ? "#4f251a19" : "#ffeaa31d");
     }
   }
   ctx.restore();
-  if (kind !== "kitchen") {
+  if (!["kitchen", "game", "development", "presentation"].includes(kind)) {
     const w =
         Math.round(extra * 0.48) +
         (kind === "meeting" ? 194 : kind === "content" ? 134 : kind === "development" ? 180 : 154),
@@ -454,6 +481,19 @@ export function drawRoom(
       r(post + 1, 2, 3, 52, "#b7855d");
       r(post + 1, 2, 1, 52, "#e6b578");
     }
+  }
+  for (const side of [-1, 1]) {
+    const cut = side < 0 ? facade.left : facade.right;
+    if (!cut) continue;
+    const x = side < 0 ? 0 : ctx.canvas.width - cut;
+    const joint = side < 0 ? cut : ctx.canvas.width - cut;
+    const y = 190 - facade.depth;
+    ctx.clearRect(x, y, cut, 206 - y);
+    frame(x + 2, y, cut - 4, 14, ink, wood);
+    r(x + 3, y + 1, cut - 6, 3, trim);
+    r(x + 3, y + 8, cut - 6, 4, "#483235");
+    frame(joint - 5, y, 10, facade.depth + 14, ink, wood);
+    r(joint - 3, y + 1, 3, facade.depth + 11, trim);
   }
   plant(24, 80);
   plant(245 + extra, 80);

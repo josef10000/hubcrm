@@ -1,13 +1,31 @@
 import type { OfficeArea } from "../officeModel";
 import type { Obstacle, Point } from "../officeNavigation";
 
+// Maximum width, left and right cutaways and depth of the recessed facade, in world pixels.
+const profiles: Record<string, [number, number, number, number]> = {
+  finance: [300, 0, 56, 48],
+  content: [310, 68, 0, 52],
+  development: [335, 0, 0, 0],
+  lounge: [332, 44, 44, 34],
+  kitchen: [310, 0, 54, 42],
+  game: [388, 0, 0, 0],
+  presentation: [360, 66, 0, 44],
+  "private-office": [278, 0, 42, 38],
+  meeting: [440, 0, 0, 0],
+  "team-office": [420, 0, 0, 0],
+};
 export const opening = 40;
 export function roomPlan(area: OfficeArea, areas: OfficeArea[]) {
   const x = Math.round(area.x * 10),
     y = Math.round(area.y * 6.4);
   const neighbors = areas.filter((a) => a !== area && Math.abs(a.y - area.y) < 2);
+  const kind =
+    (area.kind ?? "bay") === "bay" && ["finance", "content", "development"].includes(area.id)
+      ? area.id
+      : (area.kind ?? "bay");
+  const [limit, left, right, depth] = profiles[kind] ?? [400, 0, 0, 0];
   const width = neighbors.length
-    ? Math.max(270, Math.min(440, ...neighbors.map((a) => Math.round(Math.abs(a.x - area.x) * 10))))
+    ? Math.max(270, Math.min(limit, ...neighbors.map((a) => Math.round(Math.abs(a.x - area.x) * 10))))
     : 270;
   const lower = y >= 355;
   const walls: Obstacle[] = [];
@@ -16,15 +34,23 @@ export function roomPlan(area: OfficeArea, areas: OfficeArea[]) {
   else walls.push({ x, y: y - 76, w: width, h: 54 });
   const wing = width / 2 - opening;
   for (const side of [-1, 1]) {
-    const center = x + side * (opening + wing / 2);
+    const cut = side < 0 ? left : right;
+    const center = x + side * (opening + (wing - cut) / 2);
+    if (cut) {
+      const corner = x + side * (width / 2 - cut);
+      walls.push(
+        { x: corner + (side * cut) / 2, y: y + 94 - depth, w: cut, h: 14 },
+        { x: corner, y: y + 98 - depth / 2, w: 10, h: depth },
+      );
+    }
     walls.push(
-      { x: center, y: y + 94, w: wing, h: 14 },
-      { x: x + side * (width / 2 - 6), y, w: 12, h: 200 },
+      { x: center, y: y + 94, w: wing - cut, h: 14 },
+      { x: x + side * (width / 2 - 6), y: y - (cut ? depth / 2 : 0), w: 12, h: 200 - (cut ? depth : 0) },
       { x: x + side * (width / 2 - 25), y: y - 24, w: 22, h: 20 },
     );
-    if (lower) walls.push({ x: center, y: y - 76, w: wing, h: 54 });
+    if (lower) walls.push({ x: x + side * (opening + wing / 2), y: y - 76, w: wing, h: 54 });
   }
-  return { width, lower, walls, doors };
+  return { kind, width, lower, walls, doors, facade: { left, right, depth } };
 }
 
 export function advanceDoor(

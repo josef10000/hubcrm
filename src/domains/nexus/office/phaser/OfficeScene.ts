@@ -197,14 +197,11 @@ export class OfficeScene extends Phaser.Scene {
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
     this.obstacles = [{ x: 500, y: 48, w: 1000, h: 76 }];
     for (const area of this.state.areas) {
-      const kind =
-        (area.kind ?? "bay") === "bay" && ["finance", "content", "development"].includes(area.id)
-          ? area.id
-          : (area.kind ?? "bay");
       const x = Math.round(area.x * 10),
         y = Math.round(area.y * 6.4);
       const night = this.state.lighting === "night";
       const plan = roomPlan(area, this.state.areas);
+      const { kind, facade } = plan;
       const roomKey = ["suite", kind, night, plan.lower, plan.width].join("-");
       const roomWidth = Math.round(plan.width * stretch);
       if (this.textures.exists(roomKey) && this.textures.get(roomKey).getSourceImage().width !== roomWidth)
@@ -213,12 +210,13 @@ export class OfficeScene extends Phaser.Scene {
         const canvas = document.createElement("canvas");
         canvas.width = roomWidth;
         canvas.height = 206;
-        drawRoom(canvas.getContext("2d")!, kind, night, plan.lower, Math.round(opening * stretch));
+        drawRoom(canvas.getContext("2d")!, kind, night, plan.lower, Math.round(opening * stretch), {
+          left: Math.round(facade.left * stretch),
+          right: Math.round(facade.right * stretch),
+          depth: facade.depth,
+        });
         this.textures.addCanvas(roomKey, canvas);
       }
-      const shadow = this.add.graphics();
-      shadow.fillStyle(0x0c1020, 0.28).fillRect((x - plan.width / 2) * stretch, y - 99, roomWidth, 211);
-      this.background.add(shadow);
       this.background.add(this.add.image(x * stretch, y, roomKey));
       const plaque = this.add
         .text(x * stretch, y - 102, area.name.slice(0, 26), {
@@ -460,13 +458,11 @@ export class OfficeScene extends Phaser.Scene {
           .image(spawn.x, spawn.y, this.texture(agent, "down", "stand", 0))
           .setOrigin(0.5, 0.91)
           .setScale(1.2);
-        sprite
-          .setInteractive({ useHandCursor: true })
-          .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-            // Phaser also receives window presses over the HTML floor picker.
-            if (pointer.event.target !== this.game.canvas || this.state.editing) return;
-            this.state.select(this.state.agents.find((current) => current.id === agent.id) ?? agent);
-          });
+        sprite.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+          // Phaser also receives window presses over the HTML floor picker.
+          if (pointer.event.target !== this.game.canvas || this.state.editing) return;
+          this.state.select(this.state.agents.find((current) => current.id === agent.id) ?? agent);
+        });
         const label = this.add
           .text(spawn.x, spawn.y + 8, agent.name, {
             fontFamily: "sans-serif",

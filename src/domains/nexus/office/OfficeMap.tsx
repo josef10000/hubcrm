@@ -1,3 +1,4 @@
+import { fitFurniture } from "./furnitureLayout";
 import { FloorInterval } from './FloorPresentation';
 import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
@@ -142,12 +143,10 @@ export function OfficeRoom({
           ? "evening"
           : "day"
       : lighting;
-  const sceneProps: OfficeProp[] = [
+  const sceneProps = fitFurniture(areas, [
     ...props.filter((p) => !p.hidden).map(p=>{
       if(hasLift && p.kind==="stairs" && p.id===floorId+"-stairs" && !props.some(q=>q.kind==="elevator"&&!q.hidden))
         return {...p,kind:"elevator" as const,size:88,x:p.x===96 && p.y===94 ? 70 : p.x};
-      if(p.kind==="plant" && p.y===28 && ((p.x===33 && p.id===floorId+"-plant-left") || (p.x===67 && p.id===floorId+"-plant-right")))
-        return {...p,y:47};
       return p;
     }),
     ...stationAgents
@@ -160,10 +159,8 @@ export function OfficeRoom({
           ),
       )
       .map((agent) => {
-        const area = areas.find((a) => a.id === agent.areaId) ?? {
-          x: 50,
-          y: 55,
-        };
+        const area = areas.find((a) => a.id === agent.areaId);
+        if (!area) return null;
         const team=stationAgents.filter(a=>a.floorId===floorId && a.areaId===agent.areaId);
         const slot=team.indexOf(agent);
         const count=Math.min(3,team.length);
@@ -179,7 +176,7 @@ export function OfficeRoom({
           workstationModel: agent.workstationModel,
         };
       }).filter(item=>item!==null),
-  ];
+  ]);
   const select = (agent: OfficeAgent) => {
     onSelect(agent);
     if(fullscreen && onAgentAction)setMenu(agent);

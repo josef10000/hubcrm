@@ -1,3 +1,4 @@
+import { fitFurniture } from "../office/furnitureLayout";
 import { FloorPresentation } from '../office/FloorPresentation';
 import { openAgentConversation } from '@/domains/chat';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -171,7 +172,7 @@ export default function AgentOfficeView() {
     const positions = [{ x: 49, y: 45 }, { x: 50, y: 68 }, { x: 34, y: 53 }, { x: 66, y: 53 }, { x: 50, y: 74 }];
     const position = positions[floor.areas.length % positions.length];
     const area: OfficeArea = { id: crypto.randomUUID(), name, ...position, color: ['#65c1bd', '#f0a96f', '#a695dc', '#df8eaa'][floor.areas.length % 4], kind };
-    setFloors(current => current.map(item => item.id === floorId ? { ...item, areas: [...item.areas, area], props: [...(item.props ?? []), ...createRoomFurniture(floorId, area)] } : item));
+    setFloors(current => current.map(item => item.id === floorId ? { ...item, areas: [...item.areas, area], props: fitFurniture([...item.areas,area], [...(item.props ?? []), ...createRoomFurniture(floorId, area)]) } : item));
     toast.success(`Área “${name}” criada.`);
   }
 
@@ -219,14 +220,19 @@ export default function AgentOfficeView() {
   }
 
   function updateArea(floorId: string, areaId: string, values: Partial<OfficeArea>) {
-    setFloors(current => current.map(floor => floor.id === floorId ? { ...floor, areas: floor.areas.map(area => area.id === areaId ? { ...area, ...values } : area) } : floor));
+    setFloors(current => current.map(floor => {
+      if (floor.id !== floorId) return floor;
+      const areas = floor.areas.map(area => area.id === areaId ? { ...area, ...values } : area);
+      return { ...floor, areas, props:fitFurniture(areas,floor.props ?? []) };
+    }));
   }
 
   function deleteArea(floorId: string, areaId: string) {
     const floor = floors.find(item => item.id === floorId);
     const destinationArea = floor?.areas.find(area => area.id !== areaId);
     if (!floor || !destinationArea || floor.areas.length <= 1) return;
-    setFloors(current => current.map(item => item.id === floorId ? { ...item, areas: item.areas.filter(area => area.id !== areaId) } : item));
+    const areas = floor.areas.filter(area => area.id !== areaId);
+    setFloors(current => current.map(item => item.id === floorId ? { ...item, areas, props:fitFurniture(areas,item.props ?? []) } : item));
     setAgents(current => current.map(agent => agent.floorId === floorId && agent.areaId === areaId ? { ...agent, areaId: destinationArea.id, walking: false } : agent));
     toast.success(`Agentes movidos para “${destinationArea.name}”; área excluída.`);
   }
@@ -238,18 +244,25 @@ export default function AgentOfficeView() {
     const targetRoom: OfficeRoomKind | undefined = kind === 'pool-table' ? 'game' : kind === 'pouf' || kind === 'sofa' ? 'lounge' : kind === 'fridge' || kind === 'kitchen-counter' ? 'kitchen' : undefined;
     const room = targetRoom ? floor?.areas.find(area => area.kind === targetRoom) : undefined;
     const prop: OfficeProp = { id: crypto.randomUUID(), kind, name: item.name, x: room?.x ?? 50, y: room ? Math.min(88, room.y + 5) : 60, size: kind === 'meeting-table' ? 118 : kind === 'pool-table' ? 112 : kind === 'kitchen-counter' ? 92 : kind === 'fridge' ? 48 : kind === 'pouf' ? 48 : 76 };
-    updateFloorProps(floorId, current => [...current, prop]);
+    if (!updateFloorProps(floorId, current => [...current, prop])) return;
     toast.success(`${item.name} adicionado ao mapa.`);
   }
 
   function updateFloorProps(floorId: string, update: (props: OfficeProp[]) => OfficeProp[]) {
     const floor = floors.find(item => item.id === floorId);
     if (!floor) return;
+    const proposed = update(floor.props ?? []);
+    const fitted = fitFurniture(floor.areas, proposed);
+    if (fitted.length !== proposed.length) {
+      toast.info('Sem espaço em uma sala compatível. Libere espaço ou escolha outro andar.');
+      return false;
+    }
     propUndo.current.push({ floorId, props: (floor.props ?? []).map(prop => ({ ...prop })) });
     if (propUndo.current.length > 40) propUndo.current.shift();
     propRedo.current = [];
     setPropHistory({ undo: propUndo.current.length, redo: 0 });
-    setFloors(current => current.map(item => item.id === floorId ? { ...item, props: update(item.props ?? []) } : item));
+    setFloors(current => current.map(item => item.id === floorId ? { ...item, props: fitted } : item));
+    return true;
   }
 
   function updateProp(floorId: string, propId: string, values: Partial<OfficeProp>) {

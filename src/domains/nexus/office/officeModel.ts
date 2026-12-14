@@ -1,3 +1,4 @@
+import { fitFurniture } from "./furnitureLayout";
 import headquarters from './headquarters.tmj.json';
 import { Armchair, Coffee, DoorOpen, Gamepad2, Presentation, Users } from 'lucide-react';
 
@@ -105,30 +106,28 @@ function upgradeHeadquarters(floor:OfficeFloor){
   const defaults=createDefaultFurnitureProps(floor.id,areas);
   const props=Array.isArray(floor.props) ? floor.props.map(prop=>{
     const old=oldProps[prop.id.slice(floor.id.length+1)];
-    const next=defaults.find(item=>item.id===prop.id);
+    const next=defaults.find(item=>item.id===prop.id) ?? defaults.find(item=>item.kind===prop.kind);
     return next&&old&&old[0]===prop.x&&old[1]===prop.y ? {...prop,x:next.x,y:next.y}:prop;
   }) : undefined;
   return {...floor,areas,props};
 }
 function createDefaultFurnitureProps(floorId: string, areas: OfficeArea[]): OfficeProp[] {
-  const meetingRoom = areas.find(area => area.kind === 'meeting') ?? { x: 50, y: 50 };
-  const lounge=areas.find(a=>a.kind==='lounge')??{x:50,y:25};
   const standard: OfficeProp[] = [
-    { id: `${floorId}-meeting-table`, kind: 'meeting-table', name: 'Mesa de reunião', x: meetingRoom.x, y: Math.min(88, meetingRoom.y + 3), size: 140 },
     { id: `${floorId}-stairs`, kind: 'stairs', name: 'Escada para os andares', x: 96, y: 94, size: 54 },
-    { id: `${floorId}-sofa`, kind: 'sofa', name: 'Sofá', x: lounge.x, y: lounge.y, size: 112 },
-    { id: `${floorId}-coffee-table`, kind: 'coffee-table', name: 'Mesa de centro', x: lounge.x, y: lounge.y+9, size: 50 },
     { id: `${floorId}-bookshelf`, kind: 'bookshelf', name: 'Estante', x: 4, y: 50, size: 44 },
     { id: `${floorId}-whiteboard`, kind: 'whiteboard', name: 'Quadro branco', x: 96, y: 50, size: 44 },
-    { id: `${floorId}-plant-left`, kind: 'plant', name: 'Planta de canto', x: 33, y: 28, size: 34 },
-    { id: `${floorId}-plant-right`, kind: 'plant', name: 'Planta de canto', x: 67, y: 28, size: 34 },
   ];
-  return [...standard, ...areas.flatMap(area => createRoomFurniture(floorId, area))];
+  const plants: OfficeProp[] = floorId === MAIN_FLOOR_ID ? [
+    { id: `${floorId}-plant-left`, kind: 'plant', name: 'Planta de canto', x: 6, y: 35, size: 34 },
+  ] : [];
+  return fitFurniture(areas,[...plants,...areas.flatMap(area => createRoomFurniture(floorId, area)), ...standard]);
 }
 
 export function createRoomFurniture(floorId: string, area: OfficeArea): OfficeProp[] {
   const y = Math.min(88, area.y + 5);
   switch (area.kind) {
+    case 'meeting':
+      return [{ id: floorId === MAIN_FLOOR_ID && area.id === 'meeting-room' ? `${floorId}-meeting-table` : `${floorId}-meeting-table-${area.id}`, kind:'meeting-table', name:'Mesa de reunião', x:area.x, y:area.y+1, size:140 }];
     case 'game':
       return [{ id: `${floorId}-pool-table-${area.id}`, kind: 'pool-table', name: 'Mesa de sinuca', x: area.x, y, size: 112 }];
     case 'kitchen':
@@ -138,6 +137,8 @@ export function createRoomFurniture(floorId: string, area: OfficeArea): OfficePr
       ];
     case 'lounge':
       return [
+        { id: floorId === MAIN_FLOOR_ID && area.id === 'coffee' ? `${floorId}-sofa` : `${floorId}-sofa-${area.id}`, kind:'sofa', name:'Sofá', x:area.x, y:area.y-2.5, size:112 },
+        { id: floorId === MAIN_FLOOR_ID && area.id === 'coffee' ? `${floorId}-coffee-table` : `${floorId}-coffee-table-${area.id}`, kind:'coffee-table', name:'Mesa de centro', x:area.x, y:area.y+5, size:50 },
         { id: `${floorId}-pouf-a-${area.id}`, kind: 'pouf', name: 'Pufe', x: Math.max(12, area.x - 9), y: Math.min(88, area.y + 6), size: 48 },
         { id: `${floorId}-pouf-b-${area.id}`, kind: 'pouf', name: 'Pufe', x: Math.min(88, area.x + 9), y: Math.min(88, area.y + 6), size: 48 },
       ];
@@ -307,7 +308,7 @@ export function normalizeOfficeFloor(input: OfficeFloor): OfficeFloor {
     floorStyle: floor.floorStyle ?? 'oak',
     floorColor: floor.floorColor ?? '#d9ae72',
     // An explicit empty list means the operator removed the furniture.
-    props: Array.isArray(floor.props) ? floor.props : createDefaultFurnitureProps(floor.id, floor.areas),
+    props: Array.isArray(floor.props) ? fitFurniture(floor.areas, floor.props) : createDefaultFurnitureProps(floor.id, floor.areas),
     areas: floor.areas.map(area => ({ ...area, kind: area.kind ?? 'bay' })),
   };
 }

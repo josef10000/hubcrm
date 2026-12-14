@@ -73,3 +73,9 @@ As salas da planta principal compartilham um corredor central. As salas de baixo
 Em uma operação com dois ou mais andares, abra **Elevador** na visualização de um andar e escolha o destino. A troca muda o andar exibido e preserva a lotação dos agentes. A apresentação automática continua disponível em **Todos os andares**.
 
 Passe o mouse sobre um agente ou selecione-o para consultar o nome e o estado. As estações com arte nativa animam cadeira e monitor quando o agente chega para trabalhar. As pausas e conversas são animações locais e preservam o estado da tarefa recebido do servidor.
+
+### Móveis por ambiente
+
+A mesa de reunião só aparece em uma sala de reunião. O sofá, os pufes e a mesa de centro ficam na área de descanso. A mesa de sinuca fica na sala de jogos e a bancada e a geladeira ficam na cozinha. Ao abrir um andar salvo, o Office tenta reposicionar os móveis fora de lugar e remove da planta os que não cabem. Ao editar, se não houver espaço compatível, o Office avisa e mantém a configuração anterior.
+
+O tipo da sala define o acabamento do piso, a largura máxima e os recuos junto às entradas. O corredor mantém o acabamento escolhido para o andar. Os agentes seguem os contornos dessas paredes.

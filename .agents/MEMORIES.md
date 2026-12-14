@@ -1254,3 +1254,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - O Phaser mantém coordenadas lógicas de 1000 × 640. Em `phaser/officePlan.ts`, a largura e as aberturas alimentam arte, portas por proximidade e colisões. Verificar os caminhos entre todos os ambientes ao mudar a planta.
 - Móveis e agentes usam 75% da escala anterior. As estações animadas respeitam a preferência de movimento reduzido e a substituição por PNG local. O elevador troca a visualização entre andares da mesma operação, sem transferir agentes ou gravar tarefas.
 - Ponto anterior à alteração em `pre-office-living-feb9c10`. Cobertura do elevador e da apresentação em `tests/workspace-browser/workspace.spec.ts`.
+
+## Móveis dos andares
+- Em `office/furnitureLayout.ts`, `fitFurniture` verifica o tipo da sala, a área útil, as paredes e a folga da entrada antes de posicionar um móvel. As escadas e o elevador pertencem ao saguão.
+- A mesa de reunião depende de sala de reunião. Sofá, pufes e mesa de centro dependem da sala de descanso. Ao carregar plantas antigas, reposicionar o que cabe e omitir peças sem espaço. Nunca usar coordenadas de corredor como alternativa.
+- Os perfis de sala em `officePlan.ts` fornecem largura e recuos tanto às colisões quanto ao desenho. Materiais e padrões do piso pertencem à arte de cada sala em `roomArt.ts`.
