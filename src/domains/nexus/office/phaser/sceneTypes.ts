@@ -9,6 +9,7 @@ export interface OfficeSceneState {
   agents: OfficeAgent[];
   areas: OfficeArea[];
   props: OfficeProp[];
+  cameraKey?: string;
   floorColor: string;
   floorStyle: string;
   editing: boolean;

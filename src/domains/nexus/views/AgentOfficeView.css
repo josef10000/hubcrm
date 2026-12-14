@@ -937,3 +937,30 @@
 @media (prefers-reduced-motion:reduce) {
   .office-studio :is(.office-map-tools,.office-camera-reset) {transition:none}
 }
+
+.office-floor-board > header { flex-wrap:wrap; align-items:center; }
+.office-tour-start,.office-tour,.office-tour-start button,.office-tour button {
+  display:flex; align-items:center; gap:7px;
+}
+.office-tour-start { flex-wrap:wrap; }
+.office-tour-start button,.office-tour button {
+  justify-content:center; min-height:36px; min-width:36px; border-radius:10px;
+  border:1px solid var(--office-line); color:inherit; cursor:pointer; background:var(--hub-control-bg);
+}
+.office-tour-start > button {
+  padding:0 14px; background:var(--primary-400); color:#081318; font-size:13px; font-weight:700;
+}
+.office-tour {
+  position:absolute; z-index:41; left:50%; bottom:12px; transform:translateX(-50%);
+  padding:4px; color:#fff; background:rgba(12,25,34,.83); backdrop-filter:blur(14px);
+  border:1px solid #ffffff32; border-radius:14px; transition:opacity .2s;
+}
+.office-tour span { max-width:min(27vw,260px); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:0 8px; font-size:13px; }
+.office-tour button:hover { background:#ffffff26; }
+.office-fullscreen-toolbar button:disabled { opacity:.5; cursor:default; }
+.office-studio[data-immersive] .office-tour:not(:has(:focus-visible)) { opacity:0; pointer-events:none; }
+@media(max-width:820px) {
+  .office-tour { bottom:68px; gap:3px; }
+  .office-tour span { max-width:calc(100vw - 190px); }
+}
+@media(prefers-reduced-motion:reduce) { .office-tour { transition:none; } }

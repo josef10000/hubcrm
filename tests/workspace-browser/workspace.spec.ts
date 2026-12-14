@@ -605,6 +605,49 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   }
 });
 
+test('cycles full-screen Office floors from the overview and returns to the grid', async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const {email,password}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
+  const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
+  await click('Configurar escritório');
+  await click('Operações e andares');
+  await click('Novo andar');
+  await page.getByRole('dialog').getByRole('button',{ name:'Fechar',exact:true }).click();
+  await click('Configurar escritório');
+  await click('Todos os andares');
+  const grid = page.locator('.office-floor-board');
+  await expect(grid.locator('.office-floor-tile')).toHaveCount(2);
+  await selectHubOption(grid.getByRole('combobox',{name:'Tempo por andar'}),'5');
+  await grid.getByRole('button',{name:'Iniciar apresentação'}).click();
+  const tour = page.locator('.office-tour');
+  const label = tour.getByRole('status');
+  await expect(label).toContainText('2/2');
+  await expect(page.locator('.office-phaser-host canvas')).toHaveCount(1);
+  await expect(label).toContainText('1/2',{timeout:12000});
+  await page.mouse.move(400,300);
+  await tour.getByRole('button',{name:'Pausar apresentação'}).click();
+  await page.waitForTimeout(5200);
+  await expect(label).toContainText('1/2');
+  await page.mouse.move(410,310);
+  await tour.getByTitle('Próximo andar').click();
+  await expect(label).toContainText('2/2');
+  await tour.getByRole('button',{name:'Retomar apresentação'}).click();
+  await expect(label).toContainText('1/2',{timeout:12000});
+  await page.mouse.move(430,320);
+  await tour.getByTitle('Voltar à grade').click();
+  await expect(grid).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('uses the Office portrait in chat and opens Hub references without losing the conversation', async ({ page, request }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

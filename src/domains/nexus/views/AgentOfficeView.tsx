@@ -1,3 +1,4 @@
+import { FloorPresentation } from '../office/FloorPresentation';
 import { openAgentConversation } from '@/domains/chat';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -93,7 +94,7 @@ export default function AgentOfficeView() {
   const {
     pageRef, fullscreen, controlsOpen, setControlsOpen, mode: fullscreenMode, changeMode: setFullscreenMode,
     toggleFullscreen, rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder,
-    focusedFloorId, setFocusedFloorId,
+    focusedFloorId, setFocusedFloorId, paused, setPaused, stepFloor,
   } = useOfficeFullscreen(operationFloors, activeFloor?.id);
   const focusedFloor = operationFloors.find(floor => floor.id === focusedFloorId) ?? activeFloor;
   const followedAgent = displayAgents.find(agent => agent.id === followingId);
@@ -102,7 +103,13 @@ export default function AgentOfficeView() {
     ? displayAgents.find(agent => agent.id === runtime.events[0]?.agentId)
     : undefined;
   const activityFloor = operationFloors.find(floor => floor.id === activityAgent?.floorId);
-  const viewFloor = followedFloor ?? activityFloor ?? (fullscreen && fullscreenMode === 'rotate-floors' ? focusedFloor : activeFloor);
+  const presenting = fullscreen && fullscreenMode === 'rotate-floors';
+  const viewFloor = presenting ? focusedFloor : followedFloor ?? activityFloor ?? activeFloor;
+  function changeView(mode: typeof fullscreenMode) {
+    if (mode === 'floor' && presenting && focusedFloor) return focusFloor(focusedFloor.id);
+    if (mode !== 'floor') setFollowingId('');
+    setFullscreenMode(mode);
+  }
   const visibleAgents = getFloorAgents(displayAgents, viewFloor?.id, meeting);
   const selected = useMemo(() => visibleAgents.find(agent => agent.id === selectedId) ?? visibleAgents[0], [visibleAgents, selectedId]);
   const reviewAgents = visibleAgents.filter(agent => reviewIds.has(agent.id));
@@ -345,7 +352,7 @@ export default function AgentOfficeView() {
   }
   function expand(all: boolean) {
     setPanel(null);
-    setFullscreenMode(all ? 'all-floors' : 'floor');
+    changeView(all ? 'all-floors' : 'floor');
     void toggleFullscreen();
   }
   const liveLabel = runtime
@@ -408,15 +415,18 @@ export default function AgentOfficeView() {
       <button type="button" disabled={!propHistory.redo} onClick={()=>undoPropChange('redo')} aria-label="Refazer posição de móvel"><Redo2 size={15}/> Refazer</button>
       <button type="button" aria-label="Concluir posição" onClick={()=>setEditingLayout(false)}><Check size={16}/> Concluir</button>
     </div>}
-    {fullscreen && <OfficeFullscreenControls open={controlsOpen} onOpenChange={setControlsOpen}
+    {fullscreen && <OfficeFullscreenControls canRotate={operationFloors.length > 1} open={controlsOpen} onOpenChange={setControlsOpen}
       simulation={simulation} live={Boolean(runtime)} operations={operations} operationId={activeOperation?.id ?? ''} onSelectOperation={selectOperation}
-      mode={fullscreenMode} onModeChange={setFullscreenMode} rotationOrder={rotationOrder} onRotationOrderChange={setRotationOrder}
+      mode={fullscreenMode} onModeChange={changeView} rotationOrder={rotationOrder} onRotationOrderChange={setRotationOrder}
       rotationSeconds={rotationSeconds} onRotationSecondsChange={setRotationSeconds}
       onToggleSimulation={toggleSimulation} onExit={toggleFullscreen}/>}
     <div className="agent-office-body" data-roster={panel==='agents'}>
-      {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard nightBrightness={nightBrightness} lighting={lighting} floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId={selectedId} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
+      {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard presentation={{ seconds: rotationSeconds, onSeconds: setRotationSeconds, start: () => changeView('rotate-floors') }} nightBrightness={nightBrightness} lighting={lighting} floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId={selectedId} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
       <section className="agent-office-map-column">
-        <OfficeRoom nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={selected?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>
+        <OfficeRoom presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={selected?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>
+        {presenting && viewFloor && operationFloors.length > 1 && <FloorPresentation name={viewFloor.name}
+          index={operationFloors.indexOf(viewFloor)} count={operationFloors.length} paused={paused}
+          onPause={() => setPaused(value => !value)} onStep={stepFloor} onGrid={() => changeView('all-floors')}/>}
         <div className="agent-office-map-footer"><span><i className="office-dot office-dot-working"/> {workingCount} trabalhando</span><span><i className="office-dot office-dot-review"/> {reviewAgents.length} para revisar</span><span className="office-map-credit">{viewFloor?.name}</span></div>
       </section>
       {!fullscreen && panel==='agents' && <aside data-hub-popup id="office-roster" ref={agentsRef} aria-label="Equipe e atividade" className="agent-office-sidebar">

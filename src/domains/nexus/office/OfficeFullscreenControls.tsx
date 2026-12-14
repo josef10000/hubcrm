@@ -1,3 +1,4 @@
+import { FloorInterval } from './FloorPresentation';
 import { useRef } from 'react';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { Eye, Layers, LayoutGrid, Minimize2, Pause, Play, RotateCw } from 'lucide-react';
@@ -5,6 +6,7 @@ import type { OfficeOperation, OfficeViewMode } from './officeModel';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 interface Props {
+  canRotate: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   simulation: boolean;
@@ -23,7 +25,7 @@ interface Props {
 }
 
 export function OfficeFullscreenControls({
-  open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
+  canRotate, open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
   rotationOrder, onRotationOrderChange, rotationSeconds, onRotationSecondsChange, onToggleSimulation, onExit,
 }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ export function OfficeFullscreenControls({
           <button type="button" aria-pressed={mode === 'all-floors'} className={mode === 'all-floors' ? 'is-active' : ''} onClick={() => onModeChange('all-floors')}>
             <LayoutGrid size={15}/> Todos os andares
           </button>
-          <button type="button" aria-pressed={mode === 'rotate-floors'} className={mode === 'rotate-floors' ? 'is-active' : ''} onClick={() => onModeChange('rotate-floors')}>
+          <button type="button" disabled={!canRotate} title={canRotate ? "Apresentação automática" : "Cadastre pelo menos dois andares"} aria-pressed={mode === 'rotate-floors'} className={mode === 'rotate-floors' ? 'is-active' : ''} onClick={() => onModeChange('rotate-floors')}>
             <RotateCw size={15}/> Alternar andares
           </button>
           {mode === 'rotate-floors' && <>
@@ -65,12 +67,7 @@ export function OfficeFullscreenControls({
                 <option value="random">Aleatória</option><option value="sequence">Sequencial</option>
               </HubSelect>
             </label>
-            <label className="office-rotation-control">
-              <span>Troca</span>
-              <HubSelect value={rotationSeconds} onChange={event => onRotationSecondsChange(Number(event.target.value))}>
-                <option value={8}>8 s</option><option value={12}>12 s</option><option value={20}>20 s</option>
-              </HubSelect>
-            </label>
+            <FloorInterval seconds={rotationSeconds} onChange={onRotationSecondsChange}/>
           </>}
           {!live && <button type="button" onClick={onToggleSimulation}>
             {simulation ? <Pause size={15}/> : <Play size={15}/>} {simulation ? 'Pausar prévia' : 'Iniciar prévia'}

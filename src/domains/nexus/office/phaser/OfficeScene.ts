@@ -58,6 +58,7 @@ export class OfficeScene extends Phaser.Scene {
   private userZoom = 1;
   private lastAuto = false;
   private lastFollow = "";
+  private cameraKey?: string;
   private footprint?: Phaser.GameObjects.Graphics;
   private groupDrag = new Map<string, Point>();
   resetCamera() {
@@ -332,6 +333,11 @@ export class OfficeScene extends Phaser.Scene {
     return key;
   }
   update(time: number, delta: number) {
+    if (this.cameraKey !== this.state.cameraKey) {
+      this.cameraKey = this.state.cameraKey;
+      this.resetCamera();
+      this.manualCamera = false;
+    }
     if (!this.background || !this.dragging) {
       const signature = JSON.stringify([
         this.viewport,

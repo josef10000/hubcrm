@@ -1,8 +1,9 @@
+import { FloorInterval } from './FloorPresentation';
 import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Minimize2, Trash2 } from "lucide-react";
+import { Minimize2, Play, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
 import { agentPose, HabblaudCharacter } from "../officeArt/HabblaudCharacter";
 import { getFloorAgents, statusLabel } from "./officeModel";
@@ -55,6 +56,7 @@ export function OfficeRoom({
   lighting = "auto",
   cameraAgentId,
   activityCamera = false,
+  presenting = false,
   agents,
   stationAgents,
   areas,
@@ -82,6 +84,7 @@ export function OfficeRoom({
   lighting?: string;
   cameraAgentId?: string;
   activityCamera?: boolean;
+  presenting?: boolean;
   onAgentAction?: (
     agent: OfficeAgent,
     action: "chat" | "follow" | "edit" | "station",
@@ -176,6 +179,7 @@ export function OfficeRoom({
     >
       <PhaserOffice
         state={{
+          cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,
           areas,
           props: sceneProps,
@@ -381,6 +385,7 @@ export function OfficeRoom({
 }
 
 export function FullscreenFloorBoard({
+  presentation,
   nightBrightness,
   lighting,
   floors,
@@ -399,6 +404,7 @@ export function FullscreenFloorBoard({
 }: {
   nightBrightness?: number;
   lighting?: string;
+  presentation?: { start: () => void; seconds: number; onSeconds: (value: number) => void };
   floors: OfficeFloor[];
   agents: OfficeAgent[];
   stationAgents: OfficeAgent[];
@@ -427,6 +433,10 @@ export function FullscreenFloorBoard({
           {floors.length} {floors.length === 1 ? "andar" : "andares"} ·{" "}
           {agents.length} personagens
         </span>
+        {presentation && (floors.length > 1 ? <div className="office-tour-start">
+          <FloorInterval seconds={presentation.seconds} onChange={presentation.onSeconds}/>
+          <button type="button" onClick={presentation.start}><Play size={15}/>Iniciar apresentação</button>
+        </div> : <small>Adicione outro andar para iniciar a apresentação.</small>)}
       </header>
       <div className="office-floor-board-grid">
         {floors.map((floor, index) => {

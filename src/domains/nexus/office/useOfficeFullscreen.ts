@@ -10,7 +10,8 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   const [controlsOpen, setControlsOpen] = useState(false);
   const [mode, setMode] = useState<OfficeViewMode>('floor');
   const [rotationSeconds, setRotationSeconds] = useState(12);
-  const [rotationOrder, setRotationOrder] = useState<RotationOrder>('random');
+  const [rotationOrder, setRotationOrder] = useState<RotationOrder>('sequence');
+  const [paused, setPaused] = useState(false);
   const [focusedFloorId, setFocusedFloorId] = useState('');
   const fullscreen = nativeFullscreen || fallbackFullscreen;
 
@@ -53,20 +54,21 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
     return () => document.removeEventListener('keydown', closeWithEscape);
   }, [fallbackFullscreen]);
 
+  // Live updates can replace floor objects without changing their order.
+  const floorIds = JSON.stringify(floors.map(floor => floor.id));
+  const currentIndex = Math.max(0, floors.findIndex(floor => floor.id === focusedFloorId));
+  function stepFloor(step: number) {
+    if (floors.length) setFocusedFloorId(floors[(currentIndex + step + floors.length) % floors.length].id);
+  }
   useEffect(() => {
-    if (!fullscreen || mode !== 'rotate-floors' || floors.length < 2) return;
-    const timer = window.setInterval(() => {
-      setFocusedFloorId(current => {
-        if (rotationOrder === 'sequence') {
-          const next = (floors.findIndex(floor => floor.id === current) + 1) % floors.length;
-          return floors[next].id;
-        }
-        const choices = floors.filter(floor => floor.id !== current);
-        return choices[Math.floor(Math.random() * choices.length)].id;
-      });
+    const ids: string[] = JSON.parse(floorIds);
+    if (!fullscreen || mode !== 'rotate-floors' || paused || ids.length < 2) return;
+    const timer = window.setTimeout(() => {
+      const step = rotationOrder === 'sequence' ? 1 : 1 + Math.floor(Math.random() * (ids.length - 1));
+      setFocusedFloorId(ids[(currentIndex + step) % ids.length]);
     }, rotationSeconds * 1000);
-    return () => window.clearInterval(timer);
-  }, [fullscreen, mode, floors, rotationOrder, rotationSeconds]);
+    return () => window.clearTimeout(timer);
+  }, [fullscreen, mode, floorIds, currentIndex, paused, rotationOrder, rotationSeconds]);
 
   async function toggleFullscreen() {
     if (fallbackFullscreen) {
@@ -93,12 +95,15 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   }
 
   function changeMode(next: OfficeViewMode) {
-    if (next === 'rotate-floors' && activeFloorId) setFocusedFloorId(activeFloorId);
+    if (next === 'rotate-floors' && mode !== next) {
+      setPaused(false);
+      setFocusedFloorId(activeFloorId ?? floors[0]?.id ?? '');
+    }
     setMode(next);
   }
 
   return {
     pageRef, fullscreen, controlsOpen, setControlsOpen, mode, changeMode, toggleFullscreen,
-    rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder, focusedFloorId, setFocusedFloorId,
+    paused, setPaused, stepFloor, rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder, focusedFloorId, setFocusedFloorId,
   };
 }
