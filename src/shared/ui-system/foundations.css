@@ -288,3 +288,11 @@ input[type="number"]::-webkit-outer-spin-button {
   appearance: none;
   margin: 0;
 }
+
+/* Dense navigation popovers need enough contrast over live dashboard content. */
+.business-areas-menu {
+  --hub-panel-bg: var(--surface-bg);
+  --hub-blur: 24px;
+  isolation: isolate;
+  overscroll-behavior: contain;
+}

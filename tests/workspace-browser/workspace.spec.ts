@@ -822,7 +822,20 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await page.getByRole('link',{name:'Central de negócios'}).click();
   await expect(page.getByRole('heading',{name:'O que merece atenção'})).toBeVisible();
+  const scrollBeforeMenu = await page.evaluate(() => document.scrollingElement?.scrollTop || 0);
   await page.getByRole('button',{name:'Escolher área da Central'}).click();
+  const menu = page.locator('#business-areas-menu');
+  await expect(menu).toBeVisible();
+  await page.screenshot({path:'test-results/business-menu-fixed.png'});
+  const menuLayout = await menu.evaluate(element => {
+    const [first, second] = [...element.querySelectorAll('section')].map(section => section.getBoundingClientRect());
+    const bounds = element.getBoundingClientRect();
+    return { firstRight: first.right, firstBottom: first.bottom, secondLeft: second.left, secondTop: second.top, width: bounds.width, viewportWidth: innerWidth, surface: getComputedStyle(element).backgroundColor };
+  });
+  expect(menuLayout.firstRight <= menuLayout.secondLeft || menuLayout.firstBottom <= menuLayout.secondTop).toBe(true);
+  expect(menuLayout.width).toBeLessThanOrEqual(menuLayout.viewportWidth);
+  expect(menuLayout.surface).toMatch(/^rgb\(/);
+  expect(await page.evaluate(() => document.scrollingElement?.scrollTop || 0)).toBe(scrollBeforeMenu);
   await page.getByRole('searchbox',{name:'Buscar área'}).fill('depend');
   await expect(page.locator('#business-areas-menu').getByRole('button',{name:'Dependências',exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
