@@ -1217,3 +1217,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 
 ## 2026-12-14 — Campos numéricos uniformes
 - Os controles nativos de incremento dos navegadores foram ocultados globalmente em foundations.css. Inputs numéricos preservam semântica, validação e teclas de seta. Documentado em docs/ui-interaction-rules.md.
+
+
+## 2026-12-14 — Navegação compacta da Central de Negócios
+- BusinessView usa BusinessNavigation com seletor pesquisável, grupos Acompanhar/Planejar/Gerenciar, fechamento fora/Escape e até cinco favoritos locais por uid/org. Visão geral é a entrada padrão e reúne atalhos para decisões, saúde e vendas com dados reais. Links diretos ?tab= continuam válidos.
+- Saúde dos dados prioriza pendências, recolhe verificações sem problemas e mostra última consulta e leitura parcial. Teste de navegação autenticada atualizado para o seletor.

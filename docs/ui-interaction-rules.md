@@ -45,3 +45,8 @@ Catálogos extensos ficam recolhíveis. Estados operacionais dependem de verific
 ## Campos numéricos
 
 O Hub oculta as setas nativas dos campos `type=number` em todos os temas para preservar a aparência dos controles. O campo continua numérico, editável pelo teclado e sujeito a `min`, `max` e `step`. Quando uma tarefa exigir botões de ajuste, use controles explícitos com rótulos acessíveis e cores do tema.
+
+
+## Central de Negócios
+
+A Central usa seletor de áreas no cabeçalho, pesquisável e fechado por Escape ou clique externo. A faixa de até cinco favoritos é guardada apenas neste dispositivo por conta e organização. A Visão geral é a entrada padrão. Saúde dos dados apresenta primeiro pendências observadas e recolhe verificações sem problemas, sempre exibindo horário da última consulta e aviso de leitura parcial.

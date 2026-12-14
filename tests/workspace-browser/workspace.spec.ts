@@ -821,8 +821,15 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await page.getByRole('link',{name:'Central de negócios'}).click();
+  await expect(page.getByRole('heading',{name:'O que merece atenção'})).toBeVisible();
+  await page.getByRole('button',{name:'Escolher área da Central'}).click();
+  await page.getByRole('searchbox',{name:'Buscar área'}).fill('depend');
+  await expect(page.locator('#business-areas-menu').getByRole('button',{name:'Dependências',exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#business-areas-menu')).toHaveCount(0);
   for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault'],['Links','Hub Links'],['Canais e sites','Canais, sites e distribuição'],['Decisões','O que precisa de você'],['Ativos digitais','Ativos digitais'],['Dependências','Mapa de dependências']]){
-    await page.getByRole('navigation',{name:'Áreas da Central'}).getByRole('button',{name:area,exact:true}).click();
+    await page.getByRole('button',{name:'Escolher área da Central'}).click();
+    await page.locator('#business-areas-menu').getByRole('button',{name:area,exact:true}).click();
     await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
   }
   const workspaceNavigation = page.locator('[data-workspace-navigation]');

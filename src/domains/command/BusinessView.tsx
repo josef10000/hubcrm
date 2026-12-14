@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { BusinessNavigation, businessSections as sections, businessTabs as tabs } from './BusinessNavigation';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
@@ -35,45 +36,6 @@ type Report = {
   tracking: { backend: string; dailyLimit: number };
   readAt: number;
 };
-const sections = [
-  'Vendas',
-  'Lançamentos',
-  'Saúde dos dados',
-  'Decisões',
-  'Simulador',
-  'Inteligência',
-  'Linha do tempo',
-  'Pulse',
-  'Automações',
-  'Biblioteca',
-  'Experimentos',
-  'Canais e sites',
-  'Links',
-  'Ativos digitais',
-  'Dependências',
-];
-const tabs = [
-  'vendas',
-  'lancamentos',
-  'saude',
-  'decisoes',
-  'simulador',
-  'inteligencia',
-  'historico',
-  'pulse',
-  'automacoes',
-  'biblioteca',
-  'experimentos',
-  'distribuicao',
-  'links',
-  'ativos',
-  'dependencias',
-];
-const groups = [
-  ['Acompanhar', 0, 5, 6, 7],
-  ['Planejar', 1, 4, 10],
-  ['Gerenciar', 11, 12, 13, 14, 8, 9, 2, 3],
-] as const;
 const day = (ms: number) => new Date(ms - 10800000).toISOString().slice(0, 10);
 const sources = ['Digital', 'Físico', 'Afiliado'];
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -84,7 +46,7 @@ export default function BusinessView() {
   const privateMode = useHubPrivacy();
   const { data: offers, isPending, isError } = useOffers();
   const [params, setParams] = useSearchParams();
-  const active = Math.max(0, tabs.indexOf(params.get('tab') || ''));
+  const active = Math.max(0, tabs.indexOf((params.get('tab') || 'inicio') as typeof tabs[number]));
   const section = sections[active];
   const [days, setDays] = useState(1);
   const [filter, setFilter] = useState('');
@@ -96,7 +58,7 @@ export default function BusinessView() {
   const report = useQuery({
     queryKey: ['business', orgId, uid, from, to],
     queryFn: ({ signal }) => growthRequest<Report>(orgId!, 'business', undefined, { from, to }, signal),
-    enabled: !!orgId && isOwner && [0, 2, 3].includes(active),
+    enabled: !!orgId && isOwner && [0, 2, 3, 15].includes(active),
     staleTime: 90000,
     refetchInterval: 180000,
     retry: 1,
@@ -159,26 +121,19 @@ export default function BusinessView() {
           Operações e agentes →
         </Link>
       </header>
-      <nav aria-label="Áreas da Central" className="my-5 flex flex-wrap gap-3 border-y border-current/10 py-3">
-        {groups.map(([label, ...ids]) => (
-          <div key={label} className="min-w-0">
-            <div className="pl-2 text-[10px] font-semibold uppercase tracking-widest text-text-muted">{label}</div>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {ids.map((i) => (
-                <button
-                  key={i}
-                  aria-pressed={i === active}
-                  onClick={() => setParams({ tab: tabs[i] })}
-                  className="rounded-xl px-2 py-2 text-sm hover:bg-white/5 aria-pressed:bg-primary-500/15 aria-pressed:text-primary-400"
-                >
-                  {sections[i]}
-                </button>
-              ))}
-            </div>
+      <BusinessNavigation scope={`${uid}:${orgId}`} active={active} onChange={index=>setParams({tab:tabs[index]})}/>
+      <div className="my-5 border-t border-current/10"/>
+      {active === 15 ? (
+        <section className="space-y-6" aria-label="Visão geral da Central">
+          <div><p className="text-xs font-semibold uppercase tracking-widest text-primary-400">Seu centro de operação</p><h2 className="mt-1 text-2xl font-semibold">O que merece atenção</h2><p className="mt-1 text-sm text-text-muted">Pendências e caminhos para continuar o trabalho.</p></div>
+          <div className="grid gap-3 md:grid-cols-3">
+            <button type="button" onClick={()=>setParams({tab:'decisoes'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">DECISÕES</span><strong className="mt-3 block text-lg">Revisar pendências →</strong><span className="mt-2 block text-sm text-text-muted">Aprovações, lançamentos e cadastros.</span></button>
+            <button type="button" onClick={()=>setParams({tab:'saude'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">SAÚDE DOS DADOS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':data?.partial||data?.invalid||data?.duplicates?'Verificar registros':'Verificações em dia'} →</strong><span className="mt-2 block text-sm text-text-muted">{data?`Consulta às ${new Date(data.readAt).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})}`:'Cobertura do período atual'}</span></button>
+            <button type="button" onClick={()=>setParams({tab:'vendas'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">VENDAS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':`${privateMode?'****':rows.length} registros no período`} →</strong><span className="mt-2 block text-sm text-text-muted">Abrir resultados comerciais.</span></button>
           </div>
-        ))}
-      </nav>
-      {active === 3 ? (
+          <div className="flex flex-wrap gap-3"><Link to="/products" className="text-sm text-primary-400">Produtos →</Link><Link to="/growth" className="text-sm text-primary-400">Crescimento →</Link><Link to="/operations" className="text-sm text-primary-400">Operações e agentes →</Link></div>
+        </section>
+      ) : active === 3 ? (
         <Suspense fallback={<p role="status">Abrindo decisões…</p>}><DecisionCenter orgId={orgId} products={checks.map(c=>({id:c.id,name:c.name,missing:c.tasks.filter(t=>!t[1]).map(t=>t[0])}))} sales={rows} quality={data?{invalid:data.invalid,duplicates:data.duplicates,partial:data.partial}:undefined} masked={privateMode}/></Suspense>
       ) : active >= 4 ? (
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
@@ -339,29 +294,14 @@ export default function BusinessView() {
                   )}
                 </>
               ) : (
-                <section className="hub-panel space-y-4 p-5">
-                  <h2>{section === sections[3] ? 'Sugestões com base nos registros' : 'Cobertura dos dados'}</h2>
-                  {isError || isPending ? (
-                    <p>Catálogo ainda não disponível</p>
-                  ) : (
-                    recommendations.map(([count, title, advice, url]) =>
-                      section === sections[3] && !count ? null : (
-                        <Link key={title} to={url} className="block border-b border-text-muted/20 pb-3">
-                          <strong>
-                            {privateMode ? '****' : count} {title}
-                          </strong>
-                          {!!count && <p className="text-sm text-text-muted">{advice} →</p>}
-                        </Link>
-                      ),
-                    )
-                  )}
-                  {!isError && !isPending && !recommendations.some(([n]) => n) && (
-                    <p>Nenhuma pendência detectada neste recorte.</p>
-                  )}
-                  <p className="text-xs text-text-muted">
-                    Rastreamento configurado em {data.tracking.backend} · limite interno de{' '}
-                    {data.tracking.dailyLimit} eventos por dia
-                  </p>
+                <section className="space-y-5">
+                  <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-primary-400">Confiabilidade</p><h2 className="mt-1 text-xl font-semibold">Saúde dos dados</h2><p className="mt-1 text-sm text-text-muted">Confira os registros que precisam de revisão neste período.</p></div><span className="text-xs text-text-muted">Última consulta {new Date(data.readAt).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})}</span></div>
+                  {isError || isPending ? <p role="status">Catálogo ainda não disponível.</p> : <>
+                    {recommendations.some(([n])=>!!n) ? <div className="hub-panel p-5"><h3 className="mb-4 font-semibold text-accent-warning">Precisa de atenção</h3><div className="divide-y divide-current/10">{recommendations.filter(([n])=>!!n).map(([count,title,advice,url])=><Link key={title} to={url} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-primary-400"><span><strong>{privateMode?'****':count} {title}</strong><small className="mt-1 block text-text-muted">{advice}</small></span><span aria-hidden="true">→</span></Link>)}</div></div> : <div className="hub-panel p-5"><h3 className="font-semibold text-accent-success">Nenhuma pendência detectada neste recorte</h3><p className="mt-1 text-sm text-text-muted">As verificações abaixo mostram o que foi consultado.</p></div>}
+                    <details className="hub-panel p-5"><summary className="cursor-pointer font-medium">Ver verificações sem problemas</summary><div className="mt-4 divide-y divide-current/10">{recommendations.filter(([n])=>!n).map(([,title,,url])=><Link key={title} to={url} className="flex justify-between gap-3 py-2 text-sm"><span>{title}</span><span className="text-accent-success">0 encontrado</span></Link>)}</div></details>
+                  </>}
+                  {data.partial&&<p role="alert" className="text-sm text-accent-warning">Consulta parcial. O limite é de 3.000 registros por fonte.</p>}
+                  <p className="text-xs text-text-muted">Rastreamento configurado em {data.tracking.backend} · limite interno de {data.tracking.dailyLimit} eventos por dia</p>
                 </section>
               )}
             </>
