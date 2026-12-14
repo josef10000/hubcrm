@@ -22,6 +22,7 @@ export function paintOfficeLamps(
       .fillStyle(0xffe8b5, 0.55 + 0.4 * strength)
       .fillRoundedRect(x - 9, y - 5, 18, 5, 2);
   };
+  if(areas[0]?.openPlan){for(const x of [95,375,625,905])lamp(x,128,true);return;}
   for (const x of [55, 330, 670, 945])
     for (const y of [68, 296, 573]) lamp(x, y, true);
   for (const station of workingStations)

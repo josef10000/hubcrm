@@ -5,19 +5,21 @@ import type { OfficeRuntimeSnapshot } from './useOfficeRuntime';
 
 type AgentPreview = Pick<OfficeAgent, 'floorId' | 'areaId' | 'status' | 'update' | 'activity' | 'walking'>;
 
-function simulationStep(agent: OfficeAgent, floors: OfficeFloor[], step: number, index: number) {
+export function simulationStep(agent: OfficeAgent, floors: OfficeFloor[], step: number, index: number) {
   const currentFloor = floors.find(floor => floor.id === agent.floorId);
   const buildingFloors = floors.filter(floor => floor.operationId === currentFloor?.operationId);
   const activity: OfficeActivity | undefined = step % 9 === 0 ? 'meal' : step % 7 === 0 ? 'pool' : step % 4 === 0 ? 'rest' : undefined;
-  const preferredKinds: OfficeRoomKind[] = activity === 'meal' ? ['kitchen', 'lounge'] : activity === 'pool' ? ['game', 'lounge'] : ['lounge', 'game'];
+  const preferredKinds: OfficeRoomKind[] = activity === 'meal' ? ['kitchen', 'lounge'] : activity === 'pool' ? ['game'] : ['lounge', 'game'];
   const leisureSpots = buildingFloors.flatMap(floor =>
     floor.areas.filter(area => preferredKinds.includes(area.kind ?? 'bay')).map(area => ({ floor, area })),
   );
-  const status: AgentStatus = step % 5 === 0 ? 'review'
+  const games=buildingFloors.find(floor=>floor.areas[0]?.openPlan);
+  const visit=games && !activity && step%6===1 && step%5!==0;
+  const status: AgentStatus = visit?'idle': step % 5 === 0 ? 'review'
     : activity && leisureSpots.length ? 'break' : step % 2 === 0 ? 'idle' : 'working';
   const leisureSpot = status === 'break' ? leisureSpots[(step + index) % leisureSpots.length] : undefined;
-  const otherFloors = buildingFloors.filter(floor => floor.id !== agent.floorId);
-  const targetFloor = leisureSpot?.floor ?? (otherFloors.length && step % 3 === 0
+  const otherFloors = buildingFloors.filter(floor => floor.id !== agent.floorId && !floor.areas[0]?.openPlan);
+  const targetFloor = visit?games:leisureSpot?.floor ?? (otherFloors.length && (step % 3 === 0 || currentFloor?.areas[0]?.openPlan)
     ? otherFloors[(step + index) % otherFloors.length] : currentFloor);
   const destinations = targetFloor?.areas.filter(area => targetFloor.id !== agent.floorId || area.id !== agent.areaId) ?? [];
   const destination = leisureSpot?.area ?? (destinations.length
@@ -33,7 +35,8 @@ function simulationStep(agent: OfficeAgent, floors: OfficeFloor[], step: number,
   const activityLabel = currentActivity ? breakAction[currentActivity] : undefined;
 
   let update = 'Disponível para nova tarefa';
-  if (activityLabel) update = `${activityLabel} · ${destination?.name ?? 'área de convivência'}`;
+  if (visit) update = 'Pausa no salão de jogos';
+  else if (activityLabel) update = `${activityLabel} · ${destination?.name ?? 'área de convivência'}`;
   else if (status === 'review') update = 'Etapa demonstrativa pronta para revisão';
   else if (walking) update = `Caminhando para ${destinationLabel}`;
   else if (status === 'working') update = `Demonstração: ${agent.task}`;

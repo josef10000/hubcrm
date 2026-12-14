@@ -87,3 +87,9 @@ Em **Configurar → Iluminação → Luz local**, o amanhecer e o entardecer aco
 **Configurar → Clima** permite trocar ou desconectar a cidade. O padrão é Carapicuíba, SP. A escolha fica no navegador. A busca envia o nome digitado ao serviço de geocodificação do [Open-Meteo](https://open-meteo.com/). A previsão usa as coordenadas públicas da cidade e dispensa GPS. As estimativas de precipitação e nebulosidade são atualizadas a cada 15 minutos com a página visível. Se a consulta falhar, o Office usa o relógio do dispositivo e desliga a chuva automática.
 
 O botão de chuva altera todas as janelas durante a sessão. Para retomar os dados da cidade, escolha **Configurar → Clima → Voltar ao automático**.
+
+### Andar Jogos
+
+Na operação principal, escolha **Jogos** no elevador ou no seletor de andar. O salão usa toda a área sob as janelas, com um piso contínuo e sem divisórias. A simulação permite que os agentes visitem os fliperamas, as mesas e os sofás nas pausas. Os jogos são cenários animados para os agentes. Não há controle de partidas pelo usuário.
+
+Use **Configurar → Mover móveis** para reorganizar as peças. Se excluir o andar, use **Configurar → Operações e andares → Modelo → Jogos · salão aberto → Novo andar** para recriá-lo. O mesmo modelo pode ser usado em outras operações.

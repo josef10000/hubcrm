@@ -1,3 +1,4 @@
+import {drawTable} from "./arcadeArt";
 import type Phaser from "phaser";
 import type { OfficePropKind } from "../officeModel";
 
@@ -5,6 +6,7 @@ export function drawOfficeFurniture(
   art: Phaser.GameObjects.Graphics,
   kind: OfficePropKind,
 ) {
+  if(kind==="foosball"||kind==="air-hockey")return drawTable(art,kind==="air-hockey");
   const { rect, panel } = painter(art);
   art.fillStyle(0x352b26, 0.3).fillRoundedRect(3, 6, 76, 41, 5);
   if (kind === "pouf") {

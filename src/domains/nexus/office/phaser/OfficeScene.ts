@@ -1,3 +1,5 @@
+import { cabinet, gameCarpet, machineDisplay } from "./arcadeArt";
+import { isGamesFloor } from "../gamesFloor";
 import { paintSky, sunlight } from "./sky";
 import { roomPlan, advanceDoor, opening } from "./officePlan";
 import { paintDoor } from "./doors";
@@ -56,6 +58,8 @@ export class OfficeScene extends Phaser.Scene {
   private reservations: Point[] = [];
   private lamps?: Phaser.GameObjects.Graphics;
   private lampSignature = "";
+  private machines: Array<{ graphic: Phaser.GameObjects.Graphics; image: Phaser.GameObjects.Image }> = [];
+  private machineTick = -1;
   private doors: Array<Point & { open: number; until: number; graphic: Phaser.GameObjects.Graphics }> = [];
   private stations: Array<{
     prop: OfficeProp;
@@ -110,6 +114,7 @@ export class OfficeScene extends Phaser.Scene {
     }
     if (this.state.editing) return;
     for (const area of this.state.areas) {
+      if (area.openPlan) continue;
       if (area.y * 6.4 >= 355) continue;
       const cx = area.x * 10 * this.viewport.stretch,
         y = area.y * 6.4 - 47;
@@ -223,6 +228,8 @@ export class OfficeScene extends Phaser.Scene {
     this.sun = sunlight(Date.now(), this.state.lighting, this.state.weather);
     this.background?.destroy(true);
     this.plaques = [];
+    this.machines = [];
+    this.machineTick = -1;
     this.doors = [];
     this.stations = [];
     this.background = this.add.container(0, 0).setDepth(-10);
@@ -237,14 +244,17 @@ export class OfficeScene extends Phaser.Scene {
     base.width = worldWidth;
     base.height = H;
     drawHall(base.getContext("2d")!, this.state);
+    const games = isGamesFloor(this.state.areas);
+    if (games) gameCarpet(base.getContext("2d")!, this.state.floorColor);
     this.textures.addCanvas(hall, base);
     this.shadows = [];
     this.nextSky = 0;
     this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
     this.background.add(this.add.image(0, 5, "shared-city").setOrigin(0).setDisplaySize(worldWidth, 59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
-    this.obstacles = [{ x: 500, y: 48, w: 1000, h: 76 }];
+    this.obstacles = [games ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 }];
     for (const area of this.state.areas) {
+      if (area.openPlan) continue;
       const x = Math.round(area.x * 10),
         y = Math.round(area.y * 6.4);
       const night = this.sun.daylight < 0.25;
@@ -306,11 +316,13 @@ export class OfficeScene extends Phaser.Scene {
       const width = size * Math.min(1.18, Math.sqrt(stretch));
       const key = this.textures.exists("local-" + prop.kind)
         ? "local-" + prop.kind
-        : prop.kind === "workstation"
-          ? "station-" + (prop.workstationModel || "desktop")
-          : prop.kind === "meeting-table"
-            ? "boardroom"
-            : prop.kind;
+        : prop.kind === "arcade"
+          ? "cabinet-" + (this.machines.length % 6)
+          : prop.kind === "workstation"
+            ? "station-" + (prop.workstationModel || "desktop")
+            : prop.kind === "meeting-table"
+              ? "boardroom"
+              : prop.kind;
       if (!this.textures.exists(key) && (prop.kind === "workstation" || prop.kind === "meeting-table")) {
         const art = this.make.graphics({ x: 0, y: 0 });
         if (prop.kind === "workstation") {
@@ -322,6 +334,8 @@ export class OfficeScene extends Phaser.Scene {
         }
         art.destroy();
       }
+      if (prop.kind === "arcade" && !this.textures.exists(key))
+        this.textures.addCanvas(key, cabinet(this.machines.length));
       let image: Phaser.GameObjects.Image;
       if (this.textures.exists(key)) image = this.add.image(x, y, key);
       else {
@@ -340,6 +354,8 @@ export class OfficeScene extends Phaser.Scene {
         .setDepth(y)
         .setName(prop.id)
         .setFlipX((prop.rotation ?? 0) % 360 >= 180);
+      if (prop.kind === "arcade" && !key.startsWith("local-"))
+        this.machines.push({ image, graphic: this.add.graphics().setData("officeProp", true) });
       if (prop.kind === "workstation" && !key.startsWith("local-")) {
         this.stations.push({
           prop,
@@ -369,11 +385,15 @@ export class OfficeScene extends Phaser.Scene {
       if (this.state.editing) shadow.setVisible(false);
       // Props remain independent scene objects so their depth follows their position.
       image.setData("officeProp", true);
+      const height =
+        prop.kind === "arcade"
+          ? image.displayHeight * 0.82
+          : Math.min(games ? 80 : 42, image.displayHeight * (games ? 0.74 : 0.5));
       this.obstacles.push({
         x,
         y: y + 5,
-        w: (prop.rotation ?? 0) % 180 ? Math.min(42, image.displayHeight * 0.5) : size * 0.85,
-        h: (prop.rotation ?? 0) % 180 ? size * 0.85 : Math.min(42, image.displayHeight * 0.5),
+        w: (prop.rotation ?? 0) % 180 ? height : size * 0.85,
+        h: (prop.rotation ?? 0) % 180 ? size * 0.85 : height,
       });
     }
     this.tint = this.add.graphics().setDepth(2000).setData("officeProp", true);
@@ -448,6 +468,11 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     this.paintDaylight(time);
+    const tick = this.state.reducedMotion ? 0 : Math.floor(time / 125);
+    if (this.machines.length && (this.machineTick !== tick || this.dragging)) {
+      this.machineTick = tick;
+      this.machines.forEach(({ image, graphic }, i) => machineDisplay(graphic, image, i, tick));
+    }
     for (const object of this.children.list) {
       if (object instanceof Phaser.GameObjects.Image && object.name)
         object.setTint(

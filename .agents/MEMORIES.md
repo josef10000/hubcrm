@@ -1263,3 +1263,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Paisagem compartilhada do Office
 - A vista do corredor e das salas usa uma única textura de céu por cena, recortada por posição horizontal. Não desenhar cidades independentes nos fundos das salas. Os andares usam tempo absoluto para sincronizar nuvens, luzes e chuva.
 - O provedor em `AgentOfficeView` compartilha clima e controle manual entre os andares. `officeWeather.tsx` consulta Open-Meteo por cidade, com Carapicuíba como padrão, sem persistência no Firestore ou acesso ao GPS pelo Office. A preferência de cidade e a desconexão ficam no navegador.
+
+## Salão de jogos
+- O andar Jogos usa uma única área do tipo game com openPlan. O Phaser ignora as paredes e portas de sala nesse andar e usa o desenho de arcade e os obstáculos dos próprios móveis.
+- O campo gamesAdded na operação registra a instalação inicial para preservar exclusões manuais. O salão não cria agentes e a simulação de pausas não altera eventos ou agentes reais.

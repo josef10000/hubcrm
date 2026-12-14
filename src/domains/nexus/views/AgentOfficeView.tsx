@@ -143,7 +143,7 @@ export default function AgentOfficeView() {
     const floorStyle = floorStyles[operationFloors.length % floorStyles.length];
     const floor = createTemplateFloor(activeOperation?.id ?? MAIN_OPERATION_ID, index, template, floorStyle);
     setFloors(current => [...current, floor]);
-    setAgents(current => [...current, makeRoomAgent(floor.areas[0], floor.id, 'Equipe da operação', activeOperation?.name ?? 'Operação principal')]);
+    if (template !== 'arcade') setAgents(current => [...current, makeRoomAgent(floor.areas[0], floor.id, 'Equipe da operação', activeOperation?.name ?? 'Operação principal')]);
     setActiveOperationId(floor.operationId);
     setActiveFloorId(floor.id);
     setSelectedId('');

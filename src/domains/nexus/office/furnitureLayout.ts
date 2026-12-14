@@ -1,3 +1,4 @@
+import {fitGamesFloor,isGamesFloor} from "./gamesFloor";
 import type { OfficeArea, OfficeProp, OfficePropKind, OfficeRoomKind } from "./officeModel";
 import { roomPlan } from "./phaser/officePlan";
 
@@ -7,6 +8,7 @@ const rooms: Partial<Record<OfficePropKind, OfficeRoomKind[]>> = {
   sofa: ["lounge"],
   pouf: ["lounge"],
   "pool-table": ["game"],
+  arcade:["game"],foosball:["game"],"air-hockey":["game"],
   fridge: ["kitchen"],
   "kitchen-counter": ["kitchen"],
   desk: ["bay", "private-office", "team-office"],
@@ -32,6 +34,7 @@ function footprint(p: OfficeProp) {
 }
 
 export function fitFurniture(areas: OfficeArea[], props: OfficeProp[]) {
+  if(isGamesFloor(areas))return fitGamesFloor(props);
   const plans = areas.map((area) => ({ area, ...roomPlan(area, areas) }));
   const placed: OfficeProp[] = [];
   const occupied: Array<{ x: number; y: number; w: number; h: number }> = [];

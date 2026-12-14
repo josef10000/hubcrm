@@ -1,3 +1,4 @@
+import { gamesFloor,isGamesFloor } from "./gamesFloor";
 import {
   defaultEventSettings, ensureOperationAgents, LEGACY_STORAGE_VERSION, MAIN_FLOOR_ID, MAIN_OPERATION_ID,
   migrateFloorFurniture, migrateLegacyOperations, normalizeOfficeEvents, normalizeOfficeFloor,
@@ -14,8 +15,8 @@ interface OfficeConfiguration {
 }
 
 export const initialOfficeConfiguration = {
-  operations: starterOperations,
-  floors: starterFloors,
+  operations: starterOperations.map<OfficeOperation>(op=>({...op,gamesAdded:true})),
+  floors: [...starterFloors,gamesFloor(MAIN_OPERATION_ID)],
   agents: starterAgents,
   eventSettings: defaultEventSettings,
   activeOperationId: MAIN_OPERATION_ID,
@@ -55,6 +56,13 @@ function hydrate(raw: Record<string, unknown>, legacy: boolean) {
     ? { operations, floors, agents: ensureOperationAgents(operations, floors, agents) }
     : migrateLegacyOperations(floors, agents);
 
+  // Install once for existing offices. Keep the marker if the owner subsequently removes the floor.
+  const main = office.operations.find(op=>op.id===MAIN_OPERATION_ID) ?? office.operations[0];
+  if(main && !main.gamesAdded){
+    office.operations=office.operations.map(op=>op.id===main.id?{...op,gamesAdded:true}:op);
+    if(!office.floors.some(f=>f.id==="office-arcade" || (f.operationId===main.id && isGamesFloor(f.areas))))
+      office.floors=[...office.floors,gamesFloor(main.id)];
+  }
   const preferredFloor = office.floors.find(floor => floor.id === raw.activeFloorId) ?? office.floors[0];
   const activeOperation = office.operations.find(operation => operation.id === raw.activeOperationId);
   const activeOperationId = activeOperation?.id ?? preferredFloor?.operationId ?? MAIN_OPERATION_ID;

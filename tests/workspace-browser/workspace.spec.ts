@@ -618,10 +618,11 @@ test('cycles full-screen Office floors from the overview and returns to the grid
   await page.goto('/workspace/office');
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
-  await click('Configurar escritório');
-  await click('Operações e andares');
-  await click('Novo andar');
-  await page.getByRole('dialog').getByRole('button',{ name:'Fechar',exact:true }).click();
+  await click('Elevador');
+  await page.getByRole('group',{name:'Escolha o andar'}).getByRole('button',{name:/Jogos/}).click();
+  await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Jogos');
+  await page.waitForTimeout(600);
+  await page.screenshot({path:'test-results/office-arcade.png'});
   const lift = page.getByRole('group',{name:'Escolha o andar'});
   await click('Elevador');
   await lift.getByRole('button').first().click();

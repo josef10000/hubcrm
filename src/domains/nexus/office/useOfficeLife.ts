@@ -12,10 +12,8 @@ export interface OfficeLifePose {
   facing?: "up" | "down" | "left" | "right";
   propId?: string;
 }
-const hash = (id: string) =>
-  [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
-const clamp = (value: number, low: number, high: number) =>
-  Math.max(low, Math.min(high, value));
+const hash = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** Decorative presence only: never changes runtime status, tasks, or event history. */
 export function useOfficeLife(
@@ -44,26 +42,72 @@ export function planOfficeLife(
 ) {
   const poses = new Map<string, OfficeLifePose>();
   if (!enabled) return poses;
+  if (areas[0]?.openPlan) {
+    const spots = props
+      .filter(
+        (p) =>
+          !p.hidden && ["pool-table", "arcade", "air-hockey", "foosball", "pouf", "sofa"].includes(p.kind),
+      )
+      .flatMap((p) =>
+        ["pool-table", "air-hockey", "foosball"].includes(p.kind)
+          ? [
+              { p, side: -1 },
+              { p, side: 1 },
+            ]
+          : [{ p, side: 0 }],
+      );
+    const claimed = new Set<number>();
+    const round = Math.floor(now / 45000);
+    for (const agent of agents
+      .filter((a) => !a.walking && ["break", "idle"].includes(a.status))
+      .sort((a, b) => Number(b.activity === "pool") - Number(a.activity === "pool"))) {
+      const preferred =
+        agent.activity === "pool" ? "pool-table" : agent.activity === "rest" ? "sofa" : ["arcade","foosball","arcade","air-hockey"][(round+hash(agent.id))%4];
+      let i = spots.findIndex(({ p }, i) => p.kind === preferred && !claimed.has(i));
+      if (i < 0) i = spots.findIndex((_, i) => !claimed.has(i));
+      if (i < 0) break;
+      if (preferred === "arcade" && spots[i].p.kind === "arcade") {
+        const machines = spots
+          .map(({ p }, n) => (p.kind === "arcade" ? n : -1))
+          .filter((n) => n >= 0 && !claimed.has(n));
+        i = machines[(round + hash(agent.id)) % machines.length];
+      }
+      claimed.add(i);
+      const { p, side } = spots[i];
+      const seated = p.kind === "sofa" || p.kind === "pouf";
+      const angle = ((p.rotation ?? 0) * Math.PI) / 180;
+      const dx = side * (p.size * 0.375 + 22),
+        dy = side ? 0 : p.kind === "arcade" ? 55 : 30;
+      poses.set(agent.id, {
+        x: p.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) / 10,
+        y: p.y + (dx * Math.sin(angle) + dy * Math.cos(angle)) / 6.4,
+        propId: p.id,
+        seated,
+        moving: false,
+        social: false,
+        label: seated ? "Descansando" : p.kind === "pool-table" ? "Preparando a tacada" : "Jogando",
+        facing: side === -1 ? "right" : side === 1 ? "left" : seated ? "down" : "up",
+      });
+    }
+    return poses;
+  }
   const available = agents
-    .filter(
-      (agent) =>
-        !agent.walking && (agent.status === "idle" || agent.status === "break"),
-    )
+    .filter((agent) => !agent.walking && (agent.status === "idle" || agent.status === "break"))
     .sort((a, b) => a.id.localeCompare(b.id));
   // Change the pairing only after the quiet interval, so nobody leaves mid-conversation.
   const first = Math.floor(now / 135000) % Math.max(available.length, 1);
   const socialAgents = available.slice(first).concat(available.slice(0, first));
   const lounge = areas.find((room) => room.kind === "lounge");
-  const nearLounge = (point: {x:number; y:number}) =>
+  const nearLounge = (point: { x: number; y: number }) =>
     !!lounge && Math.abs(point.x - lounge.x) < 14 && Math.abs(point.y - lounge.y) < 18;
-  const otherRooms = areas.filter(room => !nearLounge(room));
+  const otherRooms = areas.filter((room) => !nearLounge(room));
   const canChat = (a: OfficeAgent, b: OfficeAgent) => {
     const phase = Math.floor(now / 45000) % 3;
     return phase !== 2 && (phase === 1 || a.personality === "social" || b.personality === "social");
   };
   // Reserve the café before assigning independent breaks, regardless of agent order.
   let loungeVisitors = socialAgents.length >= 2 && canChat(socialAgents[0], socialAgents[1]) ? 2 : 0;
-  const cafeTable = props.find(p => !p.hidden && p.kind === "coffee-table" && nearLounge(p));
+  const cafeTable = props.find((p) => !p.hidden && p.kind === "coffee-table" && nearLounge(p));
   const occupied = new Map<string, number>();
   for (const agent of [...agents].sort((a, b) => a.id.localeCompare(b.id))) {
     if (
@@ -75,30 +119,19 @@ export function planOfficeLife(
       continue;
     const seed = hash(agent.id);
     const period =
-      (agent.personality === "active"
-        ? 50000
-        : agent.personality === "calm"
-          ? 95000
-          : 70000) +
+      (agent.personality === "active" ? 50000 : agent.personality === "calm" ? 95000 : 70000) +
       (seed % 17000);
     const cycle = Math.floor((now + (seed % period)) / period);
     const elapsed = (now + (seed % period)) % period;
-    const home = areas.find((area) => area.id === agent.areaId) ??
-      areas[0] ?? { x: 50, y: 55 };
+    const home = areas.find((area) => area.id === agent.areaId) ?? areas[0] ?? { x: 50, y: 55 };
     const station = props.find(
-      (prop) =>
-        !prop.hidden &&
-        prop.agentId === agent.id &&
-        prop.kind === "workstation",
+      (prop) => !prop.hidden && prop.agentId === agent.id && prop.kind === "workstation",
     );
     // Active tasks retain their truthful badge while the character takes occasional walks.
-    const atDesk =
-      agent.status === "working" && (cycle % 3 !== 1 || elapsed > 30000);
+    const atDesk = agent.status === "working" && (cycle % 3 !== 1 || elapsed > 30000);
     const socialIndex = socialAgents.findIndex((item) => item.id === agent.id);
     const partner =
-      socialIndex >= 0
-        ? socialAgents[socialIndex % 2 ? socialIndex - 1 : socialIndex + 1]
-        : undefined;
+      socialIndex >= 0 ? socialAgents[socialIndex % 2 ? socialIndex - 1 : socialIndex + 1] : undefined;
     const social = Boolean(partner && canChat(agent, partner));
     const choices = props.filter(
       (prop) =>
@@ -115,8 +148,7 @@ export function planOfficeLife(
           "chair",
           "elevator",
         ].includes(prop.kind) &&
-        (occupied.get(prop.id) || 0) <
-          (prop.kind === "pool-table" || prop.kind === "sofa" ? 2 : 1),
+        (occupied.get(prop.id) || 0) < (prop.kind === "pool-table" || prop.kind === "sofa" ? 2 : 1),
     );
     const furniture =
       !atDesk && !social && choices.length && cycle % 4 !== 0
@@ -129,23 +161,23 @@ export function planOfficeLife(
     if (!social && !atDesk && nearLounge(furniture ?? area)) loungeVisitors++;
     const item = atDesk ? station : furniture;
     const kind = furniture?.kind;
-    const seated =
-      atDesk || kind === "pouf" || kind === "sofa" || kind === "chair";
+    const seated = atDesk || kind === "pouf" || kind === "sofa" || kind === "chair";
     const rotation = item?.rotation ?? 0;
     const angle = (rotation * Math.PI) / 180;
     const scaledWidth = (item?.size ?? 0) * 0.75;
     const side =
-      kind === "coffee-table" ? (slot ? 1 : -1) * (scaledWidth/2+24) : kind === "pool-table"
-        ? (slot ? 1 : -1) * (scaledWidth / 2 + 18)
-        : kind === "sofa"
-          ? (slot ? 1 : -1) * Math.max(18, scaledWidth * 0.25)
-          : 0;
+      kind === "coffee-table"
+        ? (slot ? 1 : -1) * (scaledWidth / 2 + 24)
+        : kind === "pool-table"
+          ? (slot ? 1 : -1) * (scaledWidth / 2 + 18)
+          : kind === "sofa"
+            ? (slot ? 1 : -1) * Math.max(18, scaledWidth * 0.25)
+            : 0;
     const offset = kind === "pool-table" || kind === "coffee-table" ? 0 : seated ? 30 : 32;
     const dx = side * Math.cos(angle) - offset * Math.sin(angle);
     const dy = side * Math.sin(angle) + offset * Math.cos(angle);
     const pair = Math.floor(socialIndex / 2);
-    const socialRoom =
-      pair === 0 && lounge ? lounge : (otherRooms[pair % otherRooms.length] ?? home);
+    const socialRoom = pair === 0 && lounge ? lounge : (otherRooms[pair % otherRooms.length] ?? home);
     const table = pair === 0 && cafeTable && Math.abs(cafeTable.x - socialRoom.x) < 6 ? cafeTable : undefined;
     // Stand to either side of the table, not between the table and the doorway.
     const chatX = table?.x ?? socialRoom.x;
@@ -155,11 +187,7 @@ export function planOfficeLife(
       : social
         ? chatX + (socialIndex % 2 ? 4 : -4)
         : (atDesk ? home.x : area.x) + ((seed % 3) - 1) * 7;
-    const y = item
-      ? item.y + dy / 6.4
-      : social
-        ? chatY
-        : (atDesk ? home.y : area.y) + 8;
+    const y = item ? item.y + dy / 6.4 : social ? chatY : (atDesk ? home.y : area.y) + 8;
     const facing = !item
       ? undefined
       : seated && !atDesk
@@ -178,7 +206,9 @@ export function planOfficeLife(
         ? "Na estação"
         : "Lendo"
       : social
-        ? speaking ? "Conversando · ambiente" : "Ouvindo · ambiente"
+        ? speaking
+          ? "Conversando · ambiente"
+          : "Ouvindo · ambiente"
         : kind === "coffee-table" || kind === "kitchen-counter"
           ? "Pausa para café"
           : kind === "pool-table"

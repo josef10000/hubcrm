@@ -5,6 +5,7 @@ export function officeActivity(
   label: string,
   elapsed: number,
 ): { pose: Pose; label: string } {
+  if(label==="Jogando")return {pose:"play",label};
   if (label.includes("café")) {
     if (elapsed < 4500) return { pose: "use", label: "Preparando café" };
     const sip = (elapsed - 4500) % 12500;

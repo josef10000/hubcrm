@@ -1,3 +1,4 @@
+import { gamesFloor } from "./gamesFloor";
 import { fitFurniture } from "./furnitureLayout";
 import headquarters from './headquarters.tmj.json';
 import { Armchair, Coffee, DoorOpen, Gamepad2, Presentation, Users } from 'lucide-react';
@@ -7,7 +8,7 @@ export type OfficeActivity = 'pool' | 'meal' | 'rest';
 export type OfficeRoomKind = 'bay' | 'private-office' | 'team-office' | 'meeting' | 'presentation' | 'lounge' | 'game' | 'kitchen';
 export type OfficeOperationKind = 'general' | 'product' | 'niche' | 'blog';
 export type OfficeFloorStyle = 'oak' | 'walnut' | 'stone' | 'carpet' | 'sage';
-export type OfficePropKind = 'desk' | 'workstation' | 'meeting-table' | 'sofa' | 'plant' | 'stairs' | 'elevator' | 'chair' | 'coffee-table' | 'bookshelf' | 'whiteboard' | 'pool-table' | 'pouf' | 'kitchen-counter' | 'fridge';
+export type OfficePropKind = 'desk' | 'workstation' | 'meeting-table' | 'sofa' | 'plant' | 'stairs' | 'elevator' | 'chair' | 'coffee-table' | 'bookshelf' | 'whiteboard' | 'pool-table' | 'pouf' | 'kitchen-counter' | 'fridge' | 'arcade' | 'foosball' | 'air-hockey';
 export type OfficeWorkstationModel = 'desktop' | 'laptop' | 'dual-monitor';
 export type OfficeAccessibility = 'none' | 'wheelchair' | 'cane' | 'prosthesis' | 'hearing-aid';
 
@@ -39,6 +40,7 @@ export interface OfficeEventSettings { milestones: OfficeMilestone[]; season: Of
 export interface OfficeMeeting { floorId: string; areaId: string; participants: string[]; arrived: boolean; agenda?: string; result?: string }
 
 export interface OfficeArea {
+  openPlan?: boolean;
   id: string;
   name: string;
   x: number;
@@ -47,7 +49,7 @@ export interface OfficeArea {
   kind?: OfficeRoomKind;
 }
 
-export interface OfficeOperation { id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
+export interface OfficeOperation { gamesAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
 
 export interface OfficeFloor {
   id: string;
@@ -162,17 +164,19 @@ export function createOperationFloor(operationId: string, operationName: string,
   return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
 }
 
-export type OfficeFloorTemplate = 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social';
+export type OfficeFloorTemplate = 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade';
 export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
   { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'campaigns', name: 'Campanhas', purpose: 'Campanhas', areas: [{ name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Criativos', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'meeting', color: '#d2a579' }] },
   { id: 'product', name: 'Produto', purpose: 'Produto', areas: [{ name: 'Desenvolvimento', kind: 'bay', color: '#67c9c0' }, { name: 'Testes', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }] },
   { id: 'meeting', name: 'Reuniões', purpose: 'Reuniões', areas: [{ name: 'Sala principal', kind: 'meeting', color: '#d2a579' }, { name: 'Apresentação', kind: 'presentation', color: '#82aee2' }, { name: 'Descanso', kind: 'lounge', color: '#c38fbd' }] },
+  { id: 'arcade', name: 'Jogos · salão aberto', purpose: 'Diversão', areas: [{ name:'Salão de jogos', kind:'game', color:'#cc83d8' }] },
   { id: 'social', name: 'Convivência', purpose: 'Descanso e convivência', areas: [{ name: 'Copa', kind: 'kitchen', color: '#e3b96f' }, { name: 'Sala de jogos', kind: 'game', color: '#a695dc' }, { name: 'Lounge', kind: 'lounge', color: '#c38fbd' }, { name: 'Área comum', kind: 'bay', color: '#67c9c0' }] },
 ];
 
 export function createTemplateFloor(operationId: string, index: number, templateId: OfficeFloorTemplate, style: OfficeFloorStyle): OfficeFloor {
+  if (templateId === 'arcade') return gamesFloor(operationId,crypto.randomUUID());
   const template = floorTemplates.find(item => item.id === templateId) ?? floorTemplates[0];
   const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
   const id = crypto.randomUUID();
@@ -280,6 +284,9 @@ export const propCatalog: { kind: OfficePropKind; name: string; src?: string }[]
   { kind: 'coffee-table', name: 'Mesa de centro', src: `${furniture}/COFFEE_TABLE/COFFEE_TABLE.png` },
   { kind: 'bookshelf', name: 'Estante', src: `${furniture}/BOOKSHELF/BOOKSHELF.png` },
   { kind: 'whiteboard', name: 'Quadro branco', src: `${furniture}/WHITEBOARD/WHITEBOARD.png` },
+  { kind: 'arcade', name: 'Fliperama' },
+  { kind: 'foosball', name: 'Pebolim' },
+  { kind: 'air-hockey', name: 'Air hockey' },
   { kind: 'pool-table', name: 'Mesa de sinuca' },
   { kind: 'pouf', name: 'Pufe' },
   { kind: 'kitchen-counter', name: 'Bancada de cozinha' },
