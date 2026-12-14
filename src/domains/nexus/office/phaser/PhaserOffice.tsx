@@ -1,3 +1,4 @@
+import { officeViewport } from "./panorama";
 import { Ambience } from "./Ambience";
 import { useEffect, useRef, useState } from "react";
 import type { OfficeSceneState } from "./sceneTypes";
@@ -25,10 +26,13 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
         if (stopped || !host.current) return;
         const scene = new OfficeScene(latest.current);
         sceneRef.current = scene;
+        const node = host.current;
+        const viewport = () => officeViewport(node.clientWidth, node.clientHeight);
+        scene.viewport = viewport();
         const game = new Phaser.Game({
           type: Phaser.CANVAS,
           parent: host.current,
-          width: 1000,
+          width: scene.viewport.worldWidth,
           height: 640,
           backgroundColor: "#bd9b70",
           pixelArt: true,
@@ -41,7 +45,18 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
           fps: { target: 30, forceSetTimeOut: false },
           audio: { noAudio: true },
         });
-        destroy = () => game.destroy(true);
+        const observer = new ResizeObserver(() => {
+          if (stopped || !game.isBooted || !node.clientHeight || !node.clientWidth) return;
+          const next = viewport();
+          scene.viewport = next;
+          if (game.scale.width !== next.worldWidth) game.scale.setGameSize(next.worldWidth, 640);
+          else game.scale.refresh();
+        });
+        observer.observe(node);
+        destroy = () => {
+          observer.disconnect();
+          game.destroy(true);
+        };
       })
       .catch(() => {
         if (!stopped) setError(true);

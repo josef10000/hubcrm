@@ -1,4 +1,4 @@
-// Pixels are in the same 270 x 206 coordinate system as the cutaway walls.
+// Extend the floor and windows while keeping pixel ornaments at native size.
 // Bake once per room theme. The artwork never changes the navigation grid.
 const palettes: Record<string, string[]> = {
   bay: ["#916043", "#bc8256", "#af8056", "#3e515c", "#bf995d"],
@@ -14,6 +14,7 @@ const palettes: Record<string, string[]> = {
   presentation: ["#69767b", "#859091", "#51637a", "#374661", "#7c9bc6"],
 };
 export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boolean): void {
+  const extra = ctx.canvas.width - 270;
   const [dark, light, wall, rug, trim] = palettes[kind] ?? palettes.bay;
   let seed = kind.split("").reduce((a, v) => a + v.charCodeAt(0), 117);
   function roll(n: number) {
@@ -178,18 +179,18 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   // Recessed floor, staggered planks or ceramic tiles, and soft contact shade.
-  r(2, 5, 268, 201, shadow);
-  r(6, 48, 258, 155, dark);
+  r(2, 5, 268 + extra, 201, shadow);
+  r(6, 48, 258 + extra, 155, dark);
   const tiles = ["meeting", "development", "game", "presentation", "kitchen"].includes(kind);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(6, 54, 258, 150);
+  ctx.rect(6, 54, 258 + extra, 150);
   ctx.clip();
   for (let row = 0; row < 16; row++) {
     const h = tiles ? 19 : 10,
       w = tiles ? 32 : 60,
       y = 54 + row * h;
-    for (let x = 6 - (tiles ? 0 : (row * 19) % w); x < 264; x += w) {
+    for (let x = 6 - (tiles ? 0 : (row * 19) % w); x < 264 + extra; x += w) {
       r(x + 1, y + 1, w - 1, h - 1, light);
       r(x + 1, y + 1, w - 1, h - 1, ["#ffe79c15", "#37233712", "#37233722", "#ffe79c07"][roll(4)]);
       r(x + 1, y + 1, w - 1, 1, "#ffe7ad31");
@@ -200,8 +201,8 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
   }
   ctx.restore();
   if (kind !== "kitchen") {
-    const w = kind === "meeting" ? 194 : kind === "content" ? 134 : kind === "development" ? 180 : 154,
-      x = (270 - w) / 2;
+    const w = Math.round(extra * 0.48) + (kind === "meeting" ? 194 : kind === "content" ? 134 : kind === "development" ? 180 : 154),
+      x = (270 + extra - w) / 2;
     r(x + 3, 81, w, 95, shadow);
     frame(x, 78, w, 95, ink, rug);
     frame(x + 3, 81, w - 6, 89, trim, rug);
@@ -216,7 +217,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
       r(a, b, 1, 1, rug);
     }
     if (kind === "content" || kind === "lounge" || kind === "private-office") {
-      for (const a of [x + 22, 248 - x]) {
+      for (const a of [x + 22, 248 + extra - x]) {
         for (const b of [103, 125, 147]) {
           for (let i = -7; i <= 7; i++) {
             const half = 7 - Math.abs(i);
@@ -235,31 +236,31 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
       }
   }
   for (let i = 0; i < 6; i++) {
-    r(7, 54, 256, 3 + i * 2, "#21162514");
+    r(7, 54, 256 + extra, 3 + i * 2, "#21162514");
     r(7, 54, 3 + i, 142, "#21162510");
-    r(260 - i, 54, 3 + i, 142, "#21162510");
+    r(260 + extra - i, 54, 3 + i, 142, "#21162510");
   }
   // The wall is a stack of moulding, inset panelling and baseboards.
-  frame(2, 1, 266, 54, ink, wall);
-  for (let x = 7; x < 260; x += 13) {
+  frame(2, 1, 266 + extra, 54, ink, wall);
+  for (let x = 7; x < 260 + extra; x += 13) {
     r(x, 8, 1, 42, shadow);
     r(x + 1, 8, 1, 42, "#fffba918");
   }
-  r(3, 46, 264, 8, wood);
-  r(3, 46, 264, 2, trim);
-  r(3, 52, 264, 3, ink);
-  r(3, 7, 264, 4, shadow);
-  r(3, 1, 264, 7, ink);
-  r(3, 2, 264, 4, wood);
-  r(3, 2, 264, 2, "#dcaa76");
-  for (const x of [2, 260]) {
+  r(3, 46, 264 + extra, 8, wood);
+  r(3, 46, 264 + extra, 2, trim);
+  r(3, 52, 264 + extra, 3, ink);
+  r(3, 7, 264 + extra, 4, shadow);
+  r(3, 1, 264 + extra, 7, ink);
+  r(3, 2, 264 + extra, 4, wood);
+  r(3, 2, 264 + extra, 2, "#dcaa76");
+  for (const x of [2, 260 + extra]) {
     r(x, 4, 8, 196, ink);
     r(x + 2, 5, 4, 194, wood);
     r(x + 2, 5, 2, 192, "#c58c59");
   }
   for (const [x, w] of [
-    [2, 46],
-    [210, 58],
+    [2, 46 + Math.round(extra * 0.17)],
+    [210 + Math.round(extra * 0.79), 58 + Math.round(extra * 0.21)],
   ]) {
     r(x, 190, w, 14, ink);
     r(x + 1, 191, w - 2, 6, wood);
@@ -269,21 +270,21 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
   if (kind === "development") {
     rack(15);
     rack(52);
-    skyline(101, 73);
-    board(192, 58, false);
+    skyline(101, 73 + extra);
+    board(192 + extra, 58, false);
   } else if (kind === "content") {
     board(25, 59, true);
-    skyline(97, 79);
-    shelf(196, 56);
+    skyline(97, 79 + extra);
+    shelf(196 + extra, 56);
   } else if (kind === "finance") {
     cabinet(21);
-    skyline(88, 96);
-    cabinet(208);
+    skyline(88, 96 + extra);
+    cabinet(208 + extra);
   } else if (kind === "meeting" || kind === "team-office") {
-    skyline(25, 220);
+    skyline(25, 220 + extra);
   } else if (kind === "kitchen") {
-    skyline(81, 108);
-    for (const x of [13, 193]) {
+    skyline(81, 108 + extra);
+    for (const x of [13, 193 + extra]) {
       frame(x, 12, 64, 30, wood, cream);
       for (let i = 0; i < 2; i++) {
         frame(x + 2 + i * 30, 14, 30, 26, "#ac7655", "#dfae75");
@@ -292,16 +293,18 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
     }
   } else if (kind === "presentation") {
     board(25, 58, false);
-    skyline(100, 134);
+    skyline(100, 134 + extra);
   } else if (kind === "game") {
     board(30, 58, true);
-    skyline(107, 74);
-    rack(210);
+    skyline(107, 74 + extra);
+    rack(210 + extra);
   } else {
     shelf(16, 66);
-    shelf(188, 66);
-    if (kind === "lounge") skyline(97, 77);
+    shelf(188 + extra, 66);
+    if (kind === "lounge") skyline(97, 77 + extra);
     else {
+      ctx.save();
+      ctx.translate(Math.floor(extra / 2), 0);
       frame(104, 11, 62, 34, ink, trim);
       r(106, 13, 58, 30, "#28353e");
       // Pixel sunburst in a framed print.
@@ -324,6 +327,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
           r(x - a, y - a, 2 * a + 1, 2 * a + 1, colors[i]);
         }
       }
+      ctx.restore();
     }
   }
   const sconces: Record<string, number[]> = {
@@ -336,8 +340,8 @@ export function drawRoom(ctx: CanvasRenderingContext2D, kind: string, night: boo
     game: [97, 195],
     content: [90, 186],
   };
-  for (const x of sconces[kind] ?? [90, 181]) lamp(x);
+  for (const x of sconces[kind] ?? [90, 181]) lamp(x > 135 ? x + extra : x);
   plant(24, 80);
-  plant(245, 80);
+  plant(245 + extra, 80);
   ctx.restore();
 }

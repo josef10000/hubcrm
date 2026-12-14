@@ -49,7 +49,7 @@ export function Ambience({
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   return (
-    <div className="absolute bottom-3 left-3 z-20 flex gap-1 rounded-xl border border-white/20 bg-slate-950/80 p-1 text-white backdrop-blur-md">
+    <div className="office-map-tools absolute bottom-3 left-3 z-20 flex gap-1 rounded-xl border border-white/20 bg-slate-950/80 p-1 text-white backdrop-blur-md">
       {(
         [
           ["Diminuir zoom", Minus, () => zoom(-0.25)],

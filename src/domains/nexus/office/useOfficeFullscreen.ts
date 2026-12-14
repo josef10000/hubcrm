@@ -15,6 +15,25 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   const fullscreen = nativeFullscreen || fallbackFullscreen;
 
   useEffect(() => {
+    const page = pageRef.current;
+    if (!page || !fullscreen || controlsOpen || mode === 'all-floors') return;
+    let timer: number;
+    function wake() {
+      page?.removeAttribute('data-immersive');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => page?.setAttribute('data-immersive', ''), 2600);
+    }
+    wake();
+    const events = ['pointermove', 'pointerdown', 'keydown', 'focusin', 'wheel'];
+    events.forEach(name => page.addEventListener(name, wake));
+    return () => {
+      window.clearTimeout(timer);
+      page.removeAttribute('data-immersive');
+      events.forEach(name => page.removeEventListener(name, wake));
+    };
+  }, [fullscreen, controlsOpen, mode]);
+
+  useEffect(() => {
     function handleFullscreenChange() {
       setNativeFullscreen(document.fullscreenElement === pageRef.current);
       setControlsOpen(false);
