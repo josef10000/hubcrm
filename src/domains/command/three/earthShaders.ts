@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CLOUD_RADIUS, cloudSampling } from './cloudShaders';
 
 export function createEarthShaderMaterial(
   dayMap: THREE.Texture,
@@ -48,6 +49,7 @@ export function createEarthShaderMaterial(
       varying vec3 vNormalLocal;
       varying vec3 vViewDirLocal;
 
+      ${cloudSampling}
       void main() {
         vec3 albedo = texture2D(dayTexture, vUv).rgb;
         vec3 night = texture2D(nightTexture, vUv).rgb;
@@ -74,30 +76,49 @@ export function createEarthShaderMaterial(
         float day = smoothstep(-0.10, 0.15, sunHeight);
         float sunlight = max(dot(surfaceNormal, L), 0.0);
         float limb = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
-        float evening = 1.0 - smoothstep(0.0, 0.14, abs(sunHeight));
+
         vec3 cityLights = night * smoothstep(0.012, 0.09, night.r) * vec3(1.55, 1.14, 0.82) * uCityLights;
 
         vec3 color;
         if (uTheme < 0.5) {
           vec3 halfDir = (V + L) / max(length(V + L), 0.0001);
-          float glint = pow(max(dot(N, halfDir), 0.0), 140.0) * (1.0 - land) * day;
-          vec3 lit = albedo * (0.20 + 1.10 * sunlight) + vec3(0.065, 0.072, 0.08) * glint;
-          vec3 dark = albedo * 0.055 + vec3(0.002, 0.004, 0.009) + cityLights;
+          float mu = clamp(dot(N, V), 0.0, 1.0);
+          float spec = clamp(dot(N, halfDir), 0.0, 1.0);
+          float fresnel = 0.022 + 0.978 * pow(1.0 - clamp(dot(V, halfDir), 0.0, 1.0), 5.0);
+          float glint = (0.68 * pow(spec, 175.0) + 0.32 * pow(spec, 38.0))
+            * fresnel * 4.0 * smoothstep(0.0, 0.24, sunHeight);
+          // Blue Marble includes bathymetry. Suppress deep seafloor contrast from orbit.
+          vec3 ocean = vec3(0.005, 0.022, 0.061) + min(albedo, vec3(0.10, 0.28, 0.32))
+            * vec3(0.26, 0.40, 0.16);
+          vec3 terrain = mix(albedo, vec3(dot(albedo, vec3(0.213, 0.715, 0.072))), 0.07);
+          vec3 surface = mix(ocean, terrain * vec3(1.05, 1.16, 1.0), land);
+          float sunset = exp(-42.0 * sunHeight * sunHeight);
+          vec3 sunlightColor = mix(vec3(1.0, 0.98, 0.95), vec3(1.0, 0.58, 0.31), sunset);
+          vec3 lit = surface * (vec3(0.095, 0.125, 0.17) + sunlightColor * 1.16 * sunlight);
+          lit += sunlightColor * glint * (1.0 - land);
+          float lights = smoothstep(0.002, 0.046, night.r) * pow(max(night.r, 0.0), 0.72);
+          vec3 dark = surface * 0.033 + vec3(0.003, 0.006, 0.014)
+            + vec3(1.65, 0.86, 0.35) * lights * uCityLights;
           color = mix(dark, lit, day);
 
           if (uHasClouds) {
             // Trace the light ray from the ground to the elevated cloud shell.
             vec3 cloudHit = N + L * (
-              -sunHeight + sqrt(sunHeight * sunHeight + 1.014 * 1.014 - 1.0)
+              -sunHeight + sqrt(sunHeight * sunHeight + ${CLOUD_RADIUS * CLOUD_RADIUS} - 1.0)
             );
             vec2 cloudUv = vec2(
               atan(cloudHit.z, -cloudHit.x) / 6.28318530718,
               asin(clamp(normalize(cloudHit).y, -1.0, 1.0)) / 3.14159265359 + 0.5
             );
-            float shadow = texture2D(cloudTexture, cloudUv + vec2(uCloudOffset, 0.0)).r;
-            color *= 1.0 - 0.22 * pow(clamp(shadow, 0.0, 1.0), 0.85) * day;
+            float shadow = cloudDensity(texture2D(cloudTexture, cloudCoords(cloudUv, uCloudOffset)).r);
+            color *= 1.0 - 0.33 * shadow * smoothstep(0.0, 0.2, sunHeight);
           }
-          color += limb * mix(vec3(0.002, 0.004, 0.010), vec3(0.024, 0.092, 0.22), day);
+          // Approximate the longer optical path at grazing view angles.
+          float path = 1.0 / sqrt(0.045 + mu * mu);
+          vec3 transmission = exp(-vec3(0.035, 0.083, 0.17) * path);
+          vec3 sky = vec3(0.102, 0.220, 0.41) * (0.22 + 0.78 * sunlight);
+          color = mix(color, color * transmission + sky * (1.0 - transmission) * (1.0 - 0.52 * mu), day);
+          color += sunset * vec3(0.025, 0.009, 0.004) * (0.2 + limb);
         } else {
           float grid = smoothstep(0.45, 0.92, cos(vUv.x * 1100.0)) *
                        smoothstep(0.45, 0.92, cos(vUv.y * 550.0));
@@ -150,9 +171,9 @@ function createAtmosphereMaterial(side: THREE.Side, initialTheme: number, accent
         float twilight = 1.0 - smoothstep(0.0, 0.16, abs(sun));
         #if OUTER_SHELL == 1
           // Optical path length tends to zero at the very outside of the shell.
-          float rim = smoothstep(0.0, 0.23, mu) * 0.45;
+          float rim = pow(smoothstep(0.0, 0.207, mu), 2.0) * 0.32;
         #else
-          float rim = pow(clamp(1.0 - mu, 0.0, 1.0), 7.5) * 0.43;
+          float rim = pow(clamp(1.0 - mu, 0.0, 1.0), 5.0) * 0.22;
         #endif
         vec3 atmosphere = mix(vec3(0.12, 0.32, 0.79), vec3(0.23, 0.56, 1.0), day);
         atmosphere += vec3(0.36, 0.065, 0.013) * twilight;
