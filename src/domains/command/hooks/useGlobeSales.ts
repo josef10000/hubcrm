@@ -235,5 +235,5 @@ export function useGlobeSales() {
     [],
   );
 
-  return { sales, notice, loading, unavailable };
+  return { sales, notice, loading, unavailable, dayStart };
 }

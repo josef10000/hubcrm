@@ -72,6 +72,7 @@ export const pilotSchema = z.object({
   start: wallTime,
   end: wallTime,
   taskLimitCents: centsSchema,
+  monthlyLimitCents: centsSchema.optional(),
   reviewTools: z.array(toolNameSchema).max(toolNames.length),
 }).strict();
 export type Pilot = z.infer<typeof pilotSchema>;
@@ -180,6 +181,7 @@ export const executionSchema = executionInputSchema.extend({
   artifactLinks: z.array(artifactLinkSchema).max(50).default([]),
   reservedCents: centsSchema.default(0),
   actualCostCents: centsSchema.optional(),
+  costEstimated: z.boolean().optional(),
   /** Added by the backend from an authorized chat message; never accepted in an owner request. */
   sourceAudio: sourceAudioSchema.optional(),
   /** The backend links a delegated task to its parent after authorizing the delegating agent. */
@@ -238,6 +240,7 @@ export const runtimeToolCallSchema = z.object({
 export type RuntimeToolCallInput = z.infer<typeof runtimeToolCallSchema>;
 
 export interface OperationsUsage {
+  agents?: import('./agentBudget').AgentLedger;
   month: string;
   day: string;
   monthlySpentCents: number;

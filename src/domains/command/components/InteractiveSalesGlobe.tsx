@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Globe2, Radar } from 'lucide-react';
 import { useUI } from '@/contexts/UIContext';
 import { getThemePalette } from '@shared/utils/themePalette';
-import { useGlobeSales, type GlobeSaleNotice } from '../hooks/useGlobeSales';
+import { useGlobeSales, type GlobeSaleRegion } from '../hooks/useGlobeSales';
 import { SalesGlobeDailySummary } from './SalesGlobeDailySummary';
 import {
   createEarthShaderMaterial,
@@ -21,7 +21,10 @@ import { loadEarthTextures, loadEarthDetailTextures } from '../three/loadEarthTe
 import { CLOUD_RADIUS, CLOUD_DRIFT, createCloudMaterial } from '../three/cloudShaders';
 import { createSaleEffects } from '../three/saleEffects';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { brDay } from '@/shared/intelligence';
+import { useGlobeChime } from '../hooks/useGlobeChime';
 
+const Replay = React.lazy(() => import('./ExecutiveReplay'));
 const EARTH_RADIUS = 1;
 const OUTER_ATMOSPHERE_RADIUS = 1.018;
 const INNER_ATMOSPHERE_RADIUS = 1.005;
@@ -36,7 +39,7 @@ function globeStyle() {
 
 export type GlobeQuality = 'auto' | 'economy' | 'high';
 
-export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { focus?: boolean; quality?: GlobeQuality }) {
+export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay, ambient, reportOrg }: { focus?: boolean; quality?: GlobeQuality; replay?: boolean; ambient?: boolean; reportOrg?: string }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [style, setStyle] = useState(globeStyle);
@@ -53,9 +56,11 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { foc
   }, []);
   const { themeColor } = useUI();
   const palette = getThemePalette(themeColor);
-  const { sales, notice, loading: salesLoading, unavailable: salesUnavailable } = useGlobeSales();
+  const { dayStart, sales, notice, loading: salesLoading, unavailable: salesUnavailable } = useGlobeSales();
   const privateMode = useHubPrivacy();
-  const saleEffectRef = useRef<((sale: GlobeSaleNotice) => void) | null>(null);
+  const { sound, toggleSound } = useGlobeChime(notice?.id, privateMode);
+  const saleEffectRef = useRef<((regions: GlobeSaleRegion[]) => void) | null>(null);
+  const show = React.useCallback((region: GlobeSaleRegion) => saleEffectRef.current?.([region]), []);
   const modeMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
   const operationsOverlayRef = useRef<THREE.Group | null>(null);
   const viewModeRef = useRef<'satellite' | 'operations'>(viewMode);
@@ -72,9 +77,8 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { foc
   }, [viewMode]);
 
   useEffect(() => {
-    if (!notice) return;
-    saleEffectRef.current?.(notice);
-  }, [notice]);
+    if (notice && !replay && !privateMode) saleEffectRef.current?.(notice.regions);
+  }, [notice, replay, privateMode]);
 
   // Refs para atualização reativa de cores 3D ao trocar o tema do sistema
   const themeMaterialsRef = useRef<{
@@ -343,9 +347,9 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { foc
     disposableMaterials.push(markerMat, markerRingMat);
 
     const saleEffects = createSaleEffects(earthGroup, EARTH_RADIUS);
-    saleEffectRef.current = sale => {
+    saleEffectRef.current = regions => {
       const colors = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
-      saleEffects.show(sale.regions, viewModeRef.current, colors.primaryHex, colors.lightHex);
+      saleEffects.show(regions, viewModeRef.current, colors.primaryHex, colors.lightHex);
     };
 
     // 8. Load High-Resolution NASA Earth Textures & Custom Shaders
@@ -539,14 +543,13 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { foc
   }, [quality]);
 
   return (
+    <>
     <div className="relative w-full flex items-center justify-center select-none overflow-hidden group" data-sales-count={privateMode ? undefined : sales.length} data-globe-mode={viewMode}>
-      {/* Halo ambiente suave na cor do tema ativo */}
       <div
         className="absolute w-72 h-72 rounded-full blur-[90px] opacity-20 pointer-events-none transition-colors duration-700"
         style={{ backgroundColor: viewMode === 'operations' ? palette.primaryHex : '#315e86' }}
       />
 
-      {/* Container WebGL Three.js */}
       <div
         ref={mountRef}
         className="w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing relative z-10"
@@ -566,27 +569,31 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto' }: { foc
       </div>}
       {webglFailed && <p className="absolute z-20" role="status">Este dispositivo não conseguiu abrir o globo 3D.</p>}
 
-      {/* Spinner suave enquanto carrega as texturas em alta resolução */}
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
           <div className="w-9 h-9 border-2 border-primary-500/20 border-t-primary-500 rounded-full animate-spin" />
         </div>
       )}
 
-      {!focus && style !== 'minimal' && notice && (
+      {!focus && !replay && !privateMode && style !== 'minimal' && notice && (
         <div key={notice.id} role="status" aria-live="polite"
           className="absolute left-3 top-12 z-30 max-w-[min(19rem,calc(100%-1.5rem))] animate-in fade-in slide-in-from-top-2 duration-300 rounded-xl border border-emerald-300/25 bg-[#061510]/90 px-3 py-2 shadow-xl backdrop-blur-xl motion-reduce:animate-none">
           <p className="text-[11px] font-bold text-emerald-200">
-            {privateMode ? 'Venda confirmada' : notice.count === 1 ? 'Venda confirmada' : `${notice.count} vendas confirmadas`}
+            {notice.count === 1 ? 'Venda confirmada' : `${notice.count} vendas confirmadas`}
           </p>
           <p className="mt-0.5 truncate text-[10px] text-white">
-            {notice.productName} · {privateMode ? '****' : notice.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {notice.channel}
+            {notice.productName} · {notice.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {notice.channel}
             {notice.regionName ? ` · ${notice.regionName}` : ''}
           </p>
         </div>
       )}
 
-      {!focus && style !== 'minimal' && <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />}
+      {((!focus && !replay && style !== 'minimal') || ambient) && <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />}
     </div>
+    {replay && !privateMode && <React.Suspense fallback={<p role="status">Preparando retrospectiva…</p>}>
+      <Replay sales={sales} key={dayStart} day={brDay(dayStart)} org={reportOrg} show={show} sound={sound} toggleSound={toggleSound}
+        loading={salesLoading} unavailable={salesUnavailable}/>
+    </React.Suspense>}
+    </>
   );
 }

@@ -7,6 +7,8 @@ export const appearanceOptions = {
   spacing: ['normal', '.015em', '.03em'],
   corners: ['14px', '18px', '24px'],
   blur: ['6px', '14px', '20px'],
+  lighting: ['none', 'soft', 'normal'],
+  particles: ['off', 'soft', 'normal'],
   motion: ['full', 'soft', 'off'],
   dock: ['center', 'left', 'right'],
   size: ['44px', '48px', '52px'],
@@ -20,7 +22,7 @@ type Choices = typeof appearanceOptions;
 export type Appearance = { [K in keyof Choices]: Choices[K][number] } & { sunrise: string; sunset: string };
 export const defaultStyle: Appearance = {
   background: 'gradient', font: 'Inter', scale: '100%', spacing: 'normal', corners: '18px', blur: '14px',
-  motion: 'full', dock: 'center', size: '44px', magnify: 'standard', globe: 'realistic', schedule: 'manual',
+  lighting: 'normal', particles: 'normal', motion: 'full', dock: 'center', size: '44px', magnify: 'standard', globe: 'realistic', schedule: 'manual',
   day: 'branco-elite', night: 'midnight', sunrise: '07:00', sunset: '19:00',
 };
 export function parseAppearance(value: unknown): Appearance {
@@ -48,6 +50,7 @@ export function useAppearance() {
     root.dataset.hubDock = style.dock;
     root.dataset.hubMotion = style.motion;
     root.dataset.hubBackground = style.background;
+    root.style.setProperty('--hub-lighting', { none: '0', soft: '.45', normal: '1' }[style.lighting]);
     root.style.setProperty('--hub-radius-panel', style.corners);
     root.style.setProperty('--hub-dock-size', style.size);
     root.style.setProperty('--hub-blur', style.blur);

@@ -35,9 +35,9 @@ export function WorkspaceShell({ children, isBirthday }: WorkspaceShellProps) {
       {/* Modern Glassmorphism Background Accents */}
       <div aria-hidden="true" className="hub-atmosphere absolute inset-0 pointer-events-none" />
       <ThemeEffects />
-      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-primary-600/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen z-0"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-primary-600/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen z-0"></div>
-      <div className="absolute top-[40%] left-[60%] w-[30vw] h-[30vw] bg-purple-600/10 rounded-full blur-[100px] pointer-events-none mix-blend-screen z-0"></div>
+      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-primary-600/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen z-0 opacity-[var(--hub-lighting)]"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] bg-primary-600/20 rounded-full blur-[120px] pointer-events-none mix-blend-screen z-0 opacity-[var(--hub-lighting)]"></div>
+      <div className="absolute top-[40%] left-[60%] w-[30vw] h-[30vw] bg-purple-600/10 rounded-full blur-[100px] pointer-events-none mix-blend-screen z-0 opacity-[var(--hub-lighting)]"></div>
 
       {/* Birthday Overlay */}
       {isBirthday && <BirthdayCelebration uid={user?.uid} />}

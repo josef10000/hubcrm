@@ -96,6 +96,8 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
   });
   funnels.forEach(funnel => (funnel.nodes || []).filter((funnelNode) => funnelNode.subType === 'checkout' && funnelNode.offerId).forEach((funnelNode) => connect(lookup.get(key('funnel', funnel.id)), lookup.get(key('checkout', funnelNode.offerId || '')))));
 
+  const visible = new Set(nodes.map(entry=>entry.id));
+  for(const entry of nodes) entry.relations=entry.relations.filter(relation=>visible.has(relation.id));
   return nodes;
 }
 

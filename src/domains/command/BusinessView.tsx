@@ -108,6 +108,7 @@ export default function BusinessView() {
     [data?.invalid, 'registros inválidos', 'Confira os valores de origem antes de fechar o período.', '/finance'],
     [data?.duplicates, 'pagamentos repetidos', 'Confira os identificadores antes de conciliar.', '/finance'],
   ] as const;
+  const priorities = data ? [5,4,1,0,3,2].map(i=>recommendations[i]).filter(([count])=>count).slice(0,3) : [];
   return (
     <main className="mx-auto w-full max-w-6xl p-4 pb-28 text-text-main md:p-8 md:pb-28">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -121,17 +122,23 @@ export default function BusinessView() {
           Operações e agentes →
         </Link>
       </header>
-      <BusinessNavigation scope={`${uid}:${orgId}`} active={active} onChange={index=>setParams({tab:tabs[index]})}/>
+      <BusinessNavigation key={uid+":"+orgId} scope={`${uid}:${orgId}`} active={active} onChange={index=>setParams({tab:tabs[index]})}/>
       <div className="my-5 border-t border-current/10"/>
       {active === 15 ? (
         <section className="space-y-6" aria-label="Visão geral da Central">
           <div><p className="text-xs font-semibold uppercase tracking-widest text-primary-400">Seu centro de operação</p><h2 className="mt-1 text-2xl font-semibold">O que merece atenção</h2><p className="mt-1 text-sm text-text-muted">Pendências e caminhos para continuar o trabalho.</p></div>
           <div className="grid gap-3 md:grid-cols-3">
             <button type="button" onClick={()=>setParams({tab:'decisoes'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">DECISÕES</span><strong className="mt-3 block text-lg">Revisar pendências →</strong><span className="mt-2 block text-sm text-text-muted">Aprovações, lançamentos e cadastros.</span></button>
-            <button type="button" onClick={()=>setParams({tab:'saude'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">SAÚDE DOS DADOS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':data?.partial||data?.invalid||data?.duplicates?'Verificar registros':'Verificações em dia'} →</strong><span className="mt-2 block text-sm text-text-muted">{data?`Consulta às ${new Date(data.readAt).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})}`:'Cobertura do período atual'}</span></button>
+            <button type="button" onClick={()=>setParams({tab:'saude'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">SAÚDE DOS DADOS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':data?.partial||priorities.length||isError||isPending?'Verificar registros':'Verificações em dia'} →</strong><span className="mt-2 block text-sm text-text-muted">{data?`Consulta às ${new Date(data.readAt).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})}`:'Cobertura do período atual'}</span></button>
             <button type="button" onClick={()=>setParams({tab:'vendas'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">VENDAS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':`${privateMode?'****':rows.length} registros no período`} →</strong><span className="mt-2 block text-sm text-text-muted">Abrir resultados comerciais.</span></button>
           </div>
-          <div className="flex flex-wrap gap-3"><Link to="/products" className="text-sm text-primary-400">Produtos →</Link><Link to="/growth" className="text-sm text-primary-400">Crescimento →</Link><Link to="/operations" className="text-sm text-primary-400">Operações e agentes →</Link></div>
+          {priorities.length>0 && <section aria-label="Prioridades" className="divide-y divide-current/10">
+            <h3 className="pb-2 font-semibold">Por onde começar</h3>
+            {priorities.map(([count,title,advice,url])=><Link key={title} to={url} className="flex items-center justify-between gap-3 py-3 text-sm hover:text-primary-400">
+              <span><strong>{privateMode?'****':count} {title}</strong><span className="block text-text-muted">{advice}</span></span><span aria-hidden="true">→</span>
+            </Link>)}
+          </section>}
+          <div className="flex flex-wrap gap-3"><Link to="/products?opportunities=1" className="text-sm text-primary-400">Oportunidades →</Link><Link to="/business?tab=historico" className="text-sm text-primary-400">Máquina do tempo →</Link><Link to="/products" className="text-sm text-primary-400">Produtos →</Link><Link to="/growth" className="text-sm text-primary-400">Crescimento →</Link><Link to="/operations" className="text-sm text-primary-400">Operações e agentes →</Link></div>
         </section>
       ) : active === 3 ? (
         <Suspense fallback={<p role="status">Abrindo decisões…</p>}><DecisionCenter orgId={orgId} products={checks.map(c=>({id:c.id,name:c.name,missing:c.tasks.filter(t=>!t[1]).map(t=>t[0])}))} sales={rows} quality={data?{invalid:data.invalid,duplicates:data.duplicates,partial:data.partial}:undefined} masked={privateMode}/></Suspense>
@@ -146,7 +153,7 @@ export default function BusinessView() {
           ) : active === 10 ? (
             <Experiments orgId={orgId} />
           ) : (
-            <Insights key={orgId + uid} orgId={orgId} mode={tabs[active]} masked={privateMode} />
+            <Insights key={orgId + uid + section} orgId={orgId} mode={tabs[active]} masked={privateMode} />
           )}
         </Suspense>
       ) : section === sections[1] ? (

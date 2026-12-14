@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Focus, PanelTop, Star, X } from 'lucide-react';
-import { useAuth } from '@auth';
+import { useUI } from '@/contexts/UIContext';
+import { usePermissions } from '@auth';
+import type { AppPermission } from '@/constants/permissions';
+import { starterPaths, workspaceProfiles, type WorkspaceProfile } from '@/contexts/useWorkspacePreferences';
+import { WorkspaceHistory } from './WorkspaceHistory';
 import { destinations, readWorkspace, valid } from './workspaceSession';
 
-function read(key: string) {
-  try { return readWorkspace(localStorage.getItem(key)); } catch { return readWorkspace(null); }
+function read(key: string, starters: string[]) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? readWorkspace(raw) : { ...readWorkspace(null), tabs: starters, favorites: starters, expanded: starters.length > 0 };
+  } catch { return readWorkspace(null); }
 }
 function label(href: string) {
   const [path, query] = href.split('?');
@@ -16,16 +23,20 @@ function label(href: string) {
 
 /** Stores destinations only. Editing forms remain managed by each domain. */
 export function WorkspaceNavigation({ focused, onFocus }: { focused: boolean; onFocus: (value: boolean) => void }) {
-  const { user, userProfile } = useAuth();
+  const { workspaceKey: key } = useUI();
   const location = useLocation();
   const navigate = useNavigate();
-  const key = `hub-workspace-v1:${user?.uid || 'anonymous'}:${userProfile?.orgId || ''}`;
   return <WorkspaceSession key={key} storageKey={key} pathname={location.pathname} search={location.search} navigate={navigate} focused={focused} onFocus={onFocus} />;
 }
 
 function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onFocus }: { storageKey: string; pathname: string; search: string; navigate: (href: string) => void; focused: boolean; onFocus: (value: boolean) => void }) {
-  const [state, setState] = useState(() => read(storageKey));
-  const [previous] = useState(() => read(storageKey).last);
+  const { profile, selectProfile } = useUI();
+  const { hasPermission } = usePermissions();
+  const [state, setState] = useState(() => read(storageKey, starterPaths[profile].filter(path => {
+    const item = destinations.find(destination => destination.path === path);
+    return item && (!('permission' in item) || !item.permission || hasPermission(item.permission as AppPermission));
+  })));
+  const [previous] = useState(() => state.last);
   // Only navigation filters are retained, never credentials or arbitrary query parameters.
   const params = new URLSearchParams(search);
   const retained = new URLSearchParams();
@@ -46,15 +57,23 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
     [tabs[index], tabs[target]] = [tabs[target], tabs[index]];
     return { ...current, tabs };
   });
-  if (focused) return <button type="button" className="hub-panel fixed right-3 top-3 z-40 flex items-center gap-2 px-3 py-2 text-xs" onClick={() => onFocus(false)}><Focus size={14} />Sair do modo foco</button>;
-  return <div className="shrink-0 border-b border-white/10 px-3 py-1 text-xs" data-workspace-navigation>
+  return <div className={focused ? 'contents' : 'shrink-0 border-b border-white/10 px-3 py-1 text-xs'} data-workspace-navigation={focused ? undefined : true}>
     <div className="flex min-w-0 items-center gap-2">
-      <button type="button" className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5" aria-expanded={state.expanded} onClick={() => setState(current => ({ ...current, expanded: !current.expanded }))}><PanelTop size={14} />Meu espaço<span className="text-text-muted">{state.tabs.length}</span></button>
+      <WorkspaceHistory visible={!focused} />
+      {focused ? <button type="button" className="hub-panel fixed right-3 top-3 z-40 flex items-center gap-2 px-3 py-2 text-xs" onClick={() => onFocus(false)}><Focus size={14} />Sair do modo foco</button> : <>
+      <button type="button" className="flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5" aria-expanded={state.expanded} onClick={() => setState(current => ({ ...current, expanded: !current.expanded }))}><PanelTop size={14} />{profile === 'general' ? 'Meu espaço' : workspaceProfiles[profile]}<span className="text-text-muted">{state.tabs.length}</span></button>
       <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">{state.favorites.map(value => <button key={value} type="button" className="max-w-48 shrink-0 truncate rounded-lg px-2 py-1.5 text-primary-400 hover:bg-white/5" onClick={() => navigate(value)} title={label(value)}>★ {label(value)}</button>)}</div>
-      <button type="button" className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" onClick={() => onFocus(true)}><Focus size={14} />Foco</button>
+      <button type="button" className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" onClick={() => onFocus(true)}><Focus size={14} />Foco</button></>}
     </div>
-    {state.expanded && <div className="space-y-2 py-2">
-      <p className="text-text-muted">Atalhos recentes neste dispositivo. Formulários em edição seguem as regras de cada tela.</p>
+    {!focused && state.expanded && <div className="space-y-2 py-2">
+      <div role="group" aria-label="Espaços de trabalho" className="flex flex-wrap gap-1">
+        {(Object.keys(workspaceProfiles) as WorkspaceProfile[]).map(id =>
+          <button key={id} type="button" aria-pressed={profile === id} onClick={() => selectProfile(id)}
+            className="rounded-lg px-2.5 py-2 hover:bg-white/5 aria-pressed:bg-primary-500/15 aria-pressed:text-primary-400">
+            {workspaceProfiles[id]}
+          </button>)}
+      </div>
+      <p className="text-text-muted">Cada espaço guarda seus atalhos e favoritos da dock neste dispositivo.</p>
       {previous !== href && <button type="button" className="text-primary-400" onClick={() => navigate(previous)}>Retomar última tela · {label(previous)}</button>}
       <nav aria-label="Telas recentes" className="flex gap-2 overflow-x-auto pb-1">{state.tabs.map((value, index) => <div key={value} className={`flex shrink-0 items-center rounded-xl border p-1 ${value === href ? 'border-primary-400/50 bg-white/5' : 'border-white/10'}`}>
         <button type="button" onClick={() => toggleFavorite(value)} aria-label={`${state.favorites.includes(value) ? 'Remover' : 'Adicionar'} favorito ${label(value)}`} aria-pressed={state.favorites.includes(value)} className="rounded-lg p-2 hover:bg-white/5"><Star size={12} fill={state.favorites.includes(value) ? 'currentColor' : 'none'} /></button>

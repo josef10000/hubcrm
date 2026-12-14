@@ -1226,3 +1226,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 
 ## 2026-12-14 — Contraste do seletor da Central
 - O seletor de áreas usa uma superfície opaca própria derivada de --surface-bg, pois o painel transparente deixava textos do dashboard legíveis por trás. Grupos passam a no máximo duas colunas, com min-width zero e ajuste para uma coluna no celular. O foco na busca usa preventScroll para não deslocar a página ao abrir.
+
+## 2026-12-14 — Operação integrada, retrospectiva e recuperação
+- Produtos oferece contexto por ?context=ID e Central de oportunidades por ?opportunities=1. Dados de desempenho de 30 dias, vínculos por identificador limitados por fonte e avisos de consulta parcial. Não inferir lucro a partir da receita menos mídia.
+- Visão Executiva tem Hub Replay para MANAGE_FINANCE, coordenadas apenas quando disponíveis, som opcional e leitura comercial extra sob demanda para o proprietário. Privacidade fecha a reprodução. A linha do tempo da Central inclui Máquina do tempo por dia de Brasília, baseada nos eventos observados, sem reconstruir versões que nunca foram salvas. O simulador anual usa 365 dias e 12 meses de despesas fixas.
+- Meu espaço e dock têm perfis por usuário e organização. Histórico da sessão restaura filtro do cabeçalho e rolagem principal. Chat respeita o foco escolhido e a janela standalone usa o layout próprio. Ctrl+K inclui Lixeira e recuperação (/recovery), com atalhos para Financeiro Pessoal e Studio. Ideias usam trashedAt, rascunho local, desfazer/refazer e importação por cópia. Não confundir histórico local com backup integral.
+- Operações tem simulação sem execução e reserva mensal individual em dólares contabilizada a partir da implantação. Diagnóstico local desde a abertura da página, sem enviar payloads. Migração opcional por coleção descrita em docs/VPS_DATA_MIGRATION.md. Não houve migração de produção nem conexão de IA.

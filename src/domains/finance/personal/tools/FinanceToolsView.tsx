@@ -548,7 +548,10 @@ function FilesPanel({ uid, month, finance }: Props) {
 
 
 export default function FinanceToolsView({ uid, finance, month }: Props) {
-  const [tab, setTab] = useState<ToolTab>('import');
+  const [tab, setTab] = useState<ToolTab>(() => {
+    const requested = new URLSearchParams(window.location.search).get('recover');
+    return requested === 'activity' || requested === 'files' ? requested : 'import';
+  });
   const [prefill, setPrefill] = useState('');
   const ruleState = useFinanceRules(uid, tab === 'import' || tab === 'rules');
   const entries = useMemo(() => [...finance.entries].sort((a, b) => b.date.localeCompare(a.date)), [finance.entries]);

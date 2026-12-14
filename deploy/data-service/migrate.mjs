@@ -4,8 +4,10 @@ import {createInterface} from 'node:readline';
 import {createHash,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import pg from 'pg';
-const [operation,file]=process.argv.slice(2);
-if(!['export','import','verify'].includes(operation)||!file)throw new Error('Usage: node migrate.mjs export|import|verify file.ndjson');
+import {moduleScope,inScope} from './scope.mjs';
+const [operation,file,...args]=process.argv.slice(2);
+const scope=moduleScope(args);
+if(!['export','import','verify'].includes(operation)||!file)throw new Error('Usage: node migrate.mjs export|import|verify file.ndjson [org collection]');
 import {encode} from './codec.mjs';
 if(operation==='export'){
  const admin=createRequire(new URL('../../package.json',import.meta.url))('firebase-admin');
@@ -20,7 +22,8 @@ if(operation==='export'){
    for(const child of await reference.listCollections())await collection(child);
   }
  }
- for(const ref of await db.listCollections())await collection(ref);
+ if(scope)await collection(db.collection(scope));
+ else for(const ref of await db.listCollections())await collection(ref);
  await new Promise((resolve,reject)=>{out.on('error',reject);out.end(resolve)});
  console.log(JSON.stringify({documents:count,file}));await admin.app().delete();
 }else{
@@ -30,7 +33,7 @@ if(operation==='export'){
   await client.query('BEGIN');
   for await(const line of createInterface({input:createReadStream(file),crlfDelay:Infinity})){
    if(!line.trim())continue;digest.update(line+'\n');const row=JSON.parse(line);
-   if(typeof row.path!=='string'||row.path.split('/').length%2||row.path.split('/').some(p=>!p||p==='.'||p==='..')||row.data?.$hub!=='map')throw new Error('invalid export record');
+   if(!inScope(row.path,scope)||row.data?.$hub!=='map')throw new Error('invalid export record');
    const parts=row.path.split('/');
    if(operation==='import')await client.query('INSERT INTO hub_documents(path,org_id,parent,id,data) VALUES($1,$2,$3,$4,$5)',[row.path,parts[0]==='organizations'?parts[1]:null,parts.slice(0,-1).join('/'),parts.at(-1),row.data]);
    else{const result=await client.query('SELECT data FROM hub_documents WHERE path=$1',[row.path]);if(!result.rowCount||JSON.stringify(sort(result.rows[0].data))!==JSON.stringify(sort(row.data)))throw new Error('verification mismatch at '+row.path)}

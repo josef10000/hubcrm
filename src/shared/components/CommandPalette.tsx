@@ -63,7 +63,7 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const { userProfile } = useAuth();
   const { hasPermission } = usePermissions();
-  const { themeColor, setIsModalOpen } = useUI();
+  const { themeColor, setIsModalOpen, focusMode, setFocusMode } = useUI();
   const { setEditingClient, offers, setEditingOffer, setIsOfferModalOpen } = useCRM();
   const { isOwner } = useOrgQueryScope();
   const [preview, setPreview] = useState<RecordPreviewData | null>(null);
@@ -80,7 +80,15 @@ export function CommandPalette() {
 
   // Lista de destinos completa e detalhada baseada nas rotas internas
   const allDestinations: CommandItem[] = useMemo(() => [
+    { id: 'cmd-recovery', name: 'Lixeira e recuperação', description: 'Restaurar ideias, lançamentos e backups', path: '/recovery', icon: LayoutGrid, shortcut: 'li' },
+    { id: 'cmd-opportunities', name: 'Central de oportunidades', description: 'Revisar produtos e campanhas', path: '/products?opportunities=1', icon: Target, shortcut: 'op' },
     { id: 'cmd-new-product', name: 'Criar produto', description: 'Abrir um novo cadastro no catálogo', shortcut: 'np', icon: Package, permission: 'MANAGE_CLIENTS', onSelect: () => { setEditingOffer(null); setIsOfferModalOpen(true); } },
+    { id: 'cmd-focus', name: focusMode ? 'Sair do modo foco' : 'Ativar modo foco', description: 'Alternar cabeçalho e dock', shortcut: 'fo', icon: LayoutDashboard, onSelect: () => setFocusMode(!focusMode) },
+    { id: 'cmd-office', name: 'Escritório de Agentes', description: 'Hub Office · acompanhar os agentes', path: '/workspace/office', shortcut: 'ea', icon: Bot },
+    { id: 'cmd-business', name: 'Central de negócios', description: 'Visão geral e pendências comerciais', path: '/business', shortcut: 'cn', icon: LineChart, ownerOnly: true },
+    { id: 'cmd-scenario', name: 'Simulador de cenários', description: 'Planejar vendas e custos de produtos', path: '/business?tab=simulador', shortcut: 'si', icon: FlaskConical, ownerOnly: true },
+    { id: 'cmd-timeline', name: 'Linha do tempo', description: 'Máquina do tempo e comparação da operação', path: '/business?tab=historico', shortcut: 'lt', icon: Calendar, ownerOnly: true },
+    { id: 'cmd-decisions', name: 'Decisões', description: 'Revisar pendências e resultados', path: '/business?tab=decisoes', shortcut: 'de', icon: Target, ownerOnly: true },
     { id: 'cmd-distribution', name: 'Canais e sites', description: 'Contas sociais, publicações e métricas observadas', path: '/business?tab=distribuicao', shortcut: 'cs', icon: Compass, ownerOnly: true },
     { id: 'cmd-links', name: 'Hub Links', description: 'Links rastreados, UTMs, expiração e cliques', path: '/business?tab=links', shortcut: 'lk', icon: Compass, ownerOnly: true },
     { id: 'cmd-health', name: 'Saúde das integrações', description: 'Conexões, filas e diagnóstico da operação', path: '/operations?tab=health', shortcut: 'sa', icon: ShieldAlert, permission: 'MANAGE_SETTINGS' },
@@ -109,9 +117,9 @@ export function CommandPalette() {
     { id: 'cmd-admin', name: 'Configurações da Operação', description: 'Fluxos comerciais, checkout, planejamento e rotinas do Hub', path: '/admin', shortcut: 'adm', icon: Settings, permission: 'MANAGE_SETTINGS' },
     { id: 'cmd-ideas', name: 'Ideas Studio', description: 'Banco de ideias, referências e mapa de conexões', path: '/ideas-studio', newTab: true, shortcut: 'id', icon: Lightbulb },
     { id: 'cmd-wiki', name: 'Wiki & Memória', description: 'Base de conhecimento e segundo cérebro', path: '/wiki', shortcut: 'wi', icon: BookOpen },
-    { id: 'cmd-settings', name: 'Configurações', description: 'Configurações gerais da conta e preferências', path: '/settings', shortcut: 'cf', icon: Settings },
+    { id: 'cmd-settings', name: 'Configurações', description: 'Aparência, temas, dock, perfis e preferências da conta', path: '/settings', shortcut: 'cf', icon: Settings },
     { id: 'cmd-workspace', name: 'Hub Office (Workspace)', description: 'Anotador, gestão e metas de consistência', path: '/workspace', shortcut: 'wo', icon: Sparkles }
-  ], [userProfile?.uid, setEditingOffer, setIsOfferModalOpen]);
+  ], [userProfile?.uid, setEditingOffer, setIsOfferModalOpen, focusMode, setFocusMode]);
 
   // Filtra comandos e clientes reais baseado no termo pesquisado e nas permissões do usuário
   const filteredCommands = useMemo(() => {

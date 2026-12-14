@@ -96,6 +96,7 @@ export default function LiquidGlassDock() {
     visibleGroups,
     allAllowedItems,
     pinnedNavItems,
+    recentItems,
     activeGroupData,
     isPathMatch,
     isGroupActive,
@@ -168,7 +169,7 @@ export default function LiquidGlassDock() {
             >
               {/* Ponte invisível (pb-3 acima) conecta a bandeja direto aos ícones sem vão morto */}
               <div
-                className="w-full rounded-3xl p-4 border backdrop-blur-[32px] saturate-[190%] overflow-hidden"
+                className="w-full rounded-3xl p-4 border backdrop-blur-[32px] saturate-[190%] max-h-[min(68dvh,34rem)] overflow-y-auto overscroll-contain"
                 style={glassSurfaceStyle}
               >
                 <AnimatePresence mode="popLayout" initial={false} custom={slideDir}>
@@ -262,7 +263,7 @@ export default function LiquidGlassDock() {
                                   className={`p-1 rounded-lg transition cursor-pointer ${
                                     pinned
                                       ? 'text-amber-400 opacity-100'
-                                      : 'text-gray-500 opacity-0 group-hover/item:opacity-100 hover:text-amber-300'
+                                      : 'text-gray-500 opacity-70 focus-visible:opacity-100 group-hover/item:opacity-100 hover:text-amber-300'
                                   }`}
                                   title={pinned ? 'Remover favorito' : 'Fixar nos favoritos'}
                                 >
@@ -275,8 +276,22 @@ export default function LiquidGlassDock() {
                       </div>
                     ) : (
                       <div className="py-5 text-center text-xs text-gray-400">
-                        Clique em qualquer módulo ao lado e marque a estrela ⭐ para salvar seus atalhos favoritos aqui.
+                        Marque a estrela de um módulo para fixá-lo aqui.
                       </div>
+                    )}
+                    {activeGroupId === 'favorites' && recentItems.length > 0 && (
+                      <nav aria-label="Módulos recentes" className="mt-3 space-y-2 border-t border-white/10 pt-3">
+                        <h4 className="text-xs font-semibold text-text-muted">Usados recentemente</h4>
+                        <div className="grid grid-cols-2 gap-1">
+                          {recentItems.map(item => (
+                            <Link key={item.path} to={item.path} onClick={() => setActiveGroupId(null)}
+                              className="flex min-w-0 items-center gap-2 rounded-xl p-2 text-xs hover:bg-white/10">
+                              <item.icon size={15} className="shrink-0 text-primary-400" />
+                              <span className="truncate">{item.label}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      </nav>
                     )}
                   </motion.div>
                 </AnimatePresence>

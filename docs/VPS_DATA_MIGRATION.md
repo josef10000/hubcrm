@@ -65,3 +65,17 @@ PostgreSQL, disco, memória, backups e APIs externas continuam tendo limites. A 
 ## Validação desta entrega
 
 Testes locais cobrem integridade dos tokens e isolamento dos caminhos. Os scripts passaram na verificação sintática. A inicialização real do PostgreSQL, a exportação dos dados de produção e a restauração na futura VPS ainda precisam ser executadas no ambiente de destino. Nenhum dado foi migrado ou excluído.
+
+### Recuperação por coleção da organização
+
+O utilitário aceita o identificador da organização e uma coleção de primeiro nível no fim de cada comando. Execute no diretório deploy/data-service em ambiente administrativo. Use a credencial de leitura do Firebase para exportar. Para importar, aponte DATABASE_URL para um banco isolado com schema.sql aplicado.
+
+```sh
+node migrate.mjs export funis.ndjson ORG_ID funnels
+node migrate.mjs import funis.ndjson ORG_ID funnels
+node migrate.mjs verify funis.ndjson ORG_ID funnels
+```
+
+A exportação percorre as subcoleções, inclusive versões. Importação e conferência recusam caminhos de outras organizações ou coleções. Uma chave já existente cancela a importação inteira. Confira a contagem e o SHA-256 relatados pela importação e verificação. A verificação compara os documentos do arquivo, sem procurar registros adicionais no destino. Uma exportação com zero documentos não comprova recuperação.
+
+Para módulos com várias coleções, repita para cada coleção relacionada durante uma janela sem gravações. A exportação não contém os arquivos apontados por URLs e não é um snapshot transacional. O backup completo do PostgreSQL continua em backup.sh e restore.sh. Mantenha os arquivos privados e fora do repositório.

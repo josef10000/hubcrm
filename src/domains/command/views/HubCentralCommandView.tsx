@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, History, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
@@ -22,7 +22,9 @@ function Dashboard({ storage, org, uid, finance, owner }: {
   storage: string; org?: string; uid?: string; finance: boolean; owner: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [replayOpen, setReplayOpen] = useState(false);
   const [ambient, setAmbient] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
   const [clock, setClock] = useState(() => new Date());
   const orbitRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -36,8 +38,14 @@ function Dashboard({ storage, org, uid, finance, owner }: {
     return () => window.clearInterval(timer);
   }, [ambient]);
   async function toggleAmbient() {
-    if (document.fullscreenElement === orbitRef.current) await document.exitFullscreen();
-    else await orbitRef.current?.requestFullscreen();
+    setFullscreenError(false);
+    try {
+      if (document.fullscreenElement === orbitRef.current) await document.exitFullscreen();
+      else {
+        setClock(new Date());
+        await orbitRef.current?.requestFullscreen();
+      }
+    } catch { setFullscreenError(true); }
   }
   const [quality, setQuality] = useState<GlobeQuality>(() => {
     const saved = localStorage.getItem('hub-globe-quality');
@@ -54,7 +62,11 @@ function Dashboard({ storage, org, uid, finance, owner }: {
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
   const masked = useHubPrivacy();
-  const visible = focus ? [] : panels.filter(item => item.visible);
+  const replay = replayOpen && finance && !masked && !ambient;
+  useEffect(() => {
+    if (masked || ambient || !finance) setReplayOpen(false);
+  }, [masked, ambient, finance]);
+  const visible = focus || ambient || replay ? [] : panels.filter(item => item.visible);
   const live = awake && finance && !masked && visible.some(item => item.expanded && (item.id === 'cash' || item.id === 'revenue'));
   const cash = useExecutiveCash(org, uid, live);
   const split = Math.ceil(visible.length / 2);
@@ -75,10 +87,14 @@ function Dashboard({ storage, org, uid, finance, owner }: {
           message={!finance ? 'Acesso restrito' : masked ? 'R$ ****' : cash?.message} />)}
     </section>;
   };
-  return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient}>
-    {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual">{clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
+  return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient} data-replay={replay}>
+    {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual">{masked ? '****' : clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
     <div className="orbit-tools">
       {owner && <Link to="/business">Central de negócios</Link>}
+      {finance && !masked && <button type="button" aria-pressed={replay} onClick={() => setReplayOpen(!replay)}>
+        <History size={15}/>{replay ? 'Fechar replay' : 'Hub Replay'}
+      </button>}
+      {!replay && <>
       <button type="button" onClick={() => void toggleAmbient()}>Modo ambiente</button>
       <div ref={popover} className="relative">
         <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}><SlidersHorizontal size={15}/> Layout</button>
@@ -116,13 +132,15 @@ function Dashboard({ storage, org, uid, finance, owner }: {
         {visible.length ? <EyeOff size={15}/> : <Eye size={15}/>}
         {visible.length ? 'Recolher painéis' : 'Mostrar painéis'}
       </button>
+      </>}
     </div>
+    {fullscreenError && <p role="status">O navegador bloqueou a tela cheia. Use o botão de recolher painéis para ampliar o globo.</p>}
     {saveError && <p role="status">Layout disponível apenas nesta sessão.</p>}
     <div className="orbit-grid">
       <div className="orbit-side">{visible.slice(0, split).map(widget)}</div>
       <div className="orbit-planet">
         <Suspense fallback={<span role="status">Carregando mapa de vendas…</span>}>
-          <Globe focus={!visible.length} quality={quality}/>
+          <Globe focus={!visible.length && !replay} quality={quality} replay={replay} ambient={ambient} reportOrg={owner ? org : undefined}/>
         </Suspense>
       </div>
       <div className="orbit-side">{visible.slice(split).map(widget)}</div>

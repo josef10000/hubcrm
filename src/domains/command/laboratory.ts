@@ -7,9 +7,9 @@ export const percentage = (ratio: number) =>
 export const quantity = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const rounded = (amount: number) => Math.round(amount * 100) / 100;
 export const planDefaults = {
-  target: 100000,
-  price: 27,
-  products: 10,
+  target: 60000,
+  price: 20,
+  products: 20,
   daily: 5,
   days: 30,
   conversion: 2,
@@ -35,7 +35,8 @@ export function effectivePlan(plan: Plan): Plan | null {
   return { ...plan, products: 1, daily, price: plan.mix.reduce((total, line) => total + line.price * line.daily, 0) / daily, unit: plan.mix.reduce((total, line) => total + line.unit * line.daily, 0) / daily, mix: undefined };
 }
 
-export function project(input: Plan) {
+export type Horizon = 'day' | 'month' | 'year';
+export function project(input: Plan, horizon: Horizon = 'month') {
   const plan = effectivePlan(input);
   if (!plan) return null;
   const {
@@ -66,15 +67,21 @@ export function project(input: Plan) {
     [returns, fee, tax, conversion, variation].some((v) => v > 100)
   )
     return null;
-  const visits = Math.ceil((daily * products * days * 100) / conversion);
+  const sellingDays = horizon === 'day' ? 1 : horizon === 'year' ? 365 : days;
+  const months = horizon === 'day' ? 1 / days : horizon === 'year' ? 12 : 1;
+  const periodTarget = rounded(target * months);
+  const expectedOrders = daily * products * sellingDays;
+  const visits = Math.ceil((expectedOrders * 100) / conversion);
   const expectedNet = price * (1 - returns / 100);
-  const requiredOrders = expectedNet > 0 ? Math.ceil(target / expectedNet) : null;
+  const requiredOrders = expectedNet > 0 ? Math.ceil(periodTarget / expectedNet) : null;
   const goalVisits = requiredOrders === null ? null : Math.ceil((requiredOrders * 100) / conversion);
-  const fixedCosts = fixed + hosting + ai;
+  const fixedCosts = rounded((fixed + hosting + ai) * months);
   const advertising = rounded(visits * cpc);
   const results = [-1, 0, 1].map((direction, i) => {
     const rate = Math.min(1, (conversion / 100) * (1 + (direction * variation) / 100));
-    const orders = Math.round(rate * visits);
+    // Rounding traffic up to buy whole visits must not inflate the entered sales target.
+    const demand = expectedOrders * Math.min(100 / conversion, 1 + (direction * variation) / 100);
+    const orders = horizon === 'day' ? demand : Math.round(demand);
     const gross = rounded(orders * price);
     const refunds = rounded((gross * returns) / 100);
     const sales = rounded(gross - refunds);
@@ -103,7 +110,7 @@ export function project(input: Plan) {
     )
   )
     return null;
-  return { results, visits, requiredOrders, goalVisits, advertising, fixedCosts };
+  return { results, visits, requiredOrders, goalVisits, advertising, fixedCosts, sellingDays, periodTarget };
 }
 
 export const variant = (label: string) => ({

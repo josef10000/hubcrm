@@ -50,6 +50,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
     origin: string;
     channel: string;
     product: string;
+    productId?: string;
     cents: number;
     status: string;
     estimated: boolean;
@@ -115,6 +116,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
         at,
         origin,
         estimated: !row.paidAt,
+        productId: String(row.offerId || row.productId || '').slice(0,160),
         product: String(row.productName || row.lines?.[0]?.productName || 'Sem nome').slice(0, 120),
         channel: String(
           row.attribution?.utmSource ||

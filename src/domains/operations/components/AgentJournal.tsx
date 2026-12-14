@@ -21,6 +21,7 @@ export function joinContext(instructions: string, memory: string) {
 }
 
 const decisions: Record<string, string> = {
+  execution_authorized: 'Autorizado',
   execution_approve: 'Aprovado',
   execution_reject: 'Recusado',
   execution_cancel: 'Cancelado',
@@ -50,7 +51,7 @@ export default function AgentJournal({ data, agentId, memory, onChange }: {
       <ul className="ops-recent-list">
         {activity.map(task => <li key={task.id}><div>
           <Link className="ops-text-button" to={'/operations?executionId=' + encodeURIComponent(task.id)}>{task.title}</Link>
-          <small>{statusLabels[task.status]} · {task.actualCostCents === undefined ? 'Custo não informado' : formatMoney(task.actualCostCents)}</small>
+          <small>{statusLabels[task.status]} · {task.actualCostCents === undefined ? 'Custo não informado' : (task.costEstimated ? 'Estimativa de ' : '') + formatMoney(task.actualCostCents)}</small>
         </div></li>)}
       </ul>
       {!activity.length && <p className="ops-note">Sem atualizações no dia entre os pedidos carregados.</p>}

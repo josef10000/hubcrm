@@ -296,3 +296,13 @@ input[type="number"]::-webkit-outer-spin-button {
   isolation: isolate;
   overscroll-behavior: contain;
 }
+.business-areas-menu[open] { display:flex; flex-direction:column; bottom:auto; }
+.business-areas-menu::backdrop { background: rgb(0 0 0 / 48%); }
+@media(max-width:639px) {
+  .business-areas-menu[open] {
+    position:fixed; inset:auto 0 0; width:100%; max-width:none;
+    margin:0; max-height:85dvh; border-radius:1.5rem 1.5rem 0 0;
+    padding-bottom:max(1rem,env(safe-area-inset-bottom));
+  }
+  body:has(.business-areas-menu:modal) {overflow:hidden}
+}

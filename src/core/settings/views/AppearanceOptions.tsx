@@ -34,6 +34,7 @@ const fields = {
   background:['Fundo','Gradiente','Textura','Animado','Imagem'],
   font:['Fonte'], scale:['Tamanho do texto'],spacing:['Espaçamento','Normal','Médio','Amplo'],
   corners:['Cantos','Discretos','Padrão','Redondos'],blur:['Desfoque','Suave','Médio','Intenso'],
+  particles:['Partículas do tema','Desativadas','Discretas','Padrão'], lighting:['Iluminação de fundo','Desativada','Suave','Padrão'],
   motion:['Efeitos da interface','Completos','Suaves','Desativados'],
   dock:['Posição da dock','Centro','Esquerda','Direita'],size:['Tamanho da dock'],
   magnify:['Ampliação','Padrão','Desativada','Suave'], globe:['Terra','Realista','Operacional','Minimalista'],
@@ -83,7 +84,7 @@ export function AppearanceOptions(){
     <p className="text-xs text-text-muted">Abra apenas o grupo que deseja ajustar. As escolhas ficam salvas neste dispositivo.</p>
     {[
       {name:'Leitura e movimento', keys:['font','scale','spacing','motion']},
-      {name:'Fundo, vidro e Terra', keys:['background','corners','blur','globe']},
+      {name:'Fundo, vidro e Terra', keys:['background','lighting','particles','corners','blur','globe']},
       {name:'Dock e tema automático', keys:['dock','size','magnify','schedule','day','night']},
     ].map(group=><details key={group.name} className="rounded-xl border border-text-muted/15 px-3 py-2">
       <summary className="cursor-pointer py-1 text-sm font-medium text-text-main">{group.name}</summary>

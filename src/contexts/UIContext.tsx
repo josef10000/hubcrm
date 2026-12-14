@@ -1,10 +1,11 @@
+import { useWorkspacePreferences } from './useWorkspacePreferences';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAppearance, useScheduledTheme } from './useAppearance';
 import { SiteStatus } from '@/types';
 
 export type CRMView = 'dashboard' | 'analytics' | 'support' | 'finance' | 'settings' | 'calendar' | 'referrals' | 'marketing' | 'products' | 'monitoring' | 'map' | 'leads';
 
-interface UIContextType extends ReturnType<typeof useAppearance> {
+interface UIContextType extends ReturnType<typeof useAppearance>, ReturnType<typeof useWorkspacePreferences> {
   // Navigation
   view: CRMView;
   setView: (view: CRMView) => void;
@@ -12,8 +13,6 @@ interface UIContextType extends ReturnType<typeof useAppearance> {
   setSidebarOpen: (open: boolean) => void;
   activeNavGroup: string;
   setActiveNavGroup: (group: string) => void;
-  pinnedItems: string[];
-  togglePinItem: (path: string) => void;
 
   // Modo Foco (esconde sidebar automaticamente)
   focusMode: boolean;
@@ -79,7 +78,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [globalSearch, setGlobalSearch] = useState('');
 
   const [activeNavGroup, setActiveNavGroup] = useState(() => localStorage.getItem('hubcrm-active-group') || 'Comercial & Crescimento');
-  const [pinnedItems, setPinnedItems] = useState<string[]>(() => JSON.parse(localStorage.getItem('hubcrm-pinned-items') || '[]'));
+  const workspace = useWorkspacePreferences();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<SiteStatus | 'Todos'>('Todos');
@@ -147,16 +146,6 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('hubcrm-active-group', activeNavGroup);
   }, [activeNavGroup]);
 
-  useEffect(() => {
-    localStorage.setItem('hubcrm-pinned-items', JSON.stringify(pinnedItems));
-  }, [pinnedItems]);
-
-  const togglePinItem = (path: string) => {
-    setPinnedItems(prev => 
-      prev.includes(path) ? prev.filter(p => p !== path) : [...prev, path]
-    );
-  };
-
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
@@ -166,7 +155,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     view, setView,
     sidebarOpen, setSidebarOpen,
     activeNavGroup, setActiveNavGroup,
-    pinnedItems, togglePinItem,
+    ...workspace,
     focusMode, setFocusMode,
     globalSearch, setGlobalSearch,
     isModalOpen, setIsModalOpen,

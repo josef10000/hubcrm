@@ -10,6 +10,8 @@ import { ProductLinks } from '../components/ProductLinks';
 import { productKindLabels } from '@/shared/products/productConfiguration';
 import { restoreDefaultOffers } from '../services/restoreDefaultOffers';
 
+const ProductContext = React.lazy(() => import('../components/ProductContext'));
+
 interface ProductOrder {
   id: string;
   offerId?: string;
@@ -33,7 +35,9 @@ export default function ProductsView() {
   } = useCRM();
   const [orders, setOrders] = useState<ProductOrder[]>([]);
   const [isRestoringOffers, setIsRestoringOffers] = useState(false);
-  const canReadOrders = can('MANAGE_FINANCE');
+  const context = searchParams.get('context');
+  const showContext = !!context || searchParams.has('opportunities');
+  const canReadOrders = !showContext && can('MANAGE_FINANCE');
   const canManageProducts = can('MANAGE_CLIENTS');
 
   useEffect(() => {
@@ -95,6 +99,10 @@ export default function ProductsView() {
     }
   };
 
+  if (showContext) return <React.Suspense fallback={<p role="status">Carregando contexto…</p>}>
+    <ProductContext offers={offers} selected={context}/>
+  </React.Suspense>;
+
   return (
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
       <div className="max-w-4xl mx-auto"><Link className="mr-4 text-teal-300" to="/operation-desk?view=distribution">Revisar semana</Link><Link className="mr-4 text-teal-300" to="/growth">Crescimento e jornada</Link><Link to="/operation-desk" className="mb-4 inline-flex rounded-xl bg-teal-400/10 px-4 py-3 text-teal-300">Checklists de lançamento e aprovações →</Link>
@@ -103,6 +111,7 @@ export default function ProductsView() {
             <Package className="mr-2 text-primary-500" size={20} />
             Ofertas e Produtos
           </h3>
+          <Link className="mb-3 inline-flex text-sm font-semibold text-primary-400" to="/products?opportunities=1">Central de oportunidades →</Link>
           
           <div className="space-y-4">
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -120,7 +129,10 @@ export default function ProductsView() {
                   const sources = new Set(paidOrders.map(order => order.attribution?.utmSource).filter(Boolean));
                   return (
                 <div key={offer.id} className="bg-white dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between hover:border-primary-500/50 transition-colors">
+                  <div className="flex flex-wrap justify-between gap-3">
+                  <Link className="mb-3 text-sm font-semibold text-primary-400" to={'/products?context='+encodeURIComponent(offer.id)}>Ver contexto →</Link>
                   <Link className="mb-3 text-sm text-teal-300" to={'/growth?product='+encodeURIComponent(offer.id)}>Desempenho</Link>
+                  </div>
                   <div>
                     <div className="flex justify-between items-start mb-2">
                       <h4 className="font-bold text-gray-900 dark:text-white text-lg">{offer.name}</h4>

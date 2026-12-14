@@ -52,6 +52,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         {!isStandaloneChat && <WorkspaceNavigation focused={focusMode} onFocus={setFocusMode} />}
 
         <div
+          data-hub-scroll-area
           className={`flex-1 min-h-0 ${isChat ? 'flex flex-col overflow-hidden' : 'overflow-auto custom-scrollbar'} ${
             !isStandaloneChat && !focusMode && !isDashboard && !isChat ? 'pb-24' : ''
           }`}

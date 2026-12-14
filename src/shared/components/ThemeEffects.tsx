@@ -58,9 +58,9 @@ export default function ThemeEffects() {
     }));
   }, []);
 
-  if (reduced || style.motion !== 'full') return null;
+  if (reduced || style.particles === 'off' || style.motion !== 'full') return null;
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div aria-hidden="true" style={{ opacity: style.particles === 'soft' ? 0.4 : 1 }} className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       <AnimatePresence>
         {themeColor === 'cyberpunk' && (
           <motion.div 

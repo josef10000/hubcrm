@@ -9,6 +9,27 @@ describe('projeção mensal', () => {
     expect(result.requiredOrders).toBe(3000);
     expect(result.results.map((r) => r.gross)).toEqual([48000, 60000, 72000]);
   });
+  it('aplica 365 dias de vendas e 12 meses de fixos, sem multiplicar o mês de 30 dias por 12', () => {
+    const plan = { ...planDefaults, target: 60000, products: 20, price: 20, fixed: 150, ai: 90, hosting: 60 };
+    const day = project(plan, 'day')!;
+    const year = project(plan, 'year')!;
+    expect(day.results[1]).toMatchObject({ orders: 100, gross: 2000, profit: 1990 });
+    expect(day.periodTarget).toBe(2000);
+    expect(project(plan)?.results[1]).toMatchObject({ gross: 60000, profit: 59700 });
+    expect(year.results[1]).toMatchObject({ orders: 36500, gross: 730000, profit: 726400 });
+    expect(year.periodTarget).toBe(720000);
+    expect(year.fixedCosts).toBe(3600);
+  });
+  it('preserva a média diária de produtos com menos de um pedido por dia', () => {
+    const plan = { ...planDefaults, products: 1, daily: 0.2, price: 100 };
+    expect(project(plan, 'day')?.results[1]).toMatchObject({ orders: 0.2, gross: 20 });
+    expect(project(plan)?.results[1]).toMatchObject({ orders: 6, gross: 600 });
+  });
+  it('arredonda visitas para o orçamento sem inflar a quantidade de pedidos', () => {
+    const result = project({ ...planDefaults, daily: 1, products: 1, conversion: 95, variation: 0, cpc: 1 }, 'day')!;
+    expect(result.advertising).toBe(2);
+    expect(result.results.map(row => row.orders)).toEqual([1, 1, 1]);
+  });
   it('combina produtos com tickets e custos diferentes sem multiplicar vendas pelo número de itens', () => {
     const result = project({ ...planDefaults, days: 30, conversion: 2, mix: [
       { name: 'A', price: 20, daily: 5, unit: 4 },

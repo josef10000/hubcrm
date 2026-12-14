@@ -1,11 +1,13 @@
 import { evidenceSchema, ratingSchema, type Evidence, type Rating } from './knowledge';
-import { runTransaction, addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { runTransaction, addDoc, collection, deleteField, writeBatch, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { formFor, prepareBackup, sameForm } from './ideaRecovery';
 import { db } from '@/lib/firebase';
 
 export type IdeaStatus = 'inbox' | 'exploring' | 'chosen' | 'archived';
 export type IdeaRelation = { id: string; label: string };
 export interface IdeaRecord {
   id: string;
+  trashedAt?: Date;
   research?: Evidence[];
   rating?: Rating;
   title: string;
@@ -35,6 +37,7 @@ const dateValue = (value: unknown): Date | undefined => {
   return undefined;
 };
 const clean = (item: Record<string, unknown>): IdeaRecord => ({
+  trashedAt: dateValue(item.trashedAt),
   research: Array.isArray(item.research) ? item.research.slice(-100).flatMap(row => {
     const parsed = evidenceSchema.safeParse(row);
     return parsed.success ? [parsed.data] : [];
@@ -81,11 +84,24 @@ export const ideasService = {
   },
   async get(orgId: string, id: string): Promise<IdeaRecord | null> {
     const snapshot = await getDoc(doc(db, 'organizations', orgId, 'ideas', id));
-    return snapshot.exists() ? clean({ id: snapshot.id, ...snapshot.data() }) : null;
+    return snapshot.exists() && !snapshot.get("trashedAt") ? clean({ id: snapshot.id, ...snapshot.data() }) : null;
   },
-  async list(orgId: string): Promise<IdeaRecord[]> {
+  async list(orgId: string) {
     const snap = await getDocs(query(path(orgId), orderBy('createdAt', 'desc')));
-    return snap.docs.map(entry => clean({ id: entry.id, ...entry.data() }));
+    const all = snap.docs.map(entry => clean({ ...entry.data(), id: entry.id }));
+    return { active: all.filter(item=>!item.trashedAt), trash: all.filter(item=>item.trashedAt) };
+  },
+  prepareImport(orgId:string, uid:string, raw:string) {
+    const ideas=path(orgId);
+    const rows=prepareBackup(raw,uid,()=>doc(ideas).id);
+    return {count:rows.length, commit:async()=>{
+      const batch=writeBatch(db);
+      for(const {id,data} of rows){
+        batch.set(doc(ideas,id),{...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      }
+      await batch.commit();
+    }};
+
   },
   async create(orgId: string, data: Omit<IdeaRecord, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
     const ref = await addDoc(path(orgId), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -94,7 +110,16 @@ export const ideasService = {
   async update(orgId: string, id: string, data: Partial<Omit<IdeaRecord, 'id' | 'createdAt' | 'updatedAt'>>): Promise<void> {
     await updateDoc(doc(db, 'organizations', orgId, 'ideas', id), { ...data, updatedAt: serverTimestamp() });
   },
-  async remove(orgId: string, id: string): Promise<void> {
-    await deleteDoc(doc(db, 'organizations', orgId, 'ideas', id));
+  async saveEditor(orgId:string,original:IdeaRecord,data:Partial<IdeaRecord>){
+    const ref=doc(path(orgId),original.id);
+    return runTransaction(db,async tx=>{
+      const snapshot=await tx.get(ref);
+      if(!snapshot.exists()||snapshot.get('trashedAt')||!sameForm(formFor(original),formFor(clean(snapshot.data())))) return false;
+      tx.update(ref,{...data,updatedAt:serverTimestamp()});
+      return true;
+    });
+  },
+  async setTrashed(orgId:string,id:string,trashed:boolean):Promise<void>{
+    await updateDoc(doc(path(orgId),id),{trashedAt:trashed?serverTimestamp():deleteField()});
   },
 };

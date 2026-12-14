@@ -48,6 +48,7 @@ export type Intelligence = {
   activity: Activity[];
   agents: { id: string; name: string }[];
   metrics: ReturnType<typeof summarize>;
+  daily?: ReturnType<typeof import('./commercialTrends.js').trendDays>;
   previousMetrics?: ReturnType<typeof summarize>;
   readAt: number;
 };

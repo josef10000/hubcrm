@@ -74,7 +74,7 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
     <AgentJournal data={data} agentId={initial.id} memory={memory} onChange={setMemory}/>
     {!masked && <p className="ops-note">Instruções e memória · {instructions.length.toLocaleString('pt-BR')} / 12.000 caracteres</p>}
     <div className="ops-form-columns"><Field label="Provedor de modelos"><HubSelect aria-label="Provedor de modelos" value={draft.provider} onChange={event => change('provider',event.target.value as AgentInput['provider'])}><option value="opencode-go">OpenCode Go · programação</option><option value="auxiliary">Provedor auxiliar · atividades gerais</option></HubSelect></Field>
-      <Field label="Modelo do agente" hint="Em branco, utiliza o modelo padrão da conexão."><input aria-label="Modelo do agente" maxLength={120} value={draft.model} onChange={event => change('model',event.target.value)}/></Field></div>
+      <Field label="Modelo do agente" hint="Defina o modelo para o agente iniciar tarefas."><input aria-label="Modelo do agente" maxLength={120} value={draft.model} onChange={event => change('model',event.target.value)}/></Field></div>
     <fieldset className="ops-tool-permissions">
       <legend>Piloto automático</legend>
       <Field label="Autonomia"><HubSelect aria-label="Autonomia" value={pilot.level}
@@ -88,6 +88,11 @@ function AgentEditor({initial,data,controller,onSaved}: {initial:AgentInput;data
         {!masked && <Field label="Reserva por tarefa (US$)"><input type="number" min="0" step="0.01" required aria-label="Reserva do agente (US$)" key={initial.id}
           defaultValue={pilot.taskLimitCents/100} onChange={event=>change('pilot',{...pilot,taskLimitCents:Math.round(event.target.valueAsNumber*100)})}/></Field>}
       </div>
+      {!masked && <Field label="Limite mensal do agente (US$)" hint="Em branco, segue o orçamento da organização. Zero impede novas reservas.">
+        <input type="number" min="0" step="0.01" aria-label="Limite mensal do agente (US$)" placeholder="Usar limite da organização"
+          defaultValue={pilot.monthlyLimitCents === undefined ? '' : pilot.monthlyLimitCents / 100}
+          onChange={event=>change('pilot',{...pilot,monthlyLimitCents:event.target.value === '' ? undefined : Math.round(event.target.valueAsNumber*100)})}/>
+      </Field>}
       <p className="ops-note">Horário de Brasília. Horários iguais liberam o dia inteiro. Vale a menor reserva entre agente e organização. Zero bloqueia novas tarefas.</p>
     </fieldset>
     <fieldset className="ops-tool-permissions"><legend>Ferramentas permitidas</legend><p className="ops-note">Defina as ações que este agente poderá solicitar nos módulos.</p>

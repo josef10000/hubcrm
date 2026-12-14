@@ -1,3 +1,4 @@
+import {trendDays,opportunities} from '../../src/shared/commercialTrends.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { orgRef, readAgents } from '../_operations/store.js';
 import { expiringCache } from '../_utils/expiringCache.js';
@@ -125,8 +126,14 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
     metrics,
     previous,
     activity.filter((e) => e.status === 'failed').length,
-    key !== 'today' && !partial.length,
+    key !== 'today' && end < Date.now() && !partial.length,
   );
+  const complete = key !== 'today' && to < new Date(Date.now()-10800000).toISOString().slice(0,10);
+  if(!partial.length){
+    const extra=opportunities(from,report.sales,traffic,complete);
+    if(extra.length && signals[0]?.priority==='info')signals.shift();
+    signals.push(...extra);
+  }
   const losses = sales.filter((s) => s.contribution !== undefined && s.contribution < 0);
   if (losses.length) {
     if (signals[0]?.priority === 'info') signals.shift();
@@ -183,7 +190,8 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
     partial,
     summary,
     metrics,
-    previousMetrics: previous,
+    ...(complete ? {previousMetrics: previous} : {}),
+    daily:trendDays(start,end,sales,traffic),
     activity: activity.sort((a, b) => b.at - a.at),
     signals,
     agents: agents.map(({ id, name }) => ({ id, name })),

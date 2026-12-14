@@ -103,3 +103,36 @@
 .orbit[data-ambient="true"] .orbit-tools { display:none; }
 .orbit-ambient-clock { display:flex; align-items:center; justify-content:space-between; gap:1rem; font-variant-numeric:tabular-nums; font-size:clamp(1rem,2vw,2rem); margin-bottom:1rem; }
 .orbit-ambient-clock button { font-size:.85rem; border:1px solid currentColor; border-radius:1rem; padding:.5rem .8rem; }
+
+.orbit[data-replay="true"] .orbit-planet {
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
+  gap: 1rem;
+}
+.orbit[data-replay="true"] [data-globe-mode] { height: clamp(22rem, 65dvh, 46rem); }
+.orbit-replay {
+  display: grid;
+  gap: .9rem;
+  padding: clamp(.85rem, 2vw, 1.35rem);
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.orbit-replay button {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .45rem .6rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--hub-panel-line);
+  border-radius: .7rem;
+}
+.orbit-replay button:disabled { opacity: .4; }
+.orbit-replay button:is(:hover,[aria-pressed=true]) {
+  background: color-mix(in srgb, var(--primary-400) 12%, transparent);
+}
+@media (max-width: 800px) {
+  .orbit[data-replay="true"] .orbit-planet { grid-template-columns: minmax(0,1fr); }
+  .orbit[data-replay="true"] [data-globe-mode] { height: clamp(14rem, 35dvh, 22rem); }
+  .orbit-replay button { min-height: 44px; }
+}

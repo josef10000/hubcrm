@@ -1,3 +1,4 @@
+import { moveBudget, reservation, type AgentLedger } from '../../src/shared/operations/agentBudget.js';
 import { allowsTool, pilotFor, pilotGate } from '../../src/shared/operations/pilot.js';
 import { db } from '../_utils/firebase.js';
 import { AUDIO_TRANSCRIPTION_INSTRUCTION, defaultPolicy, sourceAudioFromAttachments, type Agent, type ExecutionInput, type ExecutionResultInput, type OperationsPolicy } from '../../src/shared/operations/contracts.js';
@@ -72,12 +73,13 @@ async function settleExpired(orgId: string, now: number) {
     const missing = snapshots.filter(snapshot => !snapshot.exists || snapshot.data()?.status !== 'running').map(snapshot => snapshot.id);
     const buckets = [...new Set(expired.flatMap(snapshot => [snapshot.data()?.chargeMonth, snapshot.data()?.chargeDay]).filter((bucket): bucket is string => typeof bucket === 'string'))];
     const usage = await Promise.all(buckets.map(bucket => transaction.get(usageRef(orgId, bucket))));
-    const amounts = new Map(buckets.map((bucket, index) => [bucket, { spentCents: count(usage[index].data()?.spentCents), reservedCents: count(usage[index].data()?.reservedCents) }]));
+    const amounts = new Map(buckets.map((bucket, index) => [bucket, { agents: (usage[index].data()?.agents ?? {}) as AgentLedger, spentCents: count(usage[index].data()?.spentCents), reservedCents: count(usage[index].data()?.reservedCents) }]));
     for (const snapshot of expired) {
       const item = snapshot.data()!;
       const reserved = count(item.reservedCents);
       for (const bucket of [item.chargeMonth, item.chargeDay]) {
         const balance = amounts.get(bucket);
+        if (balance && bucket === item.chargeMonth) moveBudget(balance.agents, item.agentId, -reserved, reserved, true);
         if (balance) { balance.spentCents += reserved; balance.reservedCents = Math.max(0, balance.reservedCents - reserved); }
       }
       transaction.update(snapshot.ref, { status: 'failed', errorCode: 'lease_expired', updatedAtMs: now, finishedAtMs: now,
@@ -113,21 +115,32 @@ export async function claimExecution(orgId: string, workerId: string) {
     const agents = new Map(agentSnapshots.map(snapshot => [snapshot.id, snapshot.data() as Agent | undefined]));
     const [go, auxiliary] = await Promise.all([transaction.get(connectionRef(orgId, 'opencode-go')), transaction.get(connectionRef(orgId, 'auxiliary'))]);
     const providers = new Map([['opencode-go', go.data()], ['auxiliary', auxiliary.data()]]);
-    const candidate = sorted.find(snapshot => {
+    const eligible = sorted.filter(snapshot => {
       const data = snapshot.data();
       const agent = agents.get(data.agentId);
       const provider = agent ? providers.get(agent.provider) : undefined;
       return agent?.enabled === true && pilotGate(agent, data, now) === 'open' && Boolean(agent.model) && provider?.enabled === true && provider.credentialConfigured === true &&
         (agent.provider !== 'opencode-go' || data.kind === 'coding');
     });
-    if (!candidate) return { execution: null };
+    if (!eligible.length) return { execution: null };
     const buckets = budgetBuckets(now);
     const [month, day] = await Promise.all([transaction.get(usageRef(orgId, buckets.month)), transaction.get(usageRef(orgId, buckets.day))]);
-    const agent = agents.get(candidate.data().agentId)!;
+    const usage = {
+      agents: (month.data()?.agents ?? {}) as AgentLedger,
+      monthlySpentCents: count(month.data()?.spentCents), monthlyReservedCents: count(month.data()?.reservedCents),
+      dailySpentCents: count(day.data()?.spentCents), dailyReservedCents: count(day.data()?.reservedCents),
+    };
+    // A depleted agent should not stall other agents with affordable requests.
+    const candidate = eligible.find(snapshot => {
+      const id = snapshot.data().agentId;
+      return reservation(policy, usage, pilotFor(agents.get(id)!), id).fits;
+    });
+    if (!candidate) return { execution: null };
+    const id = candidate.data().agentId;
+    const agent = agents.get(id)!;
     const pilot = pilotFor(agent);
-    const reserve = Math.min(policy.perTaskBudgetCents, pilot.taskLimitCents);
-    if (count(month.data()?.spentCents) + count(month.data()?.reservedCents) + reserve > policy.monthlyBudgetCents ||
-      count(day.data()?.spentCents) + count(day.data()?.reservedCents) + reserve > policy.dailyBudgetCents) return { execution: null };
+    const reserve = reservation(policy, usage, pilot, id).amount;
+    moveBudget(usage.agents, id, reserve);
     const token = newLease();
     const leaseExpiresAtMs = now + policy.maxTaskMinutes * 60_000 + 30_000;
     const updated = { ...candidate.data(), agentId: String(candidate.data().agentId), status: 'running', attempt: count(candidate.data().attempt) + 1, updatedAtMs: now, startedAtMs: now,
@@ -136,7 +149,7 @@ export async function claimExecution(orgId: string, workerId: string) {
     transaction.set(candidate.ref, updated);
     transaction.set(config, { activeExecutionIds: [...ids, candidate.id] }, { merge: true });
     for (const [snapshot, bucket] of [[month, buckets.month], [day, buckets.day]] as const) {
-      transaction.set(usageRef(orgId, bucket), { spentCents: count(snapshot.data()?.spentCents), reservedCents: count(snapshot.data()?.reservedCents) + reserve, updatedAtMs: now }, { merge: true });
+      transaction.set(usageRef(orgId, bucket), { ...(bucket === buckets.month ? { agents: usage.agents } : {}), spentCents: count(snapshot.data()?.spentCents), reservedCents: count(snapshot.data()?.reservedCents) + reserve, updatedAtMs: now }, { merge: true });
     }
     const sourceAudio = candidate.data()?.sourceAudio;
     return { execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
@@ -154,10 +167,12 @@ export async function isLeaseActive(orgId: string, id: string, token: string) {
 }
 
 function settleBudget(transaction: FirebaseFirestore.Transaction, orgId: string, data: FirebaseFirestore.DocumentData,
-  usages: FirebaseFirestore.DocumentSnapshot[], actual: number, now: number) {
+  usages: FirebaseFirestore.DocumentSnapshot[], actual: number, now: number, estimated: boolean) {
   [data.chargeMonth, data.chargeDay].forEach((bucket, index) => {
     if (typeof bucket !== 'string') return;
-    transaction.set(usageRef(orgId, bucket), { spentCents: count(usages[index]?.data()?.spentCents) + actual,
+    const agents = (usages[index]?.data()?.agents ?? {}) as AgentLedger;
+    if (index === 0) moveBudget(agents, data.agentId, -count(data.reservedCents), actual, estimated);
+    transaction.set(usageRef(orgId, bucket), { ...(index === 0 ? { agents } : {}), spentCents: count(usages[index]?.data()?.spentCents) + actual,
       reservedCents: Math.max(0, count(usages[index]?.data()?.reservedCents) - count(data.reservedCents)), updatedAtMs: now }, { merge: true });
   });
 }
@@ -195,7 +210,7 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
       costEstimated: input.costCents === undefined, errorCode: input.errorCode || '', settled: true, finishedAtMs: now, updatedAtMs: now,
       ...(deliveryAllowed ? { deliveryStatus: 'dispatched' } : {}) };
     transaction.set(ref, updated);
-    settleBudget(transaction, orgId, data, usages, actual, now);
+    settleBudget(transaction, orgId, data, usages, actual, now, input.costCents === undefined);
     transaction.set(configRef(orgId), { activeExecutionIds: activeIds(configSnapshot.data()).filter(id => id !== ref.id) }, { merge: true });
     if (!blocked && chat && chatData && chatData.agentId === data.agentId && chatData.routingMode === 'agent' && Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
       const text = status === 'awaiting_review' ? 'O resultado está aguardando sua revisão na Central de Integrações.' : input.resultText || (status === 'failed' ? 'Não consegui concluir este pedido. Consulte a execução na Central de Integrações.' : 'A execução foi concluída.');
@@ -296,12 +311,17 @@ export async function changeExecution(orgId: string, id: string, action: string)
       }
     }
     const balances = new Map(buckets.map((bucket, index) => [bucket, {
+      agents: (usageSnapshots[index].data()?.agents ?? {}) as AgentLedger,
       spentCents: count(usageSnapshots[index].data()?.spentCents), reservedCents: count(usageSnapshots[index].data()?.reservedCents),
     }]));
     for (const item of activeRows.filter(value => value.data()?.status === 'running' && value.data()?.settled !== true)) {
       const running = item.data()!;
       for (const bucket of [running.chargeMonth, running.chargeDay]) if (typeof bucket === 'string') {
         const balance = balances.get(bucket);
+        if (balance && bucket === running.chargeMonth) {
+          const reserved = count(running.reservedCents);
+          moveBudget(balance.agents, running.agentId, -reserved, reserved, true);
+        }
         if (balance) { balance.spentCents += count(running.reservedCents); balance.reservedCents = Math.max(0, balance.reservedCents - count(running.reservedCents)); }
       }
     }

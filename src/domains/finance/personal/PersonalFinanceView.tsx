@@ -251,7 +251,7 @@ function PersonalFinance({ uid }: { uid: string }) {
   const { accounts, cards, entries, invoices, loading, error } = finance;
   const currentDate = today();
   const [month, setMonth] = useState(() => monthOf(currentDate));
-  const [section, setSection] = useState<Section>('overview');
+  const [section, setSection] = useState<Section>(()=>['activity','files'].includes(new URLSearchParams(window.location.search).get('recover')||'')?'tools':'overview');
   const [dialog, setDialog] = useState<FinanceDialog | null>(null);
   const [showPreferences, setShowPreferences] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);

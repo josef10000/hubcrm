@@ -16,7 +16,7 @@ export function useLiquidGlassDockController() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, userProfile, unreadAlertsCount = 0 } = useAuth();
-  const { pinnedItems, togglePinItem, themeColor, style } = useUI();
+  const { pinnedItems, togglePinItem, themeColor, style, workspaceKey } = useUI();
   const { supportRequests = [] } = useCRM();
   const { hasPermission } = usePermissions();
   const { totalUnread: chatUnreadCount } = useGlobalChatAlerts();
@@ -202,6 +202,24 @@ export function useLiquidGlassDockController() {
     [allAllowedItems, pinnedItems]
   );
 
+  const recentsKey = workspaceKey + ':recent-apps';
+  const [recent, setRecent] = useState<{ key: string; paths: string[] }>();
+  useEffect(() => {
+    const path = location.pathname;
+    let paths: string[] = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(recentsKey) || '[]');
+      if (Array.isArray(raw)) paths = raw.filter(value => typeof value === 'string');
+    } catch { /* Corrupt device preferences. */ }
+    if (navGroups.some(group => group.items.some(item => item.path === path))) paths.unshift(path);
+    paths = [...new Set(paths)].slice(0, 8);
+    setRecent({ key: recentsKey, paths });
+    try { localStorage.setItem(recentsKey, JSON.stringify(paths)); } catch { /* Optional persistence. */ }
+  }, [recentsKey, location.pathname]);
+  const recentItems = recent?.key === recentsKey ? recent.paths.flatMap(path =>
+    path === location.pathname || pinnedItems.includes(path) ? [] : allAllowedItems.filter(item => item.path === path)
+  ).slice(0, 4) : [];
+
   const activeGroupData = useMemo(() => {
     if (activeGroupId === 'favorites') {
       return {
@@ -335,6 +353,7 @@ export function useLiquidGlassDockController() {
     visibleGroups,
     allAllowedItems,
     pinnedNavItems,
+    recentItems,
     activeGroupData,
     isPathMatch,
     isGroupActive,

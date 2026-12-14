@@ -1,11 +1,12 @@
 
-import React, { lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 
+const RecoveryCenter = lazy(() => import('../RecoveryCenter'));
 // Layouts & Shell
 const AppLayout = lazy(() => import('../layouts/AppLayout').then(m => ({default:m.AppLayout})));
 const WorkspaceShell = lazy(() => import('../shell/WorkspaceShell').then(m => ({default:m.WorkspaceShell})));
@@ -70,20 +71,12 @@ import { IdeasStudioGate, IdeasStudioShell } from '@/domains/ideas/components/Id
 export function AppRouter() {
   const { user, userProfile, isBirthday } = useAuth();
   const { clients, setEditingClient } = useCRM();
-  const { isModalOpen, setIsModalOpen, setFocusMode } = useUI();
+  const { isModalOpen, setIsModalOpen } = useUI();
   const { hasPermission } = usePermissions();
-  const location = useLocation();
+
 
   // Gerencia o título dinâmico da aba (notificações)
   useAppTitle();
-
-  // Em modo standalone (nova aba do chat), forçar foco permanente
-  useEffect(() => {
-    const isStandaloneChat = new URLSearchParams(location.search).get('standalone') === 'true' && location.pathname === '/chat';
-    if (isStandaloneChat) {
-      setFocusMode(true);
-    }
-  }, [location.pathname, location.search, setFocusMode]);
 
   return (
     <Suspense fallback={
@@ -167,6 +160,7 @@ export function AppRouter() {
                       <Route path="/canvas/:id" element={hasPermission('MANAGE_TEAM') || hasPermission('MANAGE_SETTINGS') ? <CanvasEditorView /> : <Navigate to="/" />} />
                       
                       {/* General Workspace Routes */}
+                      <Route path="/recovery" element={<RecoveryCenter />} />
                       <Route path="/wiki" element={<WikiView />} />
                       <Route path="/settings" element={<SettingsView />} />
                       <Route path="/profile/:uid" element={<Navigate to="/settings" replace />} />

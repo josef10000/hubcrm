@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { periods, currency, type Activity, type Intelligence, type PeriodKey } from '@/shared/intelligence';
+import { HistoryChart } from './HistoryChart';
 import PulseDelivery from './PulseDelivery';
 
 const fmt = (n: number) =>
@@ -22,6 +23,7 @@ function Timeline({ events, data }: { events: Activity[]; data: Intelligence }) 
   );
   return (
     <section className="space-y-4">
+      <HistoryChart data={data} selected={day} select={value=>{setDay(value);setLimit(40)}}/>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
         <input
           type="search"
@@ -106,7 +108,7 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
   const [agent, setAgent] = useState('');
   const [requestKey, setRequest] = useState(() => crypto.randomUUID());
   const query = useQuery({
-    queryKey: ['intelligence', orgId, windowKey, historyRange],
+    queryKey: ['intelligence', orgId, windowKey, mode === 'historico' ? historyRange : null],
     queryFn: ({ signal }) =>
       historyRange && mode === 'historico'
         ? growthRequest<Intelligence>(orgId, 'intelligence-range', undefined, historyRange, signal)
@@ -188,7 +190,7 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
             </p>
           )}
           {mode === 'historico' ? (
-            <Timeline key={windowKey + (historyRange?.from || '')} events={data.activity} data={data} />
+            <Timeline key={data.from + data.to} events={data.activity} data={data} />
           ) : (
             <>
               <section className="hub-panel space-y-4 p-5">
@@ -231,8 +233,9 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
                 )}
               </section>
               <div className="grid gap-3 md:grid-cols-2">
+                <h3 className="font-semibold md:col-span-2">Oportunidades e alertas</h3>
                 {data.signals.map((s) => (
-                  <article key={s.title} className="hub-panel space-y-2 p-5">
+                  <article key={s.title+s.link} className="hub-panel space-y-2 p-5">
                     <b
                       className={
                         s.priority === 'attention'

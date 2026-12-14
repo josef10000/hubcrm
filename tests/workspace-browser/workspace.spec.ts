@@ -840,6 +840,17 @@ test('business tools for verified owner use existing workspace and isolated reco
   await expect(page.locator('#business-areas-menu').getByRole('button',{name:'Dependências',exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#business-areas-menu')).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Escolher área da Central'}).click();
+  await expect(menu).toBeVisible();
+  expect(await menu.evaluate(element=>element.matches(':modal')&&element.clientWidth<=innerWidth)).toBe(true);
+  await page.getByRole('searchbox',{name:'Buscar área'}).fill('saude');
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('button',{name:'Saúde dos dados',exact:true})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(/tab=saude/);
+  await page.setViewportSize({width:1280,height:720});
   for(const [area,heading] of [['Inteligência','Inteligência comercial'],['Pulse','Agenda e entregas'],['Linha do tempo','Linha do tempo'],['Automações','Automações'],['Experimentos','Laboratório de experimentos A/B'],['Simulador','Simulador de metas mensais'],['Biblioteca','Hub Vault'],['Links','Hub Links'],['Canais e sites','Canais, sites e distribuição'],['Decisões','O que precisa de você'],['Ativos digitais','Ativos digitais'],['Dependências','Mapa de dependências']]){
     await page.getByRole('button',{name:'Escolher área da Central'}).click();
     await page.locator('#business-areas-menu').getByRole('button',{name:area,exact:true}).click();
@@ -979,4 +990,40 @@ test('Ideas Studio keeps long notes and research controls reachable without scro
   } finally {
     await browser.close();
   }
+});
+
+test('replay and recovery preserve private drafts after reconnection', async ({page,request,baseURL})=>{
+  const {email,password}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.continue();
+    return route.fulfill({json:{from:'2000-01-01',metrics:{},activity:[],signals:[],partial:[]}});
+  });
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:'Hub Replay'}).click();
+  await expect(page.getByRole('region',{name:'Hub Replay'})).toBeVisible();
+  await page.getByRole('button',{name:'Fechar replay'}).click();
+  await page.goto('/recovery');
+  await page.getByRole('link',{name:/Restaurar lançamentos/}).click();
+  await expect(page.getByText('Lixeira vazia.')).toBeVisible();
+  await page.goto('/ideas-studio?recover=trash');
+  await expect(page.getByText('Nenhuma ideia na lixeira.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const open=page.getByRole('button',{name:'Guardar ideia',exact:true});
+  await open.click();
+  const title=page.getByPlaceholder('Dê um nome para esta ideia');
+  await expect(title).toBeVisible();
+  await page.context().setOffline(true);
+  await title.fill('Rascunho offline');
+  await page.getByRole('button',{name:'Desfazer alteração'}).click();
+  await expect(title).toHaveValue('');
+  await page.getByRole('button',{name:'Refazer alteração'}).click();
+  await expect(title).toHaveValue('Rascunho offline');
+  await page.context().setOffline(false);
+  await page.goto('/ideas-studio');
+  await open.click();
+  await expect(title).toHaveValue('Rascunho offline');
 });

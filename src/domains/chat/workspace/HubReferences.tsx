@@ -53,7 +53,7 @@ export function ReferenceButton({ item }: { item: HubRef }) {
               doc(db, "organizations", org, collections[item.kind], item.id),
             );
             const data = snap.data();
-            detail = data
+            detail = data && !(item.kind === "ideia" && data.trashedAt)
               ? String(
                   data.body ||
                     data.description ||
@@ -96,6 +96,7 @@ export function ReferenceOptions({
             collection(db, "organizations", org, path),
           );
           return snap.docs
+            .filter((d) => kind !== "ideia" || !d.get("trashedAt"))
             .filter((d) => kind !== "criativo" || d.get("origin") === "own")
             .map((d) => ({
               kind: kind as Kind,

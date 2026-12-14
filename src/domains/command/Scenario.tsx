@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
+import { ScenarioSummary, HorizonPicker } from './ScenarioSummary';
 import { OperationalIndependence } from './OperationalIndependence';
 import { useState, useEffect } from 'react';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { LabRecords, MetricTile, field } from './LabRecords';
-import { planDefaults, project, effectivePlan, brl, percentage, quantity, todayBR, type Plan } from './laboratory';
+import { planDefaults, project, effectivePlan, brl, percentage, quantity, todayBR, type Plan, type Horizon } from './laboratory';
 
 const labels: Record<keyof typeof planDefaults, string> = {
   target: 'Meta de receita (R$)',
   price: 'Ticket médio (R$)',
   products: 'Produtos',
   daily: 'Vendas diárias por produto',
-  days: 'Dias de venda',
+  days: 'Dias de venda no mês',
   conversion: 'Conversão (%)',
   variation: 'Variação relativa da conversão (±%)',
   returns: 'Reembolsos (%)',
@@ -19,14 +20,15 @@ const labels: Record<keyof typeof planDefaults, string> = {
   tax: 'Impostos (%)',
   unit: 'Custo por pedido (R$)',
   cpc: 'Custo por visita (R$)',
-  fixed: 'Outros custos fixos (R$)',
-  hosting: 'Infraestrutura (R$)',
-  ai: 'IA (R$)',
+  fixed: 'Outros fixos mensais (R$)',
+  hosting: 'Infraestrutura mensal (R$)',
+  ai: 'IA mensal (R$)',
 };
 const valid = (p: Plan) => !!project(p);
 type Monthly = { sales: { cents: number }[]; partial: boolean; invalid: number };
 export function Scenario({ masked, actualCents }: { masked: boolean; actualCents?: number }) {
   const { orgId, uid, isOwner } = useOrgQueryScope();
+  const [horizon, setHorizon] = useState<Horizon>('month');
   const [to, setTo] = useState(todayBR);
   useEffect(() => {
     const id = window.setInterval(() => setTo(todayBR()), 60000);
@@ -56,7 +58,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
         Compare projeções com a receita comercial do mês. Salvar uma simulação não cria lançamentos.
       </p>
       <LabRecords
-        key={orgId}
+        key={uid + ':' + orgId}
         orgId={orgId}
         bucket="enterpriseScenarios"
         create={(): Plan => ({ ...planDefaults })}
@@ -64,11 +66,13 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
       >
         {(p, edit) => {
           const result = project(p);
+          const period = horizon === 'month' ? result : project(p, horizon);
           const mix = Array.isArray(p.mix) ? p.mix : [];
           const effective = effectivePlan(p);
           const updateLine = (index: number, changes: Partial<(typeof mix)[number]>) => edit({ ...p, mix: mix.map((line, i) => i === index ? { ...line, ...changes } : line) });
           return (
             <>
+              <ScenarioSummary plan={p} />
               <div className="mb-5 border-b border-text-muted/15 pb-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><h3 className="font-semibold">Composição por produto</h3><p className="text-sm text-text-muted">Opcional. Adicione até 50 produtos com preços e custos diferentes. As taxas gerais abaixo são hipóteses comuns a todos.</p></div>
@@ -135,66 +139,10 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
                       note="Após devoluções, antes dos custos"
                     />
                   </div>
-                  <p className="mb-3 text-sm text-text-muted">
-                    O cenário provável parte das vendas diárias informadas e do mix quando preenchido. São hipóteses, não previsão garantida. Com as mesmas {quantity(result.visits)}{' '}
-                    visitas, variamos a conversão. Taxas incidem sobre o bruto e impostos sobre o valor após
-                    reembolsos.
-                  </p>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-right text-sm tabular-nums">
-                      <thead>
-                        <tr>
-                          <th className="text-left">Mês projetado</th>
-                          {result.results.map((row) => (
-                            <th key={row.name} className="p-3">
-                              {row.name}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(
-                          [
-                            ['Conversão', (x) => percentage(x.rate)],
-                            ['Pedidos', (x) => quantity(x.orders)],
-                            ['Receita bruta', (x) => brl(x.gross)],
-                            ['Reembolsos', (x) => brl(x.refunds)],
-                            ['Receita comercial', (x) => brl(x.sales)],
-                            ['Diferença da meta', (x) => brl(x.sales - p.target)],
-                            ['Taxas', (x) => brl(x.fees)],
-                            ['Impostos', (x) => brl(x.taxes)],
-                            ['Custo dos pedidos', (x) => brl(x.goods)],
-                            ['Tráfego', () => brl(result.advertising)],
-                            ['Fixos, IA e infraestrutura', () => brl(result.fixedCosts)],
-                            ['Margem', (x) => (x.margin === null ? '—' : percentage(x.margin))],
-                            ['Resultado', (x) => brl(x.profit)],
-                          ] as [
-                            string,
-                            (x: NonNullable<ReturnType<typeof project>>['results'][number]) => string,
-                          ][]
-                        ).map(([label, render]) => (
-                          <tr key={label} className="border-t border-text-muted/15">
-                            <th className="text-left font-medium">{label}</th>
-                            {result.results.map((row) => (
-                              <td
-                                className={
-                                  'whitespace-nowrap p-3 ' +
-                                  (label === 'Resultado'
-                                    ? row.profit < 0
-                                      ? 'text-rose-400'
-                                      : 'text-emerald-400'
-                                    : '')
-                                }
-                                key={row.name}
-                              >
-                                {render(row)}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <HorizonPicker value={horizon} onChange={setHorizon} days={p.days} />
+                  {period ? <ProjectionTable period={period} /> : (
+                    <p role="alert">Os valores excedem o limite de cálculo para este período.</p>
+                  )}
                 </>
               )}
             </>
@@ -203,5 +151,73 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
       </LabRecords>
       <OperationalIndependence orgId={orgId} masked={masked} />
     </section>
+  );
+}
+
+function ProjectionTable({ period }: { period: NonNullable<ReturnType<typeof project>> }) {
+  return (
+    <>
+      <p className="mb-3 text-sm text-text-muted">
+        O cenário provável parte das vendas diárias informadas e do mix quando preenchido. São hipóteses, não previsão garantida. Com as mesmas {quantity(period.visits)}{' '}
+        visitas, variamos a conversão. Taxas incidem sobre o bruto e impostos sobre o valor após
+        reembolsos.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-sm tabular-nums">
+          <thead>
+            <tr>
+              <th className="text-left">{quantity(period.sellingDays)} {period.sellingDays === 1 ? 'dia' : 'dias'}</th>
+              {period.results.map((row) => (
+                <th key={row.name} className="p-3">
+                  {row.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(
+              [
+                ['Conversão', (x) => percentage(x.rate)],
+                ['Pedidos', (x) => quantity(x.orders)],
+                ['Receita bruta', (x) => brl(x.gross)],
+                ['Reembolsos', (x) => brl(x.refunds)],
+                ['Receita comercial', (x) => brl(x.sales)],
+                ['Diferença da meta', (x) => brl(x.sales - period.periodTarget)],
+                ['Taxas', (x) => brl(x.fees)],
+                ['Impostos', (x) => brl(x.taxes)],
+                ['Custo dos pedidos', (x) => brl(x.goods)],
+                ['Tráfego', () => brl(period.advertising)],
+                ['Fixos, IA e infraestrutura', () => brl(period.fixedCosts)],
+                ['Custo de tráfego por venda', (x) => x.orders ? brl(period.advertising / x.orders) : '—'],
+                ['Margem', (x) => (x.margin === null ? '—' : percentage(x.margin))],
+                ['Resultado', (x) => brl(x.profit)],
+              ] as [
+                string,
+                (x: NonNullable<ReturnType<typeof project>>['results'][number]) => string,
+              ][]
+            ).map(([label, render]) => (
+              <tr key={label} className="border-t border-text-muted/15">
+                <th className="text-left font-medium">{label}</th>
+                {period.results.map((row) => (
+                  <td
+                    className={
+                      'whitespace-nowrap p-3 ' +
+                      (label === 'Resultado'
+                        ? row.profit < 0
+                          ? 'text-rose-400'
+                          : 'text-emerald-400'
+                        : '')
+                    }
+                    key={row.name}
+                  >
+                    {render(row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

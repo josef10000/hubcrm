@@ -1,3 +1,4 @@
+import { SessionHealth } from './SessionHealth';
 import { Link } from 'react-router-dom';
 import { Activity, Cable, DatabaseBackup, Download, ListChecks, Server } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -93,6 +94,7 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
         <span data-hub-metric-note>{note}</span>
       </div>)}
     </div>
+    <SessionHealth masked={masked}/>
     <div className="ops-actions flex-wrap" aria-label="Atalhos de diagnóstico">
       <a className="ops-text-button" href="#health-connections">Ver conexões</a>
       <a className="ops-text-button" href="#health-failures">Revisar falhas</a>
@@ -139,7 +141,7 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
       {errors.length === 0 ? <p className="ops-note">Nenhuma falha entre os pedidos carregados.</p> :
         <ul className="ops-recent-list">{errors.map(item => <li key={item.id}>
           <div><strong>{agentName(item.agentId)} · {item.errorCode || 'Falha sem código'}</strong>
-            <small>{show(formatDate(item.updatedAtMs))} · {item.actualCostCents === undefined ? 'Sem custo informado' : show(formatMoney(item.actualCostCents))}</small></div>
+            <small>{show(formatDate(item.updatedAtMs))} · {item.actualCostCents === undefined ? 'Sem custo informado' : (item.costEstimated ? 'Estimativa de ' : '') + show(formatMoney(item.actualCostCents))}</small></div>
           <Link className="ops-text-button" to={'/operations?executionId=' + encodeURIComponent(item.id)}>Revisar pedido</Link>
         </li>)}</ul>}
     </section>

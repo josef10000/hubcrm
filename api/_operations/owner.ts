@@ -43,7 +43,7 @@ function publicEvents(snapshots: FirebaseFirestore.QueryDocumentSnapshot[]): Non
 async function readUsage(orgId: string, buckets: ReturnType<typeof budgetBuckets>): Promise<OperationsUsage> {
   const usage = orgRef(orgId).collection('operationUsage');
   const [month, day] = await Promise.all([usage.doc(buckets.month).get(), usage.doc(buckets.day).get()]);
-  return { month: buckets.month.slice(6), day: buckets.day.slice(4), monthlySpentCents: number(month.data()?.spentCents), monthlyReservedCents: number(month.data()?.reservedCents),
+  return { agents: month.data()?.agents ?? {}, month: buckets.month.slice(6), day: buckets.day.slice(4), monthlySpentCents: number(month.data()?.spentCents), monthlyReservedCents: number(month.data()?.reservedCents),
     dailySpentCents: number(day.data()?.spentCents), dailyReservedCents: number(day.data()?.reservedCents) };
 }
 

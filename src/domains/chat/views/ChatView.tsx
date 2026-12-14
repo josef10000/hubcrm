@@ -19,7 +19,7 @@ import { useSearchParams } from 'react-router-dom';
 import {PreviewContext,type Preview} from '../workspace/HubReferences';
 import {AgentsContext} from '../workspace/OfficeAvatar';
 export default function ChatView() {
-  const { setFocusMode, focusMode, setSidebarOpen } = useUI();
+  const { setSidebarOpen } = useUI();
   const { chats, loading } = useChatList();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, userProfile } = useAuth();
@@ -69,16 +69,7 @@ export default function ChatView() {
     handledAgentRequest.current = request;
     void selectAgent(agentId);
   }, [searchParams, agents, openingAgent, userProfile?.orgId, user?.uid]);
-  // Ativar Modo Foco ao entrar no Chat e fechar a sidebar do CRM
-  useEffect(() => {
-    const originalFocus = focusMode;
-    setFocusMode(true);
-    setSidebarOpen(false);
-
-    return () => {
-      setFocusMode(originalFocus);
-    };
-  }, []);
+  useEffect(() => { setSidebarOpen(false); }, [setSidebarOpen]);
 
   const [preview,setPreview]=useState<Preview|null>(null);
   const previewRef = useRef<HTMLElement>(null);
