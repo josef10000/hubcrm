@@ -65,3 +65,9 @@ A planta inicial do Phaser usa a camada de objetos de `src/domains/nexus/office/
 Em **Configurar escritório → Mover móveis**, selecione um móvel e abra **Arte local**. Escolha um PNG próprio ou licenciado de até 12 MB e 16 megapixels. Para uma folha de peças, selecione a grade de 16, 32 ou 48 px e clique nos dois cantos opostos da peça. Confira a prévia e use **Aplicar a este tipo**. O recorte substitui o desenho de todos os móveis desse tipo sem mudar as colisões. Use **Restaurar arte original** para desfazer.
 
 O recorte fica no armazenamento local do navegador por usuário e organização. Limpar os dados do site apaga a personalização. Nenhuma folha do [Modern Interiors de LimeZu](https://limezu.itch.io/moderninteriors) está incluída. Confira a licença do pacote escolhido antes do uso.
+
+### Modern Interiors Free v2.2
+
+Para projetos não comerciais, abra **Configurar → Mover móveis → Importar Modern Interiors (.zip)** e escolha o ZIP original da LimeZu. O Hub lê a folha de 16 px e aplica sofá, estante, planta, mesa de centro, quadro, cadeira, escrivaninha e pufe aos objetos existentes. Os agentes e as estações com computador permanecem iguais. Os oito recortes ficam no navegador por usuário e organização. PNGs individuais têm prioridade. **Restaurar decoração anterior** remove o tema local.
+
+Para testar outras peças, selecione um móvel e use **Arte local**. Um ZIP aberto por esse caminho permite escolher uma folha e fazer testes temporários. **Encerrar prévia do ZIP** desfaz esses testes. Nenhum arquivo do pacote integra o repositório. Consulte o LICENSE.txt da edição usada. Para testar o importador automático no Playwright, defina OFFICE_LOCAL_PACK com o caminho do ZIP local.

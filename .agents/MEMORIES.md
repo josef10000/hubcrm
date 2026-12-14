@@ -1246,3 +1246,4 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - No modo Satélite, a água tem contraste de batimetria reduzido, reflexo solar direcional e dispersão atmosférica aproximada. A luz das cidades aparece progressivamente ao anoitecer.
 - A camada de nuvens usa raio visual 1,0035 e deriva por latitude. Manter o mesmo CLOUD_RADIUS e as funções GLSL de cloudSampling no cálculo da sombra e da cobertura. É uma animação de um mosaico de satélite, sem dados meteorológicos ao vivo.
 - Preservar o carregamento progressivo das texturas, o modo Operação, a pausa por movimento reduzido e a rotação sob privacidade.
+- Hub Office aceita o ZIP Modern Interiors Free v2.2 em Mover móveis para projetos não comerciais. O mapeamento da folha de 16 px fica em furniturePack.ts. Somente oito recortes locais são persistidos, por conta e organização. Preservar PNGs individuais e os avatares. Não versionar nem enviar os assets da LimeZu para servidores.
