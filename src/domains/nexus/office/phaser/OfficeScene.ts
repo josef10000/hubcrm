@@ -293,7 +293,9 @@ export class OfficeScene extends Phaser.Scene {
         });
       }
       if (!this.state.editing && this.state.openLift && (prop.kind === "stairs" || prop.kind === "elevator"))
-        image.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.state.openLift?.());
+        image.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+          if (pointer.event.target === this.game.canvas) this.state.openLift?.();
+        });
       image.setAngle(prop.rotation ?? 0).setFlipX(false);
       if (this.state.editing) {
         image
@@ -460,9 +462,11 @@ export class OfficeScene extends Phaser.Scene {
           .setScale(1.2);
         sprite
           .setInteractive({ useHandCursor: true })
-          .on("pointerdown", () =>
-            this.state.select(this.state.agents.find((current) => current.id === agent.id) ?? agent),
-          );
+          .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+            // Phaser also receives window presses over the HTML floor picker.
+            if (pointer.event.target !== this.game.canvas || this.state.editing) return;
+            this.state.select(this.state.agents.find((current) => current.id === agent.id) ?? agent);
+          });
         const label = this.add
           .text(spawn.x, spawn.y + 8, agent.name, {
             fontFamily: "sans-serif",

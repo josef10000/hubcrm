@@ -626,6 +626,8 @@ test('cycles full-screen Office floors from the overview and returns to the grid
   await click('Elevador');
   await lift.getByRole('button').first().click();
   await expect(lift).toBeHidden();
+  await expect(page.locator('#office-roster')).toHaveCount(0);
+  await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Andar principal');
   await click('Elevador');
   await expect(lift.getByRole('button').first()).toBeDisabled();
   await lift.getByRole('button').last().click();
