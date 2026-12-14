@@ -1,4 +1,3 @@
-import { zipSync, strToU8 } from 'fflate';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
 import { authEmulator, firestoreEmulator, workspaceProjectId } from './environment';
@@ -696,31 +695,18 @@ test('uses the Office portrait in chat and opens Hub references without losing t
 
   await page.getByRole('button',{name:'Configurar escritório',exact:true}).click();
   await page.getByRole('button',{name:'Mover móveis',exact:true}).click();
-  if (process.env.OFFICE_LOCAL_PACK) {
-    await page.getByLabel('ZIP Modern Interiors Free v2.2').setInputFiles(process.env.OFFICE_LOCAL_PACK);
-    await expect(page.getByRole('button',{name:'Restaurar decoração anterior'})).toBeVisible();
-    expect(await page.evaluate(() => {
-      const key = Object.keys(localStorage).find(k => k.endsWith(':limezu'));
-      return key ? Object.keys(JSON.parse(localStorage.getItem(key)!)).length : 0;
-    })).toBe(8);
-  }
   await page.locator('.office-editor-tools summary').first().click();
   const furniture=page.locator('.office-editor-tools input[type="checkbox"]');
   const count=await furniture.count();
   await furniture.first().check();
   const art = page.locator('.office-editor-tools details').filter({hasText:'Arte local'});
   await art.locator('summary').click();
+  await expect(page.locator('.office-editor-tools input[type=file]')).toHaveCount(1);
+  await expect(art.locator('input[type=file]')).toHaveAttribute('accept','image/png');
   await art.locator('input[type=file]').setInputFiles({name:'piece.png',mimeType:'image/png',buffer:png});
   await art.getByRole('button',{name:'Aplicar a este tipo'}).click();
   await art.getByRole('button',{name:'Restaurar arte original'}).click();
   await expect(art.getByRole('button',{name:'Restaurar arte original'})).toHaveCount(0);
-  const archive = zipSync({'16x16/Furniture.png':png, '32x32/Interior.png':png,'LICENSE.txt':strToU8('Test')});
-  await art.locator('input[type=file]').setInputFiles({name:'pack.zip',mimeType:'application/zip',buffer:Buffer.from(archive)});
-  await selectHubOption(art.getByRole('combobox',{name:'Folha do pacote'}),'32x32/Interior.png');
-  await expect(art.getByRole('button',{name:/32 px/})).toHaveAttribute('aria-pressed','true');
-  await art.getByRole('button',{name:'Testar neste tipo'}).click();
-  await page.getByRole('button',{name:'Encerrar prévia do ZIP'}).click();
-  await expect(art.getByRole('img')).toHaveCount(0);
   await art.locator('summary').click();
   await page.getByRole('button',{name:'Girar 90°',exact:true}).click();
   await page.getByRole('button',{name:'Duplicar',exact:true}).click();

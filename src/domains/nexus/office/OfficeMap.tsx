@@ -1,5 +1,5 @@
 import { FloorInterval } from './FloorPresentation';
-import {ModernInteriorsPicker,LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
+import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
@@ -222,8 +222,6 @@ export function OfficeRoom({
       {editingLayout && (
         <div className="office-layout-hint office-editor-tools">
           <span>Arraste para mover · Shift para selecionar vários</span>
-          <ModernInteriorsPicker art={art}/>
-          {art.active && <button type="button" onClick={art.close}>Encerrar prévia do ZIP</button>}
           <details>
             <summary>Móveis · {selectedProps.length} selecionados</summary>
             {sceneProps.map((prop) => (
