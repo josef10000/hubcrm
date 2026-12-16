@@ -1294,3 +1294,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 
 ## Rolagem em Integrações e agentes
 - A Central ocupa a altura disponível em data-hub-scroll-area, que já reserva espaço para a dock. O cabeçalho fica fixo e o conteúdo rola internamente. Em Conexões, a navegação, a lista de provedores e o formulário rolam separadamente, sem medições de altura via JavaScript. Manter as listas horizontais em telas estreitas e o teste de roda do mouse em workspace.spec.ts.
+
+## Mapa de sugestões do Hub
+- Revisão das sugestões transversais em docs/IDEIAS_HUB_ROADMAP.md. Antes de criar módulos novos, verificar os recursos existentes como replay comercial, máquina do tempo de até 31 dias, threads de chat, métricas de funil, equipe/habilidades, projeções financeiras e mapa do Ideias Studio.
+- Snapshots históricos unificados ainda precisam de armazenamento de eventos e política de retenção. Não reconstruir estado passado a partir de cadastros atuais.
