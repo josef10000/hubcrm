@@ -79,6 +79,7 @@ export interface OfficeAgent {
   birthday?: string;
   workStart?: string;
   workEnd?: string;
+  pace?: 'slow' | 'normal' | 'fast';
   personality?: 'balanced' | 'social' | 'calm' | 'active';
   workstationModel?: OfficeWorkstationModel;
   status: AgentStatus;

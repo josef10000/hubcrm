@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { destination, duty, evolve, initial, position } from './lifeCycle';
-import { lifeFloor, venueIds } from './lifeFloors';
+import { destination, duty, evolve, initial, position, projectTeam, resumeRoutine } from './lifeCycle';
+import { lifeFloor, venueIds, installLifeFloors } from './lifeFloors';
 import { initialOfficeConfiguration, readSharedOfficeConfiguration, sharedOfficePayload } from './officeConfiguration';
 import { planOfficeLife } from './useOfficeLife';
 import { roomPlan } from './phaser/officePlan';
@@ -47,4 +47,39 @@ it.each(venueIds)('keeps the lift outside rooms and assigns a prop in %s', key =
   }
   const plan = planOfficeLife([agent], floor.areas, floor.props!, true, now);
   expect(plan.get(agent.id)?.propId).toContain('life-'+key);
+});
+
+it('adds venues once per operation and preserves existing designs',()=>{
+  const op=base.operations[0].id;
+  const custom={...lifeFloor(op,'library'),name:'Minha biblioteca'};
+  const added=installLifeFloors([...base.floors,custom],op);
+  expect(added).toHaveLength(base.floors.length+venueIds.length);
+  expect(added).toContain(custom);
+  expect(installLifeFloors(added,op)).toBe(added);
+});
+
+it('resumes elapsed time, avoids recent stops and honors personal pace',()=>{
+  const start={...initial(agent,now),recent:['gym' as const]};
+  const later=resumeRoutine(agent,start,now+20000,options);
+  expect(later.stop).toBe('game');
+  expect(resumeRoutine({...agent,pace:'slow'},start,now+20000,options).stop).toBe('base');
+  expect(resumeRoutine(agent,later,now+21000,options)).toEqual(later);
+  expect(resumeRoutine(agent,start,now+86400000,options).stop).not.toBe('gym');
+});
+
+it('reserves lunch once and favors quiet activities after midnight',()=>{
+  const at=(hour:number)=>new Date(2027,6,8,hour,30).getTime();
+  const visit=(hour:number)=>resumeRoutine(agent,initial(agent,at(hour)-50000),at(hour),options);
+  expect(visit(12).stop).toBe('shop');
+  expect(visit(2).stop).toBe('garden');
+});
+
+it('pairs free players without displacing a real task or mutating the feed',()=>{
+  const game={...initial(agent,now),stop:'game' as const,round:1};
+  const friend={...agent,id:'friend',personality:'social' as const};
+  const worker={...agent,id:'worker',status:'working' as const};
+  const team=projectTeam([agent,worker,friend],{[agent.id]:game,friend:game,worker:game},floors,true);
+  expect(team.map(a=>a.activity)).toEqual(['pool',undefined,'pool']);
+  expect(team[1]).toBe(worker);
+  expect(agent.activity).toBeUndefined();
 });

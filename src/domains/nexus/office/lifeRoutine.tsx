@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
-import {destination,duty,evolve,free,initial,position,titles,type Lives,type Routine} from './lifeCycle';
+import {destination,duty,resumeRoutine,free,projectTeam,titles,type Lives,type Routine} from './lifeCycle';
 import {planOfficeLife} from './useOfficeLife';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
@@ -18,7 +18,7 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
         const record=previous?.[agent.id];
         if(record && typeof record.contacts==='object' && record.contacts && Object.hasOwn(titles,record.stop)
           && [record.energy,record.fun,record.hunger,record.hygiene,record.round].every(Number.isFinite)){
-          lives[agent.id]={...record,since:Date.now()};
+          lives[agent.id]={...record,recent:Array.isArray(record.recent)?record.recent.slice(0,3):[]};
         }
       }
     } catch { /* New local session */ }
@@ -32,10 +32,10 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
       for(const a of agents){
         const home=floors.find(f=>f.id===a.floorId);
         const options=new Set(floors.filter(f=>f.operationId===home?.operationId).map(destination));
-        next[a.id]=evolve(a,lives[a.id]??initial(a,now),now,options);
+        next[a.id]=resumeRoutine(a,lives[a.id],now,options);
       }
       if(++ticks%6===0){
-        const visitors=agents.map(a=>position(a,next,floors,live));
+        const visitors=projectTeam(agents,next,floors,live);
         for(const f of floors){
           const team=visitors.filter(a=>a.floorId===f.id && free(a));
           if(team.length<2)continue;
@@ -50,13 +50,15 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
       setState({scope,lives});
       if(ticks%6===0)save();
     }
+    const visibility=()=>{if(document.hidden)save();else advance();};
+    document.addEventListener('visibilitychange',visibility);
     advance();
     const timer=window.setInterval(advance,5000);
     window.addEventListener('pagehide',save);
-    return ()=>{window.clearInterval(timer);window.removeEventListener('pagehide',save);save();};
+    return ()=>{document.removeEventListener('visibilitychange',visibility);window.clearInterval(timer);window.removeEventListener('pagehide',save);save();};
   },[scope,active]);
   const lives=state.scope===scope && active ? state.lives : {};
-  const display = useMemo(()=>active ? agents.map(a=>position(a,lives,floors,live)):agents,[agents,lives,floors,live,active]);
+  const display = useMemo(()=>active ? projectTeam(agents,lives,floors,live):agents,[agents,lives,floors,live,active]);
   return {agents:display,lives};
 }
 

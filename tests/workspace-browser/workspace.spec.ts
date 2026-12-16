@@ -1311,7 +1311,8 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await expect(status).toContainText('Ao vivo');
   await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
   const row=(name:string)=>page.locator('.office-agent-row-main').filter({hasText:name});
-  const leisure=/Jogos|Academia|Refeitório/;
+  await expect(page.locator('.office-selected-card')).toContainText('Modo Vida');
+  const leisure=/Jogos|Academia|Refeitório|Jardim|Biblioteca|Cinema|Terraço|Estúdio|Vestiário/;
   await expect(row('Nina')).toContainText(leisure,{timeout:50000});
   await expect(row('Caio')).toContainText('Andar principal');
   await publish('working');

@@ -64,3 +64,10 @@ export function lifeFloor(operationId:string,key:Venue,id:string='life-'+key):Of
   props.push({id:prefix+'lift',kind:'elevator',name:'Elevador',x:93,y:93,size:86});
   return {id,name,purpose,floorColor,floorStyle,operationId,areas,props:fitFurniture(areas,props)};
 }
+
+export function installLifeFloors(floors: OfficeFloor[], operationId: string) {
+  const missing = venueIds.filter(key => !floors.some(f =>
+    f.operationId === operationId && venueOf(f.areas[0]) === key));
+  return missing.length ? [...floors, ...missing.map(key =>
+    lifeFloor(operationId, key, 'life-' + key + '-' + operationId))] : floors;
+}

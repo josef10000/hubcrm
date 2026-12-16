@@ -2,7 +2,7 @@
 
 ## Hub Office
 
-Abra **Hub Office → Configurar → Modo Vida**. A primeira ativação adiciona terraço, biblioteca, estúdio de gravação, jardim, cinema e vestiário à operação ativa. Ajuste o turno e o aniversário de cada agente no editor. O Office acompanha necessidades individuais e encontros enquanto a cena está visível. Os hábitos ficam no navegador por usuário e organização. A simulação é local e não envia pedidos à IA.
+O **Modo Vida** é automático em cada operação do Hub Office. A primeira abertura adiciona terraço, biblioteca, estúdio de gravação, jardim, cinema e vestiário à operação ativa. Andares personalizados são preservados. Remover um andar depois da instalação é uma escolha permanente. No editor de cada agente, ajuste a personalidade, o ritmo das atividades, o turno e o aniversário. O horário segue o dispositivo. O Office acompanha necessidades individuais e encontros enquanto a cena está visível. Os hábitos ficam no navegador por usuário e organização. Após até 30 minutos de ausência, o Office recalcula a rotina local sem simular novos encontros. Após intervalos maiores, recomeça pelo horário atual, mantendo contatos e lembrança das últimas atividades. A simulação é local e não envia pedidos à IA.
 
 Use o acompanhamento individual ou a câmera por atividade. Uma tarefa recebida tem prioridade sobre o lazer daquele agente. O retorno ao tempo livre depende do estado recebido. A simulação não executa o trabalho da VPS. As estações variam por função. Iluminação, reflexos e objetos animados acompanham a cena. Ative o áudio e ajuste o volume para ouvir os efeitos sintetizados. O navegador pode exigir interação antes de tocar som.
 

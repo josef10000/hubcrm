@@ -3,6 +3,7 @@ import {venueOf, type Venue} from './lifeFloors';
 type Stop = Venue | 'gym' | 'shop' | 'game' | 'base';
 export type Routine = {
   energy:number; hunger:number; fun:number; hygiene:number;
+  recent?: Stop[]; updatedAt?:number; lunch?:string;
   stop:Stop; since:number; round:number; contacts:Record<string,number>;
 };
 export type Lives = Record<string,Routine>;
@@ -25,21 +26,23 @@ export function destination(f:OfficeFloor):Stop {
 }
 export function initial(agent:OfficeAgent,now:number):Routine {
   const seed=agent.look%25;
-  return {energy:75-seed,hunger:35+seed,fun:45+seed,hygiene:85,stop:'base',round:0,since:now,contacts:{}};
+  return {updatedAt:now,energy:75-seed,hunger:35+seed,fun:45+seed,hygiene:85,stop:'base',round:0,since:now,contacts:{}};
 }
 const clamp=(n:number)=>Math.min(100,Math.max(0,n));
 
 export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<Stop>):Routine {
-  if (!free(agent)) return {...prev, stop:'base', since:now};
+  if (!free(agent)) return {...prev, stop:'base', since:now, updatedAt:now};
   const {stop}=prev;
-  const next={...prev,
+  const next={...prev,updatedAt:now,
     energy:clamp(prev.energy+(['garden','cinema','library','terrace'].includes(stop)?6:stop==='gym'?-3:-1)),
     hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='gym'?3:1)),
     hygiene:clamp(prev.hygiene+(stop==='spa'?9:stop==='gym'?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
   };
   const working=duty(agent,now);
-  const duration=stop==='base' ? (working ? 45 : 18)+agent.look%23 : 72+agent.look%18;
+  const pace=agent.pace==='slow'?1.45:agent.pace==='fast'?0.75:1;
+  const stagger=(agent.look*13)%23;
+  const duration=pace*(stop==='base' ? (working ? 35 : 18)+stagger : (working?44:72)+stagger);
   if(now-prev.since<duration*1000) return next;
   const rotation:Stop[]=agent.personality==='active'?['gym','game','studio','terrace','garden','cinema','library']
     :agent.personality==='calm'?['library','garden','cinema','terrace','studio','game','gym']
@@ -47,14 +50,39 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
     :['gym','game','library','studio','garden','cinema','terrace'];
   const candidates:Stop[]=[];
   if(stop==='gym'||next.hygiene<30) candidates.push('spa');
-  if(stop==='spa'||next.hunger>=70) candidates.push('shop');
+  const local=new Date(now);
+  const day=local.toDateString();
+  const minutes=local.getHours()*60+local.getMinutes();
+  const lunch=minutes>=720+stagger && minutes<840;
+  if(stop==='spa'||next.hunger>=70||(lunch && prev.lunch!==day)) candidates.push('shop');
   if(working && stop!=='base') candidates.push('base');
+  if(!working && (minutes<360 || minutes>=1380)) candidates.push('garden','library','cinema');
   if(next.energy<25) candidates.push('garden','library');
   if(next.fun<20) candidates.push('game','cinema');
   const index=(prev.round+(agent.personality?0:agent.look))%rotation.length;
-  candidates.push(...rotation.slice(index),...rotation.slice(0,index),'base');
+  const recent=prev.recent??[];
+  const preferences=[...rotation.slice(index),...rotation.slice(0,index)];
+  candidates.push(...preferences.filter(item=>!recent.includes(item)),...preferences,'base');
   const choice=candidates.find(item=>item!==stop && options.has(item)) ?? 'base';
-  return {...next,stop:choice,since:now,round:prev.round+Number(rotation.includes(choice))};
+  return {...next,stop:choice,since:now,
+    recent:choice==='base'?recent:[choice,...recent].slice(0,3),
+    lunch:choice==='shop' && lunch?day:prev.lunch, round:prev.round+Number(rotation.includes(choice))};
+}
+
+// Resume in bounded time. An extended absence starts a fresh local routine,
+// retaining relationships and recent choices without inventing social events.
+export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, now:number, options:Set<Stop>):Routine {
+  if(!previous) return initial(agent,now);
+  const at=previous.updatedAt??previous.since;
+  if(!free(agent)) return evolve(agent,previous,now,options);
+  if(!Number.isFinite(at)||at>now||!options.has(previous.stop)||now-at>1800000) {
+    const fresh={...initial(agent,now),contacts:previous.contacts,recent:previous.recent,
+      round:previous.round,lunch:previous.lunch};
+    return evolve(agent,{...fresh,since:now-((now%90000)+agent.look*3000)},now,options);
+  }
+  let current=previous;
+  for(let t=at+5000;t<=now;t+=5000) current=evolve(agent,current,t,options);
+  return current;
 }
 
 export function position(agent:OfficeAgent,lives:Lives,floors:OfficeFloor[],live:boolean) {
@@ -67,4 +95,22 @@ export function position(agent:OfficeAgent,lives:Lives,floors:OfficeFloor[],live
   if(!area) return agent;
   return {...agent,floorId:target.id,areaId:area.id,activity:life.stop==='shop'?'meal' as const:life.stop==='game' && life.round%2===0?'pool' as const:undefined,
     ...(!live?{update:titles[life.stop],status:'break' as const}:{})};
+}
+
+// Seat the first available pair together without assigning an activity to busy agents.
+export function projectTeam(agents:OfficeAgent[], lives:Lives, floors:OfficeFloor[], live:boolean) {
+  const visitors=agents.map(a=>position(a,lives,floors,live));
+  const pool=new Map<string,OfficeAgent[]>();
+  for(const [index,a] of visitors.entries()){
+    if(a===agents[index]||!free(a)||lives[a.id]?.stop!=='game')continue;
+    const pair=pool.get(a.floorId)??[];
+    if(pair.length<2)pair.push(a);
+    pool.set(a.floorId,pair);
+  }
+  for(const pair of pool.values()){
+    if(pair.length===2 && pair.some(a=>a.activity==='pool'||a.personality==='social')){
+      for(const a of pair) a.activity='pool';
+    }
+  }
+  return visitors;
 }

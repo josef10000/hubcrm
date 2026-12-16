@@ -1305,6 +1305,6 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - A Linha do tempo informa que cadastros são estados atuais, não reconstruções históricas. Para Máquina do Tempo transversal, criar snapshots/eventos antes de afirmar restauração histórica.
 
 ## Office e histórico empresarial
-- O Modo Vida adiciona seis andares na primeira ativação. Necessidades individuais, convívio e áudio são locais. O estado de trabalho recebido do gateway tem prioridade.
+- O Modo Vida é automático. A primeira abertura de cada operação instala os seis ambientes ausentes e grava lifeAdded. Não recriar andares removidos. Somente idle e break sem deslocamento são elegíveis para lazer. O botão de pausa atua exclusivamente na demonstração local. Necessidades individuais, convívio e áudio são locais. O estado de trabalho recebido do gateway tem prioridade.
 - A Máquina do Tempo usa as operações archive-day e archive-create do handler growth com acesso do proprietário. A rotina diária grava resumos em organizations/{org}/operations/history/days e indicadores da véspera em closings, com retenção de 730 dias. Nunca inserir credenciais ou patrimônio pessoal nessas capturas.
 - Manter a distinção entre projeções e eventos observados nos funis, radar, simuladores e delegação. Consulte docs/IDEIAS_HUB_ROADMAP.md para limites e caminhos.

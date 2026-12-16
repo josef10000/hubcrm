@@ -46,7 +46,7 @@ export function AgentEditor({ agent, agents, floors, defaultFloorId, onSave, onC
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onSave({ ...(agent ?? starterAgents[0]), birthday: String(form.get('birthday') || '').slice(5), workStart: String(form.get('workStart')), workEnd: String(form.get('workEnd')), id: agent?.id ?? crypto.randomUUID(), name: String(form.get('name')).trim(), role: String(form.get('role')).trim(), task: String(form.get('task')).trim(), floorId, areaId: String(form.get('areaId')), color, appearance, look: agent?.look ?? randomLook, workstationModel: String(form.get('workstationModel') ?? 'desktop') as OfficeWorkstationModel, personality: String(form.get('personality') ?? 'balanced') as OfficeAgent['personality'], status: agent?.status ?? 'idle', update: agent?.update ?? 'Disponível para receber uma tarefa' });
+    onSave({ ...(agent ?? starterAgents[0]), birthday: String(form.get('birthday') || '').slice(5), workStart: String(form.get('workStart')), workEnd: String(form.get('workEnd')), id: agent?.id ?? crypto.randomUUID(), name: String(form.get('name')).trim(), role: String(form.get('role')).trim(), task: String(form.get('task')).trim(), floorId, areaId: String(form.get('areaId')), color, appearance, look: agent?.look ?? randomLook, workstationModel: String(form.get('workstationModel') ?? 'desktop') as OfficeWorkstationModel, pace: String(form.get('pace') ?? 'normal') as OfficeAgent['pace'], personality: String(form.get('personality') ?? 'balanced') as OfficeAgent['personality'], status: agent?.status ?? 'idle', update: agent?.update ?? 'Disponível para receber uma tarefa' });
     onClose();
   }
   return <div ref={dialogRef} className="office-modal-backdrop office-agent-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -69,6 +69,11 @@ export function AgentEditor({ agent, agents, floors, defaultFloorId, onSave, onC
         <label>Fim da rotina<input type="time" name="workEnd" required defaultValue={agent?.workEnd || '18:00'}/></label>
       </div>
       <label>Aniversário do personagem (só o dia e o mês serão salvos)<input type="date" name="birthday" defaultValue={agent?.birthday?'2000-'+agent.birthday:''}/></label>
+      <label>Ritmo das atividades<HubSelect name="pace" defaultValue={agent?.pace ?? 'normal'}>
+        <option value="slow">Tranquilo · pausas mais longas</option>
+        <option value="normal">Normal</option>
+        <option value="fast">Dinâmico · mais variedade</option>
+      </HubSelect></label>
       <p className="office-editor-note">Horário local do dispositivo · ajuste visual do Modo Vida. Tarefas reais sempre têm prioridade.</p>
       <p className="office-editor-note">Escritórios individuais aceitam um personagem; salas da equipe podem ser compartilhadas. Esta configuração fica salva e poderá acompanhar os agentes reais depois.</p>
       </div>

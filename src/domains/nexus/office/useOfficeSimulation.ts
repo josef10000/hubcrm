@@ -1,10 +1,9 @@
 import { venueOf } from './lifeFloors';
-import { useHybridOffice } from './useHybridOffice';
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { isGamesFloor } from './gamesFloor';
 import { isCommonsFloor } from './commonsFloor';
 import { activityStamp } from './officeModel';
-import type { AgentStatus, OfficeActivity, OfficeAgent, OfficeArea, OfficeFloor, OfficeMeeting, OfficeRoomKind } from './officeModel';
+import type { AgentStatus, OfficeActivity, OfficeAgent, OfficeFloor, OfficeRoomKind } from './officeModel';
 import type { OfficeRuntimeSnapshot } from './useOfficeRuntime';
 
 type AgentPreview = Pick<OfficeAgent, 'floorId' | 'areaId' | 'status' | 'update' | 'activity' | 'walking'>;
@@ -76,26 +75,10 @@ export function simulationStep(agent: OfficeAgent, floors: OfficeFloor[], step: 
 export function useOfficeSimulation(
   agents: OfficeAgent[],
   floors: OfficeFloor[],
-  ready: boolean,
   setEventLog: Dispatch<SetStateAction<string[]>>,
   runtime?: OfficeRuntimeSnapshot | null,
-  lifeMode = false,
 ) {
   const [simulation, setSimulation] = useState(true);
-  const [previews, setPreviews] = useState<Record<string, AgentPreview>>({});
-  const [reviewIds, setReviewIds] = useState<Set<string>>(new Set());
-  const [meeting, setMeeting] = useState<OfficeMeeting | null>(null);
-  const [movingAgent, setMovingAgent] = useState<string | null>(null);
-  const step = useRef(0);
-  const pauseUntil = useRef(new Map<string, number>());
-  const arrivalTimer = useRef<number>(undefined);
-  const endTimer = useRef<number>(undefined);
-  const walkTimer = useRef<number>(undefined);
-
-  function log(message: string) {
-    setEventLog(current => [`${activityStamp()} · ${message}`, ...current].slice(0, 40));
-  }
-
   const liveAgents = useMemo(() => runtime?.agents.map((incoming, index) => {
     const configured = agents.find(agent => agent.id === incoming.id);
     const preferredFloor = floors.find(floor => floor.id === incoming.floorId);
@@ -104,110 +87,12 @@ export function useOfficeSimulation(
     return { ...configured, ...incoming, look: configured?.look ?? incoming.look, color: configured?.color ?? incoming.color, id: incoming.id || configured?.id || `live-${index}`, floorId: floor?.id ?? incoming.floorId, areaId: area?.id ?? incoming.areaId } as OfficeAgent;
   }) ?? [], [agents, floors, runtime]);
 
-  const hybridAgents = useHybridOffice(liveAgents, floors);
-  const positionedAgents = useMemo(() => lifeMode ? (runtime ? liveAgents : agents) : runtime ? hybridAgents : agents.map(agent => {
-    const preview = previews[agent.id];
-    if (!preview) return agent;
-    const validLocation = floors.some(floor => floor.id === preview.floorId && floor.areas.some(area => area.id === preview.areaId));
-    return {
-      ...agent,
-      ...preview,
-      ...(validLocation ? {} : { floorId: agent.floorId, areaId: agent.areaId }),
-      walking: simulation && movingAgent === agent.id && preview.walking,
-    };
-  }), [agents, floors, hybridAgents, movingAgent, previews, simulation, runtime, lifeMode, liveAgents]);
-
-  // Read the latest agent positions without resetting the clock on every animation.
-  const current = useRef({ positionedAgents, floors });
-  useEffect(() => { current.current = { positionedAgents, floors }; }, [positionedAgents, floors]);
-  useEffect(() => {
-    if (lifeMode || !simulation || runtime || !ready || meeting) {
-      pauseUntil.current.clear();
-      return;
-    }
-    const interval = window.setInterval(() => {
-      if (document.hidden) return;
-      const { positionedAgents: available, floors: currentFloors } = current.current;
-      if (!available.length) return;
-      const index = step.current % available.length;
-      const agent = available[index];
-      // Allow time to walk from the lift, pay and reach a seat even in small teams.
-      const tick = ++step.current;
-      if ((pauseUntil.current.get(agent.id) ?? 0) > tick) return;
-      pauseUntil.current.delete(agent.id);
-      const { preview, action } = simulationStep(agent, currentFloors, tick, index);
-      const destination = currentFloors.find(floor => floor.id === preview.floorId);
-      if (destination && isCommonsFloor(destination.areas) && preview.status === 'break') {
-        pauseUntil.current.set(agent.id, tick + (preview.activity === 'meal' ? 10 : 8));
-      }
-      setPreviews(previous => ({ ...previous, [agent.id]: preview }));
-      if (preview.status === 'review') setReviewIds(previous => new Set(previous).add(agent.id));
-      setMovingAgent(preview.walking ? agent.id : null);
-      window.clearTimeout(walkTimer.current);
-      if (preview.walking) {
-        walkTimer.current = window.setTimeout(() => setMovingAgent(null), 5200);
-      }
-      setEventLog(previous => [`${activityStamp()} · ${agent.name} ${action}.`, ...previous].slice(0, 40));
-    }, 7200);
-    return () => window.clearInterval(interval);
-  }, [simulation, runtime, ready, meeting, setEventLog, lifeMode]);
-
-  useEffect(() => () => {
-    window.clearTimeout(arrivalTimer.current);
-    window.clearTimeout(endTimer.current);
-    window.clearTimeout(walkTimer.current);
-  }, []);
-
   function toggleSimulation() {
     if (runtime) return;
-    if (simulation) {
-      window.clearTimeout(arrivalTimer.current);
-      window.clearTimeout(endTimer.current);
-      window.clearTimeout(walkTimer.current);
-      setMeeting(null);
-      setMovingAgent(null);
-      setPreviews({});
-      log('simulação local pausada.');
-    } else {
-      log('simulação local iniciada. Movimentos e tarefas são demonstrativos.');
-    }
+    const message = simulation ? 'demonstração local pausada.' : 'rotinas locais retomadas.';
+    setEventLog(current => [activityStamp() + ' · ' + message, ...current].slice(0,40));
     setSimulation(!simulation);
   }
-
-  function startMeeting(floorId: string, room: OfficeArea, participants: OfficeAgent[], agenda: string) {
-    if (runtime) return;
-    setMeeting({ floorId, areaId: room.id, participants: participants.map(agent => agent.id), arrived: false, agenda });
-    log(`Reunião demonstrativa iniciada: “${agenda}” · ${participants.length} personagens na sala ${room.name}.`);
-    arrivalTimer.current = window.setTimeout(() => {
-      setMeeting(previous => previous ? { ...previous, arrived: true } : previous);
-    }, 2200);
-    endTimer.current = window.setTimeout(() => {
-      setMeeting(null);
-      log(`resumo demonstrativo da reunião: “${agenda}”. ${participants.length} personagens participaram; nenhuma decisão foi registrada por agentes reais.`);
-    }, 22000);
-  }
-
-  function completeReview(agentId: string) {
-    setReviewIds(previous => {
-      const next = new Set(previous);
-      next.delete(agentId);
-      return next;
-    });
-    const agent = positionedAgents.find(item => item.id === agentId);
-    if (!agent) return;
-    setPreviews(previous => ({
-      ...previous,
-      [agentId]: { floorId: agent.floorId, areaId: agent.areaId, status: 'idle', update: 'Revisão demonstrativa concluída' },
-    }));
-    log(`etapa simulada de ${agent.name} aprovada na revisão.`);
-  }
-
-  const displayAgents = useMemo(() => positionedAgents.map(agent =>
-    !runtime && meeting?.participants.includes(agent.id)
-      ? { ...agent, status: 'working' as const, walking: false, update: 'Participando de uma reunião demonstrativa com DaVinci' }
-      : agent,
-  ), [meeting, positionedAgents, runtime]);
-
-  const effectiveSimulation = !runtime && simulation;
-  return { displayAgents, simulation: effectiveSimulation, toggleSimulation, reviewIds: runtime ? new Set(runtime.agents.filter(agent => agent.status === 'review').map(agent => agent.id)) : lifeMode ? new Set<string>() : reviewIds, completeReview, meeting: runtime ? null : meeting, startMeeting };
+  const reviewIds = useMemo(() => new Set(liveAgents.filter(a => a.status === 'review').map(a => a.id)), [liveAgents]);
+  return {displayAgents: runtime ? liveAgents : agents, simulation: !runtime && simulation, toggleSimulation, reviewIds};
 }

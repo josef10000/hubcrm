@@ -143,7 +143,7 @@ export function planOfficeLife(
   const otherRooms = areas.filter((room) => !nearLounge(room));
   const canChat = (a: OfficeAgent, b: OfficeAgent) => {
     const phase = Math.floor(now / 45000) % 3;
-    return !venue && phase !== 2 && (phase === 1 || a.personality === "social" || b.personality === "social");
+    return (!venue || venue === "terrace") && phase !== 2 && (phase === 1 || a.personality === "social" || b.personality === "social");
   };
   // Reserve the café before assigning independent breaks, regardless of agent order.
   let loungeVisitors = socialAgents.length >= 2 && canChat(socialAgents[0], socialAgents[1]) ? 2 : 0;

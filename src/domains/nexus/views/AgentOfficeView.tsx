@@ -1,5 +1,5 @@
 import { useLifeRoutine, LifeStats } from '../office/lifeRoutine';
-import { lifeFloor, venueIds, venueOf } from '../office/lifeFloors';
+import { installLifeFloors, venueOf } from '../office/lifeFloors';
 import { OfficeSale, useSaleReaction } from "../office/officeSales";
 import { OfficeWeather, WeatherSettings, useOfficeWeather } from "../office/officeWeather";
 import { fitFurniture } from "../office/furnitureLayout";
@@ -82,27 +82,10 @@ export default function AgentOfficeView() {
   const propRedo = useRef<Array<{ floorId: string; props: OfficeProp[] }>>([]);
   const [propHistory, setPropHistory] = useState({ undo: 0, redo: 0 });
   const scope = orgId && user?.uid ? JSON.stringify([orgId,user.uid]) : '';
-  const [lifeMode,setLifeMode]=useState(false);
-  useEffect(()=>{
-    try{setLifeMode(!!scope && localStorage.getItem('office.life.enabled:'+scope)==='true');}
-    catch{setLifeMode(false);}
-  },[scope]);
-  function toggleLife(){
-    if(!lifeMode && activeOperation && !activeOperation.lifeAdded) {
-      const id=activeOperation.id;
-      setFloors(current=>[...current,...venueIds
-        .filter(key=>!current.some(f=>f.operationId===id && venueOf(f.areas[0])===key))
-        .map(key=>lifeFloor(id,key,'life-'+key+'-'+id))]);
-      setOperations(current=>current.map(op=>op.id===id?{...op,lifeAdded:true}:op));
-    }
-    if(!lifeMode&&!runtime&&!simulation)toggleSimulation();
-    setLifeMode(!lifeMode);
-    try{if(scope)localStorage.setItem('office.life.enabled:'+scope,String(!lifeMode));}
-    catch{toast.info('Modo Vida disponível nesta sessão.');}
-  }
-  const { displayAgents:baseAgents, simulation, toggleSimulation, reviewIds, completeReview: markReviewDone, meeting } =
-    useOfficeSimulation(agents, floors, loaded, setEventLog, runtime,lifeMode);
-  const {agents:displayAgents,lives}=useLifeRoutine(scope,baseAgents,floors,!!runtime,lifeMode && loaded && !meeting && (!!runtime || simulation));
+  const { displayAgents:baseAgents, simulation, toggleSimulation, reviewIds } =
+    useOfficeSimulation(agents, floors, setEventLog, runtime);
+  const meeting = null;
+  const {agents:displayAgents,lives}=useLifeRoutine(scope,baseAgents,floors,!!runtime,loaded && (!!runtime || simulation));
   useEffect(() => {
     if (!followingId) return;
     const agent = displayAgents.find(item => item.id === followingId);
@@ -111,6 +94,12 @@ export default function AgentOfficeView() {
     setActiveOperationId(floor.operationId); setActiveFloorId(floor.id); setSelectedId(agent.id);
   }, [followingId, displayAgents, floors, setActiveOperationId, setActiveFloorId]);
   const activeOperation = operations.find(operation => operation.id === activeOperationId) ?? operations[0];
+  useEffect(() => {
+    if (!loaded || !activeOperation || activeOperation.lifeAdded) return;
+    const id = activeOperation.id;
+    setFloors(current => installLifeFloors(current,id));
+    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true} : op));
+  }, [loaded, activeOperation, setFloors, setOperations]);
   const operationFloors = useMemo(() => floors.filter(floor => floor.operationId === activeOperation?.id), [floors, activeOperation?.id]);
   const {
     todayKey, metrics, activeCelebration: milestoneCelebration, seasonalActive, updateEventSettings, previewCelebration, previewSeason,
@@ -380,12 +369,6 @@ export default function AgentOfficeView() {
     setSelectedId(agents.find(agent => agent.floorId === floorId)?.id ?? '');
   }
 
-  function completeReview(agentId: string) {
-    markReviewDone(agentId);
-    setEventSettings(current => ({ ...current, simulatedCompleted: (current.completedDate === todayKey ? current.simulatedCompleted ?? 0 : 0) + 1, completedDate: todayKey }));
-
-  }
-
   async function openAgentChat(recipient = selected) {
     if (!recipient || !orgId || !user) return;
     try {
@@ -459,8 +442,7 @@ export default function AgentOfficeView() {
             <WeatherSettings/>
             <label>Luz noturna<input type="range" min="25" max="100" step="5" value={nightBrightness} aria-label="Intensidade da luz noturna" onChange={event=>changeNightBrightness(Number(event.target.value))}/><output>{nightBrightness}%</output></label>
             <button type="button" aria-pressed={activityCamera} onClick={()=>{setFollowingId('');setActivityCamera(value=>!value)}}><Video size={16}/>Câmera de atividade {activityCamera && <Check size={15}/>}</button>
-            <button type="button" disabled={!loaded} aria-pressed={lifeMode} onClick={toggleLife}><Sparkles size={16}/>Modo Vida {lifeMode && <Check size={15}/>}</button>
-            <small>{!activeOperation?.lifeAdded && 'Ao ativar, os seis espaços de lazer e bem-estar serão adicionados à operação. '}Rotinas locais de lazer e convívio. As tarefas reais têm prioridade.</small>
+            <small>Modo Vida automático · Ajuste personalidade, horários e ritmo ao editar cada agente. Tarefas reais têm prioridade.</small>
             {!runtime && <button type="button" onClick={toggleSimulation}>{simulation?<Pause size={16}/>:<Play size={16}/>} {simulation?'Pausar demonstração':'Iniciar demonstração'}</button>}
             <button type="button" onClick={()=>expand(true)}><LayoutGrid size={16}/>Todos os andares</button>
             <hr/>
@@ -509,7 +491,6 @@ export default function AgentOfficeView() {
             </details>}
             {lives[selected.id] && <LifeStats agent={selected} agents={displayAgents} life={lives[selected.id]}/>}
             <details className="office-task-card"><summary>Histórico de {selected.name}</summary>{runtime ? runtime.events.filter(event => event.agentId === selected.id).map(event => <p key={event.id}>{event.title} · {event.detail}</p>) : eventLog.filter(entry => entry.includes(selected.name)).slice(0, 8).map((entry,index) => <p key={index}>{entry}</p>)}</details>
-            {reviewIds.has(selected.id) && !runtime && <div className="office-review-card"><div><strong>Resultado demonstrativo pronto</strong><p>O agente concluiu uma etapa simulada. Revise antes de marcar como concluída.</p></div><button type="button" onClick={() => completeReview(selected.id)}><Check size={15}/> Revisar</button></div>}
             <button type="button" className="office-chat-button" onClick={() => setFollowingId(current => current === selected.id ? '' : selected.id)}>{followingId === selected.id ? 'Parar de acompanhar' : `Acompanhar ${selected.name}`}</button><button type="button" className="office-chat-button" onClick={() => openAgentChat()}><MessageCircle size={16}/> Conversar diretamente com {selected.name}</button>
           </> : <p className="office-empty-note">Adicione seu primeiro agente para começar.</p>}
         </section>
