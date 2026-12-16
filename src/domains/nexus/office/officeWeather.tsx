@@ -18,21 +18,21 @@ const defaultCity: City = {
   longitude: -46.835,
 };
 const key = "office-weather-city";
-function saved(): City | null {
+function saved(): City {
   try {
     const raw = localStorage.getItem(key);
     if (raw === null) return defaultCity;
     const c = JSON.parse(raw);
-    return c && Number.isFinite(c.latitude) && Number.isFinite(c.longitude) ? c : null;
+    return c && Number.isFinite(c.latitude) && Number.isFinite(c.longitude) ? c : defaultCity;
   } catch {
-    return null;
+    return defaultCity;
   }
 }
 export async function forecast(city: City, signal: AbortSignal): Promise<Conditions> {
   const params = new URLSearchParams({
     latitude: String(city.latitude),
     longitude: String(city.longitude),
-    current: "precipitation,cloud_cover",
+    current: "precipitation,cloud_cover,temperature_2m",
     daily: "sunrise,sunset",
     timezone: "auto",
     timeformat: "unixtime",
@@ -50,6 +50,7 @@ export async function forecast(city: City, signal: AbortSignal): Promise<Conditi
     sunset: end * 1000,
     clouds: current.cloud_cover / 100,
     rain: current.precipitation > 0,
+    temperature: Number.isFinite(current.temperature_2m) ? current.temperature_2m : undefined,
     updated: Date.now(),
   };
 }
@@ -57,14 +58,12 @@ export function useOfficeWeather() {
   const [city, setCity] = useState(saved);
   const [conditions, setConditions] = useState<Conditions>();
   const [failed, setFailed] = useState(false);
-  const [manual, setManual] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!city) return;
     const controller = new AbortController();
-    let lastRequest = 0;
+    let nextRequest = 0;
     async function refresh() {
-      if (!city || document.hidden || Date.now() - lastRequest < 895000) return;
-      lastRequest = Date.now();
+      if (document.hidden || Date.now() < nextRequest) return;
+      nextRequest = Date.now() + 895000;
       try {
         const data = await forecast(city, AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
         if (!controller.signal.aborted) {
@@ -73,6 +72,7 @@ export function useOfficeWeather() {
         }
       } catch {
         if (!controller.signal.aborted) {
+          nextRequest = 0;
           setConditions(undefined);
           setFailed(true);
         }
@@ -87,16 +87,13 @@ export function useOfficeWeather() {
       controller.abort();
     };
   }, [city]);
-  const rain = manual ?? conditions?.rain ?? false;
-  function choose(c: City | null) {
+  function choose(c: City) {
     if (c === city) return;
     setCity(c);
     setFailed(false);
     setConditions(undefined);
-    setManual(null);
     try {
-      if (c) localStorage.setItem(key, JSON.stringify(c));
-      else localStorage.setItem(key, "null");
+      localStorage.setItem(key, JSON.stringify(c));
     } catch {
       /* session only */
     }
@@ -105,11 +102,7 @@ export function useOfficeWeather() {
     city,
     conditions,
     failed,
-    rain,
-    manual,
     choose,
-    toggle: () => setManual(!rain),
-    reset: () => setManual(null),
   };
 }
 export const OfficeWeather = createContext<ReturnType<typeof useOfficeWeather> | null>(null);
@@ -119,38 +112,28 @@ export function WeatherSettings() {
   const [results, setResults] = useState<City[]>([]);
   const [status, setStatus] = useState("");
   if (!state) return null;
-  const { city, conditions, failed, manual, choose, reset } = state;
+  const { city, conditions, failed, choose } = state;
   return (
     <details className="office-weather">
-      <summary>
-        Clima · {city?.name ?? "Escolher cidade"}
-        {manual !== null ? (manual ? " · chuva manual" : " · chuva desligada") : ""}
-      </summary>
-      {city && (
-        <>
-          <small role="status">
-            {label(city)} ·{" "}
-            {failed
-              ? "Sem conexão, usando luz local"
-              : conditions
-                ? (conditions.rain ? "Chuva" : "Sem chuva") +
-                  " às " +
+      <summary>Clima · {city.name} · Automático</summary>
+      <small role="status">
+        {label(city)} ·{" "}
+        {failed
+          ? "Clima indisponível. Nova tentativa em um minuto."
+          : conditions
+            ? [
+                conditions.rain ? "Chuva" : "Sem chuva",
+                conditions.temperature !== undefined ? Math.round(conditions.temperature) + " °C" : null,
+                "Consulta às " +
                   new Date(conditions.updated).toLocaleTimeString("pt-BR", {
                     hour: "2-digit",
                     minute: "2-digit",
-                  })
-                : "Consultando clima…"}
-          </small>
-          <button type="button" onClick={() => choose(null)}>
-            Desconectar cidade
-          </button>
-        </>
-      )}
-      {manual !== null && (
-        <button type="button" onClick={reset}>
-          Voltar ao automático
-        </button>
-      )}
+                  }),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "Consultando clima…"}
+      </small>
       <form
         onSubmit={async (e) => {
           e.preventDefault();

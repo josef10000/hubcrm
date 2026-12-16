@@ -564,27 +564,6 @@
 .office-room.celebration-confetti .office-event-banner.is-milestone { background:linear-gradient(115deg,#e45f8e,#7969d7 48%,#38a9aa); }
 .office-room.celebration-confetti.has-celebration::after { background:radial-gradient(circle at 18% 20%,rgba(255,221,126,.23),transparent 22%),radial-gradient(circle at 78% 28%,rgba(255,115,150,.2),transparent 24%),radial-gradient(circle at 50% 65%,rgba(88,226,206,.13),transparent 32%); }
 .office-agent-tag em { padding:2px 4px;border-radius:4px;color:#19404a;background:#a5e3dc;font-size:7px;font-style:normal;font-weight:800; }
-.office-accessibility-aid { position:absolute;z-index:2;display:block;pointer-events:none;image-rendering:pixelated; }
-.office-accessibility-aid svg { display:block;width:100%;height:100%;overflow:visible; }
-.office-accessibility-aid.aid-wheelchair { z-index:0;left:-4px;top:31px;width:54px;height:40px; }
-.aid-wheelchair .wheel-tire { fill:#d4e3dc;stroke:#385d68;stroke-width:3; }
-.aid-wheelchair .wheel-rim { fill:none;stroke:#89a7a6;stroke-width:1; }
-.aid-wheelchair .wheel-spokes { transform-box:fill-box;transform-origin:50% 50%;animation:office-wheelchair-roll .8s linear infinite; }
-.aid-wheelchair .wheel-spokes path { fill:none;stroke:#50747c;stroke-width:1; }
-.aid-wheelchair .chair-frame { fill:none;stroke:#416b74;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter; }
-.aid-wheelchair .chair-seat { fill:none;stroke:#bd8d59;stroke-width:3;stroke-linecap:square; }
-.office-walker:not(.is-moving) .aid-wheelchair .wheel-spokes,.office-walker:not(.is-moving) .aid-wheelchair .wheel-tire { animation-play-state:paused; }
-.office-accessibility-aid.aid-cane { left:37px;top:25px;width:12px;height:42px; }
-.aid-cane svg path:first-child { fill:none;stroke:#755036;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter; }
-.aid-cane .cane-grip { fill:none;stroke:#c89d61;stroke-width:2; }
-.aid-cane .cane-tip { fill:none;stroke:#343f43;stroke-width:2.5;stroke-linecap:square; }
-.office-accessibility-aid.aid-prosthesis { left:16px;top:44px;width:12px;height:24px; }
-.aid-prosthesis svg path:first-child { fill:#d2ad72;stroke:#614c37;stroke-width:1.5;stroke-linejoin:miter; }
-.aid-prosthesis .prosthesis-joint { fill:#b4834b;stroke:#614c37;stroke-width:1; }
-.office-accessibility-aid.aid-hearing-aid { left:28px;top:7px;width:10px;height:12px; }
-.aid-hearing-aid svg path { fill:#d3a64e;stroke:#594c35;stroke-width:1;stroke-linejoin:miter; }
-.aid-hearing-aid .hearing-aid-tip { fill:#435a59;stroke:#e8c36d;stroke-width:1; }
-@keyframes office-wheelchair-roll { to { transform:rotate(360deg); } }
 .office-floor-tile-heading strong { display:grid;gap:2px; }
 .office-floor-tile-heading strong small { color:#8ea9ad;font-size:8px;font-weight:550; }
 .office-template-select,.office-rotation-control { display:flex;min-height:32px;align-items:center;gap:5px;padding:0 8px;border:1px solid rgba(205,222,236,.12);border-radius:8px;color:#8ea3ae;background:rgba(255,255,255,.025);font-size:12px; }
@@ -980,3 +959,30 @@
 .office-weather form input { flex:1; border:1px solid var(--office-line); background:var(--hub-control-bg); padding:6px; border-radius:8px; }
 .office-weather button { padding:5px 9px; margin:4px 0; }
 .office-weather a { text-decoration:underline; }
+
+.office-selected-agent .office-mini-sprite {
+  width: 72px;
+  height: 82px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb,var(--agent-accent) 20%,transparent), transparent);
+}
+.office-selected-agent .office-mini-sprite .office-habblaud-sprite {
+  width: 56px;
+  height: 84px;
+  image-rendering: pixelated;
+}
+form.office-editor.office-agent-modal {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.office-agent-modal > :is(.office-outfit, .office-agent-profile):not([hidden]) {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 6px 2px;
+}
+.office-agent-modal > [hidden] { display: none; }
+@media (max-height: 480px) {
+  form.office-editor.office-agent-modal { display: block; overflow-y: auto; }
+}

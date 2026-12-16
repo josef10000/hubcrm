@@ -1,11 +1,10 @@
 import type { Pose } from "../../officeArt/art/api";
 
 /** Stage durations start when the character reaches the activity, not during travel. */
-export function officeActivity(
-  label: string,
-  elapsed: number,
-): { pose: Pose; label: string } {
-  if(label==="Jogando")return {pose:"play",label};
+export function officeActivity(label: string, elapsed: number): { pose: Pose; label: string } {
+  if (label === "Jogando") return { pose: elapsed % 9000 > 8200 ? "cheer" : "play", label };
+  if (label === "Na janela") return { pose: elapsed % 14500 > 12800 ? "stretch" : "stand", label };
+  if (label === "Observando a tacada") return { pose: "stand", label };
   if (label.includes("café")) {
     if (elapsed < 4500) return { pose: "use", label: "Preparando café" };
     const sip = (elapsed - 4500) % 12500;
@@ -13,15 +12,12 @@ export function officeActivity(
       ? { pose: "drink", label: "Tomando café" }
       : { pose: "stand", label: "Pausa para café" };
   }
-  if (label.includes("tacada"))
-    return { pose: "play", label: "Jogando sinuca" };
-  if (label.includes("jogada"))
-    return { pose: "stand", label: "Esperando a vez" };
+  if (label.includes("tacada")) return { pose: "play", label: "Jogando sinuca" };
+  if (label.includes("jogada")) return { pose: "stand", label: "Esperando a vez" };
   if (label.startsWith("Conversando")) return { pose: "talk", label: "Conversando" };
   if (label.startsWith("Ouvindo")) return { pose: "stand", label: "Ouvindo" };
   if (label === "Aguardando elevador") return { pose: "wait", label };
-  if (label === "Passeando" && elapsed % 19000 < 1600)
-    return {pose: "stretch", label};
+  if (label === "Passeando" && elapsed % 19000 < 1600) return { pose: "stretch", label };
   if (label === "Lendo") return { pose: "read", label };
   if (label.includes("ideias")) {
     const stage = elapsed % 16000;

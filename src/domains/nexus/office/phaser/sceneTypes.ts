@@ -27,7 +27,7 @@ export interface OfficeSceneState {
   selectProp?: (id: string, multiple: boolean) => void;
   lighting: string;
   weather?: Conditions;
-  rain?: boolean;
+  saleUntil?: number;
   nightBrightness?: number;
   season?: string;
   celebration?: string;

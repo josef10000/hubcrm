@@ -664,7 +664,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   const {email,password,orgId}=await seedWorkspace(request);
   await page.route('**/api/**',route=>route.fulfill({json:{}}));
   await page.route('https://api.open-meteo.com/**',route=>route.fulfill({json:{
-    current:{precipitation:1,cloud_cover:86},daily:{sunrise:[Date.now()/1000-3600],sunset:[Date.now()/1000+36000]}
+    current:{precipitation:1,cloud_cover:86,temperature_2m:16},daily:{sunrise:[Date.now()/1000-3600],sunset:[Date.now()/1000+36000]}
   }}));
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
@@ -675,10 +675,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
   await expect(page.getByRole('button', {name:'Chamar reunião',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
-  const rain=page.getByRole('button',{name:'Chuva nas janelas'});
-  await expect(rain).toHaveAttribute('aria-pressed','true');
-  await rain.click();
-  await expect(rain).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByRole('button',{name:'Chuva nas janelas'})).toHaveCount(0);
   const officeCanvas = page.locator('.office-phaser-host canvas');
   const viewport = page.viewportSize()!;
   await page.setViewportSize({width:1233,height:610});
@@ -698,8 +695,8 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.getByRole('button',{name:'Configurar escritório'}).click();
   await page.locator('.office-weather summary').click();
   await expect(page.locator('.office-weather')).toContainText('Carapicuíba');
-  await page.getByRole('button',{name:'Voltar ao automático'}).click();
-  await expect(rain).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.office-weather')).toContainText('Chuva · 16 °C');
+  await expect(page.getByRole('button',{name:/Desconectar cidade|Voltar ao automático/})).toHaveCount(0);
   await page.locator('.office-weather summary').click();
   await selectHubOption(page.getByRole('combobox', { name: 'Iluminação do escritório', exact: true }), 'night');
   const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
@@ -743,6 +740,21 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.screenshot({path:'test-results/office-life-desktop.png'});
 
   await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
+  const editNina=page.getByRole('button',{name:'Editar Nina',exact:true});
+  await editNina.click();
+  await page.getByRole('button',{name:'Aparência',exact:true}).click();
+  const hair=page.getByRole('combobox',{name:'Penteado'});
+  await selectHubOption(hair,'bun');
+  await page.getByRole('button',{name:'Girar para a direita'}).click();
+  await page.screenshot({path:'test-results/office-appearance.png'});
+  await page.getByRole('button',{name:'Salvar agente'}).click();
+  await expect(page.getByText('Editar agente',{exact:true})).toHaveCount(0);
+  if(!await editNina.isVisible()) await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
+  await editNina.click();
+  await page.getByRole('button',{name:'Aparência',exact:true}).click();
+  await expect(hair).toContainText('Coque');
+  await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+  if(!await editNina.isVisible()) await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
   await page.getByRole('button',{name:/Conversar diretamente com/}).click();
   const portrait=page.locator('.hub-chat-identity img');
   await expect(portrait).toHaveAttribute('src',/^data:image\/png/);

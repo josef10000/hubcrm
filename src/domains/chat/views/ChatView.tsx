@@ -26,10 +26,10 @@ export default function ChatView() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(() => searchParams.get('chatId'));
   const [configuredAgents, setAgents] = useState<AgentRecipient[]>([]);
   const runtime=useOfficeRuntime(userProfile?.orgId);
-  const agents = React.useMemo(() => runtime.snapshot?.agents.map(incoming => ({
-    ...configuredAgents.find(configured => configured.id === incoming.id),
-    ...incoming,
-  })) ?? configuredAgents, [runtime.snapshot, configuredAgents]);
+  const agents = React.useMemo(() => runtime.snapshot?.agents.map(incoming => {
+    const configured = configuredAgents.find(agent => agent.id === incoming.id);
+    return { ...configured, ...incoming, color:configured?.color ?? incoming.color, look:configured?.look ?? incoming.look };
+  }) ?? configuredAgents, [runtime.snapshot, configuredAgents]);
   const [openingAgent, setOpeningAgent] = useState(false);
   const handledAgentRequest = useRef<string | null>(null);
   useEffect(() => {

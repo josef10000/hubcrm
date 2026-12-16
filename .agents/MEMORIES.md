@@ -1271,3 +1271,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Trânsito entre andares no Hub Office
 - A primeira renderização de cada andar mostra a ocupação atual. Nas atualizações seguintes o Phaser usa LiftTraffic para enfileirar entradas, manter agentes em trânsito até a porta fechar e cancelar saídas desfeitas. O elevador usa uma célula navegável e tem uma posição alternativa em plantas sem acesso.
 - FullscreenFloorBoard compartilha LiftRegistry entre as cenas para impedir que o mesmo agente apareça nos dois andares durante uma viagem. O controle é visual e local, sem gravações adicionais no runtime.
+
+## Aparência e clima do Office
+- Personagens de 32 × 48, oito direções e passada ligada à distância. O campo appearance é validado na configuração e reaproveitado no avatar do chat. Os acessórios externos antigos permanecem apenas como dados legados. Não remover os agentes ao ler configurações antigas.
+- O Office usa precipitação automática da cidade configurada, com Carapicuíba como padrão inclusive após uma desconexão antiga. O controle manual de chuva foi retirado. A temperatura da mesma consulta permite adaptar a roupa opcionalmente.
+- As reações a vendas usam a consulta de transações existente, sem expor valores no mapa. Interações com jogos e conversas são animações locais.

@@ -4,3 +4,4 @@ export type { OfficeRoomSyncRequest, OfficeSyncedRoomKind } from './officeRoomSy
 export {officePortrait} from './officeArt/officePortrait';
 export {readLocalOfficeConfiguration} from './office/officeConfiguration';
 export {useOfficeRuntime} from './office/useOfficeRuntime';
+export type { OfficeAppearance } from './officeArt/wardrobe';

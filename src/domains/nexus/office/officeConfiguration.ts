@@ -1,3 +1,4 @@
+import {readAppearance} from '../officeArt/wardrobe';
 import { gamesFloor,isGamesFloor } from "./gamesFloor";
 import {
   defaultEventSettings, ensureOperationAgents, LEGACY_STORAGE_VERSION, MAIN_FLOOR_ID, MAIN_OPERATION_ID,
@@ -47,7 +48,7 @@ function hydrate(raw: Record<string, unknown>, legacy: boolean) {
 
   const floors = raw.floors.map(legacy ? migrateFloorFurniture : normalizeOfficeFloor);
   const agents = (raw.agents as OfficeAgent[]).map(agent => ({
-    ...agent, status: 'idle' as const, walking: false,
+    ...agent, appearance: readAppearance(agent.appearance), status: 'idle' as const, walking: false,
     activity: undefined, update: 'Disponível para receber uma tarefa',
   }));
   const operations = Array.isArray(raw.operations) && raw.operations.length > 0 && raw.operations.every(hasId)
@@ -114,8 +115,8 @@ export function sharedOfficePayload({ operations, floors, agents, eventSettings 
     version: STORAGE_VERSION,
     operations,
     floors,
-    agents: agents.map(({ id, name, role, task, floorId, areaId, color, look, accessibility, workstationModel, personality }) =>
-      ({ id, name, role, task, floorId, areaId, color, look, accessibility, workstationModel, personality }),
+    agents: agents.map(({ id, name, role, task, floorId, areaId, color, look, appearance, accessibility, workstationModel, personality }) =>
+      ({ id, name, role, task, floorId, areaId, color, look, appearance, accessibility, workstationModel, personality }),
     ),
     eventSettings: events,
   };

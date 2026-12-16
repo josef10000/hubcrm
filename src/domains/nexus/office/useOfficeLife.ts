@@ -11,6 +11,8 @@ export interface OfficeLifePose {
   partner?: string;
   facing?: "up" | "down" | "left" | "right";
   propId?: string;
+  turn?: boolean;
+  turnTime?: number;
 }
 const hash = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -62,7 +64,11 @@ export function planOfficeLife(
       .filter((a) => !a.walking && ["break", "idle"].includes(a.status))
       .sort((a, b) => Number(b.activity === "pool") - Number(a.activity === "pool"))) {
       const preferred =
-        agent.activity === "pool" ? "pool-table" : agent.activity === "rest" ? "sofa" : ["arcade","foosball","arcade","air-hockey"][(round+hash(agent.id))%4];
+        agent.activity === "pool"
+          ? "pool-table"
+          : agent.activity === "rest"
+            ? "sofa"
+            : ["arcade", "foosball", "arcade", "air-hockey"][(round + hash(agent.id)) % 4];
       let i = spots.findIndex(({ p }, i) => p.kind === preferred && !claimed.has(i));
       if (i < 0) i = spots.findIndex((_, i) => !claimed.has(i));
       if (i < 0) break;
@@ -77,7 +83,12 @@ export function planOfficeLife(
       const seated = p.kind === "sofa" || p.kind === "pouf";
       const angle = ((p.rotation ?? 0) * Math.PI) / 180;
       const dx = side * (p.size * 0.375 + 22),
-        dy = side ? 0 : p.kind === "arcade" ? 55 : 30;
+        dy = side ? 0 : p.kind === "arcade" ? p.size * 0.58 + 15 : 36;
+      const cos = Math.cos(angle),
+        sin = Math.sin(angle);
+      const faceX = side ? -side * cos : sin,
+        faceY = side ? -side * sin : -cos;
+      const turn = side === 0 || (Math.floor(now / 8000) % 2 === 0 ? side === -1 : side === 1);
       poses.set(agent.id, {
         x: p.x + (dx * Math.cos(angle) - dy * Math.sin(angle)) / 10,
         y: p.y + (dx * Math.sin(angle) + dy * Math.cos(angle)) / 6.4,
@@ -85,8 +96,26 @@ export function planOfficeLife(
         seated,
         moving: false,
         social: false,
-        label: seated ? "Descansando" : p.kind === "pool-table" ? "Preparando a tacada" : "Jogando",
-        facing: side === -1 ? "right" : side === 1 ? "left" : seated ? "down" : "up",
+        turn,
+        turnTime: now % 8000,
+        label: seated
+          ? "Descansando"
+          : p.kind === "pool-table"
+            ? turn
+              ? "Preparando a tacada"
+              : "Observando a tacada"
+            : turn
+              ? "Jogando"
+              : "Observando a jogada",
+        facing: seated
+          ? "down"
+          : Math.abs(faceX) > Math.abs(faceY)
+            ? faceX > 0
+              ? "right"
+              : "left"
+            : faceY > 0
+              ? "down"
+              : "up",
       });
     }
     return poses;
@@ -181,49 +210,63 @@ export function planOfficeLife(
     // Stand to either side of the table, not between the table and the doorway.
     const chatX = table?.x ?? socialRoom.x;
     const chatY = table?.y ?? socialRoom.y + 7;
-    const x = item
-      ? item.x + dx / 10
-      : social
-        ? chatX + (socialIndex % 2 ? 4 : -4)
-        : (atDesk ? home.x : area.x) + ((seed % 3) - 1) * 7;
-    const y = item ? item.y + dy / 6.4 : social ? chatY : (atDesk ? home.y : area.y) + 8;
-    const facing = !item
-      ? undefined
-      : seated && !atDesk
-        ? "down"
-        : Math.abs(dx) > Math.abs(dy)
-          ? dx > 0
-            ? "left"
-            : "right"
-          : dy > 0
-            ? "up"
-            : "down";
+    // Upper rooms have a continuous window at the back. Lower rooms have a corridor door there.
+    const byWindow = !item && !social && !atDesk && areas.length > 0 && area.y * 6.4 < 355 && cycle % 4 === 0;
+    const x = byWindow
+      ? area.x
+      : item
+        ? item.x + dx / 10
+        : social
+          ? chatX + (socialIndex % 2 ? 4 : -4)
+          : (atDesk ? home.x : area.x) + ((seed % 3) - 1) * 7;
+    const y = byWindow
+      ? area.y - 5
+      : item
+        ? item.y + dy / 6.4
+        : social
+          ? chatY
+          : (atDesk ? home.y : area.y) + 8;
+    const facing = byWindow
+      ? "up"
+      : !item
+        ? undefined
+        : seated && !atDesk
+          ? "down"
+          : Math.abs(dx) > Math.abs(dy)
+            ? dx > 0
+              ? "left"
+              : "right"
+            : dy > 0
+              ? "up"
+              : "down";
     // Shared world time gives the pair alternating turns despite different arrival times.
     const speaking = Math.floor(now / 3500) % 2 === socialIndex % 2 && now % 3500 < 2950;
-    const label = atDesk
-      ? station
-        ? "Na estação"
-        : "Lendo"
-      : social
-        ? speaking
-          ? "Conversando · ambiente"
-          : "Ouvindo · ambiente"
-        : kind === "coffee-table" || kind === "kitchen-counter"
-          ? "Pausa para café"
-          : kind === "pool-table"
-            ? (Math.floor(now / 8000) + slot) % 2
-              ? "Observando a jogada"
-              : "Preparando a tacada"
-            : seated
-              ? "Descansando"
-              : kind === "bookshelf"
-                ? "Lendo"
-                : kind === "whiteboard"
-                  ? "No quadro de ideias"
-                  : "Passeando";
+    const label = byWindow
+      ? "Na janela"
+      : atDesk
+        ? station
+          ? "Na estação"
+          : "Lendo"
+        : social
+          ? speaking
+            ? "Conversando · ambiente"
+            : "Ouvindo · ambiente"
+          : kind === "coffee-table" || kind === "kitchen-counter"
+            ? "Pausa para café"
+            : kind === "pool-table"
+              ? (Math.floor(now / 8000) + slot) % 2
+                ? "Observando a jogada"
+                : "Preparando a tacada"
+              : seated
+                ? "Descansando"
+                : kind === "bookshelf"
+                  ? "Lendo"
+                  : kind === "whiteboard"
+                    ? "No quadro de ideias"
+                    : "Passeando";
     poses.set(agent.id, {
       x: clamp(x, item ? 4 : 9, item ? 96 : 88),
-      y: clamp(y, item ? 17 : 31, item ? 94 : 86),
+      y: clamp(y, item || byWindow ? 17 : 31, item ? 94 : 86),
       moving: !atDesk && elapsed < 6500,
       label,
       seated: seated && !!item,
@@ -231,6 +274,8 @@ export function planOfficeLife(
       partner: social ? partner?.id : undefined,
       facing,
       propId: item?.id,
+      turnTime: now % 8000,
+      turn: kind === "pool-table" ? label === "Preparando a tacada" : undefined,
     });
   }
   return poses;

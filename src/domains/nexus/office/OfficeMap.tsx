@@ -1,3 +1,5 @@
+import {OfficeWeather} from "./officeWeather";
+import {useContext} from "react";
 import { LiftRegistry } from "./phaser/liftTraffic";
 import { fitFurniture } from "./furnitureLayout";
 import { FloorInterval } from './FloorPresentation';
@@ -30,21 +32,20 @@ export function Sprite({
   facing?: Dir;
   poseOverride?: "walk" | "sit";
 }) {
+  const climate = useContext(OfficeWeather);
   const visualStatus =
     agent.status === "break" || agent.status === "offline"
       ? "idle"
       : agent.status === "blocked"
         ? "review"
         : agent.status;
-  const pose =
-    agent.accessibility === "wheelchair"
-      ? working
-        ? "type"
-        : "sit"
-      : (poseOverride ?? (working ? "type" : agentPose(visualStatus)));
+  const pose = poseOverride ?? (working ? "type" : agentPose(visualStatus));
   return (
     <HabblaudCharacter
       seed={agent.look}
+      name={agent.name}
+      custom={agent.appearance}
+      temperature={climate?.conditions?.temperature}
       outfit={agent.color}
       pose={pose}
       facing={facing}

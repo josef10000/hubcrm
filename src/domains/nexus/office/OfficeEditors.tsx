@@ -1,9 +1,11 @@
+import { AppearanceEditor } from './AppearanceEditor';
+import type {OfficeAppearance} from '../officeArt/wardrobe';
 import {gameItems,isGamesFloor} from "./gamesFloor";
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { Copy, Layers, PartyPopper, Plus, Save, Trash2, Users, X } from 'lucide-react';
 import { useOfficeDialog } from './useOfficeDialog';
 import { currency, floorTemplates, operationKinds, propCatalog, roomKinds, starterAgents } from './officeModel';
-import type { CelebrationDuration, CelebrationTheme, OfficeAccessibility, OfficeAgent, OfficeArea, OfficeEventSettings, OfficeFloor, OfficeFloorStyle, OfficeFloorTemplate, OfficeMetrics, OfficeMilestone, OfficeOperation, OfficeOperationKind, OfficeProp, OfficePropKind, OfficeRoomKind, OfficeWorkstationModel } from './officeModel';
+import type { CelebrationDuration, CelebrationTheme, OfficeAgent, OfficeArea, OfficeEventSettings, OfficeFloor, OfficeFloorStyle, OfficeFloorTemplate, OfficeMetrics, OfficeMilestone, OfficeOperation, OfficeOperationKind, OfficeProp, OfficePropKind, OfficeRoomKind, OfficeWorkstationModel } from './officeModel';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 export function MeetingEditor({ agents, onStart, onClose }: { agents: OfficeAgent[]; onStart: (agenda: string, participants: OfficeAgent[]) => void; onClose: () => void }) {
@@ -32,25 +34,36 @@ export function AgentEditor({ agent, agents, floors, defaultFloorId, onSave, onC
   const [randomLook] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0]);
   const outfitPalette = ['#45c5d8', '#54bb82', '#cc83d8', '#d7a44c', '#ec806e', '#668ce0', '#e59db2', '#94b56c'];
   const [randomColor] = useState(() => outfitPalette[Math.floor(Math.random() * outfitPalette.length)]);
+  const [customizing,setCustomizing]=useState(false);
+  const [name,setName]=useState(agent?.name ?? '');
+  const [color,setColor]=useState(agent?.color ?? randomColor);
+  const [appearance,setAppearance]=useState<OfficeAppearance>(agent?.appearance ?? {});
   const [floorId, setFloorId] = useState(agent?.floorId ?? defaultFloorId);
   const [areaId, setAreaId] = useState(agent?.areaId ?? floors.find(floor => floor.id === floorId)?.areas[0]?.id ?? '');
   const floor = floors.find(item => item.id === floorId) ?? floors[0];
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    onSave({ ...(agent ?? starterAgents[0]), id: agent?.id ?? crypto.randomUUID(), name: String(form.get('name')).trim(), role: String(form.get('role')).trim(), task: String(form.get('task')).trim(), floorId, areaId: String(form.get('areaId')), color: String(form.get('color')), look: agent?.look ?? randomLook, accessibility: String(form.get('accessibility') ?? 'none') as OfficeAccessibility, workstationModel: String(form.get('workstationModel') ?? 'desktop') as OfficeWorkstationModel, personality: String(form.get('personality') ?? 'balanced') as OfficeAgent['personality'], status: agent?.status ?? 'idle', update: agent?.update ?? 'Disponível para receber uma tarefa' });
+    onSave({ ...(agent ?? starterAgents[0]), id: agent?.id ?? crypto.randomUUID(), name: String(form.get('name')).trim(), role: String(form.get('role')).trim(), task: String(form.get('task')).trim(), floorId, areaId: String(form.get('areaId')), color, appearance, look: agent?.look ?? randomLook, workstationModel: String(form.get('workstationModel') ?? 'desktop') as OfficeWorkstationModel, personality: String(form.get('personality') ?? 'balanced') as OfficeAgent['personality'], status: agent?.status ?? 'idle', update: agent?.update ?? 'Disponível para receber uma tarefa' });
     onClose();
   }
   return <div ref={dialogRef} className="office-modal-backdrop office-agent-modal-backdrop" data-dock-suppress="true" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <form className="office-editor office-agent-modal" role="dialog" aria-modal="true" aria-labelledby="office-agent-title" onSubmit={submit}>
       <div className="office-editor-heading"><div><h2 id="office-agent-title">{agent ? 'Editar agente' : 'Adicionar agente'}</h2></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={19}/></button></div>
-      <label>Nome<input name="name" defaultValue={agent?.name} required maxLength={36} placeholder="Ex. Nina" /></label>
+      <div className="office-look-nav" role="group" aria-label="Dados do agente">
+        <button type="button" aria-pressed={!customizing} onClick={()=>setCustomizing(false)}>Agente</button>
+        <button type="button" aria-pressed={customizing} onClick={()=>setCustomizing(true)}>Aparência</button>
+      </div>
+      {customizing&&<AppearanceEditor seed={agent?.look??randomLook} name={name} color={color} changeColor={setColor} value={appearance} onChange={setAppearance} reset={()=>{setAppearance({});setColor(agent?.color??randomColor);}}/>}
+      <div hidden={customizing} className="office-agent-profile" onInvalidCapture={()=>setCustomizing(false)}>
+      <label>Nome<input name="name" value={name} onChange={event=>setName(event.target.value)} required maxLength={36} placeholder="Ex. Nina" /></label>
       <label>Especialidade<input name="role" defaultValue={agent?.role} required maxLength={48} placeholder="Ex. Pesquisa de mercado" /></label>
       <label>Tarefa de demonstração<input name="task" defaultValue={agent?.task} required maxLength={100} placeholder="O que este agente fará" /></label>
       <label>Andar<HubSelect value={floor?.id ?? ''} onChange={event => { const nextId = event.target.value; setFloorId(nextId); setAreaId(floors.find(item => item.id === nextId)?.areas[0]?.id ?? ''); }} required>{floors.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</HubSelect></label>
-      <div className="office-form-row"><label>Sala<HubSelect name="areaId" value={areaId} onChange={event => setAreaId(event.target.value)} required>{(floor?.areas ?? []).map(area => { const occupants = agents.filter(item => item.id !== agent?.id && item.floorId === floor.id && item.areaId === area.id).length; const fullPrivateRoom = area.kind === 'private-office' && occupants > 0; return <option key={area.id} value={area.id} disabled={fullPrivateRoom}>{area.name} · {roomKinds.find(kind => kind.id === area.kind)?.label ?? 'Baia'}{occupants ? ` · ${occupants} agente${occupants === 1 ? '' : 's'}` : ''}</option>; })}</HubSelect></label><label>Cor da roupa<input name="color" type="color" defaultValue={agent?.color ?? randomColor} /></label></div>
-      <div className="office-form-row"><label>Personalidade<HubSelect name="personality" defaultValue={agent?.personality ?? 'balanced'}><option value="balanced">Equilibrado</option><option value="social">Sociável</option><option value="calm">Tranquilo</option><option value="active">Ativo</option></HubSelect></label><label>Personalização visual<HubSelect name="accessibility" defaultValue={agent?.accessibility ?? 'none'}><option value="none">Sem acessório</option><option value="wheelchair">Cadeira de rodas</option><option value="cane">Bengala</option><option value="prosthesis">Prótese na perna</option><option value="hearing-aid">Aparelho auditivo</option></HubSelect></label><label>Estação de trabalho<HubSelect name="workstationModel" defaultValue={agent?.workstationModel ?? 'desktop'}><option value="desktop">Computador de mesa</option><option value="laptop">Notebook</option><option value="dual-monitor">Dois monitores</option></HubSelect></label></div>
-      <p className="office-editor-note">Acessibilidade é uma escolha visual manual, nunca aleatória. Escritórios individuais aceitam um personagem; salas da equipe podem ser compartilhadas. Esta configuração fica salva e poderá acompanhar os agentes reais depois.</p>
+      <div className="office-form-row"><label>Sala<HubSelect name="areaId" value={areaId} onChange={event => setAreaId(event.target.value)} required>{(floor?.areas ?? []).map(area => { const occupants = agents.filter(item => item.id !== agent?.id && item.floorId === floor.id && item.areaId === area.id).length; const fullPrivateRoom = area.kind === 'private-office' && occupants > 0; return <option key={area.id} value={area.id} disabled={fullPrivateRoom}>{area.name} · {roomKinds.find(kind => kind.id === area.kind)?.label ?? 'Baia'}{occupants ? ` · ${occupants} agente${occupants === 1 ? '' : 's'}` : ''}</option>; })}</HubSelect></label><label>Cor da roupa<input name="color" type="color" value={color} onChange={event=>setColor(event.target.value)} /></label></div>
+      <div className="office-form-row"><label>Personalidade<HubSelect name="personality" defaultValue={agent?.personality ?? 'balanced'}><option value="balanced">Equilibrado</option><option value="social">Sociável</option><option value="calm">Tranquilo</option><option value="active">Ativo</option></HubSelect></label><label>Estação de trabalho<HubSelect name="workstationModel" defaultValue={agent?.workstationModel ?? 'desktop'}><option value="desktop">Computador de mesa</option><option value="laptop">Notebook</option><option value="dual-monitor">Dois monitores</option></HubSelect></label></div>
+      <p className="office-editor-note">Escritórios individuais aceitam um personagem; salas da equipe podem ser compartilhadas. Esta configuração fica salva e poderá acompanhar os agentes reais depois.</p>
+      </div>
       <div className="office-editor-actions"><button type="button" className="office-secondary" onClick={onClose}>Cancelar</button><button type="submit" className="office-primary"><Save size={16}/> Salvar agente</button></div>
     </form>
   </div>;

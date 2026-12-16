@@ -1,16 +1,14 @@
 // Renderização procedural dos personagens chibi (puro: desenha num PixelBuf).
-// Folha de 24x34 px com âncora (12, 31) no centro dos pés. Em pé: cabelo a partir de y≈5,
-// cabeça y 7–17, tronco 18–23, calça 24–28, sapatos 29–30. Sentado: tronco/cabeça 4px abaixo.
+// O esqueleto usa uma grade local de 24 × 34. A silhueta e os detalhes finais são
+// rasterizados em 32 × 48 com os pés ancorados em (16, 44).
+import { finishCharacter, CHAR_W, CHAR_AX, CHAR_AY } from './finishCharacter';
+export { CHAR_W, CHAR_H, CHAR_AX, CHAR_AY } from './finishCharacter';
 import type { Appearance, CharacterFrameRequest, HeldItem, Pose } from '../api';
 import { luminance, mix, ramp, shade, type Ramp } from '../core/color';
 import { PixelBuf, type Palette } from '../core/pixbuf';
 import type { BufSprite } from '../core/sprite';
 import { HAIR, HEAD_BASE, TEXTURED, type HeadView, type Tpl } from './hair';
 
-export const CHAR_W = 24;
-export const CHAR_H = 34;
-export const CHAR_AX = 12;
-export const CHAR_AY = 31;
 /** Origem da grade da cabeça (coluna 0, linha 0) em pé. */
 const HX = 5;
 const HY = 3;
@@ -18,12 +16,12 @@ const HY = 3;
 export const SEAT_DROP = 4;
 
 export const POSE_FRAMES: Readonly<Record<Pose, number>> = {
-  stand: 2, walk: 4, run: 4, sit: 2, type: 4, sleep: 2, drink: 2, use: 2, raise_hand: 2, talk: 2, stretch: 2,
+  stand: 2, walk: 8, run: 8, sit: 2, type: 4, sleep: 2, drink: 2, use: 2, raise_hand: 2, talk: 2, stretch: 2,
   read: 2, play: 2, wait: 2, cheer: 2, laugh: 2, game: 2, rps: 2, groom: 2, sulk: 2,
 };
 
 export const POSE_DURATION: Readonly<Record<Pose, number>> = {
-  stand: 650, walk: 140, run: 95, sit: 800, type: 120, sleep: 1000, drink: 700, use: 380, raise_hand: 320, talk: 280,
+  stand: 650, walk: 76, run: 50, sit: 800, type: 120, sleep: 1000, drink: 700, use: 380, raise_hand: 320, talk: 280,
   stretch: 800, read: 1100, play: 200, wait: 480, cheer: 260, laugh: 190, game: 150, rps: 300, groom: 420, sulk: 1300,
 };
 
@@ -57,7 +55,7 @@ interface CharPal {
   stubble: string;
 }
 
-const palCache = new Map<Appearance, CharPal>();
+const palCache = new WeakMap<Appearance, CharPal>();
 
 function paletteOf(a: Appearance): CharPal {
   let p = palCache.get(a);
@@ -80,7 +78,6 @@ function paletteOf(a: Appearance): CharPal {
     shaved: mix(a.skin, a.hair, 0.42),
     stubble: mix(a.skin, a.hair, 0.3),
   };
-  if (palCache.size > 4096) palCache.clear();
   palCache.set(a, p);
   return p;
 }
@@ -147,12 +144,13 @@ function makeRig(req: CharacterFrameRequest, view: HeadView): Rig {
   const pose = req.pose;
   const n = POSE_FRAMES[pose];
   const f = ((Math.floor(req.frame) % n) + n) % n;
-  const seated = isSeated(pose, req.seated);
+  const seat = req.seatProgress === undefined ? Number(isSeated(pose, req.seated)) : Math.max(0, Math.min(1, req.seatProgress));
+  const seated = seat >= 0.75;
   const held: HeldItem = req.held ?? 'none';
   const rig: Rig = {
     view,
     seated,
-    ub: seated ? SEAT_DROP : 0,
+    ub: Math.round(SEAT_DROP * seat),
     hd: 0,
     lean: 0,
     legA: { dx: 0, dy: 0 },
@@ -181,22 +179,32 @@ function makeRig(req: CharacterFrameRequest, view: HeadView): Rig {
     case 'walk':
     case 'run': {
       const run = pose === 'run';
-      const amp = run ? 2 : 1;
-      if (f === 1 || f === 3) rig.ub -= 1;
+      const reach = run ? 4 : 3;
+      const stride = [-1, -0.65, 0, 0.65, 1, 0.65, 0, -0.65][f];
+      const lift = [0, -1, -2, -1, 0, 0, 0, 0];
+      if (f % 4 === 2) rig.ub--;
+      if (run && f % 4 === 1) rig.hd--;
       if (side) {
-        const sw = [amp + 2, 0, -(amp + 2), 0][f];
-        rig.legB = { dx: -sw, dy: f === 3 ? -2 : 0 };
-        rig.legA = { dx: sw, dy: f === 1 ? -2 : 0 };
-        const hs = [-2 - (run ? 1 : 0), 0, 2 + (run ? 1 : 0), 0][f];
-        rig.armB = arm([10, 18], [10 + hs, run ? 21 : 22]);
-        rig.armA = arm([12, 18], [12 - hs, run ? 21 : 22]);
+        const dx = Math.round(reach * stride);
+        rig.legB = { dx, dy: lift[f] };
+        rig.legA = { dx: -dx, dy: lift[(f + 4) % 8] };
+        const swing = Math.round((run ? 3 : 2) * stride);
+        rig.armB = arm([10, 18], [10 - swing, run ? 21 : 22]);
+        rig.armA = arm([12, 18], [12 + swing, run ? 21 : 22]);
         if (run) rig.lean = -1;
       } else {
-        rig.legA.dy = [1, 0, 0, -amp][f];
-        rig.legB.dy = [0, -amp, 1, 0][f];
-        const sA = [-1, 0, 1, 0][f] * (run ? 2 : 1);
-        rig.armA = arm([6, 18], [6 - (run ? 1 : 0), 22 + sA]);
-        rig.armB = arm([16, 18], [16 + (run ? 1 : 0), 22 - sA]);
+        const step = [1, 0, -1, -1, 0, -1, -2, 0];
+        rig.legA.dy = step[f];
+        rig.legB.dy = step[(f + 4) % 8];
+        const swing = Math.round(stride * (run ? 2 : 1));
+        rig.armA = arm([6, 18], [6 - (run ? 1 : 0), 22 + swing]);
+        rig.armB = arm([16, 18], [16 + (run ? 1 : 0), 22 - swing]);
+        if (req.dir.includes('-')) {
+          // Marcha em três quartos. A perna que avança acompanha a diagonal.
+          rig.legA.dx = Math.round(2 * stride);
+          rig.legB.dx = -rig.legA.dx;
+          rig.armB = arm([15, 18], [15 + swing, 22 - swing]);
+        }
       }
       break;
     }
@@ -324,6 +332,37 @@ function makeRig(req: CharacterFrameRequest, view: HeadView): Rig {
     }
   }
   if (h === 'paddle' && pose !== 'play') rig.held = pose === 'stand' || pose === 'walk' || pose === 'run' ? 'paddle' : 'none';
+  switch (req.expression) {
+    case 'happy': rig.eyes = 'happy'; break;
+    case 'sleepy': rig.eyes = 'half'; rig.hd++; break;
+    case 'blink': rig.eyes = 'closed'; break;
+    case 'focused': rig.eyes = 'half'; break;
+    case 'surprised': rig.mouth = 'open'; rig.hd--; break;
+    case 'laughing': rig.eyes = 'happy'; rig.mouth = 'wide'; break;
+    case 'angry': rig.eyes = 'half'; rig.mouth = 'frown'; break;
+    case 'worried': rig.mouth = 'frown'; break;
+    case 'proud': rig.hd--; break;
+    case 'sad': rig.hd++; rig.eyes = 'closed'; rig.mouth = 'frown'; break;
+  }
+  if (pose === 'stand' && h === 'none') {
+    switch (req.gesture) {
+      case 'pockets':
+        rig.armB = side ? arm([11, 18], [13, 21], [10, 23]) : arm([16, 18], [17, 21], [14, 23]);
+        if (!side) rig.armA = arm([6, 18], [5, 21], [8, 23]);
+        break;
+      case 'glasses':
+        rig.armB = side ? arm([10, 18], [7, 19], [7, 13]) : arm([16, 18], [18, 17], [15, 13]);
+        break;
+      case 'fold':
+        if (view === 'down') rig.crossFront = f ? 1 : 0;
+        else if (side) rig.armB = arm([11, 18], [11, 21], [7, 20]);
+        else { rig.armA = arm([6,18],[5,20],[7,21]); rig.armB = arm([16,18],[17,20],[15,21]); }
+        break;
+      case 'lookLeft': rig.lean--; break;
+      case 'lookRight': rig.lean++; break;
+      case 'breathe': if (!f) rig.ub--; break;
+    }
+  }
   return rig;
 }
 
@@ -900,6 +939,11 @@ function drawArm(dc: Dc, a: Arm, sleeveCol: Ramp, sleeve: number, dim = 0, backS
   b.set(hx + 1 + lean, hy + dy, sk.base);
   b.set(hx + lean, hy + 1 + dy, sk.base);
   b.set(hx + 1 + lean, hy + 1 + dy, sk.dk);
+  if (dc.a.watch && a === r.armB && pts.length > 1) {
+    const [wx, wy] = pts[pts.length - 2];
+    b.rect(wx + lean, wy + dy, 2, 1, '#2e2a38');
+    b.set(wx + lean, wy + dy, dc.p.item.hi);
+  }
 }
 
 function sleeveLength(a: Appearance): number {
@@ -973,9 +1017,12 @@ function drawLegs(dc: Dc): void {
     b.set(11, top + 1, pants.dk);
     b.set(12, top + 2, pants.dk);
   }
-  const leg = (x: number, dyFoot: number, shadeRight: boolean) => {
+  const leg = (origin: number, dyFoot: number, shadeRight: boolean) => {
+    const dx = shadeRight === (r.view === 'up') ? r.legA.dx : r.legB.dx;
+    const x = origin + dx;
     const y1 = 28 + dyFoot;
     for (let y = top + 2; y <= y1; y++) {
+      const x = origin + Math.round(dx * (y - top - 1) / Math.max(1, y1 - top - 1));
       const isSkin = skinLeg && y >= top + 3;
       const c = isSkin ? p.skin : pants;
       b.set(x, y, c.base);
@@ -1106,6 +1153,7 @@ function drawTorso(dc: Dc): void {
         b.set(9 + lx, y + 2, ac.base);
         break;
     }
+    b.rect(10 + lx, y, 3, 1, p.skin.dk);
     drawLanyard(dc);
     return;
   }
@@ -1203,6 +1251,9 @@ function drawTorso(dc: Dc): void {
       } else b.rect(9, y, 6, 1, ac.base);
       break;
   }
+  b.rect(10 + lx, y, 4, 1, p.skin.dk);
+  b.set(9 + lx, y, t.dd);
+  b.set(14 + lx, y, t.dd);
   drawLanyard(dc);
 }
 
@@ -1518,12 +1569,12 @@ function drawCostume(dc: Dc, costume: CharacterFrameRequest['costume']): void {
 }
 
 export function renderCharacter(req: CharacterFrameRequest): BufSprite {
-  if (req.dir === 'right') {
-    const left = renderCharacter({ ...req, dir: 'left' });
+  if (req.dir === 'right' || req.dir === 'down-right' || req.dir === 'up-right') {
+    const left = renderCharacter({ ...req, dir: req.dir === 'right' ? 'left' : req.dir === 'up-right' ? 'up-left' : 'down-left' });
     return { buf: left.buf.flipped(), ax: CHAR_W - left.ax, ay: left.ay };
   }
-  const view: HeadView = req.dir === 'up' ? 'up' : req.dir === 'down' ? 'down' : 'side';
-  const b = new PixelBuf(CHAR_W, CHAR_H);
+  const view: HeadView = req.dir.startsWith('up') ? 'up' : req.dir.startsWith('down') ? 'down' : 'side';
+  const b = new PixelBuf(24, 34);
   const a = req.appearance;
   const dc: Dc = { b, a, p: paletteOf(a), r: makeRig(req, view) };
   const r = dc.r;
@@ -1531,6 +1582,8 @@ export function renderCharacter(req: CharacterFrameRequest): BufSprite {
   const sr = dc.p.top;
   const ip = itemPos(dc);
 
+  // Pescoço contínuo inclusive quando a cabeça sobe ao correr ou mudar de expressão.
+  b.rect(10 + r.lean, 15 + r.ub, 4, 4, dc.p.skin.dk);
   // 1) Atrás de tudo: cabelo longo (frente), item nas costas.
   if (req.costume === 'vampire') {
     b.rect(5 + r.lean, 18 + r.ub, 14, 8, '#35283e');
@@ -1618,7 +1671,6 @@ export function renderCharacter(req: CharacterFrameRequest): BufSprite {
     b.set(kx + 1 + r.lean, ky + r.ub, POPCORN_PAL.y);
   }
 
-  b.outline();
-  if (!r.seated) b.shadow(CHAR_AX, CHAR_AY - 0.5, 6, 2, '#1c2034', 0.2);
-  return { buf: b, ax: CHAR_AX, ay: CHAR_AY };
+  const buf = finishCharacter(b, req, r, dc.p);
+  return { buf, ax: CHAR_AX, ay: CHAR_AY };
 }

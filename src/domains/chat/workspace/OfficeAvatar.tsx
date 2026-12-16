@@ -8,7 +8,7 @@ export function OfficeAvatar({ id }: { id: string }) {
     return <span aria-label="Agente">{agent?.name?.slice(0, 1) || "◉"}</span>;
   return (
     <img
-      src={officePortrait(agent.look, agent.color)}
+      src={officePortrait(agent.look, agent.color, agent.appearance, agent.name)}
       alt={agent.name}
       className="h-full w-full object-contain"
       style={{

@@ -1,15 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { CloudRain, Volume2, VolumeX, Plus, Minus } from "lucide-react";
+import { Volume2, VolumeX, Plus, Minus } from "lucide-react";
 
-export function Ambience({
-  rain,
-  toggle,
-  zoom,
-}: {
-  rain: boolean;
-  toggle: () => void;
-  zoom: (n: number) => void;
-}) {
+export function Ambience({ zoom }: { zoom: (n: number) => void }) {
   const [sound, setSound] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   useEffect(
@@ -54,7 +46,6 @@ export function Ambience({
         [
           ["Diminuir zoom", Minus, () => zoom(-0.25)],
           ["Aumentar zoom", Plus, () => zoom(0.25)],
-          ["Chuva nas janelas", CloudRain, toggle, rain],
           ["Som ambiente", sound ? Volume2 : VolumeX, play, sound],
         ] as const
       ).map(([title, Icon, action, pressed]) => (

@@ -1,3 +1,4 @@
+import { OfficeSale, useSaleReaction } from "../office/officeSales";
 import { OfficeWeather, WeatherSettings, useOfficeWeather } from "../office/officeWeather";
 import { fitFurniture } from "../office/furnitureLayout";
 import { FloorPresentation } from '../office/FloorPresentation';
@@ -92,6 +93,7 @@ export default function AgentOfficeView() {
   const {
     todayKey, metrics, activeCelebration, seasonalActive, updateEventSettings, previewCelebration, previewSeason,
   } = useOfficeEvents(transactions, eventSettings, setEventSettings, setEventLog, reviewIds.size, loaded);
+  const saleUntil = useSaleReaction(transactions, orgId + "/" + todayKey);
 
   const activeFloor = operationFloors.find(floor => floor.id === activeFloorId) ?? operationFloors[0];
   const {
@@ -374,7 +376,7 @@ export default function AgentOfficeView() {
     ? runtime.agents.some(agent => agent.status !== 'offline') ? 'Ao vivo' : 'Sem sinal recente'
     : runtimeState.error ? 'Prévia local' : simulation ? 'Demonstração' : 'Demonstração pausada';
 
-  return <OfficeWeather.Provider value={climate}><div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>
+  return <OfficeSale.Provider value={saleUntil}><OfficeWeather.Provider value={climate}><div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>
     {!fullscreen && <header className="office-studio-bar">
       <div className="office-studio-title">
         <button type="button" className="office-icon-button" onClick={() => navigate('/workspace')} aria-label="Voltar ao espaço de trabalho"><ArrowLeft size={17}/></button>
@@ -448,7 +450,7 @@ export default function AgentOfficeView() {
       {!fullscreen && panel==='agents' && <aside data-hub-popup id="office-roster" ref={agentsRef} aria-label="Equipe e atividade" className="agent-office-sidebar">
         <section className="office-side-card office-selected-card">
           <div className="office-side-heading"><div><span className="office-kicker">ESTAÇÃO SELECIONADA</span><h2>Atividade</h2></div><button className="office-icon-button" type="button" aria-label="Fechar agentes" onClick={()=>{setPanel(null);rosterRef.current?.focus()}}><X size={16}/></button></div>
-          {selected ? <><div className="office-selected-agent"><span className="office-mini-sprite" style={{ '--agent-accent': selected.color } as CSSProperties}><Sprite agent={selected} working={selected.status === 'working'}/></span><div><h3>{selected.name}</h3><p>{selected.role}</p></div><span className="office-state" style={{ '--state-color': statusColor[selected.status] } as CSSProperties}><i/>{statusLabel[selected.status]}</span></div>
+          {selected ? <><div className="office-selected-agent"><span className="office-mini-sprite" style={{ '--agent-accent': selected.color } as CSSProperties}><Sprite agent={selected} facing="down" working={selected.status === 'working'}/></span><div><h3>{selected.name}</h3><p>{selected.role}</p></div><span className="office-state" style={{ '--state-color': statusColor[selected.status] } as CSSProperties}><i/>{statusLabel[selected.status]}</span></div>
             <div className="office-task-card"><span>ATIVIDADE ATUAL</span><strong>{selected.task}</strong><p>{selected.update}</p></div>
             {[[selected.taskPath,'Abrir tarefa'],[selected.artifactPath,'Ver entrega']].map(([path,title])=>path && /^\/(?!\/)[a-z]/i.test(path) && !path.includes('\\') && <a key={title} className="office-chat-button" href={path}>{title}</a>)}
             <button className="office-chat-button" type="button" onClick={()=>void agentAction(selected,'station')}>Localizar estação</button>
@@ -468,5 +470,5 @@ export default function AgentOfficeView() {
     {typeof document !== 'undefined' && createPortal(<AnimatePresence>{editingAgent !== undefined && <motion.div key="agent-editor" className="office-agent-editor-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AgentEditor agent={editingAgent ?? undefined} agents={displayAgents} floors={floors} defaultFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSave={saveAgent} onClose={() => setEditingAgent(undefined)}/></motion.div>}</AnimatePresence>, document.body)}
     <AnimatePresence>{editingSpaces && <motion.div key="space-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><SpaceEditor operations={operations} activeOperationId={activeOperation?.id ?? MAIN_OPERATION_ID} floors={floors} selectedFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSelectOperation={selectOperation} onAddOperation={addOperation} onRenameOperation={renameOperation} onDeleteOperation={deleteOperation} onSelectFloor={selectFloor} onAddFloor={addFloor} onRenameFloor={renameFloor} onDeleteFloor={deleteFloor} onUpdateFloor={updateFloor} onAddArea={addArea} onUpdateArea={updateArea} onDeleteArea={deleteArea} onAddProp={addProp} onUpdateProp={updateProp} onDeleteProp={deleteProp} onDuplicateProp={duplicateProp} onClose={() => setEditingSpaces(false)}/></motion.div>}</AnimatePresence>
     <AnimatePresence>{editingEvents && <motion.div key="event-editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><EventSettingsEditor settings={eventSettings} metrics={metrics} onUpdate={updateEventSettings} onPreview={previewCelebration} onPreviewSeason={previewSeason} onClose={() => setEditingEvents(false)}/></motion.div>}</AnimatePresence>
-  </div></OfficeWeather.Provider>;
+  </div></OfficeWeather.Provider></OfficeSale.Provider>;
 }

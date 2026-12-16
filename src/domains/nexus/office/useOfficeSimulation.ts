@@ -78,7 +78,7 @@ export function useOfficeSimulation(
     const preferredFloor = floors.find(floor => floor.id === incoming.floorId);
     const floor = preferredFloor ?? floors.find(item => item.id === configured?.floorId) ?? floors[0];
     const area = floor?.areas.find(item => item.id === incoming.areaId) ?? floor?.areas[0];
-    return { ...configured, ...incoming, id: incoming.id || configured?.id || `live-${index}`, floorId: floor?.id ?? incoming.floorId, areaId: area?.id ?? incoming.areaId } as OfficeAgent;
+    return { ...configured, ...incoming, look: configured?.look ?? incoming.look, color: configured?.color ?? incoming.color, id: incoming.id || configured?.id || `live-${index}`, floorId: floor?.id ?? incoming.floorId, areaId: area?.id ?? incoming.areaId } as OfficeAgent;
   }) ?? [], [agents, floors, runtime]);
 
   const positionedAgents = useMemo(() => runtime ? liveAgents : agents.map(agent => {

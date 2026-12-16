@@ -61,6 +61,8 @@ export function paintStation(
   }
   const amount = Math.max(0, Math.min(seated, 1));
   const pull = amount * amount * (3 - 2 * amount);
-  seat(g, 50, 42 + Math.round(pull * 14), true);
+  const cy = 42 + Math.round(pull * 14);
+  g.translateCanvas(50, cy + 14).rotateCanvas(-0.52 * (1 - pull));
+  seat(g, 0, -14, true);
   g.restore();
 }

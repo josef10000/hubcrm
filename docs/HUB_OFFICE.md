@@ -50,7 +50,11 @@ Móveis podem ser arrastados com alinhamento de dois pontos percentuais; mantenh
 
 Áreas podem ser baias, escritórios individuais ou salas da equipe, além de reunião, apresentação, descanso, jogos e cozinha. Um escritório individual reserva a sala para um agente; salas da equipe aceitam vários. O elevador acessível está disponível no catálogo de objetos para complementar as escadas.
 
-O editor de agente oferece personalização explícita de cadeira de rodas, bengala, prótese ou aparelho auditivo. Essas opções nunca são atribuídas aleatoriamente e fazem parte do mesmo conjunto animado do personagem, para que não fiquem para trás quando ele se desloca. Na cadeira de rodas, o personagem mantém a pose sentada e as rodas acompanham o passeio. Agentes disponíveis fazem pequenos passeios de ambientação na simulação ativa e no feed real, sem mudar o estado `idle` ou inventar tarefa. A demonstração pausada mantém os personagens imóveis.
+Abra **Agentes → Editar → Aparência** para girar a prévia e experimentar penteados, roupas, acessórios, altura, porte e gestos. O personagem usa uma grade de 32 × 48 pixels e caminha em oito direções. As opções de estilo combinam cortes com acabamentos e peças com estampas. O chat usa a identidade salva e a roupa habitual. A opção de adaptar a roupa ao clima troca a peça superior no Office por jaqueta abaixo de 17 °C ou camiseta acima de 26 °C. A personalização permanece salva. Os antigos acessórios desenhados fora do personagem foram retirados da cena e do editor.
+
+Ao chegar uma receita paga de hoje vinculada a uma oferta ou classificada como venda, os agentes podem comemorar brevemente. O Office usa a consulta financeira já autorizada. A primeira leitura estabelece a referência, sem comemorar pagamentos anteriores.
+
+Agentes disponíveis fazem pequenos passeios de ambientação na simulação ativa e no feed real, sem mudar o estado `idle` ou inventar tarefa. A demonstração pausada mantém os personagens imóveis.
 
 A sala usa uma perspectiva 2D 3/4 um pouco mais elevada, com maior área de piso, janelas que acompanham manhã/dia/fim de tarde/noite, iluminação quente e divisórias com portas de vidro para salas privadas e compartilhadas. A simulação pausa a geração de eventos quando a aba fica oculta. Reuniões simuladas têm pauta e participantes configuráveis e geram um resumo explicitamente demonstrativo.
 
@@ -84,9 +88,9 @@ O tipo da sala define o acabamento do piso, a largura máxima e os recuos junto 
 
 Em **Configurar → Iluminação → Luz local**, o amanhecer e o entardecer acompanham os horários de nascer e pôr do sol da cidade selecionada. Manhã, Dia, Entardecer e Noite fixam a iluminação para visualização. O corredor e as salas usam recortes da mesma paisagem. O movimento dos astros é uma representação visual, sem cálculo de posição astronômica precisa.
 
-**Configurar → Clima** permite trocar ou desconectar a cidade. O padrão é Carapicuíba, SP. A escolha fica no navegador. A busca envia o nome digitado ao serviço de geocodificação do [Open-Meteo](https://open-meteo.com/). A previsão usa as coordenadas públicas da cidade e dispensa GPS. As estimativas de precipitação e nebulosidade são atualizadas a cada 15 minutos com a página visível. Se a consulta falhar, o Office usa o relógio do dispositivo e desliga a chuva automática.
+**Configurar → Clima** permite trocar a cidade. O padrão é Carapicuíba, SP. A escolha fica no navegador. A busca envia o nome digitado ao serviço de geocodificação do [Open-Meteo](https://open-meteo.com/). A previsão usa as coordenadas públicas da cidade e dispensa GPS. As estimativas de precipitação, temperatura e nebulosidade são atualizadas a cada 15 minutos com a página visível. Se a consulta falhar, o Office usa o relógio do dispositivo e desliga a chuva automática.
 
-O botão de chuva altera todas as janelas durante a sessão. Para retomar os dados da cidade, escolha **Configurar → Clima → Voltar ao automático**.
+A chuva de todas as janelas acompanha automaticamente a estimativa de precipitação da cidade escolhida, mesmo ao selecionar uma iluminação fixa. Em caso de falha, uma nova consulta ocorre no próximo minuto com o Office visível. A estimativa regional pode divergir do tempo na sua rua.
 
 ### Andar Jogos
 

@@ -4,6 +4,7 @@ export interface Conditions {
   rain: boolean;
   clouds: number;
   updated: number;
+  temperature?: number;
 }
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => {

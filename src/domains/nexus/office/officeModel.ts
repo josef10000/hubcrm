@@ -1,3 +1,4 @@
+import type {OfficeAppearance} from '../officeArt/wardrobe';
 import { gamesFloor } from "./gamesFloor";
 import { fitFurniture } from "./furnitureLayout";
 import headquarters from './headquarters.tmj.json';
@@ -71,6 +72,7 @@ export interface OfficeAgent {
   areaId: string;
   color: string;
   look: number;
+  appearance?: OfficeAppearance;
   accessibility?: OfficeAccessibility;
   personality?: 'balanced' | 'social' | 'calm' | 'active';
   workstationModel?: OfficeWorkstationModel;

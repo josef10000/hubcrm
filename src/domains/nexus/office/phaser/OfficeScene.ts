@@ -22,7 +22,9 @@ import {
   POSE_DURATION,
   POSE_FRAMES,
 } from "../../officeArt/art/character/render";
-import type { Dir, Pose } from "../../officeArt/art/api";
+import { heading, manner } from "./characterMotion";
+import { paintActivity } from "./activityEffects";
+import type { Facing, Pose, CharacterFrameRequest } from "../../officeArt/art/api";
 import { propCatalog } from "../officeModel";
 import type { OfficeAgent, OfficeProp } from "../officeModel";
 import { officeSpot, officeRoute, type Point, type Obstacle } from "../officeNavigation";
@@ -38,7 +40,10 @@ interface Actor {
   point: Point;
   goal: Point;
   route: Point[];
-  facing: Dir;
+  facing: Facing;
+  stride: number;
+  sit: number;
+  shadow: Phaser.GameObjects.Graphics;
   arrivedAt: number;
   speed: number;
   turnUntil: number;
@@ -88,6 +93,7 @@ export class OfficeScene extends Phaser.Scene {
     actor.sprite.destroy();
     actor.label.destroy();
     actor.aid.destroy();
+    actor.shadow.destroy();
     this.actors.delete(id);
     this.heldCups.delete(id);
     this.state.registry?.release(id, this);
@@ -115,7 +121,8 @@ export class OfficeScene extends Phaser.Scene {
   private paintDaylight(time: number) {
     if (!this.sky || !this.tint || time < this.nextSky) return;
     const now = Date.now();
-    const { lighting, weather, rain, reducedMotion, nightBrightness } = this.state;
+    const { lighting, weather, reducedMotion, nightBrightness } = this.state;
+    const rain = weather?.rain;
     this.nextSky = time + (reducedMotion ? 1000 : rain ? 65 : 150);
     this.sun = sunlight(now, lighting, weather);
     paintSky(this.sky.context, this.sun, now, !!rain, weather?.clouds ?? 0.2, reducedMotion);
@@ -450,22 +457,27 @@ export class OfficeScene extends Phaser.Scene {
     for (const object of [...this.children.list]) if (object.getData("officeProp")) object.destroy();
   }
   private heldCups = new Map<string, number>();
-  private texture(agent: OfficeAgent, dir: Dir, pose: Pose, frame: number, cup = false) {
-    const key = [agent.look, agent.color, dir, pose, frame, cup].join(":");
+  private characterKeys = new Set<string>();
+  private texture(request: CharacterFrameRequest) {
+    const key = JSON.stringify(request);
     if (!this.textures.exists(key)) {
-      const sprite = renderCharacter({
-        appearance: officeAppearance(agent.look, agent.color),
-        dir,
-        pose,
-        frame,
-        held: cup ? "coffee" : undefined,
-        seated: pose === "sit" || pose === "type",
-      });
+      const sprite = renderCharacter(request);
       const canvas = document.createElement("canvas");
       canvas.width = CHAR_W;
       canvas.height = CHAR_H;
       canvas.getContext("2d")!.putImageData(new ImageData(sprite.buf.data, CHAR_W, CHAR_H), 0, 0);
       this.textures.addCanvas(key, canvas);
+      this.characterKeys.add(key);
+      // A long-running screen can cycle through many outfits and activities.
+      if (this.characterKeys.size > 1024) {
+        const visible = new Set([...this.actors.values()].map((a) => a.sprite.texture.key));
+        for (const old of this.characterKeys) {
+          if (old === key || visible.has(old)) continue;
+          this.textures.remove(old);
+          this.characterKeys.delete(old);
+          if (this.characterKeys.size <= 896) break;
+        }
+      }
     }
     return key;
   }
@@ -591,14 +603,26 @@ export class OfficeScene extends Phaser.Scene {
       let actor = this.actors.get(agent.id);
       const others = [...this.actors.values()].filter((other) => other !== actor);
       const reserved = [...this.reservations, ...others.map((other) => other.route.at(-1) ?? other.point)];
+      const appearance = officeAppearance(
+        agent.look,
+        agent.color,
+        agent.appearance,
+        agent.name,
+        this.state.weather?.temperature,
+      );
+      const costume = agent.appearance?.costume === "none" ? undefined : agent.appearance?.costume;
       if (!actor) {
         const spawn = entering
           ? entrance
           : officeSpot(goal, this.obstacles, [...reserved, ...others.map((other) => other.point)]);
         if (!spawn) continue;
         const sprite = this.add
-          .image(spawn.x, spawn.y, this.texture(agent, "down", "stand", 0))
-          .setOrigin(0.5, 0.91)
+          .image(
+            spawn.x,
+            spawn.y,
+            this.texture({ appearance, dir: "down", pose: "stand", frame: 0, costume }),
+          )
+          .setOrigin(0.5, 44 / 48)
           .setScale(1.2);
         sprite.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
           // Phaser also receives window presses over the HTML floor picker.
@@ -621,6 +645,9 @@ export class OfficeScene extends Phaser.Scene {
           sprite,
           label,
           aid: this.add.graphics(),
+          shadow: this.add.graphics(),
+          stride: 0,
+          sit: 0,
           point: spawn,
           goal: { x: -100, y: -100 },
           route: [],
@@ -678,29 +705,29 @@ export class OfficeScene extends Phaser.Scene {
       this.reservations.push(endpoint);
       const next = actor.route[0];
       let moving = false;
-      if (next && !held && !this.state.editing && (this.state.animated || departing || actor.arriving)) {
+      const still = this.state.reducedMotion || !this.state.animated;
+      if (
+        next &&
+        (actor.sit === 0 || still) &&
+        !held &&
+        !this.state.editing &&
+        (this.state.animated || departing || actor.arriving)
+      ) {
         const distance = Math.hypot(next.x - actor.point.x, next.y - actor.point.y);
-        const direction: Dir =
-          Math.abs(next.x - actor.point.x) > Math.abs(next.y - actor.point.y)
-            ? next.x > actor.point.x
-              ? "right"
-              : "left"
-            : next.y > actor.point.y
-              ? "down"
-              : "up";
+        const direction = heading(next.x - actor.point.x, next.y - actor.point.y);
         if (direction !== actor.facing) {
           actor.facing = direction;
           actor.turnUntil = time + 110;
         }
         const maximum = departing
-          ? 0.097
+          ? 0.061
           : agent.personality === "calm"
-            ? 0.04
+            ? 0.03
             : agent.personality === "active"
-              ? 0.065
-              : 0.052;
+              ? 0.047
+              : 0.039;
         const braking = actor.route.length <= 2 ? Math.max(0.3, distance / 24) : 1;
-        actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking, 0.18);
+        actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking, 0.14);
         const speed = Math.min(distance, Math.min(delta, 60) * actor.speed);
         const point = {
           x: actor.point.x + ((next.x - actor.point.x) / (distance || 1)) * speed,
@@ -710,16 +737,9 @@ export class OfficeScene extends Phaser.Scene {
           (other) => other !== actor && Math.hypot(other.point.x - point.x, other.point.y - point.y) < 32,
         );
         if (!collision) {
-          actor.facing =
-            Math.abs(next.x - actor.point.x) > Math.abs(next.y - actor.point.y)
-              ? next.x > actor.point.x
-                ? "right"
-                : "left"
-              : next.y > actor.point.y
-                ? "down"
-                : "up";
+          actor.stride += speed;
           actor.point = point;
-          moving = true;
+          moving = speed > 0;
           if (distance <= speed) actor.route.shift();
         } else if (time > actor.nextPlan) {
           actor.route = officeRoute(actor.point, goal, this.obstacles, [
@@ -753,8 +773,7 @@ export class OfficeScene extends Phaser.Scene {
       const stationary = !moving && !actor.route.length;
       const atStation = arrived && !seat && plan?.label === "Na estação";
       if (atStation) seatedIds.add(agent.id);
-      const seated =
-        agent.accessibility === "wheelchair" || (arrived && (Boolean(seat) || Boolean(plan?.seated)));
+      const seated = arrived && (Boolean(seat) || Boolean(plan?.seated));
       const greeting =
         stationary &&
         (agent.status === "idle" || agent.status === "break") &&
@@ -765,47 +784,78 @@ export class OfficeScene extends Phaser.Scene {
             other.route.length > 0 &&
             Math.hypot(other.point.x - actor.point.x, other.point.y - actor.point.y) < 85,
         );
-      const pose: Pose = greeting
-        ? "raise_hand"
-        : stationary && time < actor.completedUntil
+      const celebrating =
+        !still &&
+        !departing &&
+        !held &&
+        agent.status !== "offline" &&
+        (this.state.saleUntil ?? 0) > Date.now() + (agent.look % 6) * 90;
+      const pose: Pose =
+        stationary && celebrating
           ? "cheer"
-          : stationary && !seat && agent.status === "review"
+          : greeting
             ? "raise_hand"
-            : moving
-              ? agent.accessibility === "wheelchair"
-                ? "sit"
-                : "walk"
-              : !stationary
-                ? "stand"
-                : atStation && agent.status === "working"
-                  ? "type"
-                  : seated
-                    ? "sit"
-                    : routine.pose;
+            : stationary && time < actor.completedUntil
+              ? "cheer"
+              : stationary && !seat && agent.status === "review"
+                ? "raise_hand"
+                : moving
+                  ? "walk"
+                  : !stationary
+                    ? "stand"
+                    : atStation && agent.status === "working"
+                      ? "type"
+                      : seated
+                        ? "sit"
+                        : routine.pose;
       if (routine.pose === "drink") this.heldCups.set(agent.id, time + 10000);
       const carrying = moving && (this.heldCups.get(agent.id) ?? 0) > time;
-      const dir: Dir = !arrived
-        ? actor.facing
-        : seat
-          ? seat.facing
-          : partner
-            ? partner.point.x > actor.point.x
-              ? "right"
-              : "left"
-            : pose === "read" || pose === "drink"
-              ? "down"
-              : (plan?.facing ?? actor.facing);
-      const frame =
-        this.state.reducedMotion || !this.state.animated
-          ? 0
-          : Math.floor(time / POSE_DURATION[pose]) % POSE_FRAMES[pose];
+      const dir: Facing =
+        moving || !arrived
+          ? actor.facing
+          : seat
+            ? seat.facing
+            : partner
+              ? partner.point.x > actor.point.x
+                ? "right"
+                : "left"
+              : pose === "read" || pose === "drink"
+                ? "down"
+                : (plan?.facing ?? actor.facing);
+      const frame = still
+        ? 0
+        : pose === "walk"
+          ? Math.floor(actor.stride / 4) % 8
+          : Math.floor((time + agent.look * 173) / POSE_DURATION[pose]) % POSE_FRAMES[pose];
+      const sitTarget = Number(seated || pose === "sit" || pose === "type" || pose === "wait");
+      actor.sit = still
+        ? sitTarget
+        : Phaser.Math.Clamp(actor.sit + ((sitTarget ? 1 : -1) * delta) / 310, 0, 1);
+      const expression = manner(agent, pose, still ? 0 : time, still, time < actor.turnUntil, celebrating);
+      if (expression.gesture === "glasses" && appearance.accessory !== "glasses")
+        expression.gesture = "breathe";
       const screenX = actor.point.x * this.viewport.stretch;
       actor.sprite
-        .setScale(1.2 * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
-        .setTexture(this.texture(agent, dir, pose, frame, carrying))
-        .setPosition(screenX, actor.point.y)
+        .setScale(0.9 * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
+        .setTexture(
+          this.texture({
+            appearance,
+            costume,
+            dir,
+            pose,
+            frame,
+            ...expression,
+            held: carrying ? "coffee" : undefined,
+            seated,
+            seatProgress: Math.round(actor.sit * 5) / 5,
+          }),
+        )
+        .setPosition(Math.round(screenX), Math.round(actor.point.y))
         .setDepth(actor.point.y + 10);
-      actor.sprite.setTint(this.state.selectedId === agent.id ? 0xfff3c4 : 0xffffff);
+      const selected = this.state.selectedId === agent.id;
+      if (atStation && pose === "type" && this.sun.daylight < 0.55 && !selected)
+        actor.sprite.setTint(0xaff6ff, 0xaff6ff, 0xffffff, 0xffffff);
+      else actor.sprite.setTint(selected ? 0xfff3c4 : 0xffffff);
       const stateBadge = compactAgentState(agent.status, actor.hovered || this.state.selectedId === agent.id);
       const signal =
         time < actor.completedUntil
@@ -842,19 +892,37 @@ export class OfficeScene extends Phaser.Scene {
         actor.aid
           .fillStyle(stateBadge.color)
           .fillCircle(labelX - label.width / 2 - 5, labelY + label.height / 2, 3);
-      actor.aid.fillStyle(0x273c3b, 0.18).fillEllipse(screenX, actor.point.y - 1, 22, 7);
+      actor.shadow
+        .clear()
+        .setDepth(actor.point.y - 1)
+        .setAlpha(held ? this.traffic.open : 1)
+        .fillStyle(0x141327, 0.14)
+        .fillEllipse(screenX, actor.point.y - 1, 25, 8)
+        .fillStyle(0x141327, 0.24)
+        .fillEllipse(screenX, actor.point.y - 1, 15, 4);
       const x = screenX,
         y = actor.point.y;
-      if (agent.accessibility === "wheelchair") {
-        actor.aid.lineStyle(4, 0x406a75).strokeCircle(x - 12, y - 6, 11);
-        actor.aid.lineStyle(3, 0xb8d8d5).strokeCircle(x - 12, y - 6, 7);
-        actor.aid.lineBetween(x - 12, y - 14, x + 6, y - 14).lineBetween(x + 6, y - 14, x + 14, y + 2);
-      }
-      if (agent.accessibility === "cane")
-        actor.aid.lineStyle(3, 0x876147).lineBetween(x + 11, y - 21, x + 9, y);
-      if (agent.accessibility === "prosthesis")
-        actor.aid.lineStyle(3, 0xa2bac0).lineBetween(x + 6, y - 13, x + 6, y - 1);
-      if (agent.accessibility === "hearing-aid") actor.aid.fillStyle(0xe1c487).fillRect(x + 9, y - 34, 4, 6);
+      if (
+        !held &&
+        !this.state.editing &&
+        ((arrived && !departing && (!plan?.social || partner)) ||
+          (departing && entrance && Math.hypot(actor.point.x - entrance.x, actor.point.y - entrance.y) < 43))
+      )
+        paintActivity(actor.aid, {
+          x,
+          y,
+          skin: appearance.skin,
+          stretch: this.viewport.stretch,
+          time: still ? 0 : time,
+          elapsed: still ? 0 : time - actor.arrivedAt,
+          plan,
+          prop: this.state.props.find((p) => p.id === plan?.propId),
+          meeting: !!seat,
+          lift: departing ? entrance : null,
+          dir,
+        });
+      if (atStation && pose === "type")
+        actor.aid.fillStyle(0x97ebff, 0.14 * (1 - this.sun.daylight)).fillEllipse(x, y - 22, 21, 14);
     }
     const points = [...this.actors.values()].map((actor) => actor.point);
     const instant = this.state.reducedMotion || !this.state.animated;

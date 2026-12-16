@@ -1,7 +1,8 @@
+import type {OfficeAppearance} from '@nexus';
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
-export interface AgentRecipient { id: string; name: string; role: string; look?:number; color?:string }
+export interface AgentRecipient { id: string; name: string; role: string; look?:number; color?:string; appearance?: OfficeAppearance }
 /** Stable, private thread per user and agent. The future runtime routes by agentId, never by display name. */
 export async function openAgentConversation(orgId: string, uid: string, agent: AgentRecipient) {
   const id = `agent_${uid.length}_${encodeURIComponent(uid)}_${encodeURIComponent(agent.id)}`;

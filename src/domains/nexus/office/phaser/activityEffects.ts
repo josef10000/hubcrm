@@ -1,0 +1,187 @@
+import type Phaser from "phaser";
+import type { OfficeProp } from "../officeModel";
+import type { Point } from "../officeNavigation";
+import type { OfficeLifePose } from "../useOfficeLife";
+
+type Ink = Phaser.GameObjects.Graphics;
+interface Activity extends Point {
+  stretch: number;
+  time: number;
+  elapsed: number;
+  prop?: OfficeProp;
+  plan?: OfficeLifePose;
+  meeting: boolean;
+  lift?: Point | null;
+  dir: string;
+  skin?: string;
+}
+
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+const ease = (n: number) => 1 - (1 - clamp(n)) ** 2;
+
+// Work in the same 82 × 50 grid as drawOfficeFurniture. Only the current
+// player paints the moving pieces so two visitors cannot duplicate the balls.
+function playTable(g: Ink, a: Activity, p: OfficeProp, width: number, angle: number) {
+  if (a.plan?.turn === false) return;
+  const cx = p.x * 10 * a.stretch,
+    cy = p.y * 6.4;
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const left = (a.x - cx) * cos + (a.y - cy) * sin < 0;
+  const sign = left ? 1 : -1;
+  const scale = width / 82;
+  const ms = a.time ? (a.plan?.turnTime ?? a.time % 8000) : 0;
+  g.setDepth(Math.max(cy + 2, a.y + 12));
+  g.save().translateCanvas(cx, cy).rotateCanvas(angle).scaleCanvas(scale, scale).translateCanvas(-41, -25);
+  if (p.kind === "pool-table") {
+    g.fillStyle(0x306c55).fillRect(9, 10, 48, 16);
+    const shot = ease((ms - 2300) / 1700);
+    const rebound = ease((ms - 2820) / 1900);
+    const ball = (x: number, y: number, color: number) => {
+      g.fillStyle(0x1d453d).fillCircle(x, y + 0.6, 2.2);
+      g.fillStyle(color)
+        .fillCircle(x, y, 2)
+        .fillStyle(0xffffff, 0.7)
+        .fillRect(x - 1, y - 1, 1, 1);
+    };
+    const start = 40 - sign * 19;
+    ball(start + sign * (33 * shot - 12 * rebound), 17 + 4 * shot + 2 * rebound, 0xfff9df);
+    ball(40 + sign * (2 + 21 * rebound), 18 - 9 * rebound, 0xffb746);
+    ball(40 + sign * (3 + 12 * rebound), 22 + 5 * rebound, 0xf4736c);
+    ball(31, 25, 0x86acff);
+    if (ms < 3250) {
+      const aim = clamp((ms - 1850) / 370);
+      const distance = 3 + 6 * (1 - aim) + 8 * clamp((ms - 2300) / 640);
+      const tip = start - sign * distance;
+      const grip = 41 + ((a.x - cx) * cos + (a.y - 17 - cy) * sin) / scale;
+      const height = 25 + ((a.y - 17 - cy) * cos - (a.x - cx) * sin) / scale;
+      g.lineStyle(2, 0x51303a).lineBetween(grip - sign * 6, height, tip, 17);
+      g.lineStyle(1, 0xffdf9a).lineBetween(grip, height, tip, 17);
+      g.fillStyle(0x9bdefa).fillRect(tip, 16, 1, 2);
+    }
+  } else {
+    const hockey = p.kind === "air-hockey";
+    const arc = Math.sin((ms * Math.PI) / 1200);
+    if (hockey) g.fillStyle(0xcdeafa).fillRect(31, 25, 8, 7);
+    else g.fillStyle(0x337560).fillRect(38, 25, 3, 3);
+    g.fillStyle(hockey ? 0x1e1738 : 0xfff7dd).fillCircle(
+      41 + arc * 18,
+      22 + Math.sin(ms / 180) * 7,
+      hockey ? 2.8 : 1.8,
+    );
+  }
+  g.restore();
+}
+
+function steam(g: Ink, x: number, y: number, time: number) {
+  for (let i = 0; i < 3; i++) {
+    const rise = ((time + i * 510) % 1530) / 1530;
+    const left = Math.round(x + Math.sin(rise * 7) * 2);
+    g.fillStyle(0xfff4dc, 0.85 * (1 - rise)).fillRect(left, Math.round(y - 12 * rise), 2, 3);
+  }
+}
+
+/** Paint only after arrival, reusing each actor's cleared graphics layer. */
+export function paintActivity(g: Ink, a: Activity) {
+  const { x, y, time, elapsed, prop: p, plan, dir } = a;
+  const skin = a.skin ? Number.parseInt(a.skin.slice(1), 16) : 0xffd0aa;
+  const hand = dir === "left" ? -1 : 1;
+  const bob = Math.round(Math.sin(time / 240));
+  if (a.lift) {
+    const dx = a.lift.x * a.stretch + 28,
+      dy = a.lift.y - 32;
+    if (Math.hypot(dx - x, dy - (y - 18)) < 36) {
+      g.setDepth(1701)
+        .lineStyle(3, skin)
+        .lineBetween(x + 7, y - 18, dx, dy);
+      g.fillStyle(0xffc354, 0.42).fillCircle(dx, dy, 5);
+    }
+    return;
+  }
+  if (a.meeting) {
+    // A pen travels along each line of a notepad, with occasional gestures.
+    const phase = (elapsed + Math.round(x) * 31) % 9500;
+    const dx = x + hand * 9,
+      dy = y - 12;
+    if (phase < 7200) {
+      g.fillStyle(0x533e4c).fillRect(dx - 5, dy - 3, 11, 9);
+      g.fillStyle(0xffecc9).fillRect(dx - 4, dy - 3, 9, 8);
+      for (let i = 0; i < 3; i++) g.fillStyle(0x82665a).fillRect(dx - 3, dy - 1 + i * 2, 5, 1);
+      const tip = dx - 3 + Math.floor((phase % 900) / 170);
+      g.lineStyle(1.5, 0x284667).lineBetween(
+        tip,
+        dy - 1 + 2 * (Math.floor(phase / 900) % 3),
+        tip + 4,
+        dy - 6,
+      );
+    } else {
+      g.lineStyle(3, skin).lineBetween(dx, y - 16, dx + hand * 6, y - 21 + bob);
+    }
+    return;
+  }
+  if (plan?.social) {
+    const speaker = plan.label.startsWith("Conversando");
+    const lift = speaker ? 4 + bob * 2 : 1;
+    g.lineStyle(3, skin).lineBetween(x + hand * 7, y - 16, x + hand * (speaker ? 14 : 9), y - 15 - lift);
+    if (!speaker && elapsed % 3100 < 780) g.fillStyle(0xffdc94).fillRect(x + hand * 12, y - 30 + bob, 2, 3);
+    return;
+  }
+  if (!p || p.hidden || p.size <= 0) return;
+  const cx = p.x * 10 * a.stretch,
+    cy = p.y * 6.4;
+  const width = p.size * 0.75 * Math.min(1.18, Math.sqrt(a.stretch));
+  const angle = ((p.rotation ?? 0) * Math.PI) / 180;
+  switch (p.kind) {
+    case "pool-table":
+    case "air-hockey":
+    case "foosball":
+      playTable(g, a, p, width, angle);
+      break;
+    case "arcade": {
+      const lever = Math.round(Math.sin(time / 175) * 3);
+      g.setDepth(Math.max(cy + 2, y + 12))
+        .save()
+        .translateCanvas(cx, cy)
+        .rotateCanvas(angle)
+        .scaleCanvas(width / 64, width / 64);
+      g.fillStyle(0x524061).fillRect(-17, 4, 8, 8);
+      g.lineStyle(2, 0xc1daed).lineBetween(-13, 12, -13 + lever, 5);
+      g.fillStyle(0xff5876).fillCircle(-13 + lever, 5, 3);
+      g.fillStyle(0xffefb0).fillRect(3 + (Math.floor(time / 170) % 3) * 7, 10, 5, 3);
+      g.restore();
+      break;
+    }
+    case "sofa":
+    case "pouf":
+      if (elapsed % 18000 < 10800) {
+        const top = y - 21 + bob;
+        g.fillStyle(0x191f35).fillRoundedRect(x + 3, top, 8, 12, 2);
+        g.fillStyle(0x93e8f8).fillRect(x + 4, top + 1, 6, 9);
+        g.fillStyle(0x31547b).fillRect(x + 5, top + 2 + (Math.floor(time / 420) % 5), 4, 2);
+      }
+      break;
+    case "kitchen-counter":
+    case "coffee-table":
+      if (elapsed < 4500) {
+        const u = p.kind === "kitchen-counter" ? width * 0.2 : 0;
+        const v = p.kind === "kitchen-counter" ? -width * 0.13 : -5;
+        const dx = cx + u * Math.cos(angle) - v * Math.sin(angle);
+        const dy = cy + u * Math.sin(angle) + v * Math.cos(angle);
+        g.setDepth(Math.max(cy + 2, y + 12))
+          .fillStyle(0xffefdb)
+          .fillRect(dx - 3, dy - 2, 7, 6);
+        if (elapsed < 2700) g.fillStyle(0x804c33).fillRect(dx - 1, dy - 6, 2, 5);
+        else steam(g, dx, dy - 2, time);
+      } else if ((elapsed - 4500) % 12500 < 3000) steam(g, x + 5, y - 22, time);
+      break;
+    case "workstation": {
+      const drag = (elapsed % 7200) - 5100;
+      if (drag > 0) {
+        const mx = x + 12 + Math.round(Math.sin(drag / 350) * 2);
+        g.fillStyle(0x374153).fillRoundedRect(mx, y - 20, 5, 7, 2);
+        g.fillStyle(0xd7e4dc).fillRect(mx + 1, y - 19, 3, 3);
+      }
+      break;
+    }
+  }
+}
