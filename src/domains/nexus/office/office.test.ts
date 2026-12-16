@@ -43,7 +43,7 @@ describe('Office configuration', () => {
     expect(payload.eventSettings).not.toHaveProperty('simulatedCompleted');
     expect(payload.agents[0]).not.toHaveProperty('status');
     expect(officeConfigurationFingerprint({ ...payload, operations: [
-      { name: payload.operations[0].name, gamesAdded: true, id: payload.operations[0].id, kind: 'general' },
+      { name: payload.operations[0].name, gamesAdded: true, commonsAdded: true, id: payload.operations[0].id, kind: 'general' },
     ] })).toBe(officeConfigurationFingerprint(payload));
   });
 });

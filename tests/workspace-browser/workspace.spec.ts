@@ -632,26 +632,30 @@ test('cycles full-screen Office floors from the overview and returns to the grid
   await click('Elevador');
   await expect(lift.getByRole('button').first()).toBeDisabled();
   await lift.getByRole('button').last().click();
+  await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Refeitório');
+  await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({path:'test-results/office-commons.png'});
   await click('Configurar escritório');
   await click('Todos os andares');
   const grid = page.locator('.office-floor-board');
-  await expect(grid.locator('.office-floor-tile')).toHaveCount(2);
+  await expect(grid.locator('.office-floor-tile')).toHaveCount(4);
   await selectHubOption(grid.getByRole('combobox',{name:'Tempo por andar'}),'5');
   await grid.getByRole('button',{name:'Iniciar apresentação'}).click();
   const tour = page.locator('.office-tour');
   const label = tour.getByRole('status');
-  await expect(label).toContainText('2/2');
+  await expect(label).toContainText('4/4');
   await expect(page.locator('.office-phaser-host canvas')).toHaveCount(1);
-  await expect(label).toContainText('1/2',{timeout:12000});
+  await expect(label).toContainText('1/4',{timeout:12000});
   await page.mouse.move(400,300);
   await tour.getByRole('button',{name:'Pausar apresentação'}).click();
   await page.waitForTimeout(5200);
-  await expect(label).toContainText('1/2');
+  await expect(label).toContainText('1/4');
   await page.mouse.move(410,310);
   await tour.getByTitle('Próximo andar').click();
-  await expect(label).toContainText('2/2');
+  await expect(label).toContainText('2/4');
   await tour.getByRole('button',{name:'Retomar apresentação'}).click();
-  await expect(label).toContainText('1/2',{timeout:12000});
+  await expect(label).toContainText('3/4',{timeout:12000});
   await page.mouse.move(430,320);
   await tour.getByTitle('Voltar à grade').click();
   await expect(grid).toBeVisible();
@@ -1172,4 +1176,70 @@ test('Office lift opens on arrival and only closes behind a departing visitor on
   await publish(false);
   await expect.poll(lamp,{intervals:[120],timeout:30000}).toBeGreaterThan(50);
   await expect.poll(lamp).toBeLessThan(-20);
+});
+
+test('Office commons takes an order to a reserved seat while the gym is occupied', async ({page,request})=>{
+  const {orgId,email,password}=await seedWorkspace(request);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const visitors=[...Array<string>(9).fill('gym'),'shop','dining'].map((kind,index)=>({mapValue:{fields:{
+    id:stringValue('guest-'+index), name:stringValue('Visitante '+index), status:stringValue('break'),
+    floorId:stringValue(kind==='gym'?'office-gym':'office-commons'), areaId:stringValue(kind==='gym'?'office-gym-gym':'office-commons-'+kind),
+  }}}));
+  await expect(await request.patch(`${emulatorPaths}/organizations/${orgId}/agent_office/runtime`,{
+    headers:adminHeaders,data:{fields:{mode:stringValue('live'),agents:{arrayValue:{values:visitors}}}}
+  })).toBeOK();
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.addInitScript(()=>localStorage.setItem('office-lighting','day'));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  await expect(page.locator('.office-studio-status')).toContainText('Ao vivo');
+  await page.getByRole('button',{name:'Elevador'}).click();
+  await page.getByRole('group',{name:'Escolha o andar'}).getByRole('button',{name:/Refeitório/}).click();
+  await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  const canvas=page.locator('.office-phaser-host canvas');
+  // A green garnish appears on the first plate only once the visitor sits with their tray.
+  const served=()=>canvas.evaluate(el=>{
+    const c=el as HTMLCanvasElement;
+    const scale=Math.min(1.18,Math.sqrt(c.width/1000));
+    const px=Math.round(c.width*.62-27*scale);
+    const [r,g,b]=c.getContext('2d')!.getImageData(px-5,389,1,1).data;
+    return g-r>15 && g-b>42;
+  });
+  await expect.poll(served).toBe(false);
+  await page.screenshot({path:'test-results/office-shopping.png'});
+  await expect.poll(served,{timeout:50000}).toBe(true);
+  await page.screenshot({path:'test-results/office-dining.png'});
+  await page.getByRole('button',{name:'Elevador'}).click();
+  await page.getByRole('group',{name:'Escolha o andar'}).getByRole('button',{name:/Academia/}).click();
+  await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Academia');
+  await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  await page.waitForTimeout(1300);
+  await page.screenshot({path:'test-results/office-gym.png'});
+  // The amber wood of the previous dining table must not survive on the cardio mat.
+  expect(await canvas.evaluate(el=>{
+    const c=el as HTMLCanvasElement;
+    const [r,,b]=c.getContext('2d')!.getImageData(Math.round(c.width*.145),400,1,1).data;
+    return b>r;
+  })).toBe(true);
+  // Track the amber pin in the right stack of the first cable machine, away from the sprite.
+  const weightPin=()=>canvas.evaluate(el=>{
+    const c=el as HTMLCanvasElement;
+    const scale=Math.min(1.18,Math.sqrt(c.width/1000));
+    const x=Math.round(c.width*.604+30*scale);
+    const pixels=c.getContext('2d')!.getImageData(x,178,1,18).data;
+    for(let row=0;row<18;row++){
+      const at=row*4;
+      if(pixels[at]>210 && pixels[at+1]>120 && pixels[at+2]<130)return row;
+    }
+    return -1;
+  });
+  await expect.poll(weightPin).toBeGreaterThanOrEqual(0);
+  const initial=await weightPin();
+  await expect.poll(async()=>{const row=await weightPin();return row>=0 && Math.abs(row-initial)>2;}).toBe(true);
+  expect(errors).toEqual([]);
 });

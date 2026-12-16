@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { LiftRegistry, LiftTraffic, landing } from "./liftTraffic";
-import { starterFloors } from "../officeModel";
+import { LiftRegistry, LiftTraffic, landing, reserveLobby } from "./liftTraffic";
+import { starterFloors, floorTemplates, createTemplateFloor } from "../officeModel";
 import { gamesFloor } from "../gamesFloor";
 import { roomPlan } from "./officePlan";
 import { officeRoute, type Point } from "../officeNavigation";
@@ -57,6 +57,35 @@ it("connects the lobby to every room with a fallback door for custom floors", ()
         const from = { x: Math.round((area.x * 10) / 12) * 12, y: Math.round((area.y * 6.4) / 12) * 12 };
         expect(officeRoute(from, entrance, walls).at(-1)).toEqual(entrance);
       }
+    }
+  }
+});
+
+it("reserves the entire cabin outside closed rooms, even with an old lift saved in the meeting room", () => {
+  const floors = [
+    ...starterFloors,
+    ...floorTemplates.map((item) => createTemplateFloor("op", 1, item.id, "oak")),
+  ];
+  for (const floor of floors) {
+    const rooms = reserveLobby(floor.areas.map((a) => (a.y > 55 && !a.openPlan ? { ...a, y: 75 } : a)));
+    if (rooms.some((a) => a.openPlan)) continue;
+    const walls = rooms.flatMap((a) => roomPlan(a, rooms).walls);
+    const moved = {
+      id: "bad",
+      name: "Elevador",
+      kind: "elevator" as const,
+      x: rooms[0].x,
+      y: rooms[0].y,
+      size: 88,
+    };
+    for (const props of [[moved], [], floor.props ?? []]) {
+      const cabin = landing(props, walls, rooms)!;
+      expect(cabin.y).toBe(624);
+      for (const area of rooms) {
+        expect(cabin.y - 56).toBeGreaterThan(Math.round(area.y * 6.4) + 103);
+        if (area.y > 55) expect(Math.abs(cabin.x - area.x * 10)).toBeGreaterThanOrEqual(80);
+      }
+      expect(officeRoute({ x: 888, y: 600 }, cabin, walls).at(-1)).toEqual(cabin);
     }
   }
 });

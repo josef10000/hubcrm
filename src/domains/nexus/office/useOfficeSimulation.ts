@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { isGamesFloor } from './gamesFloor';
+import { isCommonsFloor } from './commonsFloor';
 import { activityStamp } from './officeModel';
 import type { AgentStatus, OfficeActivity, OfficeAgent, OfficeArea, OfficeFloor, OfficeMeeting, OfficeRoomKind } from './officeModel';
 import type { OfficeRuntimeSnapshot } from './useOfficeRuntime';
@@ -8,12 +10,29 @@ type AgentPreview = Pick<OfficeAgent, 'floorId' | 'areaId' | 'status' | 'update'
 export function simulationStep(agent: OfficeAgent, floors: OfficeFloor[], step: number, index: number) {
   const currentFloor = floors.find(floor => floor.id === agent.floorId);
   const buildingFloors = floors.filter(floor => floor.operationId === currentFloor?.operationId);
+
+  // Dedicated destinations belong to previews only. No payments or changes to runtime tasks.
+  const meal = step % 11 === 2 || step % 9 === 0;
+  // Stagger optional visits by agent and cycle, and never send a busy agent to the gym.
+  const free = agent.status === 'idle' || agent.status === 'break';
+  const prefersWorkout = (Math.abs(agent.look) + Math.floor(step / 4) + index) % 4 !== 0;
+  const workout = free && !meal && (step % 11 === 4 || (step % 4 === 0 && prefersWorkout));
+  const commons = buildingFloors.find(floor => isCommonsFloor(floor.areas) && floor.areas.some(a=>a.kind===(workout?"gym":"shop")));
+  const stop = commons?.areas.find(area => area.kind === (workout ? 'gym' : 'shop'));
+  if (free && commons && stop && (meal || workout) && currentFloor !== commons && step % 5 !== 0) {
+    const update = workout ? 'Pausa para treinar' : 'Lanche na lojinha e no refeitório';
+    const preview: AgentPreview = {
+      floorId: commons.id, areaId: stop.id, status: 'break', walking: true,
+      activity: meal ? 'meal' : undefined, update,
+    };
+    return { preview, action: `foi para ${commons.name} · ${update}` };
+  }
   const activity: OfficeActivity | undefined = step % 9 === 0 ? 'meal' : step % 7 === 0 ? 'pool' : step % 4 === 0 ? 'rest' : undefined;
   const preferredKinds: OfficeRoomKind[] = activity === 'meal' ? ['kitchen', 'lounge'] : activity === 'pool' ? ['game'] : ['lounge', 'game'];
   const leisureSpots = buildingFloors.flatMap(floor =>
     floor.areas.filter(area => preferredKinds.includes(area.kind ?? 'bay')).map(area => ({ floor, area })),
   );
-  const games=buildingFloors.find(floor=>floor.areas[0]?.openPlan);
+  const games=buildingFloors.find(floor=>isGamesFloor(floor.areas));
   const visit=games && !activity && step%6===1 && step%5!==0;
   const status: AgentStatus = visit?'idle': step % 5 === 0 ? 'review'
     : activity && leisureSpots.length ? 'break' : step % 2 === 0 ? 'idle' : 'working';
@@ -65,6 +84,7 @@ export function useOfficeSimulation(
   const [meeting, setMeeting] = useState<OfficeMeeting | null>(null);
   const [movingAgent, setMovingAgent] = useState<string | null>(null);
   const step = useRef(0);
+  const pauseUntil = useRef(new Map<string, number>());
   const arrivalTimer = useRef<number>(undefined);
   const endTimer = useRef<number>(undefined);
   const walkTimer = useRef<number>(undefined);
@@ -97,14 +117,25 @@ export function useOfficeSimulation(
   const current = useRef({ positionedAgents, floors });
   useEffect(() => { current.current = { positionedAgents, floors }; }, [positionedAgents, floors]);
   useEffect(() => {
-    if (!simulation || runtime || !ready || meeting) return;
+    if (!simulation || runtime || !ready || meeting) {
+      pauseUntil.current.clear();
+      return;
+    }
     const interval = window.setInterval(() => {
       if (document.hidden) return;
       const { positionedAgents: available, floors: currentFloors } = current.current;
       if (!available.length) return;
       const index = step.current % available.length;
       const agent = available[index];
-      const { preview, action } = simulationStep(agent, currentFloors, ++step.current, index);
+      // Allow time to walk from the lift, pay and reach a seat even in small teams.
+      const tick = ++step.current;
+      if ((pauseUntil.current.get(agent.id) ?? 0) > tick) return;
+      pauseUntil.current.delete(agent.id);
+      const { preview, action } = simulationStep(agent, currentFloors, tick, index);
+      const destination = currentFloors.find(floor => floor.id === preview.floorId);
+      if (destination && isCommonsFloor(destination.areas) && preview.status === 'break') {
+        pauseUntil.current.set(agent.id, tick + (preview.activity === 'meal' ? 10 : 8));
+      }
       setPreviews(previous => ({ ...previous, [agent.id]: preview }));
       if (preview.status === 'review') setReviewIds(previous => new Set(previous).add(agent.id));
       setMovingAgent(preview.walking ? agent.id : null);

@@ -1,11 +1,37 @@
 import { officeSpot, type Point, type Obstacle } from "../officeNavigation";
-import type { OfficeProp } from "../officeModel";
+import type { OfficeArea, OfficeProp } from "../officeModel";
 
 export const isAccess = (p: OfficeProp) => p.kind === "elevator" || p.kind === "stairs";
-export function landing(props: OfficeProp[], obstacles: Obstacle[]) {
-  const prop = props.find((p) => p.kind === "elevator") ?? props.find(isAccess);
-  const preferred = prop ? { x: prop.x * 10, y: prop.y * 6.4 + 12 } : { x: 708, y: 612 };
-  return officeSpot(preferred, obstacles, []) ?? null;
+// Legacy layouts allowed a user to drag the cabin into a room.
+// The bottom corridor must accommodate the whole frame and leave the doorways clear.
+export const reserveLobby = (areas: OfficeArea[]) =>
+  areas.map((area) => (!area.openPlan && area.y > 72.1 ? { ...area, y: 72.1 } : area));
+
+export function landing(props: OfficeProp[], obstacles: Obstacle[], areas: OfficeArea[] = []) {
+  const prop =
+    props.find((p) => p.kind === "elevator" && !p.hidden) ?? props.find((p) => isAccess(p) && !p.hidden);
+  const rooms = areas.filter((a) => !a.openPlan);
+  const y = rooms.length ? 624 : 612;
+  const preferred = rooms.length ? 660 : (prop?.x ?? 70) * 10;
+  const candidates = Array.from({ length: 75 }, (_, i) => (i + 5) * 12);
+  const distance = (x: number) => Math.abs(x - preferred);
+  const clear = (x: number) =>
+    !obstacles.some(
+      (o) =>
+        Math.abs(o.x - x) < o.w / 2 + 34 &&
+        o.y + o.h / 2 > y - (rooms.length ? 56 : 65) &&
+        o.y - o.h / 2 < y + 5,
+    );
+  const score = (x: number) =>
+    distance(x) +
+    (rooms.some((a) => a.y > 55 && Math.abs(a.x * 10 - x) < 80) ? 1000 : 0) +
+    (x < 160 || x > 875 ? 500 : 0);
+  const x = candidates.filter(clear).sort((a, b) => score(a) - score(b))[0];
+  if (x !== undefined) return { x, y };
+  // Never search into the inside of a room when a custom lobby is crowded.
+  return (
+    officeSpot({ x: preferred, y }, [...obstacles, { x: 500, y: 290, w: 1000, h: 2 * (y - 300) }], []) ?? null
+  );
 }
 
 // In the overview, an agent must leave the first canvas before a second one can admit it.

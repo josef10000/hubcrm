@@ -9,7 +9,7 @@ export interface Obstacle extends Point {
 
 const step = 12,
   cols = 84,
-  rows = 54,
+  rows = 55, // Last navigable row at y=624, below the ground-floor facades.
   count = cols * rows;
 const point = (id: number) => ({
   x: (id % cols) * step,

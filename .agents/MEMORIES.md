@@ -1276,3 +1276,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Personagens de 32 × 48, oito direções e passada ligada à distância. O campo appearance é validado na configuração e reaproveitado no avatar do chat. Os acessórios externos antigos permanecem apenas como dados legados. Não remover os agentes ao ler configurações antigas.
 - O Office usa precipitação automática da cidade configurada, com Carapicuíba como padrão inclusive após uma desconexão antiga. O controle manual de chuva foi retirado. A temperatura da mesma consulta permite adaptar a roupa opcionalmente.
 - As reações a vendas usam a consulta de transações existente, sem expor valores no mapa. Interações com jogos e conversas são animações locais.
+
+## Hub Office · circulação, Academia e Refeitório
+- A cabine é infraestrutura fixa. O mapa e o editor usam a mesma posição no corredor inferior. Ao carregar plantas antigas, normalize a cabine e reserve sua área inteira na projeção das salas.
+- A operação principal recebe Academia e Refeitório em andares separados uma vez. O marcador commonsAdded preserva a exclusão voluntária. Os dois modelos também estão disponíveis no editor de andares.
+- CommonsVisits reserva equipamentos e assentos por agente na cena Phaser. O tempo de atendimento começa na chegada ao balcão. Pagamento e alimentação são efeitos visuais locais, sem transações comerciais ou mudanças no estado real dos agentes.

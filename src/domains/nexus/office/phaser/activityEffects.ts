@@ -1,10 +1,12 @@
+import { paintCommons } from "./commonsEffects";
 import type Phaser from "phaser";
 import type { OfficeProp } from "../officeModel";
 import type { Point } from "../officeNavigation";
 import type { OfficeLifePose } from "../useOfficeLife";
 
 type Ink = Phaser.GameObjects.Graphics;
-interface Activity extends Point {
+export interface Activity extends Point {
+  moving?: boolean;
   stretch: number;
   time: number;
   elapsed: number;
@@ -127,6 +129,7 @@ export function paintActivity(g: Ink, a: Activity) {
     return;
   }
   if (!p || p.hidden || p.size <= 0) return;
+  if (paintCommons(g, a, p, skin)) return;
   const cx = p.x * 10 * a.stretch,
     cy = p.y * 6.4;
   const width = p.size * 0.75 * Math.min(1.18, Math.sqrt(a.stretch));

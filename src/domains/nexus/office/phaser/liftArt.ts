@@ -7,6 +7,8 @@ export function paintLift(g: Phaser.GameObjects.Graphics, point: Point, stretch:
   const r = (dx: number, dy: number, w: number, h: number, color: number) =>
     g.fillStyle(color).fillRect(x + dx, y + dy, w, h);
   g.clear();
+  const scale = y === 624 ? 0.84 : 1;
+  g.setScale(1, scale).setY(y * (1 - scale));
   r(-31, -61, 62, 6, 0x283644);
   r(-29, -60, 58, 3, 0xb7c6c0);
   r(-12, -65, 24, 9, 0x263640);

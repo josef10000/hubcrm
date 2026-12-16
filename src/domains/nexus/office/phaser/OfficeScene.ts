@@ -1,3 +1,13 @@
+import { CommonsVisits } from "../commonsVisits";
+import {
+  isGym,
+  isCommonsFloor,
+  isAmenity,
+  amenitySize,
+  amenityObstacle,
+  commonsWalls,
+} from "../commonsFloor";
+import { drawCommons, drawAmenity } from "./commonsArt";
 import { isAccess, landing, LiftTraffic } from "./liftTraffic";
 import { paintLift } from "./liftArt";
 import { cabinet, gameCarpet, machineDisplay } from "./arcadeArt";
@@ -84,6 +94,7 @@ export class OfficeScene extends Phaser.Scene {
   private lastFollow = "";
   private cameraKey?: string;
   private viewedFloor?: string;
+  private visits = new CommonsVisits();
   private traffic = new LiftTraffic();
   private entrance: Point | null = null;
   private shutters?: Phaser.GameObjects.Graphics;
@@ -272,6 +283,8 @@ export class OfficeScene extends Phaser.Scene {
     base.height = H;
     drawHall(base.getContext("2d")!, this.state);
     const games = isGamesFloor(this.state.areas);
+    const commons = isCommonsFloor(this.state.areas);
+    if (commons) drawCommons(base.getContext("2d")!, stretch, isGym(this.state.areas));
     if (games) gameCarpet(base.getContext("2d")!, this.state.floorColor);
     this.textures.addCanvas(hall, base);
     this.shadows = [];
@@ -279,7 +292,10 @@ export class OfficeScene extends Phaser.Scene {
     this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
     this.background.add(this.add.image(0, 5, "shared-city").setOrigin(0).setDisplaySize(worldWidth, 59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
-    this.obstacles = [games ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 }];
+    this.obstacles = [
+      games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },
+    ];
+    if (commons && !isGym(this.state.areas)) this.obstacles.push(...commonsWalls);
     for (const area of this.state.areas) {
       if (area.openPlan) continue;
       const x = Math.round(area.x * 10),
@@ -336,13 +352,13 @@ export class OfficeScene extends Phaser.Scene {
         this.doors.push({ ...door, graphic, open: 0, until: 0 });
       }
     }
-    const access = this.state.props.find((p) => p.kind === "elevator") ?? this.state.props.find(isAccess);
     for (const prop of this.state.props) {
-      if (!this.state.editing && prop === access) continue;
+      if (isAccess(prop)) continue;
+      const amenity = isAmenity(prop.kind) ? amenitySize(prop.kind) : undefined;
       const x = prop.x * 10,
         y = prop.y * 6.4;
       const size = 0.75 * (prop.kind === "meeting-table" ? 144 : prop.size);
-      const width = size * Math.min(1.18, Math.sqrt(stretch));
+      const width = (amenity?.w ?? size) * Math.min(1.18, Math.sqrt(stretch));
       const key = this.textures.exists("local-" + prop.kind)
         ? "local-" + prop.kind
         : prop.kind === "arcade"
@@ -371,15 +387,16 @@ export class OfficeScene extends Phaser.Scene {
         const texture = "custom-" + prop.kind;
         if (!this.textures.exists(texture)) {
           const art = this.make.graphics({ x: 0, y: 0 });
-          drawOfficeFurniture(art, prop.kind);
-          art.generateTexture(texture, 82, 50);
+          const dimensions = drawAmenity(art, prop.kind);
+          if (!dimensions) drawOfficeFurniture(art, prop.kind);
+          art.generateTexture(texture, dimensions?.width ?? 82, dimensions?.height ?? 50);
           art.destroy();
         }
         image = this.add.image(x, y, texture);
       }
       image
         .setX(x * stretch)
-        .setDisplaySize(width, Math.min(width * 1.5, (width * image.height) / image.width))
+        .setDisplaySize(width, amenity?.h ?? Math.min(width * 1.5, (width * image.height) / image.width))
         .setDepth(y)
         .setName(prop.id)
         .setFlipX((prop.rotation ?? 0) % 360 >= 180);
@@ -393,11 +410,10 @@ export class OfficeScene extends Phaser.Scene {
           graphic: this.add.graphics().setData("officeProp", true),
         });
       }
-      if (!this.state.editing && this.state.openLift && (prop.kind === "stairs" || prop.kind === "elevator"))
-        image.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-          if (pointer.event.target === this.game.canvas) this.state.openLift?.();
-        });
-      image.setAngle(prop.rotation ?? 0).setFlipX(false);
+      image
+        .setAngle(prop.rotation ?? 0)
+        .setFlipX(false)
+        .setData("officeProp", true);
       if (this.state.editing) {
         image
           .setInteractive({ draggable: true, useHandCursor: true })
@@ -412,8 +428,12 @@ export class OfficeScene extends Phaser.Scene {
         .setData("officeProp", true);
       this.shadows.push(shadow.setData("base", x * stretch));
       if (this.state.editing) shadow.setVisible(false);
+      if (amenity) {
+        this.obstacles.push(amenityObstacle(prop));
+        continue;
+      }
       // Props remain independent scene objects so their depth follows their position.
-      image.setData("officeProp", true);
+
       const height =
         prop.kind === "arcade"
           ? image.displayHeight * 0.82
@@ -425,12 +445,12 @@ export class OfficeScene extends Phaser.Scene {
         h: (prop.rotation ?? 0) % 180 ? size * 0.85 : height,
       });
     }
-    this.entrance = landing(this.state.props, this.obstacles);
+    this.entrance = landing(this.state.props, this.obstacles, this.state.areas);
     this.shutters = undefined;
-    if (!this.state.editing && this.entrance) {
+    if (this.entrance) {
       const { x, y } = this.entrance;
       const cabin = this.add
-        .rectangle(x * stretch, y - 28, 60, 56, 0x182a38)
+        .rectangle(x * stretch, y - (y === 624 ? 23 : 28), 60, y === 624 ? 46 : 56, 0x182a38)
         .setDepth(-1)
         .setData("officeProp", true);
       if (this.state.openLift)
@@ -533,6 +553,7 @@ export class OfficeScene extends Phaser.Scene {
     if (snapshot) {
       for (const id of this.actors.keys()) this.removeActor(id);
       this.viewedFloor = this.state.floorId;
+      this.visits.clear();
       this.traffic = new LiftTraffic();
     }
     const active = new Set(this.state.agents.map((a) => a.id));
@@ -562,6 +583,7 @@ export class OfficeScene extends Phaser.Scene {
       this.state.props,
       this.state.animated,
       Date.now(),
+      this.visits,
     );
     this.reservations = [];
     const seatedIds = new Set<string>();
@@ -758,6 +780,8 @@ export class OfficeScene extends Phaser.Scene {
         actor.arriving = false;
       if (!next && !actor.arrivedAt) actor.arrivedAt = time;
       const arrived = !actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) < 26;
+      if (arrived && !departing && !held && !this.state.editing && this.state.animated)
+        this.visits.arrive(agent.id, plan, time);
       const companion = plan?.partner ? this.actors.get(plan.partner) : undefined;
       const partner =
         arrived &&
@@ -776,6 +800,7 @@ export class OfficeScene extends Phaser.Scene {
       const seated = arrived && (Boolean(seat) || Boolean(plan?.seated));
       const greeting =
         stationary &&
+        !plan?.propId &&
         (agent.status === "idle" || agent.status === "break") &&
         Math.floor(time / 1200) % 18 === 0 &&
         [...this.actors.values()].some(
@@ -834,7 +859,16 @@ export class OfficeScene extends Phaser.Scene {
       const expression = manner(agent, pose, still ? 0 : time, still, time < actor.turnUntil, celebrating);
       if (expression.gesture === "glasses" && appearance.accessory !== "glasses")
         expression.gesture = "breathe";
-      const screenX = actor.point.x * this.viewport.stretch;
+      const furnishing = plan?.propId ? this.state.props.find((p) => p.id === plan.propId) : undefined;
+      let screenX = actor.point.x * this.viewport.stretch;
+      // A wide viewport stretches the aisles more than furniture. Ease onto the actual seat.
+      if (furnishing && plan && isAmenity(furnishing.kind) && !departing) {
+        const reach = Math.max(0, 1 - Math.hypot(actor.point.x - goal.x, actor.point.y - goal.y) / 48);
+        const stretch = this.viewport.stretch;
+        const anchor =
+          furnishing.x * 10 * stretch + (plan.x - furnishing.x) * 10 * Math.min(1.18, Math.sqrt(stretch));
+        screenX += (anchor - screenX) * reach;
+      }
       actor.sprite
         .setScale(0.9 * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
         .setTexture(
@@ -857,6 +891,8 @@ export class OfficeScene extends Phaser.Scene {
         actor.sprite.setTint(0xaff6ff, 0xaff6ff, 0xffffff, 0xffffff);
       else actor.sprite.setTint(selected ? 0xfff3c4 : 0xffffff);
       const stateBadge = compactAgentState(agent.status, actor.hovered || this.state.selectedId === agent.id);
+      if (arrived && furnishing && isAmenity(furnishing.kind) && routine.label)
+        stateBadge.label = routine.label;
       const signal =
         time < actor.completedUntil
           ? " ✓"
@@ -905,18 +941,20 @@ export class OfficeScene extends Phaser.Scene {
       if (
         !held &&
         !this.state.editing &&
-        ((arrived && !departing && (!plan?.social || partner)) ||
+        ((!departing && plan?.tray) ||
+          (arrived && !departing && (!plan?.social || partner)) ||
           (departing && entrance && Math.hypot(actor.point.x - entrance.x, actor.point.y - entrance.y) < 43))
       )
         paintActivity(actor.aid, {
           x,
           y,
+          moving: !arrived,
           skin: appearance.skin,
           stretch: this.viewport.stretch,
           time: still ? 0 : time,
           elapsed: still ? 0 : time - actor.arrivedAt,
           plan,
-          prop: this.state.props.find((p) => p.id === plan?.propId),
+          prop: furnishing,
           meeting: !!seat,
           lift: departing ? entrance : null,
           dir,

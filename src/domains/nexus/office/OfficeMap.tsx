@@ -1,6 +1,6 @@
 import {OfficeWeather} from "./officeWeather";
 import {useContext} from "react";
-import { LiftRegistry } from "./phaser/liftTraffic";
+import { LiftRegistry, reserveLobby, isAccess } from "./phaser/liftTraffic";
 import { fitFurniture } from "./furnitureLayout";
 import { FloorInterval } from './FloorPresentation';
 import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
@@ -62,7 +62,7 @@ export function OfficeRoom({
   presenting = false,
   agents,
   stationAgents,
-  areas,
+  areas: rawAreas,
   props = [],
   floors, onRide, floorId, registry,
   floorStyle,
@@ -137,16 +137,13 @@ export function OfficeRoom({
   useEffect(() => {
     setSelectedProps([]);
   }, [floorId, editingLayout]);
+  const areas=reserveLobby(rawAreas);
   const sceneProps = fitFurniture(areas, [
-    ...props.filter((p) => !p.hidden).map(p=>{
-      if(!editingLayout && p.kind==="stairs" && p.id===floorId+"-stairs" && !props.some(q=>q.kind==="elevator"&&!q.hidden))
-        return {...p,kind:"elevator" as const,size:88,x:p.x===96 && p.y===94 ? 70 : p.x};
-      return p;
-    }),
+    ...props.filter(p=>!p.hidden),
     ...stationAgents
       .filter(
         (agent) =>
-          agent.floorId === floorId &&
+          agent.floorId === floorId && !areas.some(a=>a.openPlan) &&
           !areas.some(area=>area.id===agent.areaId && ['meeting','lounge','game','kitchen'].includes(area.kind||'')) &&
           !props.some(
             (p) => p.kind === "workstation" && p.agentId === agent.id,
@@ -230,7 +227,7 @@ export function OfficeRoom({
           <span>Arraste para mover · Shift para selecionar vários</span>
           <details>
             <summary>Móveis · {selectedProps.length} selecionados</summary>
-            {sceneProps.map((prop) => (
+            {sceneProps.filter(p=>!isAccess(p)).map((prop) => (
               <label key={prop.id}>
                 <input
                   type="checkbox"
@@ -251,6 +248,7 @@ export function OfficeRoom({
           {selectedProps.length > 0 && (
             <div className="office-editor-actions">
               <button
+                disabled={sceneProps.some(p=>selectedProps.includes(p.id) && (p.kind==="shop"||p.kind==="kitchen"))}
                 onClick={() =>
                   onMoveProps(
                     sceneProps

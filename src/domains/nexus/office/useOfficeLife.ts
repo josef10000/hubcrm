@@ -1,3 +1,5 @@
+import { CommonsVisits } from "./commonsVisits";
+import { isCommonsFloor } from "./commonsFloor";
 import { useEffect, useState } from "react";
 import type { OfficeAgent, OfficeArea, OfficeProp } from "./officeModel";
 
@@ -13,6 +15,7 @@ export interface OfficeLifePose {
   propId?: string;
   turn?: boolean;
   turnTime?: number;
+  tray?: boolean;
 }
 const hash = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -41,8 +44,11 @@ export function planOfficeLife(
   props: OfficeProp[],
   enabled: boolean,
   now: number,
+  visits?: CommonsVisits,
 ) {
   const poses = new Map<string, OfficeLifePose>();
+  if (enabled && isCommonsFloor(areas)) return (visits ?? new CommonsVisits()).plan(agents, areas, props);
+  visits?.clear();
   if (!enabled) return poses;
   if (areas[0]?.openPlan) {
     const spots = props

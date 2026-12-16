@@ -1,3 +1,4 @@
+import {fitCommonsFloor, isGym, isCommonsFloor, isAmenity} from "./commonsFloor";
 import {fitGamesFloor,isGamesFloor} from "./gamesFloor";
 import type { OfficeArea, OfficeProp, OfficePropKind, OfficeRoomKind } from "./officeModel";
 import { roomPlan } from "./phaser/officePlan";
@@ -34,11 +35,13 @@ function footprint(p: OfficeProp) {
 }
 
 export function fitFurniture(areas: OfficeArea[], props: OfficeProp[]) {
+  if(isCommonsFloor(areas)) return fitCommonsFloor(props,isGym(areas));
   if(isGamesFloor(areas))return fitGamesFloor(props);
   const plans = areas.map((area) => ({ area, ...roomPlan(area, areas) }));
   const placed: OfficeProp[] = [];
   const occupied: Array<{ x: number; y: number; w: number; h: number }> = [];
   for (const prop of props) {
+    if(isAmenity(prop.kind))continue;
     if (prop.hidden || lobby(prop)) {
       placed.push(prop);
       continue;

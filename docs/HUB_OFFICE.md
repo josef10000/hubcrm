@@ -103,3 +103,15 @@ Use **Configurar → Mover móveis** para reorganizar as peças. Se excluir o an
 Ao abrir um andar, você vê quem já está nele. Enquanto o andar permanece aberto, quem chega sai pela porta do elevador e segue a pé até seu destino. Quem vai embora caminha até a cabine e sai de cena quando a porta fecha. A luz verde indica a abertura da porta. Com várias chegadas, cada agente espera o anterior liberar a passagem.
 
 Em **Todos os andares**, a cabine de destino aguarda o fim da saída no andar de origem. Se estiver reorganizando móveis, deixe espaço para circulação diante do elevador. As viagens aguardam o fim da edição.
+
+### Academia e Refeitório
+
+Na operação principal, escolha **Elevador → Academia** ou **Elevador → Refeitório**. Para recriar um andar ou incluí-lo em outra operação, abra **Configurar → Operações e andares → Modelo** e escolha o destino desejado.
+
+Na **Academia**, há três esteiras, três bicicletas, dois elípticos, duas máquinas de puxada alta, um banco de supino, um remo, um suporte de halteres e um saco de boxe. Os agentes em pausa podem escolher um aparelho livre, completar uma série e caminhar até outra estação. O movimento começa na chegada ao equipamento e respeita a preferência de movimento reduzido.
+
+O **Refeitório** tem quatro mesas com oito lugares, padaria, café e sucos, lojinha e cozinha. O agente escolhe o lanche, paga no balcão e leva a bandeja até seu assento reservado. As compras são animações locais, sem cobranças, pedidos ou alterações de estoque.
+
+Na demonstração, as visitas acontecem durante o tempo livre. No modo conectado, o Office respeita o andar e o estado informados pelo serviço de agentes. A animação nunca altera tarefas reais.
+
+A cabine do elevador ocupa um espaço reservado no corredor inferior, inclusive em plantas antigas. O editor mantém essa passagem livre e impede mover ou duplicar a cabine.

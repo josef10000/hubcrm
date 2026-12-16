@@ -1,4 +1,5 @@
 import {readAppearance} from '../officeArt/wardrobe';
+import { commonsFloor,isCommonsFloor,gymFloor,isGym } from "./commonsFloor";
 import { gamesFloor,isGamesFloor } from "./gamesFloor";
 import {
   defaultEventSettings, ensureOperationAgents, LEGACY_STORAGE_VERSION, MAIN_FLOOR_ID, MAIN_OPERATION_ID,
@@ -16,8 +17,8 @@ interface OfficeConfiguration {
 }
 
 export const initialOfficeConfiguration = {
-  operations: starterOperations.map<OfficeOperation>(op=>({...op,gamesAdded:true})),
-  floors: [...starterFloors,gamesFloor(MAIN_OPERATION_ID)],
+  operations: starterOperations.map<OfficeOperation>(op=>({...op,gamesAdded:true,commonsAdded:true})),
+  floors: [...starterFloors,gamesFloor(MAIN_OPERATION_ID),gymFloor(MAIN_OPERATION_ID),commonsFloor(MAIN_OPERATION_ID)],
   agents: starterAgents,
   eventSettings: defaultEventSettings,
   activeOperationId: MAIN_OPERATION_ID,
@@ -63,6 +64,13 @@ function hydrate(raw: Record<string, unknown>, legacy: boolean) {
     office.operations=office.operations.map(op=>op.id===main.id?{...op,gamesAdded:true}:op);
     if(!office.floors.some(f=>f.id==="office-arcade" || (f.operationId===main.id && isGamesFloor(f.areas))))
       office.floors=[...office.floors,gamesFloor(main.id)];
+  }
+  if(main && !main.commonsAdded){
+    office.operations=office.operations.map(op=>op.id===main.id?{...op,commonsAdded:true}:op);
+    if(!office.floors.some(f=>f.id==="office-gym" || (f.operationId===main.id && isGym(f.areas))))
+      office.floors=[...office.floors,gymFloor(main.id)];
+    if(!office.floors.some(f=>f.id==="office-commons" || (f.operationId===main.id && !isGym(f.areas) && isCommonsFloor(f.areas))))
+      office.floors=[...office.floors,commonsFloor(main.id)];
   }
   const preferredFloor = office.floors.find(floor => floor.id === raw.activeFloorId) ?? office.floors[0];
   const activeOperation = office.operations.find(operation => operation.id === raw.activeOperationId);

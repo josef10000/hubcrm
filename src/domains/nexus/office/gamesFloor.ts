@@ -65,6 +65,11 @@ export function fitGamesFloor(props: OfficeProp[]) {
       continue;
     }
     if (!gameItems.includes(p.kind)) continue;
+    if(p.kind==="stairs"||p.kind==="elevator"){
+      if(!result.some(item=>!item.hidden && (item.kind==="stairs"||item.kind==="elevator")))
+        result.push({...p,x:74,y:93});
+      continue;
+    }
     const width = p.size * 0.75;
     const height =
       width *
@@ -75,6 +80,7 @@ export function fitGamesFloor(props: OfficeProp[]) {
       x + w / 2 < 984 &&
       y - h / 2 > 133 &&
       y + h / 2 < 625 &&
+      (Math.abs(x-744)>w/2+58 || y+h/2<528) &&
       !used.some((b) => Math.abs(x - b.x) < (w + b.w) / 2 + 14 && Math.abs(y - b.y) < (h + b.h) / 2 + 16);
     let x = p.x * 10,
       y = p.y * 6.4;
