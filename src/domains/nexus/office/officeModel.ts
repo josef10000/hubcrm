@@ -82,6 +82,7 @@ export interface OfficeAgent {
   walking?: boolean;
   activity?: OfficeActivity;
   lastSeenAt?: number;
+  stepId?: string;
   taskPath?: string;
   artifactPath?: string;
 }

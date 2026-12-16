@@ -10,10 +10,15 @@ export const providerMeta: Record<ProviderId, { name: string; description: strin
   github: { name: 'GitHub', description: 'Referência de repositório para os ambientes de código.', icon: GitBranch, preparationOnly: true },
   vercel: { name: 'Vercel', description: 'Destino de publicação e revisão das entregas.', icon: Layers3, preparationOnly: true },
   n8n: { name: 'n8n', description: 'Configuração reservada para futuros fluxos de automação.', icon: Workflow, preparationOnly: true },
-  telegram: { name: 'Telegram', description: 'Configuração reservada para um futuro canal de mensagens.', icon: MessageCircle, preparationOnly: true },
+  telegram: { name: 'Telegram', description: 'Bot privado para pedidos por mensagem ou voz. A execução e a entrega exigem sua aprovação no Hub.', icon: MessageCircle },
 };
 
 export const toolLabels: Record<ToolName, string> = {
+  'product.read': 'Consultar produto',
+  'icp.read': 'Consultar perfil de cliente ideal',
+  'funnel.read': 'Consultar estrutura de funil',
+  'commerce.read': 'Consultar catálogo físico',
+  'office.read': 'Consultar estado de um agente',
   'product.create_draft': 'Criar produto em rascunho', 'icp.create_draft': 'Criar perfil de ICP',
   'funnel.create_draft': 'Criar funil em rascunho', 'page.create_draft': 'Criar página em rascunho',
   'idea.create': 'Guardar ideia', 'execution.add_note': 'Registrar notas na execução', 'coding.workspace': 'Trabalhar em código',

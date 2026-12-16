@@ -1,0 +1,28 @@
+# docker compose -f compose.yaml -f ai-memory.compose.yaml ...
+services:
+  gateway:
+    environment:
+      HUB_MEMORY_ENABLED: ${HUB_MEMORY_ENABLED:-false}
+      HUB_MEMORY_AGENTS: ${HUB_MEMORY_AGENTS:-}
+      HUB_MEMORY_URL: http://ai-memory:49374
+      HUB_MEMORY_READ_TOKEN: ${HUB_MEMORY_READ_TOKEN:?Configure a scoped reader}
+    networks: [default, memory]
+  ai-memory:
+    image: docker.io/akitaonrails/ai-memory:3.7.5
+    restart: unless-stopped
+    command: ["serve","--transport","http","--bind","0.0.0.0:49374","--enable-api"]
+    environment:
+      AI_MEMORY_AUTH_TOKEN: ${HUB_MEMORY_ADMIN_TOKEN:?Configure private admin token outside gateway .env}
+      AI_MEMORY_ALLOWED_HOSTS: localhost,127.0.0.1,ai-memory
+    volumes:
+      - memory-data:/data
+    networks: [memory]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 1g
+    pids_limit: 128
+networks:
+  memory:
+    internal: true
+volumes:
+  memory-data:

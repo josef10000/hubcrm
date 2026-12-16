@@ -38,11 +38,11 @@ export function needsAuthorization(agent: AgentAccess) {
 }
 
 export function pilotGate(agent: AgentAccess, execution: {
-  authorizedAtMs?: number; authorizedVersion?: number;
+  source?: string; authorizedAtMs?: number; authorizedVersion?: number;
 }, now: number) {
   const pilot = pilotFor(agent);
   if (!agent.enabled || pilot.level === 0 || !pilot.taskLimitCents) return 'blocked';
-  if (needsAuthorization(agent) && (!execution.authorizedAtMs || execution.authorizedVersion !== (agent.updatedAtMs ?? 0))) return 'approval';
+  if ((execution.source === 'telegram' || needsAuthorization(agent)) && (!execution.authorizedAtMs || execution.authorizedVersion !== (agent.updatedAtMs ?? 0))) return 'approval';
   if (!insideWindow(pilot, now)) return 'hours';
   return 'open';
 }

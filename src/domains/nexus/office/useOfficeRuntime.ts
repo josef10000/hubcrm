@@ -62,6 +62,7 @@ export function parseOfficeRuntime(raw: Record<string, unknown>): OfficeRuntimeS
       update: boundedText(item.update, `Atividade recebida do agente · visto ${new Date(lastSeenAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`, 180),
       walking: item.walking === true,
       lastSeenAt,
+      ...(typeof item.stepId==='string' && /^[a-f0-9-]{36}$/i.test(item.stepId) ? {stepId:item.stepId} : {}),
       ...(typeof item.taskPath==='string' && /^\/(?!\/)[a-z]/i.test(item.taskPath) && !item.taskPath.includes('\\') ? {taskPath:item.taskPath.slice(0,500)} : {}),
       ...(typeof item.artifactPath==='string' && /^\/(?!\/)[a-z]/i.test(item.artifactPath) && !item.artifactPath.includes('\\') ? {artifactPath:item.artifactPath.slice(0,500)} : {}),
     }];

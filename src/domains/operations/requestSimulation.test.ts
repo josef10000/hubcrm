@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { agentBalance, moveBudget, reservation } from '@/shared/operations/agentBudget';
-import { agentInputSchema, connectionInputSchema, defaultPolicy, type Overview } from '@/shared/operations/contracts';
+import { routes, costGroups } from "./modelAccounting";
+import { executionSchema, agentInputSchema, connectionInputSchema, defaultPolicy, type Overview } from '@/shared/operations/contracts';
 import { pilotFor } from '@/shared/operations/pilot';
 import { simulateRequest } from './requestSimulation';
 
@@ -38,8 +39,22 @@ describe('Orçamentos individuais', () => {
       runtime: { workerId: 'worker', version: '1', lastSeenAtMs: now, services: { hermes: { status: 'ready' } } },
     };
     const before = structuredClone(data);
+    expect(routes(data,'coding',now)[0]?.agent.id).toBe('dev');
+    expect(routes(data,'general',now)).toEqual([]);
+    expect(routes(data,'coding',now+121_000)).toEqual([]);
     expect(simulateRequest(data, agent, 'coding', now)).toMatchObject({ blockers: [], approval: true, review: true, tools: ['idea.create'] });
     expect(simulateRequest(data, agent, 'general', now + 121_000).blockers).toHaveLength(2);
     expect(data).toEqual(before);
   });
+});
+
+it('separa custo confirmado, estimado e desconhecido sem inventar tokens', () => {
+  const task = executionSchema.parse({
+    id:'run1', title:'Teste', instructions:'Revisar', requestKey:'test-accounting-1234567890',
+    agentId:'dev', status:'completed', createdAtMs:1000, updatedAtMs:3000, startedAtMs:1000,
+    finishedAtMs:3000, attempt:1, runModel:'dev', actualCostCents:12,
+  });
+  const groups = costGroups([{...task,inputTokens:10,outputTokens:11}, {...task,id:'run2',costEstimated:true},
+    {...task,id:'run3',actualCostCents:undefined}], 'runModel');
+  expect(groups).toMatchObject([['dev',{count:3,confirmed:1,cost:12,estimated:12,pending:1,tokens:21,measured:1,latency:6000}]]);
 });

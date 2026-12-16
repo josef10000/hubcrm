@@ -82,8 +82,10 @@ O código atual mantém o cadastro e fonte de verdade no Hub e usa a VPS como wo
 
 ## Serviços ainda não conectados
 
-GitHub, Vercel, n8n e Telegram aparecem como pontos de integração previstos, mas não têm adaptadores executáveis nesta versão. Não devem ser marcados como conectados só por salvar URL, nem usados para publicar ou enviar mensagens. A instalação futura de OpenCode Go e Hermes depende de conta, credenciais e VPS do proprietário.
+GitHub, Vercel e n8n aparecem como pontos de integração previstos, mas não têm adaptadores executáveis nesta versão. Não devem ser marcados como conectados só por salvar URL, nem usados para publicar ou enviar mensagens. A instalação futura de OpenCode Go e Hermes depende de conta, credenciais e VPS do proprietário.
 
 ## Contrato e testes
 
 O formato compartilhado está em `src/shared/operations/contracts.ts`; API, painel e gateway devem evoluir coordenadamente e manter compatibilidade. Para qualquer nova integração, acrescente: autenticação específica, validação de payload, idempotência, limites/timeout, auditoria sem segredos, estados observados reais, custo/limite se houver, teste sem chamada externa paga e caminho de desligamento.
+
+Consulte [Telegram e voz](TELEGRAM.md) para configurar o receptor privado opcional.

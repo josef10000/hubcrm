@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { PrivateChart, PrivateMoney, PrivateNumber, PrivateText } from '@/shared/components/PrivateValues';
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Trash2, PieChart, Activity, Target, Tag, Receipt } from 'lucide-react';
@@ -214,6 +215,7 @@ export default function FinanceView() {
               </span>
             )}
           </button>
+          {hasPermission('MANAGE_SETTINGS') && <Link to="/operations?tab=models" className="px-4 py-2 text-primary-400 whitespace-nowrap">Custos de IA ↗</Link>}
         </div>
 
         {activeTab === 'resumo' ? (

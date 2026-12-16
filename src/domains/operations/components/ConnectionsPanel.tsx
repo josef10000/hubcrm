@@ -9,7 +9,7 @@ import { HubSelect } from '@/shared/components/HubSelect';
 
 function publicFields(connection: Connection): ConnectionInput {
   return {id:connection.id,label:connection.label,url:connection.url,enabled:connection.enabled,model:connection.model,
-    instance:connection.instance,allowedNumbers:connection.allowedNumbers,agentId:connection.agentId || '',autoReply:connection.autoReply};
+    instance:connection.instance,...(connection.id==='telegram'?{telegramUsers:connection.telegramUsers??[]}:{}),allowedNumbers:connection.allowedNumbers,agentId:connection.agentId || '',autoReply:connection.autoReply};
 }
 
 export default function ConnectionsPanel({data,controller}: {data:Overview;controller:OperationsController}) {
@@ -39,7 +39,7 @@ function ConnectionEditor({connection,data,controller}: {connection:Connection;d
   function change<K extends keyof ConnectionInput>(key:K,value:ConnectionInput[K]) {setDraft(current => ({...current,[key]:value}));}
   async function save(event:FormEvent) {
     event.preventDefault(); setValidation('');
-    const parsed = connectionInputSchema.safeParse({...draft,allowedNumbers:draft.allowedNumbers.map(value=>value.trim()).filter(Boolean)});
+    const parsed = connectionInputSchema.safeParse({...draft,...(draft.telegramUsers ? {telegramUsers:draft.telegramUsers.map(v=>v.trim()).filter(Boolean)} : {}),allowedNumbers:draft.allowedNumbers.map(value=>value.trim()).filter(Boolean)});
     if (!parsed.success) {setValidation(parsed.error.issues[0]?.message || 'Confira os campos da conexão.');return;}
     if (await controller.mutate('save-connection',{connection:parsed.data})) setDraft(parsed.data);
   }
@@ -50,9 +50,28 @@ function ConnectionEditor({connection,data,controller}: {connection:Connection;d
     {meta.preparationOnly && <p className="ops-note">Configuração reservada. O adaptador desta integração será ativado em uma etapa posterior.</p>}
     <form onSubmit={save} className="ops-form">
       <Field label="Nome da conexão"><input aria-label="Nome da conexão" required maxLength={80} value={draft.label} onChange={event => change('label',event.target.value)}/></Field>
-      <Field label="Endereço do serviço" hint={connection.id === 'opencode-go' ? 'Deixe em branco para usar o endpoint oficial do provedor.' : 'Informe a URL HTTPS do serviço. O servidor valida o destino antes de testar.'}>
+      {connection.id==='auxiliary' && <Field label="Preencher endereço" hint="Escolha um serviço compatível com OpenAI. Para trocar de endereço, remova a credencial anterior e autorize o domínio no servidor.">
+        <HubSelect aria-label="Preencher endereço" disabled={connection.credentialConfigured} value="" onChange={event=>{if(event.target.value) change('url',event.target.value);}}>
+          <option value="">Escolher provedor ou digitar abaixo</option>
+          <option value="https://openrouter.ai/api/v1">OpenRouter</option>
+          <option value="https://api.openai.com/v1">OpenAI</option>
+          <option value="https://api.groq.com/openai/v1">Groq</option>
+          <option value="https://generativelanguage.googleapis.com/v1beta/openai/">Google Gemini</option>
+          <option value="https://api.deepseek.com/v1">DeepSeek</option>
+        </HubSelect>
+      </Field>}
+      {connection.id==='telegram' ? <>
+        <Field label="Agente responsável"><HubSelect aria-label="Agente do Telegram" value={draft.agentId || ''} onChange={event => change('agentId',event.target.value)}>
+          <option value="">Escolha um agente</option>{data.agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name}</option>)}
+        </HubSelect></Field>
+        <Field label="IDs autorizados do Telegram" hint="Apenas chats privados. Informe o ID numérico de cada pessoa, um por linha.">
+          <textarea aria-label="IDs autorizados do Telegram" rows={3} value={(draft.telegramUsers??[]).join('\n')} onChange={event=>change('telegramUsers',event.target.value.split('\n'))}/>
+        </Field>
+        <label className="ops-check"><input type="checkbox" checked={draft.autoReply} onChange={event=>change('autoReply',event.target.checked)}/><span>Enviar recibos e permitir consultar resultados aprovados por /resultado</span></label>
+        <small>Cadastre o token do BotFather como credencial. Após salvar e testar o bot, ative o receptor na VPS. Use /davinci seguido do pedido.</small>
+      </> : <Field label="Endereço do serviço"  hint={connection.id === 'opencode-go' ? 'Deixe em branco para usar o endpoint oficial do provedor.' : 'Informe a URL HTTPS do serviço. O servidor valida o destino antes de testar.'}>
         <input aria-label="Endereço do serviço" type="url" maxLength={500} placeholder="https://servico.seudominio.com" value={draft.url} onChange={event => change('url',event.target.value)}/>
-      </Field>
+      </Field>}
       {['opencode-go','auxiliary','hermes'].includes(connection.id) && <Field label="Modelo padrão" hint="Use o identificador disponibilizado pelo seu provedor. A disponibilidade será conferida na conexão real.">
         <input aria-label="Modelo padrão" value={draft.model} onChange={event => change('model',event.target.value)} maxLength={120} placeholder="Identificador do modelo"/>
       </Field>}

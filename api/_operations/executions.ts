@@ -143,7 +143,8 @@ export async function claimExecution(orgId: string, workerId: string) {
     moveBudget(usage.agents, id, reserve);
     const token = newLease();
     const leaseExpiresAtMs = now + policy.maxTaskMinutes * 60_000 + 30_000;
-    const updated = { ...candidate.data(), agentId: String(candidate.data().agentId), status: 'running', attempt: count(candidate.data().attempt) + 1, updatedAtMs: now, startedAtMs: now,
+    const updated: FirebaseFirestore.DocumentData = { ...candidate.data(), agentId: String(candidate.data().agentId), status: 'running', attempt: count(candidate.data().attempt) + 1, updatedAtMs: now, startedAtMs: now,
+      runModel: agent.model, runProvider: agent.provider,
       agentVersion: agent.updatedAtMs ?? 0, leaseTokenHash: digest(token), leaseExpiresAtMs, workerId, reservedCents: reserve,
       chargeMonth: buckets.month, chargeDay: buckets.day, settled: false, errorCode: '' };
     transaction.set(candidate.ref, updated);
@@ -152,7 +153,8 @@ export async function claimExecution(orgId: string, workerId: string) {
       transaction.set(usageRef(orgId, bucket), { ...(bucket === buckets.month ? { agents: usage.agents } : {}), spentCents: count(snapshot.data()?.spentCents), reservedCents: count(snapshot.data()?.reservedCents) + reserve, updatedAtMs: now }, { merge: true });
     }
     const sourceAudio = candidate.data()?.sourceAudio;
-    return { execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
+    const owner = updated.source === "hub" && !updated.parentExecutionId && typeof updated.createdByUid === "string" ? { memoryOwnerUid: updated.createdByUid } : {};
+    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
       policy: { ...policy, perTaskBudgetCents: reserve } };
   });
 }
@@ -192,7 +194,7 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
     const agent = (await transaction.get(agentRef(orgId, data.agentId))).data() as Agent | undefined;
     const blocked = !agent || policy.paused || pilotGate(agent, data, now) !== 'open' ||
       (data.agentVersion ?? 0) !== (agent.updatedAtMs ?? 0) || count(configSnapshot.data()?.stoppedAtMs) >= data.startedAtMs;
-    const review = blocked || policy.requireReview || !agent || pilotFor(agent).level <= 2 || actual > count(data.reservedCents);
+    const review = blocked || data.source === 'telegram' || policy.requireReview || !agent || pilotFor(agent).level <= 2 || actual > count(data.reservedCents);
     const status = input.status === 'failed' ? 'failed' : review ? 'awaiting_review' : 'completed';
     const links = [...(Array.isArray(data.artifactLinks) ? data.artifactLinks : []), ...input.artifactLinks];
     const uniqueLinks = links.filter((link, index) => links.findIndex(item => item.url === link.url) === index).slice(0, 50);
@@ -207,6 +209,8 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
       evolutionData.autoReply === true && evolutionData.instance === data.whatsapp.instance &&
       Array.isArray(evolutionData.allowedNumbers) && evolutionData.allowedNumbers.includes(data.whatsapp.sender);
     const updated = { ...data, status, resultText: input.resultText, artifactLinks: uniqueLinks, actualCostCents: actual,
+      ...(input.inputTokens !== undefined ? { inputTokens: input.inputTokens } : {}),
+      ...(input.outputTokens !== undefined ? { outputTokens: input.outputTokens } : {}),
       costEstimated: input.costCents === undefined, errorCode: input.errorCode || '', settled: true, finishedAtMs: now, updatedAtMs: now,
       ...(deliveryAllowed ? { deliveryStatus: 'dispatched' } : {}) };
     transaction.set(ref, updated);

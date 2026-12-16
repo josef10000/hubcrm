@@ -33,3 +33,10 @@ describe('autonomia dos agentes', () => {
     expect(allowsTool(0, 'execution.read')).toBe(false);
   });
 });
+
+it('sempre exige autorização para pedidos privados do Telegram, mesmo no piloto autônomo',()=>{
+  const autonomous = {...agent,tools:[]};
+  expect(pilotGate(autonomous,{source:'hub'},midnight)).toBe('open');
+  expect(pilotGate(autonomous,{source:'telegram'},midnight)).toBe('approval');
+  expect(pilotGate(autonomous,{source:'telegram',authorizedAtMs:midnight,authorizedVersion:100},midnight)).toBe('open');
+});

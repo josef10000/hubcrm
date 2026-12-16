@@ -1,3 +1,5 @@
+import {useSearchParams} from 'react-router-dom';
+import MemoryPanel from '../components/MemoryPanel';
 import React, { useState, useMemo } from 'react';
 import { 
   Search, Plus, BookOpen, Star, Clock, 
@@ -31,6 +33,8 @@ export default function WikiView() {
     handleMarkWikiArticleAsRead, effectiveOrgId
   } = useCRM();
   const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const memoryOpen = params.get('view') === 'memory';
   
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -45,10 +49,10 @@ export default function WikiView() {
   const subscribeToWiki = useCRMStore(s => s.subscribeToWiki);
   
   React.useEffect(() => {
-    if (effectiveOrgId) {
+    if (effectiveOrgId && !memoryOpen) {
       return subscribeToWiki(effectiveOrgId);
     }
-  }, [effectiveOrgId, subscribeToWiki]);
+  }, [effectiveOrgId, subscribeToWiki,memoryOpen]);
   
   // Contador dinâmico por categoria v4.1.4
   const categoryCounts = useMemo(() => {
@@ -121,6 +125,7 @@ export default function WikiView() {
     handleMarkWikiArticleAsRead(articleId);
   };
 
+  if(memoryOpen) return <MemoryPanel key={JSON.stringify([effectiveOrgId,user?.uid,params.get('id')])} initial={params.get('id')??''} back={()=>setParams({})} scope={{orgId:effectiveOrgId||'',userId:user?.uid||''}}/>;
   if (selectedArticle) {
     return (
       <div className="p-6 md:p-12">
@@ -146,7 +151,8 @@ export default function WikiView() {
       {/* Header & Search */}
       <div className="max-w-4xl mx-auto text-center space-y-6">
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-500/10 text-primary-500 rounded-full text-xs font-bold uppercase tracking-widest border border-primary-500/20">
-          <BookOpen className="w-4 h-4" /> Hub Knowledge Base
+          <BookOpen className="w-4 h-4" /> Wiki
+          <button type="button" className="rounded-lg px-3 py-2 bg-white/5 hover:bg-white/10" onClick={()=>setParams({view:'memory'})}>Segundo Cérebro · Memórias ↗</button>
         </div>
         <h1 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight flex flex-col items-center gap-4">
           Como podemos te ajudar hoje?

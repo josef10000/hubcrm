@@ -9,7 +9,7 @@ export const providerIds = ['vps', 'hermes', 'opencode-go', 'evolution', 'auxili
 export const providerIdSchema = z.enum(providerIds);
 export type ProviderId = z.infer<typeof providerIdSchema>;
 
-export const toolNames = ['product.create_draft', 'icp.create_draft', 'funnel.create_draft', 'page.create_draft', 'idea.create', 'execution.add_note', 'coding.workspace', 'agent.delegate', 'execution.read'] as const;
+export const toolNames = ['product.read', 'icp.read', 'funnel.read', 'commerce.read', 'office.read', 'product.create_draft', 'icp.create_draft', 'funnel.create_draft', 'page.create_draft', 'idea.create', 'execution.add_note', 'coding.workspace', 'agent.delegate', 'execution.read'] as const;
 export const toolNameSchema = z.enum(toolNames);
 export type ToolName = z.infer<typeof toolNameSchema>;
 
@@ -49,6 +49,7 @@ export const connectionInputSchema = z.object({
   enabled: z.boolean().default(false),
   model: z.string().trim().max(120).default(''),
   instance: z.string().trim().max(80).regex(/^[a-zA-Z0-9_-]*$/, 'Instância inválida.').default(''),
+  telegramUsers: z.array(z.string().regex(/^[1-9]\d{0,15}$/, 'Informe IDs numéricos do Telegram, um por linha.')).max(20).optional(),
   allowedNumbers: z.array(phoneSchema).max(50).default([]).transform(values => [...new Set(values)]),
   agentId: optionalAgentId,
   autoReply: z.boolean().default(false),
@@ -109,7 +110,7 @@ export type OperationsPolicy = z.infer<typeof policySchema>;
 export const defaultPolicy: Readonly<OperationsPolicy> = Object.freeze(policySchema.parse({}));
 
 export const executionKinds = ['coding', 'content', 'general'] as const;
-export const executionSources = ['hub', 'chat', 'whatsapp'] as const;
+export const executionSources = ['hub', 'chat', 'whatsapp', 'telegram'] as const;
 export const executionStatuses = ['awaiting_connection', 'queued', 'running', 'awaiting_review', 'completed', 'failed', 'cancelled'] as const;
 export const AUDIO_TRANSCRIPTION_INSTRUCTION = 'Transcreva o áudio desta mensagem e execute o pedido.';
 export type ExecutionStatus = typeof executionStatuses[number];
@@ -181,6 +182,10 @@ export const executionSchema = executionInputSchema.extend({
   artifactLinks: z.array(artifactLinkSchema).max(50).default([]),
   reservedCents: centsSchema.default(0),
   actualCostCents: centsSchema.optional(),
+  runModel: z.string().max(120).optional(),
+  runProvider: z.enum(['opencode-go','auxiliary']).optional(),
+  inputTokens: z.number().int().min(0).max(1e9).optional(),
+  outputTokens: z.number().int().min(0).max(1e9).optional(),
   costEstimated: z.boolean().optional(),
   /** Added by the backend from an authorized chat message; never accepted in an owner request. */
   sourceAudio: sourceAudioSchema.optional(),
@@ -191,6 +196,7 @@ export type Execution = z.infer<typeof executionSchema>;
 
 /** The public execution never contains its worker lease or credential material. */
 export interface ClaimedExecution {
+  memoryOwnerUid?: string;
   execution: Execution;
   leaseToken: string;
   leaseExpiresAtMs: number;
@@ -223,6 +229,8 @@ export const executionResultSchema = z.object({
   status: z.enum(['completed', 'failed']),
   resultText: z.string().max(60_000).default(''),
   costCents: centsSchema.optional(),
+  inputTokens: z.number().int().min(0).max(1e9).optional(),
+  outputTokens: z.number().int().min(0).max(1e9).optional(),
   artifactLinks: z.array(artifactLinkSchema).max(50).default([]),
   errorCode: z.string().trim().max(100).optional(),
 }).strict();

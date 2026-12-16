@@ -1,3 +1,4 @@
+import { createTelegramReceiver } from './telegram.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile, readdir, unlink, open, rename } from 'node:fs/promises';
@@ -29,6 +30,8 @@ export async function readJsonBody(req, limit = 1_000_000) {
 
 export function createGateway(config, dependencies = {}) {
   const hub = dependencies.hub || createHubClient(config);
+  let telegramHealth = {status:'unknown',note:'Aguardando a primeira consulta ao bot.'};
+  const receiveTelegram = createTelegramReceiver(config, hub, dependencies);
   const growth = createGrowthWorker(config, { adapters: dependencies.growthAdapters || {}, request: dependencies.fetch || fetch });
   const run = dependencies.runHermes || runHermes;
   const probe = dependencies.probeHermes || probeHermes;
@@ -126,7 +129,7 @@ export function createGateway(config, dependencies = {}) {
       await hub('heartbeat', {
         workerId: config.workerId, version: GATEWAY_VERSION,
         ...(hermesHealth.version ? { hermesVersion: hermesHealth.version } : {}),
-        services: { hermes: hermesHealth, stt: config.stt.baseUrl && config.stt.key && config.stt.model
+        services: { hermes: hermesHealth, telegram: telegramHealth, stt: config.stt.baseUrl && config.stt.key && config.stt.model
           ? { status: 'unknown', note: 'STT configured; availability is checked on transcription.' }
           : { status: 'unavailable', note: 'STT is not configured.' } }, host: await hostFacts(),
       });
@@ -137,6 +140,9 @@ export function createGateway(config, dependencies = {}) {
         } catch { record.controller.abort(); }
       }
       if(!runtime.policy?.paused) void growth.tick();
+      if (!stopped) void receiveTelegram(runtime).then(report => {
+        if (report) telegramHealth = report;
+      }).catch(() => { telegramHealth = {status:'error',note:'Não foi possível iniciar a consulta ao bot.'}; });
       await flushResults();
       const pending = await hub('pending-deliveries', { workerId: config.workerId });
       for (const delivery of pending.deliveries || []) await sendDelivery(delivery, delivery.executionId);

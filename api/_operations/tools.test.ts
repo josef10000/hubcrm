@@ -203,3 +203,19 @@ describe('agent delegation tools', () => {
     await expect(executeOperationTool(context({ toolName: 'execution.read', args: { executionId: 'unrelated' } }))).rejects.toMatchObject({ code: 'EXECUTION_NOT_RELATED' });
   });
 });
+
+it('limits summaries to an explicitly permitted internal request and selected fields', async () => {
+  const read = () => executeOperationTool(context({toolName:'commerce.read',args:{id:'sku1'}}));
+  memory.rows.set(root+'/ecommerce_products/sku1',{ name:'Camiseta', supplierId:'confidencial', variants:[{sku:'B',costCents:18,priceCents:70}] });
+  const task=memory.rows.get(currentPath)!;
+  task.authorizedAtMs=now;task.authorizedVersion=0;
+  for(const source of ['chat','whatsapp','telegram',undefined]){
+    task.source=source;
+    await expect(read()).rejects.toMatchObject({code:'OWNER_ONLY'});
+  }
+  task.source='hub';
+  expect(JSON.parse((await read()).text!)).toEqual({id:'sku1',title:'Camiseta',variants:[{sku:'B',priceCents:70}]});
+  task.parentExecutionId='other';
+  await expect(read()).rejects.toMatchObject({code:'OWNER_ONLY'});
+  expect(memory.writes).toBe(0);
+});

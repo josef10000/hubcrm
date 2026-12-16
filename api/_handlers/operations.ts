@@ -6,11 +6,12 @@ import { executionResultSchema, heartbeatSchema, runtimeToolCallSchema } from '.
 import { OperationsError, parseInput, record, safeId } from '../_operations/errors.js';
 import { operationsPulse, ownerOperation } from '../_operations/owner.js';
 import { claimExecution, finishExecution, isLeaseActive } from '../_operations/executions.js';
+import { incomingTelegram } from '../_operations/telegram.js';
 import { acknowledgeDelivery, incomingWhatsApp, pendingDeliveries, recordHeartbeat, runtimeConfiguration, runtimeEvent, verifyGateway } from '../_operations/runtime.js';
 import { executionRef } from '../_operations/store.js';
 import { executeOperationTool, OperationToolError } from '../_operations/tools.js';
 
-const machineOps = new Set(['runtime-config', 'heartbeat', 'claim', 'result', 'tool', 'webhook-event', 'lease-state', 'runtime-event', 'delivery-result', 'pending-deliveries']);
+const machineOps = new Set(['telegram-incoming', 'runtime-config', 'heartbeat', 'claim', 'result', 'tool', 'webhook-event', 'lease-state', 'runtime-event', 'delivery-result', 'pending-deliveries']);
 const leaseStateSchema = z.object({ executionId: z.string().max(200), leaseToken: z.string().min(16).max(256) }).strict();
 const workerSchema = z.object({ workerId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/) }).strict();
 const ownerReadOps = new Set(['overview', 'pulse']);
@@ -47,6 +48,7 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
         if (typeof agentId !== 'string') throw new OperationsError(404, 'execution_not_found', 'Execução não encontrada.');
         return res.status(200).json(await executeOperationTool({ ...parsed, orgId, agentId }));
       }
+      if (op === 'telegram-incoming') return res.status(200).json(await incomingTelegram(orgId, input));
       if (op === 'webhook-event') return res.status(200).json(await incomingWhatsApp(orgId, input));
       if (op === 'runtime-event') return res.status(200).json(await runtimeEvent(orgId, input));
       if (op === 'delivery-result') return res.status(200).json(await acknowledgeDelivery(orgId, input));

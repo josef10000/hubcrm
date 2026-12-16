@@ -43,6 +43,14 @@ export async function testConnection(orgId: string, id: ProviderId) {
       status = healthy ? 'connected' : 'awaiting_server';
       note = healthy ? 'Serviço respondeu ao teste. O heartbeat informa a disponibilidade contínua.' : 'Gateway acessível; Hermes ainda não está pronto.';
       version = String(id === 'hermes' ? hermes.version || '' : body.contractVersion).slice(0, 100);
+    } else if (id === 'telegram') {
+      if (!connection.agentId || !connection.telegramUsers?.length) throw new OperationsError(409, 'route_missing', 'Escolha o agente e informe os IDs autorizados.');
+      const token = await readCredential(orgId, id);
+      if (!token || !/^[1-9]\d{0,15}:[A-Za-z0-9_-]{20,100}$/.test(token)) throw new OperationsError(409, 'credential_missing', 'Cadastre um token de bot válido.');
+      const result = await remoteJson(`https://api.telegram.org/bot${token}/getMe`);
+      const bot = record(record(result.body).result);
+      if (result.status !== 200 || bot.is_bot !== true || String(bot.id) !== token.split(':')[0]) remoteError(result.status);
+      note = 'Bot autenticado. A recepção depende do gateway habilitado na VPS.';
     } else if (id === 'evolution') {
       const body = await evolutionRequest(orgId, `instance/connectionState/${encodeURIComponent(connection.instance)}`);
       const state = String(record(body.instance).state || body.state || 'unknown');

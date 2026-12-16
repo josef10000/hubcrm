@@ -1,7 +1,8 @@
+import {expired,memoryId,type Memory} from '@/shared/memory/library';
 import type { StudioSourceRecord } from './studioSources';
 import type { IdeaRecord, IdeaRelation } from './ideasService';
 
-export type StudioNodeKind = 'idea' | 'product' | 'icp' | 'offer-blueprint' | 'funnel' | 'creative' | 'canvas' | 'checkout';
+export type StudioNodeKind = 'idea' | 'product' | 'icp' | 'offer-blueprint' | 'funnel' | 'creative' | 'canvas' | 'checkout' | 'memory';
 export interface StudioGraphNode extends IdeaRecord {
   nodeKind: StudioNodeKind;
   sourceId: string;
@@ -10,6 +11,7 @@ export interface StudioGraphNode extends IdeaRecord {
   subtitle?: string;
 }
 export interface StudioGraphSources {
+  memories?: Memory[];
   ideas: IdeaRecord[];
   products: StudioSourceRecord[];
   icps: StudioSourceRecord[];
@@ -28,7 +30,7 @@ const node = (kind: StudioNodeKind, id: string, title: string, body: string, tar
   title: title || 'Sem título', body: body || '', url: '', imageUrl: '', tags: [], collection: '', status: 'inbox', relations: [], canvasIds: [], createdBy: ''
 });
 
-export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, creatives, canvases, orgId, standalone }: StudioGraphSources): StudioGraphNode[] {
+export function buildStudioGraph({ memories=[], ideas, products, icps, blueprints, funnels, creatives, canvases, orgId, standalone }: StudioGraphSources): StudioGraphNode[] {
   
   const nodes: StudioGraphNode[] = ideas.map(idea => {
     const projected = { ...idea };
@@ -96,11 +98,18 @@ export function buildStudioGraph({ ideas, products, icps, blueprints, funnels, c
   });
   funnels.forEach(funnel => (funnel.nodes || []).filter((funnelNode) => funnelNode.subType === 'checkout' && funnelNode.offerId).forEach((funnelNode) => connect(lookup.get(key('funnel', funnel.id)), lookup.get(key('checkout', funnelNode.offerId || '')))));
 
+  const active = memories.filter(m=>m.state==='Aprovada' && !expired(m));
+  for (const m of active) {
+    const entry=node('memory',m.id,m.title,m.body,'/wiki?view=memory&id='+m.id,[m.category,m.type,m.subject,m.source,m.agents.join(', '),new Date(m.updatedAt).toISOString().slice(0,10)].filter(Boolean).join(' · '));
+    add(entry);
+  }
+  const byId = new Map(nodes.map(n=>[n.id,n]));
+  for(const m of active)for(const id of m.links)connect(byId.get(memoryId(m.id)),byId.get(id),'Memória local');
   const visible = new Set(nodes.map(entry=>entry.id));
   for(const entry of nodes) entry.relations=entry.relations.filter(relation=>visible.has(relation.id));
   return nodes;
 }
 
 export const studioKindLabel: Record<StudioNodeKind, string> = {
-  idea: 'Ideia', product: 'Produto', icp: 'ICP', 'offer-blueprint': 'Oferta', funnel: 'Funil', creative: 'Criativo', canvas: 'Prancheta', checkout: 'Checkout'
+  memory:'Memória local', idea: 'Ideia', product: 'Produto', icp: 'ICP', 'offer-blueprint': 'Oferta', funnel: 'Funil', creative: 'Criativo', canvas: 'Prancheta', checkout: 'Checkout'
 };

@@ -1,4 +1,5 @@
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { routes } from '../modelAccounting';
 import { simulateRequest } from '../requestSimulation';
 import { RequestSimulation } from './RequestSimulation';
 import { pilotGate, allowsTool, pilotFor } from '@/shared/operations/pilot';
@@ -44,6 +45,7 @@ function RequestForm({data,controller,onClose,onSaved}: {data:Overview;controlle
   const [draft,setDraft] = useState<ExecutionInput>({requestKey:crypto.randomUUID(),title:'',instructions:'',agentId:data.agents.find(agent => agent.enabled)?.id || data.agents[0]?.id || '',kind:'coding',source:'hub'});
   const [validation,setValidation] = useState('');
   const agent = data.agents.find(item => item.id === draft.agentId);
+  const options = routes(data,draft.kind,Date.now());
   async function submit(event:FormEvent) {
     event.preventDefault();setValidation('');
     const parsed = executionInputSchema.safeParse(draft);
@@ -59,6 +61,11 @@ function RequestForm({data,controller,onClose,onSaved}: {data:Overview;controlle
     }}><option value="">Selecione o agente</option>{data.agents.map(item=><option key={item.id} value={item.id}>{item.name}{item.enabled?'':' · desativado'}</option>)}</HubSelect></Field>
       <Field label="Tipo de trabalho"><HubSelect aria-label="Tipo de trabalho" value={draft.kind} onChange={event=>setDraft(current=>({...current,kind:event.target.value as ExecutionInput['kind']}))}><option value="coding">Programação</option><option value="content" disabled={agent?.provider==='opencode-go'}>Conteúdo</option><option value="general" disabled={agent?.provider==='opencode-go'}>Atividade geral</option></HubSelect></Field></div>
     <Field label="Instruções do pedido"><textarea aria-label="Instruções do pedido" rows={5} required maxLength={20000} value={draft.instructions} onChange={event=>setDraft(current=>({...current,instructions:event.target.value}))} placeholder="Descreva o objetivo, os materiais e o resultado esperado."/></Field>
+    <div className="ops-actions flex-wrap"><Button variant="secondary" size="sm" type="button" disabled={!options.length} onClick={()=>{
+      const available=routes(data,draft.kind,Date.now());
+      if(available.length)setDraft(current=>({...current,agentId:available[0].agent.id}));
+    }}>Selecionar automaticamente</Button>
+    <small>{options.length?'Sugestão por compatibilidade e reserva · '+options[0].agent.name+(options[1]?' · Alternativa '+options[1].agent.name:''):'Nenhum modelo disponível agora. Você pode preparar o pedido manualmente.'}</small></div>
     <p className="ops-note">Pedidos de conteúdo e atividades gerais usam o provedor auxiliar. OpenCode Go é destinado a tarefas de programação.</p>
     {agent && <RequestSimulation data={data} agent={agent} kind={draft.kind}/>}
     {agent && !agent.enabled && <p className="ops-note">Habilite o agente antes de enviar um pedido.</p>}
@@ -81,7 +88,7 @@ function ExecutionDetails({execution,data,controller,onSelect}: {execution:Execu
   const gate=agent && ['queued','awaiting_connection'].includes(execution.status) ? pilotGate(agent,execution,Date.now()) : undefined;
   const preflight = agent && gate === 'open' ? simulateRequest(data, agent, execution.kind, Date.now()) : undefined;
   return <>
-    <div className="ops-section-heading"><div><h3>{execution.title}</h3><p>{agent?.name || execution.agentId} · {execution.source === 'whatsapp' ? 'WhatsApp' : execution.source === 'chat' ? 'Hub Chat' : 'Hub Central'}</p></div><Status value={execution.status}/></div>
+    <div className="ops-section-heading"><div><h3>{execution.title}</h3><p>{agent?.name || execution.agentId} · {execution.source === 'telegram' ? 'Telegram' : execution.source === 'whatsapp' ? 'WhatsApp' : execution.source === 'chat' ? 'Hub Chat' : 'Hub Central'}</p></div><Status value={execution.status}/></div>
     {execution.parentExecutionId&&<p className="ops-note">Pedido delegado · <button type="button" className="ops-text-button" onClick={()=>onSelect(execution.parentExecutionId!)}>Abrir pedido original <ChevronRight size={13}/></button></p>}
     <dl className="ops-facts"><div><dt>Criado</dt><dd>{formatDate(execution.createdAtMs)}</dd></div><div><dt>Última atualização</dt><dd>{formatDate(execution.updatedAtMs)}</dd></div><div><dt>Tentativa</dt><dd>{execution.attempt}</dd></div><div><dt>{execution.costEstimated ? 'Custo estimado' : 'Uso informado'}</dt><dd>{masked ? '****' : execution.actualCostCents === undefined ? 'Não informado' : formatMoney(execution.actualCostCents)}</dd></div></dl>
     {gate==='approval' && agent && <section className="ops-callout">

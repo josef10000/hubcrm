@@ -343,6 +343,26 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   await expect(page.getByText('Aguardando servidor',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
+  for(const [name,title] of [['Modelos e custos','Modelos e custos'],['Equipe e habilidades','Coordenação e habilidades'],['Missões','Missões e rotinas']]){
+    await page.getByRole('button',{name,exact:true}).click();
+    await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  await page.getByRole('button',{name:'Nova missão'}).click();
+  await page.getByPlaceholder('Lançar um produto digital').fill('Revisar campanha de teste');
+  await page.getByRole('button',{name:'Salvar missão local'}).click();
+  await page.reload();
+  await expect(page.getByText('Revisar campanha de teste',{exact:true}).first()).toBeVisible();
+  await page.screenshot({path:'test-results/mission-mobile.png'});
+  await page.setViewportSize({width:1366,height:820});
+  await page.goto('/wiki?view=memory');
+  await page.getByRole('button',{name:'Nova memória'}).click();
+  await page.getByLabel('Título',{exact:true}).fill('Campanha de teste');
+  await page.getByLabel('Observação, decisão ou hipótese').fill('Conferir as vendas por origem antes da próxima campanha.');
+  await page.getByRole('button',{name:'Salvar para análise'}).click();
+  await page.reload();
+  await expect(page.getByText('Campanha de teste',{exact:true}).first()).toBeVisible();
+  await page.screenshot({path:'test-results/knowledge-desktop.png'});
 });
 
 test('opens and saves investments from the personal finance patrimony action', async ({ page, request, baseURL }) => {

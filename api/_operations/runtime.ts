@@ -3,7 +3,7 @@ import { db } from '../_utils/firebase.js';
 import { normalizePhone, OPERATIONS_CONTRACT_VERSION, type HeartbeatInput } from '../../src/shared/operations/contracts.js';
 import { OperationsError, parseInput, record, safeId } from './errors.js';
 import { audit, connectionRef, gatewayRef, orgRef, readAgents, readConnections, readCredential, readPolicy, runtimeRef } from './store.js';
-import { matchesSecret } from './security.js';
+import { checkedRemoteUrl, matchesSecret } from './security.js';
 import { createExecution } from './executions.js';
 import { toolDescriptors } from './tools.js';
 
@@ -22,10 +22,14 @@ export async function runtimeConfiguration(orgId: string) {
   const credentials: Record<string, string> = {};
   for (const connection of connections) {
     if (!connection.enabled || !connection.credentialConfigured) continue;
+    if (!['opencode-go', 'auxiliary', 'telegram', 'evolution'].includes(connection.id)) continue;
+    if (connection.id === 'auxiliary' || connection.id === 'evolution') {
+      try { checkedRemoteUrl(connection.url); } catch { continue; }
+    }
     const secret = await readCredential(orgId, connection.id);
     if (secret) credentials[connection.id] = secret;
   }
-  if (connections.some(connection => connection.id === 'evolution' && connection.enabled)) {
+  if (credentials.evolution) {
     const webhook = await readCredential(orgId, 'evolution-webhook');
     if (webhook) credentials['evolution-webhook'] = webhook;
   }
@@ -40,16 +44,26 @@ export async function recordHeartbeat(orgId: string, heartbeat: HeartbeatInput) 
     orgRef(orgId).collection('agent_office').doc('config').get(),
   ]);
   const officeAgents = Array.isArray(office.data()?.agents) ? office.data()!.agents : [];
-  const tasks = executions.docs.map(snapshot => snapshot.data());
+  const tasks = executions.docs.map(snapshot => ({ task:snapshot.data(), id:snapshot.id }))
+    .sort((a,b)=>Number(b.task.status==='running')-Number(a.task.status==='running') || b.task.updatedAtMs-a.task.updatedAtMs);
   const observed = agents.filter(agent => agent.enabled).map((agent, index) => {
     const original = officeAgents.find((entry: unknown) => record(entry).id === (agent.officeAgentId || agent.id));
-    const task = tasks.find(item => item.agentId === agent.id);
+    const match = tasks.find(item => item.task.agentId === agent.id);
+    const task = match?.task;
+    const artifact = Array.isArray(task?.artifactLinks) && task.artifactLinks.find((link:unknown)=>{
+      const url=record(link).url;
+      return typeof url==='string' && /^\/(products|icp|funnels|ideas-studio)(?:[/?]|$)/.test(url) && !url.includes('\\');
+    });
+    const stepId = typeof task?.requestKey==='string' && /^mission\.[a-f0-9-]{36}$/i.test(task.requestKey) ? task.requestKey.slice(8) : '';
     const ready = heartbeat.services?.hermes?.status === 'ready';
     return { id: agent.officeAgentId || agent.id, name: agent.name.slice(0, 36), role: agent.role.slice(0, 48),
       floorId: agent.floorId || record(original).floorId || 'floor-main', areaId: agent.areaId || record(original).areaId || 'ops',
       color: typeof record(original).color === 'string' ? record(original).color : '#45c5d8',
       look: typeof record(original).look === 'number' ? record(original).look : index,
       status: !ready ? 'offline' : task?.status === 'running' ? 'working' : task?.status === 'awaiting_review' ? 'review' : 'idle',
+      ...(match ? {taskPath:'/operations?executionId='+encodeURIComponent(match.id)} : {}),
+      ...(stepId ? {stepId} : {}),
+      ...(artifact ? {artifactPath:artifact.url} : {}),
       task: task ? String(task.title).slice(0, 120) : 'Disponível para receber uma tarefa',
       update: ready ? 'Atividade recebida do gateway real' : 'O Hermes não está disponível no gateway', walking: false, lastSeenAt: now };
   });

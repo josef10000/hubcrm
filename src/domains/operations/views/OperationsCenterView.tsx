@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
+import { Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { Button } from '@shared/design-system';
@@ -12,10 +12,15 @@ import PolicyPanel from '../components/PolicyPanel';
 import InstallationPanel from '../components/InstallationPanel';
 import OverviewPanel from '../components/OverviewPanel';
 import HealthPanel from '../components/HealthPanel';
+import { TeamPanel } from '../TeamPanel';
+import { MissionsPanel } from '../MissionsPanel';
+import { ModelSpend } from '../ModelSpend';
 import '../operations.css';
 
 const tabs=[
   {id:'overview',label:'Visão geral',icon:Activity}, {id:'health',label:'Saúde e custos',icon:HeartPulse}, {id:'connections',label:'Conexões',icon:Cable},
+  {id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
+  {id:'models',label:'Modelos e custos',icon:ChartColumn},
   {id:'agents',label:'Agentes',icon:Bot}, {id:'executions',label:'Execuções',icon:Server},
   {id:'policies',label:'Consumo e políticas',icon:CircleDollarSign}, {id:'installation',label:'Instalação',icon:Rocket},
 ] as const;
@@ -34,6 +39,8 @@ export default function OperationsCenterView() {
   function navigateTab(next: Tab) {
     const updated = new URLSearchParams(searchParams);
     updated.set('tab',next);
+    if(next!=='missions'){updated.delete('missionTitle');updated.delete('stepId');}
+    if(next!=='team')updated.delete('agentId');
     if(next!=='executions')updated.delete('executionId');
     setSearchParams(updated,{replace:true});
     setTab(next);
@@ -50,7 +57,7 @@ export default function OperationsCenterView() {
           {data.policy.paused?'Retomar agentes':'Pausar todos os agentes'}
         </Button>}
         <Button type="button" variant="secondary" size="sm" className="gap-2" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)} aria-label="Atualizar central"><RefreshCw size={16}/><span>Atualizar</span></Button>
-        <Button type="button" size="sm" className="gap-2" disabled={!data} onClick={()=>{setTab('executions');setRequestSignal(value=>value+1);}}><Plus size={16}/> Novo pedido</Button></div>
+        <Button type="button" size="sm" className="gap-2" disabled={!data} onClick={()=>{navigateTab('executions');setRequestSignal(value=>value+1);}}><Plus size={16}/> Novo pedido</Button></div>
     </header>
     {data?.policy.paused&&<p role="status" className="ops-callout">Agentes pausados. Novas chamadas estão bloqueadas. A VPS interrompe tarefas ativas na próxima verificação. Ações já concluídas permanecem registradas.</p>}
     {error&&<div className="ops-feedback ops-feedback-error" role="alert"><span>{error}</span><Button type="button" variant="ghost" size="sm" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)}>Tentar novamente</Button></div>}
@@ -60,7 +67,10 @@ export default function OperationsCenterView() {
       <main className="ops-content" aria-busy={loading}>
         {loading&&!data?<div className="ops-loading" role="status"><span/><span/><span/><p>Carregando configurações da operação…</p></div>:!data?<div className="ops-empty"><h2>Não foi possível abrir a central</h2><p>{error?'Confira a mensagem acima e tente novamente.':'Aguardando sua organização e as configurações do servidor.'}</p></div>:<>
           {tab==='health'&&<HealthPanel data={data} stale={Boolean(error)}/>}
-          {tab==='overview'&&<OverviewPanel data={data} onTab={setTab}/>}
+          {tab==='overview'&&<OverviewPanel data={data} onTab={navigateTab}/>}
+          {tab==='missions'&&orgId&&user&&<MissionsPanel key={orgId+user.uid} data={data} controller={controller} orgId={orgId}/>}
+          {tab==='team'&&orgId&&user&&<TeamPanel key={orgId+user.uid} agents={data.agents} controller={controller} executions={data.executions} orgId={orgId}/>}
+          {tab==='models'&&orgId&&user&&<ModelSpend key={orgId+user.uid} data={data} storageKey={JSON.stringify(['hub.costs.v1',orgId,user.uid])}/>}
           {tab==='connections'&&<ConnectionsPanel data={data} controller={controller}/>}
           {tab==='agents'&&orgId&&user&&<AgentsPanel data={data} controller={controller} orgId={orgId} uid={user.uid}/>}
           {tab==='executions'&&<ExecutionsPanel data={data} controller={controller} requestSignal={requestSignal} selectedExecutionId={executionId}/>}

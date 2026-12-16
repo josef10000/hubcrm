@@ -25,6 +25,8 @@ export function readConfig(env = process.env) {
     hermesBin: env.HERMES_BIN || 'hermes',
     enableCodingTools: env.HUB_ENABLE_CODING_TOOLS === 'true',
     enableGrowthPublishing: env.HUB_ENABLE_GROWTH_PUBLISHING === 'true',
+    enableTelegram: env.HUB_TELEGRAM_ENABLED === "true",
+    telegramVoice: env.HUB_TELEGRAM_VOICE === "true",
     mediaHosts: (env.HUB_OPERATIONS_MEDIA_HOSTS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean),
     stt: {
       baseUrl: env.HUB_STT_BASE_URL || '', key: env.HUB_STT_API_KEY || '', model: env.HUB_STT_MODEL || '',

@@ -1,0 +1,122 @@
+.kb-shell {
+  max-width: 1180px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 48px);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.kb-shell h1,
+.kb-shell h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.kb-shell h2 {
+  font-size: 1.35rem;
+}
+.kb-shell summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.kb-shell nav,
+.kb-shell article,
+.kb-shell details {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+.kb-shell details:not([open]) {
+  display: block;
+}
+.kb-shell details {
+  margin: 18px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--hub-panel-line);
+}
+.kb-shell nav {
+  gap: 6px;
+  margin-top: 12px;
+  overflow: auto;
+  max-height: 60vh;
+}
+.kb-shell nav button {
+  display: grid;
+  text-align: left;
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+.kb-shell p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kb-shell article {
+  padding: clamp(14px, 3vw, 32px);
+  border-radius: 20px;
+  background: var(--hub-panel-bg);
+}
+.kb-shell small,
+.kb-shell label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.kb-shell label {
+  display: grid;
+  gap: 6px;
+}
+.kb-shell :is(button, a, input, textarea) {
+  border-radius: 12px;
+  background: var(--hub-control-bg);
+  border: 1px solid var(--hub-panel-line);
+  padding: 9px 12px;
+  color: var(--text-primary);
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.kb-shell :is(button, a),
+.kb-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.kb-shell :is(button, a):hover,
+.kb-shell button[aria-pressed="true"],
+.kb-shell .primary {
+  background: color-mix(in srgb, var(--primary, #34e1bd) 17%, transparent);
+  border-color: var(--primary, #34e1bd);
+}
+.kb-shell :disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.kb-shell input[type="search"] {
+  flex-basis: 100%;
+}
+.kb-columns,
+.kb-form {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(245px, 32%) minmax(0, 1fr);
+  margin-top: 16px;
+}
+.kb-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.kb-form .wide {
+  grid-column: 1/-1;
+}
+@media (max-width: 760px) {
+  .kb-columns,
+  .kb-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kb-shell nav {
+    max-height: 180px;
+  }
+}

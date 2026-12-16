@@ -24,6 +24,7 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
   const waiting = executions.filter(item => item.status === 'queued' || item.status === 'awaiting_connection');
   const running = executions.filter(item => item.status === 'running');
   const services = Object.entries(runtime?.services || {});
+  const pendingServices = ['hermes','postgres','ai-memory','backup','evolution','telegram','stt'].filter(name=>!runtime?.services?.[name]);
   const backup = services.find(([name]) => /^(backup|backups)$/i.test(name))?.[1];
   const healthSummary = [
     { label: 'Gateway da VPS', value: fresh ? 'Sinal recente' : runtime ? 'Sinal antigo' : 'Aguardando conexão', note: 'Último sinal · ' + show(formatDate(runtime?.lastSeenAtMs)), icon: Server, tone: fresh ? 'success' : 'warning' },
@@ -137,7 +138,11 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
         <Status value={service.status === 'ready' ? 'connected' : service.status === 'unavailable' ? 'awaiting_server' : service.status === 'unknown' ? 'not_configured' : 'error'}/>
       </li>)}</ul> : <p className="ops-note">Aguardando telemetria dos serviços. O consumo de APIs e o histórico de backups só poderão ser confirmados quando os provedores enviarem essas informações.</p>}
     </section>
-    <section className="ops-divider" id="health-failures"><h3>Falhas nas últimas execuções</h3>
+    {pendingServices.length>0 && <details className="ops-divider"><summary className="cursor-pointer">Serviços sem telemetria</summary>
+      <p className="ops-note">{pendingServices.join(' · ')}</p>
+      <p className="ops-note">Aguardando sinal específico de cada serviço. Uma credencial salva não confirma disponibilidade.</p>
+    </details>}
+    <section className="ops-divider" id="health-failures" ><h3>Falhas nas últimas execuções</h3>
       {errors.length === 0 ? <p className="ops-note">Nenhuma falha entre os pedidos carregados.</p> :
         <ul className="ops-recent-list">{errors.map(item => <li key={item.id}>
           <div><strong>{agentName(item.agentId)} · {item.errorCode || 'Falha sem código'}</strong>

@@ -2,6 +2,7 @@ import type { Agent } from '../../src/shared/operations/contracts.js';
 import { allowsTool, pilotFor, pilotGate } from '../../src/shared/operations/pilot.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { db } from '../_utils/firebase.js';
+import { readSummary, isSummary } from './toolingRead.js';
 import { prepareToolMutation } from './toolingDrafts.js';
 import { prepareDelegation, readRelatedExecution } from './toolingDelegation.js';
 import { OperationToolError } from './toolingErrors.js';
@@ -77,6 +78,10 @@ export async function executeOperationTool(ctx: OperationToolContext): Promise<O
       throw new OperationToolError(403, 'PILOT_RESTRICTED', 'A política do agente bloqueou esta ação.');
     }
     if (policySnapshot.data()?.policy?.paused === true || (policySnapshot.data()?.stoppedAtMs ?? 0) >= execution.startedAtMs) throw new OperationToolError(409, 'OPERATIONS_PAUSED', 'As operações estão pausadas.');
+    if (isSummary(toolName)) {
+      if (execution.source !== 'hub' || execution.parentExecutionId) throw new OperationToolError(403,'OWNER_ONLY','Consulta disponível apenas para pedidos internos.');
+      return { text: await readSummary(transaction,root,toolName,(parsed.data as {id:string}).id), replayed:false };
+    }
     if (toolName === 'execution.read') return { execution: await readRelatedExecution(transaction, ctx, execution), replayed: false };
     if (receipt.exists) {
       const previous = receipt.data();

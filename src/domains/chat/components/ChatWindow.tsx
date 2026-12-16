@@ -353,7 +353,9 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
           </div>
         </div>
       ) : (
-        <>{chat.agentId && <AgentDispatchStatus state={agentDispatch} />}<MessageInput
+        <>{chat.agentId && <AgentDispatchStatus key={chatId} state={agentDispatch}
+          scope={`hub:chat-voice:${effectiveOrgId}:${userProfile?.uid}:${chat.agentId}`}
+          reply={[...messages].reverse().find(message=>message.isBot && !message.isDeleted && message.senderId==='agent:'+chat.agentId)?.text || ''} />}<MessageInput
           onSend={(text, mentions, att, reply, membersList, type, poll, approval, richPreview, parentMessageId, scheduledAt, priority, checklist, transcription) => 
             handleSend(text, mentions, att, reply, membersList, type, poll, approval, richPreview, parentMessageId, scheduledAt, priority, checklist, transcription)
           } 

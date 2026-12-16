@@ -1,0 +1,72 @@
+# Staging is independent of the legacy Compose volume. No public ports.
+name: hub-staging
+services:
+  db:
+    image: ${HUB_DB_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hub
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [admin, app, worker]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./secrets/001-documents.sql:/docker-entrypoint-initdb.d/001-documents.sql:ro
+      - ./secrets/002-queue.sql:/docker-entrypoint-initdb.d/002-queue.sql:ro
+      - ./secrets/003-roles.sh:/docker-entrypoint-initdb.d/003-roles.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -h 127.0.0.1 -U postgres -d hub &&
+          psql -U postgres -d hub -Atc "SELECT has_table_privilege('hub_worker','hub_jobs','INSERT') AND has_table_privilege('hub_app','hub_documents','SELECT')" | grep -qx t
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [private]
+    pids_limit: 180
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    logging: &logging
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+  api:
+    build:
+      context: ../data-service
+      dockerfile: ../infrastructure/Dockerfile
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export PGHOST=db PGUSER=hub_app PGDATABASE=hub
+        export PGPASSWORD="$$(cat /run/secrets/app)"
+        export DATA_SIGNING_KEY="$$(cat /run/secrets/signing)"
+        exec node server.mjs
+    secrets: [app, signing]
+    ports: ["127.0.0.1:${HUB_STAGING_PORT:-18092}:8092"]
+    networks: [private, edge]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 80
+    mem_limit: 256m
+    logging: *logging
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8092/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+secrets:
+  admin: {file: ./secrets/admin}
+  app: {file: ./secrets/app}
+  worker: {file: ./secrets/worker}
+  signing: {file: ./secrets/signing}
+volumes:
+  data:
+networks:
+  private:
+    internal: true
+  edge:

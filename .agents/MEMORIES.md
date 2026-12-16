@@ -1285,3 +1285,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Hub Office · modo híbrido
 - O gateway mantém o controle das tarefas reais. O relógio individual de useHybridOffice projeta visitas locais para idle e break, sem novas leituras, gravações ou uso de IA. A chegada de trabalho, revisão, bloqueio ou perda de sinal interrompe imediatamente a projeção.
 - O andar configurado continua sendo a base. Não persistir posições de lazer no perfil, nas tarefas ou nos eventos. Durante a sessão, a perda do feed real mantém os agentes desconectados e impede a volta automática à demonstração.
+
+## DaVinci, missões e preparação da VPS
+- Tag anterior publicada em `retorno/pre-davinci-60eb1c3`. Consulte `docs/DAVINCI_PRONTIDAO.md` para o escopo das 20 frentes e os testes de ativação.
+- Em /operations, as abas missions, team e models usam dados locais por org e usuário para planos, avaliações e custo fixo. Somente pedidos enviados e instruções aplicadas entram na operação do servidor. O piloto real permanece limitado a 0–4.
+- /wiki?view=memory e /ideas-studio?view=knowledge compartilham a biblioteca local. AI Memory é opcional, com importação manual de seleção aprovada e leitura restrita a pedidos diretos do Hub. Não usar com terminal habilitado ou dados financeiros pessoais.
+- Telegram fica desligado até ativação explícita na VPS. Configurar os domínios de Evolution e do provedor auxiliar no servidor antes de habilitá-los. O PostgreSQL em deploy/infrastructure é de homologação. Firebase e D1 continuam ativos.

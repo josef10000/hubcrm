@@ -7,7 +7,7 @@ import {
   policySchema, providerIdSchema, providerIds, type Agent, type OfficeAgentReference, type OperationsPulse, type OperationsSnapshot, type OperationsUsage, type Overview,
 } from '../../src/shared/operations/contracts.js';
 import { audit, agentRef, executionRef, configRef, connectionPublic, connectionRef, gatewayRef, orgRef, publicExecution, readAgents, readConnections, runtimeRef, writeCredential } from './store.js';
-import { allowedHosts, digest, encryptionReady } from './security.js';
+import { allowedHosts, checkedRemoteUrl, digest, encryptionReady } from './security.js';
 import { OperationsError, parseInput, record, safeId } from './errors.js';
 import { budgetBuckets, changeExecution, createExecution } from './executions.js';
 import { configureEvolutionWebhook, connectEvolution, testConnection } from './connections.js';
@@ -88,10 +88,18 @@ export async function ownerOperation(orgId: string, uid: string, op: string, bod
   if (op === 'overview') return overview(orgId);
   if (op === 'save-connection') {
     const input = parseInput(connectionInputSchema, body.connection);
-    const previous = (await connectionRef(orgId, input.id).get()).data();
-    // Server-derived readiness never comes from an arbitrary public metadata field.
-    const connection = { ...connectionPublic(input), credentialConfigured: previous?.credentialConfigured === true, updatedAtMs: Date.now() };
-    await connectionRef(orgId, input.id).set(connection);
+    const remote = input.id === 'auxiliary' || input.id === 'evolution';
+    if (remote && input.enabled && input.url) checkedRemoteUrl(input.url);
+    const ref = connectionRef(orgId, input.id);
+    const connection = await db.runTransaction(async transaction => {
+      const previous = (await transaction.get(ref)).data();
+      if (remote && previous?.credentialConfigured && input.url !== (previous.url ?? '')) {
+        throw new OperationsError(409, 'credential_bound', 'Remova a credencial antes de mudar o endereço do serviço.');
+      }
+      const next = { ...connectionPublic(input), credentialConfigured: previous?.credentialConfigured === true, updatedAtMs: Date.now() };
+      transaction.set(ref, next);
+      return next;
+    });
     await audit(orgId, 'connection_saved', input.id);
     return { connection };
   }
@@ -121,7 +129,7 @@ export async function ownerOperation(orgId: string, uid: string, op: string, bod
         throw new OperationsError(409, 'not_pending', 'O pedido não está aguardando autorização.');
       }
       const agent = (await transaction.get(agentRef(orgId, task.agentId))).data() as Agent | undefined;
-      if (!agent?.enabled || !needsAuthorization(agent) || body.agentVersion !== (agent.updatedAtMs ?? 0) ||
+      if (!agent?.enabled || (task.source !== 'telegram' && !needsAuthorization(agent)) || body.agentVersion !== (agent.updatedAtMs ?? 0) ||
         body.attempt !== task.attempt) {
         throw new OperationsError(409, 'stale_authorization', 'Atualize os dados e confira novamente a autorização.');
       }
@@ -148,7 +156,7 @@ export async function ownerOperation(orgId: string, uid: string, op: string, bod
   }
   if (op === 'create-execution') {
     const input = parseInput(executionInputSchema, body.request);
-    if (input.source === 'whatsapp') throw new OperationsError(403, 'gateway_required', 'Mensagens de WhatsApp devem chegar pelo gateway autenticado.');
+    if (input.source === 'whatsapp' || input.source === 'telegram') throw new OperationsError(403, 'gateway_required', 'Mensagens de WhatsApp ou Telegram devem chegar pelo gateway autenticado.');
     return { execution: await createExecution(orgId, uid, input) };
   }
   if (op === 'execution-action') {
