@@ -342,7 +342,14 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   await page.goto('/operations?tab=connections');
   const editor=page.locator('.ops-detail');
   await expect(editor).toBeVisible();
-  for(const column of [page.locator('.ops-nav'),page.getByRole('region',{name:'Conexões disponíveis'})]){
+  const workspace=page.locator('[data-hub-scroll-area]');
+  const header=page.locator('.ops-header');
+  const headerTop=await header.evaluate(el=>el.getBoundingClientRect().top);
+  const panes=[page.locator('.ops-nav'),page.getByRole('region',{name:'Conexões disponíveis'}),editor];
+  for(const column of panes){
+    const others=panes.filter(pane=>pane!==column);
+    const offsets=()=>Promise.all(others.map(pane=>pane.evaluate(el=>el.scrollTop)));
+    const before=await offsets();
     await expect.poll(()=>column.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(550);
     const top=await editor.evaluate(el=>el.getBoundingClientRect().top);
     await column.hover();
@@ -350,6 +357,9 @@ test('shows truthful VPS setup and protects credential entry in the operations c
     await expect.poll(()=>column.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
     await page.mouse.wheel(0,500);
     await expect(column.locator('button').last()).toBeInViewport({ratio:0.95});
+    expect(await offsets()).toEqual(before);
+    expect(await header.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(headerTop,0);
+    expect(await workspace.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
     expect(await editor.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(top,0);
   }
   await page.setViewportSize({width:390,height:844});

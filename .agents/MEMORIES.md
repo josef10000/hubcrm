@@ -1293,4 +1293,4 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Telegram fica desligado até ativação explícita na VPS. Configurar os domínios de Evolution e do provedor auxiliar no servidor antes de habilitá-los. O PostgreSQL em deploy/infrastructure é de homologação. Firebase e D1 continuam ativos.
 
 ## Rolagem em Integrações e agentes
-- A navegação vertical e a lista de provedores em Conexões têm rolagem independente. useSidebarSpace mede a posição de cada coluna para liberar espaço quando o cabeçalho sai da tela e reservar a área da dock. Manter as listas horizontais em telas estreitas e o teste de roda do mouse em workspace.spec.ts.
+- A Central ocupa a altura disponível em data-hub-scroll-area, que já reserva espaço para a dock. O cabeçalho fica fixo e o conteúdo rola internamente. Em Conexões, a navegação, a lista de provedores e o formulário rolam separadamente, sem medições de altura via JavaScript. Manter as listas horizontais em telas estreitas e o teste de roda do mouse em workspace.spec.ts.

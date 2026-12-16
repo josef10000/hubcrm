@@ -1,4 +1,3 @@
-import { useSidebarSpace } from '../useSidebarSpace';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
@@ -50,7 +49,6 @@ export default function OperationsCenterView() {
   const controller=useOperationsCenter(orgId,tab!=='agents');
   const {data,loading,error,notice,busy}=controller;
   const [requestSignal,setRequestSignal]=useState(0);
-  const sidebar = useSidebarSpace<HTMLElement>();
   return <div className="ops-center">
     <header className="ops-header"><div><h1>Integrações e agentes</h1><p>Configure suas conexões, acompanhe as tarefas e prepare a operação real.</p></div>
       <div className="ops-actions">
@@ -65,8 +63,8 @@ export default function OperationsCenterView() {
     {error&&<div className="ops-feedback ops-feedback-error" role="alert"><span>{error}</span><Button type="button" variant="ghost" size="sm" disabled={loading || Boolean(busy)} onClick={()=>void controller.refresh(true)}>Tentar novamente</Button></div>}
     {notice&&<div className="ops-feedback" role="status"><span>{notice}</span><button type="button" aria-label="Dispensar confirmação" onClick={controller.clearNotice}><X size={16}/></button></div>}
     <div className="ops-layout">
-      <nav className="ops-nav" ref={sidebar} aria-label="Central de integrações">{tabs.map(({id,label,icon:Icon})=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={18} aria-hidden="true"/><span>{label}</span>{id==='executions'&&Boolean(data?.executions.filter(item=>item.status==='awaiting_review').length)&&<small>{data?.executions.filter(item=>item.status==='awaiting_review').length}</small>}</button>)}<p>Hermes · OpenCode Go<br/>Evolution · VPS</p></nav>
-      <main className="ops-content" aria-busy={loading}>
+      <nav className="ops-nav" aria-label="Central de integrações">{tabs.map(({id,label,icon:Icon})=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={18} aria-hidden="true"/><span>{label}</span>{id==='executions'&&Boolean(data?.executions.filter(item=>item.status==='awaiting_review').length)&&<small>{data?.executions.filter(item=>item.status==='awaiting_review').length}</small>}</button>)}<p>Hermes · OpenCode Go<br/>Evolution · VPS</p></nav>
+      <main key={tab} className="ops-content" aria-busy={loading}>
         {loading&&!data?<div className="ops-loading" role="status"><span/><span/><span/><p>Carregando configurações da operação…</p></div>:!data?<div className="ops-empty"><h2>Não foi possível abrir a central</h2><p>{error?'Confira a mensagem acima e tente novamente.':'Aguardando sua organização e as configurações do servidor.'}</p></div>:<>
           {tab==='health'&&<HealthPanel data={data} stale={Boolean(error)}/>}
           {tab==='overview'&&<OverviewPanel data={data} onTab={navigateTab}/>}

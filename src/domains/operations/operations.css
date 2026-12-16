@@ -16,7 +16,7 @@
 .ops-header { display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px; }
 .ops-header p { margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--text-muted); }
 .ops-layout { display:grid;grid-template-columns:204px minmax(0,1fr);gap:22px;align-items:start; }
-.ops-nav { display:grid;gap:5px;position:sticky;top:20px; }
+.ops-nav { display:grid;gap:5px; }
 .ops-nav button { display:flex;align-items:center;gap:11px;width:100%;min-height:44px;border:1px solid transparent;border-radius:10px;padding:10px 12px;text-align:left;font-size:13px;color:var(--text-muted);background:transparent; }
 .ops-nav button:hover { background:var(--ops-soft);color:var(--text-main); }
 .ops-nav button[aria-current='page'] { color:var(--primary-400);background:var(--ops-accent-soft);border-color:color-mix(in srgb,var(--primary-400) 24%,transparent); }
@@ -150,26 +150,54 @@
 @media (pointer:coarse) { .ops-center .hub-button,.ops-center .ops-text-button,.ops-dialog .hub-button { min-height:44px; }.ops-center .ops-check { min-height:36px; }.ops-record { padding-top:15px;padding-bottom:15px; } }
 @media (prefers-reduced-motion:reduce) { .ops-center * { transition:none !important;animation:none !important; } }
 
-/* Keep the vertical lists inside the available space above the dock. */
-@media (min-width:701px) {
-  .ops-record-list[data-ops-connections] {
-    position:sticky;
-    top:20px;
-    max-height:max(132px, calc(100dvh - var(--ops-sidebar-top, 240px) - 78px));
-    grid-auto-rows:max-content;
-    padding:5px 8px 5px 5px;
-    scroll-padding-block:6px;
-  }
+
+/* The workspace already reserves the dock. Only the individual panes scroll. */
+[data-hub-scroll-area]:has(> .ops-center) { overflow:clip; }
+.ops-center {
+  height:100%;
+  padding-bottom:8px;
+  display:flex;
+  flex-direction:column;
+  overflow:clip;
 }
-@media (min-width:981px) {
-  .ops-nav {
-    max-height:max(132px, calc(100dvh - var(--ops-sidebar-top, 210px) - 78px));
-    overflow-y:auto;
-    overscroll-behavior-y:contain;
-    grid-auto-rows:max-content;
-    scrollbar-width:thin;
-    scrollbar-color:var(--text-muted) transparent;
-    padding:5px 8px 5px 5px;
-    scroll-padding-block:6px;
-  }
+.ops-layout {
+  flex:1;
+  min-height:0;
+  grid-template-rows:minmax(0,1fr);
+  align-items:stretch;
+}
+.ops-content, .ops-connections > .ops-detail, .ops-nav {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--text-muted) transparent;
+  scroll-padding-block:6px;
+}
+.ops-content:has(> .ops-connections) { overflow:clip; padding-block:10px; }
+.ops-connections {
+  height:100%;
+  grid-template-rows:minmax(0,1fr);
+  align-items:stretch;
+}
+.ops-connections > .ops-detail { padding-block:8px; padding-right:10px; }
+.ops-nav, .ops-connections > .ops-record-list {
+  max-height:none;
+  grid-auto-rows:max-content;
+  padding:5px 8px 5px 5px;
+  scroll-padding-block:6px;
+}
+@media (max-width:980px) {
+  .ops-layout { grid-template-rows:auto minmax(0,1fr); gap:8px; }
+  .ops-nav { overflow-y:hidden; }
+}
+@media (max-width:700px) {
+  .ops-connections { grid-template-rows:auto minmax(0,1fr); gap:4px; }
+  .ops-header { gap:6px; margin-bottom:8px; }
+}
+@media (max-height:680px), (max-width:700px) {
+  .ops-center { padding-top:8px; }
+  .ops-header { margin-bottom:8px; }
+  .ops-header p { display:none; }
+  .ops-center > :is(.ops-feedback,.ops-callout) { max-height:12dvh; overflow:auto; margin-block:2px; }
 }

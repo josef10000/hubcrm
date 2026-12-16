@@ -1,4 +1,3 @@
-import { useSidebarSpace } from '../useSidebarSpace';
 import { useState, type FormEvent } from 'react';
 import { Check, KeyRound, Link2, QrCode, Save, ShieldCheck } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -14,11 +13,10 @@ function publicFields(connection: Connection): ConnectionInput {
 }
 
 export default function ConnectionsPanel({data,controller}: {data:Overview;controller:OperationsController}) {
-  const sidebar = useSidebarSpace<HTMLDivElement>();
   const [selected,setSelected] = useState<ProviderId>('vps');
   const connection = data.connections.find(item => item.id === selected) || data.connections[0];
-  return <div className="ops-split">
-    <div className="ops-record-list" ref={sidebar} role="region" data-ops-connections="" aria-label="Conexões disponíveis">
+  return <div className="ops-split ops-connections">
+    <div className="ops-record-list" role="region" aria-label="Conexões disponíveis">
       {data.connections.map(item => {
         const meta = providerMeta[item.id]; const Icon = meta.icon;
         return <button key={item.id} className="ops-record" aria-pressed={connection?.id === item.id} onClick={() => setSelected(item.id)}>
