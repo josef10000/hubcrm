@@ -1298,3 +1298,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Mapa de sugestões do Hub
 - Revisão das sugestões transversais em docs/IDEIAS_HUB_ROADMAP.md. Antes de criar módulos novos, verificar os recursos existentes como replay comercial, máquina do tempo de até 31 dias, threads de chat, métricas de funil, equipe/habilidades, projeções financeiras e mapa do Ideias Studio.
 - Snapshots históricos unificados ainda precisam de armazenamento de eventos e política de retenção. Não reconstruir estado passado a partir de cadastros atuais.
+
+
+## Melhorias transversais de Office e histórico
+- Câmera automática do Office prioriza agente trabalhando, depois o agente do evento real mais recente nos últimos cinco minutos. Nunca infere atividade de dados de demonstração como tarefa real.
+- A Linha do tempo informa que cadastros são estados atuais, não reconstruções históricas. Para Máquina do Tempo transversal, criar snapshots/eventos antes de afirmar restauração histórica.

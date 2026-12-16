@@ -104,8 +104,12 @@ export default function AgentOfficeView() {
   const focusedFloor = operationFloors.find(floor => floor.id === focusedFloorId) ?? activeFloor;
   const followedAgent = displayAgents.find(agent => agent.id === followingId);
   const followedFloor = floors.find(floor => floor.id === followedAgent?.floorId);
+  const recentActivity = runtime?.events
+    .filter(event => event.agentId && Date.now() - event.occurredAt >= 0 && Date.now() - event.occurredAt < 5 * 60_000)
+    .sort((a, b) => b.occurredAt - a.occurredAt)[0];
   const activityAgent = activityCamera && runtime && !editingLayout && (!fullscreen || fullscreenMode === 'floor')
-    ? displayAgents.find(agent => agent.id === runtime.events[0]?.agentId)
+    ? displayAgents.find(agent => agent.status === 'working')
+      ?? displayAgents.find(agent => agent.id === recentActivity?.agentId)
     : undefined;
   const activityFloor = operationFloors.find(floor => floor.id === activityAgent?.floorId);
   const presenting = fullscreen && fullscreenMode === 'rotate-floors';
