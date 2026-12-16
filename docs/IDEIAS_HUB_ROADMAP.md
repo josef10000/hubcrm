@@ -6,6 +6,12 @@ O **Modo Vida** é automático em cada operação do Hub Office. A primeira aber
 
 Use o acompanhamento individual ou a câmera por atividade. Uma tarefa recebida tem prioridade sobre o lazer daquele agente. O retorno ao tempo livre depende do estado recebido. A simulação não executa o trabalho da VPS. As estações variam por função. Iluminação, reflexos e objetos animados acompanham a cena. Ative o áudio e ajuste o volume para ouvir os efeitos sintetizados. O navegador pode exigir interação antes de tocar som.
 
+### Hub Office 3.0
+
+Os modelos novos de Operações, Conteúdo, Campanhas, Produto e Reuniões usam plantas assimétricas com posições próprias para cada sala. Os cômodos recebem recuos de fachada conforme a função, molduras em camadas e sombras discretas. **Novo andar → Museu do Hub** cria uma galeria para produtos, conquistas e linha do tempo, pronta para personalização com os objetos disponíveis. As áreas e os pontos de movimentação continuam compatíveis com o Modo Vida.
+
+Andares existentes e personalizados são preservados. A fachada exterior completa, geometria livre para salas já salvas e paredes que desaparecem em primeiro plano ficam para uma próxima etapa visual.
+
 ## Operações e agentes
 
 - Em **Conexões**, selecione um serviço no mapa para investigar sua configuração. A confirmação de atividade depende de sinais recentes do serviço.

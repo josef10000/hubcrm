@@ -338,6 +338,11 @@ export function drawRoom(
   }
   // The wall is a stack of moulding, inset panelling and baseboards.
   frame(2, 1, 266 + extra, 54, ink, wall);
+  // Layered bevels give the cutaway façade a little physical thickness.
+  // Keep the bands inside the wall texture so doors and navigation stay aligned.
+  r(5, 5, 260 + extra, 2, "#fff1d433");
+  r(5, 53, 260 + extra, 3, "#170f18aa");
+  r(6, 56, 258 + extra, 2, "#d7b48a66");
   for (let x = 7; x < 260 + extra; x += 13) {
     r(x, 8, 1, 42, shadow);
     r(x + 1, 8, 1, 42, "#fffba918");
@@ -362,6 +367,7 @@ export function drawRoom(
     r(x + 1, 191, w - 2, 6, wood);
     r(x + 1, 191, w - 2, 3, trim);
     r(x + 1, 198, w - 2, 3, "#483235");
+    r(x + 3, 203, w - 6, 2, "#21172588");
   }
   if (kind === "lounge") {
     if (bottomEntry) {
@@ -464,6 +470,7 @@ export function drawRoom(
     r(x + 3, y + 8, cut - 6, 4, "#483235");
     frame(joint - 5, y, 10, facade.depth + 14, ink, wood);
     r(joint - 3, y + 1, 3, facade.depth + 11, trim);
+    r(joint - 2, y + facade.depth + 12, 4, 3, "#21172599");
   }
   plant(24, 80);
   plant(245 + extra, 80);

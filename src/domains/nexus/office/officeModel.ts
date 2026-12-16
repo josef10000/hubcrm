@@ -175,7 +175,7 @@ export function createOperationFloor(operationId: string, operationName: string,
   return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
 }
 
-export type OfficeFloorTemplate = Venue | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym';
+export type OfficeFloorTemplate = Venue | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym' | 'museum';
 export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
   { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
@@ -184,6 +184,7 @@ export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: s
   { id: 'meeting', name: 'Reuniões', purpose: 'Reuniões', areas: [{ name: 'Sala principal', kind: 'meeting', color: '#d2a579' }, { name: 'Apresentação', kind: 'presentation', color: '#82aee2' }, { name: 'Descanso', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'arcade', name: 'Jogos · salão aberto', purpose: 'Diversão', areas: [{ name:'Salão de jogos', kind:'game', color:'#cc83d8' }] },
   { id:'gym',name:'Academia · cardio, musculação e boxe',purpose:'Treino',areas:[...gymAreas] },
+  { id:'museum',name:'Museu do Hub',purpose:'Galeria de marcos, produtos e conquistas',areas:[{name:'Galeria de produtos',kind:'presentation',color:'#c9a76b'},{name:'Conquistas',kind:'lounge',color:'#8b725a'},{name:'Linha do tempo',kind:'private-office',color:'#798b91'}] },
   { id: 'commons', name: 'Refeitório · lojinha e cozinha', purpose: 'Lojinha, cozinha e mesas', areas: [...commonsAreas] },
   ...venueTemplates,
   { id: 'social', name: 'Copa e descanso', purpose: 'Descanso e convivência', areas: [{ name: 'Copa', kind: 'kitchen', color: '#e3b96f' }, { name: 'Sala de jogos', kind: 'game', color: '#a695dc' }, { name: 'Lounge', kind: 'lounge', color: '#c38fbd' }, { name: 'Área comum', kind: 'bay', color: '#67c9c0' }] },
@@ -197,8 +198,12 @@ export function createTemplateFloor(operationId: string, index: number, template
   const template = floorTemplates.find(item => item.id === templateId) ?? floorTemplates[0];
   const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
   const id = crypto.randomUUID();
-  const areas: OfficeArea[] = template.areas.map((item, areaIndex) => ({ id: crypto.randomUUID(), name: item.name, kind: item.kind, color: item.color, x: [28, 72, 31, 72][areaIndex % 4], y: areaIndex < 2 ? 35 : 72 }));
-  return { id, operationId, name: `Andar ${index}`, purpose: template.purpose, floorStyle: style, floorColor: colors[style], areas, props: createDefaultFurnitureProps(id, areas) };
+  const plans: Record<string, Array<[number,number]>> = {
+    operations:[[25,32],[70,31],[35,70],[78,68]],content:[[22,36],[68,28],[40,68],[78,74]],campaigns:[[30,34],[72,46],[38,76]],product:[[24,31],[72,38],[48,76]],meeting:[[50,30],[73,62],[24,70]],social:[[25,31],[75,34],[35,72],[76,75]],museum:[[50,28],[23,69],[77,68]],
+  };
+  const layout=plans[templateId]??plans.operations;
+  const areas: OfficeArea[] = template.areas.map((item, areaIndex) => ({ id: crypto.randomUUID(), name: item.name, kind: item.kind, color: item.color, x: layout[areaIndex]?.[0]??50, y: layout[areaIndex]?.[1]??70 }));
+  return { id, operationId, name: templateId==='museum'?'Museu do Hub':`Andar ${index}`, purpose: template.purpose, floorStyle: templateId==='museum'?'walnut':style, floorColor: templateId==='museum'?'#80674d':colors[style], areas, props: createDefaultFurnitureProps(id, areas) };
 }
 export const defaultEventSettings: OfficeEventSettings = {
   milestones: [
