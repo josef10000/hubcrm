@@ -251,7 +251,7 @@ function PersonalFinance({ uid }: { uid: string }) {
   const { accounts, cards, entries, invoices, loading, error } = finance;
   const currentDate = today();
   const [month, setMonth] = useState(() => monthOf(currentDate));
-  const [section, setSection] = useState<Section>(()=>['activity','files'].includes(new URLSearchParams(window.location.search).get('recover')||'')?'tools':'overview');
+  const [section, setSection] = useState<Section>(()=>['activity','files'].includes(new URLSearchParams(window.location.search).get('recover')||'')?'tools':new URLSearchParams(window.location.search).get('section')==='investments'?'investments':'overview');
   const [dialog, setDialog] = useState<FinanceDialog | null>(null);
   const [showPreferences, setShowPreferences] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -435,8 +435,8 @@ function PersonalFinance({ uid }: { uid: string }) {
                 : <FinanceRecurrences uid={uid} finance={finance} month={month} />}
             </>}
             {section === 'planning' && <PlanningView uid={uid} finance={finance} month={month} />}
-            {section === 'investments' && <AnalysisView key="investments" investmentsOnly uid={uid} finance={finance} month={month} />}
-            {section === 'reports' && <AnalysisView key="reports" uid={uid} finance={finance} month={month} />}
+            {section === 'investments' && <AnalysisView discreet={device.discreet} key="investments" investmentsOnly uid={uid} finance={finance} month={month} />}
+            {section === 'reports' && <AnalysisView discreet={device.discreet} key="reports" uid={uid} finance={finance} month={month} />}
             {section === 'tools' && <FinanceToolsView uid={uid} finance={finance} month={month} />}
             {section === 'spaces' && <SpacesView uid={uid} finance={finance} month={month} />}
           </Suspense>

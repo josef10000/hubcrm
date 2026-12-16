@@ -87,6 +87,7 @@ export default function FunnelArchitectEditorView() {
   const [focusMode, setFocusMode] = useState(false);
 
   // Simulador de Tráfego
+  const [animateFlow,setAnimateFlow] = useState(true);
   const [isSimulationActive, setIsSimulationActive] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isConnectionOpen, setIsConnectionOpen] = useState(false);
@@ -708,7 +709,11 @@ export default function FunnelArchitectEditorView() {
               <div className="mb-2 flex items-center justify-between"><strong className="text-xs">Projeção de cenário</strong><span className="rounded-full bg-indigo-400/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-200">Estimativa</span></div>
               <label className="flex items-center justify-between gap-3 text-[11px] text-slate-400">Alcance / impressões iniciais<input type="number" min="0" step="100" value={initialTrafficInput} onChange={event => updateInitialTraffic(event.target.value)} className="w-28 rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-right text-xs text-white"/></label>
               <div className="mt-2 grid grid-cols-3 gap-2 border-t border-white/10 pt-2 text-center"><div><small className="block text-[9px] text-slate-500">Receita</small><b className="text-xs">R$ {simulationResults.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">Mídia</small><b className="text-xs">R$ {simulationResults.estimatedCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">ROAS</small><b className="text-xs">{simulationResults.roas >= 99 ? '—' : simulationResults.roas.toFixed(2) + 'x'}</b></div></div>
-              <p className="mt-2 text-[9px] text-slate-500">Estimativa: divide o alcance igualmente entre canais, calcula cliques pelas taxas e aplica as conversões configuradas. Não representa resultado real.</p>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                <button type="button" aria-pressed={animateFlow} className="rounded-lg border border-current/20 px-2 py-1 text-teal-200 motion-reduce:hidden" onClick={()=>setAnimateFlow(value=>!value)}>{animateFlow?'Pausar fluxo':'Animar fluxo'}</button>
+                <span className="text-rose-200">{simulationResults.bottleneckIds.length} gargalo(s) · taxa abaixo de 3%</span>
+              </div>
+              <p className="mt-2 text-[10px] text-slate-400">Os pontos indicam volume estimado. O alcance é dividido entre canais e as conversões entre saídas. Configure as taxas para propagar o fluxo.{simulationResults.skippedEdges>0 && ' Retornos e conexões inválidas ficam fora da projeção.'}</p>
             </div>}
           </div>}
 
@@ -730,6 +735,7 @@ export default function FunnelArchitectEditorView() {
             />
 
             <FunnelConnectionLayer
+              flow={isSimulationActive && animateFlow ? simulationResults.edgeTraffic : undefined}
               funnel={funnel}
               routingStyle={routingStyle}
               selectedConnectionId={selectedConnectionId}

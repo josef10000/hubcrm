@@ -1,3 +1,4 @@
+import { venueArt, venueTexture } from "./venueArt";
 import { CommonsVisits } from "../commonsVisits";
 import {
   isGym,
@@ -81,6 +82,7 @@ export class OfficeScene extends Phaser.Scene {
   private doors: Array<Point & { open: number; until: number; graphic: Phaser.GameObjects.Graphics }> = [];
   private stations: Array<{
     prop: OfficeProp;
+    role: string;
     image: Phaser.GameObjects.Image;
     graphic: Phaser.GameObjects.Graphics;
     amount: number;
@@ -156,6 +158,14 @@ export class OfficeScene extends Phaser.Scene {
       const dx = shadow * 54;
       for (let i = -1; i <= 1; i++) {
         const x = cx + i * 27;
+        // Broken bands of reflected window light on the polished floor.
+        for (let band = 0; band < 4; band++) {
+          const phase = reducedMotion ? 0 : Math.sin(now / 3800 + band + i);
+          const at = 42 + band * 10;
+          tint
+            .fillStyle(0xfff1ce, strength * (0.14 + phase * 0.055))
+            .fillRect(Math.round(x + (dx * at) / 77 + band * 2), y + at, 21 - band * 3, 2);
+        }
         tint.fillStyle(0xffebad, 0.13 * strength);
         tint.fillPoints(
           [
@@ -359,19 +369,39 @@ export class OfficeScene extends Phaser.Scene {
         y = prop.y * 6.4;
       const size = 0.75 * (prop.kind === "meeting-table" ? 144 : prop.size);
       const width = (amenity?.w ?? size) * Math.min(1.18, Math.sqrt(stretch));
-      const key = this.textures.exists("local-" + prop.kind)
-        ? "local-" + prop.kind
-        : prop.kind === "arcade"
-          ? "cabinet-" + (this.machines.length % 6)
-          : prop.kind === "workstation"
-            ? "station-" + (prop.workstationModel || "desktop")
-            : prop.kind === "meeting-table"
-              ? "boardroom"
-              : prop.kind;
+      const venue = venueArt(prop);
+      const role =
+        prop.kind === "workstation"
+          ? prop.id.startsWith("life-studio-")
+            ? "studio"
+            : ((this.state.stationAgents ?? this.state.agents)
+                .find((a) => a.id === prop.agentId)
+                ?.role.toLowerCase() ?? "")
+          : "";
+      const model =
+        prop.workstationModel ??
+        (/program|desenvol|engineer|developer|software/.test(role) ? "dual-monitor" : "desktop");
+      const key = venue
+        ? "life-" + venue
+        : this.textures.exists("local-" + prop.kind)
+          ? "local-" + prop.kind
+          : prop.kind === "arcade"
+            ? "cabinet-" + (this.machines.length % 6)
+            : prop.kind === "workstation"
+              ? "station-" + model
+              : prop.kind === "meeting-table"
+                ? "boardroom"
+                : prop.kind;
+      if (venue && !this.textures.exists(key)) {
+        const art = this.make.graphics({ x: 0, y: 0 });
+        const height = venueTexture(art, venue);
+        art.generateTexture(key, 82, height);
+        art.destroy();
+      }
       if (!this.textures.exists(key) && (prop.kind === "workstation" || prop.kind === "meeting-table")) {
         const art = this.make.graphics({ x: 0, y: 0 });
         if (prop.kind === "workstation") {
-          drawStation(art, prop.workstationModel || "desktop");
+          drawStation(art, model);
           art.generateTexture(key, 100, 74);
         } else {
           drawConference(art);
@@ -404,7 +434,8 @@ export class OfficeScene extends Phaser.Scene {
         this.machines.push({ image, graphic: this.add.graphics().setData("officeProp", true) });
       if (prop.kind === "workstation" && !key.startsWith("local-")) {
         this.stations.push({
-          prop,
+          prop: { ...prop, workstationModel: model },
+          role,
           image,
           amount: 0,
           graphic: this.add.graphics().setData("officeProp", true),
@@ -511,6 +542,7 @@ export class OfficeScene extends Phaser.Scene {
       const signature = JSON.stringify([
         this.viewport,
         this.state.props,
+        this.state.stationAgents?.map((agent) => [agent.id, agent.role]),
         this.state.areas,
         this.state.floorColor,
         this.state.lighting,
@@ -537,6 +569,7 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     this.paintDaylight(time);
+    this.state.cue?.(this.state.weather?.rain ? "rain" : "dry");
     const tick = this.state.reducedMotion ? 0 : Math.floor(time / 125);
     if (this.machines.length && (this.machineTick !== tick || this.dragging)) {
       this.machineTick = tick;
@@ -572,6 +605,7 @@ export class OfficeScene extends Phaser.Scene {
             available,
           )
         : {};
+    if (!snapshot && previous < 0.7 && this.traffic.open >= 0.7) this.state.cue?.("lift");
     if (trip.leave) this.removeActor(trip.leave);
     if (this.shutters && entrance && (previous !== this.traffic.open || snapshot))
       paintLift(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
@@ -833,6 +867,20 @@ export class OfficeScene extends Phaser.Scene {
                       : seated
                         ? "sit"
                         : routine.pose;
+      const furnishing = plan?.propId ? this.state.props.find((p) => p.id === plan.propId) : undefined;
+      if (!held && !this.state.editing && this.state.animated) {
+        if (moving) this.state.cue?.("step");
+        else if (pose === "type") this.state.cue?.("key");
+        else if (pose === "talk" || (arrived && plan?.label === "Gravando")) this.state.cue?.("voice");
+        if (
+          arrived &&
+          plan?.turn &&
+          (plan.turnTime ?? 0) >= 2300 &&
+          (plan.turnTime ?? 0) < 2440 &&
+          furnishing?.kind === "pool-table"
+        )
+          this.state.cue?.("shot");
+      }
       if (routine.pose === "drink") this.heldCups.set(agent.id, time + 10000);
       const carrying = moving && (this.heldCups.get(agent.id) ?? 0) > time;
       const dir: Facing =
@@ -859,7 +907,6 @@ export class OfficeScene extends Phaser.Scene {
       const expression = manner(agent, pose, still ? 0 : time, still, time < actor.turnUntil, celebrating);
       if (expression.gesture === "glasses" && appearance.accessory !== "glasses")
         expression.gesture = "breathe";
-      const furnishing = plan?.propId ? this.state.props.find((p) => p.id === plan.propId) : undefined;
       let screenX = actor.point.x * this.viewport.stretch;
       // A wide viewport stretches the aisles more than furniture. Ease onto the actual seat.
       if (furnishing && plan && isAmenity(furnishing.kind) && !departing) {
@@ -891,7 +938,12 @@ export class OfficeScene extends Phaser.Scene {
         actor.sprite.setTint(0xaff6ff, 0xaff6ff, 0xffffff, 0xffffff);
       else actor.sprite.setTint(selected ? 0xfff3c4 : 0xffffff);
       const stateBadge = compactAgentState(agent.status, actor.hovered || this.state.selectedId === agent.id);
-      if (arrived && furnishing && isAmenity(furnishing.kind) && routine.label)
+      if (
+        arrived &&
+        furnishing &&
+        (isAmenity(furnishing.kind) || furnishing.id.startsWith("life-") || furnishing.kind === "fridge") &&
+        routine.label
+      )
         stateBadge.label = routine.label;
       const signal =
         time < actor.completedUntil
@@ -990,6 +1042,7 @@ export class OfficeScene extends Phaser.Scene {
         station.amount,
         instant ? 0 : time,
         image.angle,
+        station.role,
       );
     }
     if (this.sun.daylight < 1) {

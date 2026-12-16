@@ -1,3 +1,4 @@
+import { WealthForecast } from './WealthForecast';
 import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, ChartNoAxesCombined, House, Plus, RefreshCw, Wrench, X } from 'lucide-react';
@@ -361,7 +362,7 @@ function Independence({ settings, onSave, invested }: { settings: ReportSettings
   );
 }
 
-function NetWorth({ data, finance, month }: { data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
+function NetWorth({ data, finance, month, uid, discreet }: { uid:string; discreet:boolean; data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
   const [year, monthIndex] = month.split('-').map(Number);
   const span = Math.min(6, (year - 1900) * 12 + monthIndex);
   const paid = new Map(finance.invoices.map(invoice => [invoice.cardId + '/' + invoice.month, invoice.paidDate]));
@@ -419,11 +420,12 @@ function NetWorth({ data, finance, month }: { data: Data; finance: ReturnType<ty
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      <WealthForecast uid={uid} discreet={discreet} period={month} settings={data.settings} worth={current.worth}/>
     </section>
   );
 }
 
-export default function AssetsPanel({ data, finance, month }: { data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
+export default function AssetsPanel({ data, finance, month, uid, discreet }: { uid:string; discreet:boolean; data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
   const [editing, setEditing] = useState<Asset | null | undefined>(undefined);
   const [tab, setTab] = useState<'all' | 'investment' | 'property'>('all');
   const [updatingQuotes, setUpdatingQuotes] = useState(false);
@@ -545,7 +547,7 @@ export default function AssetsPanel({ data, finance, month }: { data: Data; fina
           ))}</ul>
         </section>}
       </div>}
-      <NetWorth data={data} finance={finance} month={month} />
+      <NetWorth uid={uid} discreet={discreet} data={data} finance={finance} month={month} />
       <Independence settings={data.settings} onSave={data.saveSettings} invested={invested} />
     </div>
   );

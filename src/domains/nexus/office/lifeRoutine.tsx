@@ -1,0 +1,75 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { OfficeAgent, OfficeFloor } from './officeModel';
+import {destination,duty,evolve,free,initial,position,titles,type Lives,type Routine} from './lifeCycle';
+import {planOfficeLife} from './useOfficeLife';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+
+export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFloor[],live:boolean,active:boolean) {
+  const input=useRef({agents,floors,live});
+  useEffect(()=>{input.current={agents,floors,live};},[agents,floors,live]);
+  const [state,setState]=useState<{scope:string;lives:Lives}>({scope:'',lives:{}});
+  useEffect(()=>{
+    if(!active||!scope) return;
+    const key='office.life.v1:'+scope;
+    let lives:Lives={};
+    try {
+      const previous=JSON.parse(localStorage.getItem(key)||'{}');
+      for(const agent of input.current.agents){
+        const record=previous?.[agent.id];
+        if(record && typeof record.contacts==='object' && record.contacts && Object.hasOwn(titles,record.stop)
+          && [record.energy,record.fun,record.hunger,record.hygiene,record.round].every(Number.isFinite)){
+          lives[agent.id]={...record,since:Date.now()};
+        }
+      }
+    } catch { /* New local session */ }
+    let ticks=0;
+    const save=()=>{try{localStorage.setItem(key,JSON.stringify(lives));}catch{/* Session only */}};
+    function advance(){
+      if(document.hidden)return;
+      const {agents,floors,live}=input.current;
+      const now=Date.now();
+      const next:Lives={};
+      for(const a of agents){
+        const home=floors.find(f=>f.id===a.floorId);
+        const options=new Set(floors.filter(f=>f.operationId===home?.operationId).map(destination));
+        next[a.id]=evolve(a,lives[a.id]??initial(a,now),now,options);
+      }
+      if(++ticks%6===0){
+        const visitors=agents.map(a=>position(a,next,floors,live));
+        for(const f of floors){
+          const team=visitors.filter(a=>a.floorId===f.id && free(a));
+          if(team.length<2)continue;
+          const poses=planOfficeLife(team,f.areas,f.props??[],true,now);
+          for(const [id,pose] of poses){
+            const friend=pose.partner??(pose.propId && team.find(a=>a.id!==id && poses.get(a.id)?.propId===pose.propId)?.id);
+            if(friend && next[id]) next[id].contacts={...next[id].contacts,[friend]:(Number(next[id].contacts[friend])||0)+1};
+          }
+        }
+      }
+      lives=next;
+      setState({scope,lives});
+      if(ticks%6===0)save();
+    }
+    advance();
+    const timer=window.setInterval(advance,5000);
+    window.addEventListener('pagehide',save);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('pagehide',save);save();};
+  },[scope,active]);
+  const lives=state.scope===scope && active ? state.lives : {};
+  const display = useMemo(()=>active ? agents.map(a=>position(a,lives,floors,live)):agents,[agents,lives,floors,live,active]);
+  return {agents:display,lives};
+}
+
+export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAgent[];life:Routine}){
+  const masked=useHubPrivacy();
+  const friends=Object.entries(life.contacts).sort((a,b)=>b[1]-a[1]).map(([id])=>agents.find(a=>a.id===id)?.name).filter(Boolean).slice(0,3);
+  return <details className="office-task-card">
+    <summary>Modo Vida · {free(agent)?titles[life.stop]:'Rotina em pausa'}</summary>
+    <p>{duty(agent,Date.now())?'No expediente':'Fora do expediente'} · Simulação local</p>
+    {masked?'****':<>
+      {Object.entries({'Energia':life.energy,'Saciedade':100-life.hunger,'Diversão':life.fun,'Higiene':life.hygiene}).map(([label,n])=>
+        <label key={label} className="flex items-center justify-between gap-2 text-xs">{label}<progress className="h-2 w-24 accent-primary-400" max={100} value={n}/></label>)}
+      <p>Convívio mais frequente · {friends.join(', ')||'Sem encontros ainda'}</p>
+    </>}
+  </details>;
+}

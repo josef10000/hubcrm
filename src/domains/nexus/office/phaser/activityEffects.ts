@@ -134,7 +134,63 @@ export function paintActivity(g: Ink, a: Activity) {
     cy = p.y * 6.4;
   const width = p.size * 0.75 * Math.min(1.18, Math.sqrt(a.stretch));
   const angle = ((p.rotation ?? 0) * Math.PI) / 180;
+  if (plan?.label === "Assistindo") {
+    const line = Math.round(4 * Math.sin(time / 440));
+    g.fillStyle(0xffd491, 0.08).fillEllipse(x, y - 18, 33, 34);
+    g.fillStyle(0xac3549).fillRect(x + 5, y - 15, 10, 9);
+    g.fillStyle(0xffedd6)
+      .fillRect(x + 7, y - 15, 2, 9)
+      .fillRect(x + 12, y - 15, 2, 9);
+    for (let i = 0; i < 4; i++) g.fillStyle(0xffecb3).fillCircle(x + 6 + i * 2.5, y - 16 - (i % 2), 2);
+    g.fillStyle(skin).fillCircle(x + 4, y - 19 + line, 2);
+    return;
+  }
+  if (plan?.label === "Gravando") {
+    g.fillStyle(0x452632).fillRoundedRect(cx - 14, cy - 41, 28, 10, 3);
+    g.fillStyle(0xfe665b, 0.76 + 0.21 * Math.cos(time / 330)).fillCircle(cx - 9, cy - 36, 2.5);
+    for (let i = 0; i < 5; i++) {
+      const amp = 1 + Math.round(2 * Math.abs(Math.cos(i + time / 182)));
+      g.fillStyle(0xffd2af).fillRect(cx - 4 + i * 3, cy - 36 - amp, 2, amp * 2);
+    }
+    return;
+  }
+  if (plan?.label === "No jardim" || plan?.label === "No terraço") {
+    const phase = (time % 7600) / 7600;
+    const wing = 2 + Math.round(Math.sin(time / 87) * 1.8);
+    const bx = x + 23 * Math.cos(phase * 6.28),
+      by = y - 47 + 5 * Math.sin(phase * 12.56);
+    for (const s of [-1, 1]) g.fillStyle(0xffbd65).fillEllipse(bx + (s * wing) / 2, by, wing, 6);
+    g.fillStyle(0x402738).fillRect(bx, by - 2, 1, 5);
+    return;
+  }
   switch (p.kind) {
+    case "fridge": {
+      g.save()
+        .translateCanvas(cx, cy)
+        .rotateCanvas(angle)
+        .scaleCanvas(width / 82, width / 82);
+      if (p.id.startsWith("life-spa-")) {
+        for (let i = 0; i < 9; i++) {
+          const drop = (time / 30 + i * 15) % 10;
+          g.fillStyle(0xd5ffff, 0.88).fillRect(-10 + i * 2, -28 + Math.floor(drop), 1, 2);
+        }
+        g.fillStyle(0xff9571).fillRect(21, -20, 7, 4);
+        steam(g, 12, -37, time);
+      } else if (elapsed < 3300) {
+        const opening = Math.min(1, elapsed / 550, (3300 - elapsed) / 550);
+        g.fillStyle(0x39556d).fillRect(0, -22, Math.round(25 * opening), 35);
+        if (opening > 0.85) {
+          for (let i = 0; i < 3; i++) {
+            g.fillStyle(0x8dcbd9).fillRect(1, -15 + i * 11, 23, 2);
+            g.fillStyle(i === 1 ? 0xe68d5d : 0xe1faff).fillRect(4, -20 + i * 11, 7, 5);
+            g.fillStyle(0x79b3af).fillRect(15, -21 + i * 11, 5, 6);
+          }
+        }
+        g.fillStyle(0xb4cece).fillRect(Math.round(25 * opening), -22, Math.round(27 - 23 * opening), 36);
+      }
+      g.restore();
+      break;
+    }
     case "pool-table":
     case "air-hockey":
     case "foosball":

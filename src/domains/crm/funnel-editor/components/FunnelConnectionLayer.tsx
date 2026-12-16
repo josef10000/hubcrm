@@ -13,6 +13,7 @@ interface FunnelConnectionLayerProps {
   selectedConnectionId: string | null;
   highlightedConnections: ReadonlySet<string>;
   dimUnrelated: boolean;
+  flow?: Record<string,number>;
   onSelect(connectionId: string): void;
   onLabelChange?(connectionId: string, label: string): void;
 }
@@ -23,6 +24,7 @@ export function FunnelConnectionLayer({
   selectedConnectionId,
   highlightedConnections,
   dimUnrelated,
+  flow,
   onSelect,
   onLabelChange,
 }: FunnelConnectionLayerProps) {
@@ -65,6 +67,8 @@ export function FunnelConnectionLayer({
             : connection.color || intent.stroke;
           const path = calculateConnectionPath(from, to, routingStyle);
           const midpoint = getConnectionMidpoint(from, to, routingStyle);
+          const volume = flow?.[connection.id] ?? 0;
+          const particles = volume > 0 ? Math.min(4, Math.max(1, Math.ceil(Math.log10(volume+1)))) : 0;
           const labelWidth = Math.min(
             148,
             Math.max(
@@ -110,6 +114,13 @@ export function FunnelConnectionLayer({
                 markerEnd={`url(#${marker})`}
                 className="pointer-events-none"
               />
+              {particles>0 && !dimmed && <g aria-hidden="true" className="pointer-events-none motion-reduce:hidden">
+                {Array.from({length:particles},(_,i)=><g key={i}>
+                  <circle r="8" fill="#2dd4bf" opacity=".24"/>
+                  <circle r="3.8" fill="#99f6e4" stroke="#0f766e" strokeWidth="1"/>
+                  <animateMotion path={path} dur="3.4s" begin={(-3.4*i/particles)+'s'} repeatCount="indefinite"/>
+                </g>)}
+              </g>}
               {showLabel && (
                 <foreignObject
                   x={midpoint.x - labelWidth / 2}

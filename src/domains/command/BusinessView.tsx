@@ -18,7 +18,10 @@ const DecisionCenter = lazy(() => import('./DecisionCenter'));
 const Vault = lazy(() => import('./Vault'));
 const Insights = lazy(() => import('./Insights'));
 
-type Sale = {
+import InvestmentRadar from './InvestmentRadar';
+
+export type Sale = {
+  productId?: string;
   id: string;
   at: number;
   origin: string;
@@ -132,6 +135,7 @@ export default function BusinessView() {
             <button type="button" onClick={()=>setParams({tab:'saude'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">SAÚDE DOS DADOS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':data?.partial||priorities.length||isError||isPending?'Verificar registros':'Verificações em dia'} →</strong><span className="mt-2 block text-sm text-text-muted">{data?`Consulta às ${new Date(data.readAt).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})}`:'Cobertura do período atual'}</span></button>
             <button type="button" onClick={()=>setParams({tab:'vendas'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">VENDAS</span><strong className="mt-3 block text-lg">{report.isPending?'Consultando…':report.isError?'Consulta indisponível':`${privateMode?'****':rows.length} registros no período`} →</strong><span className="mt-2 block text-sm text-text-muted">Abrir resultados comerciais.</span></button>
           </div>
+          {!privateMode && <InvestmentRadar rows={rows} days={days} setDays={value=>{setDays(value);setShown(30);}} loading={report.isPending} unavailable={report.isError} partial={Boolean(data?.partial||data?.invalid||data?.duplicates)}/>}
           {priorities.length>0 && <section aria-label="Prioridades" className="divide-y divide-current/10">
             <h3 className="pb-2 font-semibold">Por onde começar</h3>
             {priorities.map(([count,title,advice,url])=><Link key={title} to={url} className="flex items-center justify-between gap-3 py-3 text-sm hover:text-primary-400">

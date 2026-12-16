@@ -1,3 +1,4 @@
+import {lifeFloor,venueTemplates,venueIds,type Venue} from './lifeFloors';
 import type {OfficeAppearance} from '../officeArt/wardrobe';
 import { amenityCatalog, gymAreas, gymFloor, isGym, commonsAreas, commonsFloor, isCommonsFloor, type AmenityKind } from "./commonsFloor";
 import { gamesFloor } from "./gamesFloor";
@@ -51,7 +52,7 @@ export interface OfficeArea {
   kind?: OfficeRoomKind;
 }
 
-export interface OfficeOperation { gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
+export interface OfficeOperation { lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
 
 export interface OfficeFloor {
   id: string;
@@ -75,6 +76,9 @@ export interface OfficeAgent {
   look: number;
   appearance?: OfficeAppearance;
   accessibility?: OfficeAccessibility;
+  birthday?: string;
+  workStart?: string;
+  workEnd?: string;
   personality?: 'balanced' | 'social' | 'calm' | 'active';
   workstationModel?: OfficeWorkstationModel;
   status: AgentStatus;
@@ -170,7 +174,7 @@ export function createOperationFloor(operationId: string, operationName: string,
   return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
 }
 
-export type OfficeFloorTemplate = 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym';
+export type OfficeFloorTemplate = Venue | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym';
 export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
   { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
@@ -180,10 +184,12 @@ export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: s
   { id: 'arcade', name: 'Jogos · salão aberto', purpose: 'Diversão', areas: [{ name:'Salão de jogos', kind:'game', color:'#cc83d8' }] },
   { id:'gym',name:'Academia · cardio, musculação e boxe',purpose:'Treino',areas:[...gymAreas] },
   { id: 'commons', name: 'Refeitório · lojinha e cozinha', purpose: 'Lojinha, cozinha e mesas', areas: [...commonsAreas] },
+  ...venueTemplates,
   { id: 'social', name: 'Copa e descanso', purpose: 'Descanso e convivência', areas: [{ name: 'Copa', kind: 'kitchen', color: '#e3b96f' }, { name: 'Sala de jogos', kind: 'game', color: '#a695dc' }, { name: 'Lounge', kind: 'lounge', color: '#c38fbd' }, { name: 'Área comum', kind: 'bay', color: '#67c9c0' }] },
 ];
 
 export function createTemplateFloor(operationId: string, index: number, templateId: OfficeFloorTemplate, style: OfficeFloorStyle): OfficeFloor {
+  if(venueIds.includes(templateId as Venue))return lifeFloor(operationId,templateId as Venue,crypto.randomUUID());
   if(templateId==='gym')return gymFloor(operationId,crypto.randomUUID());
   if (templateId === 'commons') return commonsFloor(operationId,crypto.randomUUID());
   if (templateId === 'arcade') return gamesFloor(operationId,crypto.randomUUID());

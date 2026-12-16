@@ -1,28 +1,33 @@
-# Mapa de funcionalidades das áreas do Hub
+# Guia de operação do Hub Central
 
-Este registro acompanha a solicitação para evoluir o Office, os agentes e os módulos conectados. Ele diferencia recursos prontos, visualizações baseadas em registros atuais e automações que precisam de serviços ou retenção histórica.
+## Hub Office
 
-| Área | Recursos já disponíveis | Continuação de produto |
-|---|---|---|
-| Hub Office | Phaser 3, andares temáticos, lazer, academia e refeitório, movimento simulado, tarefas recebidas, acompanhamento de agente, câmera por atividade, rotação de andares, iluminação por horário e marcos de operação. | Adicionar interação social encenada entre agentes com pausas naturais e câmera que prioriza agentes trabalhando e atividade dos últimos cinco minutos (implementada nesta rodada). As animações dos móveis e entrada por portas/elevadores são áreas próprias do motor e precisam ser validadas visualmente. |
-| DaVinci e agentes | Memória persistente por agente, Segundo Cérebro revisável, equipe, habilidades versionadas, missões, avaliação, limites e aprovações. | Reunir memória, decisões e resultados em uma retrospectiva por agente. Aprendizado sugerido continua sob revisão humana. |
-| Visão Executiva | Globo interativo, painéis recolhíveis, modo ambiente e replay de vendas com indicadores por dia. | Ampliar retrospectiva para indicadores e cadastros de outros módulos conforme houver registros históricos suficientes. |
-| Ideias Studio | Grafo com ideias, produtos, funis e memórias aprovadas, busca e relações entre nós. | Linha do tempo da ideia com referências aos eventos de criação e mudanças em cada módulo. |
-| Hub Commerce | Produtos físicos, estoque, pedidos, compras, fornecedores, preços, lojas e conectores preparados. | Projeção de reposição a partir de vendas registradas por SKU. Publicação e sincronização dependem das APIs dos canais. |
-| Financeiro Pessoal | Contas, cartões, orçamento, metas, investimentos, projeções e modo privacidade. | Simular patrimônio em horizontes mais longos usando hipóteses editáveis, com aviso de estimativa e sem misturar dados do negócio. |
-| Arquiteto de Funis | Blocos configuráveis, produtos vinculados, diagnósticos, simulação, métricas e reprodução de jornadas observadas. | Mostrar gargalos por etapa e sugerir alterações somente quando houver eventos suficientes para comparação. |
-| Chat | Conversas por agente, voz, tarefas, threads e respostas. | Atalho para abrir uma conversa como uma ramificação independente preservando a conversa original. Persistência entre canais depende da identidade e do armazenamento do gateway. |
-| Conexões | Configuração para gateway, Hermes, OpenCode, canais sociais, saúde, custos, permissões e estado do serviço. | Mapa de dependências com estado observado por serviço, usando o heartbeat da VPS. |
-| Máquina do Tempo | Linha do tempo de eventos comerciais e consulta histórica de vendas, sessões e estornos por intervalos disponíveis. | Snapshot histórico uniforme de todos os módulos. Sem snapshots guardados desde a alteração, uma tela não consegue recuperar fielmente o estado anterior de catálogos, configurações e patrimônio. |
+Abra **Hub Office → Configurar → Modo Vida**. A primeira ativação adiciona terraço, biblioteca, estúdio de gravação, jardim, cinema e vestiário à operação ativa. Ajuste o turno e o aniversário de cada agente no editor. O Office acompanha necessidades individuais e encontros enquanto a cena está visível. Os hábitos ficam no navegador por usuário e organização. A simulação é local e não envia pedidos à IA.
 
-## Critérios para ampliar histórico
+Use o acompanhamento individual ou a câmera por atividade. Uma tarefa recebida tem prioridade sobre o lazer daquele agente. O retorno ao tempo livre depende do estado recebido. A simulação não executa o trabalho da VPS. As estações variam por função. Iluminação, reflexos e objetos animados acompanham a cena. Ative o áudio e ajuste o volume para ouvir os efeitos sintetizados. O navegador pode exigir interação antes de tocar som.
 
-- Registrar evento de mudança com organização, módulo, entidade, horário, versão e origem.
-- Guardar snapshots com retenção definida e escopo por organização.
-- Não copiar credenciais nem dados financeiros pessoais para a cronologia de agentes.
-- Mostrar separadamente valores atuais, eventos registrados e estados reconstruídos.
-- Homologar restauração e exclusão antes de ativar snapshots na VPS.
+## Operações e agentes
 
-## Status
+- Em **Conexões**, selecione um serviço no mapa para investigar sua configuração. A confirmação de atividade depende de sinais recentes do serviço.
+- Em **Equipe e habilidades**, abra o diário do agente para revisar resultados, decisões e memórias aprovadas. A retrospectiva usa até 50 execuções e 30 registros de auditoria. A simulação de delegação estima o encaminhamento sem enviar uma tarefa.
+- Em **Missões**, reproduza os registros disponíveis. O histórico local tem limite de 150 eventos e pode ser complementado por execuções vinculadas.
+- No **Chat**, selecione mensagens e use **Ramificar**. A conversa independente preserva a referência à origem e o trecho de texto escolhido. Os anexos não são copiados.
 
-Os recursos da coluna central já podem ser acessados nos respectivos módulos. A última coluna descreve trabalho ainda necessário para alcançar as sugestões em sua totalidade. A sincronização contínua, APIs de redes sociais, snapshots gerais, recomendações baseadas em IA e comunicação fora do Hub dependem de configuração da VPS ou dos respectivos serviços.
+## Vendas e planejamento
+
+| Onde abrir | O que observar |
+|---|---|
+| Visão Executiva | Use Ambiente para reduzir os controles, Operação para consultar atividade e Inteligência para explorar a distribuição geográfica. A aproximação automática respeita movimento reduzido e pode ser interrompida. |
+| Central de Negócios | Consulte o radar de investimento e teste as hipóteses de margem. Vendas físicas agrupadas por canal não comprovam o desempenho individual de cada item. |
+| Arquiteto de Funis | Projeção anima o fluxo estimado e permite pausá-lo. Métricas ao vivo usa eventos observados e exige rastreamento suficiente e pelo menos 30 entradas para destacar a maior queda. |
+| Ideias Studio | Selecione uma ideia e abra **Da ideia ao resultado**. O proprietário pode cruzar vendas digitais vinculadas pelo identificador do produto com custos informados para 30 dias. |
+| Hub Commerce → Estoque | Expanda **Simular expansão e reposição** para analisar demanda por SKU, componentes de kits e prazo de fornecedores. A simulação não cria compras. |
+| Financeiro Pessoal → Investimentos | Compare três cenários de patrimônio em até 30 anos. Os registros pessoais opcionais ficam no navegador e separados do histórico empresarial. |
+
+## Máquina do Tempo
+
+Em **Central de Negócios → Linha do tempo**, o proprietário pode registrar a primeira captura de hoje, escolher uma data, pesquisar e comparar com a véspera. Um registro já criado fica preservado. Não há reconstrução retroativa dos cadastros.
+
+O agendamento diário das 11h UTC registra os cadastros do dia e tenta fechar os indicadores comerciais da véspera pelo horário de Brasília. São até 50 registros resumidos por fonte, com indicação de fontes parciais ou indisponíveis. A captura não substitui um backup. O prazo de retenção é de 730 dias, com limpeza gradual de até dez registros vencidos por coleção a cada execução. As leituras da captura e do relatório comercial consomem cotas dos serviços configurados.
+
+Para verificar a operação após publicar, consulte os contadores archivesCompleted e archivesFailed da rotina diária e confira a data do primeiro fechamento na tela. As missões do navegador só aparecem onde estão salvas. O patrimônio pessoal não é enviado para o arquivo compartilhado.

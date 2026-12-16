@@ -1,3 +1,4 @@
+import {venueOf} from './lifeFloors';
 import { CommonsVisits } from "./commonsVisits";
 import { isCommonsFloor } from "./commonsFloor";
 import { useEffect, useState } from "react";
@@ -126,6 +127,10 @@ export function planOfficeLife(
     }
     return poses;
   }
+  const venue = venueOf(areas[0]);
+  const focus = venue && ({
+    spa:'fridge',cinema:'chair',garden:'sofa',terrace:'sofa',studio:'workstation',library:'bookshelf',
+  } as const)[venue];
   const available = agents
     .filter((agent) => !agent.walking && (agent.status === "idle" || agent.status === "break"))
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -138,7 +143,7 @@ export function planOfficeLife(
   const otherRooms = areas.filter((room) => !nearLounge(room));
   const canChat = (a: OfficeAgent, b: OfficeAgent) => {
     const phase = Math.floor(now / 45000) % 3;
-    return phase !== 2 && (phase === 1 || a.personality === "social" || b.personality === "social");
+    return !venue && phase !== 2 && (phase === 1 || a.personality === "social" || b.personality === "social");
   };
   // Reserve the café before assigning independent breaks, regardless of agent order.
   let loungeVisitors = socialAgents.length >= 2 && canChat(socialAgents[0], socialAgents[1]) ? 2 : 0;
@@ -170,8 +175,9 @@ export function planOfficeLife(
     const choices = props.filter(
       (prop) =>
         !prop.hidden &&
-        (loungeVisitors < 2 || !nearLounge(prop)) &&
-        [
+        (focus || loungeVisitors < 2 || !nearLounge(prop)) &&
+        (focus ? prop.kind === focus : [
+          "fridge",
           "coffee-table",
           "pool-table",
           "pouf",
@@ -180,12 +186,12 @@ export function planOfficeLife(
           "kitchen-counter",
           "whiteboard",
           "chair",
-        ].includes(prop.kind) &&
+        ].includes(prop.kind)) &&
         (occupied.get(prop.id) || 0) < (prop.kind === "pool-table" || prop.kind === "sofa" ? 2 : 1),
     );
     const furniture =
-      !atDesk && !social && choices.length && cycle % 4 !== 0
-        ? choices[(seed + cycle) % choices.length]
+      !atDesk && !social && choices.length && (focus || cycle % 4 !== 0)
+        ? choices[(seed + (focus ? 0 : cycle)) % choices.length]
         : undefined;
     const slot = furniture ? (occupied.get(furniture.id) ?? 0) : 0;
     if (furniture) occupied.set(furniture.id, slot + 1);
@@ -231,7 +237,7 @@ export function planOfficeLife(
         : social
           ? chatY
           : (atDesk ? home.y : area.y) + 8;
-    const facing = byWindow
+    const facing = venue==="cinema" && seated ? "up" : byWindow
       ? "up"
       : !item
         ? undefined
@@ -246,7 +252,9 @@ export function planOfficeLife(
               : "down";
     // Shared world time gives the pair alternating turns despite different arrival times.
     const speaking = Math.floor(now / 3500) % 2 === socialIndex % 2 && now % 3500 < 2950;
-    const label = byWindow
+    const label = venue && furniture ? {
+        spa:"Na ducha",cinema:"Assistindo",garden:"No jardim",terrace:"No terraço",studio:"Gravando",library:"Lendo",
+      }[venue] : kind==="fridge" ? "Pegando água" : byWindow
       ? "Na janela"
       : atDesk
         ? station

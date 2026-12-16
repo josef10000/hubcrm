@@ -1,3 +1,4 @@
+import {BranchConversation, BranchOrigin} from '../workspace/BranchConversation';
 import { AgentDeliveries } from './AgentDeliveries';
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
 import { ChatWindowHeader } from './ChatWindowHeader';
@@ -259,6 +260,7 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
       )}
 
       {chat.agentId && effectiveOrgId && <AgentDeliveries key={effectiveOrgId+chat.id} org={effectiveOrgId} chat={chat.id}/>}
+      {onOpenChat && <BranchOrigin chat={chat} open={onOpenChat}/>}
       {/* Histórico de mensagens */}
       <ChatMessageTimeline
         messages={filteredMessages}
@@ -307,7 +309,7 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
 
       {/* Input de Mensagem / Barra de Seleção em Lote */}
       {isSelectionMode ? (
-        <div className="bg-primary-500/10 border-t border-primary-500/20 p-4 flex items-center justify-between animate-in slide-in-from-bottom duration-300 z-10">
+        <div className="bg-primary-500/10 border-t border-primary-500/20 p-4 flex flex-wrap gap-2 items-center justify-between animate-in slide-in-from-bottom duration-300 z-10">
           <div className="flex items-center gap-3">
             <button 
               onClick={clearSelection}
@@ -320,8 +322,10 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
               {selectedMessageIds.length} mensagem{selectedMessageIds.length > 1 ? 's' : ''} selecionada{selectedMessageIds.length > 1 ? 's' : ''}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <button 
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenChat && effectiveOrgId && userProfile?.uid && <BranchConversation chat={chat} org={effectiveOrgId} uid={userProfile.uid}
+              messages={messages.filter(m=>selectedMessageIds.includes(m.id))} open={id=>{clearSelection();onOpenChat(id);}}/>}
+            <button
               onClick={() => {
                 const selectedTexts = messages
                   .filter(m => selectedMessageIds.includes(m.id))

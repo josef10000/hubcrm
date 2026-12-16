@@ -1,6 +1,8 @@
+import { AgentRetrospective } from './AgentRetrospective';
+import { DelegationPreview } from './DelegationPreview';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bot, BookOpen, Network } from 'lucide-react';
+import { Bot, BookOpen, Network, History, Workflow } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { Button } from '@shared/design-system';
@@ -38,7 +40,7 @@ function read(scope: string) {
   }
 }
 
-function Workspace({ scope, agents, executions = [], controller }: Props & { scope: string }) {
+function Workspace({ scope, orgId, agents, executions = [], controller }: Props & { scope: string }) {
   const [stored, store] = useState(() => read(scope));
   const [query] = useSearchParams();
   const initial = query.get('agentId');
@@ -95,6 +97,8 @@ function Workspace({ scope, agents, executions = [], controller }: Props & { sco
           { label: 'DaVinci', Icon: Bot },
           { label: 'Equipe', Icon: Network },
           { label: 'Habilidades', Icon: BookOpen },
+          { label: 'Diário e evolução', Icon: History },
+          { label: 'Delegação', Icon: Workflow },
         ].map(({ label, Icon }) => (
           <Button
             type="button"
@@ -123,7 +127,18 @@ function Workspace({ scope, agents, executions = [], controller }: Props & { sco
         </p>
       )}
       <section className="ops-divider">
-        {tab === 'DaVinci' ? (
+        {tab === 'Delegação' && controller?.data ? (
+          <DelegationPreview data={controller.data} plan={plan}/>
+        ) : tab === 'Diário e evolução' && agent && controller?.data ? (
+          <div className="space-y-4">
+            <Field label="Agente do diário">
+              <HubSelect value={agent.id} onChange={e=>select(e.target.value)}>
+                {agents.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+              </HubSelect>
+            </Field>
+            <AgentRetrospective key={agent.id} data={controller.data} orgId={orgId} agent={agent} plan={plan}/>
+          </div>
+        ) : tab === 'DaVinci' ? (
           <Profile plan={plan} save={save} agents={agents} />
         ) : tab === 'Habilidades' ? (
           <TeamSkills plan={plan} agents={agents} save={save} />

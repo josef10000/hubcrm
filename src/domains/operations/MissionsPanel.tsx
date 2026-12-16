@@ -1,3 +1,4 @@
+import { MissionReplay } from './missions/MissionReplay';
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronRight, Pause, Play, Plus, Send } from "lucide-react";
@@ -300,6 +301,7 @@ function Workspace({ controller, data, store }: Props & { store: string }) {
               </button>
             )}
             <p className="ops-note">Para interromper pedidos já enviados, use a área de Execuções.</p>
+            {!privacy && <MissionReplay key={m.id} mission={m} data={data}/>}
             <MissionSteps
               m={m}
               data={data}

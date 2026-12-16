@@ -1,7 +1,8 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Globe2, Radar } from 'lucide-react';
+import { saleCamera } from './saleCamera';
+import { Globe2, Radar, ChartNoAxesCombined } from 'lucide-react';
 import { useUI } from '@/contexts/UIContext';
 import { getThemePalette } from '@shared/utils/themePalette';
 import { useGlobeSales, type GlobeSaleRegion } from '../hooks/useGlobeSales';
@@ -24,6 +25,8 @@ import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { brDay } from '@/shared/intelligence';
 import { useGlobeChime } from '../hooks/useGlobeChime';
 
+const RegionInsights = React.lazy(() => import('./GlobeInsights').then(m=>({default:m.RegionInsights})));
+const OperationToday = React.lazy(() => import('./GlobeInsights').then(m=>({default:m.OperationToday})));
 const Replay = React.lazy(() => import('./ExecutiveReplay'));
 const EARTH_RADIUS = 1;
 const OUTER_ATMOSPHERE_RADIUS = 1.018;
@@ -42,9 +45,9 @@ export type GlobeQuality = 'auto' | 'economy' | 'high';
 export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay, ambient, reportOrg }: { focus?: boolean; quality?: GlobeQuality; replay?: boolean; ambient?: boolean; reportOrg?: string }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
-  const [style, setStyle] = useState(globeStyle);
+  const [style, setStyle] = useState<'operation'|'intelligence'|'minimal'|'realistic'>(globeStyle);
   const [webglFailed, setWebglFailed] = useState(false);
-  const viewMode: 'satellite' | 'operations' = style === 'operation' ? 'operations' : 'satellite';
+  const viewMode: 'satellite' | 'operations' = (style === 'operation' || style === 'intelligence') && !ambient ? 'operations' : 'satellite';
   useEffect(() => {
     const onChange = () => setStyle(globeStyle());
     window.addEventListener('hub-globe-style', onChange);
@@ -60,7 +63,41 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
   const privateMode = useHubPrivacy();
   const { sound, toggleSound } = useGlobeChime(notice?.id, privateMode);
   const saleEffectRef = useRef<((regions: GlobeSaleRegion[]) => void) | null>(null);
+  const flightAllowed = useRef(true);
+  useEffect(()=>{flightAllowed.current=!privateMode && !ambient;},[privateMode,ambient]);
   const show = React.useCallback((region: GlobeSaleRegion) => saleEffectRef.current?.([region]), []);
+  const densityLayer = useRef<THREE.Group | null>(null);
+  useEffect(() => {
+    const parent = densityLayer.current;
+    if (!parent || loading || ambient || focus || replay || privateMode || salesUnavailable || style !== 'intelligence') return;
+    const groups = new Map<string, {lat:number; lon:number; count:number}>();
+    for (const {regionLat: lat, regionLon: lon} of sales) {
+      if (lat == null || lon == null) continue;
+      const key = lat.toFixed(1) + ',' + lon.toFixed(1);
+      const group = groups.get(key) ?? {lat,lon,count:0};
+      group.count++;
+      groups.set(key,group);
+    }
+    if (!groups.size) return;
+    const points = [...groups.values()].sort((a,b)=>b.count-a.count).slice(0,250);
+    const geometry = new THREE.SphereGeometry(1,12,8);
+    const material = new THREE.MeshBasicMaterial({color:palette.lightHex,transparent:true,opacity:0.86});
+    const markers = new THREE.InstancedMesh(geometry,material,points.length);
+    const pin = new THREE.Object3D();
+    points.forEach(({lat,lon,count},index)=>{
+      latLonToVector3(lat,lon,1.013,pin.position);
+      pin.scale.setScalar(.006 + .015*Math.sqrt(count/points[0].count));
+      pin.updateMatrix();
+      markers.setMatrixAt(index,pin.matrix);
+    });
+    parent.add(markers);
+    return () => {
+      markers.removeFromParent();
+      markers.dispose();
+      material.dispose();
+      geometry.dispose();
+    };
+  }, [style, sales, salesUnavailable, loading, ambient, focus, replay, privateMode, quality, palette.lightHex]);
   const modeMaterialRef = useRef<THREE.ShaderMaterial | null>(null);
   const operationsOverlayRef = useRef<THREE.Group | null>(null);
   const viewModeRef = useRef<'satellite' | 'operations'>(viewMode);
@@ -172,6 +209,7 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
     let resumeTimer: number | null = null;
 
     const onControlStart = () => {
+      flight.cancel();
       isInteracting = true;
       if (resumeTimer !== null) {
         window.clearTimeout(resumeTimer);
@@ -192,6 +230,8 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
     const earthGroup = new THREE.Group();
     earthGroup.rotation.y = -0.7;
     scene.add(earthGroup);
+    densityLayer.current = earthGroup;
+    const flight = saleCamera(camera,controls.target,earthGroup);
 
     // 5. Subtle Sci-Fi Orbital Rings & Tactical Grid (synced with system theme)
     const futuristicGroup = new THREE.Group();
@@ -349,6 +389,7 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
     const saleEffects = createSaleEffects(earthGroup, EARTH_RADIUS);
     saleEffectRef.current = regions => {
       const colors = getThemePalette(localStorage.getItem('hubcrm-theme') || themeColor);
+      if (flightAllowed.current && !isInteracting && regions[0] && !motionPreference.matches && document.documentElement.dataset.hubMotion!=='off') flight.focus(regions[0]);
       saleEffects.show(regions, viewModeRef.current, colors.primaryHex, colors.lightHex);
     };
 
@@ -462,6 +503,8 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
       const reducedMotion = motionPreference.matches || motion === 'off';
       const visualDelta = reducedMotion ? 0 : delta * (motion === 'soft' ? .45 : 1);
       elapsed += visualDelta;
+      if(reducedMotion || !flightAllowed.current) flight.cancel();
+      const flying=flight.update(visualDelta);
       controls.update(delta);
       if (supportsDetail && earthMat && !detailRequested && controls.getDistance() < 2.8) {
         detailRequested = true;
@@ -481,7 +524,7 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
       }
 
 
-      if (!isInteracting && !reducedMotion) {
+      if (!isInteracting && !reducedMotion && !flying) {
         earthGroup.rotation.y += AUTO_ROTATE_SPEED * visualDelta;
       }
 
@@ -520,6 +563,7 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
       modeMaterialRef.current = null;
       operationsOverlayRef.current = null;
       saleEffectRef.current = null;
+      densityLayer.current = null;
       cancelAnimationFrame(frameId);
       if (resumeTimer !== null) {
         window.clearTimeout(resumeTimer);
@@ -557,15 +601,19 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
         role="img"
       />
 
-      {!focus && !webglFailed && <div className="absolute right-3 top-3 z-30 flex hub-panel p-1" role="group" aria-label="Modo do globo">
+      {!focus && !webglFailed && <div className="absolute inset-x-1 top-2 mx-auto w-fit max-w-full z-30 flex flex-wrap justify-center hub-panel p-1" role="group" aria-label="Modo do globo">
         <button type="button" aria-pressed={style === 'realistic'} onClick={() => setStyle('realistic')}
           className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${style === 'realistic' ? 'bg-primary-400/20 text-text-main' : 'text-text-muted hover:text-text-main'}`}>
           <Globe2 size={13} aria-hidden="true" /> Satélite
         </button>
-        <button type="button" aria-pressed={viewMode === 'operations'} onClick={() => setStyle('operation')}
-          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${viewMode === 'operations' ? 'bg-primary-400/20 text-text-main' : 'text-text-muted hover:text-text-main'}`}>
+        <button type="button" aria-pressed={style === 'operation'} onClick={() => setStyle('operation')}
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${style === 'operation' ? 'bg-primary-400/20 text-text-main' : 'text-text-muted hover:text-text-main'}`}>
           <Radar size={13} aria-hidden="true" /> Operação
         </button>
+        {!replay && !privateMode && <button type="button" aria-pressed={style==='intelligence'} onClick={()=>setStyle('intelligence')}
+          className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-text-muted aria-pressed:bg-primary-400/20 aria-pressed:text-text-main">
+          <ChartNoAxesCombined size={13} aria-hidden="true"/> Inteligência
+        </button>}
       </div>}
       {webglFailed && <p className="absolute z-20" role="status">Este dispositivo não conseguiu abrir o globo 3D.</p>}
 
@@ -588,8 +636,12 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
         </div>
       )}
 
-      {((!focus && !replay && style !== 'minimal') || ambient) && <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />}
+      {(!focus && !replay && style !== 'minimal' && !ambient) && <SalesGlobeDailySummary privateMode={privateMode} sales={sales} loading={salesLoading} unavailable={salesUnavailable} total={dailyTotal} accentRgb={palette.rgb} />}
     </div>
+    {!focus && !replay && !privateMode && !ambient && <React.Suspense fallback={<span role="status">Carregando indicadores…</span>}>
+      {style==='intelligence' && <RegionInsights sales={sales} show={show} loading={salesLoading} unavailable={salesUnavailable}/>}
+      {style==='operation' && reportOrg && <OperationToday org={reportOrg} day={brDay(dayStart)}/>}
+    </React.Suspense>}
     {replay && !privateMode && <React.Suspense fallback={<p role="status">Preparando retrospectiva…</p>}>
       <Replay sales={sales} key={dayStart} day={brDay(dayStart)} org={reportOrg} show={show} sound={sound} toggleSound={toggleSound}
         loading={salesLoading} unavailable={salesUnavailable}/>

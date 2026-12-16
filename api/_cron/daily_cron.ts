@@ -22,6 +22,8 @@ export async function runDailyCron(_req: VercelRequest, res: VercelResponse) {
     const results: any = {
       financialAlerts: 0,
       supportAlerts: 0,
+      archivesCompleted: 0,
+      archivesFailed: 0,
       processedOrgs: 0
     };
 
@@ -32,6 +34,9 @@ export async function runDailyCron(_req: VercelRequest, res: VercelResponse) {
       const orgId = orgDoc.id;
       results.processedOrgs++;
       await Promise.all([
+        import('../_growth/dayArchive.js').then(m => m.dailyArchive(orgId))
+          .then(() => { results.archivesCompleted++; })
+          .catch(() => { results.archivesFailed++; console.error('[Cron] Falha ao registrar a Máquina do Tempo'); }),
         import('../_growth/automation.js').then(m => m.runAutomations(orgId))
           .catch(() => console.error('[Cron] Falha nas automações')),
         import('../_growth/insights.js').then(m => m.schedulePulse(orgId))

@@ -192,7 +192,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
               const mention = chat.unreadMentions?.[userProfile?.uid || ''] || 0;
 
               // Lógica de Identidade do Chat
-              let displayName = chat.name;
+              let displayName = 'branch' in chat ? 'Ramo · ' + chat.name : chat.name;
               let displayPhoto = '';
               
               if (chat.type === 'direct') {

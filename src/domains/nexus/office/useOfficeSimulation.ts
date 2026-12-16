@@ -1,3 +1,4 @@
+import { venueOf } from './lifeFloors';
 import { useHybridOffice } from './useHybridOffice';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isGamesFloor } from './gamesFloor';
@@ -10,7 +11,7 @@ type AgentPreview = Pick<OfficeAgent, 'floorId' | 'areaId' | 'status' | 'update'
 
 export function simulationStep(agent: OfficeAgent, floors: OfficeFloor[], step: number, index: number) {
   const currentFloor = floors.find(floor => floor.id === agent.floorId);
-  const buildingFloors = floors.filter(floor => floor.operationId === currentFloor?.operationId);
+  const buildingFloors = floors.filter(floor => !venueOf(floor.areas[0]) && floor.operationId === currentFloor?.operationId);
 
   // Dedicated destinations belong to previews only. No payments or changes to runtime tasks.
   const meal = step % 11 === 2 || step % 9 === 0;
@@ -78,6 +79,7 @@ export function useOfficeSimulation(
   ready: boolean,
   setEventLog: Dispatch<SetStateAction<string[]>>,
   runtime?: OfficeRuntimeSnapshot | null,
+  lifeMode = false,
 ) {
   const [simulation, setSimulation] = useState(true);
   const [previews, setPreviews] = useState<Record<string, AgentPreview>>({});
@@ -103,7 +105,7 @@ export function useOfficeSimulation(
   }) ?? [], [agents, floors, runtime]);
 
   const hybridAgents = useHybridOffice(liveAgents, floors);
-  const positionedAgents = useMemo(() => runtime ? hybridAgents : agents.map(agent => {
+  const positionedAgents = useMemo(() => lifeMode ? (runtime ? liveAgents : agents) : runtime ? hybridAgents : agents.map(agent => {
     const preview = previews[agent.id];
     if (!preview) return agent;
     const validLocation = floors.some(floor => floor.id === preview.floorId && floor.areas.some(area => area.id === preview.areaId));
@@ -113,13 +115,13 @@ export function useOfficeSimulation(
       ...(validLocation ? {} : { floorId: agent.floorId, areaId: agent.areaId }),
       walking: simulation && movingAgent === agent.id && preview.walking,
     };
-  }), [agents, floors, hybridAgents, movingAgent, previews, simulation, runtime]);
+  }), [agents, floors, hybridAgents, movingAgent, previews, simulation, runtime, lifeMode, liveAgents]);
 
   // Read the latest agent positions without resetting the clock on every animation.
   const current = useRef({ positionedAgents, floors });
   useEffect(() => { current.current = { positionedAgents, floors }; }, [positionedAgents, floors]);
   useEffect(() => {
-    if (!simulation || runtime || !ready || meeting) {
+    if (lifeMode || !simulation || runtime || !ready || meeting) {
       pauseUntil.current.clear();
       return;
     }
@@ -148,7 +150,7 @@ export function useOfficeSimulation(
       setEventLog(previous => [`${activityStamp()} · ${agent.name} ${action}.`, ...previous].slice(0, 40));
     }, 7200);
     return () => window.clearInterval(interval);
-  }, [simulation, runtime, ready, meeting, setEventLog]);
+  }, [simulation, runtime, ready, meeting, setEventLog, lifeMode]);
 
   useEffect(() => () => {
     window.clearTimeout(arrivalTimer.current);
@@ -207,5 +209,5 @@ export function useOfficeSimulation(
   ), [meeting, positionedAgents, runtime]);
 
   const effectiveSimulation = !runtime && simulation;
-  return { displayAgents, simulation: effectiveSimulation, toggleSimulation, reviewIds: runtime ? new Set(runtime.agents.filter(agent => agent.status === 'review').map(agent => agent.id)) : reviewIds, completeReview, meeting: runtime ? null : meeting, startMeeting };
+  return { displayAgents, simulation: effectiveSimulation, toggleSimulation, reviewIds: runtime ? new Set(runtime.agents.filter(agent => agent.status === 'review').map(agent => agent.id)) : lifeMode ? new Set<string>() : reviewIds, completeReview, meeting: runtime ? null : meeting, startMeeting };
 }

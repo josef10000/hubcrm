@@ -180,6 +180,7 @@ export function OfficeRoom({
     >
       <PhaserOffice
         state={{
+          stationAgents,
           floorId, registry,
           cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,

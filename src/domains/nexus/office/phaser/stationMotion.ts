@@ -45,19 +45,46 @@ export function paintStation(
   seated: number,
   time: number,
   rotationDegrees = 0,
+  role = "",
 ) {
   const scale = width / 100;
   g.save().translateCanvas(x, y);
   if (rotationDegrees) g.rotateCanvas((rotationDegrees * Math.PI) / 180);
   g.scaleCanvas(scale, scale).translateCanvas(-50, -37);
+  const analyst = /financ|analis|analytics|dados|vendas|gestão|econom/.test(role);
   if (working) {
     const tick = Math.floor((time + Math.abs(x + y) * 3) / 185);
-    if (model === "laptop") activity(g, 33, 10, 34, 19, tick, false);
+    if (model === "laptop") activity(g, 33, 10, 34, 19, tick, analyst);
     else if (model === "dual-monitor") {
       activity(g, 15, 2, 34, 22, tick, false);
       activity(g, 51, 2, 34, 22, tick, true);
-    } else activity(g, 28, 2, 44, 22, tick, false);
+    } else activity(g, 28, 2, 44, 22, tick, analyst);
     g.fillStyle(0x7cd9dd, 0.12).fillRect(33, 28, 34, 10);
+  }
+  if (role === "studio") {
+    g.lineStyle(3, 0x292536).lineBetween(91, 31, 82, 7).lineBetween(82, 7, 67, 13);
+    g.fillStyle(0x1e263a).fillRoundedRect(62, 11, 9, 16, 4);
+    g.fillStyle(0x95b1c5).fillRect(63, 14, 7, 5);
+    g.fillStyle(0xf7625f).fillCircle(66, 23, 1.5);
+    g.fillStyle(0x192837).fillRect(34, 5, 24, 15);
+    for (let i = 0; i < 10; i++)
+      g.fillStyle(i % 2 ? 0x65fadc : 0x86bfea).fillRect(36 + i * 2, 10 - (i % 3), 1, 3 + (i % 5));
+  } else if (/design|arte|criativ|conteúdo|ilustra|gráfic|visual/.test(role)) {
+    g.fillStyle(0x233748).fillRoundedRect(29, 26, 35, 13, 2);
+    g.fillStyle(0x99def7).fillRect(33, 28, 28, 9);
+    g.fillStyle(0x6560a1).fillTriangle(35, 36, 43, 29, 54, 36);
+    g.fillStyle(0xff957d).fillCircle(53, 31, 2);
+    const tip = working ? Math.round(5 * Math.sin(time / 600)) : 0;
+    g.lineStyle(2, 0xfff7da).lineBetween(55 + tip, 35, 66 + tip, 26);
+    [0xf98975, 0xf8da88, 0x5173ac].forEach((color, i) => g.fillStyle(color).fillCircle(78 + 5 * i, 35, 2));
+  } else if (analyst) {
+    // Compact thermal report printer beside the workstation.
+    g.fillStyle(0x384052).fillRoundedRect(4, 17, 22, 18, 2);
+    g.fillStyle(0xbcd0d4).fillRect(6, 19, 18, 12);
+    g.fillStyle(0x172934).fillRect(8, 23, 14, 3);
+    const feed = working ? Math.floor(time / 430) % 12 : 4;
+    g.fillStyle(0xfff1d6).fillRect(9, 25, 12, feed);
+    for (let i = 1; i < feed; i += 3) g.fillStyle(0x526a80).fillRect(11, 25 + i, 8, 1);
   }
   const amount = Math.max(0, Math.min(seated, 1));
   const pull = amount * amount * (3 - 2 * amount);

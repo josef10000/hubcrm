@@ -68,8 +68,12 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
     const value = stage.key === 'paidOrders' ? report?.paidOrders : report?.stages?.[stage.key];
     const previous = index === 0 ? undefined : stages[index - 1];
     const previousValue = previous ? (previous.key === 'paidOrders' ? report?.paidOrders : report?.stages?.[previous.key]) : undefined;
-    return { ...stage, value, rate: typeof value === 'number' && typeof previousValue === 'number' && previousValue > 0 ? value / previousValue : null };
+    return { ...stage, previous, previousValue, value, rate: typeof value === 'number' && typeof previousValue === 'number' && previousValue > 0 ? value / previousValue : null };
   });
+
+  const drop = report?.partial || !report?.trackingSites ? undefined : conversionRows
+    .filter(row => (row.previousValue ?? 0) >= 30 && row.rate !== null && row.rate < 1)
+    .sort((a,b)=>(a.rate ?? 1)-(b.rate ?? 1))[0];
 
   return <div onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }} className="fixed inset-0 z-[1000001] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="funnel-live-title">
     <section className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-emerald-300/15 bg-[#07111d] text-white shadow-2xl shadow-black/50">
@@ -100,9 +104,12 @@ export function FunnelLiveMetricsDialog({ orgId, productId, funnelTitle, onClose
           <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2"><div><span className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-200">Eventos capturados</span><h3 className="mt-1 font-bold">Da visita à compra</h3></div><span className="text-[10px] text-slate-500">Contagens por etapa e produto no rastreador configurado</span></div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {conversionRows.map((row, index) => <article key={row.key} className="relative overflow-hidden rounded-xl border border-white/10 bg-slate-950/60 p-3" style={{ borderTopColor: `rgba(45, 212, 191, ${Math.max(.15, .8 - index * .08)})` }}><small className="text-xs text-slate-400">{row.label}</small><strong className="mt-1 block text-xl">{typeof row.value === 'number' ? number(row.value) : report.trackingSites ? '0' : 'Sem dados'}</strong>{row.rate !== null && <span className="text-[10px] text-emerald-200">{(row.rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da etapa anterior</span>}</article>)}
+              {conversionRows.map((row, index) => <article key={row.key} data-drop={row===drop} className="data-[drop=true]:ring-1 data-[drop=true]:ring-amber-400 relative overflow-hidden rounded-xl border border-white/10 bg-slate-950/60 p-3" style={{ borderTopColor: `rgba(45, 212, 191, ${Math.max(.15, .8 - index * .08)})` }}><small className="text-xs text-slate-400">{row.label}</small><strong className="mt-1 block text-xl">{typeof row.value === 'number' ? number(row.value) : report.trackingSites ? '0' : 'Sem dados'}</strong>{row.rate !== null && <span className="text-[10px] text-emerald-200">{(row.rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% da etapa anterior</span>}</article>)}
             </div>
-            <p className="mt-3 text-[10px] leading-relaxed text-slate-500">O rastreador conta sessões com cada evento por dia; a mesma pessoa pode aparecer novamente em outro dia. As taxas são leitura operacional, não uma coorte fechada. Páginas e leads só aparecem depois que o rastreador e os eventos forem configurados.</p>
+            {drop && <p className="mt-3 text-xs text-amber-200">
+            Maior queda de volume entre etapas com pelo menos 30 registros na origem · {drop.previous?.label} → {drop.label} · {((1-(drop.rate ?? 1))*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%. Verifique o rastreamento e se o caminho exige essa etapa antes de alterar a oferta.
+          </p>}
+          <p className="mt-3 text-[10px] leading-relaxed text-slate-500">O rastreador conta sessões com cada evento por dia; a mesma pessoa pode aparecer novamente em outro dia. As taxas são leitura operacional, não uma coorte fechada. Páginas e leads só aparecem depois que o rastreador e os eventos forem configurados.</p>
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">

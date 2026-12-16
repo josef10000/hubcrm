@@ -1,41 +1,57 @@
+import { soundscape, type Cue } from "./soundscape";
 import { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Plus, Minus } from "lucide-react";
 
-export function Ambience({ zoom }: { zoom: (n: number) => void }) {
+export function Ambience({
+  zoom,
+  channel,
+}: {
+  channel: { current: ((kind: Cue) => void) | undefined };
+  zoom: (n: number) => void;
+}) {
   const [sound, setSound] = useState(false);
-  const audio = useRef<AudioContext | null>(null);
+  const [level, setLevel] = useState(() => {
+    try {
+      const value = Number(localStorage.getItem("hub-office-volume") ?? 35);
+      if (Number.isFinite(value) && value >= 0 && value <= 100) return value;
+    } catch {
+      /* Session only */
+    }
+    return 35;
+  });
+  const [failed, setFailed] = useState(false);
+  const audio = useRef<ReturnType<typeof soundscape> | null>(null);
   useEffect(
     () => () => {
-      if (audio.current) void audio.current.close();
+      channel.current = undefined;
+      void audio.current?.context.close();
+      audio.current = null;
     },
-    [],
+    [channel],
   );
   function play() {
+    setFailed(false);
     if (audio.current) {
-      void audio.current.close();
+      channel.current = undefined;
+      void audio.current.context.close();
       audio.current = null;
       setSound(false);
       return;
     }
-    const context = new AudioContext();
-    const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    let soft = 0;
-    for (let i = 0; i < samples.length; i++) {
-      soft = 0.96 * soft + 0.04 * (Math.random() - 0.5);
-      samples[i] = soft * 0.32;
+    try {
+      const synth = soundscape(level);
+      audio.current = synth;
+      channel.current = synth.cue;
+      void synth.context.resume().catch(() => setFailed(true));
+      setSound(true);
+    } catch {
+      setFailed(true);
     }
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    source.connect(context.destination);
-    source.start();
-    audio.current = context;
-    setSound(true);
   }
   useEffect(() => {
     const update = () => {
-      if (audio.current) void (document.hidden ? audio.current.suspend() : audio.current.resume());
+      if (audio.current)
+        void (document.hidden ? audio.current.context.suspend() : audio.current.context.resume());
     };
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
@@ -61,6 +77,30 @@ export function Ambience({ zoom }: { zoom: (n: number) => void }) {
           <Icon size={16} />
         </button>
       ))}
+      {sound && (
+        <label className="absolute bottom-full left-0 mb-1 flex items-center gap-2 rounded-lg bg-slate-950/85 px-3 py-2 text-xs backdrop-blur-md">
+          Volume
+          <input
+            aria-label="Volume do escritório"
+            className="w-24 accent-teal-300"
+            type="range"
+            min={0}
+            max={100}
+            value={level}
+            onChange={(e) => {
+              const volume = e.currentTarget.valueAsNumber;
+              audio.current?.gain(volume);
+              setLevel(volume);
+              try {
+                localStorage.setItem("hub-office-volume", String(volume));
+              } catch {
+                /* Session only */
+              }
+            }}
+          />
+        </label>
+      )}
+      {failed && <span role="status">Som indisponível</span>}
     </div>
   );
 }

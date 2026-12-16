@@ -13,6 +13,7 @@ import AssetsPanel from './AssetsPanel';
 
 interface AnalysisProps {
   investmentsOnly?: boolean;
+  discreet?: boolean;
   uid: string;
   finance: ReturnType<typeof usePersonalFinance>;
   month: string;
@@ -365,7 +366,7 @@ function TaxReport({ finance, year }: { finance: AnalysisProps['finance']; year:
   );
 }
 
-export default function AnalysisView({ uid, finance, month, investmentsOnly = false }: AnalysisProps) {
+export default function AnalysisView({ uid, finance, month, discreet=false, investmentsOnly = false }: AnalysisProps) {
   const [tab, setTab] = useState<Tab>(investmentsOnly ? 'patrimony' : 'monthly');
   const data = useAnalysisData(uid);
   const year = month.slice(0, 4);
@@ -386,7 +387,7 @@ export default function AnalysisView({ uid, finance, month, investmentsOnly = fa
       {(tab === 'patrimony' || tab === 'insight') && data.error && <p className="rounded-xl border border-accent-error/25 p-4 text-sm text-accent-error" role="alert">{data.error}</p>}
       {(tab === 'patrimony' || tab === 'insight') && data.loading && !data.error && <p className="text-sm text-text-muted" role="status">Carregando…</p>}
       {tab === 'insight' && !data.loading && !data.error && <Diagnostics entries={finance.entries} month={month} settings={data.settings} save={data.saveSettings} />}
-      {tab === 'patrimony' && !data.loading && !data.error && <AssetsPanel data={data} finance={finance} month={month} />}
+      {tab === 'patrimony' && !data.loading && !data.error && <AssetsPanel uid={uid} discreet={discreet} data={data} finance={finance} month={month} />}
     </div>
   );
 }

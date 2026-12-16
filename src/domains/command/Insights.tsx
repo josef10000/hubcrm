@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { growthRequest } from '@/shared/growth/growthApi';
-import { periods, currency, type Activity, type Intelligence, type PeriodKey } from '@/shared/intelligence';
+import { brDay, windowFor, periods, currency, type Activity, type Intelligence, type PeriodKey } from '@/shared/intelligence';
+import { ArchivePanel } from './ArchivePanel';
 import { HistoryChart } from './HistoryChart';
 import PulseDelivery from './PulseDelivery';
 
 const fmt = (n: number) =>
   new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
-function Timeline({ events, data }: { events: Activity[]; data: Intelligence }) {
+function Timeline({ orgId, events, data }: { orgId:string; events: Activity[]; data: Intelligence }) {
   const [term, setTerm] = useState('');
   const [limit, setLimit] = useState(40);
   const [day, setDay] = useState('');
@@ -23,6 +24,7 @@ function Timeline({ events, data }: { events: Activity[]; data: Intelligence }) 
   );
   return (
     <section className="space-y-4">
+      <ArchivePanel key={day||data.to} org={orgId} day={day||data.to}/>
       <HistoryChart data={data} selected={day} select={value=>{setDay(value);setLimit(40)}}/>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
         <input
@@ -67,7 +69,7 @@ function Timeline({ events, data }: { events: Activity[]; data: Intelligence }) 
             <span data-hub-metric-note>Anterior {before ?? '—'}</span>
           </div>)}
         </div>
-        <p className="text-xs text-text-muted">Valores de vendas e tráfego registrados. Cadastros mostram a versão atual, com a data do evento consultado.</p>
+        <p className="text-xs text-text-muted">Valores de vendas e tráfego registrados. Os eventos abaixo usam o cadastro atual. Consulte a captura acima para ver o estado registrado na data.</p>
       </section>
       <p className="text-xs text-text-muted">
         {rows.length} registros · Horário de Brasília. Eventos limitados a 100 por fonte no intervalo. Fonte exibida em cada registro.
@@ -149,11 +151,11 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
           event.preventDefault();
           const start = Date.parse(fromInput + 'T00:00:00-03:00');
           const end = Date.parse(toInput + 'T23:59:59.999-03:00');
-          if (Number.isFinite(start) && Number.isFinite(end) && start <= end && end - start <= 31 * 86400000 && end <= Date.now() + 86400000) { setRangeError(''); setHistoryRange({ from: fromInput, to: toInput }); }
+          if (Number.isFinite(start) && Number.isFinite(end) && start <= end && end - start <= 31 * 86400000 && toInput <= brDay(Date.now())) { setRangeError(''); setHistoryRange({ from: fromInput, to: toInput }); }
           else setRangeError('Escolha um intervalo passado de até 31 dias.');
         }}>
-          <label className="text-xs">De<input className="block rounded-xl border border-current/15 bg-transparent p-2" type="date" max={new Date().toISOString().slice(0, 10)} required value={fromInput} onChange={(event) => setFromInput(event.target.value)} /></label>
-          <label className="text-xs">Até<input className="block rounded-xl border border-current/15 bg-transparent p-2" type="date" max={new Date().toISOString().slice(0, 10)} required value={toInput} onChange={(event) => setToInput(event.target.value)} /></label>
+          <label className="text-xs">De<input className="block rounded-xl border border-current/15 bg-transparent p-2" type="date" max={brDay(Date.now())} required value={fromInput} onChange={(event) => setFromInput(event.target.value)} /></label>
+          <label className="text-xs">Até<input className="block rounded-xl border border-current/15 bg-transparent p-2" type="date" max={brDay(Date.now())} required value={toInput} onChange={(event) => setToInput(event.target.value)} /></label>
           <button type="submit" className="hub-button">Explorar período</button>
           {historyRange && <button type="button" onClick={() => setHistoryRange(null)}>Voltar ao período rápido</button>}
           <p className="w-full text-xs text-text-muted">Selecione até 31 dias por consulta.</p>
@@ -179,7 +181,10 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
         </div>
       </header>
       {query.isError ? (
-        <button onClick={() => void query.refetch()}>Dados indisponíveis · Tentar novamente</button>
+        <>
+          {mode==='historico' && <ArchivePanel org={orgId} day={historyRange?.to??windowFor(windowKey,Date.now()).to}/>}
+          <button onClick={() => void query.refetch()}>Indicadores indisponíveis · Tentar novamente</button>
+        </>
       ) : !data ? (
         <p role="status">Consultando indicadores…</p>
       ) : (
@@ -190,7 +195,7 @@ export default function Insights({ orgId, mode, masked }: { orgId: string; mode:
             </p>
           )}
           {mode === 'historico' ? (
-            <Timeline key={data.from + data.to} events={data.activity} data={data} />
+            <Timeline orgId={orgId} key={data.from + data.to} events={data.activity} data={data} />
           ) : (
             <>
               <section className="hub-panel space-y-4 p-5">

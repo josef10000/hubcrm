@@ -18,7 +18,7 @@ it.each(floorTemplates.filter(template=>template.id!=="arcade" && template.id!==
       floor.areas.filter((a) => a.kind === room).length,
     );
   }
-  for (const item of props.filter((p) => p.kind !== "stairs")) {
+  for (const item of props.filter((p) => p.kind !== "stairs" && p.kind !== "elevator")) {
     expect(
       floor.areas.some(
         (a) =>

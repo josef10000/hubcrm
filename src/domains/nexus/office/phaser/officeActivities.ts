@@ -2,6 +2,12 @@ import type { Pose } from "../../officeArt/art/api";
 
 /** Stage durations start when the character reaches the activity, not during travel. */
 export function officeActivity(label: string, elapsed: number): { pose: Pose; label: string } {
+  if (label === "Na ducha" || label === "Pegando água")
+    return { pose: label === "Pegando água" && elapsed > 3000 ? "drink" : "use", label };
+  if (label === "Assistindo") return { pose: "sit", label };
+  if (label === "Gravando") return { pose: elapsed % 4400 < 3400 ? "talk" : "stand", label };
+  if (label === "No terraço" || label === "No jardim")
+    return { pose: elapsed % 10000 > 8500 ? "stretch" : "stand", label };
   if (["Pedalando", "Remando", "No supino", "Na puxada"].includes(label)) return { pose: "sit", label };
   if (label === "Na esteira" || label === "No elíptico") return { pose: "run", label };
   if (label === "Com halteres" || label === "Treino de boxe") return { pose: "use", label };

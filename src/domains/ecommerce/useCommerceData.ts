@@ -55,7 +55,7 @@ function midnight() {
   return new Date().setHours(0, 0, 0, 0);
 }
 
-export function useCommerceData(org: string, tab: string) {
+export function useCommerceData(org: string, tab: string, forecast=false) {
   const [retry, setRetry] = useState(0);
   const [day, setDay] = useState(midnight);
   const [days, setDays] = useState(30);
@@ -76,7 +76,7 @@ export function useCommerceData(org: string, tab: string) {
     };
   }, []);
   const cursor = pages.at(-1);
-  const report = tab === 'pricing' || tab === 'connectors';
+  const report = (tab==='inventory' && forecast) || tab === 'pricing' || tab === 'connectors';
   const period = tab === 'today' || report;
   const from = new Date(day);
   const until = new Date(day);

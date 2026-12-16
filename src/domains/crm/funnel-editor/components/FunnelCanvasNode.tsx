@@ -90,6 +90,12 @@ export function FunnelCanvasNode({
     !linkedRecord.targetPath.startsWith("//")
       ? linkedRecord.targetPath
       : "";
+  const { visits, conversions } = observedMetrics ?? {};
+  const observedRate = visits !== undefined && visits >= 30 &&
+    conversions !== undefined && conversions >= 0 && conversions <= visits
+    ? conversions * 100 / visits : undefined;
+  const belowPlan = !isSimulationActive && observedRate !== undefined &&
+    node.conversionRate != null && observedRate < node.conversionRate;
   const highlighted = isSelected || focused || isConnectingSource;
   const openEditor = (event: MouseEvent) => {
     event.stopPropagation();
@@ -136,10 +142,10 @@ export function FunnelCanvasNode({
         className="absolute -right-1.5 top-1/2 z-30 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white/80 transition-transform hover:scale-125"
         style={{ background: appearance.color }}
       />
-      {isBottleneck && (
-        <span className="absolute -top-3 right-2 flex items-center gap-1 rounded-full border border-rose-300/30 bg-rose-950 px-2 py-1 text-[9px] font-semibold text-rose-200">
+      {(isBottleneck || belowPlan) && (
+        <span title={belowPlan ? "Conversão abaixo da meta no último período observado com pelo menos 30 visitas. Confira a origem do tráfego e o rastreamento." : "Taxa projetada abaixo de 3%"} className="absolute -top-3 right-2 flex items-center gap-1 rounded-full border border-rose-300/30 bg-rose-950 px-2 py-1 text-[9px] font-semibold text-rose-200">
           <AlertTriangle size={10} />
-          Gargalo
+          {belowPlan ? "Abaixo da meta · " + observedRate.toLocaleString("pt-BR", {maximumFractionDigits: 1}) + "% de " + node.conversionRate + "%" : "Gargalo projetado"}
         </span>
       )}
 

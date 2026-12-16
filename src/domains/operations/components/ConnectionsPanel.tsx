@@ -1,3 +1,4 @@
+import { ServiceMap } from './ServiceMap';
 import { useState, type FormEvent } from 'react';
 import { Check, KeyRound, Link2, QrCode, Save, ShieldCheck } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -24,11 +25,11 @@ export default function ConnectionsPanel({data,controller}: {data:Overview;contr
         </button>;
       })}
     </div>
-    {connection && <ConnectionEditor key={connection.id} connection={connection} data={data} controller={controller}/>}
+    {connection && <ConnectionEditor key={connection.id} configure={setSelected} connection={connection} data={data} controller={controller}/>}
   </div>;
 }
 
-function ConnectionEditor({connection,data,controller}: {connection:Connection;data:Overview;controller:OperationsController}) {
+function ConnectionEditor({connection,data,controller,configure}: {configure:(id:ProviderId)=>void;connection:Connection;data:Overview;controller:OperationsController}) {
   const [draft,setDraft] = useState(() => publicFields(connection));
   const [validation,setValidation] = useState('');
   const [secretOpen,setSecretOpen] = useState(false);
@@ -45,7 +46,7 @@ function ConnectionEditor({connection,data,controller}: {connection:Connection;d
   }
   const canConnectEvolution = connection.id === 'evolution' && connection.enabled && connection.credentialConfigured && data.server.allowedHostsConfigured;
   return <div className="ops-detail">
-    <div className="ops-section-heading"><div><h2>{meta.name}</h2><p>{meta.description}</p></div><Status value={connection.status}/></div>
+    <div className="ops-section-heading"><div><h2>{meta.name}</h2><p>{meta.description}</p><ServiceMap active={connection.id} data={data} configure={configure}/></div><Status value={connection.status}/></div>
     {connection.note && <p className="ops-callout">{connection.note}</p>}
     {meta.preparationOnly && <p className="ops-note">Configuração reservada. O adaptador desta integração será ativado em uma etapa posterior.</p>}
     <form onSubmit={save} className="ops-form">

@@ -1,3 +1,4 @@
+import type { Cue } from "./soundscape";
 import { OfficeSale } from "../officeSales";
 import { OfficeWeather } from "../officeWeather";
 import { officeViewport } from "./panorama";
@@ -6,6 +7,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { OfficeSceneState } from "./sceneTypes";
 
 export function PhaserOffice({ state }: { state: OfficeSceneState }) {
+  const sound = useRef<((kind: Cue) => void) | undefined>(undefined);
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(state);
   const sceneRef = useRef<{
@@ -15,7 +17,12 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
     zoomBy: (amount: number) => void;
   } | null>(null);
   const climate = useContext(OfficeWeather);
-  state = { ...state, saleUntil: useContext(OfficeSale), weather: climate?.conditions };
+  state = {
+    ...state,
+    cue: (kind) => sound.current?.(kind),
+    saleUntil: useContext(OfficeSale),
+    weather: climate?.conditions,
+  };
   const [error, setError] = useState(false);
   latest.current = state;
   useEffect(() => {
@@ -72,7 +79,7 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   }, []);
   return (
     <div ref={host} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
-      <Ambience zoom={(n) => sceneRef.current?.zoomBy(n)} />
+      <Ambience channel={sound} zoom={(n) => sceneRef.current?.zoomBy(n)} />
       <button
         type="button"
         className="office-camera-reset"
