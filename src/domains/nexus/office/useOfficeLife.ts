@@ -162,8 +162,7 @@ export function planOfficeLife(
     const station = props.find(
       (prop) => !prop.hidden && prop.agentId === agent.id && prop.kind === "workstation",
     );
-    // Active tasks retain their truthful badge while the character takes occasional walks.
-    const atDesk = agent.status === "working" && (cycle % 3 !== 1 || elapsed > 30000);
+    const atDesk = agent.status === "working";
     const socialIndex = socialAgents.findIndex((item) => item.id === agent.id);
     const partner =
       socialIndex >= 0 ? socialAgents[socialIndex % 2 ? socialIndex - 1 : socialIndex + 1] : undefined;

@@ -10,7 +10,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   simulation: boolean;
-  live: boolean;
+  live?: string;
   operations: OfficeOperation[];
   operationId: string;
   onSelectOperation: (id: string) => void;
@@ -44,7 +44,7 @@ export function OfficeFullscreenControls({
       </div>
       <nav id="office-fullscreen-toolbar" className="office-fullscreen-toolbar" aria-label="Visualizações em tela cheia">
         <div>
-          <span className="office-live-badge"><i/> {live ? 'Agentes conectados' : simulation ? 'Prévia temporária' : 'Prévia pausada'}</span>
+          <span className="office-live-badge"><i/> {live ?? (simulation ? 'Prévia temporária' : 'Prévia pausada')}</span>
           <label className="office-fullscreen-operation">
             <Layers size={14}/>
             <HubSelect value={operationId} onChange={event => onSelectOperation(event.target.value)} aria-label="Selecionar operação">

@@ -1,3 +1,4 @@
+import { useHybridOffice } from './useHybridOffice';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isGamesFloor } from './gamesFloor';
 import { isCommonsFloor } from './commonsFloor';
@@ -101,7 +102,8 @@ export function useOfficeSimulation(
     return { ...configured, ...incoming, look: configured?.look ?? incoming.look, color: configured?.color ?? incoming.color, id: incoming.id || configured?.id || `live-${index}`, floorId: floor?.id ?? incoming.floorId, areaId: area?.id ?? incoming.areaId } as OfficeAgent;
   }) ?? [], [agents, floors, runtime]);
 
-  const positionedAgents = useMemo(() => runtime ? liveAgents : agents.map(agent => {
+  const hybridAgents = useHybridOffice(liveAgents, floors);
+  const positionedAgents = useMemo(() => runtime ? hybridAgents : agents.map(agent => {
     const preview = previews[agent.id];
     if (!preview) return agent;
     const validLocation = floors.some(floor => floor.id === preview.floorId && floor.areas.some(area => area.id === preview.areaId));
@@ -111,7 +113,7 @@ export function useOfficeSimulation(
       ...(validLocation ? {} : { floorId: agent.floorId, areaId: agent.areaId }),
       walking: simulation && movingAgent === agent.id && preview.walking,
     };
-  }), [agents, floors, liveAgents, movingAgent, previews, simulation, runtime]);
+  }), [agents, floors, hybridAgents, movingAgent, previews, simulation, runtime]);
 
   // Read the latest agent positions without resetting the clock on every animation.
   const current = useRef({ positionedAgents, floors });
@@ -199,10 +201,10 @@ export function useOfficeSimulation(
   }
 
   const displayAgents = useMemo(() => positionedAgents.map(agent =>
-    meeting?.participants.includes(agent.id)
+    !runtime && meeting?.participants.includes(agent.id)
       ? { ...agent, status: 'working' as const, walking: false, update: 'Participando de uma reunião demonstrativa com DaVinci' }
       : agent,
-  ), [meeting, positionedAgents]);
+  ), [meeting, positionedAgents, runtime]);
 
   const effectiveSimulation = !runtime && simulation;
   return { displayAgents, simulation: effectiveSimulation, toggleSimulation, reviewIds: runtime ? new Set(runtime.agents.filter(agent => agent.status === 'review').map(agent => agent.id)) : reviewIds, completeReview, meeting: runtime ? null : meeting, startMeeting };

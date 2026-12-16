@@ -1281,3 +1281,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - A cabine é infraestrutura fixa. O mapa e o editor usam a mesma posição no corredor inferior. Ao carregar plantas antigas, normalize a cabine e reserve sua área inteira na projeção das salas.
 - A operação principal recebe Academia e Refeitório em andares separados uma vez. O marcador commonsAdded preserva a exclusão voluntária. Os dois modelos também estão disponíveis no editor de andares.
 - CommonsVisits reserva equipamentos e assentos por agente na cena Phaser. O tempo de atendimento começa na chegada ao balcão. Pagamento e alimentação são efeitos visuais locais, sem transações comerciais ou mudanças no estado real dos agentes.
+
+## Hub Office · modo híbrido
+- O gateway mantém o controle das tarefas reais. O relógio individual de useHybridOffice projeta visitas locais para idle e break, sem novas leituras, gravações ou uso de IA. A chegada de trabalho, revisão, bloqueio ou perda de sinal interrompe imediatamente a projeção.
+- O andar configurado continua sendo a base. Não persistir posições de lazer no perfil, nas tarefas ou nos eventos. Durante a sessão, a perda do feed real mantém os agentes desconectados e impede a volta automática à demonstração.

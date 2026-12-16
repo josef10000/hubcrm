@@ -1243,3 +1243,41 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
   await expect.poll(async()=>{const row=await weightPin();return row>=0 && Math.abs(row-initial)>2;}).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Office hybrid interrupts leisure per agent and keeps a disconnected feed out of demo mode', async ({page,request})=>{
+  const {orgId,email,password}=await seedWorkspace(request);
+  const url=`${emulatorPaths}/organizations/${orgId}/agent_office/runtime`;
+  const publish=async(status:string)=>{
+    const values=[['ops','Nina',status],['finance','Caio','working']].map(([id,name,state])=>({mapValue:{fields:{
+      id:stringValue(id),name:stringValue(name),status:stringValue(state),areaId:stringValue(id),
+      floorId:stringValue('floor-main'),task:stringValue(state==='working'?'Tarefa real':'Disponível'),
+    }}}));
+    await expect(await request.patch(url,{headers:adminHeaders,data:{fields:{mode:stringValue('live'),agents:{arrayValue:{values}}}}})).toBeOK();
+  };
+  await publish('idle');
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  const status=page.locator('.office-studio-status');
+  await expect(status).toContainText('Ao vivo');
+  await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
+  const row=(name:string)=>page.locator('.office-agent-row-main').filter({hasText:name});
+  const leisure=/Jogos|Academia|Refeitório/;
+  await expect(row('Nina')).toContainText(leisure,{timeout:50000});
+  await expect(row('Caio')).toContainText('Andar principal');
+  await publish('working');
+  await expect(row('Nina')).toContainText('Andar principal');
+  await expect(page.locator('.office-selected-card')).toContainText('Tarefa real');
+  await publish('review');
+  await expect(page.locator('.office-selected-card')).toContainText(/revis/i);
+  await publish('idle');
+  await expect(row('Nina')).toContainText(leisure,{timeout:50000});
+  await expect(row('Caio')).toContainText('Andar principal');
+  await expect(await request.delete(url,{headers:adminHeaders})).toBeOK();
+  await expect(status).toContainText('Sem sinal recente');
+  await expect(row('Nina')).toContainText('Andar principal');
+});

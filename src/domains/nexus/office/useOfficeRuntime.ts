@@ -45,7 +45,7 @@ export function parseOfficeRuntime(raw: Record<string, unknown>): OfficeRuntimeS
     const item = entry as Record<string, unknown>;
     const id = boundedText(item.id, '', 80);
     if (!id) return [];
-    const lastSeenAt = safeDate(item.lastSeenAt);
+    const lastSeenAt = safeDate(item.lastSeenAt ?? raw.updatedAt);
     const requestedStatus = validStatuses.has(item.status as AgentStatus) ? item.status as AgentStatus : 'offline';
     const status = Date.now() - lastSeenAt > 120_000 ? 'offline' : requestedStatus;
     const look = typeof item.look === 'number' && Number.isFinite(item.look) ? item.look : index;
@@ -76,6 +76,18 @@ export function parseOfficeRuntime(raw: Record<string, unknown>): OfficeRuntimeS
   return { mode: 'live', updatedAt: safeDate(raw.updatedAt), agents, events };
 }
 
+// Keep a lost live feed distinct from an office that has never been connected.
+function lostFeed(previous: RuntimeState): RuntimeState {
+  const snapshot = previous.snapshot;
+  if (!snapshot) return { loading: false, snapshot: null, error: true };
+  return { loading: false, error: true, snapshot: {
+    ...snapshot,
+    agents: snapshot.agents.map(agent => ({
+      ...agent, status: 'offline', walking: false, update: 'Conexão com os agentes interrompida',
+    })),
+  }};
+}
+
 /** Reads the service-owned runtime document; the browser never writes agent activity. */
 export function useOfficeRuntime(orgId: string | null | undefined) {
   const [state, setState] = useState<RuntimeState>({ loading: Boolean(orgId), snapshot: null, error: false });
@@ -87,13 +99,14 @@ export function useOfficeRuntime(orgId: string | null | undefined) {
     setState({ loading: true, snapshot: null, error: false });
     return onSnapshot(doc(db, 'organizations', orgId, 'agent_office', 'runtime'), snapshot => {
       const data = snapshot.exists() ? parseOfficeRuntime(snapshot.data()) : null;
-      setState({ loading: false, snapshot: data, error: false });
-    }, () => setState(previous => ({ ...previous, loading: false, error: true })));
+      setState(previous => !data && previous.snapshot
+        ? lostFeed(previous) : { loading: false, snapshot: data, error: false });
+    }, () => setState(lostFeed));
   }, [orgId]);
   useEffect(() => {
     const timer = window.setInterval(() => setState(previous => {
       if (!previous.snapshot) return previous;
-      const agents = previous.snapshot.agents.map(agent => agent.lastSeenAt && Date.now() - agent.lastSeenAt > 120_000
+      const agents = previous.snapshot.agents.map(agent => agent.status !== 'offline' && agent.lastSeenAt != null && Date.now() - agent.lastSeenAt > 120_000
         ? { ...agent, status: 'offline' as const, walking: false, update: 'Sem sinal do runtime há mais de 2 minutos' }
         : agent);
       return { ...previous, snapshot: { ...previous.snapshot, agents } };

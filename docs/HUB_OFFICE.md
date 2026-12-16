@@ -8,7 +8,14 @@ O Hub Office combina uma planta editável da operação, personagens e indicador
 - **Atividade dos agentes:** `organizations/{orgId}/agent_office/runtime`. A interface apenas lê este documento; regras do Firestore bloqueiam escrita pelo navegador. O serviço de agentes deve atualizar o documento com Firebase Admin SDK.
 - **Financeiro:** transações já consumidas pelo módulo Financeiro/ADMS. Vendas pagas, receitas, despesas pagas, resultado, pendências e despesas reconhecidas como anúncios são calculadas a partir dessas transações reais.
 
-Quando o documento `runtime` existir com `mode: "live"`, a interface deixa de simular movimentos e usa seus agentes e eventos. Um heartbeat com mais de dois minutos marca o agente como desconectado. Se o documento não existir, a demonstração local fica disponível.
+## Modo híbrido
+
+Quando o documento informa `mode: "live"`, o servidor controla as tarefas e os estados de cada agente. O navegador anima o tempo livre sem chamadas de IA, novas consultas ao Firebase ou gravações no feed de trabalho. A demonstração continua disponível em escritórios sem conexão configurada.
+
+- Ao receber `working`, o personagem interrompe a pausa e retorna à estação. `review`, `blocked` e `offline` também impedem o lazer.
+- Quando o gateway publica `idle` ou `break`, cada personagem volta à rotina local. Primeiro fica no andar de origem, onde pode conversar e descansar. Depois pode visitar Academia, Jogos ou Refeitório da mesma operação. Um destino explícito em andar de lazer ou um deslocamento enviado pelo servidor tem prioridade.
+- A chegada de um novo sinal de disponibilidade mantém o relógio individual. Apenas as animações e a posição na cena mudam. Nome, tarefa, estado e histórico permanecem os informados pelo serviço.
+- Após dois minutos sem sinal, a próxima verificação local marca o agente como desconectado. Se o feed ao vivo desaparecer ou a leitura falhar durante a sessão, o Office mantém a última equipe como desconectada até receber dados válidos.
 
 ## Contrato do runtime
 
@@ -112,6 +119,6 @@ Na **Academia**, há três esteiras, três bicicletas, dois elípticos, duas má
 
 O **Refeitório** tem quatro mesas com oito lugares, padaria, café e sucos, lojinha e cozinha. O agente escolhe o lanche, paga no balcão e leva a bandeja até seu assento reservado. As compras são animações locais, sem cobranças, pedidos ou alterações de estoque.
 
-Na demonstração, as visitas acontecem durante o tempo livre. No modo conectado, o Office respeita o andar e o estado informados pelo serviço de agentes. A animação nunca altera tarefas reais.
+Na demonstração, as visitas acontecem durante o tempo livre. No modo conectado, o Office usa o andar informado como base e anima as visitas apenas quando o agente está livre. A animação nunca altera tarefas reais.
 
 A cabine do elevador ocupa um espaço reservado no corredor inferior, inclusive em plantas antigas. O editor mantém essa passagem livre e impede mover ou duplicar a cabine.
