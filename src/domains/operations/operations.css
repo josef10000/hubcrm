@@ -149,3 +149,27 @@
 @media (max-width:700px) { .ops-center { padding:20px 12px 92px; }.ops-header { align-items:flex-start;flex-direction:column;gap:15px; }.ops-header h1 { font-size:23px; }.ops-header p { font-size:13px; }.ops-content { padding:18px 15px; }.ops-split { grid-template-columns:minmax(0,1fr);gap:20px; }.ops-record-list { display:flex;max-height:none;overflow-x:auto;overflow-y:hidden;padding:3px 2px 8px; }.ops-record { min-width:180px;width:fit-content;flex-shrink:0;max-width:260px; }.ops-detail { border-left:0;border-top:1px solid var(--ops-line);padding:20px 0 0; }.ops-section-heading { flex-wrap:wrap;gap:12px; }.ops-overview-intro { align-items:flex-start;flex-direction:column;gap:15px; }.ops-activity-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }.ops-budget-summary { grid-template-columns:1fr;gap:13px; }.ops-budget-summary > div { display:flex;align-items:center;justify-content:space-between;gap:12px; }.ops-budget-summary dd { margin:0;font-size:19px; }.ops-form-columns { grid-template-columns:minmax(0,1fr); }.ops-recent-list li { align-items:flex-start;flex-direction:column;gap:8px; }.ops-executions-split .ops-record { min-width:230px; }.ops-request-form { padding:15px; }.ops-facts { gap:12px; }.ops-feedback { padding:10px 12px; }.ops-dialog > header { padding:16px; }.ops-dialog-body { padding:16px; } }
 @media (pointer:coarse) { .ops-center .hub-button,.ops-center .ops-text-button,.ops-dialog .hub-button { min-height:44px; }.ops-center .ops-check { min-height:36px; }.ops-record { padding-top:15px;padding-bottom:15px; } }
 @media (prefers-reduced-motion:reduce) { .ops-center * { transition:none !important;animation:none !important; } }
+
+/* Keep the vertical lists inside the available space above the dock. */
+@media (min-width:701px) {
+  .ops-record-list[data-ops-connections] {
+    position:sticky;
+    top:20px;
+    max-height:max(132px, calc(100dvh - var(--ops-sidebar-top, 240px) - 78px));
+    grid-auto-rows:max-content;
+    padding:5px 8px 5px 5px;
+    scroll-padding-block:6px;
+  }
+}
+@media (min-width:981px) {
+  .ops-nav {
+    max-height:max(132px, calc(100dvh - var(--ops-sidebar-top, 210px) - 78px));
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    grid-auto-rows:max-content;
+    scrollbar-width:thin;
+    scrollbar-color:var(--text-muted) transparent;
+    padding:5px 8px 5px 5px;
+    scroll-padding-block:6px;
+  }
+}

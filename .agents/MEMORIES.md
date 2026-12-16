@@ -1291,3 +1291,6 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Em /operations, as abas missions, team e models usam dados locais por org e usuário para planos, avaliações e custo fixo. Somente pedidos enviados e instruções aplicadas entram na operação do servidor. O piloto real permanece limitado a 0–4.
 - /wiki?view=memory e /ideas-studio?view=knowledge compartilham a biblioteca local. AI Memory é opcional, com importação manual de seleção aprovada e leitura restrita a pedidos diretos do Hub. Não usar com terminal habilitado ou dados financeiros pessoais.
 - Telegram fica desligado até ativação explícita na VPS. Configurar os domínios de Evolution e do provedor auxiliar no servidor antes de habilitá-los. O PostgreSQL em deploy/infrastructure é de homologação. Firebase e D1 continuam ativos.
+
+## Rolagem em Integrações e agentes
+- A navegação vertical e a lista de provedores em Conexões têm rolagem independente. useSidebarSpace mede a posição de cada coluna para liberar espaço quando o cabeçalho sai da tela e reservar a área da dock. Manter as listas horizontais em telas estreitas e o teste de roda do mouse em workspace.spec.ts.

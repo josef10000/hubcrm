@@ -338,6 +338,21 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   const addKey=page.getByRole('button',{name:'Cadastrar chave'});
   await expect(addKey).toBeDisabled();
   await expect(page.getByText('A proteção de credenciais precisa ser configurada no servidor antes de cadastrar chaves.')).toBeVisible();
+  await page.setViewportSize({width:1200,height:620});
+  await page.goto('/operations?tab=connections');
+  const editor=page.locator('.ops-detail');
+  await expect(editor).toBeVisible();
+  for(const column of [page.locator('.ops-nav'),page.getByRole('region',{name:'Conexões disponíveis'})]){
+    await expect.poll(()=>column.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(550);
+    const top=await editor.evaluate(el=>el.getBoundingClientRect().top);
+    await column.hover();
+    await page.mouse.wheel(0,1200);
+    await expect.poll(()=>column.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+    await page.mouse.wheel(0,500);
+    await expect(column.locator('button').last()).toBeInViewport({ratio:0.95});
+    expect(await editor.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(top,0);
+  }
+  await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'Instalação'}).click();
   await expect(page.getByRole('heading',{name:'Instalação e ativação'})).toBeVisible();
   await expect(page.getByText('Aguardando servidor',{exact:true})).toBeVisible();
