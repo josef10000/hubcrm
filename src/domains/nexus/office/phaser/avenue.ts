@@ -1,4 +1,7 @@
-import {avenues,circumference,midpoint,nearestCopy} from '../cityLoop';
+import {avenues as original,loop60} from '../cityLoop';
+import {paintDistrict60,animateDistrict60} from './districts60';
+import {results60} from './results60';
+import type {CityVisual60} from '../cityTypes60';
 import {kits} from '../floorKit';
 import {planOfficeLife} from '../useOfficeLife';
 import {trackPoint} from '../urban45';
@@ -21,6 +24,8 @@ import {renderCharacter,CHAR_W,CHAR_H} from '../../officeArt/art/character/rende
 import type {CharacterFrameRequest} from '../../officeArt/art/api';
 
 export type StreetState={
+  visual:CityVisual60;
+  openFacade:(index:number,slot:number)=>void;
   cinematic?:boolean; evolution?:CityEvolution;
   venues:{floor:OfficeFloor;key:string;agents:OfficeAgent[]}[];
   block:string; levels:number; lighting:string; weather?:Conditions;
@@ -29,7 +34,8 @@ export type StreetState={
   show:(shop:Shop|'tower')=>void;
 };
 
-function landscape(c:CanvasRenderingContext2D,night:boolean,now:number,levels:number){
+function landscape(c:CanvasRenderingContext2D,night:boolean,now:number,levels:number,level:number){
+  const {width:circumference,route:avenues}=loop60(level);
   const rect=(x:number,y:number,w:number,h:number,color:string)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
   rect(0,60,circumference,300,night?'#26334c':'#bac4ae');
   rect(0,200,circumference,160,night?'#394355':'#caba9f');
@@ -47,6 +53,10 @@ function landscape(c:CanvasRenderingContext2D,night:boolean,now:number,levels:nu
   avenues.forEach((key,i)=>{
     if(i<4)return;
     c.save();c.translate(i*500,0);
+    if(i>=original.length){
+      paintDistrict60(c,i-original.length,night,level);
+      c.restore();return;
+    }
     park50(c,i,key,night);
     if(kits[key]||key==='pool'){
       c.save();
@@ -79,7 +89,10 @@ export class Avenue extends Phaser.Scene {
   private position=0;
   private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   constructor(private read:()=>StreetState){super('city-hub');}
+  private loop=loop60(0);
   create(){
+    this.loop=loop60(this.read().visual.level);
+    const circumference=this.loop.width;
     this.effects=this.make.graphics({x:0,y:0},false);
     this.surface.width=1000;this.surface.height=640;
     this.street=this.textures.createCanvas('avenue',circumference,360)!;
@@ -91,6 +104,9 @@ export class Avenue extends Phaser.Scene {
       const {x:worldX,y}=this.cameras.main.getWorldPoint(p.x,p.y);
       const x=(worldX+circumference)%circumference;
       if(y<40||y>205)return;
+      if(x>=original.length*500){
+        this.read().openFacade(Math.floor(x/500)-original.length,Math.floor((x%500)*3/500));return;
+      }
       if(Math.abs(x-250)<80)this.read().show('tower');
       else {
         const shop=(Object.keys(shops) as Shop[]).find(k=>Math.abs(x-shops[k].x)<74);
@@ -114,6 +130,7 @@ export class Avenue extends Phaser.Scene {
   private elapsed=0;
   update(time:number,delta:number){
     const state=this.read(),now=Date.now();
+    const {route:avenues,width:circumference,middle:midpoint,nearest:nearestCopy}=this.loop;
     const reduced=this.reduced.matches;
     const still=reduced||!state.animated;
     const light=sunlight(now,state.lighting,state.weather),night=light.daylight<.36;
@@ -175,7 +192,7 @@ export class Avenue extends Phaser.Scene {
     if(key!==this.cached){
       this.cached=key;
       const ctx=this.backdrop.getContext('2d')!;ctx.clearRect(0,0,circumference,360);
-      landscape(ctx,night,now,state.levels);
+      landscape(ctx,night,now,state.levels,state.visual.level);
     }
     const c=this.street.context;
     const t=still?0:time;
@@ -221,7 +238,12 @@ export class Avenue extends Phaser.Scene {
     }
     for(const {i,key} of visible){
       c.save();c.translate(i*500,0);
+      const district=i-original.length;
+      if(district>=0){
+        animateDistrict60(c,district,t/1000,night,state.visual.signs[district]??[],!still&&now-(state.visual.events.launch??0)<15000);
+      }
       streetLife50(c,i,t/1000,hour,night,rain);
+      if(!still)results60(c,i,t/1000,night,state.visual);
       const venue=state.venues.find(v=>v.key===key);
       if(i>=4&&venue){
         const {floor,agents}=venue;

@@ -72,3 +72,12 @@ O proprietário pode acessar o museu pela torre. A primeira venda confirmada obs
 
 ### Cidade Hub 5.0
 No Hub Office, entre em tela cheia e escolha **Office** para percorrer os interiores ou **Cidade** para circular pela avenida. O passeio começa automaticamente e lembra a última escolha nesse navegador. Mova o mouse, toque na tela ou use o teclado para recuperar os controles. **Pausar** mantém o enquadramento enquanto a vida do ambiente continua. **Sair** retorna à edição e à seleção individual de andares. O passeio urbano usa um panorama lateral contínuo, com 16 destinos na configuração padrão.
+
+### Cidade Hub 6.0
+Em **Hub Office → Agentes**, abra a equipe virtual do líder. O losango dourado identifica a liderança. Os integrantes têm cargos, turnos e pausas simulados localmente. Até dois ocupam cada sala de trabalho de acordo com espaço e escala. Não têm permissão de execução.
+
+O proprietário pode consultar **Hub Office → Evolução** ou clicar nas fachadas novas no passeio **Cidade**. Ofertas, produtos físicos e blogs ativos abrem até seis distritos, com três vitrines rotativas por distrito. As expansões ocorrem em 6, 16, 31, 51, 101 e 251 itens. O histórico e o maior nível ficam neste navegador, por conta e organização. Limpar os dados locais apaga essas observações.
+
+As métricas correspondem ao dia de Brasília. A consulta em primeiro plano ocorre a cada 5 minutos, ou 30 minutos com mais de 150 produtos e vendas somados ou após erro. O catálogo pode ficar em cache por 15 minutos. Resultados observados disparam efeitos temporários. O histórico não reconstitui dias sem observação. Em modo privacidade, o painel de evolução e a expansão comercial ficam ocultos.
+
+A consulta aceita até 1.000 registros por fonte do catálogo. Acima disso, a cidade evita calcular uma expansão parcial. Acima de 3.000 pedidos diários em uma fonte ou 3.000 movimentos do dia, o indicador correspondente fica indisponível.

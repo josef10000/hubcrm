@@ -1433,3 +1433,54 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await expect(status).toContainText('Sem sinal recente');
   await expect(row('Nina')).toContainText('Andar principal');
 });
+
+test('City expansion opens a product from a district and keeps simulated staff separate',async({page,request})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const email='jfs102019@hotmail.com',password='local-test-password';
+  const login=await request.post(authEmulator.origin+'/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key',{data:{email,password,returnSecureToken:true}});
+  if(!login.ok())await seedWorkspace(request,true);
+  const products=Array.from({length:251},(_,i)=>({id:'offer:'+String(i).padStart(3,'0'),name:'Curso '+i,kind:'course',active:true,sales:2,revenue:59.9,visits:10}));
+  await page.route('**/api/**',route=>route.fulfill({json:new URL(route.request().url()).searchParams.get('op')==='city-overview'
+    ?{products,period:'2026-12-17',sales:2,traffic:10,campaigns:1}:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await button('Evolução da cidade').click();
+  const ledger=page.getByRole('dialog',{name:'Evolução da cidade'});
+  await expect(ledger).toContainText('251 produtos e sites ativos');
+  await expect(ledger).toContainText('22 locais');
+  await page.getByRole('searchbox').fill('Curso 250');
+  await ledger.locator('.ledger60-item').click();
+  await expect(ledger).toContainText('59,90');
+  await page.keyboard.press('Escape');
+  await button('Agentes do escritório').click();
+  await page.locator('.crew60 summary').first().click();
+  await expect(page.locator('.crew60>div')).toHaveCount(8);
+  await page.screenshot({path:'test-results/crew60.png'});
+  await button('Agentes do escritório').click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(()=>{
+    const timer=window.setInterval.bind(window);
+    window.setInterval=((fn:TimerHandler,ms:number,...args:unknown[])=>timer(fn,[17000,24000].includes(ms)?1450:ms,...args)) as typeof window.setInterval;
+  });
+  await button('Tela cheia').click();
+  await button('Cidade').click();
+  const avenue=page.locator('.city-panorama canvas');
+  await expect(avenue).toBeVisible();
+  await expect(page.locator('[data-tour-location]')).toHaveText('Distrito comercial',{timeout:42000});
+  await page.mouse.move(340,280);
+  await button('Pausar passeio').click();
+  await page.waitForTimeout(600);
+  await avenue.screenshot({path:'test-results/district60.png'});
+  const size=await avenue.boundingBox();
+  await avenue.click({position:{x:size!.width/2,y:size!.height*.4}});
+  await expect(ledger).toContainText('59,90');
+  await page.evaluate(()=>document.documentElement.dataset.hubPrivacy='active');
+  await expect(ledger).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

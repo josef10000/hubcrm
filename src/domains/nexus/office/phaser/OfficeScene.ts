@@ -71,6 +71,7 @@ interface Actor {
   speed: number;
   turnUntil: number;
   signalUntil: number;
+  profileUntil?:number;
   hovered: boolean;
   completedUntil: number;
   nextPlan: number;
@@ -652,7 +653,13 @@ export class OfficeScene extends Phaser.Scene {
       this.visits.clear();
       this.traffic = new LiftTraffic();
     }
-    const active = new Set(this.state.agents.map((a) => a.id));
+    // The local cast shares navigation, lift traffic, seats and object reservations.
+    // Only state.agents may be selected or receive agent commands.
+    const cast=this.state.crew?.length?[...this.state.agents,...this.state.crew]:this.state.agents;
+    const active = new Set(cast.map((a) => a.id));
+    if(this.state.editing)for(const [id,actor] of this.actors){
+      if('supervisorId' in actor.agent)this.removeActor(id);
+    }
     const entrance = this.entrance;
     const registry = this.state.registry;
     const available = (id: string) => !registry || registry.available(id, this);
@@ -673,9 +680,9 @@ export class OfficeScene extends Phaser.Scene {
     if (this.shutters && entrance && (previous !== this.traffic.open || snapshot))
       (this.exterior ? paintGate:paintLift)(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
     const departures = [...this.actors.values()].filter((actor) => !active.has(actor.agent.id));
-    const travelers = [...departures.map((a) => a.agent), ...this.state.agents];
+    const travelers = [...departures.map((a) => a.agent), ...cast];
     const life = planOfficeLife(
-      this.state.agents,
+      cast,
       this.state.areas,
       this.state.props,
       this.state.animated,
@@ -688,6 +695,8 @@ export class OfficeScene extends Phaser.Scene {
     const seatedIds = new Set<string>();
     for (const agent of travelers) {
       const departing = !active.has(agent.id);
+      const employee=this.state.crew?.find(a=>a.id===agent.id);
+      const leader=this.state.leaderIds?.has(agent.id);
       const held = trip.hold === agent.id;
       const entering = trip.enter === agent.id;
       if (!this.actors.has(agent.id) && !entering && (!snapshot || !available(agent.id))) continue;
@@ -707,7 +716,9 @@ export class OfficeScene extends Phaser.Scene {
             Math.abs(p.x - meetingArea.x) < 14 &&
             Math.abs(p.y - meetingArea.y) < 16,
         );
-      const seat =
+      const briefing=!departing&&!meeting&&employee?.briefingSeat!==undefined
+        ?this.state.props.find(p=>p.kind==='meeting-table'):undefined;
+      const seat = briefing ? conferenceSeat(employee!.briefingSeat!,4,briefing) :
         !departing && meetingArea && meeting?.participants.includes(agent.id)
           ? conferenceSeat(
               meeting.participants.indexOf(agent.id),
@@ -759,11 +770,15 @@ export class OfficeScene extends Phaser.Scene {
           )
           .setOrigin(0.5, 44 / 48)
           .setScale(1.2);
-        sprite.setInteractive({ useHandCursor: true }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        sprite.setInteractive({ useHandCursor: !employee }).on("pointerdown", (pointer: Phaser.Input.Pointer) => {
           // Phaser also receives window presses over the HTML floor picker.
           if (pointer.event.target !== this.game.canvas || this.state.editing) return;
           const current = this.state.agents.find((a) => a.id === agent.id);
           if (current) this.state.select(current);
+          else if(employee){
+            const portrait=this.actors.get(agent.id);
+            if(portrait)portrait.profileUntil=this.time.now+3600;
+          }
         });
         const label = this.add
           .text(spawn.x, spawn.y + 8, agent.name, {
@@ -951,6 +966,7 @@ export class OfficeScene extends Phaser.Scene {
         (this.state.saleUntil ?? 0) > Date.now() + (agent.look % 6) * 90;
       const useTime=still?0:Math.max(0,time-actor.arrivedAt);
       const pose: Pose =
+        briefing&&stationary&&arrived&&!still&&Math.floor(time/3200)%2===(employee?.briefingSeat===1?0:1)?'talk':
         actor.lap?'run':
         usingKit ? outdoorPose(plan.label)??(this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
           this.activityKey==='music'&&plan.stationIndex===3?'talk':
@@ -1013,6 +1029,7 @@ export class OfficeScene extends Phaser.Scene {
         if(usingKit && this.activityKey==='bowling' && useTime%4500<450)item='bowling';
         if(plan.label==='Assistindo'||plan.label==='Pipoca')item='popcorn';
       }
+      if(briefing&&moving)item='papers';
       const dir: Facing =
         actor.lap || moving || !arrived
           ? actor.facing
@@ -1091,11 +1108,14 @@ export class OfficeScene extends Phaser.Scene {
           : time < actor.signalUntil && agent.status !== "review" && agent.status !== "blocked"
             ? " •"
             : "";
+      const caption=employee
+        ? employee.name+" · "+employee.role+"\nEquipe virtual de "+employee.supervisor+(employee.responding?" · Em apoio":briefing?" · Alinhamento":"")
+        : (leader?"Líder · ":"")+agent.name+signal+(stateBadge.label?"\n"+stateBadge.label:"");
       actor.label
-        .setText(agent.name + signal + (stateBadge.label ? "\n" + stateBadge.label : ""))
+        .setText(caption)
         .setDepth(1800)
         .setVisible(
-          !held && !departing && !this.state.editing && (actor.hovered || this.state.selectedId === agent.id),
+          !held && !departing && !this.state.editing && (actor.hovered || this.state.selectedId === agent.id || !!employee && (actor.profileUntil??0)>time),
         );
       const label = actor.label;
       const labelX = Phaser.Math.Clamp(
@@ -1116,6 +1136,16 @@ export class OfficeScene extends Phaser.Scene {
           : below;
       label.setPosition(labelX, labelY);
       actor.aid.clear().setDepth(actor.point.y + 12);
+      if(employee?.responding&&atStation&&!departing&&!held){
+        const a=still ? .88 : .7+.25*Math.sin(time/470);
+        actor.aid.fillStyle(0x79ffcf,a).fillCircle(screenX+11,actor.point.y-26,2.5);
+      }
+      if(leader&&!held&&!departing&&!this.state.editing){
+        const y=actor.point.y-actor.sprite.displayHeight-3;
+        actor.aid.fillStyle(0x322b33,.88).fillCircle(screenX,y,6)
+          .fillStyle(0xffda80).fillTriangle(screenX-4,y,screenX,y-4,screenX+4,y)
+          .fillStyle(0xef9944).fillTriangle(screenX-4,y,screenX,y+4,screenX+4,y);
+      }
       if (label.visible)
         actor.aid
           .fillStyle(stateBadge.color)

@@ -17,6 +17,7 @@ import './CityPanorama.css';
 
 type Catalog = {products?:{id:string;name:string}[]; contents?:{name:string;archived:boolean}[]; sites?:{name:string;archived:boolean}[]};
 type Props={
+  progress:import('./useProgression60').Progress60;
   operations?:OfficeOperation[]; hasSale?:boolean; milestones?:number; saleUntil?:number;
   celebration?:string; season?:string; onMuseum?:()=>void; cinematic?:boolean;
   floors:OfficeFloor[]; agents:OfficeAgent[]; lives:Lives; floor:OfficeFloor;
@@ -34,15 +35,15 @@ export function CityPanorama(props:Props){
   const allowed=Boolean(isOwner&&uid&&orgId&&!privacy);
   const queryClient=useQueryClient();
   const catalog=useQuery({
-    queryKey:['museum-products',orgId,uid], enabled:allowed,
+    queryKey:['museum-products',orgId,uid], enabled:allowed&&!props.progress.data,
     queryFn:({signal})=>growthRequest<Catalog>(orgId!,'distribution-list',undefined,{},signal),
     staleTime:1800000,gcTime:1800000,retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,
   });
   const titles=useMemo(()=>({
-    products:cityTitles(catalog.data?.products),
+    products:cityTitles(props.progress.data?props.progress.products:catalog.data?.products),
     projects:cityTitles([...(props.operations??[]).filter(op=>op.kind!=='general').reverse(),
       ...(catalog.data?.contents??[]),...(catalog.data?.sites??[])]),
-  }),[catalog.data,props.operations]);
+  }),[catalog.data,props.operations,props.progress.data,props.progress.products]);
   const won=useMemo(()=>{
     if(!allowed)return false;
     const key='office.city.sale.v1:'+JSON.stringify([orgId,uid]);
@@ -61,13 +62,15 @@ export function CityPanorama(props:Props){
   fallback.current=props.fallback;
   const areas=new Map(props.floors.map(f=>[f.id,blockOf(f.areas[0]?.id??'')]));
   latest.current={
+    visual:props.progress.visual,
+    openFacade:(index,slot)=>props.progress.inspect(props.progress.slots[index]?.[slot]?.id??''),
     cinematic:props.cinematic,
     evolution:{
       firstSale:won,goals:allowed?props.milestones??0:0,
       projects:allowed?titles.projects:[],products:allowed?titles.products:[],
       season:props.season,celebrate:allowed&&Boolean(props.celebration),saleUntil:allowed?props.saleUntil??0:0,
     },
-    block:outdoorKey(props.floor.areas)??'plaza',
+    block:props.floor.id.startsWith('district60-')?props.floor.id:outdoorKey(props.floor.areas)??'plaza',
     venues:props.floors.filter(outside).map(f=>({floor:f,key:outdoorKey(f.areas)!,agents:props.agents.filter(a=>a.floorId===f.id&&a.status!=='offline')})),
     lighting:props.lighting,weather:climate?.conditions,
     levels:props.floors.filter(f=>!outside(f)).length,subject:props.subject,
@@ -122,6 +125,7 @@ export function CityPanorama(props:Props){
           <button onClick={props.enter}>Visitar interiores</button>
           {allowed&&props.onMuseum&&<button onClick={()=>{show(null);props.onMuseum?.();}}>Abrir acervo do museu</button>}
         </>}
+        {props.progress.enabled&&<button onClick={()=>{show(null);props.progress.inspect('');}}>Produtos e evolução</button>}
         <button onClick={()=>show(null)}>Voltar à avenida</button>
       </section>
     </dialog>}

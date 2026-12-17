@@ -1336,3 +1336,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Tag remota prévia `retorno-pre-cidade-hub-5.0` em 44f5eee. Em tela cheia, oferecer somente Office (interiores) e Cidade (exteriores), pausa, som e saída. O percurso é lembrado no dispositivo, o passeio reinicia ao entrar e os controles recolhem após 2,6 s.
 - A avenida é um circuito horizontal de 16 quarteirões em um único canvas Phaser. `cityLoop.ts` fixa a ordem e escolhe a cópia mais próxima na emenda. A cena reaproveita a arte e animações dos espaços externos e desenha o entorno visível. Na tela normal os espaços continuam editáveis individualmente. A maquete continua no cabeçalho.
 - Paradas de 17 s ou 24 s com agentes presentes. Respeitar movimento reduzido. Os figurantes são locais e decorativos, sem criar identidades, acessos ou tarefas. Modo Vida e prioridade de tarefas reais continuam separados da câmera.
+
+## Cidade Hub 6.0 — equipes e expansão
+- Retorno em `retorno-pre-cidade-hub-6.0` (fcbb675). Preservar só Office e Cidade na tela cheia. As paradas extras são criadas em memória e nunca entram no layout persistido.
+- `team60` projeta 2 a 8 funcionários por líder, com turnos e até dois por sala de trabalho. Não persistir figurantes como agentes nem permitir ações reais, chat ou contagem em indicadores. Um sinal recente de trabalho real do líder tem prioridade.
+- `city-overview` é uma leitura autorizada do proprietário. Catálogo de ofertas, produtos físicos e blogs ativos, vendas confirmadas, campanhas, estoque e visitas do dia de Brasília. Respeitar as ausências de medição e a privacidade. Sem dados comerciais, a simulação local continua.
+- Níveis em 6, 16, 31, 51, 101 e 251 ativos. Histórico local por organização e usuário, até 1095 dias observados sem valores monetários. Preservar o maior nível e alternar as vitrines sem vincular cliques a vendas.

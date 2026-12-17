@@ -45,7 +45,7 @@ export default async function growthHandler(
       const { resolveLink } = await import("../_growth/links.js");
       return resolveLink(req,res);
     }
-    const isRead = ["archive-day", "assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    const isRead = ["city-overview", "archive-day", "assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -71,6 +71,10 @@ export default async function growthHandler(
           "org_forbidden",
           "Organização não autorizada.",
         );
+      if (op === "city-overview") {
+        const { cityOverview } = await import("../_growth/cityOverview.js");
+        return res.status(200).json(await cityOverview(orgId));
+      }
       if (op === "archive-day" || op === "archive-create") {
         const { archiveAction } = await import("../_growth/dayArchive.js");
         return res.status(200).json(await archiveAction(orgId, op, isRead ? req.query : body.input));

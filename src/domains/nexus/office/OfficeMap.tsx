@@ -1,3 +1,4 @@
+import {projectTeam} from './team60';
 import {outdoorKey} from './outside45';
 import {OfficeWeather} from "./officeWeather";
 import {useContext} from "react";
@@ -61,6 +62,7 @@ export function OfficeRoom({
   cameraAgentId,
   activityCamera = false,
   presenting = false,
+  teamSize=0, leaders, realWork=false,
   agents,
   stationAgents,
   areas: rawAreas,
@@ -89,6 +91,9 @@ export function OfficeRoom({
   cameraAgentId?: string;
   activityCamera?: boolean;
   presenting?: boolean;
+  teamSize?:number;
+  leaders?:OfficeAgent[];
+  realWork?:boolean;
   onAgentAction?: (
     agent: OfficeAgent,
     action: "chat" | "follow" | "edit" | "station",
@@ -171,6 +176,18 @@ export function OfficeRoom({
         };
       }).filter(item=>item!==null),
   ]);
+  const [clock,tick]=useState(Date.now);
+  const running=teamSize>0&&!editingLayout&&(simulation||liveAgents);
+  useEffect(()=>{
+    if(!running)return;
+    const timer=setInterval(()=>{if(!document.hidden)tick(Date.now());},5000);
+    return ()=>clearInterval(timer);
+  },[running]);
+  const managers=leaders??stationAgents;
+  const {crew,desks}=projectTeam({
+    leaders:managers,size:running?teamSize:0,realWork,
+    floors:floors??[],current:floorId,areas,props:sceneProps,visible:agents,now:clock,
+  });
   const select = (agent: OfficeAgent) => {
     onSelect(agent);
     if(fullscreen && onAgentAction)setMenu(agent);
@@ -183,12 +200,13 @@ export function OfficeRoom({
     >
       <PhaserOffice
         state={{
-          stationAgents,
+          stationAgents:crew.length?[...stationAgents,...crew]:stationAgents,
+          crew, leaderIds:teamSize?new Set(managers.map(a=>a.id)):undefined,
           floorId, registry, onExhibit,
           cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,
           areas,
-          props: sceneProps,
+          props: desks.length?[...sceneProps,...desks]:sceneProps,
           furnitureArt:art.images,
           floorColor,
           floorStyle,

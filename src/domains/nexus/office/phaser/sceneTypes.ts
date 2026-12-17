@@ -4,6 +4,8 @@ import type { Conditions } from "./sky";
 import type { OfficeAgent, OfficeArea, OfficeProp, OfficeMeeting } from "../officeModel";
 export interface OfficeSceneState {
   stationAgents?: OfficeAgent[];
+  crew?:import('../team60').TeamActor[];
+  leaderIds?:Set<string>;
   cue?: (sound: Cue) => void;
   onExhibit?:(index:number)=>void;
   openLift?: () => void;

@@ -1,3 +1,7 @@
+import {Crew60,CityLedger60} from '../office/CityLedger60';
+import {extensions60} from '../office/progression60';
+import {useProgression60} from '../office/useProgression60';
+import {MapPinned} from 'lucide-react';
 import {TourAudio,useTourAudio} from '../office/tourSound';
 import {openSpaces,newPlaces} from '../office/outside45';
 import {CityPanorama} from '../office/CityPanorama';
@@ -151,7 +155,17 @@ export default function AgentOfficeView() {
   const [preferredRoute, setRoute] = useState<Route>(() => {
     try {return localStorage.getItem('office.tour.route')==='city'?'city':'inside';} catch {return 'inside';}
   });
-  const city=itinerary(operationFloors,'city');
+  const progress=useProgression60(orgId,todayKey,saleUntil,Object.values(eventSettings.triggeredMilestones??{}).filter(date=>date===todayKey).length,loaded);
+  const teamSize=2+progress.visual.level;
+  const leaders=useMemo(()=>{
+    const configured=new Map(agents.map(a=>[a.id,a]));
+    return (runtime?baseAgents:agents).map(a=>{
+      const home=configured.get(a.id);
+      return home?{...a,floorId:home.floorId,areaId:home.areaId}:a;
+    }).filter(a=>operationFloors.some(f=>f.id===a.floorId));
+  },[agents,runtime,baseAgents,operationFloors]);
+  const exterior=itinerary(operationFloors,'city');
+  const city=[...exterior,...extensions60(exterior,progress.visual.level)];
   const inside=itinerary(operationFloors,'inside');
   const route:Route=city.length && (preferredRoute==='city'||!inside.length)?'city':'inside';
   const deck=route==='city'?city:inside;
@@ -161,7 +175,7 @@ export default function AgentOfficeView() {
     toggleFullscreen, rotationSeconds, rotationOrder,
     focusedFloorId, setFocusedFloorId, paused, setPaused, tourAgentId,
   } = useOfficeFullscreen(deck, activeFloor?.id, {
-    agents:displayAgents, events:runtime?.events, saleUntil, live:!!runtime, blocked:building || shopOpen || gallery!==null,
+    agents:displayAgents, events:runtime?.events, saleUntil, live:!!runtime, blocked:progress.inspecting!==null || building || shopOpen || gallery!==null,
   });
   const presenting = fullscreen && fullscreenMode === 'rotate-floors';
   const audio=useTourAudio(fullscreen,route==='city',!!climate?.conditions?.rain);
@@ -461,6 +475,7 @@ export default function AgentOfficeView() {
   return <OfficeSignal.Provider value={{online:runtime ? !runtimeState.error && Date.now()-runtime.updatedAt<120000 : undefined,events:runtime?.events}}>
     <OfficeSale.Provider value={saleUntil}><OfficeWeather.Provider value={climate}><div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`}>
 
+    {progress.inspecting!==null&&<CityLedger60 progress={progress}/>}
     <Suspense fallback={<div role="status" className="hub-panel absolute z-50 p-3">Abrindo o Office…</div>}>
       {building&&<BuildingView floors={operationFloors} agents={displayAgents} activeId={viewFloor?.id??''} lighting={lighting}
         onSelect={id=>{setBuilding(false);focusFloor(id);}} onClose={()=>setBuilding(false)}/>}
@@ -479,6 +494,7 @@ export default function AgentOfficeView() {
         </HubSelect>
       </div>
       <div className="office-studio-actions">
+        {progress.enabled&&<button type="button" aria-label="Evolução da cidade" onClick={()=>{setPanel(null);progress.inspect('');}}><MapPinned size={16}/><span>Evolução</span></button>}
         <button type="button" aria-label="Prédio e maquete" title="Fachada e maquete" onClick={()=>{setPanel(null);setBuilding(true);}}><Building2 size={16}/><span>Prédio</span></button>
         {viewFloor&&isMuseum(viewFloor.areas)&&<button type="button" aria-label="Abrir acervo do museu" onClick={()=>setGallery(0)}><Landmark size={16}/><span>Acervo</span></button>}
         {followingId && <button type="button" aria-label="Parar de acompanhar" onClick={() => setFollowingId('')}><Video size={16}/><span>{followedAgent?.name}</span><X size={13}/></button>}
@@ -530,14 +546,14 @@ export default function AgentOfficeView() {
     <div className="agent-office-body" data-roster={panel==='agents'}>
       <TourAudio.Provider value={audio.cue}>
       <section className="agent-office-map-column">
-        {presenting && route==='city' && viewFloor ? <CityPanorama
+        {presenting && route==='city' && viewFloor ? <CityPanorama key={progress.visual.level} progress={progress}
           cinematic
           operations={operations} hasSale={Boolean(transactions&&paidSales(transactions,todayKey).length)}
           milestones={Object.keys(eventSettings.triggeredMilestones??{}).length} onMuseum={()=>setGallery(0)}
           saleUntil={saleUntil} celebration={activeCelebration?.title} season={seasonalActive?eventSettings.season.name:undefined} floors={operationFloors} agents={displayAgents} lives={lives} floor={viewFloor}
-          animated={simulation||!!runtime} lighting={lighting} subject={tourTarget?.id} paused={paused} seconds={rotationSeconds}
+          animated={simulation||!!runtime} lighting={lighting} subject={tourTarget?.id} paused={paused||progress.inspecting!==null} seconds={rotationSeconds}
           hold={holdCity} enter={()=>changeRoute('inside')} fallback={()=>void toggleFullscreen()}/> :
-        <OfficeRoom onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>}
+        <OfficeRoom teamSize={teamSize} leaders={leaders} realWork={!!runtime&&!runtimeState.error&&Date.now()-runtime.updatedAt<120000} onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>}
         {presenting && route!=='city' && viewFloor && <FloorArrival floor={viewFloor} relaxed={rotationOrder==='relax'}/>}
         {presenting && <span className="sr-only" role="status" data-tour-location={viewFloor?.id}>{viewFloor?.name}</span>}
         <div className="agent-office-map-footer"><span><i className="office-dot office-dot-working"/> {workingCount} trabalhando</span><span><i className="office-dot office-dot-review"/> {reviewAgents.length} para revisar</span><span className="office-map-credit">{viewFloor?.name}</span></div>
@@ -546,6 +562,7 @@ export default function AgentOfficeView() {
         <section className="office-side-card office-selected-card">
           <div className="office-side-heading"><div><span className="office-kicker">ESTAÇÃO SELECIONADA</span><h2>Atividade</h2></div><button className="office-icon-button" type="button" aria-label="Fechar agentes" onClick={()=>{setPanel(null);rosterRef.current?.focus()}}><X size={16}/></button></div>
           {selected ? <><div className="office-selected-agent"><span className="office-mini-sprite" style={{ '--agent-accent': selected.color } as CSSProperties}><Sprite agent={selected} facing="down" working={selected.status === 'working'}/></span><div><h3>{selected.name}</h3><p>{selected.role}</p></div><span className="office-state" style={{ '--state-color': statusColor[selected.status] } as CSSProperties}><i/>{statusLabel[selected.status]}</span></div>
+            <Crew60 leader={selected} size={teamSize}/>
             <div className="office-task-card"><span>ATIVIDADE ATUAL</span><strong>{selected.task}</strong><p>{selected.update}</p>{runtime && (selected.status==='idle'||selected.status==='break') && <small>Tempo livre · animação local em {viewFloor?.name}</small>}</div>
             {[[selected.taskPath,'Abrir tarefa'],[selected.artifactPath,'Ver entrega']].map(([path,title])=>path && /^\/(?!\/)[a-z]/i.test(path) && !path.includes('\\') && <a key={title} className="office-chat-button" href={path}>{title}</a>)}
             <button className="office-chat-button" type="button" onClick={()=>void agentAction(selected,'station')}>Localizar estação</button>
