@@ -49,3 +49,9 @@ No seletor de andares, visite o boliche, a quadra, a sala de música, a cafeteri
 O Modo Vida calcula localmente preferências, companhia e deslocamentos. Uma tarefa real interrompe a rotina do agente. Em tela cheia a passagem automática começa ao entrar. Use os controles do passeio para mudar o foco ou pausar.
 
 O data center usa o último sinal do gateway, com validade de dois minutos. A confirmação de publicação acende um indicador por dois minutos nas mesas de criação vinculadas ao agente. Os efeitos dos equipamentos são ilustrativos e não executam ações externas.
+
+## Cidade Hub e Interiores
+
+Em **Hub Office → Tela cheia → Opções → Percurso**, escolha **Cidade Hub** para visitar a Praça Central, a Feira da Estação, o Parque do Lago e o estacionamento externo. **Interiores** percorre os ambientes do prédio. A barra inferior troca o percurso com um clique. A escolha fica no navegador e a apresentação recomeça ao abrir a tela cheia. O modo sequencial percorre todos os locais do percurso. Câmeras orientadas por atividade podem privilegiar alguns deles.
+
+A cidade é uma representação ilustrada com cenas separadas. A praça integra o trajeto do Modo Vida no início e no fim do expediente. Visitas à feira e ao parque são locais e não geram pedidos, gastos ou chamadas de IA.

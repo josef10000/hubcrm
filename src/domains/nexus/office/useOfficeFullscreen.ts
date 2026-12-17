@@ -58,7 +58,7 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   useEffect(()=>{
     turn.current=0;
     setTourAgentId('');
-  },[fullscreen,mode,rotationOrder,floors[0]?.operationId]);
+  },[fullscreen,mode,rotationOrder,floors[0]?.operationId,floors[0]?.id]);
 
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
       await document.exitFullscreen();
       return;
     }
-    if (activeFloorId) setFocusedFloorId(activeFloorId);
+    if (activeFloorId && floors.some(f=>f.id===activeFloorId)) setFocusedFloorId(activeFloorId);
     if (!page.requestFullscreen || document.fullscreenElement) {
       setFallbackFullscreen(true);
       return;
@@ -157,7 +157,7 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   function changeMode(next: OfficeViewMode) {
     if (next === 'rotate-floors' && mode !== next) {
       setPaused(false);
-      setFocusedFloorId(activeFloorId ?? floors[0]?.id ?? '');
+      setFocusedFloorId(floors.find(f=>f.id===activeFloorId)?.id ?? floors[0]?.id ?? '');
     }
     setMode(next);
   }

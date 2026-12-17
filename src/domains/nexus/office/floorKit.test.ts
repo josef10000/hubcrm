@@ -1,3 +1,4 @@
+import {districts,itinerary} from './city';
 import {expect,it} from 'vitest';
 import {kitFloor,kitKeys,kits,installClubs} from './floorKit';
 import {officeSpot,officeRoute} from './officeNavigation';
@@ -26,4 +27,17 @@ it.each(kitKeys)('reaches every station in %s and reserves it for one free visit
 it('installs amenities just once',()=>{
   const first=installClubs(starterFloors,'org');
   expect(installClubs(first,'org')).toEqual(first);
+});
+
+it('keeps the city loop separate and respects previously deleted amenities',()=>{
+  const legacy = installClubs(starterFloors,'org',['parking','nap']);
+  const migrated = installClubs(legacy,'org',Object.keys(districts));
+  const city=itinerary(migrated,'city');
+  expect(city.map(destination)).toEqual(['plaza','market','lake','parking']);
+  const inside=itinerary(migrated,'inside');
+  expect(inside).toContainEqual(legacy.find(f=>destination(f)==='nap'));
+  expect(inside.some(f=>destination(f)==='bowling')).toBe(false);
+  expect(new Set([...inside,...city]).size).toBe(migrated.length);
+  expect(inside.length+city.length).toBe(migrated.length);
+  expect(installClubs(migrated,'org',Object.keys(districts))).toEqual(migrated);
 });

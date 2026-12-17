@@ -1317,3 +1317,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Hub Office 3.5
 - clubsAdded instala nove andares uma vez por operação. Em floorKit manter cenário, obstáculos e pontos de uso alinhados. Reservar cada lugar para um agente livre e animar após a chegada. Executar floorKit.test.ts para conferir as rotas.
 - Rotina, amizades e deslocamentos são projeções locais. O estado de trabalho tem prioridade. A luz do data center indica apenas o sinal recente do gateway. lastPublicationAt é gravado ao confirmar a publicação e preservado pelo heartbeat.
+
+## Cidade Hub
+- cityAdded instala praça, feira e parque por operação, sem recriar clubes que o usuário excluiu. O estacionamento externo pertence à Cidade Hub. Usar itinerary para separar os percursos da rotação, contagem e câmera. A grade continua exibindo tudo.
+- O percurso escolhido é uma preferência local em office.tour.route. Interiores é o padrão. Manter interrupções de trabalho, os pontos de uso e o acesso livre ao elevador ao editar a arte dos bairros.

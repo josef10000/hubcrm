@@ -6,7 +6,13 @@ import { Building2, Eye, Layers, LayoutGrid, Minimize2, Pause, Play, RotateCw } 
 import type { OfficeOperation, OfficeViewMode } from './officeModel';
 import { HubSelect } from '@/shared/components/HubSelect';
 
+import type {Route} from './city';
+
 interface Props {
+  route:Route;
+  cityAvailable:boolean;
+  insideAvailable:boolean;
+  onRoute:(route:Route)=>void;
   onBuilding:()=>void;
   canRotate: boolean;
   open: boolean;
@@ -27,7 +33,7 @@ interface Props {
 }
 
 export function OfficeFullscreenControls({
-  onBuilding, canRotate, open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
+  route,cityAvailable,insideAvailable,onRoute,onBuilding, canRotate, open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
   rotationOrder, onRotationOrderChange, rotationSeconds, onRotationSecondsChange, onToggleSimulation, onExit,
 }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -61,9 +67,16 @@ export function OfficeFullscreenControls({
             <LayoutGrid size={15}/> Todos os andares
           </button>
           <button type="button" disabled={!canRotate} title={canRotate ? "Apresentação automática" : "Cadastre pelo menos dois andares"} aria-pressed={mode === 'rotate-floors'} className={mode === 'rotate-floors' ? 'is-active' : ''} onClick={() => onModeChange('rotate-floors')}>
-            <RotateCw size={15}/> Alternar andares
+            <RotateCw size={15}/> Passeio automático
           </button>
           {mode === 'rotate-floors' && <>
+            <label className="office-rotation-control">
+              <span>Percurso</span>
+              <HubSelect aria-label="Percurso automático" value={route} onChange={event=>onRoute(event.target.value as Route)}>
+                <option value="inside" disabled={!insideAvailable}>Interiores</option>
+                <option value="city" disabled={!cityAvailable}>Cidade Hub</option>
+              </HubSelect>
+            </label>
             <label className="office-rotation-control">
               <span>Câmera</span>
               <HubSelect aria-label="Estilo da apresentação" value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value as RotationOrder)}>

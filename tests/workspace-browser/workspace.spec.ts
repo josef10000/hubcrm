@@ -1289,7 +1289,7 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
   expect(errors).toEqual([]);
 });
 
-test('Office interactive equipment renders on all nine floors',async({page,request})=>{
+test('Office interactive equipment renders on all districts and activity floors',async({page,request})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   const {email,password}=await seedWorkspace(request);
@@ -1301,7 +1301,7 @@ test('Office interactive equipment renders on all nine floors',async({page,reque
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const select=page.getByRole('combobox',{name:'Selecionar andar'});
-  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory']){
+  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory','plaza','market','lake']){
     await selectHubOption(select,'club-'+key+'-operation-main');
     const canvas=page.locator('.office-phaser-host canvas');
     await expect(canvas).toBeVisible();
@@ -1330,6 +1330,18 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   await enter.click();
   await expect(tour.getByRole('button',{name:'Pausar apresentação'})).toBeVisible();
   await expect(tour.getByRole('status')).not.toContainText('Andar principal',{timeout:18000});
+  await page.mouse.move(300,320);
+  await tour.getByRole('button',{name:'Ir para Cidade Hub'}).click();
+  await expect(tour.getByRole('status')).toContainText('Praça Central');
+  await expect(tour.getByRole('status')).toContainText('Feira da Estação',{timeout:18000});
+  await page.mouse.move(320,300);
+  await tour.getByTitle('Próximo andar').click();
+  await expect(tour.getByRole('status')).toContainText('Parque do Lago');
+  await page.keyboard.press('Escape');
+  await enter.click();
+  await expect(tour.getByRole('status')).toContainText('Praça Central');
+  await tour.getByRole('button',{name:'Ir para Interiores'}).click();
+  await expect(tour.getByRole('status')).not.toContainText(/Praça Central|Estacionamento externo|Parque do Lago|Feira da Estação/);
 });
 
 test('Office hybrid interrupts leisure per agent and keeps a disconnected feed out of demo mode', async ({page,request})=>{
@@ -1367,7 +1379,7 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
   const row=(name:string)=>page.locator('.office-agent-row-main').filter({hasText:name});
   await expect(page.locator('.office-selected-card')).toContainText('Modo Vida');
-  const leisure=/Jogos|Academia|Refeitório|Jardim|Biblioteca|Cinema|Terraço|Estúdio|Vestiário|Boliche|Quadra poliesportiva|Sala de música|Cafeteria|Cápsulas de descanso|Data center|Clube dos pets|Observatório/;
+  const leisure=/Jogos|Academia|Refeitório|Jardim|Biblioteca|Cinema|Terraço|Estúdio|Vestiário|Boliche|Quadra poliesportiva|Sala de música|Cafeteria|Cápsulas de descanso|Data center|Clube dos pets|Observatório|Feira da Estação|Praça Central|Parque do Lago/;
   await expect(row('Nina')).toContainText(leisure,{timeout:50000});
   await expect(row('Caio')).toContainText('Andar principal');
   await publish('working');

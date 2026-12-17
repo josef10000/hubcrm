@@ -3,7 +3,7 @@ import {campusOf,type CampusKey} from './campus';
 import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
-type Stop = 'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
+type Stop = 'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
 export type Routine = {
   energy:number; hunger:number; fun:number; hygiene:number;
   habits?: {day:number; choices:Stop[]}[];
@@ -13,7 +13,7 @@ export type Routine = {
 export type Lives = Record<string,Routine>;
 export const titles:Record<Stop,string> = {
   bowling:'Boliche',sport:'Quadra',music:'Música',cafe:'Cafeteria',nap:'Cochilo',servers:'Data center',
-  parking:'Estacionamento',pets:'Brincando com os pets',observatory:'Observatório',
+  plaza:'Na praça',market:'Na feira',lake:'No parque',parking:'Estacionamento',pets:'Brincando com os pets',observatory:'Observatório',
   museum:'Visitando a galeria',atrium:'Jardim de inverno',pool:'No solário',garage:'Na garagem',reception:'Na recepção',
   gym:'Treino', spa:'Banho', shop:'Refeição', game:'Jogos', library:'Leitura', terrace:'Café no terraço',
   garden:'Pausa no jardim', studio:'Gravação', cinema:'Cinema', base:'Na base',
@@ -78,17 +78,18 @@ function commute(agent:OfficeAgent,now:number):Stop|undefined{
   const offset=agent.look%5*6;
   const before=(start-clock-offset+86400)%86400;
   const after=(clock-end-offset+86400)%86400;
+  if((before>90&&before<=120)||(after>=90&&after<120))return 'plaza';
   if(before>0&&before<=90)return before>60?'parking':before>30?'garage':'reception';
   if(after<90)return after<30?'reception':after<60?'garage':'parking';
-  if(before===0||after<120)return 'base';
+  if(before===0||after<150)return 'base';
 }
 
 export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<Stop>):Routine {
   if (!free(agent)) return {...prev, stop:'base', since:now, updatedAt:now};
   const {stop}=prev;
   const next={...prev,updatedAt:now,
-    energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory'].includes(stop)?6:(stop==='gym'||stop==='sport')?-3:-1)),
-    hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='gym'?3:1)),
+    energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza'].includes(stop)?6:(stop==='gym'||stop==='sport')?-3:-1)),
+    hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='market'?-3:stop==='gym'?3:1)),
     hygiene:clamp(prev.hygiene+(stop==='spa'?9:(stop==='gym'||stop==='sport')?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
   };
@@ -107,7 +108,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   rotation.splice(5,0,'atrium');
   rotation.splice(3,0,agent.personality==='active'?'sport':agent.personality==='calm'?'pets':'cafe');
   rotation.splice(6,0,'bowling','music');
-  rotation.push(agent.personality==='active'?'museum':'pool','cafe','pets','sport','servers','observatory','nap');
+  rotation.push(agent.personality==='active'?'museum':'pool','cafe','pets','sport','servers','observatory','nap','lake','market','plaza');
   const habits=remember(prev,now);
   const candidates:Stop[]=[];
   if(stop==='gym'||stop==='sport'||next.hygiene<30) candidates.push('spa');
@@ -150,7 +151,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
 
 // Join a nearby friend's activity only at a natural decision boundary.
 export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:OfficeFloor[],now:number){
-  const groups:Partial<Record<Stop,number>>={game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
+  const groups:Partial<Record<Stop,number>>={lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
   const operations=new Map(floors.map(f=>[f.id,f.operationId]));
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
   for(const a of available){

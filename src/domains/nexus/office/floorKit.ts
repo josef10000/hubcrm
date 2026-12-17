@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type {Obstacle} from './officeNavigation';
 import type {OfficeArea,OfficeFloor} from './officeModel';
+import {districts} from './city';
 import {clubs} from './clubs';
 import {amenities} from './amenities';
 import {discovery} from './discovery';
@@ -9,9 +10,9 @@ export type FloorKit={
   name:string;color:string;walls:Obstacle[];
   stations:{x:number;y:number;label:string;facing:'left'|'right'|'up'|'down';seated?:boolean}[];
   draw:(ctx:CanvasRenderingContext2D)=>void;
-  animate:(g:Phaser.GameObjects.Graphics,t:number,occupied:Set<number>,online?:boolean,elapsed?:ReadonlyMap<number,number>)=>void;
+  animate:(g:Phaser.GameObjects.Graphics,t:number,occupied:Set<number>,online?:boolean,elapsed?:ReadonlyMap<number,number>,sky?:{daylight:number;rain:boolean;fog:boolean})=>void;
 };
-export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery};
+export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery,...districts};
 export const kitKeys=Object.keys(kits);
 export const kitKey=(areas:OfficeArea[])=>kitKeys.find(key=>areas[0]?.id.startsWith('club-'+key+'-'));
 export function kitFloor(key:string,operationId:string,id:string):OfficeFloor{
@@ -21,13 +22,13 @@ export function kitFloor(key:string,operationId:string,id:string):OfficeFloor{
     areas:[{id:'club-'+key+'-'+id,name:kit.name,kind:'bay',color:kit.color,x:50,y:50,openPlan:true}],
     props:[{kind:'elevator',id:id+'-lift',x:50,y:93,size:86,name:'Elevador'}]};
 }
-export function installClubs(floors:OfficeFloor[],id:string){
-  const missing=kitKeys.filter(key=>!floors.some(f=>f.operationId===id&&kitKey(f.areas)===key));
+export function installClubs(floors:OfficeFloor[],id:string,keys=kitKeys){
+  const missing=keys.filter(key=>!floors.some(f=>f.operationId===id&&kitKey(f.areas)===key));
   const result=[...floors];
   for(const key of missing){
     const floor=kitFloor(key,id,'club-'+key+'-'+id);
     const roof=result.findIndex(f=>f.operationId===id&&f.areas[0]?.id.startsWith('campus-pool-'));
-    result.splice(key==='parking'?0:roof<0?result.length:roof,0,floor);
+    result.splice(key==='parking'?0:Object.hasOwn(districts,key)?result.filter(f=>f.operationId===id && Object.hasOwn(districts,kitKey(f.areas)??'')).length:roof<0?result.length:roof,0,floor);
   }
   return result;
 }

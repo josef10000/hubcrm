@@ -42,3 +42,13 @@
 }
 @keyframes office-arrival-fade { from{opacity:1}to{opacity:0} }
 @media(prefers-reduced-motion:reduce){.tour-arrival{display:none}}
+
+.office-tour .office-route-toggle {
+  gap:6px;
+  padding-inline:10px;
+  color:var(--office-focus,#6befd0);
+  background:var(--hub-control-bg);
+  white-space:nowrap;
+}
+.office-route-toggle b {font-size:12px;font-weight:600}
+@media(max-width:540px){.office-route-toggle b {display:none}}

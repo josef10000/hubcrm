@@ -79,6 +79,7 @@ export class OfficeScene extends Phaser.Scene {
   private background?: Phaser.GameObjects.Container;
   private kit?:FloorKit;
   private activityKey?:string;
+  private get exterior(){ return ['plaza','market','lake'].includes(this.activityKey??''); }
   private lastAnimation=-1;
   private campus?: CampusKey;
   private overlay?: Phaser.GameObjects.Graphics;
@@ -209,7 +210,7 @@ export class OfficeScene extends Phaser.Scene {
     this.atmosphere = this.add.graphics().setDepth(1900);
     this.events.on("update", (time: number) => {
       if(this.campus && this.overlay)animateCampus(this.overlay.clear(),this.campus,this.state.reducedMotion?0:time);
-      if(this.campus==='garage'){this.atmosphere?.clear();return;}
+      if(this.campus==='garage'||this.exterior){this.atmosphere?.clear();return;}
       if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
     });
     this.input.mouse?.disableContextMenu();
@@ -937,7 +938,7 @@ export class OfficeScene extends Phaser.Scene {
       const pose: Pose =
         usingKit ? this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'play':
           this.activityKey==='bowling' && (time-actor.arrivedAt)%4500<850?'play':
-          this.activityKey==='cafe' && (time-actor.arrivedAt)%8000>5000?'drink':
+          (this.activityKey==='cafe'||plan.label.includes('café')) && (time-actor.arrivedAt)%8000>5000?'drink':
           this.activityKey==='parking'?'stand':seated?'sit':'use':
         stationary && celebrating
           ? "cheer"
@@ -1021,7 +1022,7 @@ export class OfficeScene extends Phaser.Scene {
             pose,
             frame,
             ...expression,
-            held: carrying || (usingKit && this.activityKey==='cafe') ? "coffee" :
+            held: carrying || (usingKit && (this.activityKey==='cafe'||plan.label.includes('café'))) ? "coffee" :
               arrived && plan?.label==='Assistindo'?'popcorn':arrived && plan?.label==='Lendo'?'book':
               moving && time<actor.completedUntil?'papers':undefined,
             seated,
@@ -1118,7 +1119,9 @@ export class OfficeScene extends Phaser.Scene {
       const frame=instant?0:Math.floor(time/66);
       if(frame!==this.lastAnimation){
         this.lastAnimation=frame;
-        this.kit.animate(this.overlay.clear(),instant?0:time,occupied,this.state.signal?.online,elapsed);
+        this.kit.animate(this.overlay.clear(),instant?0:time,occupied,this.state.signal?.online,elapsed,{
+          daylight:this.sun.daylight,rain:!!this.state.weather?.rain,fog:!!this.state.weather?.fog,
+        });
       }
     }
     for(const edge of this.cutaways){
@@ -1157,7 +1160,7 @@ export class OfficeScene extends Phaser.Scene {
         station.role, published, id,
       );
     }
-    if (this.sun.daylight < 1) {
+    if (this.sun.daylight < 1 && !this.exterior) {
       const occupied = this.state.areas.map((area) =>
         [...this.actors.values()].some(
           (actor) =>

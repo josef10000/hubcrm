@@ -85,12 +85,12 @@ it('pairs free players without displacing a real task or mutating the feed',()=>
 });
 
 it('routes both ends of the shift in order and yields immediately to real tasks',()=>{
-  const available=new Set([...options,'parking' as const,'garage' as const,'reception' as const]);
+  const available=new Set([...options,'plaza' as const,'parking' as const,'garage' as const,'reception' as const]);
   const shift=new Date(2027,6,8,9).getTime();
   const start=initial(agent,shift-100000);
   const route=(sec:number)=>evolve(agent,start,shift+sec*1000,available).stop;
-  expect([-85,-55,-25,0].map(route)).toEqual(['parking','garage','reception','base']);
-  expect([5,35,65].map(s=>route(9*3600+s))).toEqual(['reception','garage','parking']);
+  expect([-105,-85,-55,-25,0].map(route)).toEqual(['plaza','parking','garage','reception','base']);
+  expect([5,35,65,105].map(s=>route(9*3600+s))).toEqual(['reception','garage','parking','plaza']);
   expect(evolve({...agent,status:'working'},start,shift-25000,available).stop).toBe('base');
 });
 
