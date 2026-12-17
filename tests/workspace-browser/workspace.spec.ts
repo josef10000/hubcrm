@@ -650,7 +650,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   }
 });
 
-test('cycles full-screen Office floors from the overview and returns to the grid', async ({ page, request }) => {
+test('cycles full-screen Office floors and returns to the selected room', async ({ page, request }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const {email,password}=await seedWorkspace(request);
@@ -670,40 +670,30 @@ test('cycles full-screen Office floors from the overview and returns to the grid
   await page.screenshot({path:'test-results/office-arcade.png'});
   const lift = page.getByRole('group',{name:'Escolha o andar'});
   await click('Elevador');
-  await lift.getByRole('button').first().click();
+  await lift.getByRole('button',{name:/Andar principal/}).click();
   await expect(lift).toBeHidden();
   await expect(page.locator('#office-roster')).toHaveCount(0);
   await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Andar principal');
   await click('Elevador');
-  await expect(lift.getByRole('button').first()).toBeDisabled();
-  await lift.getByRole('button').last().click();
+  await expect(lift.getByRole('button',{name:/Andar principal/})).toBeDisabled();
+  await lift.getByRole('button',{name:/Refeitório/}).click();
   await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Refeitório');
   await page.getByRole('button',{name:'Visão geral',exact:true}).click();
   await page.waitForTimeout(800);
   await page.screenshot({path:'test-results/office-commons.png'});
-  await click('Configurar escritório');
-  await click('Todos os andares');
-  const grid = page.locator('.office-floor-board');
-  await expect(grid.locator('.office-floor-tile')).toHaveCount(4);
-  await selectHubOption(grid.getByRole('combobox',{name:'Tempo por andar'}),'5');
-  await grid.getByRole('button',{name:'Iniciar apresentação'}).click();
-  const tour = page.locator('.office-tour');
-  const label = tour.getByRole('status');
-  await expect(label).toContainText('4/4');
+  await click('Tela cheia');
+  const label=page.locator('[data-tour-location]');
+  await expect(label).toContainText('Refeitório');
   await expect(page.locator('.office-phaser-host canvas')).toHaveCount(1);
-  await expect(label).toContainText('1/4',{timeout:12000});
-  await page.mouse.move(400,300);
-  await tour.getByRole('button',{name:'Pausar apresentação'}).click();
-  await page.waitForTimeout(5200);
-  await expect(label).toContainText('1/4');
+  await click('Pausar passeio');
+  await page.waitForTimeout(18000);
+  await expect(label).toContainText('Refeitório');
   await page.mouse.move(410,310);
-  await tour.getByTitle('Próximo andar').click();
-  await expect(label).toContainText('2/4');
-  await tour.getByRole('button',{name:'Retomar apresentação'}).click();
-  await expect(label).toContainText('3/4',{timeout:12000});
+  await click('Continuar passeio');
+  await expect(label).not.toContainText('Refeitório',{timeout:31000});
   await page.mouse.move(430,320);
-  await tour.getByTitle('Voltar à grade').click();
-  await expect(grid).toBeVisible();
+  await click('Sair da tela cheia');
+  await expect(page.getByRole('combobox',{name:'Selecionar andar'})).toContainText('Refeitório');
   expect(errors).toEqual([]);
 });
 
@@ -1321,6 +1311,8 @@ test('Office interactive equipment renders on all districts and activity floors'
 });
 
 test('Office fullscreen restarts the automatic tour even after pausing',async({page,request})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
   const {email,password}=await seedWorkspace(request);
   await page.route('**/api/**',route=>route.fulfill({json:{}}));
   await page.goto('/workspace/office');
@@ -1331,23 +1323,28 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   await page.goto('/workspace/office');
   await page.evaluate(()=>Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true}));
   const enter=page.getByRole('button',{name:'Tela cheia',exact:true});
-  const tour=page.locator('.office-tour');
+  const tour=page.getByRole('navigation',{name:'Passeio automático'});
+  const place=page.locator('[data-tour-location]');
+  const button=(name:string)=>tour.getByRole('button',{name,exact:true});
   await enter.click();
-  await expect(tour.getByRole('status')).toContainText('Andar principal');
-  await tour.getByRole('button',{name:'Pausar apresentação'}).click();
+  await expect(tour.getByRole('button')).toHaveCount(5);
+  await expect(place).toHaveText('Andar principal');
+  await button('Pausar passeio').click();
   await page.keyboard.press('Escape');
   await enter.click();
-  await expect(tour.getByRole('button',{name:'Pausar apresentação'})).toBeVisible();
-  await expect(tour.getByRole('status')).not.toContainText('Andar principal',{timeout:18000});
+  await expect(button('Pausar passeio')).toBeVisible();
+  await expect(place).not.toHaveText('Andar principal',{timeout:31000});
+  await expect(tour).toHaveCSS('opacity','0');
   await page.mouse.move(300,320);
-  await tour.getByRole('button',{name:'Ir para Cidade Hub'}).click();
-  await expect(tour.getByRole('status')).toContainText('Praça Central');
+  await button('Cidade').click();
+  await expect(place).toHaveText('Praça Central');
   const avenue=page.locator('.city-panorama canvas');
   await expect(avenue).toBeVisible();
+  await avenue.evaluate(node=>node.setAttribute('data-continuous','yes'));
   await page.waitForTimeout(900);
   await avenue.screenshot({path:'test-results/city-plaza.png'});
-  await expect(tour.getByRole('status')).toContainText('Feira da Estação',{timeout:18000});
-  await page.waitForTimeout(5200);
+  await expect(place).toHaveText('Feira da Estação',{timeout:31000});
+  await page.waitForTimeout(5500);
   await avenue.screenshot({path:'test-results/city-market.png'});
   const size=await avenue.boundingBox();
   await avenue.click({position:{x:size!.width/2,y:size!.height*.42}});
@@ -1355,19 +1352,35 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   await expect(store).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(store).toBeHidden();
-  await page.mouse.move(320,300);
-  await tour.getByTitle('Próximo andar').click();
-  await expect(tour.getByRole('status')).toContainText('Parque do Lago');
   await page.keyboard.press('Escape');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  // Exercise the full loop without a six-minute CI wait.
+  await page.evaluate(()=>{
+    const timer=window.setInterval.bind(window);
+    window.setInterval=((fn:TimerHandler,ms:number,...args:unknown[])=>timer(fn,[17000,24000].includes(ms)?1250:ms,...args)) as typeof window.setInterval;
+  });
   await enter.click();
-  await expect(tour.getByRole('status')).toContainText('Praça Central');
-  await page.getByRole('button',{name:'Explorar local'}).click();
-  await expect(page.getByRole('button',{name:'Destinos',exact:true})).toBeVisible();
+  await expect(place).toHaveText('Praça Central');
+  await avenue.evaluate(node=>node.setAttribute('data-continuous','yes'));
+  const names=new Set<string>();
+  for(let i=0;i<16;i++){
+    const name=await place.innerText();
+    names.add(name);
+    await expect(avenue).toHaveAttribute('data-continuous','yes');
+    if(i===7||i===11)await avenue.screenshot({path:'test-results/city-'+i+'.png'});
+    await expect(place).not.toHaveText(name,{timeout:6000});
+  }
+  expect(names.size).toBe(16);
+  await expect(place).toHaveText('Praça Central');
+  await page.mouse.move(330,310);
+  await button('Som').click();
+  await expect(button('Som')).toHaveAttribute('aria-pressed','true');
+  await button('Office').click();
   await expect(avenue).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await enter.click();
-  await tour.getByRole('button',{name:'Ir para Interiores'}).click();
-  await expect(tour.getByRole('status')).not.toContainText(/Praça Central|Estacionamento externo|Parque do Lago|Feira da Estação/);
+  await expect(place).not.toHaveText(/Praça Central|Estacionamento externo|Parque do Lago|Feira da Estação/);
+  await button('Sair da tela cheia').click();
+  await expect(enter).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('Office hybrid interrupts leisure per agent and keeps a disconnected feed out of demo mode', async ({page,request})=>{

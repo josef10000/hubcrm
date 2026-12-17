@@ -1,3 +1,4 @@
+import {TourAudio} from '../tourSound';
 import type { Cue } from "./soundscape";
 import { OfficeSale, OfficeSignal } from "../officeSales";
 import { OfficeWeather } from "../officeWeather";
@@ -16,10 +17,12 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
 
     zoomBy: (amount: number) => void;
   } | null>(null);
+  const tourAudio=useContext(TourAudio);
+  const touring=state.cameraKey?.startsWith("tour:");
   const climate = useContext(OfficeWeather);
   state = {
     ...state,
-    cue: (kind) => sound.current?.(kind),
+    cue: touring ? (kind)=>tourAudio?.(kind) : (kind) => sound.current?.(kind),
     saleUntil: useContext(OfficeSale),
     signal:useContext(OfficeSignal),
     weather: climate?.conditions,
@@ -80,7 +83,7 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   }, []);
   return (
     <div ref={host} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
-      <Ambience channel={sound} zoom={(n) => sceneRef.current?.zoomBy(n)} />
+      {!touring && <Ambience channel={sound} zoom={(n) => sceneRef.current?.zoomBy(n)} />}
       <button
         type="button"
         className="office-camera-reset"

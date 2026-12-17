@@ -1,10 +1,19 @@
+import {avenues,circumference,midpoint,nearestCopy} from '../cityLoop';
+import {kits} from '../floorKit';
+import {planOfficeLife} from '../useOfficeLife';
+import {trackPoint} from '../urban45';
+import {drawCampus,animateCampus} from './campusArt';
+import {park50} from './parks50';
+import {streetLife50} from './streetLife50';
+import {depth50} from './depth50';
+import type {OfficeFloor} from '../officeModel';
 import Phaser from 'phaser';
 import {blocks,center,journey,type Block} from '../cityJourney';
 import {shops,shopFor,isShopOpen,type Shop} from '../urbanHours';
 import {drawBlock} from './avenueArt';
 import {ride,traffic} from './transit';
 import {paintEvolution,type CityEvolution} from './evolution45';
-import {outdoorAttire} from './outdoorActor45';
+import {outdoorAttire,outdoorPose} from './outdoorActor45';
 import {sunlight,weatherDynamics,paintSky,type Conditions} from './sky';
 import type {OfficeAgent} from '../officeModel';
 import {officeAppearance} from '../../officeArt/HabblaudCharacter';
@@ -13,7 +22,8 @@ import type {CharacterFrameRequest} from '../../officeArt/art/api';
 
 export type StreetState={
   cinematic?:boolean; evolution?:CityEvolution;
-  block:Block; levels:number; lighting:string; weather?:Conditions;
+  venues:{floor:OfficeFloor;key:string;agents:OfficeAgent[]}[];
+  block:string; levels:number; lighting:string; weather?:Conditions;
   animated:boolean; paused:boolean; seconds:number; subject?:string;
   travelers:{agent:OfficeAgent;since:number;block:Block}[];
   show:(shop:Shop|'tower')=>void;
@@ -21,32 +31,42 @@ export type StreetState={
 
 function landscape(c:CanvasRenderingContext2D,night:boolean,now:number,levels:number){
   const rect=(x:number,y:number,w:number,h:number,color:string)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
-  rect(0,60,2000,300,night?'#26334c':'#bac4ae');
-  rect(0,200,2000,160,night?'#394355':'#caba9f');
-  for(let i=0;i<2000;i+=20)for(let j=200;j<360;j+=10)
+  rect(0,60,circumference,300,night?'#26334c':'#bac4ae');
+  rect(0,200,circumference,160,night?'#394355':'#caba9f');
+  for(let i=0;i<circumference;i+=20)for(let j=200;j<360;j+=10)
     rect(i,j,19,9,night?'#46516a':(i+j)%60?'#dfd1b9':'#e5d9c5');
-  rect(0,252,2000,61,'#25313f');rect(0,255,2000,55,night?'#263044':'#515967');
-  for(let x=0;x<2000;x+=32)rect(x,282,16,1,'#e2c47b');
-  for(let x=0;x<2000;x+=500){
+  rect(0,252,circumference,61,'#25313f');rect(0,255,circumference,55,night?'#263044':'#515967');
+  for(let x=0;x<circumference;x+=32)rect(x,282,16,1,'#e2c47b');
+  for(let x=0;x<circumference;x+=500){
     for(let i=0;i<10;i++)rect(x+225,257+i*5,50,3,night?'#637387':'#d7d6cb');
     for(const a of [22,465]){
       rect(x+a-6,242,15,3,'#3c4650');rect(x+a,201,3,43,'#223243');
       rect(x+a-4,195,11,11,'#243445');rect(x+a-2,197,7,7,night?'#ffe193':'#faf6d2');
     }
-    for(let i=0;i<7;i++){
-      const dx=x+45+i*70;
-      rect(dx-15,348,36,12,'#24504f');rect(dx,327,4,33,'#653832');
-      for(const [ox,oy,r,color] of [[0,0,18,night?'#153041':'#285952'],[-4,-5,14,night?'#244454':'#49835f'],[6,-7,9,night?'#34596a':'#89ad65']] as const){
-        c.fillStyle=color;c.beginPath();c.arc(dx+ox,335+oy,r,0,2*Math.PI);c.fill();
-      }
-    }
   }
+  avenues.forEach((key,i)=>{
+    if(i<4)return;
+    c.save();c.translate(i*500,0);
+    park50(c,i,key,night);
+    if(kits[key]||key==='pool'){
+      c.save();
+      c.beginPath();c.rect(90,0,320,205);c.clip();
+      c.translate(90,0);c.scale(.32,.32);
+      if(key==='pool')drawCampus(c,'pool');
+      else kits[key].draw(c);
+      c.restore();
+      if(night){c.fillStyle='#08163975';c.fillRect(90,0,320,205);}
+    }
+    c.restore();
+  });
   blocks.forEach((key,i)=>{
     c.save();c.translate(i*500,0);drawBlock(c,key,night,k=>isShopOpen(k,now),levels);c.restore();
   });
 }
 
 export class Avenue extends Phaser.Scene {
+  private effects!:Phaser.GameObjects.Graphics;
+  private surface=document.createElement('canvas');
   private street!:Phaser.Textures.CanvasTexture;
   private backdrop=document.createElement('canvas');
   private sky=document.createElement('canvas');
@@ -55,18 +75,21 @@ export class Avenue extends Phaser.Scene {
   private lastDraw=-100;
   private cached='';
   private from=0;
-  private start=0;
+
   private position=0;
   private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   constructor(private read:()=>StreetState){super('city-hub');}
   create(){
-    this.street=this.textures.createCanvas('avenue',2000,360)!;
-    this.backdrop.width=this.sky.width=2000;this.backdrop.height=360;this.sky.height=60;
-    this.add.image(0,0,'avenue').setOrigin(0);
-    this.cameras.main.setBounds(0,0,2000,360);
+    this.effects=this.make.graphics({x:0,y:0},false);
+    this.surface.width=1000;this.surface.height=640;
+    this.street=this.textures.createCanvas('avenue',circumference,360)!;
+    this.backdrop.width=this.sky.width=circumference;this.backdrop.height=360;this.sky.height=60;
+    for(const x of [-circumference,0,circumference])this.add.image(x,0,'avenue').setOrigin(0);
+    this.cameras.main.setBounds(-circumference,0,circumference*3,360);
     this.input.on('pointerup',(p:Phaser.Input.Pointer)=>{
       if(p.event.target!==this.game.canvas||p.getDistance()>9)return;
-      const {x,y}=this.cameras.main.getWorldPoint(p.x,p.y);
+      const {x:worldX,y}=this.cameras.main.getWorldPoint(p.x,p.y);
+      const x=(worldX+circumference)%circumference;
       if(y<40||y>205)return;
       if(Math.abs(x-250)<80)this.read().show('tower');
       else {
@@ -88,7 +111,8 @@ export class Avenue extends Phaser.Scene {
     c.fillStyle='#1f25384d';c.fillRect(x-9,y-2,18,4);
     c.drawImage(image,x-CHAR_W/2,y-44);
   }
-  update(time:number){
+  private elapsed=0;
+  update(time:number,delta:number){
     const state=this.read(),now=Date.now();
     const reduced=this.reduced.matches;
     const still=reduced||!state.animated;
@@ -96,12 +120,14 @@ export class Avenue extends Phaser.Scene {
     const rain=!!state.weather?.rain;
     const key=[night,new Date(now).getHours(),state.levels].join(':');
     const changed=this.sceneKey!==state.block;
+    if(changed)this.elapsed=0;
+    else if(!state.paused)this.elapsed+=delta;
     if(changed){
-      this.from=this.sceneKey?this.position:center(state.block);
-      this.sceneKey=state.block;this.start=time;
+      this.from=this.sceneKey?(this.position+circumference)%circumference:midpoint(state.block);
+      this.sceneKey=state.block;
     }
     const duration=Math.min(4800,state.seconds*570);
-    const p=reduced?1:Math.min(1,(time-this.start)/duration);
+    const p=reduced?1:Math.min(1,this.elapsed/duration);
     const ease=p*p*(3-2*p);
     const served=new Map<string,number>();
     const people=state.travelers.slice().sort((a,b)=>a.since-b.since).flatMap(({agent,block,since})=>{
@@ -133,25 +159,38 @@ export class Avenue extends Phaser.Scene {
         v.walking=approach<1||cross>0&&cross<1||walk>0;
       }
     }
-    const focus=people.find(v=>v.agent.id===state.subject);
-    const target=focus?.x??center(state.block);
+    const focus=people.find(v=>v.agent.id===state.subject&&!v.visiting);
+    const middle=midpoint(state.block);
+    const target=nearestCopy(focus&&Math.abs(focus.x-middle)<240?focus.x:middle,this.from);
     if(changed||!state.paused){
-      this.position=this.from+(target-this.from)*ease;
-      const zoom=reduced?1:1+(state.cinematic?(focus?.x ? .44:.18)*Math.sin(Math.PI*Math.min(1,(time-this.start)/(state.seconds*1000))):Math.min(.14,(time-this.start)/70000))*ease;
-      this.cameras.main.setZoom(zoom).centerOn(this.position,180+16*ease);
+      const arc=Math.sin(Math.PI*Math.min(1,this.elapsed/(state.seconds*1000)));
+      const wide=this.cameras.main.width>900?1.26:1;
+      const zoom=reduced?1:wide+(state.subject ? .48:.24)*arc*ease;
+      const aim=this.from+(target-this.from)*ease;
+      this.position=changed||reduced?aim:this.position+(aim-this.position)*Math.min(1,delta/150);
+      this.cameras.main.setZoom(zoom).centerOn(this.position,180+(middle>2000?-30:16)*arc*ease);
     }
     if(!changed&&key===this.cached&&time-this.lastDraw<(still?450:40))return;
     this.lastDraw=time;
     if(key!==this.cached){
       this.cached=key;
-      const ctx=this.backdrop.getContext('2d')!;ctx.clearRect(0,0,2000,360);
+      const ctx=this.backdrop.getContext('2d')!;ctx.clearRect(0,0,circumference,360);
       landscape(ctx,night,now,state.levels);
     }
     const c=this.street.context;
     const t=still?0:time;
     c.imageSmoothingEnabled=false;
     paintSky(this.sky.getContext('2d')!,light,now,rain,state.weather?.clouds??.2,still,false);
-    c.drawImage(this.sky,0,0);c.drawImage(this.backdrop,0,0);
+    const visible=avenues.flatMap((key,i)=>Math.abs(nearestCopy(i*500+250,this.position)-this.position)<this.cameras.main.width/2+300?[{key,i}]:[]);
+    const hour=({morning:7,day:13,evening:18,night:23} as Record<string,number>)[state.lighting]??new Date(now).getHours();
+    c.save();c.beginPath();
+    for(const {i} of visible)c.rect(i*500,0,500,360);
+    c.clip();
+    for(const {i} of visible){
+      const x=i*500;
+      c.drawImage(this.sky,x,0,500,60,x,0,500,60);
+      c.drawImage(this.backdrop,x,0,500,360,x,0,500,360);
+    }
     for(let i=0;i<4;i++){
       const phase=t/4200+i*.44;
       const x=Math.round((i<2?1135:1350)+28*Math.sin(phase)),y=Math.round(138+7*Math.cos(phase)+i%2*6);
@@ -164,8 +203,8 @@ export class Avenue extends Phaser.Scene {
     if(state.evolution)paintEvolution(c,t,state.evolution,night);
     if(weather.wetness>0){
       c.save();c.globalAlpha=weather.wetness*.35;
-      for(let k=0;k<33;k++){
-        const x=k*183%2000,y=217+k*17%32;
+      for(let k=0;k<132;k++){
+        const x=k*183%circumference,y=217+k*17%32;
         c.fillStyle=night?'#82c5ee':'#8da8b1';
         c.beginPath();c.ellipse(x,y,22,3,0,0,2*Math.PI);c.fill();
         c.fillStyle=night?'#ffd694':'#edf6fa';c.fillRect(x-10+Math.sin(t/600+k)*4,y,17,1);
@@ -173,14 +212,61 @@ export class Avenue extends Phaser.Scene {
       c.restore();
     }
     if(night){
-      for(let i=0;i<4;i++)for(const x of [22,465]){
+      for(let i=0;i<avenues.length;i++)for(const x of [22,465]){
         const u=i*500+x;
         const beam=c.createRadialGradient(u,224,2,u,224,38);
         beam.addColorStop(0,'#ffdb7f70');beam.addColorStop(1,'#ffd55600');
         c.fillStyle=beam;c.fillRect(u-40,184,80,80);
       }
     }
-    traffic(c,t,night,rain,people.filter(v=>v.riding));
+    for(const {i,key} of visible){
+      c.save();c.translate(i*500,0);
+      streetLife50(c,i,t/1000,hour,night,rain);
+      const venue=state.venues.find(v=>v.key===key);
+      if(i>=4&&venue){
+        const {floor,agents}=venue;
+        const poses=planOfficeLife(agents,floor.areas,floor.props??[],true,now);
+        // Reuse the room's animated props in the panorama, behind its occupants.
+        if(kits[key]||key==='pool'){
+          const g=this.effects.clear();
+          const occupied=new Set<number>();
+          for(const pose of poses.values())if(pose.stationIndex!==undefined)occupied.add(pose.stationIndex);
+          if(key==='pool')animateCampus(g,'pool',t);
+          else kits[key].animate(g,t,occupied,undefined,undefined,{daylight:light.daylight,rain,fog:!!state.weather?.fog});
+          this.surface.getContext('2d')!.clearRect(0,0,1000,640);
+          g.generateTexture(this.surface,1000,640);
+          c.drawImage(this.surface,90,0,320,205);
+        }
+        agents.forEach((agent,j)=>{
+          const pose=poses.get(agent.id);
+          const lane=pose?.stationIndex??9;
+          const run=key==='track'&&lane<4?trackPoint(lane,t):null;
+          const seat=key==='garden'||key==='terrace';
+          const x=seat&&j<2?167+j*166:90+(run?run.x*.32:(pose?.x??50)*3.2);
+          const y=seat&&j<2?143:run?run.y*.32:(pose?.y??80)*2.048;
+          const appearance=officeAppearance(agent.look,agent.color,agent.appearance,agent.name,state.weather?.temperature);
+          outdoorAttire(appearance,state.weather?.temperature,rain);
+          c.save();c.translate(Math.round(x),Math.round(y));c.scale(.74,.74);
+          this.drawActor(c,agent,{appearance,dir:run?.facing??pose?.facing??'down',
+            pose:run?'run':pose?.seated||seat?'sit':outdoorPose(pose?.label??'')??'stand',frame:Math.floor(t/(run?110:700))%(run?8:2),
+            held:pose?.tray?'tray':key==='openCinema'?'popcorn':key==='terrace'?'coffee':undefined},0,0);
+          c.restore();
+          c.save();c.font='bold 9px sans-serif';c.textAlign='center';
+          const title=agent.name.slice(0,18);
+          const w=Math.ceil(c.measureText(title).width)+8;
+          c.fillStyle='#142435df';c.fillRect(x-w/2,y-46,w,12);
+          c.fillStyle='#fff';c.fillText(title,x,y-37);
+          c.restore();
+        });
+      }
+      c.restore();
+    }
+    for(let x=0;x<circumference;x+=2000){
+      if(!visible.some(({i})=>Math.floor(i/4)*2000===x))continue;
+      c.save();c.beginPath();c.rect(x,0,2000,360);c.clip();c.translate(x,0);
+      traffic(c,t,night,rain,x?[]:people.filter(v=>v.riding));
+      c.restore();
+    }
     for(const v of people.sort((a,b)=>a.y-b.y)){
       const {agent,choice,done}=v;
       if(v.visiting)continue;
@@ -210,13 +296,19 @@ export class Avenue extends Phaser.Scene {
       c.fillStyle='#142435de';c.fillRect(x-width/2,top,width,13);
       c.fillStyle='#fff';c.fillText(text,x,top+10);
     }
-    if(state.weather?.fog){c.fillStyle='#cfdfe338';c.fillRect(0,0,2000,360);}
+    for(const {i} of visible){
+      c.save();c.translate(i*500,0);
+      depth50(c,i,t/1000,hour,night,people.map(v=>({x:v.x-i*500,y:v.y})));
+      c.restore();
+    }
+    if(state.weather?.fog){c.fillStyle='#cfdfe338';c.fillRect(0,0,circumference,360);}
     if(rain){
       c.fillStyle='#b9e4ff80';
-      for(let i=0;i<160+850*weather.showers;i++){
+      for(let i=0;i<640+3400*weather.showers;i++){
         const y=Math.floor((i*79+t/(7-weather.showers*3))%360);
-        c.fillRect(Math.floor((i*723+2000+weather.drift*y*.4)%2000),y,1,3+weather.showers*6);
+        c.fillRect(Math.floor((i*723+circumference+weather.drift*y*.4)%circumference),y,1,3+weather.showers*6);
       }
     }
+    c.restore();
   }
 }

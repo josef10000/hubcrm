@@ -1,8 +1,9 @@
-import {outdoorKey,streetKeys} from './outside45';
+import {outdoorKey} from './outside45';
 import type { FloorKit } from './floorKit';
 import type { OfficeFloor } from './officeModel';
 import { paintDistrict, animateDistrict } from './phaser/districtArt';
 
+import {midpoint} from './cityLoop';
 type Box = [number, number, number, number];
 type Spot = [number, number, string, boolean?];
 export type District = 'plaza'|'market'|'lake';
@@ -37,6 +38,6 @@ export function outside(floor:OfficeFloor){
 export function itinerary(floors:OfficeFloor[],route:Route){
   const deck=floors.filter(f=>outside(f)===(route==='city'));
   if(route==='inside')return deck;
-  const rank=(f:OfficeFloor)=>streetKeys.findIndex(key=>key===outdoorKey(f.areas));
-  return deck.sort((a,b)=>(rank(a)<0?4:rank(a))-(rank(b)<0?4:rank(b)));
+  const rank=(f:OfficeFloor)=>midpoint(outdoorKey(f.areas)??'');
+  return deck.sort((a,b)=>rank(a)-rank(b));
 }

@@ -3,7 +3,7 @@ import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
 import {growthRequest} from '@/shared/growth/growthApi';
 import {cityTitles,confirmedCitySale} from './phaser/evolution45';
 import type {OfficeOperation} from './officeModel';
-import {MapPin} from 'lucide-react';
+import {outdoorKey} from './outside45';
 import {useEffect,useRef,useState,useContext,useMemo} from 'react';
 import {OfficeWeather} from './officeWeather';
 import type {OfficeAgent,OfficeFloor} from './officeModel';
@@ -18,7 +18,7 @@ import './CityPanorama.css';
 type Catalog = {products?:{id:string;name:string}[]; contents?:{name:string;archived:boolean}[]; sites?:{name:string;archived:boolean}[]};
 type Props={
   operations?:OfficeOperation[]; hasSale?:boolean; milestones?:number; saleUntil?:number;
-  celebration?:string; season?:string; onMuseum?:()=>void; onExplore?:()=>void; cinematic?:boolean;
+  celebration?:string; season?:string; onMuseum?:()=>void; cinematic?:boolean;
   floors:OfficeFloor[]; agents:OfficeAgent[]; lives:Lives; floor:OfficeFloor;
   animated:boolean; lighting:string; seconds:number; paused:boolean; subject?:string;
   enter:()=>void; fallback:()=>void; hold:(value:boolean)=>void;
@@ -67,7 +67,9 @@ export function CityPanorama(props:Props){
       projects:allowed?titles.projects:[],products:allowed?titles.products:[],
       season:props.season,celebrate:allowed&&Boolean(props.celebration),saleUntil:allowed?props.saleUntil??0:0,
     },
-    block:areas.get(props.floor.id)??'plaza',lighting:props.lighting,weather:climate?.conditions,
+    block:outdoorKey(props.floor.areas)??'plaza',
+    venues:props.floors.filter(outside).map(f=>({floor:f,key:outdoorKey(f.areas)!,agents:props.agents.filter(a=>a.floorId===f.id&&a.status!=='offline')})),
+    lighting:props.lighting,weather:climate?.conditions,
     levels:props.floors.filter(f=>!outside(f)).length,subject:props.subject,
     seconds:props.seconds,animated:props.animated,paused:props.paused||!!selected,show,
     travelers:props.agents.flatMap(agent=>{
@@ -106,9 +108,6 @@ export function CityPanorama(props:Props){
   },[]);
   const shop=selected&&selected!=='tower'?shops[selected]:null;
   return <div className="city-panorama" aria-label="Avenida da Cidade Hub" ref={host}>
-    {props.onExplore&&<button type="button" className="city-explore" onClick={props.onExplore}>
-      <MapPin size={15}/>Explorar local
-    </button>}
     {selected&&<dialog ref={dialog} className="hub-panel city-business" aria-labelledby="city-place" data-hub-popup
       onClick={event=>{if(event.target===event.currentTarget)show(null);}} onCancel={event=>{event.preventDefault();show(null);}}>
       <section>

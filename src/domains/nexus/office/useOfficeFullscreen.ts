@@ -55,8 +55,8 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [mode, setMode] = useState<OfficeViewMode>('floor');
-  const [rotationSeconds, setRotationSeconds] = useState(12);
-  const [rotationOrder, setRotationOrder] = useState<RotationOrder>('sequence');
+  const [rotationSeconds, setRotationSeconds] = useState(17);
+  const [rotationOrder, setRotationOrder] = useState<RotationOrder>('cinematic');
   const [paused, setPaused] = useState(false);
   const [focusedFloorId, setFocusedFloorId] = useState('');
   const fullscreen = nativeFullscreen || fallbackFullscreen;
@@ -131,22 +131,29 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
     setTourAgentId('');
     if (floors.length) setFocusedFloorId(floors[(currentIndex + step + floors.length) % floors.length].id);
   }
+  const occupied=tour?.agents.some(a=>a.floorId===floors[currentIndex]?.id&&a.status!=='offline');
+  const seconds=occupied?24:rotationSeconds;
   const blocked=tour?.blocked;
   useEffect(() => {
     if (!fullscreen || mode !== 'rotate-floors' || paused || blocked || floors.length < 2) return;
     let currentId=focusedFloorId;
     const timer = window.setInterval(() => {
       if(document.hidden)return;
-      const {floors:deck,tour:feed,tourAgentId:actor}=latest.current;
+      const {floors:deck,tour:feed}=latest.current;
       if(deck.length<2)return;
       const i=Math.max(0,deck.findIndex(f=>f.id===currentId));
-      const shot=chooseShot(rotationOrder,deck,i,feed??{agents:[],live:false,saleUntil:0,blocked:false},turn.current++,actor);
+      // Cover the full circuit. Longer stops and close-ups favour occupied venues.
+      const next=deck[(i+1)%deck.length];
+      const cast=feed?.agents.filter(a=>a.floorId===next.id&&a.status!=='offline')??[];
+      const busy=cast.filter(a=>feed?.live&&['working','review','blocked'].includes(a.status));
+      const pool=busy.length?busy:cast;
+      const shot={floor:next.id,agent:pool.length?pool[turn.current++%pool.length].id:undefined};
       currentId=shot.floor;
       setTourAgentId(shot.agent??'');
       setFocusedFloorId(shot.floor);
-    }, rotationSeconds * 1000);
+    }, seconds * 1000);
     return () => window.clearInterval(timer);
-  }, [fullscreen, mode, floorIds, floors.length, focusedFloorId, paused, blocked, rotationOrder, rotationSeconds]);
+  }, [fullscreen, mode, floorIds, floors.length, focusedFloorId, paused, blocked, rotationOrder, seconds]);
 
   async function toggleFullscreen() {
     if (fallbackFullscreen) {
@@ -182,6 +189,6 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
 
   return {
     pageRef, fullscreen, controlsOpen, setControlsOpen, mode, changeMode, toggleFullscreen,
-    tourAgentId, paused, setPaused, stepFloor, rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder, focusedFloorId, setFocusedFloorId,
+    tourAgentId, paused, setPaused, stepFloor, rotationSeconds:seconds, setRotationSeconds, rotationOrder, setRotationOrder, focusedFloorId, setFocusedFloorId,
   };
 }

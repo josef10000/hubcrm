@@ -1,0 +1,67 @@
+.office-tour-dock {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  bottom: max(env(safe-area-inset-bottom), 16px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 12px);
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--surface-bg) 82%, transparent);
+  border: 1px solid var(--office-line);
+  border-radius: 20px;
+  box-shadow: 0 5px 18px #0003, inset 0 1px #ffffff1a;
+  backdrop-filter: blur(20px) saturate(130%);
+  color: var(--office-ink);
+  transition: opacity .25s ease, transform .25s ease;
+}
+
+.office-studio[data-immersive] .office-tour-dock:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+}
+
+.office-tour-dock button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  color: inherit;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.office-tour-dock button:disabled { opacity: .45; cursor: default; }
+.office-tour-dock button:enabled:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.office-tour-dock button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary-400) 18%, transparent);
+  border-color: color-mix(in srgb, var(--primary-400) 36%, transparent);
+}
+.office-tour-dock button:focus-visible { outline: 2px solid var(--primary-400); outline-offset: 1px; }
+
+/* The single tour dock also handles sound and exit on indoor maps. */
+.office-studio:has(> .office-tour-dock) :is(.office-exit-fullscreen,.office-map-tools,.office-camera-reset) {
+  display: none;
+}
+@media (max-width: 600px) {
+  .office-tour-dock { width: min(360px, 100% - 12px); gap: 1px; }
+  .office-tour-dock button { flex: 1; flex-direction: column; gap: 3px; padding: 0; font-size: 11px; }
+}
+@media (max-width: 344px), (max-height: 370px) {
+  .office-tour-dock { width: min(270px, 100% - 12px); bottom: max(env(safe-area-inset-bottom), 6px); }
+  .office-tour-dock button { flex: 1; padding: 0; }
+  .office-tour-dock span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-tour-dock { transition: none; }
+}

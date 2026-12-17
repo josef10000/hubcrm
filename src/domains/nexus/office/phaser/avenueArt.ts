@@ -81,8 +81,22 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
   function glass(x:number,y:number,w:number,h:number,on:boolean){
     box(x,y,w,h,on&&night?'#cb7961':night?'#22314d':'#42718a');
     r(x+2,y+2,w-4,h-6,on&&night?amber:night?'#263b58':'#669bab');
+    // A shared skyline runs through the glass, even on narrow office panes.
+    if(!on||!night){
+      for(let j=2;j<w-3;j+=3){
+        const height=1+Math.floor((Math.sin(Math.floor((x+j)/7)*7)+1)*.16*h);
+        r(x+j,y+h-4-height,Math.min(w-2-j,3),height,night?'#10193188':'#18435f52');
+      }
+      r(x+2,y+2,w-4,Math.max(1,Math.floor(h*.27)),night?'#759eda39':'#bfeffa51');
+    }else{
+      r(x+2,y+2,2,h-6,'#ac523c80');
+      r(x+w-4,y+2,2,h-6,'#b35e4970');
+    }
     r(x+2,y+2,w-4,3,shadow);
-    for(let j=0;j<Math.min(h-7,w-7);j++)r(x+w-6-j,y+4+j,3,1,'#ffffff37');
+    for(let j=0;j<Math.min(h-7,w-7);j++){
+      r(x+w-6-j,y+4+j,3,1,'#ffffff37');
+      if(j<w-11)r(x+w-10-j,y+4+j,1,1,'#ffffff45');
+    }
     r(x+2,y+h-4,w-4,1,'#17203271');
   }
   function door(x:number,on:boolean){
@@ -119,6 +133,21 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
       const u=x-61+j*26;
       glass(u,p,19,21,on&&j%3===0);
       r(u+9,p+1,2,19,ink);r(u,p+6,19,2,ink);box(u-2,p+19,23,4,ivory);
+    }
+    for(const edge of [-69,65]){
+      r(x+edge,y+10,5,112-y,'#3e223845');
+      r(x+edge,y+10,1,112-y,'#fff0bf66');
+      for(let j=y+12;j<118;j+=9)r(x+edge,j,4,2,'#ffe8cc59');
+    }
+    if(id==='books'||id==='cafe'){
+      for(const u of [x-62,x+42]){
+        box(u,y+33,21,5,night?'#803f46':'#a45640');
+        for(let i=0;i<6;i++){
+          const v=u+2+3*i;
+          r(v,y+30-i%3,3,4,leaf[2]);
+          r(v,y+29-i%3,2,2,i%2?amber:'#fa857a');
+        }
+      }
     }
     // A distinctive roofline makes each store recognizable before its sign is readable.
     if(id==='books'){
@@ -185,6 +214,17 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
         for(const j of [10,31]){r(u+j,157,1,9,ink);disc(u+j,166,4,2,lit);glow(u+j,166,13);}
       } else for(let k=0;k<9;k++)box(u,158+k*4,43,5,steel);
       r(u+20,157,2,35,ink);box(u-1,192,45,5,ivory);
+    }
+    if(on){
+      // Reflections are on the outer pane in front of the displayed goods.
+      for(const a of [-61,18]){
+        for(let i=0;i<29;i++){
+          const u=x+a+34-i;
+          r(u,162+i,4,1,night?'#fff6d61c':'#ccf9ff38');
+          r(u+6,162+i,1,1,'#ffffff5b');
+        }
+        r(x+a+2,161,39,4,shadow);
+      }
     }
     door(x,on);
     box(x-72,145,144,14,color);
@@ -264,6 +304,16 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
       for(const x of [201,294])for(let j=0;j<3;j++){
         box(x,122+26*j,6,24,ink);r(x+1,123+26*j,4,5,ivory);
       }
+      for(const x of [202,293]){
+        for(let y=134;y<194;y+=26){
+          r(x,y-6,4,3,night?amber:ivory);
+          if(y<186){
+            r(x+1,y-3,2,21,ink);
+            r(x+1,y-3,1,21,'#ffd192');
+          }
+          if(night)glow(x,y-6,10);
+        }
+      }
       for(const x of [61,390]){
         for(const a of [5,40])box(x+a,176,5,22,steel);
         for(let j=0;j<3;j++)box(x,173+j*6,50,7,night?'#76546a':'#bf6844');
@@ -294,6 +344,13 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
       for(let j=0;j<14;j++)r(38+j*32,183,14,2,ivory);
       for(const x of [15,485]){tree(x,161);lamp(x,192);}
       box(232,91,36,36,'#305078');sign(250,110,'P',lit,24);
+      for(const x of [55,411]){
+        box(x,170,32,7,ink);
+        for(let k=0;k<4;k++)r(x+1+k*8,171,4,5,amber);
+        box(x+12,174,8,19,steel);
+        r(x+14,177,4,3,'#76ffd6');
+        glow(x+16,178,10);
+      }
     }
   }
   c.restore();
