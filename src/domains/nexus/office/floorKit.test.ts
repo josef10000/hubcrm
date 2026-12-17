@@ -1,0 +1,29 @@
+import {expect,it} from 'vitest';
+import {kitFloor,kitKeys,kits,installClubs} from './floorKit';
+import {officeSpot,officeRoute} from './officeNavigation';
+import {landing} from './phaser/liftTraffic';
+import {planOfficeLife} from './useOfficeLife';
+import {starterAgents,starterFloors} from './officeModel';
+import {destination} from './lifeCycle';
+
+it.each(kitKeys)('reaches every station in %s and reserves it for one free visitor', key=>{
+  const floor=kitFloor(key,'org','level');
+  const {stations,walls}=kits[key];
+  const obstacles=[...walls,{x:500,y:48,w:1000,h:76}];
+  const lift=landing(floor.props!,obstacles,floor.areas)!;
+  expect(destination(floor)).toBe(key);
+  for(const station of stations){
+    const goal=officeSpot(station,obstacles,[])!;
+    expect(Math.hypot(goal.x-station.x,goal.y-station.y),station.label).toBeLessThan(18);
+    expect(officeRoute(lift,goal,obstacles).at(-1),station.label).toEqual(goal);
+  }
+  const team=stations.map((_,i)=>({...starterAgents[0],id:String(i)}));
+  const working={...team[0],id:'busy',status:'working' as const};
+  const poses=planOfficeLife([working,...team],floor.areas,floor.props!,true,5000);
+  expect(poses.has('busy')).toBe(false);
+  expect(new Set([...poses.values()].map(p=>p.stationIndex)).size).toBe(stations.length);
+});
+it('installs amenities just once',()=>{
+  const first=installClubs(starterFloors,'org');
+  expect(installClubs(first,'org')).toEqual(first);
+});

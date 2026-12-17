@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { destination, duty, evolve, initial, position, projectTeam, resumeRoutine } from './lifeCycle';
+import { destination, duty, evolve, favorites, gather, initial, mood, position, projectTeam, resumeRoutine } from './lifeCycle';
 import { lifeFloor, venueIds, installLifeFloors } from './lifeFloors';
 import { initialOfficeConfiguration, readSharedOfficeConfiguration, sharedOfficePayload } from './officeConfiguration';
 import { planOfficeLife } from './useOfficeLife';
@@ -82,4 +82,36 @@ it('pairs free players without displacing a real task or mutating the feed',()=>
   expect(team.map(a=>a.activity)).toEqual(['pool',undefined,'pool']);
   expect(team[1]).toBe(worker);
   expect(agent.activity).toBeUndefined();
+});
+
+it('routes both ends of the shift in order and yields immediately to real tasks',()=>{
+  const available=new Set([...options,'parking' as const,'garage' as const,'reception' as const]);
+  const shift=new Date(2027,6,8,9).getTime();
+  const start=initial(agent,shift-100000);
+  const route=(sec:number)=>evolve(agent,start,shift+sec*1000,available).stop;
+  expect([-85,-55,-25,0].map(route)).toEqual(['parking','garage','reception','base']);
+  expect([5,35,65].map(s=>route(9*3600+s))).toEqual(['reception','garage','parking']);
+  expect(evolve({...agent,status:'working'},start,shift-25000,available).stop).toBe('base');
+});
+
+it('keeps friendship groups in the same operation and never recruits a busy friend',()=>{
+  const leader={...agent,id:'friend'};
+  const previous={[agent.id]:initial(agent,now-90000)};
+  const next={
+    [agent.id]:{...initial(agent,now),stop:'library' as const,contacts:{friend:8}},
+    friend:{...initial(leader,now-5000),stop:'game' as const},
+  };
+  gather([agent,{...leader,status:'working'}],previous,next,floors,now);
+  expect(next[agent.id].stop).toBe('library');
+  gather([agent,leader],previous,next,floors,now);
+  expect(next[agent.id].stop).toBe('game');
+});
+
+it('identifies habits across distinct days and prefers rest when tired',()=>{
+  const tired={...initial(agent,now),energy:10,habits:[1,2,3].map(day=>({day,choices:['pets' as const]}))};
+  expect(mood(tired)).toBe('Com sono');
+  expect(favorites(tired)).toEqual(['pets']);
+  const rested=evolve(agent,tired,now+60000,new Set([...options,'nap' as const]));
+  expect(rested.stop).toBe('nap');
+  expect(favorites(rested)).toEqual([]);
 });

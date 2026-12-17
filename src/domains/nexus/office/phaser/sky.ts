@@ -2,6 +2,8 @@ export interface Conditions {
   sunrise: number;
   sunset: number;
   rain: boolean;
+  fog?: boolean;
+  storm?: boolean;
   clouds: number;
   updated: number;
   temperature?: number;
@@ -24,7 +26,7 @@ export function sunlight(now: number, mode: string, weather?: Conditions) {
   const angle = clamp(progress);
   const length = 86400000 - (dusk - dawn);
   const moon = mode === "night" ? 0.37 : clamp((now - dusk + (now < dawn ? 86400000 : 0)) / length);
-  return { daylight, gold, angle, moon, shadow: Math.cos(angle * Math.PI) };
+  return { daylight, gold, angle, moon, fog: weather?.fog, storm: weather?.storm, shadow: Math.cos(angle * Math.PI) };
 }
 
 const blend = (a: number, b: number, t: number) => {
@@ -91,7 +93,40 @@ export function paintSky(
     ctx.fillRect(left + 20, top, 21, 2);
   }
   ctx.globalAlpha = 1;
+  if (light.storm && !reduced) {
+    // A soft, local glow behind the distant skyline, timed identically in all windows.
+    const interval = 23800;
+    const age = now % interval;
+    if (age < 1150) {
+      const at = Math.floor(w * (.1 + hash(Math.floor(now / interval)) * .8));
+      const flash = ctx.createRadialGradient(at, 12, 2, at, 12, 118);
+      flash.addColorStop(0, "#e5edff");
+      flash.addColorStop(1, "#b1ceff00");
+      ctx.globalAlpha = Math.sin(age * Math.PI / 1150) * .52;
+      ctx.fillStyle = flash;
+      ctx.fillRect(at - 120, 0, 240, 60);
+      ctx.fillStyle = "#fffaff";
+      for(let i=0; i<35; i++) ctx.fillRect(at + (i < 15 ? -i : 12-i), i, 2, 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (!rain && !light.storm && day>.25) {
+    ctx.fillStyle = blend(0x191e40, 0x3e515d, day);
+    for (let i=0; i<8; i++) {
+      const bx=Math.floor(((t/72000 + .22 + (i>4?.45:0))%1)*(w+100))-48 + (i%5)*10;
+      const by=10 + 2*Math.abs((i%5)-2) + Math.round(3*Math.sin(t/2100+i/4));
+      const flap=Math.round(Math.sin(t/265+i*1.3));
+      ctx.fillRect(bx,by,2,1);
+      for (const dir of [-1,1]) ctx.fillRect(bx+(dir===1?2:-2),by+flap,2,1);
+    }
+  }
   for (let layer = 0; layer < 2; layer++) {
+    if (layer===1 && light.fog) {
+      ctx.fillStyle=blend(0x546a86,0xc3d4d6,day);
+      ctx.globalAlpha=.56;
+      ctx.fillRect(0,0,w,60);
+      ctx.globalAlpha=1;
+    }
     const width = layer ? 30 : 20;
     const shade = layer ? blend(0x172440, 0x486775, day) : blend(0x353959, 0x849ca7, day);
     for (let i = 0; i * width < w; i++) {
@@ -116,6 +151,31 @@ export function paintSky(
                 : "#a8b3e52b";
           ctx.fillRect(left + k, 60 - h + j, 3, 3);
         }
+    }
+  }
+  if (light.fog) {
+    const haze=ctx.createLinearGradient(0,0,0,60);
+    haze.addColorStop(0,"#bcd7eb00");
+    haze.addColorStop(.75,day>.4?"#cfdae18c":"#8495ac73");
+    haze.addColorStop(1,"#acc1cd38");
+    ctx.fillStyle=haze;
+    ctx.fillRect(0,0,w,60);
+  }
+  // Pedestrians and their umbrellas stay behind the barrier, above the traffic lanes.
+  ctx.fillStyle=blend(0x293957,0x8d9fa3,day);
+  ctx.fillRect(0,51,w,2);
+  for (let i=0; i<18; i++) {
+    const dir=i%2?1:-1;
+    const px=Math.floor(((hash(i+87)+dir*t/300000+13)%1)*(w+14))-7;
+    const step=Math.sin(t/230+i)>.2;
+    ctx.fillStyle="#263347";
+    ctx.fillRect(px,46,2,2);
+    ctx.fillRect(px-(step?1:0),49,1,2);
+    ctx.fillRect(px+1,49,1,2);
+    ctx.fillStyle=["#ebd7aa","#c77961","#74b2c7"][i%3];
+    ctx.fillRect(px,48,2,2);
+    if(rain){
+      ctx.fillRect(px-2,45,6,1);ctx.fillRect(px-1,44,4,1);
     }
   }
   // A raised avenue runs through the near skyline. Every pane samples the same traffic.

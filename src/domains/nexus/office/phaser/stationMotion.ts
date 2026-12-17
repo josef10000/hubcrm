@@ -46,6 +46,8 @@ export function paintStation(
   time: number,
   rotationDegrees = 0,
   role = "",
+  published = false,
+  owner = "",
 ) {
   const scale = width / 100;
   g.save().translateCanvas(x, y);
@@ -85,6 +87,28 @@ export function paintStation(
     const feed = working ? Math.floor(time / 430) % 12 : 4;
     g.fillStyle(0xfff1d6).fillRect(9, 25, 12, feed);
     for (let i = 1; i < feed; i += 3) g.fillStyle(0x526a80).fillRect(11, 25 + i, 8, 1);
+  }
+  if (owner) {
+    const variant = Array.from(owner).reduce((n,c)=>n+c.charCodeAt(0),0)%3;
+    g.fillStyle(0x192435,0.45).fillEllipse(12,36,15,5);
+    if (variant === 0) {
+      g.fillStyle(0xbd775d).fillRect(8,29,8,7);
+      g.fillStyle(0x468771).fillCircle(9,27,4).fillCircle(15,26,4);
+      g.fillStyle(0x91cc78).fillCircle(12,23,4);
+    } else if (variant === 1) {
+      g.fillStyle(0xe1bc88).fillRect(6,24,12,12);
+      g.fillStyle(0x427280).fillRect(7,25,10,9);
+      g.fillStyle(0xffdb92).fillCircle(14,28,2);
+      g.fillStyle(0x83c99d).fillTriangle(7,34,11,28,16,34);
+    } else {
+      g.lineStyle(2,0xf0cc98).strokeCircle(17,32,3);
+      g.fillStyle(0xffd2a0).fillRoundedRect(8,27,8,9,2);
+      g.fillStyle(0x5f362a).fillEllipse(12,28,6,3);
+    }
+  }
+  if (published && /design|arte|criativ|conteúdo|marketing|social/.test(role)) {
+    g.fillStyle(0x16454b).fillRect(38,9,23,10);
+    g.lineStyle(2,0x73ffbd).lineBetween(45,13,48,16).lineBetween(48,16,54,10);
   }
   const amount = Math.max(0, Math.min(seated, 1));
   const pull = amount * amount * (3 - 2 * amount);

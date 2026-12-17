@@ -140,6 +140,47 @@ export function animateHall(
   g.clear();
   const clock = new Date(),
     t = state.reducedMotion || !state.animated ? 0 : time;
+  const month = clock.getMonth()+1, date=clock.getDate();
+  const festivities = state.season || (month===10 && date>=25 ? "Halloween" :
+    month===12 && date>=29 || month===1 && date<=3 ? "Ano Novo" : "");
+  if (festivities) {
+    const pumpkin = /halloween/i.test(festivities);
+    const newYear = /ano.novo|réveillon/i.test(festivities);
+    for(const x of [330*stretch,670*stretch]){
+      for(let n=-3;n<=3;n++){
+        const px=Math.round(x+n*9);
+        const py=12-Math.abs(n)*2;
+        g.fillStyle(pumpkin?0x422446:newYear?0x263254:0x214f45).fillRect(px-5,py,10,3);
+        g.fillStyle(n%2===0?0xffd485:pumpkin?0xf08536:newYear?0xb1edff:0xe4564b,.9+.1*Math.sin(t/750+n))
+          .fillRect(px-2,py+2,4,5);
+      }
+      if(pumpkin){
+        g.fillStyle(0x67442a).fillRect(x-2,45,4,6);
+        g.fillStyle(0xbe5c22).fillEllipse(x,56,22,16);
+        g.fillStyle(0xfe9d34).fillEllipse(x,56,15,16);
+        g.fillStyle(0x3b2730).fillRect(x-6,53,4,3).fillRect(x+2,53,4,3).fillRect(x-4,59,8,2);
+      }
+    }
+  }
+  // A compact cleaning robot follows only the clear mid-hall segment at headquarters.
+  if(state.floorId==="floor-main" && !state.editing && t &&
+      !state.areas.some(a=>Math.abs(a.y*6.4-324)<120) &&
+      !state.props.some(p=>!p.hidden && Math.abs(p.y*6.4-324)<p.size*.6+14 && Math.abs(p.x*10-326)<p.size*.6+122)) {
+    const phase=t/6700;
+    const x=Math.round((326 + 98*Math.sin(phase))*stretch);
+    const dir=Math.cos(phase)>0?1:-1;
+    const y=324;
+    g.fillStyle(0x171727,.38).fillEllipse(x+2,y+3,28,12);
+    for (const side of [-1,1]) {
+      const b=t/115 + side;
+      g.lineStyle(2,0x9fb8be).lineBetween(x+dir*10,y+side*4,x+dir*10+6*Math.sin(b),y+side*4+5*Math.cos(b));
+    }
+    g.fillStyle(0x192436).fillEllipse(x,y,24,16);
+    g.fillStyle(0xc3d4d5).fillEllipse(x,y-3,22,13);
+    g.fillStyle(0xf6f4e6).fillEllipse(x,y-4,18,10);
+    g.fillStyle(0x345062).fillEllipse(x-dir*3,y-5,8,6);
+    g.fillStyle(0x11b098).fillRect(x+dir*6-1,y-4,3,3);
+  }
   for (const column of [0.15, 0.77]) {
     const x = Math.round(1000 * stretch * column);
     for (let i = 0; i < 5; i++) {

@@ -74,6 +74,9 @@ export function parseOfficeRuntime(raw: Record<string, unknown>): OfficeRuntimeS
     if (!title) return [];
     return [{ id: boundedText(item.id, `event-${index}-${safeDate(item.occurredAt)}`, 100), occurredAt: safeDate(item.occurredAt), title, detail: boundedText(item.detail, '', 180) || undefined, agentId: boundedText(item.agentId, '', 80) || undefined }];
   }) : [];
+  const publication = raw.lastPublicationAt;
+  if (typeof publication === 'number' && Number.isSafeInteger(publication) && publication > 0)
+    events.unshift({id:'publication-'+publication, occurredAt:publication, title:'Publicação confirmada'});
   return { mode: 'live', updatedAt: safeDate(raw.updatedAt), agents, events };
 }
 

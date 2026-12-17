@@ -1,3 +1,4 @@
+import type { OfficeRuntimeEvent } from './useOfficeRuntime';
 import { createContext, useEffect, useRef, useState } from "react";
 import type { Transaction } from "@/types";
 import { localDateKey } from "./officeModel";
@@ -38,3 +39,5 @@ export function useSaleReaction(rows: Transaction[] | undefined, scope: string) 
   }, [rows, scope]);
   return reaction.scope === scope ? reaction.until : 0;
 }
+
+export const OfficeSignal=createContext<{online?:boolean;events?:OfficeRuntimeEvent[]}>({});

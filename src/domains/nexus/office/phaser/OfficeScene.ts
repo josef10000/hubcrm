@@ -1,3 +1,4 @@
+import {kitKey,kits,type FloorKit} from '../floorKit';
 import {campusOf,campusWalls,type CampusKey} from '../campus';
 import {drawCampus,animateCampus} from './campusArt';
 import {drawVenueScenery} from './venueScenery';
@@ -76,6 +77,9 @@ export class OfficeScene extends Phaser.Scene {
   state: OfficeSceneState;
   private actors = new Map<string, Actor>();
   private background?: Phaser.GameObjects.Container;
+  private kit?:FloorKit;
+  private activityKey?:string;
+  private lastAnimation=-1;
   private campus?: CampusKey;
   private overlay?: Phaser.GameObjects.Graphics;
   private lastState?: OfficeSceneState;
@@ -309,15 +313,19 @@ export class OfficeScene extends Phaser.Scene {
     if (commons) drawCommons(base.getContext("2d")!, stretch, isGym(this.state.areas));
     if (games) gameCarpet(base.getContext("2d")!, this.state.floorColor);
     const ctx=base.getContext('2d')!;
+    this.activityKey=kitKey(this.state.areas);
+    this.kit=this.activityKey?kits[this.activityKey]:undefined;
+    this.lastAnimation=-1;
     const campus=this.campus=campusOf(this.state.areas);
     const gallery=isMuseum(this.state.areas);
     ctx.save();
     ctx.scale(stretch,1);
+    this.kit?.draw(ctx);
     if(campus)drawCampus(ctx,campus);
     if(gallery)drawMuseum(ctx);
     const scenery=drawVenueScenery(ctx,this.state.areas,this.state.props);
     ctx.restore();
-    this.overlay=campus?this.add.graphics().setScale(stretch,1).setDepth(-2).setData('officeProp',true):undefined;
+    this.overlay=(campus||this.kit)?this.add.graphics().setScale(stretch,1).setDepth(-2).setData('officeProp',true):undefined;
     this.cutaways=[];
     this.textures.addCanvas(hall, base);
     this.shadows = [];
@@ -329,6 +337,7 @@ export class OfficeScene extends Phaser.Scene {
       games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },
     ];
     this.obstacles.push(...scenery);
+    if(this.kit)this.obstacles.push(...this.kit.walls);
     if(campus)this.obstacles.push(...campusWalls(campus));
     if(gallery){
       this.obstacles.push(...museumWalls);
@@ -341,7 +350,9 @@ export class OfficeScene extends Phaser.Scene {
           display.setInteractive({useHandCursor:true})
             .on('pointerover',()=>display.setTint(0xffefbf))
             .on('pointerout',()=>display.clearTint())
-            .on('pointerup',()=>this.state.onExhibit?.(index));
+            .on('pointerup',(pointer:Phaser.Input.Pointer)=>{
+              if(pointer.event.target===this.game.canvas && !this.state.editing)this.state.onExhibit?.(index);
+            });
         }
       });
     }
@@ -675,6 +686,8 @@ export class OfficeScene extends Phaser.Scene {
       this.visits,
     );
     this.reservations = [];
+    const occupied=new Set<number>();
+    const elapsed=new Map<number,number>();
     const seatedIds = new Set<string>();
     for (const agent of travelers) {
       const departing = !active.has(agent.id);
@@ -721,7 +734,19 @@ export class OfficeScene extends Phaser.Scene {
         agent.name,
         this.state.weather?.temperature,
       );
-      const costume = agent.appearance?.costume === "none" ? undefined : agent.appearance?.costume;
+      const leisure=agent.status==='idle'||agent.status==='break';
+      const athletic=leisure && (this.activityKey==='sport'||this.campus==='pool'||isGym(this.state.areas));
+      if(athletic){
+        appearance.topStyle='tshirt';
+        appearance.pattern='sports';
+        appearance.bottomStyle='shorts';
+        appearance.bottom=this.campus==='pool'?'#117b98':'#253653';
+        appearance.lanyard=null;
+        appearance.accessory=this.campus==='pool'?'sunglasses':'none';
+      }
+      if(leisure && this.activityKey==='music')appearance.accessory='headphones';
+      if(leisure && this.activityKey==='nap'){appearance.topStyle='sweater';appearance.lanyard=null;}
+      const costume = athletic || agent.appearance?.costume === "none" ? undefined : agent.appearance?.costume;
       if (!actor) {
         const spawn = entering
           ? entrance
@@ -884,12 +909,17 @@ export class OfficeScene extends Phaser.Scene {
         time - actor.arrivedAt,
       );
       const stationary = !moving && !actor.route.length;
+      const usingKit=arrived && stationary && !departing && !held && !this.state.editing && leisure && plan?.stationIndex!==undefined;
+      if(usingKit && this.state.animated){
+        occupied.add(plan.stationIndex!);
+        elapsed.set(plan.stationIndex!,still ? 0 : Math.max(0,time-actor.arrivedAt));
+      }
       const atStation = arrived && !seat && plan?.label === "Na estação";
       if (atStation) seatedIds.add(agent.id);
       const seated = arrived && (Boolean(seat) || Boolean(plan?.seated));
       const greeting =
         stationary &&
-        !plan?.propId &&
+        !usingKit && !plan?.propId &&
         (agent.status === "idle" || agent.status === "break") &&
         Math.floor(time / 1200) % 18 === 0 &&
         [...this.actors.values()].some(
@@ -905,6 +935,10 @@ export class OfficeScene extends Phaser.Scene {
         agent.status !== "offline" &&
         (this.state.saleUntil ?? 0) > Date.now() + (agent.look % 6) * 90;
       const pose: Pose =
+        usingKit ? this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'play':
+          this.activityKey==='bowling' && (time-actor.arrivedAt)%4500<850?'play':
+          this.activityKey==='cafe' && (time-actor.arrivedAt)%8000>5000?'drink':
+          this.activityKey==='parking'?'stand':seated?'sit':'use':
         stationary && celebrating
           ? "cheer"
           : greeting
@@ -971,22 +1005,30 @@ export class OfficeScene extends Phaser.Scene {
           furnishing.x * 10 * stretch + (plan.x - furnishing.x) * 10 * Math.min(1.18, Math.sqrt(stretch));
         screenX += (anchor - screenX) * reach;
       }
+      // Ease into the pod while keeping the walk target in the clear aisle.
+      const rest = this.activityKey==='nap' && plan?.stationIndex!==undefined && !held ? actor.sit : 0;
+      const bed = rest ? this.kit?.stations[plan!.stationIndex!] : undefined;
+      const drawX = bed ? Phaser.Math.Linear(screenX,bed.x*this.viewport.stretch+15,rest) : screenX;
+      const drawY = bed ? Phaser.Math.Linear(actor.point.y,bed.y-74,rest) : actor.point.y;
       actor.sprite
+        .setAngle(-90*rest)
         .setScale((furnishing && isAmenity(furnishing.kind) ? .9 : .76) * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
         .setTexture(
           this.texture({
             appearance,
             costume,
-            dir,
+            dir: rest ? "down" : dir,
             pose,
             frame,
             ...expression,
-            held: carrying ? "coffee" : undefined,
+            held: carrying || (usingKit && this.activityKey==='cafe') ? "coffee" :
+              arrived && plan?.label==='Assistindo'?'popcorn':arrived && plan?.label==='Lendo'?'book':
+              moving && time<actor.completedUntil?'papers':undefined,
             seated,
             seatProgress: Math.round(actor.sit * 5) / 5,
           }),
         )
-        .setPosition(Math.round(screenX), Math.round(actor.point.y))
+        .setPosition(Math.round(drawX), Math.round(drawY))
         .setDepth(actor.point.y + 10);
       const selected = this.state.selectedId === agent.id;
       if (atStation && pose === "type" && this.sun.daylight < 0.55 && !selected)
@@ -1000,6 +1042,7 @@ export class OfficeScene extends Phaser.Scene {
         routine.label
       )
         stateBadge.label = routine.label;
+      if(usingKit)stateBadge.label=plan.label;
       const signal =
         time < actor.completedUntil
           ? " ✓"
@@ -1038,7 +1081,7 @@ export class OfficeScene extends Phaser.Scene {
       actor.shadow
         .clear()
         .setDepth(actor.point.y - 1)
-        .setAlpha(held ? this.traffic.open : 1)
+        .setAlpha(held ? this.traffic.open : 1-rest)
         .fillStyle(0x141327, 0.14)
         .fillEllipse(screenX, actor.point.y - 1, 25, 8)
         .fillStyle(0x141327, 0.24)
@@ -1071,6 +1114,13 @@ export class OfficeScene extends Phaser.Scene {
     }
     const points = [...this.actors.values()].map((actor) => actor.point);
     const instant = this.state.reducedMotion || !this.state.animated;
+    if(this.kit && this.overlay){
+      const frame=instant?0:Math.floor(time/66);
+      if(frame!==this.lastAnimation){
+        this.lastAnimation=frame;
+        this.kit.animate(this.overlay.clear(),instant?0:time,occupied,this.state.signal?.online,elapsed);
+      }
+    }
     for(const edge of this.cutaways){
       const near=points.some(p=>Math.abs(p.x-edge.x)<edge.w/2+15 && p.y<=edge.y+10 && p.y>edge.y-55);
       const target=near || this.state.editing ? .18 : 1;
@@ -1081,6 +1131,8 @@ export class OfficeScene extends Phaser.Scene {
       advanceDoor(door, points, time, delta, instant);
       if (previous !== door.open) paintDoor(door.graphic, door.open, this.viewport.stretch);
     }
+    const published = this.state.signal?.events?.some(event =>
+      event.id.startsWith('publication-') && Math.abs(Date.now()-event.occurredAt)<120000);
     for (const station of this.stations) {
       const { prop, image, graphic } = station;
       const id = prop.agentId ?? "";
@@ -1089,7 +1141,7 @@ export class OfficeScene extends Phaser.Scene {
       station.amount = Phaser.Math.Clamp(station.amount + (active ? step : -step), 0, 1);
       const working = active && this.actors.get(id)?.agent.status === "working";
       const frame = working && !instant ? Math.floor(time / 185) : 0;
-      const key = [image.x, image.y, image.depth, station.amount, working, frame].join(":");
+      const key = [image.x, image.y, image.depth, station.amount, working, published, frame].join(":");
       if (station.lastPaint === key) continue;
       station.lastPaint = key;
       paintStation(
@@ -1102,7 +1154,7 @@ export class OfficeScene extends Phaser.Scene {
         station.amount,
         instant ? 0 : time,
         image.angle,
-        station.role,
+        station.role, published, id,
       );
     }
     if (this.sun.daylight < 1) {

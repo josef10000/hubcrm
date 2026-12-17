@@ -207,6 +207,9 @@ export async function publicationResult(orgId: string, input: unknown) {
       leaseUntil: 0,
       finishedAt: Date.now(),
     });
+    if (result.status === "published") {
+      tx.set(root.collection("agent_office").doc("runtime"), {lastPublicationAt:Date.now()}, {merge:true});
+    }
     if (result.status === "published")
       tx.set(
         root.collection("content_publications").doc(result.id),

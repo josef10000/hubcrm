@@ -41,3 +41,11 @@ Em **Central de Negócios → Linha do tempo**, o proprietário pode registrar a
 O agendamento diário das 11h UTC registra os cadastros do dia e tenta fechar os indicadores comerciais da véspera pelo horário de Brasília. São até 50 registros resumidos por fonte, com indicação de fontes parciais ou indisponíveis. A captura não substitui um backup. O prazo de retenção é de 730 dias, com limpeza gradual de até dez registros vencidos por coleção a cada execução. As leituras da captura e do relatório comercial consomem cotas dos serviços configurados.
 
 Para verificar a operação após publicar, consulte os contadores archivesCompleted e archivesFailed da rotina diária e confira a data do primeiro fechamento na tela. As missões do navegador só aparecem onde estão salvas. O patrimônio pessoal não é enviado para o arquivo compartilhado.
+
+## Hub Office 3.5
+
+No seletor de andares, visite o boliche, a quadra, a sala de música, a cafeteria, as cápsulas de descanso, o data center, o estacionamento, o clube dos pets e o observatório. Cada cenário tem equipamentos fixos com posições reservadas durante o uso. Ao editar o prédio, mantenha livre a saída do elevador.
+
+O Modo Vida calcula localmente preferências, companhia e deslocamentos. Uma tarefa real interrompe a rotina do agente. Em tela cheia a passagem automática começa ao entrar. Use os controles do passeio para mudar o foco ou pausar.
+
+O data center usa o último sinal do gateway, com validade de dois minutos. A confirmação de publicação acende um indicador por dois minutos nas mesas de criação vinculadas ao agente. Os efeitos dos equipamentos são ilustrativos e não executam ações externas.

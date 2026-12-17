@@ -1313,3 +1313,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - campusAdded controla a instalação única de garagem, recepção, átrio, museu e piscina por operação. Manter IDs estáveis, lifeAdded independente e a prioridade do runtime sobre passeios locais.
 - Usar as geometrias de campusWalls, museumWalls e drawVenueScenery no Phaser. Renderizar prévias do grid perto da região visível. As vitrines no mapa identificam exposições e o acervo detalha resultados do período sob controle de acesso e privacidade.
 - Tela cheia no Office inicia a rotação sem pausa a partir do andar visível quando há dois ou mais andares. O atalho Todos os andares abre a grade.
+
+## Hub Office 3.5
+- clubsAdded instala nove andares uma vez por operação. Em floorKit manter cenário, obstáculos e pontos de uso alinhados. Reservar cada lugar para um agente livre e animar após a chegada. Executar floorKit.test.ts para conferir as rotas.
+- Rotina, amizades e deslocamentos são projeções locais. O estado de trabalho tem prioridade. A luz do data center indica apenas o sinal recente do gateway. lastPublicationAt é gravado ao confirmar a publicação e preservado pelo heartbeat.

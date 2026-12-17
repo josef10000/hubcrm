@@ -1,3 +1,4 @@
+import {kitKey,kits} from './floorKit';
 import {exhibits,isMuseum} from './museumFloor';
 import {campusOf} from './campus';
 import {venueOf} from './lifeFloors';
@@ -15,6 +16,7 @@ export interface OfficeLifePose {
   social: boolean;
   partner?: string;
   facing?: "up" | "down" | "left" | "right";
+  stationIndex?:number;
   propId?: string;
   turn?: boolean;
   turnTime?: number;
@@ -53,6 +55,23 @@ export function planOfficeLife(
   if (enabled && isCommonsFloor(areas)) return (visits ?? new CommonsVisits()).plan(agents, areas, props);
   visits?.clear();
   if (!enabled) return poses;
+  const key=kitKey(areas);
+  if(key){
+    const stations=kits[key].stations;
+    const taken=new Set<number>();
+    for(const a of agents.filter(a=>!a.walking && ['idle','break'].includes(a.status)).sort((a,b)=>a.id.localeCompare(b.id))){
+      const first=(hash(a.id)+Math.floor(now/32000))%stations.length;
+      for(let i=0;i<stations.length;i++){
+        const stationIndex=(first+i)%stations.length;
+        if(taken.has(stationIndex))continue;
+        const station=stations[stationIndex];
+        taken.add(stationIndex);
+        poses.set(a.id,{...station,stationIndex,x:station.x/10,y:station.y/6.4,moving:false,social:false,seated:!!station.seated});
+        break;
+      }
+    }
+    return poses;
+  }
   if(isMuseum(areas)){
     const visitors=agents.filter(a=>!a.walking && (a.status==='idle'||a.status==='break'));
     for(const [i,visitor] of visitors.entries()){

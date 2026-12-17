@@ -32,7 +32,7 @@ export async function forecast(city: City, signal: AbortSignal): Promise<Conditi
   const params = new URLSearchParams({
     latitude: String(city.latitude),
     longitude: String(city.longitude),
-    current: "precipitation,cloud_cover,temperature_2m",
+    current: "precipitation,cloud_cover,temperature_2m,weather_code",
     daily: "sunrise,sunset",
     timezone: "auto",
     timeformat: "unixtime",
@@ -50,6 +50,8 @@ export async function forecast(city: City, signal: AbortSignal): Promise<Conditi
     sunset: end * 1000,
     clouds: current.cloud_cover / 100,
     rain: current.precipitation > 0,
+    storm: [95,96,99].includes(current.weather_code),
+    fog: [45,48].includes(current.weather_code),
     temperature: Number.isFinite(current.temperature_2m) ? current.temperature_2m : undefined,
     updated: Date.now(),
   };
@@ -122,7 +124,7 @@ export function WeatherSettings() {
           ? "Clima indisponível. Nova tentativa em um minuto."
           : conditions
             ? [
-                conditions.rain ? "Chuva" : "Sem chuva",
+                conditions.storm ? "Trovoadas" : conditions.fog ? "Neblina" : conditions.rain ? "Chuva" : "Sem chuva",
                 conditions.temperature !== undefined ? Math.round(conditions.temperature) + " °C" : null,
                 "Consulta às " +
                   new Date(conditions.updated).toLocaleTimeString("pt-BR", {

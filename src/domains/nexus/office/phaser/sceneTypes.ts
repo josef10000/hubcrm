@@ -27,6 +27,7 @@ export interface OfficeSceneState {
   lighting: string;
   weather?: Conditions;
   saleUntil?: number;
+  signal?:{online?:boolean;events?:import('../useOfficeRuntime').OfficeRuntimeEvent[]};
   nightBrightness?: number;
   season?: string;
   celebration?: string;

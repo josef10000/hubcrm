@@ -1,3 +1,4 @@
+import { kits,kitKeys,kitFloor } from './floorKit';
 import { campusKeys, campusFloor, campusNames, type CampusKey } from './campus';
 import { museumFloor } from './museumFloor';
 import {lifeFloor,venueTemplates,venueIds,type Venue} from './lifeFloors';
@@ -55,7 +56,7 @@ export interface OfficeArea {
   kind?: OfficeRoomKind;
 }
 
-export interface OfficeOperation { campusAdded?: boolean; lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
+export interface OfficeOperation { clubsAdded?:boolean; campusAdded?: boolean; lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
 
 export interface OfficeFloor {
   id: string;
@@ -178,7 +179,7 @@ export function createOperationFloor(operationId: string, operationName: string,
   return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
 }
 
-export type OfficeFloorTemplate = Venue | CampusKey | 'executive' | 'development' | 'finance' | 'creative' | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym' | 'museum';
+export type OfficeFloorTemplate = `club:${string}` | Venue | CampusKey | 'executive' | 'development' | 'finance' | 'creative' | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym' | 'museum';
 export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
   { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
@@ -189,6 +190,7 @@ export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: s
   { id:'gym',name:'Academia · cardio, musculação e boxe',purpose:'Treino',areas:[...gymAreas] },
   { id:'museum',name:'Museu do Hub',purpose:'Galeria de marcos, produtos e conquistas',areas:[{name:'Galeria de produtos',kind:'presentation',color:'#c9a76b'},{name:'Conquistas',kind:'lounge',color:'#8b725a'},{name:'Linha do tempo',kind:'private-office',color:'#798b91'}] },
   { id: 'commons', name: 'Refeitório · lojinha e cozinha', purpose: 'Lojinha, cozinha e mesas', areas: [...commonsAreas] },
+  ...kitKeys.map(key=>({id:`club:${key}` as const,name:kits[key].name,purpose:kits[key].name,areas:[]})),
   ...campusKeys.map(id=>({id,name:campusNames[id],purpose:campusNames[id],areas:[]})),
   { id:'executive',name:'Diretoria',purpose:'Estratégia e reuniões',areas:[{name:'Gabinete do DaVinci',kind:'private-office',color:'#b48c59'},{name:'Conselho',kind:'meeting',color:'#8b6551'},{name:'Leitura',kind:'lounge',color:'#788b6a'}] },
   { id:'finance',name:'Financeiro',purpose:'Análise e gestão',areas:[{name:'Financeiro',kind:'bay',color:'#789c81'},{name:'Arquivo',kind:'private-office',color:'#b88954'},{name:'Controladoria',kind:'team-office',color:'#466f75'}] },
@@ -199,6 +201,7 @@ export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: s
 ];
 
 export function createTemplateFloor(operationId: string, index: number, templateId: OfficeFloorTemplate, style: OfficeFloorStyle): OfficeFloor {
+  if(templateId.startsWith('club:') && kitKeys.includes(templateId.slice(5)))return kitFloor(templateId.slice(5),operationId,crypto.randomUUID());
   if(templateId==='museum')return museumFloor(operationId,crypto.randomUUID());
   if(campusKeys.includes(templateId as CampusKey))return campusFloor(operationId,templateId as CampusKey,crypto.randomUUID());
   if(venueIds.includes(templateId as Venue))return lifeFloor(operationId,templateId as Venue,crypto.randomUUID());

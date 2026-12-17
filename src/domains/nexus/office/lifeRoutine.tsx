@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
-import {destination,duty,resumeRoutine,free,projectTeam,titles,type Lives,type Routine} from './lifeCycle';
+import {favorites,gather,mood,destination,duty,resumeRoutine,free,projectTeam,titles,type Lives,type Routine} from './lifeCycle';
 import {planOfficeLife} from './useOfficeLife';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
@@ -18,7 +18,9 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
         const record=previous?.[agent.id];
         if(record && typeof record.contacts==='object' && record.contacts && Object.hasOwn(titles,record.stop)
           && [record.energy,record.fun,record.hunger,record.hygiene,record.round].every(Number.isFinite)){
-          lives[agent.id]={...record,recent:Array.isArray(record.recent)?record.recent.slice(0,3):[]};
+          const habits=Array.isArray(record.habits)?record.habits.filter((d:NonNullable<Routine['habits']>[number])=>
+            Number.isInteger(d?.day)&&Array.isArray(d.choices)&&d.choices.every(k=>Object.hasOwn(titles,k))).slice(-28):[];
+          lives[agent.id]={...record,habits,recent:Array.isArray(record.recent)?record.recent.slice(0,3):[]};
         }
       }
     } catch { /* New local session */ }
@@ -34,6 +36,7 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
         const options=new Set(floors.filter(f=>f.operationId===home?.operationId).map(destination));
         next[a.id]=resumeRoutine(a,lives[a.id],now,options);
       }
+      gather(agents,lives,next,floors,now);
       if(++ticks%6===0){
         const visitors=projectTeam(agents,next,floors,live);
         for(const f of floors){
@@ -41,7 +44,12 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
           if(team.length<2)continue;
           const poses=planOfficeLife(team,f.areas,f.props??[],true,now);
           for(const [id,pose] of poses){
-            const friend=pose.partner??(pose.propId && team.find(a=>a.id!==id && poses.get(a.id)?.propId===pose.propId)?.id);
+            const friend=pose.partner??team.find(a=>{
+              const other=poses.get(a.id);
+              if(!other||a.id===id||other.moving||pose.moving)return false;
+              return (pose.propId && pose.propId===other.propId)||
+                (next[id].stop!=='base' && Math.hypot((pose.x-other.x)*10,(pose.y-other.y)*6.4)<165);
+            })?.id;
             if(friend && next[id]) next[id].contacts={...next[id].contacts,[friend]:(Number(next[id].contacts[friend])||0)+1};
           }
         }
@@ -71,6 +79,8 @@ export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAg
     {masked?'****':<>
       {Object.entries({'Energia':life.energy,'Saciedade':100-life.hunger,'Diversão':life.fun,'Higiene':life.hygiene}).map(([label,n])=>
         <label key={label} className="flex items-center justify-between gap-2 text-xs">{label}<progress className="h-2 w-24 accent-primary-400" max={100} value={n}/></label>)}
+      <p>Humor · {mood(life)}</p>
+      <p>Hábitos das últimas quatro semanas · {favorites(life).slice(0,3).map(k=>titles[k]).join(', ')||'Conhecendo os ambientes'}</p>
       <p>Convívio mais frequente · {friends.join(', ')||'Sem encontros ainda'}</p>
     </>}
   </details>;

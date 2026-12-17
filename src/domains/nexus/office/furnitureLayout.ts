@@ -36,6 +36,7 @@ function footprint(p: OfficeProp) {
 }
 
 export function fitFurniture(areas: OfficeArea[], props: OfficeProp[]) {
+  if(areas[0]?.id.startsWith('club-'))return props.filter(lobby);
   const campus = campusOf(areas);
   if (campus) return fitCampus(campus, props);
   if (areas[0]?.id.startsWith("museum-")) return props;

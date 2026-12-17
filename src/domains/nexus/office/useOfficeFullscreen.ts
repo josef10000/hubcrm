@@ -1,9 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
-import type { OfficeFloor, OfficeViewMode } from './officeModel';
+import type { OfficeAgent, OfficeFloor, OfficeViewMode } from './officeModel';
 
-type RotationOrder = 'random' | 'sequence';
+export type RotationOrder = 'random' | 'sequence' | 'smart' | 'documentary' | 'executive' | 'relax';
+type Tour = {
+  agents:OfficeAgent[];
+  events?:{agentId?:string;occurredAt:number}[];
+  live:boolean;
+  saleUntil:number;
+  blocked:boolean;
+};
 
-export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: string) {
+function chooseShot(order:RotationOrder,floors:OfficeFloor[],index:number,tour:Tour,turn:number,lastId:string):{floor:string;agent?:string}{
+  const next = floors[(index+1)%floors.length];
+  const current = floors[index].id;
+  if(order==='random') return {floor:floors[(index+1+Math.floor(Math.random()*(floors.length-1)))%floors.length].id};
+  if(order==='sequence'||order==='relax')return {floor:next.id};
+  const team=tour.agents.filter(a=>a.status!=='offline' && floors.some(f=>f.id===a.floorId));
+  if(order==='documentary'&&team.length){
+    const cast=team.slice().sort((a,b)=>a.id.localeCompare(b.id));
+    const actor=cast[(cast.findIndex(a=>a.id===lastId)+1)%cast.length];
+    return {floor:actor.floorId,agent:actor.id};
+  }
+  const now=Date.now();
+  const sale=tour.saleUntil>0 && now<tour.saleUntil+30000;
+  if(sale && turn%2===0){
+    const finance=floors.find(f=>f.id!==current && f.areas.some(a=>a.id==='finance'||a.decor==='finance'));
+    if(finance)return {floor:finance.id};
+  }
+  const recent=(tour.events??[]).filter(e=>e.occurredAt<=now && e.occurredAt>=now-300000);
+  const candidates=team.filter(a=>a.floorId!==current).map(a=>{
+    const latest=recent.reduce((at,event)=>event.agentId===a.id?Math.max(at,event.occurredAt):at,0);
+    const work=tour.live && ['working','review','blocked'].includes(a.status);
+    const group=team.filter(b=>b.floorId===a.floorId).length;
+    const score=(work?10:0)+(latest?5+(latest-now)/300000:0)+(order==='smart'?Math.min(4,group):0);
+    return {floor:a.floorId,agent:a.id,score};
+  }).filter(s=>s.score>0).sort((a,b)=>b.score-a.score);
+  if(!candidates.length || (order==='smart' && turn%5===4))return {floor:next.id};
+  const best=candidates.filter(s=>s.score>=candidates[0].score-1);
+  return best[turn%best.length];
+}
+
+export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: string, tour?:Tour) {
   const pageRef = useRef<HTMLDivElement>(null);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
@@ -14,6 +51,15 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   const [paused, setPaused] = useState(false);
   const [focusedFloorId, setFocusedFloorId] = useState('');
   const fullscreen = nativeFullscreen || fallbackFullscreen;
+  const [tourAgentId, setTourAgentId]=useState('');
+  const turn=useRef(0);
+  const latest=useRef({floors,tour,tourAgentId});
+  useEffect(()=>{latest.current={floors,tour,tourAgentId};},[floors,tour,tourAgentId]);
+  useEffect(()=>{
+    turn.current=0;
+    setTourAgentId('');
+  },[fullscreen,mode,rotationOrder,floors[0]?.operationId]);
+
 
   useEffect(() => {
     const page = pageRef.current;
@@ -57,18 +103,32 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   // Live updates can replace floor objects without changing their order.
   const floorIds = JSON.stringify(floors.map(floor => floor.id));
   const currentIndex = Math.max(0, floors.findIndex(floor => floor.id === focusedFloorId));
+  // Follow a documentary subject between floors without restarting their allotted time.
+  useEffect(()=>{
+    if(rotationOrder!=='documentary'||!tourAgentId||paused||!fullscreen||mode!=='rotate-floors')return;
+    const location=tour?.agents.find(a=>a.id===tourAgentId && a.status!=='offline')?.floorId;
+    if(location && floors.some(f=>f.id===location))setFocusedFloorId(location);
+  },[tour?.agents,rotationOrder,tourAgentId,paused,fullscreen,mode,floors]);
   function stepFloor(step: number) {
+    setTourAgentId('');
     if (floors.length) setFocusedFloorId(floors[(currentIndex + step + floors.length) % floors.length].id);
   }
+  const blocked=tour?.blocked;
   useEffect(() => {
-    const ids: string[] = JSON.parse(floorIds);
-    if (!fullscreen || mode !== 'rotate-floors' || paused || ids.length < 2) return;
-    const timer = window.setTimeout(() => {
-      const step = rotationOrder === 'sequence' ? 1 : 1 + Math.floor(Math.random() * (ids.length - 1));
-      setFocusedFloorId(ids[(currentIndex + step) % ids.length]);
+    if (!fullscreen || mode !== 'rotate-floors' || paused || blocked || floors.length < 2) return;
+    let currentId=focusedFloorId;
+    const timer = window.setInterval(() => {
+      if(document.hidden)return;
+      const {floors:deck,tour:feed,tourAgentId:actor}=latest.current;
+      if(deck.length<2)return;
+      const i=Math.max(0,deck.findIndex(f=>f.id===currentId));
+      const shot=chooseShot(rotationOrder,deck,i,feed??{agents:[],live:false,saleUntil:0,blocked:false},turn.current++,actor);
+      currentId=shot.floor;
+      setTourAgentId(shot.agent??'');
+      setFocusedFloorId(shot.floor);
     }, rotationSeconds * 1000);
-    return () => window.clearTimeout(timer);
-  }, [fullscreen, mode, floorIds, currentIndex, paused, rotationOrder, rotationSeconds]);
+    return () => window.clearInterval(timer);
+  }, [fullscreen, mode, floorIds, floors.length, focusedFloorId, paused, blocked, rotationOrder, rotationSeconds]);
 
   async function toggleFullscreen() {
     if (fallbackFullscreen) {
@@ -104,6 +164,6 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
 
   return {
     pageRef, fullscreen, controlsOpen, setControlsOpen, mode, changeMode, toggleFullscreen,
-    paused, setPaused, stepFloor, rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder, focusedFloorId, setFocusedFloorId,
+    tourAgentId, paused, setPaused, stepFloor, rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder, focusedFloorId, setFocusedFloorId,
   };
 }

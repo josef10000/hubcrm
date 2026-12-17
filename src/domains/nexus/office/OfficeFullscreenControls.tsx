@@ -1,3 +1,4 @@
+import type {RotationOrder} from './useOfficeFullscreen';
 import { FloorInterval } from './FloorPresentation';
 import { useRef } from 'react';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
@@ -17,8 +18,8 @@ interface Props {
   onSelectOperation: (id: string) => void;
   mode: OfficeViewMode;
   onModeChange: (mode: OfficeViewMode) => void;
-  rotationOrder: 'random' | 'sequence';
-  onRotationOrderChange: (value: 'random' | 'sequence') => void;
+  rotationOrder: RotationOrder;
+  onRotationOrderChange: (value: RotationOrder) => void;
   rotationSeconds: number;
   onRotationSecondsChange: (seconds: number) => void;
   onToggleSimulation: () => void;
@@ -64,9 +65,14 @@ export function OfficeFullscreenControls({
           </button>
           {mode === 'rotate-floors' && <>
             <label className="office-rotation-control">
-              <span>Ordem</span>
-              <HubSelect value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value === 'sequence' ? 'sequence' : 'random')}>
-                <option value="random">Aleatória</option><option value="sequence">Sequencial</option>
+              <span>Câmera</span>
+              <HubSelect aria-label="Estilo da apresentação" value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value as RotationOrder)}>
+                <option value="sequence">Sequencial</option>
+                <option value="smart">Inteligente</option>
+                <option value="documentary">Documentário</option>
+                <option value="executive">Executiva</option>
+                <option value="relax">Relaxante</option>
+                <option value="random">Aleatória</option>
               </HubSelect>
             </label>
             <FloorInterval seconds={rotationSeconds} onChange={onRotationSecondsChange}/>

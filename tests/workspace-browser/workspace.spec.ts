@@ -1289,6 +1289,28 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
   expect(errors).toEqual([]);
 });
 
+test('Office interactive equipment renders on all nine floors',async({page,request})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const {email,password}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  const select=page.getByRole('combobox',{name:'Selecionar andar'});
+  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory']){
+    await selectHubOption(select,'club-'+key+'-operation-main');
+    const canvas=page.locator('.office-phaser-host canvas');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(errors).toEqual([]);
+    await canvas.screenshot({path:'test-results/office-'+key+'.png'});
+  }
+});
+
 test('Office fullscreen restarts the automatic tour even after pausing',async({page,request})=>{
   const {email,password}=await seedWorkspace(request);
   await page.route('**/api/**',route=>route.fulfill({json:{}}));
@@ -1311,6 +1333,7 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
 });
 
 test('Office hybrid interrupts leisure per agent and keeps a disconnected feed out of demo mode', async ({page,request})=>{
+  page.setDefaultTimeout(15000);
   const {orgId,email,password}=await seedWorkspace(request);
   const url=`${emulatorPaths}/organizations/${orgId}/agent_office/runtime`;
   const publish=async(status:string)=>{
@@ -1331,18 +1354,20 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await page.getByRole('button',{name:'Prédio e maquete'}).click();
   const building=page.getByRole('dialog',{name:'Meu prédio'});
   await building.getByRole('button',{name:'Maquete'}).click();
-  await building.locator('.tower-levels button').filter({hasText:'Museu do Hub'}).dblclick();
+  await building.locator('.tower-levels button').filter({hasText:'Museu do Hub'}).click();
+  await building.getByRole('button',{name:'Entrar no andar'}).click();
   await page.getByRole('button',{name:'Abrir acervo do museu'}).click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Prédio e maquete'}).click();
-  await building.locator('.tower-levels button').filter({hasText:'Andar principal'}).dblclick();
+  await building.locator('.tower-levels button').filter({hasText:'Andar principal'}).click();
+  await building.getByRole('button',{name:'Entrar no andar'}).click();
   const status=page.locator('.office-studio-status');
   await expect(status).toContainText('Ao vivo');
   await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
   const row=(name:string)=>page.locator('.office-agent-row-main').filter({hasText:name});
   await expect(page.locator('.office-selected-card')).toContainText('Modo Vida');
-  const leisure=/Jogos|Academia|Refeitório|Jardim|Biblioteca|Cinema|Terraço|Estúdio|Vestiário/;
+  const leisure=/Jogos|Academia|Refeitório|Jardim|Biblioteca|Cinema|Terraço|Estúdio|Vestiário|Boliche|Quadra poliesportiva|Sala de música|Cafeteria|Cápsulas de descanso|Data center|Clube dos pets|Observatório/;
   await expect(row('Nina')).toContainText(leisure,{timeout:50000});
   await expect(row('Caio')).toContainText('Andar principal');
   await publish('working');

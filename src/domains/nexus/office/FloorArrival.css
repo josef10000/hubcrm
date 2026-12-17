@@ -1,0 +1,44 @@
+.office-studio .office-fullscreen-toolbar .office-rotation-control:has([aria-label="Estilo da apresentação"]) [data-hub-select-trigger] {
+  max-width:154px;
+  min-width:136px;
+}
+.tour-arrival {
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  overflow:hidden;
+  z-index:5;
+  pointer-events:none;
+}
+.tour-arrival i {
+  background:linear-gradient(90deg,#263541,#415466 48%,#293847 98%,#111c27 98%);
+  box-shadow:inset -3px 0 #84b2bc;
+  animation:office-door-open .62s cubic-bezier(.55,.05,.19,1) both;
+}
+.tour-arrival i+i {
+  scale:-1 1;
+}
+.tour-arrival span {
+  position:absolute;
+  inset:47% auto auto 50%;
+  transform:translate(-50%,-50%);
+  padding:6px 12px;
+  color:#d3fefa;
+  border:2px solid #859ca6;
+  background:#12202c;
+  font:600 14px system-ui;
+  border-radius:6px;
+  animation:office-arrival-fade .36s both;
+}
+.tour-arrival-calm {
+  background:#111d28;
+  animation:office-arrival-fade 1.2s ease-out both;
+}
+.tour-arrival-calm i { display:none; }
+@keyframes office-door-open {
+  0%,16% {transform:translateX(0)}
+  100% {transform:translateX(-100%)}
+}
+@keyframes office-arrival-fade { from{opacity:1}to{opacity:0} }
+@media(prefers-reduced-motion:reduce){.tour-arrival{display:none}}

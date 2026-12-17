@@ -1,5 +1,5 @@
 import type { Cue } from "./soundscape";
-import { OfficeSale } from "../officeSales";
+import { OfficeSale, OfficeSignal } from "../officeSales";
 import { OfficeWeather } from "../officeWeather";
 import { officeViewport } from "./panorama";
 import { Ambience } from "./Ambience";
@@ -21,6 +21,7 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
     ...state,
     cue: (kind) => sound.current?.(kind),
     saleUntil: useContext(OfficeSale),
+    signal:useContext(OfficeSignal),
     weather: climate?.conditions,
   };
   const [error, setError] = useState(false);

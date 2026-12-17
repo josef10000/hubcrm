@@ -69,7 +69,7 @@ export async function recordHeartbeat(orgId: string, heartbeat: HeartbeatInput) 
   });
   const batch = db.batch();
   batch.set(runtimeRef(orgId), { ...heartbeat, lastSeenAtMs: now });
-  batch.set(orgRef(orgId).collection('agent_office').doc('runtime'), { mode: 'live', updatedAt: now, agents: observed, events: [] });
+  batch.set(orgRef(orgId).collection('agent_office').doc('runtime'), { mode: 'live', updatedAt: now, agents: observed, events: [] }, {merge:true});
   await batch.commit();
   return { receivedAtMs: now };
 }
