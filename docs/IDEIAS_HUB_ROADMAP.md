@@ -61,3 +61,11 @@ A grade mantém os mapas individuais de cada local. A praça integra o trajeto d
 No passeio automático da Cidade Hub, a câmera do Phaser percorre uma avenida contínua entre os quatro locais. Na grade ou ao escolher individualmente um local, continua disponível a vista detalhada. Clique na torre para entrar nos interiores ou nas lojas para ver os horários locais. Veículos e pedestres de ambientação são ilustrativos. Os agentes identificados acompanham as rotinas da operação.
 
 No Modo Vida, visitas a estabelecimentos abertos podem alterar as necessidades do personagem. A tela do agente mostra os encontros frequentes e os últimos acontecimentos da rotina. Essas informações são locais ao navegador, sem transações financeiras, residências ou dependência de IA. Trabalho real continua prioritário a qualquer hora.
+
+## Cidade Hub 4.5
+
+**Tela cheia → Opções → Percurso → Cidade Hub** percorre a avenida e os demais locais externos. Use **Explorar local** para visitar o trecho atual em detalhe ou **Destinos** nos mapas abertos para mudar de ambiente. A grade mantém acesso aos mapas individuais. Em **Câmera**, Vida acompanha agentes livres, Operação prioriza tarefas reais do percurso e Cinematográfico alterna planos gerais e aproximações. Sem agente elegível a câmera segue o passeio.
+
+Jardim japonês, mirante, praia, parque de pets, cinema ao ar livre, food trucks, pista e metrô têm pontos de uso reservados. O clima acompanha a cidade configurada, inicialmente Carapicuíba. A simulação usa o relógio local para horários e evita visitas externas durante tempestades detectadas. Os objetos representam atividades simuladas, sem pedidos ou pagamentos reais.
+
+O proprietário pode acessar o museu pela torre. A primeira venda confirmada observada pelo Office deixa um troféu no navegador. O Office aproveita os dados de vendas já disponíveis e guarda somente o indicador dessa conquista. Não faz uma varredura histórica para determinar a primeira venda da empresa. Metas alcançadas, produtos e projetos aparecem conforme os dados disponíveis e respeitam o modo privacidade.

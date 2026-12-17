@@ -3,7 +3,7 @@ import type Phaser from 'phaser';
 const ink='#192333',white='#fff2d3',brass='#ecb56d',shade='#18202f55';
 const rows=[86,210],xs=[72,190,310,428],bays=[58,138,362,442];
 export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
-  ctx.save();ctx.scale(2,2);ctx.beginPath();ctx.rect(0,38,500,282);ctx.clip();
+  ctx.save();ctx.scale(2,2);ctx.beginPath();ctx.rect(0,key==='parking'?32:38,500,288);ctx.clip();
   const r=(x:number,y:number,w:number,h:number,c:string)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
   function f(x:number,y:number,w:number,h:number,c:string,b=ink){
     r(x,y,w,h,b);r(x+1,y+1,w-2,h-2,c);
@@ -111,7 +111,15 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
     r(0,38,500,282,'#495260');
     for(let i=0;i<700;i++)r((i*169)%500,38+(i*211)%282,2,1,'#f1e7bd24');
     for(const x of [0,475]){r(x,38,25,282,'#688654');for(let y=85;y<320;y+=46)plant(x+12,y);}
-    r(0,38,500,20,'#8d9d95');r(0,55,500,5,'#e4d7af');
+    // Dedicated access road behind the parked cars, out of the pedestrian route.
+    r(0,32,500,24,'#343e51');r(0,55,500,5,'#e4d7af');
+    for(let i=0;i<500;i+=19)r(i,48,9,1,'#e4d7af');
+    for(const x of [110,365]){
+      f(x,189,22,27,'#2d795e');
+      for(let i=0;i<6;i++)r(x+10-i,194+i,1+2*i,1,white);
+      r(x+8,200,5,11,white);
+    }
+    for(const x of [48,402])for(const y of [226,313])r(x,y,50,2,white);
     for(let i=0;i<20;i++)r(i*25,182,13,2,white);
     for(let i=0;i<9;i++)r(212+i*9,163,5,40,white);
     for(const x of xs)for(const sign of [-1,1])r(x+sign*48,61,2,81,white);
@@ -175,6 +183,19 @@ export function animateAmenities(g:Phaser.GameObjects.Graphics,key:string,t:numb
       for(let j=0;j<5;j++)r(216+i*40,194+j*3,7+((Math.floor(t/230)+j*7)%19),1,0x9eeaca);
     }
   }else{
+    const phase=t%15000;
+    const car=phase<5500?-48+phase/5500*236:188+Math.max(0,phase-8100)*340/6900;
+    const raised=Math.max(0,Math.min(1,(phase-5900)/1200,(10600-phase)/1300));
+    r(car,38,42,17,0x1e2a37);r(car+1,39,40,15,0x539bbb);
+    r(car+6,39,27,14,0x22384f);r(car+11,39,16,14,0x77bfd2);
+    r(car+12,40,13,2,0xacf3e8);r(car+39,41,3,3,0xfff6c5);
+    for(const step of [6,29]){r(car+step,37,6,2,0x18222d);r(car+step,54,6,2,0x18222d);}
+    for(let i=0;i<21;i++){
+      const angle=raised*1.55;
+      r(244-i*Math.sin(angle),33+i*Math.cos(angle),3,2,i%8<4?0xf57044:0xffefc8);
+    }
+    r(241,30,9,8,0x232b3c);r(243,32,5,4,raised>.95?0x5aeabc:0xf96a59);
+    for(const x of [110,365])for(const dy of [0,7,14])r(x+2,188+dy,18,2,0xc0fff6,.15+.12*Math.cos(t/200+dy));
     for(const i of occupied){
       if(i<6){
         const x=[...xs,73,426][i],y=i<4?101:268;

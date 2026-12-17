@@ -1,3 +1,4 @@
+import {outdoorKey} from './outside45';
 import {OfficeWeather} from "./officeWeather";
 import {useContext} from "react";
 import { LiftRegistry, reserveLobby, isAccess } from "./phaser/liftTraffic";
@@ -7,7 +8,7 @@ import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
-import { ArrowUpDown, Minimize2, Play, Trash2 } from "lucide-react";
+import { MapPin, ArrowUpDown, Minimize2, Play, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
 import { agentPose, HabblaudCharacter } from "../officeArt/HabblaudCharacter";
 import { getFloorAgents, statusLabel } from "./officeModel";
@@ -124,6 +125,7 @@ export function OfficeRoom({
   const art=useLocalFurniture();
   const [liftOpen,setLiftOpen]=useState(false);
   const liftRef=useRef<HTMLDivElement>(null);
+  const outdoor=!!outdoorKey(rawAreas);
   const hasLift=Boolean(onRide && floors && floors.length>1 && !editingLayout && !presenting);
   useOutsideDismiss(liftOpen,()=>setLiftOpen(false),liftRef);
   const [menuSnapshot, setMenu] = useState<OfficeAgent | null>(null);
@@ -326,10 +328,10 @@ export function OfficeRoom({
         </div>
       )}
       {hasLift && <div className="office-lift" ref={liftRef}>
-        <button type="button" aria-label="Elevador" aria-expanded={liftOpen} onClick={()=>setLiftOpen(v=>!v)}>
-          <ArrowUpDown size={16}/><span>Elevador</span>
+        <button type="button" aria-label={outdoor?"Destinos":"Elevador"} aria-expanded={liftOpen} onClick={()=>setLiftOpen(v=>!v)}>
+          {outdoor?<MapPin size={16}/>:<ArrowUpDown size={16}/>}<span>{outdoor?'Destinos':'Elevador'}</span>
         </button>
-        {liftOpen && <div role="group" aria-label="Escolha o andar" className="hub-panel" data-hub-popup="">
+        {liftOpen && <div role="group" aria-label={outdoor?"Escolha o destino":"Escolha o andar"} className="hub-panel" data-hub-popup="">
           {floors?.map((floor,index)=><button type="button" key={floor.id} disabled={floor.id===floorId}
             onClick={()=>{setLiftOpen(false);onRide?.(floor.id);}}>
             <b>{String(index+1).padStart(2,"0")}</b>{floor.name}

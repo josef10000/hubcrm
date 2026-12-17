@@ -5,7 +5,7 @@ import {cutaways,fixed,type Box,type CampusKey} from '../campus';
 export function drawCampus(ctx:CanvasRenderingContext2D,key:CampusKey) {
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0,key==='garage'?0:76,1000,640);
+  ctx.rect(0,key==='garage'?0:key==='pool'?64:76,1000,640);
   ctx.clip();
   const ink='#223043', brass='#e7b773',cream='#fff2c9', teal='#316965',shadow='#15263942';
   const r=(x:number,y:number,w:number,h:number,color:string)=>{
@@ -152,7 +152,8 @@ export function drawCampus(ctx:CanvasRenderingContext2D,key:CampusKey) {
     }
   }
   function pool(){
-    r(0,76,1000,564,'#8e5849');
+    r(0,64,1000,576,'#8e5849');
+    r(0,64,1000,6,'#e7c698');
     for(let y=76;y<640;y+=16){
       for(let x=((y-76)%32?-80:0);x<1000;x+=160) {
         r(x,y,158,14,['#c88856','#d39864','#c8855e','#d5915d'][rnd(4)]);
@@ -174,12 +175,22 @@ export function drawCampus(ctx:CanvasRenderingContext2D,key:CampusKey) {
     for(const [x,y,w,h] of fixed.pool.slice(1)){
       const cx=x+w/2;
       frame(cx-4,y+18,8,h-22,'#dec494');
+      frame(cx-17,y+h-11,34,11,'#8b674c');
+      r(cx-14,y+h-9,28,3,'#f2d295');
       for(let i=0;i<20;i++){
         const dw=Math.min(i*4+10,w/2);
         r(cx-dw+6,y+22+i*2,dw*2,2,shadow);
         r(cx-dw,y+i*2,dw*2,2,'#ae5848');
         r(cx-dw+2,y+i*2,dw*2-4,2,'#ff8360');
         for(const sign of [-1,1])r(cx+sign*Math.floor(dw*.52)-6,y+i*2,12,2,cream);
+      }
+      for(let j=-2;j<=2;j++){
+        const edge=cx+j*18;
+        for(let k=-8;k<=8;k+=2){
+          const h=8-Math.floor(k*k/10);
+          r(edge+k,y+39,2,h+4,ink);
+          r(edge+k,y+39,2,h+2,j%2?'#ffe4a1':'#c94c46');
+        }
       }
       r(cx-4,y-2,8,6,brass);
     }
@@ -230,6 +241,25 @@ export function drawCampus(ctx:CanvasRenderingContext2D,key:CampusKey) {
   }
   ({pool,atrium,garage,reception})[key]();
   for(const [x,y,w,h] of cutaways[key]) {
+    if(key==='pool'){
+      // Replace cutaway silhouettes with low island beds around the pool.
+      planter([x,y,w,h]);
+      for(let j=0;j<w/52;j++){
+        const px=x+20+j*48,py=y+20+rnd(Math.max(1,h-55));
+        if(px>x+w-18)break;
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4;
+          for(let k=0;k<14;k++){
+            const u=px+k*Math.cos(a),v=py+k*Math.sin(a)*.76;
+            r(u,v,6,6,'#124039');
+            r(u-2,v-4,6,6,i%2?'#71ad65':'#4a9459');
+            r(u-2,v-4,4,2,'#b3cc74');
+          }
+        }
+        r(px,py-4,5,6,'#f6ca6d');
+      }
+      continue;
+    }
     // Side walls and brass cap along every inside corner.
     const top=y===76;
     const side=x<500?x+w:x;
@@ -257,6 +287,16 @@ export function animateCampus(g:Phaser.GameObjects.Graphics,key:CampusKey,time:n
     }
     for(const x of [354,490,626])g.fillStyle(tick%28<4?0xffdb95:0x69edb4).fillRect(x+6,366,10,4);
   }else if(key==='pool'){
+    for(let i=0;i<7;i++){
+      const px=210+i*54,py=175+(i%3)*71;
+      const a=((time/2600)+i*.21)%1;
+      g.lineStyle(2,0xb7fff1,.31*(1-a)).strokeEllipse(px,py,16+51*a,6+18*a);
+    }
+    for(let j=0;j<9;j++){
+      const u=163+j*46;
+      for(let k=0;k<6;k++)g.fillStyle(0xc7f8fd,.18-.025*k)
+        .fillRect(u+Math.sin(time/550+k)*6,162+k*8,11+5*Math.cos(k+tick*.28),4);
+    }
     for(let i=0;i<56;i++){
       const x=166+(i*46+tick*2)%412;
       g.fillStyle(0xf2fffc,.16+((tick+i)%9)*.045).fillRect(x,164+(i*38)%196,6+i%5*2,2);

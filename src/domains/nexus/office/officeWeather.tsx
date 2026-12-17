@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import type { Conditions } from "./phaser/sky";
 import { HubSelect } from "@/shared/components/HubSelect";
 
@@ -32,7 +33,9 @@ export async function forecast(city: City, signal: AbortSignal): Promise<Conditi
   const params = new URLSearchParams({
     latitude: String(city.latitude),
     longitude: String(city.longitude),
-    current: "precipitation,cloud_cover,temperature_2m,weather_code",
+    current: "precipitation,cloud_cover,temperature_2m,weather_code,wind_speed_10m,wind_direction_10m",
+    wind_speed_unit: "kmh",
+    precipitation_unit: "mm",
     daily: "sunrise,sunset",
     timezone: "auto",
     timeformat: "unixtime",
@@ -48,7 +51,12 @@ export async function forecast(city: City, signal: AbortSignal): Promise<Conditi
   return {
     sunrise: start * 1000,
     sunset: end * 1000,
-    clouds: current.cloud_cover / 100,
+    clouds: Math.min(1, Math.max(0, current.cloud_cover / 100)),
+    // Open-Meteo's current precipitation is the accumulated amount over interval seconds.
+    rainRate: Math.max(0,current.precipitation) * 3600 /
+      (Number.isFinite(current.interval) && current.interval > 0 ? current.interval : 900),
+    windSpeed: Number.isFinite(current.wind_speed_10m) ? Math.max(0,current.wind_speed_10m) : undefined,
+    windDirection: Number.isFinite(current.wind_direction_10m) ? current.wind_direction_10m : undefined,
     rain: current.precipitation > 0,
     storm: [95,96,99].includes(current.weather_code),
     fog: [45,48].includes(current.weather_code),
@@ -63,13 +71,16 @@ export function useOfficeWeather() {
   useEffect(() => {
     const controller = new AbortController();
     let nextRequest = 0;
+    let lastRain = 0;
     async function refresh() {
       if (document.hidden || Date.now() < nextRequest) return;
       nextRequest = Date.now() + 895000;
       try {
         const data = await forecast(city, AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
         if (!controller.signal.aborted) {
-          setConditions(data);
+          if(data.rain) lastRain = data.updated;
+          // A city change starts a new effect. Don't transfer wet pavement to another city.
+          setConditions(lastRain ? {...data,wetUntil:lastRain+45*60000} : data);
           setFailed(false);
         }
       } catch {
@@ -110,6 +121,7 @@ export function useOfficeWeather() {
 export const OfficeWeather = createContext<ReturnType<typeof useOfficeWeather> | null>(null);
 export function WeatherSettings() {
   const state = useContext(OfficeWeather);
+  const masked = useHubPrivacy();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<City[]>([]);
   const [status, setStatus] = useState("");
@@ -125,8 +137,10 @@ export function WeatherSettings() {
           : conditions
             ? [
                 conditions.storm ? "Trovoadas" : conditions.fog ? "Neblina" : conditions.rain ? "Chuva" : "Sem chuva",
-                conditions.temperature !== undefined ? Math.round(conditions.temperature) + " °C" : null,
-                "Consulta às " +
+                masked ? null : conditions.temperature !== undefined ? Math.round(conditions.temperature) + " °C" : null,
+                !masked && conditions.windSpeed !== undefined ? "Vento de "+Math.round(conditions.windSpeed)+" km/h" : null,
+                !masked && conditions.rain && conditions.rainRate !== undefined ? conditions.rainRate.toLocaleString('pt-BR',{maximumFractionDigits:2})+" mm/h" : null,
+                masked ? null : "Consulta às " +
                   new Date(conditions.updated).toLocaleTimeString("pt-BR", {
                     hour: "2-digit",
                     minute: "2-digit",

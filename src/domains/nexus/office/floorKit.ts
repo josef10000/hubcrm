@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import type {Obstacle} from './officeNavigation';
 import type {OfficeArea,OfficeFloor} from './officeModel';
 import {districts} from './city';
+import {nature45} from './nature45';
+import {urban45} from './urban45';
 import {clubs} from './clubs';
 import {amenities} from './amenities';
 import {discovery} from './discovery';
@@ -12,7 +14,7 @@ export type FloorKit={
   draw:(ctx:CanvasRenderingContext2D)=>void;
   animate:(g:Phaser.GameObjects.Graphics,t:number,occupied:Set<number>,online?:boolean,elapsed?:ReadonlyMap<number,number>,sky?:{daylight:number;rain:boolean;fog:boolean})=>void;
 };
-export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery,...districts};
+export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery,...districts,...nature45,...urban45};
 export const kitKeys=Object.keys(kits);
 export const kitKey=(areas:OfficeArea[])=>kitKeys.find(key=>areas[0]?.id.startsWith('club-'+key+'-'));
 export function kitFloor(key:string,operationId:string,id:string):OfficeFloor{

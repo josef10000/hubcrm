@@ -56,7 +56,7 @@ export interface OfficeArea {
   kind?: OfficeRoomKind;
 }
 
-export interface OfficeOperation { cityAdded?:boolean; clubsAdded?:boolean; campusAdded?: boolean; lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
+export interface OfficeOperation { outsideAdded?:boolean; cityAdded?:boolean; clubsAdded?:boolean; campusAdded?: boolean; lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
 
 export interface OfficeFloor {
   id: string;

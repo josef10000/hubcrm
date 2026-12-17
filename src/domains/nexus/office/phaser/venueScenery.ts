@@ -14,7 +14,7 @@ export function drawVenueScenery(
   ctx.save();
   ctx.scale(2,2);
   ctx.beginPath();
-  ctx.rect(0,43,500,277);
+  ctx.rect(0,theme==='garden'||theme==='terrace'?32:43,500,288);
   ctx.clip();
   const boxes: Obstacle[] = [];
   const rooms = areas.filter(a => !a.openPlan).map(a => ({
@@ -73,11 +73,32 @@ export function drawVenueScenery(
     }
   }
   if(theme==="garden"){
-    r(0,43,500,277,"#639458");
+    r(0,32,500,288,"#639458");
+    for(let x=0;x<500;x+=7){
+      const h=rand(8);
+      oval(x,35,9,4+h,"#2d694b");
+      oval(x+3,34,8,3+h,"#488749");
+      flower(x+1,36);
+    }
     for(let i=0;i<4200;i++){
       const x=rand(500),y=43+rand(277);
       r(x,y,rand(4)+1,1,["#537e4f","#82aa5e","#98b961","#537f4c"][rand(4)]);
       if(i%19===0)flower(x,y);
+    }
+    // Narrow curved paths lead to individual benches.
+    for(const x of [95,250,405]){
+      for(let j=0;j<16;j++){
+        const center=x+Math.sin(j*.41)*12;
+        const y=78+j*6;
+        oval(center,y,46-j*2,6,"#a58657");
+        oval(center,y-1,44-j*2,5,"#e7cf9c");
+        for(let k=-1;k<2;k++)r(center+k*10,y-1,6,1,"#b38d57");
+      }
+    }
+    for(let j=0;j<21;j++){
+      const y=177+j*6;
+      oval(250+11*Math.cos(y*.059),y,20,6,"#b09968");
+      oval(250+11*Math.cos(y*.059),y-1,18,5,"#dcc083");
     }
     // Two winding flagstone paths and a koi pond.
     for(let x=0;x<500;x+=12)for(const mid of [169,299]){
@@ -113,6 +134,32 @@ export function drawVenueScenery(
     for(let y=43;y<320;y+=7)for(let x=-45+(y%2)*24;x<500;x+=46){
       r(x,y,45,6,(deck?["#ba7750","#bc8052","#b37551"]:["#925340","#89523c","#885038"])[rand(3)]);
       r(x,y,45,1,"#ffefab40");r(x+rand(15),y+rand(3)+2,rand(20)+7,1,"#6a422937");
+    }
+    if(deck){
+      r(0,32,500,11,"#623f33");
+      r(0,32,500,4,"#ecb36a");
+      for(let i=0;i<500;i+=24){
+        r(i,33,3,12,edge);r(i,34,1,9,brass);
+        if(i%72===0){r(i-2,33,7,7,edge);r(i,34,3,4,light);}
+      }
+      for(const x of [135,365]){
+        oval(x,116,74,29,"#6738405e");
+        oval(x,113,72,29,"#31575e");oval(x,113,69,27,"#ffd298");oval(x,113,66,25,"#427976");
+        for(let k=-4;k<=4;k++)r(x-55,115+4*k,110,1,"#8ec9a444");
+      }
+      for(const x of [38,250,462]){
+        place(x,74,38,22,()=>{
+          oval(x+7,77,24,8,"#35263c55");
+          slab(x-11,73,22,4,5,"#ddb272","#7e5034");
+          r(x-1,46,3,29,"#855936");
+          for(let i=-24;i<=24;i++){
+            const h=17-Math.floor(Math.abs(i)*.52);
+            r(x+i,59-h,1,h+3,edge);
+            r(x+i,60-h,1,h+1,Math.abs(i)%18<9?"#e67351":"#ffe6ac");
+          }
+          r(x-2,41,5,4,brass);
+        });
+      }
     }
     for(const x of [86,414]){
       if(deck){

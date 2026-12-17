@@ -15,7 +15,7 @@ export function officeActivity(label: string, elapsed: number): { pose: Pose; la
     return { pose: "use", label: elapsed < 2600 ? label : elapsed < 4200 ? "Pagando" : "Pegando a bandeja" };
   if (label === "Almoçando") return { pose: "sit", label };
   if (label === "Jogando") return { pose: elapsed % 9000 > 8200 ? "cheer" : "play", label };
-  if (label === "Na janela") return { pose: elapsed % 14500 > 12800 ? "stretch" : "stand", label };
+  if (label === "Em pausa") return { pose: elapsed % 14500 > 12800 ? "stretch" : "stand", label };
   if (label === "Observando a tacada") return { pose: "stand", label };
   if (label.includes("café")) {
     if (elapsed < 4500) return { pose: "use", label: "Preparando café" };

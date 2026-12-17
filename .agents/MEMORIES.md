@@ -1326,3 +1326,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Retorno em retorno-pre-cidade-hub-4. Em tela cheia a rota Cidade Hub usa uma única cena Phaser (CityPanorama/Avenue), mantendo a grade e os mapas detalhados na navegação manual. O mundo tem quatro trechos de 500 pixels e um passeio com câmera contínua.
 - Não desenhar a rua em divisórias internas. Apenas a fachada externa do andar recebe shared-city e reflexos do vidro. Preservar roomArt.test.ts em todas as decorações.
 - Sem residências. Modo Vida projeta trajetos, visitas e efeitos locais de comércio. Horários usam o relógio do navegador. Nenhuma tarefa depende de uma viagem. Reutilizar urbanHours e interromper a projeção quando o agente estiver ocupado.
+
+## Cidade Hub 4.5
+- Retorno confirmado em retorno-pre-cidade-hub-4.5, commit 215761f. outsideAdded instala oito novos destinos sem restaurar locais excluídos. outdoorKey é a referência para rotas, portões, clima e editor. O marcador lógico do elevador é reutilizado como acesso de pedestres e não deve ser removido dos dados.
+- A avenida conecta os quatro trechos originais. Explorar local abre o mapa detalhado. A rotação Cidade Hub inclui as demais cenas externas, incluindo terraço e piscina. Vida prioriza o lazer, Operação depende de trabalho real e Cinematográfico alterna planos. Preservar movimento reduzido, privacidade e prioridade do runtime.
+- Usar somente vendas confirmadas observadas ou já em cache para o troféu. Catálogo e projetos em vitrines e outdoors são restritos ao proprietário com privacidade desligada. Não registrar quantias no estado local da cidade.

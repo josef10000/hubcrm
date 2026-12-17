@@ -54,12 +54,12 @@ describe("interactive office", () => {
     expect(draw(1000, 0, 1000)).not.toEqual(draw(3900, 0, 3900));
     expect(draw(1000, 0, 0)).toEqual(draw(3900, 0, 0));
   });
-  it("pauses facing the window on upper rows and keeps corridor doors clear", () => {
+  it("pauses facing the wall panel on upper rows and keeps corridor doors clear", () => {
     const visit = (y: number) =>
       planOfficeLife(players.slice(0, 1), [{ ...starterFloors[0].areas[0], y }], [], true, 0).get(
         players[0].id,
       );
-    expect(visit(31)).toMatchObject({ label: "Na janela", facing: "up", y: 26 });
-    expect(visit(70)?.label).not.toBe("Na janela");
+    expect(visit(31)).toMatchObject({ label: "Em pausa", facing: "up", y: 26 });
+    expect(visit(70)?.label).not.toBe("Em pausa");
   });
 });

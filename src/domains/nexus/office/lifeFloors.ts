@@ -24,7 +24,7 @@ export function lifeFloor(operationId:string,key:Venue,id:string='life-'+key):Of
   const props:OfficeProp[]=[];
   const prefix='life-'+key+'-'+id+'-';
   function room(title:string, kind:OfficeRoomKind, x:number, y:number) {
-    areas.push({id:prefix+areas.length,name:title,kind,x,y,color:floorColor});
+    areas.push({id:prefix+areas.length,name:title,kind,x,y,color:floorColor,...(key==="garden"||key==="terrace"?{openPlan:true}:{})});
     return (kind:OfficePropKind,name:string,dx:number,dy:number,size:number) => {
       props.push({id:prefix+kind+props.length,kind,name,x:x+dx,y:y+dy,size});
     };

@@ -1,12 +1,13 @@
+import {outdoorKey} from './outside45';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {visitLabels,connectPair,noteVisit,readMemories,weekend,favorites,gather,mood,destination,duty,resumeRoutine,free,projectTeam,titles,type Lives,type Routine} from './lifeCycle';
 import {planOfficeLife} from './useOfficeLife';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
-export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFloor[],live:boolean,active:boolean) {
-  const input=useRef({agents,floors,live});
-  useEffect(()=>{input.current={agents,floors,live};},[agents,floors,live]);
+export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFloor[],live:boolean,active:boolean,storm=false) {
+  const input=useRef({agents,floors,live,storm});
+  useEffect(()=>{input.current={agents,floors,live,storm};},[agents,floors,live,storm]);
   const [state,setState]=useState<{scope:string;lives:Lives}>({scope:'',lives:{}});
   useEffect(()=>{
     if(!active||!scope) return;
@@ -30,12 +31,17 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
     const save=()=>{try{localStorage.setItem(key,JSON.stringify(lives));}catch{/* Session only */}};
     function advance(){
       if(document.hidden)return;
-      const {agents,floors,live}=input.current;
+      const {agents,floors,live,storm}=input.current;
       const now=Date.now();
       const next:Lives={};
       for(const a of agents){
         const home=floors.find(f=>f.id===a.floorId);
-        const options=new Set(floors.filter(f=>f.operationId===home?.operationId).map(destination));
+        const sites=floors.filter(f=>f.operationId===home?.operationId);
+        const options=new Set(sites.filter(f=>!storm||!outdoorKey(f.areas)).map(destination));
+        if(storm&&free(a)&&lives[a.id]&&!options.has(lives[a.id].stop)){
+          const shelter=options.has('cafe')?'cafe':options.has('library')?'library':'base';
+          lives[a.id]={...lives[a.id],stop:shelter,since:now};
+        }
         next[a.id]=resumeRoutine(a,lives[a.id],now,options);
       }
       gather(agents,lives,next,floors,now);

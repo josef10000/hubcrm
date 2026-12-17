@@ -81,6 +81,9 @@ export function OfficeFullscreenControls({
               <span>Câmera</span>
               <HubSelect aria-label="Estilo da apresentação" value={rotationOrder} onChange={event => onRotationOrderChange(event.target.value as RotationOrder)}>
                 <option value="sequence">Sequencial</option>
+                <option value="life">Vida</option>
+                <option value="operation">Operação</option>
+                <option value="cinematic">Cinematográfico</option>
                 <option value="smart">Inteligente</option>
                 <option value="documentary">Documentário</option>
                 <option value="executive">Executiva</option>

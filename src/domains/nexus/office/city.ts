@@ -1,3 +1,4 @@
+import {outdoorKey,streetKeys} from './outside45';
 import type { FloorKit } from './floorKit';
 import type { OfficeFloor } from './officeModel';
 import { paintDistrict, animateDistrict } from './phaser/districtArt';
@@ -31,8 +32,11 @@ export const districts = {
 };
 export type Route = 'city'|'inside';
 export function outside(floor:OfficeFloor){
-  return ['parking',...Object.keys(districts)].some(key=>floor.areas[0]?.id.startsWith('club-'+key+'-'));
+  return Boolean(outdoorKey(floor.areas));
 }
 export function itinerary(floors:OfficeFloor[],route:Route){
-  return floors.filter(f=>outside(f)===(route==='city'));
+  const deck=floors.filter(f=>outside(f)===(route==='city'));
+  if(route==='inside')return deck;
+  const rank=(f:OfficeFloor)=>streetKeys.findIndex(key=>key===outdoorKey(f.areas));
+  return deck.sort((a,b)=>(rank(a)<0?4:rank(a))-(rank(b)<0?4:rank(b)));
 }

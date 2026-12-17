@@ -17,7 +17,11 @@ import {
 } from "../commonsFloor";
 import { drawCommons, drawAmenity } from "./commonsArt";
 import { isAccess, landing, LiftTraffic } from "./liftTraffic";
-import { paintLift } from "./liftArt";
+import { outdoorKey } from '../outside45';
+import {trackPoint} from '../urban45';
+import {outdoorAttire,outdoorPose,outdoorGesture} from './outdoorActor45';
+import {paintOutdoor} from './outdoorWeather45';
+import { paintGate,paintLift } from "./liftArt";
 import { cabinet, gameCarpet, machineDisplay } from "./arcadeArt";
 import { isGamesFloor } from "../gamesFloor";
 import { paintSky, sunlight } from "./sky";
@@ -71,6 +75,7 @@ interface Actor {
   completedUntil: number;
   nextPlan: number;
   arriving: boolean;
+  lap?:{index:number;elapsed:number};
 }
 const W = 1000,
   H = 640;
@@ -81,7 +86,8 @@ export class OfficeScene extends Phaser.Scene {
   private background?: Phaser.GameObjects.Container;
   private kit?:FloorKit;
   private activityKey?:string;
-  private get exterior(){ return ['plaza','market','lake'].includes(this.activityKey??''); }
+  private get exterior(){ return !!outdoorKey(this.state.areas); }
+  private sceneryObjects:Phaser.GameObjects.Image[]=[];
   private lastAnimation=-1;
   private campus?: CampusKey;
   private overlay?: Phaser.GameObjects.Graphics;
@@ -192,7 +198,11 @@ export class OfficeScene extends Phaser.Scene {
     this.atmosphere = this.add.graphics().setDepth(1900);
     this.events.on("update", (time: number) => {
       if(this.campus && this.overlay)animateCampus(this.overlay.clear(),this.campus,this.state.reducedMotion?0:time);
-      if(this.campus==='garage'||this.exterior){this.atmosphere?.clear();return;}
+      if(this.exterior && this.atmosphere){
+        paintOutdoor(this.atmosphere,this.state,time,this.viewport.stretch,this.sun.daylight,this.sun.shadow);
+        return;
+      }
+      if(this.campus==='garage'){this.atmosphere?.clear();return;}
       if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
     });
     this.input.mouse?.disableContextMenu();
@@ -275,6 +285,7 @@ export class OfficeScene extends Phaser.Scene {
     this.sun = sunlight(Date.now(), this.state.lighting, this.state.weather);
     this.background?.destroy(true);
     this.plaques = [];
+    this.sceneryObjects=[];
     this.machines = [];
     this.machineTick = -1;
     this.doors = [];
@@ -290,7 +301,7 @@ export class OfficeScene extends Phaser.Scene {
     camera.scrollX = this.manualCamera && camera.zoom > 1 ? offset * worldWidth : 0;
     base.width = worldWidth;
     base.height = H;
-    drawHall(base.getContext("2d")!, this.state);
+    if(!this.exterior)drawHall(base.getContext("2d")!, this.state);
     const games = isGamesFloor(this.state.areas);
     const commons = isCommonsFloor(this.state.areas);
     if (commons) drawCommons(base.getContext("2d")!, stretch, isGym(this.state.areas));
@@ -314,7 +325,7 @@ export class OfficeScene extends Phaser.Scene {
     this.shadows = [];
     this.nextSky = 0;
     this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
-    this.background.add(this.add.image(0, 5, "shared-city").setOrigin(0).setDisplaySize(worldWidth, 59));
+    this.background.add(this.add.image(0, this.exterior?0:5, "shared-city").setOrigin(0).setDisplaySize(worldWidth,this.exterior?76:59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
     this.obstacles = [
       games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },
@@ -341,7 +352,7 @@ export class OfficeScene extends Phaser.Scene {
     }
     if (commons && !isGym(this.state.areas)) this.obstacles.push(...commonsWalls);
     for (const area of this.state.areas) {
-      if (area.openPlan) continue;
+      if (this.exterior || area.openPlan) continue;
       const x = Math.round(area.x * 10),
         y = Math.round(area.y * 6.4);
       const night = this.sun.daylight < 0.25;
@@ -478,6 +489,7 @@ export class OfficeScene extends Phaser.Scene {
           graphic: this.add.graphics().setData("officeProp", true),
         });
       }
+      this.sceneryObjects.push(image);
       image
         .setAngle(prop.rotation ?? 0)
         .setFlipX(false)
@@ -518,16 +530,27 @@ export class OfficeScene extends Phaser.Scene {
     this.shutters = undefined;
     if (this.entrance) {
       const { x, y } = this.entrance;
+      if(this.exterior){
+        const path=this.add.graphics().setDepth(-1).setData('officeProp',true);
+        const left=Math.round(x*stretch)-27;
+        path.fillStyle(0x504646).fillRect(left,y-5,54,H-y+5);
+        for(let dy=y-4;dy<H;dy+=9){
+          path.fillStyle(0xcda979).fillRect(left+2,dy,50,8);
+          path.fillStyle(0xf6dbab).fillRect(left+2,dy,50,2);
+          path.fillStyle(0x866451).fillRect(left+(dy%2?34:16),dy,1,8);
+        }
+      }
       const cabin = this.add
-        .rectangle(x * stretch, y - (y === 624 ? 23 : 28), 60, y === 624 ? 46 : 56, 0x182a38)
+        .rectangle(x * stretch, this.exterior ? y-10 : y - (y === 624 ? 23 : 28), 60, this.exterior?72:y === 624 ? 46 : 56, 0x182a38)
         .setDepth(-1)
+        .setFillStyle(0x182a38,this.exterior?0:1)
         .setData("officeProp", true);
       if (this.state.openLift)
         cabin.setInteractive({ useHandCursor: true }).on("pointerdown", (p: Phaser.Input.Pointer) => {
           if (p.event.target === this.game.canvas) this.state.openLift?.();
         });
       this.shutters = this.add.graphics().setData("officeProp", true).setDepth(1700);
-      paintLift(this.shutters, this.entrance, stretch, this.traffic.open);
+      (this.exterior ? paintGate:paintLift)(this.shutters, this.entrance, stretch, this.traffic.open);
     }
     this.tint = this.add.graphics().setDepth(2000).setData("officeProp", true);
     if (this.state.season?.toLowerCase().includes("natal") || this.state.celebration) {
@@ -645,10 +668,10 @@ export class OfficeScene extends Phaser.Scene {
             available,
           )
         : {};
-    if (!snapshot && previous < 0.7 && this.traffic.open >= 0.7) this.state.cue?.("lift");
+    if (!this.exterior && !snapshot && previous < 0.7 && this.traffic.open >= 0.7) this.state.cue?.("lift");
     if (trip.leave) this.removeActor(trip.leave);
     if (this.shutters && entrance && (previous !== this.traffic.open || snapshot))
-      paintLift(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
+      (this.exterior ? paintGate:paintLift)(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
     const departures = [...this.actors.values()].filter((actor) => !active.has(actor.agent.id));
     const travelers = [...departures.map((a) => a.agent), ...this.state.agents];
     const life = planOfficeLife(
@@ -709,7 +732,7 @@ export class OfficeScene extends Phaser.Scene {
         this.state.weather?.temperature,
       );
       const leisure=agent.status==='idle'||agent.status==='break';
-      const athletic=leisure && (this.activityKey==='sport'||this.campus==='pool'||isGym(this.state.areas));
+      const athletic=leisure && (this.activityKey==='sport'||this.activityKey==='track'||this.activityKey==='beach'||this.campus==='pool'||isGym(this.state.areas));
       if(athletic){
         appearance.topStyle='tshirt';
         appearance.pattern='sports';
@@ -718,6 +741,8 @@ export class OfficeScene extends Phaser.Scene {
         appearance.lanyard=null;
         appearance.accessory=this.campus==='pool'?'sunglasses':'none';
       }
+      if(leisure && this.exterior && (!athletic || this.state.weather?.rain))
+        outdoorAttire(appearance,this.state.weather?.temperature,!!this.state.weather?.rain);
       if(leisure && this.activityKey==='music')appearance.accessory='headphones';
       if(leisure && this.activityKey==='nap'){appearance.topStyle='sweater';appearance.lanyard=null;}
       const costume = athletic || agent.appearance?.costume === "none" ? undefined : agent.appearance?.costume;
@@ -783,12 +808,28 @@ export class OfficeScene extends Phaser.Scene {
         registry?.claim(agent.id, this);
       }
       if (actor.sprite.input) actor.sprite.input.enabled = !departing && !held;
-      actor.sprite.setAlpha(1);
+      actor.sprite.setAlpha(this.exterior && held?this.traffic.open:1);
       actor.aid.setAlpha(held ? this.traffic.open : 1);
       if (actor.agent.status !== agent.status || actor.agent.task !== agent.task)
         actor.signalUntil = time + 9000;
       if (actor.agent.status === "working" && agent.status === "idle") actor.completedUntil = time + 3000;
       actor.agent = agent;
+      // Run along the reserved lane, and rejoin pedestrian navigation at the actual exit point.
+      const lane=plan?.stationIndex;
+      const canRun=this.activityKey==='track'&&lane!==undefined&&lane<4&&leisure&&!departing&&!held&&
+        this.state.animated&&!this.state.editing&&!this.state.reducedMotion;
+      if(!canRun || actor.lap?.index!==lane)actor.lap=undefined;
+      if(canRun && !actor.route.length && Math.hypot(actor.point.x-goal.x,actor.point.y-goal.y)<20)
+        actor.lap??={index:lane,elapsed:0};
+      if(actor.lap){
+        const run=trackPoint(actor.lap.index,actor.lap.elapsed+Math.min(60,delta));
+        if(!others.some(other=>Math.hypot(run.x-other.point.x,run.y-other.point.y)<20)){
+          actor.lap.elapsed+=Math.min(60,delta);
+          actor.point={x:run.x,y:run.y};
+          actor.facing=run.facing;
+        }
+        goal=actor.goal=actor.point;
+      }
       const changed = Math.hypot(goal.x - actor.goal.x, goal.y - actor.goal.y) > 14;
       // Recover from furniture dragged onto a stopped agent, without routing through it.
       if (!this.state.editing && !entering && actor.goal.x === -100) {
@@ -910,12 +951,13 @@ export class OfficeScene extends Phaser.Scene {
         (this.state.saleUntil ?? 0) > Date.now() + (agent.look % 6) * 90;
       const useTime=still?0:Math.max(0,time-actor.arrivedAt);
       const pose: Pose =
-        usingKit ? this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
+        actor.lap?'run':
+        usingKit ? outdoorPose(plan.label)??(this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
           this.activityKey==='music'&&plan.stationIndex===3?'talk':
           plan.label==='Lendo'?'read':
           this.activityKey==='bowling' && useTime%4500>=850?'stand':
           (this.activityKey==='cafe'||plan.label.includes('café')) && useTime%8000>5000?'drink':
-          this.activityKey==='parking'?'stand':seated?'sit':'use':
+          this.activityKey==='parking'?'stand':seated?'sit':'use'):
         stationary && celebrating
           ? "cheer"
           : greeting
@@ -958,7 +1000,8 @@ export class OfficeScene extends Phaser.Scene {
         const previous=this.carried.get(agent.id);
         item=plan?.tray?'tray':previous && previous.until>time?previous.item:undefined;
       }else if(plan && !departing){
-        const pickup:HeldItem|undefined=plan.label==='Pegando água'?'water':
+        const pickup:HeldItem|undefined=['Pegando água','Hidratação','Água de coco'].includes(plan.label)?'water':
+          this.activityKey==='trucks' && useTime>1900 && ['Pedindo lanche','Lanche'].includes(plan.label)?'tray':
           plan.label==='Lendo'||plan.label==='Escolhendo livro'?'book':
           usingKit && this.activityKey==='market' && (plan.stationIndex??9)<6 && useTime>1800?'shopping':
           furnishing?.kind==='weights'?'dumbbell':
@@ -968,10 +1011,10 @@ export class OfficeScene extends Phaser.Scene {
         if(pickup!=='dumbbell')item=pickup;
         if(usingKit && this.activityKey==='music' && plan.stationIndex===1)item='sticks';
         if(usingKit && this.activityKey==='bowling' && useTime%4500<450)item='bowling';
-        if(plan.label==='Assistindo')item='popcorn';
+        if(plan.label==='Assistindo'||plan.label==='Pipoca')item='popcorn';
       }
       const dir: Facing =
-        moving || !arrived
+        actor.lap || moving || !arrived
           ? actor.facing
           : seat
             ? seat.facing
@@ -1009,7 +1052,7 @@ export class OfficeScene extends Phaser.Scene {
       const rest = this.activityKey==='nap' && plan?.stationIndex!==undefined && !held ? actor.sit : 0;
       const bed = rest ? this.kit?.stations[plan!.stationIndex!] : undefined;
       const drawX = bed ? Phaser.Math.Linear(screenX,bed.x*this.viewport.stretch+15,rest) : screenX;
-      const drawY = held ? actor.point.y - (1 - this.traffic.open) * 10 :
+      const drawY = held ? actor.point.y + (1 - this.traffic.open) * (this.exterior?26:-10) :
         bed ? Phaser.Math.Linear(actor.point.y,bed.y-74,rest) : actor.point.y;
       actor.sprite
         .setAngle(-90*rest)
@@ -1104,9 +1147,13 @@ export class OfficeScene extends Phaser.Scene {
           plan,
           prop: furnishing,
           meeting: !!seat,
-          lift: departing ? entrance : null,
+          lift: departing && !this.exterior ? entrance : null,
           dir,
         });
+      if(this.exterior && !held && !this.state.editing){
+        outdoorGesture(actor.aid,x,y,agent.look,!!this.state.weather?.rain && !actor.lap,
+          still?0:time,usingKit?plan.label:undefined,moving);
+      }
       if (atStation && pose === "type")
         actor.aid.fillStyle(0x97ebff, 0.14 * (1 - this.sun.daylight)).fillEllipse(x, y - 22, 21, 14);
     }
@@ -1120,6 +1167,11 @@ export class OfficeScene extends Phaser.Scene {
           daylight:this.sun.daylight,rain:!!this.state.weather?.rain,fog:!!this.state.weather?.fog,
         });
       }
+    }
+    for(const image of this.sceneryObjects){
+      const hides=!this.state.editing && points.some(p=>p.y+10<image.depth &&
+        p.y>image.y-image.displayHeight/2-8 && Math.abs(p.x*this.viewport.stretch-image.x)<image.displayWidth/2+4);
+      image.setAlpha(instant?(hides ? .4 : 1):Phaser.Math.Linear(image.alpha,hides ? .4 : 1,Math.min(1,delta/110)));
     }
     for(const edge of this.cutaways){
       const near=points.some(p=>Math.abs(p.x-edge.x)<edge.w/2+15 && p.y<=edge.y+10 && p.y>edge.y-55);

@@ -7,12 +7,25 @@ export interface Conditions {
   clouds: number;
   updated: number;
   temperature?: number;
+  windSpeed?: number;
+  windDirection?: number;
+  rainRate?: number;
+  wetUntil?: number;
 }
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => {
   const v = clamp(n);
   return v * v * (3 - 2 * v);
 };
+
+export function weatherDynamics(weather:Conditions | undefined, now:number){
+  const wind=clamp((weather?.windSpeed ?? 6)/45);
+  // Meteorological direction describes where the wind comes from.
+  const drift=-Math.sin((weather?.windDirection ?? 270)*Math.PI/180)*wind;
+  const showers=weather?.rain ? clamp(Math.sqrt((weather.rainRate ?? 1)/10)) : 0;
+  const wetness=weather?.rain ? 1 : clamp(((weather?.wetUntil ?? 0)-now)/(30*60000));
+  return {wind,drift,showers,wetness};
+}
 
 export function sunlight(now: number, mode: string, weather?: Conditions) {
   const d = new Date(now);
@@ -26,7 +39,7 @@ export function sunlight(now: number, mode: string, weather?: Conditions) {
   const angle = clamp(progress);
   const length = 86400000 - (dusk - dawn);
   const moon = mode === "night" ? 0.37 : clamp((now - dusk + (now < dawn ? 86400000 : 0)) / length);
-  return { daylight, gold, angle, moon, fog: weather?.fog, storm: weather?.storm, shadow: Math.cos(angle * Math.PI) };
+  return { ...weatherDynamics(weather,now), daylight, gold, angle, moon, fog: weather?.fog, storm: weather?.storm, shadow: Math.cos(angle * Math.PI) };
 }
 
 const blend = (a: number, b: number, t: number) => {
@@ -85,7 +98,9 @@ export function paintSky(
   ctx.globalAlpha = clouds * 0.6;
   ctx.fillRect(0, 0, w, 60);
   for (let i = 0; i < 8 + clouds * 24; i++) {
-    const left = Math.floor(((hash(i + 22) + (t * (i % 2 ? 9 : 15)) / 3600000) % 1) * (w + 110)) - 100;
+    const direction = light.drift < 0 ? -1 : 1;
+    const speed = direction*(i%2?1:1.5)*(3+Math.round(light.wind*24));
+    const left = Math.floor(((hash(i + 22) + 64 + t*speed/3600000) % 1) * (w + 110)) - 100;
     const top = Math.floor(hash(300 + i) * 23) + 3;
     ctx.globalAlpha = 0.23 + clouds * 0.29;
     ctx.fillStyle = blend(0x4c5175, rain ? 0xb3c1c9 : 0xfff5e8, day);
@@ -207,18 +222,20 @@ export function paintSky(
     ctx.fillStyle = "#283c55";
     ctx.fillRect(x, 45, 1, 14);
     ctx.fillRect(x - 3, 45, 7, 1);
-    ctx.fillStyle = day > 0.65 ? "#bed1d1" : "#ffdb85";
+    ctx.fillStyle = blend(0xffdb85,0xbed1d1,smooth((day-.17)/.6));
     ctx.fillRect(x - 3, 46, 7, 1);
     ctx.fillStyle = "#ffdc8d35";
-    if (day <= 0.65) ctx.fillRect(x - 5, 45, 11, 5);
+    ctx.globalAlpha = 1-smooth((day-.17)/.6);
+    ctx.fillRect(x - 5, 45, 11, 5);
+    ctx.globalAlpha = 1;
   }
   if (rain) {
     ctx.fillStyle = "#c2e6ff93";
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 50+light.showers*240; i++) {
       const x = Math.floor(hash(i + 410) * w),
-        y = Math.floor((hash(i + 800) * 68 + t * 0.068) % 68) - 8;
+        y = Math.floor((hash(i + 800) * 68 + t * (0.05+light.showers*.06)) % 68) - 8;
       ctx.fillRect(x, y, 1, 4);
-      ctx.fillRect(x - 1, y + 4, 1, 4);
+      ctx.fillRect(x + Math.round(3*light.drift), y + 4, 1, 4);
     }
   }
   if(!glazed)return;

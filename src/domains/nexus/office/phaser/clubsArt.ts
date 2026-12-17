@@ -97,6 +97,22 @@ export function rollers(g:Graphics,t:number,occupied:Set<number>,_online?:boolea
 }
 export function court(c:Canvas){
   const {r,box,boards,orb}=base(c,'#245159');
+  // Beyond the baseline the wire mesh leaves the skyline visible.
+  r(0,64,1000,34,'#487b53');
+  for(let x=0;x<1000;x+=14){
+    for(let j=0;j<36;j+=2){
+      r(x+j,58+j,2,2,'#1f3f46bd'); r(x-j,58+j,2,2,'#c6efcf66');
+    }
+  }
+  for(let x=10;x<1000;x+=70){
+    r(x,51,6,46,dark);r(x+1,52,2,45,'#a0a786');
+  }
+  r(0,55,1000,4,'#264959');r(0,57,1000,1,'#bad9b0');
+  for(const x of [74,420,566,910]){
+    r(x-3,19,6,78,dark);r(x-2,19,2,78,'#8296a1');
+    box(x-32,16,64,25,'#657581','#b1bab9');
+    for(let i=0;i<6;i++)r(x-25+i*9,22,7,11,'#fff8cc');
+  }
   boards(36,100,408,390,'#d09262');
   r(540,100,408,390,'#408871');
   for(let k=0;k<5;k++)r(540+84*k,100,42,390,'#65b87c55');
@@ -113,8 +129,23 @@ export function court(c:Canvas){
         r(x+rad*Math.cos(a), (rad===50?238:132)+rad*Math.sin(a),4,4,milk);
       }
     }
-    box(x-105,538,210,52,'#926252',amber);
-    for(let j=0;j<6;j++)box(x-99+j*33,540,32,36,j%2?'#5b7081':'#597c87',milk);
+    const stand=x===240?153:831;
+    for(let row=0;row<2;row++){
+      const y=530+row*29;
+      box(stand-105,y,210,31,'#806c59',amber);
+      for(let j=0;j<6;j++){
+        const u=stand-99+j*33;
+        box(u,y+2,30,25,j%2?'#507499':'#4c8990',milk);
+        r(u+4,y+9,22,8,'#81b4b8');
+        if((j+row*3+stand)%4===0){
+          const hair=j%2?'#472f29':'#af5b40';
+          orb(u+15,y+2,10,hair);
+          r(u+6,y+10,18,10,j%2?'#e7784c':'#e5c87c');
+          r(u+13,y+10,4,10,milk);
+        }
+      }
+    }
+    for(const dx of [-1,1])r(stand+dx*105,526,3,59,'#abc6ce');
   }
   for(let k=0;k<4;k++)r(486,96+k*80,12,72,amber);
   box(168,100,144,44,'#6fa4aa',milk);
@@ -127,7 +158,13 @@ export function court(c:Canvas){
   r(648,98,192,6,milk);r(648,98,6,69,milk);r(834,98,6,69,milk);
   for(const x of [240,744])orb(x,414,4,milk);
 }
-export function shots(g:Graphics,t:number,occupied:Set<number>,_online?:boolean,elapsed?:ReadonlyMap<number,number>){
+export function shots(g:Graphics,t:number,occupied:Set<number>,_online?:boolean,elapsed?:ReadonlyMap<number,number>,sky?:{daylight:number}){
+  const dark=1-(sky?.daylight??1);
+  if(dark>.01)for(const x of [74,420,566,910]){
+    g.fillStyle(0xfff0a9,.09*dark).fillTriangle(x,24,x-96,290,x+96,290);
+    g.fillStyle(0xfff7cd,.15*dark).fillEllipse(x,290,196,72);
+    g.fillStyle(0xfff1b9,.12*dark).fillEllipse(x,26,106,50);
+  }
   for(const [i,x,y] of [[0,144,324],[1,336,384],[2,648,384],[3,840,312]]){
     if(!occupied.has(i))continue;
     const hoop=i<2;

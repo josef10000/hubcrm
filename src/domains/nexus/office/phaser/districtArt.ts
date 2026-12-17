@@ -52,6 +52,11 @@ export function paintDistrict(c:CanvasRenderingContext2D,key:District){
     }
     r(x-52,y-59,104,2,'#fff6cc69');
   }
+  // Pixel-stepped flagstones. Arc profiles leave every use point on the apron accessible.
+  function path(x:number,y:number,w:number,margin:number){
+    const radius=Math.round(w+Math.sin((x+y)*.1)*1.6);
+    oval(x,y,radius-margin*2,Math.round(radius*.52)-margin,margin?'#ecce9a':'#ad925b');
+  }
   // Keep the sky strip transparent for the shared daylight panorama.
   c.clearRect(0,0,500,32);
   r(0,30,500,290,key==='lake'?'#649c73':stone);
@@ -62,7 +67,23 @@ export function paintDistrict(c:CanvasRenderingContext2D,key:District){
     r(0,44,500,137,'#27778a');r(0,57,500,117,'#43a4ac');
     for(let i=0;i<28;i++)tree(i*19,54+i%3*4,i);
     for(let i=0;i<100;i++)r(i*89%500,65+i*43%106,7+i%13,1,'#94d7cb');
-    r(0,174,500,10,'#4d7f5f');
+    for(let i=0;i<500;i++){
+      const shore=168+Math.floor(4*Math.sin(i/17)+3*Math.sin(i/9));
+      r(i,shore,1,184-shore,'#327268');r(i,shore+2,1,184-shore,'#84b666');
+      if(i%6===0)r(i,shore-3,1,6,'#a2c974');
+      if(i%17===0)r(i-1,shore-6,3,6,'#6e624b');
+    }
+    for(const border of [0,1])for(let i=0;i<=180;i+=3){
+      for(const d of [-1,1]){
+        const y=312-.69*i+17*Math.sin(i/36);
+        path(250+d*i,y,17,border);
+      }
+      path(250,188+i*.72,14,border);
+    }
+    for(let i=0;i<180;i++){
+      const x=(i*37)%490,y=185+(i*17)%123;
+      if(Math.abs(y-(312-.69*Math.abs(x-250)+17*Math.sin(Math.abs(x-250)/36)))<6)r(x,y,4,1,'#ceb182');
+    }
     for(let i=0;i<2;i++){
       box(14+360*i,215,112,35,'#91bc74');bench(82+336*i,248);
       tree(33+425*i,242,i);tree(28+445*i,295,i+1);
@@ -82,6 +103,23 @@ export function paintDistrict(c:CanvasRenderingContext2D,key:District){
     for(let i=0;i<6;i++)r(233,32+i*6,34,3,'#ece0c9');
     r(0,69,500,4,ink);r(0,70,500,2,'#fff1cb');
     if(key==='plaza'){
+      // Mosaic plaza with radiating brick spokes and curved flower beds.
+      for(let j=0;j<5;j++)oval(250,190,92-j*4,53-j*2,['#97765a','#e7c588','#8e7263','#eebc87','#deb393'][j]);
+      for(let j=0;j<28;j++){
+        const a=j*Math.PI/14;
+        for(let k=48;k<=91;k+=2)r(250+Math.sin(a)*k,190+Math.cos(a)*k*.58,2,2,'#a4795b95');
+        oval(250+Math.sin(a)*85,190+Math.cos(a)*49,3,2,j%2?'#699594':'#fff1ca');
+      }
+      for(const side of [-1,1]){
+        const x=250+side*144;
+        for(const [y,w,h] of [[256,65,12]]){
+          oval(x,y,w,h,'#af835f');oval(x,y-2,w-2,h-1,'#f2deb8');oval(x,y-3,w-5,h-3,'#5c924d');
+          for(let j=0;j<14;j++){
+            const dx=x-w+8+j*(w-8)/7,dy=y-4+Math.sin(j*5)*2;
+            oval(dx,dy,4,3,'#337060');oval(dx,dy-2,2,2,j%2?'#fdc780':'#eb7784');
+          }
+        }
+      }
       box(49,83,100,43,'#6ea5b3');
       for(let i=0;i<3;i++)box(52+i*32,88,30,31,'#90bec0');
       box(44,76,110,13,'#276f74');box(56,116,62,9,'#bd7554');
@@ -102,7 +140,16 @@ export function paintDistrict(c:CanvasRenderingContext2D,key:District){
         for(let i=0;i<3;i++)r(x-34,208+i*7,68,6,'#d79a5a');
         oval(x,217,11,5,'#fff0ca');oval(x,217,7,3,gold);
       }
-      for(let i=0;i<35;i++)r(8+i*14,82+7*Math.sin(i*.46),6,7,[gold,'#e06258','#56a8ab'][i%3]);
+      // Between stalls, two crossing ribbons of pastel paving.
+      for(const side of [-1,1])for(let i=0;i<62;i++){
+        r(250+side*(82-i)+Math.sin(i*.22)*3,146+2*i,6,2,'#c78b67');
+        r(250+side*(91-i)+Math.sin(i*.22)*3,146+2*i,4,2,'#819881');
+      }
+      for(let i=0;i<500;i+=2){
+        const y=78+7*Math.sin(i*.034);
+        r(i,y,2,1,ink);
+        if(i%14===0)for(let k=0;k<8;k++)r(i+k/2,y+k,8-k,1,[gold,'#e06258','#56a8ab'][i%3]);
+      }
     }
     for(let i=0;i<2;i++){
       const x=i?356:0;
@@ -141,8 +188,18 @@ export function animateDistrict(g:Phaser.GameObjects.Graphics,key:District,t:num
   const rect=(x:number,y:number,w:number,h:number,color:number,alpha=1)=>g.fillStyle(color,alpha).fillRect(Math.round(x)*2,Math.round(y)*2,w*2,h*2);
   const oval=(x:number,y:number,w:number,h:number,color:number,alpha=1)=>g.fillStyle(color,alpha).fillEllipse(x*2,y*2,w*2,h*2);
   if(key==='lake'){
+    const feeder=[0,1,2,3].find(i=>occupied.has(i));
+    const baitX=[208,289,87,413][feeder??0],baitY=feeder!==undefined&&feeder>=2?151:97;
+    const approach=feeder===undefined?0:Math.min(1,(elapsed?.get(feeder)??0)/4500);
+    if(feeder!==undefined)for(let j=0;j<4;j++){
+      const p=(t/1800+j/4)%1;
+      rect(baitX+12*Math.sin(j*5)*p,baitY+(1-p)*31-20*Math.sin(p*Math.PI),2,2,0xffed8a);
+    }
     for(let i=0;i<4;i++){
-      const u=t/5200+i*.37,x=223+115*Math.sin(u)-i*12,y=88+11*Math.cos(u)+i*5,d=Math.sign(Math.cos(u));
+      const u=t/5200+i*.37;
+      const x=(223+115*Math.sin(u)-i*12)*(1-approach)+approach*(baitX+(i-1.5)*18+3*Math.sin(u*5));
+      const y=(88+11*Math.cos(u)+i*5)*(1-approach)+approach*(baitY-6*Math.cos(i*3));
+      const d=approach>.4?(x<baitX?1:-1):Math.sign(Math.cos(u));
       oval(x,y+4,24+3*Math.sin(t/300),4,0xd0fafa,.43);
       oval(x,y,13,7,0xf5edd4);oval(x+d*5,y-4,7,7,i?0xc58951:0x235847);
       rect(x+d*9-1,y-4,3,2,0xffb44c);rect(x+d*6,y-6,1,1,0x233246);
@@ -168,6 +225,18 @@ export function animateDistrict(g:Phaser.GameObjects.Graphics,key:District,t:num
     vehicle(phase<5400?-85+phase/5400*154:69+Math.max(0,phase-10200)/9800*450,65,0x188885,true);
     vehicle(530-t/24%600,40,0xb35245);
     vehicle(530-(t/24+240)%600,40,0x467caa);
+    if(key==='market'){
+      for(let j=0;j<3;j++){
+        const serving=occupied.has(j)||occupied.has(j+3);
+        const x=87+163*j+(serving?(occupied.has(j)?-16:16):Math.round(6*Math.sin(t/2100+j)));
+        const skin=[0xd79c68,0x8d523d,0xf0bd88][j];
+        rect(x-6,111,13,10,0xf6db9a);rect(x-4,112,9,9,[0xa34c41,0x206759,0x663971][j]);
+        rect(x-5,101,11,10,skin);rect(x-6,99,13,4,0x462738);
+        rect(x-3,106,1,2,0x362533);rect(x+2,106,1,2,0x362533);
+        rect(x-7,101,15,2,0xffd397);
+        for(const d of [-1,1])rect(x+d*7-1,115+(serving?Math.cos(t/280)*4:0),3,4,skin);
+      }
+    }
     if(key==='plaza'){
       for(let j=0;j<12;j++){
         const p=(t/950+j/6)%1;
@@ -198,14 +267,6 @@ export function animateDistrict(g:Phaser.GameObjects.Graphics,key:District,t:num
     if(key==='lake'&&i<4){
       const x=[208,289,87,413][i],y=i<2?103:163;
       g.lineStyle(2,0xcafafa,.66).strokeEllipse(x*2,y*2,10+(time/30)%44,4+(time/60)%20);
-    }
-  }
-  if(sky?.fog)rect(0,0,500,195,0xbddce1,.19);
-  if(sky?.rain){
-    rect(0,30,500,290,0x27436c,.18);
-    for(let i=0;i<110;i++){
-      const y=(i*137+t/6)%320,x=(i*73+520-y*.06)%500;
-      g.lineStyle(1,0xc6ebff,.56).lineBetween(2*x,2*y,2*x-2,2*y+12);
     }
   }
 }

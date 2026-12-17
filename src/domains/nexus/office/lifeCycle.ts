@@ -1,10 +1,11 @@
+import {trucksOpen as truckHours} from './urban45';
 import {isShopOpen,shopFor} from './urbanHours';
 import {kitKey} from './floorKit';
 import {campusOf,type CampusKey} from './campus';
 import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
-type Stop = 'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
+type Stop = typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
 export const visitLabels={cafe:'Pausa para café',books:'Leitura na livraria',restaurant:'Refeição no restaurante',grocery:'Compras no mercado',store:'Compras na loja'};
 type Memory = {stop:Stop;at:number;withId?:string;shop?:keyof typeof visitLabels};
 export type Routine = {
@@ -16,6 +17,8 @@ export type Routine = {
 };
 export type Lives = Record<string,Routine>;
 export const titles:Record<Stop,string> = {
+  zen:'Jardim japonês',lookout:'No mirante',beach:'No clube',petpark:'Passeando com os pets',
+  openCinema:'Cinema urbano',trucks:'No food truck',track:'Corrida',metro:'Na estação',
   bowling:'Boliche',sport:'Quadra',music:'Música',cafe:'Cafeteria',nap:'Cochilo',servers:'Data center',
   plaza:'Na praça',market:'Na feira',lake:'No parque',parking:'Estacionamento',pets:'Brincando com os pets',observatory:'Observatório',
   museum:'Visitando a galeria',atrium:'Jardim de inverno',pool:'No solário',garage:'Na garagem',reception:'Na recepção',
@@ -130,11 +133,11 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if (!free(agent)) return {...prev, stop:'base', since:now, updatedAt:now};
   const {stop}=prev;
   let next:Routine={...prev,updatedAt:now,
-    hydration:clamp(prev.hydration+(['cafe','terrace','shop'].includes(stop)?8:(stop==='gym'||stop==='sport')?-3:-.65)),
+    hydration:clamp(prev.hydration+(['cafe','terrace','shop'].includes(stop)?8:(stop==='gym'||stop==='sport'||stop==='track')?-3:-.65)),
     social:clamp(prev.social-(agent.personality==='social'?1:agent.personality==='calm'?0.35:0.6)),
-    energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza'].includes(stop)?6:(stop==='gym'||stop==='sport')?-3:-1)),
-    hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='gym'?3:1)),
-    hygiene:clamp(prev.hygiene+(stop==='spa'?9:(stop==='gym'||stop==='sport')?-6:-0.5)),
+    energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza','zen','beach','lookout'].includes(stop)?6:(stop==='gym'||stop==='sport'||stop==='track')?-3:-1)),
+    hunger:clamp(prev.hunger+(stop==='shop'||stop==='trucks'?-7:stop==='gym'?3:1)),
+    hygiene:clamp(prev.hygiene+(stop==='spa'?9:(stop==='gym'||stop==='sport'||stop==='track')?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
   };
   if(now-prev.since>=20000 && prev.servedSince!==prev.since && options.has(stop)){
@@ -152,7 +155,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   const offDay=weekend(now);
   const working=!offDay && duty(agent,now);
   const marketOpen=isShopOpen('grocery',now);
-  if(stop==='market'&&!marketOpen)return {...next,stop:'base',since:now};
+  if((stop==='market'&&!marketOpen)||(stop==='trucks'&&!truckHours(now)))return {...next,stop:'base',since:now};
   const pace=agent.pace==='slow'?1.45:agent.pace==='fast'?0.75:1;
   const stagger=(agent.look*13)%23;
   const duration=pace*(stop==='base' ? (working ? 35 : 18)+stagger : (working?44:72)+stagger);
@@ -166,9 +169,11 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   rotation.splice(3,0,agent.personality==='active'?'sport':agent.personality==='calm'?'pets':'cafe');
   rotation.splice(6,0,'bowling','music');
   rotation.push(agent.personality==='active'?'museum':'pool','cafe','pets','sport','servers','observatory','nap','lake','market','plaza');
+  rotation.splice(4,0,agent.personality==='active'?'track':agent.personality==='calm'?'zen':'trucks');
+  rotation.push('petpark','lookout','openCinema','metro','track','beach','zen','trucks');
   const habits=remember(prev,now);
   const candidates:Stop[]=[];
-  if(stop==='gym'||stop==='sport'||next.hygiene<30) candidates.push('spa');
+  if(stop==='gym'||stop==='sport'||stop==='track'||next.hygiene<30) candidates.push('spa');
   const local=new Date(now);
   const day=local.toDateString();
   const minutes=local.getHours()*60+local.getMinutes();
@@ -176,6 +181,11 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if(stop==='spa'||next.hunger>=70||(lunch && prev.lunch!==day)) candidates.push('shop');
   if(working && stop!=='base') candidates.push('base');
   if(next.energy<25)candidates.push('nap');
+  if(!working&&stop==='base'&&prev.round%3===1){
+    const choice:Stop=minutes>=1080&&minutes<1320?'openCinema':minutes>=1320?'lookout':
+      agent.personality==='active'?'track':agent.personality==='calm'?'zen':agent.personality==='social'?'trucks':'petpark';
+    if(!prev.recent?.includes(choice))candidates.push(choice);
+  }
   if(next.hydration<30)candidates.push('cafe','terrace','shop');
   if(!working && (minutes<360 || minutes>=1380)) candidates.push('observatory','garden','library','cinema');
   if(next.energy<25) candidates.push('garden','library');
@@ -191,7 +201,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   const preferences=[...rotation.slice(index),...rotation.slice(0,index)];
   if(prev.round%4===3)candidates.push(...favorites({...prev,habits}).filter(k=>!recent.includes(k)));
   candidates.push(...preferences.filter(item=>!recent.includes(item)),...preferences,'base');
-  const choice=candidates.find(item=>item!==stop && options.has(item) && (item!=='market'||marketOpen)) ?? 'base';
+  const choice=candidates.find(item=>item!==stop && options.has(item) && (item!=='market'||marketOpen)&&(item!=='trucks'||truckHours(now))) ?? 'base';
   return {...next,habits,stop:choice,since:now,
     recent:choice==='base'?recent:[choice,...recent].slice(0,3),
     lunch:choice==='shop' && lunch?day:prev.lunch, round:prev.round+Number(rotation.includes(choice))};
@@ -215,7 +225,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
 
 // Join a nearby friend's activity only at a natural decision boundary.
 export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:OfficeFloor[],now:number){
-  const groups:Partial<Record<Stop,number>>={lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
+  const groups:Partial<Record<Stop,number>>={zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
   const operations=new Map(floors.map(f=>[f.id,f.operationId]));
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
   for(const a of available){
@@ -227,7 +237,7 @@ export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:Off
       .sort((b,c)=>(r.contacts[c.id]??0)-(r.contacts[b.id]??0));
     for(const b of friends){
       const friend=next[b.id],capacity=groups[friend.stop];
-      if(!capacity || friend.stop===r.stop || (friend.stop==='market'&&!isShopOpen('grocery',now)))continue;
+      if(!capacity || friend.stop===r.stop || (friend.stop==='market'&&!isShopOpen('grocery',now)) || (friend.stop==='trucks'&&!truckHours(now)))continue;
       if(friend.since>r.since || (friend.since===r.since && b.id>a.id) || now-friend.since>30000 || r.recent?.slice(1).includes(friend.stop))continue;
       if(same.filter(p=>next[p.id].stop===friend.stop).length>=capacity)continue;
       next[a.id]={...r,stop:friend.stop,recent:[friend.stop,...(previous[a.id].recent??[])].slice(0,3)};

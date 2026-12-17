@@ -1,7 +1,9 @@
+import {blockOf} from '../office/cityJourney';
+import {openSpaces,newPlaces} from '../office/outside45';
 import {CityPanorama} from '../office/CityPanorama';
 import {districts,itinerary,type Route} from '../office/city';
 import {installClubs} from '../office/floorKit';
-import {OfficeSignal} from '../office/officeSales';
+import {OfficeSignal,paidSales} from '../office/officeSales';
 import { nextRoomPosition } from '../office/phaser/officePlan';
 import { installCampus } from '../office/installCampus';
 import { isMuseum, museumWalls } from '../office/museumFloor';
@@ -100,7 +102,7 @@ export default function AgentOfficeView() {
   const { displayAgents:baseAgents, simulation, toggleSimulation, reviewIds } =
     useOfficeSimulation(agents, floors, setEventLog, runtime);
   const meeting = null;
-  const {agents:displayAgents,lives}=useLifeRoutine(scope,baseAgents,floors,!!runtime,loaded && (!!runtime || simulation));
+  const {agents:displayAgents,lives}=useLifeRoutine(scope,baseAgents,floors,!!runtime,loaded && (!!runtime || simulation),!!climate.conditions?.storm);
   useEffect(() => {
     if (!followingId) return;
     const agent = displayAgents.find(item => item.id === followingId);
@@ -110,14 +112,15 @@ export default function AgentOfficeView() {
   }, [followingId, displayAgents, floors, setActiveOperationId, setActiveFloorId]);
   const activeOperation = operations.find(operation => operation.id === activeOperationId) ?? operations[0];
   useEffect(() => {
-    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded)) return;
+    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded)) return;
     const id = activeOperation.id;
     setFloors(current => {
       const rooms=activeOperation.lifeAdded?current:installLifeFloors(current,id);
       const campus=activeOperation.campusAdded?rooms:installCampus(rooms,id);
-      return installClubs(campus,id,activeOperation.clubsAdded ? Object.keys(districts) : undefined);
+      const keys=activeOperation.clubsAdded?[...(activeOperation.cityAdded?[]:Object.keys(districts)),...newPlaces]:undefined;
+      return openSpaces(installClubs(campus,id,keys),id);
     });
-    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true} : op));
+    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true} : op));
   }, [loaded, activeOperation, setFloors, setOperations]);
   const operationFloors = useMemo(() => floors.filter(floor => floor.operationId === activeOperation?.id), [floors, activeOperation?.id]);
   const {
@@ -161,7 +164,7 @@ export default function AgentOfficeView() {
     agents:displayAgents, events:runtime?.events, saleUntil, live:!!runtime, blocked:building || shopOpen || gallery!==null,
   });
   const presenting = fullscreen && fullscreenMode === 'rotate-floors';
-  const subject = presenting && !paused && rotationOrder==='documentary'
+  const subject = presenting && !paused && ['documentary','life','operation'].includes(rotationOrder)
     ? displayAgents.find(a=>a.id===tourAgentId && a.status!=='offline') : undefined;
   const focusedFloor = deck.find(floor => floor.id === (subject?.floorId ?? focusedFloorId)) ?? deck[0];
   function changeRoute(next:Route){
@@ -188,7 +191,7 @@ export default function AgentOfficeView() {
     setFullscreenMode(mode);
   }
   const visibleAgents = getFloorAgents(displayAgents, viewFloor?.id, meeting);
-  const tourTarget = presenting && ['smart','executive','documentary'].includes(rotationOrder)
+  const tourTarget = presenting && ['smart','executive','documentary','life','operation','cinematic'].includes(rotationOrder)
     ? visibleAgents.find(a=>a.id===tourAgentId && a.status!=='offline') : undefined;
   const selected = useMemo(() => visibleAgents.find(agent => agent.id === selectedId) ?? visibleAgents[0], [visibleAgents, selectedId]);
   const reviewAgents = visibleAgents.filter(agent => reviewIds.has(agent.id));
@@ -533,7 +536,11 @@ export default function AgentOfficeView() {
     <div className="agent-office-body" data-roster={panel==='agents'}>
       {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard presentation={{ seconds: rotationSeconds, onSeconds: setRotationSeconds, start: () => changeView('rotate-floors') }} nightBrightness={nightBrightness} lighting={lighting} floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId="" reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
       <section className="agent-office-map-column">
-        {presenting && route==='city' && viewFloor ? <CityPanorama floors={operationFloors} agents={displayAgents} lives={lives} floor={viewFloor}
+        {presenting && route==='city' && viewFloor && blockOf(viewFloor.areas[0]?.id??'') ? <CityPanorama
+          cinematic={rotationOrder==='cinematic'} onExplore={()=>focusFloor(viewFloor.id)}
+          operations={operations} hasSale={Boolean(transactions&&paidSales(transactions,todayKey).length)}
+          milestones={Object.keys(eventSettings.triggeredMilestones??{}).length} onMuseum={()=>setGallery(0)}
+          saleUntil={saleUntil} celebration={activeCelebration?.title} season={seasonalActive?eventSettings.season.name:undefined} floors={operationFloors} agents={displayAgents} lives={lives} floor={viewFloor}
           animated={simulation||!!runtime} lighting={lighting} subject={tourTarget?.id} paused={paused} seconds={rotationSeconds}
           hold={holdCity} enter={()=>changeRoute('inside')} fallback={()=>focusFloor(viewFloor.id)}/> :
         <OfficeRoom onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>}

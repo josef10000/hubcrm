@@ -157,8 +157,10 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
       if(inView(x))pedestrian(c,x,[220,242,343][row],dir,t,j+row*11,rain);
     }
   }
+  // A four-second pedestrian phase is shared by every crossing. Vehicles brake
+  // to positions between the crossings in both directions.
   const route=stopPosition(t);
-  const arrivals=[115,275,362].map((gap,j)=>gap-stopPosition(t-400-j*360).offset);
+  const arrivals=[66,210,356].map(gap=>gap-route.offset);
   // Passengers walk to the front door from the kerb and vanish behind the bus.
   // The alighting passenger continues into the block, away from the traffic lane.
   const phase=loop(t,16000);
@@ -183,11 +185,29 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
       moving(loop(375+500*i+gap,2500)-250,269,'car',-1,(2*i+j)%6);
     }
   }
-  for(let i=0;i<14;i++){
-    const x=loop(160*i+t/15+34*Math.sin(i*31),2240)-120;
+  for(let i=0;i<15;i++){
+    const x=loop((i%3)*165+8+Math.floor(i/3)*500+route.offset+100,2500)-100;
     moving(x,296,'car',1,(i+2)%6);
   }
+  for(let i=0;i<4;i++){
+    const x=i*500+250;
+    const green=phase>=250&&phase<3750;
+    for(const sign of [-1,1]){
+      const sx=x+sign*30,sy=sign<0?248:318;
+      c.fillStyle='#213441';c.fillRect(sx,sy-20,3,20);c.fillRect(sx-3,sy-24,9,13);
+      c.fillStyle=green?'#583e45':'#f66660';c.fillRect(sx-1,sy-22,5,4);
+      c.fillStyle=green?'#50f2ad':'#305456';c.fillRect(sx-1,sy-17,5,4);
+    }
+    const cross=clip((phase-500)/2900);
+    for(let person=0;person<2;person++){
+      const returning=Math.floor(t/16000)%2===1;
+      const y=245+75*(returning?1-cross:cross);
+      const walk=clip((phase-3600)/5700);
+      const dx=Math.min(walk,1-clip((phase-9300)/6100))*75;
+      pedestrian(c,x+person*13-6+dx,y,phase>9300?-1:1,t,2*i+person,rain,dx===0&&!green);
+    }
+  }
   for(let i=0;i<5;i++){
-    moving(loop(440*i-t/24,2200)-100,323,'bike',-1,i);
+    moving(loop(440*i-route.offset,2200)-100,327,'bike',-1,i);
   }
 }

@@ -5,3 +5,12 @@
 .city-business section{display:grid;gap:12px;padding:22px;font-size:14px}
 .city-business h2{font-size:20px;font-weight:700}
 .city-business button{padding:10px 16px;border-radius:12px;background:var(--hub-control-bg);color:var(--office-focus);cursor:pointer}
+.city-panorama .city-explore {
+  display:inline-flex; align-items:center; gap:6px; z-index:4; position:absolute;
+  left:50%; bottom:68px; transform:translateX(-50%); padding:6px 12px;
+  color:var(--text-main); border:1px solid var(--hub-panel-line); background:var(--hub-panel-bg);
+  border-radius:14px; font-size:12px; backdrop-filter:blur(18px); cursor:pointer;
+  transition:opacity .2s; white-space:nowrap;
+}
+.office-studio[data-immersive] .city-explore:not(:focus-visible) {opacity:0;pointer-events:none}
+.city-business p {overflow-wrap:anywhere}

@@ -59,8 +59,17 @@ export function planOfficeLife(
   if(key){
     const stations=kits[key].stations;
     const taken=new Set<number>();
+    // The food trucks and tables form three matching pairs. Cinema visitors
+    // pick up their ticket and popcorn before settling into an available seat.
+    const cycle=key==='openCinema'?90000:key==='track'?65000:32000;
+    const paired=key==='trucks'?[0,1,2,3,5,4]:undefined;
     for(const a of agents.filter(a=>!a.walking && ['idle','break'].includes(a.status)).sort((a,b)=>a.id.localeCompare(b.id))){
-      const first=(hash(a.id)+Math.floor(now/32000))%stations.length;
+      const seed=hash(a.id);
+      const phase=(now+seed%cycle)%cycle;
+      const turn=Math.floor((now+seed%cycle)/cycle);
+      const first=paired ? paired[(seed+turn)%3+(phase<14000?0:3)] :
+        key==='openCinema'?phase<9000?6:phase<18000?7:(seed+turn)%6:
+        key==='track'&&phase<48000?(seed+turn)%4:(seed+turn)%stations.length;
       for(let i=0;i<stations.length;i++){
         const stationIndex=(first+i)%stations.length;
         if(taken.has(stationIndex))continue;
@@ -80,7 +89,7 @@ export function planOfficeLife(
     }
     return poses;
   }
-  if (areas[0]?.openPlan && !campusOf(areas)) {
+  if (areas[0]?.openPlan && !venueOf(areas[0]) && !campusOf(areas)) {
     const spots = props
       .filter(
         (p) =>
@@ -250,23 +259,23 @@ export function planOfficeLife(
     // Stand to either side of the table, not between the table and the doorway.
     const chatX = table?.x ?? socialRoom.x;
     const chatY = table?.y ?? socialRoom.y + 7;
-    // Upper rooms have a continuous window at the back. Lower rooms have a corridor door there.
-    const byWindow = !item && !social && !atDesk && areas.length > 0 && area.y * 6.4 < 355 && cycle % 4 === 0;
-    const x = byWindow
+    // Keep a quiet spot by the back wall, clear of the lower corridor doors.
+    const byPanel = !item && !social && !atDesk && areas.length > 0 && area.y * 6.4 < 355 && cycle % 4 === 0;
+    const x = byPanel
       ? area.x
       : item
         ? item.x + dx / 10
         : social
           ? chatX + (socialIndex % 2 ? 4 : -4)
           : (atDesk ? home.x : area.x) + ((seed % 3) - 1) * 7;
-    const y = byWindow
+    const y = byPanel
       ? area.y - 5
       : item
         ? item.y + dy / 6.4
         : social
           ? chatY
           : (atDesk ? home.y : area.y) + 8;
-    const facing = venue==="cinema" && seated ? "up" : byWindow
+    const facing = venue==="cinema" && seated ? "up" : byPanel
       ? "up"
       : !item
         ? undefined
@@ -283,8 +292,8 @@ export function planOfficeLife(
     const speaking = Math.floor(now / 3500) % 2 === socialIndex % 2 && now % 3500 < 2950;
     const label = venue && furniture ? {
         spa:"Na ducha",cinema:"Assistindo",garden:"No jardim",terrace:"No terraço",studio:"Gravando",library:"Lendo",
-      }[venue] : kind==="fridge" ? "Pegando água" : byWindow
-      ? "Na janela"
+      }[venue] : kind==="fridge" ? "Pegando água" : byPanel
+      ? "Em pausa"
       : atDesk
         ? station
           ? "Na estação"
@@ -308,7 +317,7 @@ export function planOfficeLife(
                     : "Passeando";
     poses.set(agent.id, {
       x: clamp(x, item ? 4 : 9, item ? 96 : 88),
-      y: clamp(y, item || byWindow ? 17 : 31, item ? 94 : 86),
+      y: clamp(y, item || byPanel ? 17 : 31, item ? 94 : 86),
       moving: !atDesk && elapsed < 6500,
       label,
       seated: seated && !!item,

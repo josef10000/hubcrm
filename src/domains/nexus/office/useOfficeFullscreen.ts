@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor, OfficeViewMode } from './officeModel';
 
-export type RotationOrder = 'random' | 'sequence' | 'smart' | 'documentary' | 'executive' | 'relax';
+export type RotationOrder = 'life'|'operation'|'cinematic'|'random' | 'sequence' | 'smart' | 'documentary' | 'executive' | 'relax';
 type Tour = {
   agents:OfficeAgent[];
   events?:{agentId?:string;occurredAt:number}[];
@@ -10,12 +10,21 @@ type Tour = {
   blocked:boolean;
 };
 
-function chooseShot(order:RotationOrder,floors:OfficeFloor[],index:number,tour:Tour,turn:number,lastId:string):{floor:string;agent?:string}{
+export function chooseShot(order:RotationOrder,floors:OfficeFloor[],index:number,tour:Tour,turn:number,lastId:string):{floor:string;agent?:string}{
   const next = floors[(index+1)%floors.length];
   const current = floors[index].id;
   if(order==='random') return {floor:floors[(index+1+Math.floor(Math.random()*(floors.length-1)))%floors.length].id};
   if(order==='sequence'||order==='relax')return {floor:next.id};
   const team=tour.agents.filter(a=>a.status!=='offline' && floors.some(f=>f.id===a.floorId));
+  if(order==='life'||order==='operation'||order==='cinematic'){
+    const busy=(a:OfficeAgent)=>tour.live && ['working','blocked','review'].includes(a.status);
+    const shots=team.filter(a=>order==='operation'?busy(a):order==='life'?a.status==='idle'||a.status==='break':true);
+    if(order==='cinematic'&&turn%2===0)return {floor:next.id};
+    if(!shots.length)return {floor:next.id};
+    const ordered=shots.sort((a,b)=>Number(busy(b))-Number(busy(a))||a.id.localeCompare(b.id));
+    const selected=ordered[(ordered.findIndex(a=>a.id===lastId)+1)%ordered.length];
+    return {agent:selected.id,floor:selected.floorId};
+  }
   if(order==='documentary'&&team.length){
     const cast=team.slice().sort((a,b)=>a.id.localeCompare(b.id));
     const actor=cast[(cast.findIndex(a=>a.id===lastId)+1)%cast.length];
@@ -57,6 +66,15 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   useEffect(()=>{latest.current={floors,tour,tourAgentId};},[floors,tour,tourAgentId]);
   useEffect(()=>{
     turn.current=0;
+    const {floors:deck,tour:feed}=latest.current;
+    if(fullscreen && mode==='rotate-floors' && feed && deck.length && ['life','operation'].includes(rotationOrder)){
+      const shot=chooseShot(rotationOrder,deck,0,feed,0,'');
+      if(shot.agent){
+        setTourAgentId(shot.agent);
+        setFocusedFloorId(shot.floor);
+        return;
+      }
+    }
     setTourAgentId('');
   },[fullscreen,mode,rotationOrder,floors[0]?.operationId,floors[0]?.id]);
 
@@ -105,7 +123,7 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   const currentIndex = Math.max(0, floors.findIndex(floor => floor.id === focusedFloorId));
   // Follow a documentary subject between floors without restarting their allotted time.
   useEffect(()=>{
-    if(rotationOrder!=='documentary'||!tourAgentId||paused||!fullscreen||mode!=='rotate-floors')return;
+    if(!['life','operation','documentary'].includes(rotationOrder)||!tourAgentId||paused||!fullscreen||mode!=='rotate-floors')return;
     const location=tour?.agents.find(a=>a.id===tourAgentId && a.status!=='offline')?.floorId;
     if(location && floors.some(f=>f.id===location))setFocusedFloorId(location);
   },[tour?.agents,rotationOrder,tourAgentId,paused,fullscreen,mode,floors]);
