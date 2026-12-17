@@ -8,9 +8,11 @@ Use o acompanhamento individual ou a câmera por atividade. Uma tarefa recebida 
 
 ### Hub Office 3.0
 
-Os modelos novos de Operações, Conteúdo, Campanhas, Produto e Reuniões usam plantas assimétricas com posições próprias para cada sala. Os cômodos recebem recuos de fachada conforme a função, molduras em camadas e sombras discretas. **Novo andar → Museu do Hub** cria uma galeria para produtos, conquistas e linha do tempo, pronta para personalização com os objetos disponíveis. As áreas e os pontos de movimentação continuam compatíveis com o Modo Vida.
+Use **Prédio** para alternar entre fachada e maquete. Selecione um nível e escolha **Entrar no andar**. Em tela cheia, abra **Opções → Prédio**. A visão de todos os andares carrega as prévias próximas à área visível.
 
-Andares existentes e personalizados são preservados. A fachada exterior completa, geometria livre para salas já salvas e paredes que desaparecem em primeiro plano ficam para uma próxima etapa visual.
+A primeira visita a cada operação acrescenta garagem, recepção, átrio com jardim, museu e cobertura com piscina. A instalação preserva os andares e as posições configuradas. Os recuos, acabamentos, sombras e paredes de primeiro plano são aplicados na renderização. Os modelos de Diretoria, Criação, Desenvolvimento e Financeiro ficam disponíveis ao criar um andar.
+
+No **Museu do Hub**, clique nas vitrines ou abra **Acervo**. Os troféus representam os marcos disponíveis para consulta. A ficha mostra se o marco foi atingido no período selecionado. Produtos vêm do catálogo, campanhas usam cliques em links e equipe usa execuções concluídas. O acervo requer o perfil proprietário e respeita o modo privacidade. Agentes livres visitam as novas áreas sem alterar resultados comerciais.
 
 ## Operações e agentes
 

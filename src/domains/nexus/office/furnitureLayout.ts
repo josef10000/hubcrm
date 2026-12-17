@@ -2,6 +2,7 @@ import {fitCommonsFloor, isGym, isCommonsFloor, isAmenity} from "./commonsFloor"
 import {fitGamesFloor,isGamesFloor} from "./gamesFloor";
 import type { OfficeArea, OfficeProp, OfficePropKind, OfficeRoomKind } from "./officeModel";
 import { roomPlan } from "./phaser/officePlan";
+import { campusOf, fitCampus } from "./campus";
 
 const rooms: Partial<Record<OfficePropKind, OfficeRoomKind[]>> = {
   "meeting-table": ["meeting"],
@@ -35,6 +36,9 @@ function footprint(p: OfficeProp) {
 }
 
 export function fitFurniture(areas: OfficeArea[], props: OfficeProp[]) {
+  const campus = campusOf(areas);
+  if (campus) return fitCampus(campus, props);
+  if (areas[0]?.id.startsWith("museum-")) return props;
   if(isCommonsFloor(areas)) return fitCommonsFloor(props,isGym(areas));
   if(isGamesFloor(areas))return fitGamesFloor(props);
   const plans = areas.map((area) => ({ area, ...roomPlan(area, areas) }));
@@ -51,13 +55,18 @@ export function fitFurniture(areas: OfficeArea[], props: OfficeProp[]) {
     const choices = plans.filter(({ area }) => !compatible || compatible.includes(area.kind ?? "bay"));
     const distance = (a: OfficeArea) => Math.hypot((a.x - prop.x) * 10, (a.y - prop.y) * 6.4);
     choices.sort((a, b) => distance(a.area) - distance(b.area));
-    for (const { area, width } of choices) {
+    for (const { area, width, facade } of choices) {
       const cx = area.x * 10,
         cy = area.y * 6.4;
       const fits = (x: number, y: number) => {
         const dx = Math.abs(x - cx),
           dy = y - cy;
         if (dx + w / 2 > width / 2 - 17 || dy - h / 2 < -44 || dy + h / 2 > 80) return false;
+        // Furniture must stay inside the L or U shaped footprint even if the
+        // entire object fits in the empty space beyond a recessed wall.
+        if (dy + h / 2 > 84 - facade.depth &&
+          (x - w / 2 < cx - width / 2 + facade.left ||
+           x + w / 2 > cx + width / 2 - facade.right)) return false;
         if (dx < w / 2 + 48 && dy + h / 2 > 53) return false;
         if (x - w / 2 < 8 || x + w / 2 > 992 || y - h / 2 < 76 || y + h / 2 > 632) return false;
         if (

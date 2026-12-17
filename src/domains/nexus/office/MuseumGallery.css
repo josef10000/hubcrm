@@ -1,0 +1,79 @@
+.museum-dialog {
+  --museum-gold:color-mix(in srgb, #e5af58 72%, var(--text-main));
+  margin:auto; border:1px solid var(--hub-panel-line); border-radius:22px;
+  width:min(720px,96vw); max-width:96vw; max-height:92dvh;
+  background:color-mix(in srgb,var(--surface-bg) 89%,transparent);
+  backdrop-filter:blur(26px); color:var(--text-main); padding:0;
+  box-shadow:0 16px 60px #04071748; font-size:14px; font-variant-numeric:tabular-nums;
+}
+.museum-dialog::backdrop { background:#07091888;backdrop-filter:blur(6px); }
+.museum-shell { display:flex;flex-direction:column;max-height:90dvh;overflow:hidden; }
+.museum-shell header,.museum-shell nav,.museum-shell button,.museum-period {
+  display:flex; align-items:center; gap:8px;
+}
+.museum-shell header { padding:16px 22px 10px; }
+.museum-shell header>svg { color:var(--museum-gold); }
+.museum-shell h2 { font-size:19px;font-weight:720;letter-spacing:-.03em;flex:1; }
+.museum-shell nav {
+  gap:3px; padding:0 18px 12px; flex-wrap:wrap;
+  border-bottom:1px solid var(--hub-panel-line);
+}
+.museum-shell button {
+  cursor:pointer;font-weight:600;font-size:13px;
+  padding:8px 11px; color:var(--text-muted); border-radius:10px;
+  justify-content:center;min-height:34px;
+}
+.museum-shell button:hover:not(:disabled),.museum-shell button:focus-visible {
+  background:color-mix(in srgb,currentColor 8%,transparent); color:var(--text-main);
+}
+.museum-shell button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--museum-gold) 12%,transparent);
+  color:var(--museum-gold); box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent);
+}
+.museum-body { overflow-y:auto; overscroll-behavior:contain; padding:12px 22px 22px; }
+.museum-period { flex-wrap:wrap;margin-bottom:10px;gap:3px; }
+.museum-period span { font-size:13px;font-weight:650;text-transform:capitalize; }
+.museum-period button:last-child[aria-pressed] { margin-left:auto; }
+.museum-case {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+  background:radial-gradient(ellipse at 50% 108%,#99856733,transparent 74%),linear-gradient(155deg,#162e3c,#151828);
+  box-shadow:inset 0 0 0 1px #bcdeff26; border-radius:15px; padding:10px;
+}
+.museum-case::before {
+  content:""; z-index:-1; position:absolute; inset:auto 7px 36px;
+  border-top:3px solid #b57a4d; border-bottom:4px solid #58374a; box-shadow:0 4px 7px #04020977;
+}
+.museum-case button { flex-direction:column;gap:4px;padding:5px 0;color:#d4dbec;font-size:clamp(10px,2.4vw,12px); }
+.museum-case button:hover:not(:disabled),.museum-case button:focus-visible { color:white; }
+.museum-case button[aria-pressed=true] { background:linear-gradient(#ffc66b27,#ffc66b0a);color:#ffdb94; }
+.museum-case svg { width:min(90%,82px);height:auto; }
+.museum-honor { display:flex;align-items:center;gap:16px;padding-block:16px; }
+.museum-honor>div:nth-child(2) { flex:1; }
+.museum-honor-icon { width:20%;max-width:124px;background:radial-gradient(#fdbb632c,transparent 68%); }
+.museum-honor-icon svg { width:100%; }
+.museum-honor h3 { font-weight:720;line-height:1.14;font-size:clamp(19px,4vw,26px);letter-spacing:-.04em;margin:5px 0 7px; }
+.museum-honor p,.museum-exhibit p,.museum-footnote,.museum-empty { color:var(--text-muted);font-size:13px; }
+.museum-honor p:first-child { color:var(--museum-gold); font-size:12px; font-weight:650; }
+.museum-honor progress { display:block;height:7px;width:100%;margin:12px 0 7px;accent-color:var(--museum-gold); }
+.museum-footnote { padding-top:12px;border-top:1px solid var(--hub-panel-line);font-size:12px; }
+.museum-exhibit ol { margin:8px 0 0;padding:0;list-style:none; }
+.museum-exhibit li { display:flex;align-items:center;gap:12px;padding-block:12px;overflow-wrap:anywhere; }
+.museum-exhibit li+li { border-top:1px solid var(--hub-panel-line); }
+.museum-exhibit li b { margin-left:auto;font-size:13px;white-space:nowrap; }
+.museum-exhibit p[role=status] { color:var(--museum-gold); }
+.museum-mark {font:600 13px monospace;color:var(--museum-gold);}
+.museum-empty {padding:36px 10px;text-align:center;}
+.museum-empty button {margin:10px auto;}
+@media(prefers-reduced-motion:no-preference) {
+  .museum-spark {animation:museum-glint 2.8s ease-in-out infinite;}
+  @keyframes museum-glint {50% {opacity:.12;}}
+}
+@media(max-width:510px){
+  .museum-body {padding:8px 12px 16px;}
+  .museum-shell nav {padding-inline:9px;}
+  .museum-shell nav button {padding:5px 7px;font-size:12px;gap:5px;}
+  .museum-period button {padding:6px;}
+  .museum-honor-icon {display:none;}
+  .museum-case {padding:6px;gap:1px;}
+  .museum-case::before {bottom:29px;}
+}

@@ -9,6 +9,87 @@ export function drawOfficeFurniture(
   if(kind==="foosball"||kind==="air-hockey")return drawTable(art,kind==="air-hockey");
   const { rect, panel } = painter(art);
   art.fillStyle(0x352b26, 0.3).fillRoundedRect(3, 6, 76, 41, 5);
+  if (kind === "sofa") {
+    for (const x of [8, 65]) panel(x, 40, 7, 8, 0x432c32);
+    panel(1, 5, 78, 40, ink, 4);
+    panel(3, 6, 74, 37, 0x682f32, 3);
+    for (const x of [11, 31, 51]) {
+      panel(x, 2, 19, 27, 0x8c403c, 3);
+      panel(x, 3, 18, 17, 0xbd6350, 2);
+      rect(x + 2, 3, 14, 2, 0xe99467);
+      panel(x, 22, 19, 15, 0xb15844, 2);
+      rect(x + 2, 23, 15, 10, 0xda7959);
+      rect(x + 1, 32, 16, 2, 0xf1a979);
+    }
+    for (const x of [2, 70]) {
+      panel(x, 12, 9, 29, 0x904338, 2);
+      panel(x, 14, 8, 14, 0xe09565, 2);
+      rect(x + 2, 30, 5, 9, 0xb65f4b);
+    }
+    panel(13, 15, 13, 13, 0x426969, 3);
+    rect(16, 16, 7, 2, 0x78a590);
+    rect(18, 19, 3, 6, cream);
+    rect(16, 21, 7, 2, cream);
+    return;
+  }
+  if (kind === "coffee-table" || kind === "desk") {
+    panel(4, 13, 73, 31, ink, 4);
+    panel(6, 18, 69, 23, 0x784237, 3);
+    panel(2, 5, 77, 32, 0x603b39, 4);
+    panel(3, 6, 75, 28, 0xc78757, 4);
+    for (let i = 0; i < 4; i++) rect(7, 9 + i * 6, 67, 1, 0xf1c384, 0.55);
+    panel(17, 14, 18, 14, 0x8a5037);
+    rect(18, 13, 16, 13, cream);
+    rect(18, 11, 16, 13, 0x3d6578);
+    rect(20, 11, 2, 13, 0x81a1a4);
+    rect(23, 15, 9, 1, gold);
+    mug(art, 58, 19);
+    return;
+  }
+  if (kind === "plant") {
+    panel(28, 27, 25, 21, 0x5d3631, 3);
+    rect(31, 32, 19, 13, 0xba6c42);
+    rect(35, 33, 4, 12, 0xd8965b);
+    panel(24, 25, 33, 9, 0xe0a665, 2);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const x = 34 + side * (18 - i * 5), y = 17 - i * 7;
+        panel(x, y, 14, 12, 0x255245, 3);
+        panel(x + 1, y, 12, 7, 0x4e9052, 2);
+        rect(x + 3, y, 7, 2, 0xb1cd69);
+        art.lineStyle(2, 0x3a704c).lineBetween(40, 28, x + 7, y + 3);
+      }
+    }
+    return;
+  }
+  if (kind === "bookshelf" || kind === "whiteboard") {
+    panel(4, 2, 73, 45, ink, 2);
+    rect(6, 4, 69, 41, 0x845040);
+    rect(5, 3, 71, 3, gold);
+    if (kind === "whiteboard") {
+      rect(8, 7, 65, 34, 0xd9e2da);
+      for (let i = 0; i < 4; i++) {
+        rect(13 + i * 15, 12 + i % 2 * 9, 11, 10, [0xf6b958, 0x749aa0, 0x9db379, 0xd98671][i]);
+        rect(15 + i * 15, 15 + i % 2 * 9, 7, 1, 0x52616c);
+      }
+      rect(22, 40, 36, 3, 0x657890);
+    } else {
+      for (const y of [8, 26]) {
+        rect(9, y, 63, 15, 0x493035);
+        for (let i = 0; i < 12; i++) {
+          const h = 9 + (i * 7 + y) % 6;
+          rect(11 + i * 5, y + 15 - h, 4, h, [0x8daba4, 0xa85a4d, 0x577b84, 0xe1ab66, 0x92677b][i % 5]);
+          rect(11 + i * 5, y + 17 - h, 4, 1, cream);
+        }
+        rect(8, y + 15, 65, 2, gold);
+      }
+    }
+    return;
+  }
+  if (kind === "chair") {
+    seat(art, 40, 11, true);
+    return;
+  }
   if (kind === "pouf") {
     art.fillStyle(0x775961).fillEllipse(40, 29, 65, 35);
     art.fillStyle(0xbb8990).fillEllipse(40, 21, 65, 32);
@@ -98,6 +179,13 @@ export function drawOfficeFurniture(
     }
   }
   if (kind === "pool-table") {
+    for (const x of [6, 65]) {
+      panel(x, 34, 9, 14, ink, 2);
+      rect(x + 2, 38, 5, 8, 0x704237);
+      rect(x + 1, 44, 7, 2, gold);
+    }
+    rect(12, 36, 56, 6, 0x633431);
+    rect(12, 36, 56, 2, 0xb5834e);
     art.fillStyle(0x306c55).fillRoundedRect(6, 5, 68, 27, 3);
     for (const x of [7, 40, 73])
       for (const y of [6, 31]) art.fillStyle(0x283730).fillCircle(x, y, 3);
@@ -257,6 +345,13 @@ export function drawStation(art: Graphics, system: string): void {
       rect(83, 25, 3, 2, 0x65e5d8);
     }
   }
+  // A softly lit paper stack and pencil alongside the input devices.
+  panel(77, 31, 14, 9, 0x815048);
+  rect(76, 30, 14, 8, cream);
+  rect(76, 29, 14, 7, 0xfcf2d5);
+  for (let i = 0; i < 3; i++) rect(78, 30 + i * 2, 6 - i, 1, 0x8d9597);
+  rect(86, 30, 2, 8, gold);
+  rect(86, 37, 2, 1, ink);
   panel(67, 30, 5, 6, 0xc3c8c6);
   rect(69, 30, 1, 3, 0x435562);
   mug(art, 16, system === "laptop" ? 32 : 27);

@@ -1,3 +1,5 @@
+import {exhibits,isMuseum} from './museumFloor';
+import {campusOf} from './campus';
 import {venueOf} from './lifeFloors';
 import { CommonsVisits } from "./commonsVisits";
 import { isCommonsFloor } from "./commonsFloor";
@@ -51,7 +53,15 @@ export function planOfficeLife(
   if (enabled && isCommonsFloor(areas)) return (visits ?? new CommonsVisits()).plan(agents, areas, props);
   visits?.clear();
   if (!enabled) return poses;
-  if (areas[0]?.openPlan) {
+  if(isMuseum(areas)){
+    const visitors=agents.filter(a=>!a.walking && (a.status==='idle'||a.status==='break'));
+    for(const [i,visitor] of visitors.entries()){
+      const [x,y]=exhibits[(Math.floor(now/21000)+i*5)%exhibits.length];
+      poses.set(visitor.id,{x:x/10,y:(y+56)/6.4,label:'Na galeria',moving:false,seated:false,social:false,facing:'up'});
+    }
+    return poses;
+  }
+  if (areas[0]?.openPlan && !campusOf(areas)) {
     const spots = props
       .filter(
         (p) =>

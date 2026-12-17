@@ -64,7 +64,7 @@ export function OfficeRoom({
   stationAgents,
   areas: rawAreas,
   props = [],
-  floors, onRide, floorId, registry,
+  floors, onRide, floorId, registry, onExhibit,
   floorStyle,
   floorColor,
   meeting,
@@ -99,6 +99,7 @@ export function OfficeRoom({
   registry?: LiftRegistry;
   floors?: OfficeFloor[];
   onRide?: (id:string)=>void;
+  onExhibit?: (index:number)=>void;
   floorId: string;
   floorStyle: OfficeFloorStyle;
   floorColor: string;
@@ -181,7 +182,7 @@ export function OfficeRoom({
       <PhaserOffice
         state={{
           stationAgents,
-          floorId, registry,
+          floorId, registry, onExhibit,
           cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,
           areas,
@@ -489,7 +490,7 @@ export function FullscreenFloorBoard({
                 </small>
               </button>
               <div className="office-floor-preview">
-                <OfficeRoom
+                <FloorThumbnail
                   lighting={lighting}
                   nightBrightness={nightBrightness}
                   agents={floorAgents}
@@ -521,4 +522,18 @@ export function FullscreenFloorBoard({
       </div>
     </section>
   );
+}
+
+
+// Keep the grid dimensions stable while releasing offscreen Phaser worlds.
+function FloorThumbnail(props: React.ComponentProps<typeof OfficeRoom>) {
+  const host=useRef<HTMLDivElement>(null);
+  const [visible,setVisible]=useState(typeof IntersectionObserver==='undefined');
+  useEffect(()=>{
+    if(!host.current || typeof IntersectionObserver==='undefined')return;
+    const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:'180px'});
+    observer.observe(host.current);
+    return ()=>observer.disconnect();
+  },[]);
+  return <div ref={host}>{visible?<OfficeRoom {...props}/>:<div className="office-room" aria-hidden="true"/>}</div>;
 }

@@ -5,6 +5,7 @@ import type { OfficeAgent, OfficeArea, OfficeProp, OfficeMeeting } from "../offi
 export interface OfficeSceneState {
   stationAgents?: OfficeAgent[];
   cue?: (sound: Cue) => void;
+  onExhibit?:(index:number)=>void;
   openLift?: () => void;
   furnitureArt?: Record<string, HTMLImageElement>;
   agents: OfficeAgent[];

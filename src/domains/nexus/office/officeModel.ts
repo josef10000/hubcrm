@@ -1,3 +1,5 @@
+import { campusKeys, campusFloor, campusNames, type CampusKey } from './campus';
+import { museumFloor } from './museumFloor';
 import {lifeFloor,venueTemplates,venueIds,type Venue} from './lifeFloors';
 import type {OfficeAppearance} from '../officeArt/wardrobe';
 import { amenityCatalog, gymAreas, gymFloor, isGym, commonsAreas, commonsFloor, isCommonsFloor, type AmenityKind } from "./commonsFloor";
@@ -44,6 +46,7 @@ export interface OfficeMeeting { floorId: string; areaId: string; participants: 
 
 export interface OfficeArea {
   openPlan?: boolean;
+  decor?: string;
   id: string;
   name: string;
   x: number;
@@ -52,7 +55,7 @@ export interface OfficeArea {
   kind?: OfficeRoomKind;
 }
 
-export interface OfficeOperation { lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
+export interface OfficeOperation { campusAdded?: boolean; lifeAdded?: boolean; gamesAdded?: boolean; commonsAdded?: boolean; id: string; name: string; kind: OfficeOperationKind; sourceId?: string }
 
 export interface OfficeFloor {
   id: string;
@@ -175,7 +178,7 @@ export function createOperationFloor(operationId: string, operationName: string,
   return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
 }
 
-export type OfficeFloorTemplate = Venue | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym' | 'museum';
+export type OfficeFloorTemplate = Venue | CampusKey | 'executive' | 'development' | 'finance' | 'creative' | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym' | 'museum';
 export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
   { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
   { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
@@ -186,11 +189,18 @@ export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: s
   { id:'gym',name:'Academia · cardio, musculação e boxe',purpose:'Treino',areas:[...gymAreas] },
   { id:'museum',name:'Museu do Hub',purpose:'Galeria de marcos, produtos e conquistas',areas:[{name:'Galeria de produtos',kind:'presentation',color:'#c9a76b'},{name:'Conquistas',kind:'lounge',color:'#8b725a'},{name:'Linha do tempo',kind:'private-office',color:'#798b91'}] },
   { id: 'commons', name: 'Refeitório · lojinha e cozinha', purpose: 'Lojinha, cozinha e mesas', areas: [...commonsAreas] },
+  ...campusKeys.map(id=>({id,name:campusNames[id],purpose:campusNames[id],areas:[]})),
+  { id:'executive',name:'Diretoria',purpose:'Estratégia e reuniões',areas:[{name:'Gabinete do DaVinci',kind:'private-office',color:'#b48c59'},{name:'Conselho',kind:'meeting',color:'#8b6551'},{name:'Leitura',kind:'lounge',color:'#788b6a'}] },
+  { id:'finance',name:'Financeiro',purpose:'Análise e gestão',areas:[{name:'Financeiro',kind:'bay',color:'#789c81'},{name:'Arquivo',kind:'private-office',color:'#b88954'},{name:'Controladoria',kind:'team-office',color:'#466f75'}] },
+  { id:'development',name:'Desenvolvimento',purpose:'Tecnologia',areas:[{name:'Engenharia',kind:'bay',color:'#669fb1'},{name:'Infraestrutura',kind:'team-office',color:'#698298'},{name:'Laboratório',kind:'presentation',color:'#6994c6'}] },
+  { id:'creative',name:'Criação',purpose:'Arte e produção',areas:[{name:'Design',kind:'bay',color:'#bd7395'},{name:'Estúdio',kind:'presentation',color:'#bb9266'},{name:'Café',kind:'lounge',color:'#bda974'}] },
   ...venueTemplates,
   { id: 'social', name: 'Copa e descanso', purpose: 'Descanso e convivência', areas: [{ name: 'Copa', kind: 'kitchen', color: '#e3b96f' }, { name: 'Sala de jogos', kind: 'game', color: '#a695dc' }, { name: 'Lounge', kind: 'lounge', color: '#c38fbd' }, { name: 'Área comum', kind: 'bay', color: '#67c9c0' }] },
 ];
 
 export function createTemplateFloor(operationId: string, index: number, templateId: OfficeFloorTemplate, style: OfficeFloorStyle): OfficeFloor {
+  if(templateId==='museum')return museumFloor(operationId,crypto.randomUUID());
+  if(campusKeys.includes(templateId as CampusKey))return campusFloor(operationId,templateId as CampusKey,crypto.randomUUID());
   if(venueIds.includes(templateId as Venue))return lifeFloor(operationId,templateId as Venue,crypto.randomUUID());
   if(templateId==='gym')return gymFloor(operationId,crypto.randomUUID());
   if (templateId === 'commons') return commonsFloor(operationId,crypto.randomUUID());
@@ -199,11 +209,20 @@ export function createTemplateFloor(operationId: string, index: number, template
   const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
   const id = crypto.randomUUID();
   const plans: Record<string, Array<[number,number]>> = {
-    operations:[[25,32],[70,31],[35,70],[78,68]],content:[[22,36],[68,28],[40,68],[78,74]],campaigns:[[30,34],[72,46],[38,76]],product:[[24,31],[72,38],[48,76]],meeting:[[50,30],[73,62],[24,70]],social:[[25,31],[75,34],[35,72],[76,75]],museum:[[50,28],[23,69],[77,68]],
+    operations:[[25,32],[70,31],[35,71],[78,69]], content:[[22,33],[68,29],[40,72],[78,70]],
+    campaigns:[[30,31],[72,36],[38,72]], product:[[24,31],[72,33],[48,72]],
+    meeting:[[50,29],[73,68],[24,72]], social:[[25,31],[75,33],[35,71],[76,72]],
+    executive:[[25,32],[70,30],[48,71]], development:[[70,32],[30,29],[62,72]],
+    creative:[[35,31],[23,71],[72,69]], finance:[[49,31],[23,71],[75,70]],
   };
   const layout=plans[templateId]??plans.operations;
-  const areas: OfficeArea[] = template.areas.map((item, areaIndex) => ({ id: crypto.randomUUID(), name: item.name, kind: item.kind, color: item.color, x: layout[areaIndex]?.[0]??50, y: layout[areaIndex]?.[1]??70 }));
-  return { id, operationId, name: templateId==='museum'?'Museu do Hub':`Andar ${index}`, purpose: template.purpose, floorStyle: templateId==='museum'?'walnut':style, floorColor: templateId==='museum'?'#80674d':colors[style], areas, props: createDefaultFurnitureProps(id, areas) };
+  const theme=({executive:'walnut',finance:'sage',development:'stone',creative:'oak'} as Record<string,OfficeFloorStyle>)[templateId];
+  const areas: OfficeArea[] = template.areas.map((item, i) => ({
+    id:crypto.randomUUID(),name:item.name,kind:item.kind,color:item.color,x:layout[i][0],y:layout[i][1],
+    ...(theme && i===0 ? {decor:templateId==='creative'?'content':templateId}:{}),
+  }));
+  return {id,operationId,name:theme?template.name:`Andar ${index}`,purpose:template.purpose,floorStyle:theme??style,
+    floorColor:colors[theme??style],areas,props:createDefaultFurnitureProps(id,areas)};
 }
 export const defaultEventSettings: OfficeEventSettings = {
   milestones: [

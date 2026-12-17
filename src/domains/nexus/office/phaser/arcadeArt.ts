@@ -37,6 +37,36 @@ export function gameCarpet(ctx: Ctx, tone: string) {
     r(x - w * 0.172 + 3, 149, w * 0.344 - 6, 133, "#131d35");
     for (let i = 0; i < 3; i++) r(x - w * 0.16, 269 + i * 4, w * 0.32, 1, "#488995");
   }
+  // Sunset racing mural. The glow and tile grid are baked into the carpet.
+  for (const side of [-1, 1]) {
+    const middle = Math.round(w * (side < 0 ? 0.15 : 0.85));
+    const accent = side < 0 ? "#5cded7" : "#fa9f83";
+    r(middle - 65, 87, 130, 41, "#1a1737");
+    for (let y = -16; y <= 16; y++) {
+      const half = Math.round(Math.sqrt(256 - y * y));
+      if (y < 1 || y % 4) r(middle - half, 108 + y, half * 2, 1, y < 0 ? "#ffdf82" : "#eb708c");
+    }
+    for (let x = -63; x <= 63; x++) {
+      const top = Math.round(112 - 6 * Math.sin(x * 0.14) - 4 * Math.sin(x * 0.25));
+      r(middle + x, top, 1, 126 - top, "#342650");
+      r(middle + x, top, 1, 1, accent);
+    }
+    for (let i = 0; i < 4; i++)
+      r(middle - 55 + (i * 67) % 105, 92 + (i * 17) % 10, 2, 2, "#fff5d6");
+    const halo = ctx.createRadialGradient(middle, 135, 2, middle, 135, 150);
+    halo.addColorStop(0, accent + "4a");
+    halo.addColorStop(1, accent + "00");
+    ctx.fillStyle = halo;
+    ctx.fillRect(middle - 150, 131, 300, 154);
+  }
+  for (let y = 0; y < 140; y++) {
+    const n = Math.round(y * y * 0.00145);
+    for (const side of [-1, 1]) {
+      const path = w * 0.5 + side * (22 + n);
+      r(path, 142 + y, 2, 1, "#de81da6a");
+      if (y % 20 < 3) r(path + side * 5, 142 + y, 2, 1, "#85e1da66");
+    }
+  }
   const neon = (x: number, y: number, text: string, size: number, color: string) => {
     ctx.font = "900 " + size + "px monospace";
     ctx.textAlign = "center";

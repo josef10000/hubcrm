@@ -46,7 +46,7 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   useEffect(() => {
     if (!fallbackFullscreen) return;
     function closeWithEscape(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
       setFallbackFullscreen(false);
       setControlsOpen(false);
     }

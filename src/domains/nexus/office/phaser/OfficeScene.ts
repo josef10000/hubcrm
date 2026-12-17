@@ -1,3 +1,8 @@
+import {campusOf,campusWalls,type CampusKey} from '../campus';
+import {drawCampus,animateCampus} from './campusArt';
+import {drawVenueScenery} from './venueScenery';
+import {isMuseum,exhibits,museumWalls} from '../museumFloor';
+import {drawMuseum,showcase} from './museumArt';
 import { venueArt, venueTexture } from "./venueArt";
 import { CommonsVisits } from "../commonsVisits";
 import {
@@ -71,6 +76,11 @@ export class OfficeScene extends Phaser.Scene {
   state: OfficeSceneState;
   private actors = new Map<string, Actor>();
   private background?: Phaser.GameObjects.Container;
+  private campus?: CampusKey;
+  private overlay?: Phaser.GameObjects.Graphics;
+  private lastState?: OfficeSceneState;
+  private lastWidth = 0;
+  private cutaways: Array<Obstacle & {wall:Phaser.GameObjects.Graphics}>=[];
   private layout = "";
   private art?: Record<string, HTMLImageElement>;
   private obstacles: Obstacle[] = [];
@@ -194,6 +204,8 @@ export class OfficeScene extends Phaser.Scene {
     this.events.once("destroy", clearRegistry);
     this.atmosphere = this.add.graphics().setDepth(1900);
     this.events.on("update", (time: number) => {
+      if(this.campus && this.overlay)animateCampus(this.overlay.clear(),this.campus,this.state.reducedMotion?0:time);
+      if(this.campus==='garage'){this.atmosphere?.clear();return;}
       if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
     });
     this.input.mouse?.disableContextMenu();
@@ -296,6 +308,17 @@ export class OfficeScene extends Phaser.Scene {
     const commons = isCommonsFloor(this.state.areas);
     if (commons) drawCommons(base.getContext("2d")!, stretch, isGym(this.state.areas));
     if (games) gameCarpet(base.getContext("2d")!, this.state.floorColor);
+    const ctx=base.getContext('2d')!;
+    const campus=this.campus=campusOf(this.state.areas);
+    const gallery=isMuseum(this.state.areas);
+    ctx.save();
+    ctx.scale(stretch,1);
+    if(campus)drawCampus(ctx,campus);
+    if(gallery)drawMuseum(ctx);
+    const scenery=drawVenueScenery(ctx,this.state.areas,this.state.props);
+    ctx.restore();
+    this.overlay=campus?this.add.graphics().setScale(stretch,1).setDepth(-2).setData('officeProp',true):undefined;
+    this.cutaways=[];
     this.textures.addCanvas(hall, base);
     this.shadows = [];
     this.nextSky = 0;
@@ -305,6 +328,23 @@ export class OfficeScene extends Phaser.Scene {
     this.obstacles = [
       games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },
     ];
+    this.obstacles.push(...scenery);
+    if(campus)this.obstacles.push(...campusWalls(campus));
+    if(gallery){
+      this.obstacles.push(...museumWalls);
+      exhibits.forEach(([x,y],index)=>{
+        const key='museum-case-'+index;
+        if(!this.textures.exists(key))this.textures.addCanvas(key,showcase(index));
+        const display=this.add.image(x*stretch,y+24,key).setOrigin(.5,1).setDepth(y+18)
+          .setData('officeProp',true).setScale(Math.min(1.16,Math.sqrt(stretch)),1);
+        if(this.state.onExhibit && !this.state.editing){
+          display.setInteractive({useHandCursor:true})
+            .on('pointerover',()=>display.setTint(0xffefbf))
+            .on('pointerout',()=>display.clearTint())
+            .on('pointerup',()=>this.state.onExhibit?.(index));
+        }
+      });
+    }
     if (commons && !isGym(this.state.areas)) this.obstacles.push(...commonsWalls);
     for (const area of this.state.areas) {
       if (area.openPlan) continue;
@@ -352,6 +392,19 @@ export class OfficeScene extends Phaser.Scene {
       this.background.add(plaque);
       this.plaques.push(plaque);
       this.obstacles.push(...plan.walls);
+      // A raised wall follows each solid front segment, leaving the actual door clear.
+      for(const edge of plan.walls.filter(w=>w.h===14 && w.w>8)){
+        const wall=this.add.graphics().setData('officeProp',true).setDepth(edge.y+10)
+          .setPosition(Math.round((edge.x-edge.w/2)*stretch),edge.y);
+        const width=Math.round(edge.w*stretch);
+        wall.fillStyle(0x241e2b).fillRect(0,-23,width,31)
+          .fillStyle(0x765350).fillRect(2,-19,width-4,23)
+          .fillStyle(0xbd8763).fillRect(2,-17,width-4,2)
+          .fillStyle(0x573b40).fillRect(2,0,width-4,4)
+          .fillStyle(0xf4d5ab).fillRect(1,-22,width-2,4);
+        for(let dx=6;dx<width-6;dx+=17)wall.fillStyle(0x271f2e,.25).fillRect(dx,-14,2,14);
+        this.cutaways.push({...edge,wall});
+      }
       for (const door of plan.doors) {
         const graphic = this.add
           .graphics()
@@ -367,7 +420,7 @@ export class OfficeScene extends Phaser.Scene {
       const amenity = isAmenity(prop.kind) ? amenitySize(prop.kind) : undefined;
       const x = prop.x * 10,
         y = prop.y * 6.4;
-      const size = 0.75 * (prop.kind === "meeting-table" ? 144 : prop.size);
+      const size = (games || amenity ? .75 : .63) * (prop.kind === "meeting-table" ? 144 : prop.size);
       const width = (amenity?.w ?? size) * Math.min(1.18, Math.sqrt(stretch));
       const venue = venueArt(prop);
       const role =
@@ -538,13 +591,15 @@ export class OfficeScene extends Phaser.Scene {
       this.resetCamera();
       this.manualCamera = false;
     }
-    if (!this.background || !this.dragging) {
+    if (!this.background || (!this.dragging && (!this.layout || this.state!==this.lastState || this.lastWidth!==this.viewport.worldWidth))) {
+      this.lastState=this.state;
+      this.lastWidth=this.viewport.worldWidth;
       const signature = JSON.stringify([
         this.viewport,
         this.state.props,
         this.state.stationAgents?.map((agent) => [agent.id, agent.role]),
         this.state.areas,
-        this.state.floorColor,
+        this.state.floorColor, this.state.floorStyle, this.state.floorId,
         this.state.lighting,
         this.state.nightBrightness,
         this.state.editing,
@@ -917,7 +972,7 @@ export class OfficeScene extends Phaser.Scene {
         screenX += (anchor - screenX) * reach;
       }
       actor.sprite
-        .setScale(0.9 * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
+        .setScale((furnishing && isAmenity(furnishing.kind) ? .9 : .76) * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
         .setTexture(
           this.texture({
             appearance,
@@ -1016,6 +1071,11 @@ export class OfficeScene extends Phaser.Scene {
     }
     const points = [...this.actors.values()].map((actor) => actor.point);
     const instant = this.state.reducedMotion || !this.state.animated;
+    for(const edge of this.cutaways){
+      const near=points.some(p=>Math.abs(p.x-edge.x)<edge.w/2+15 && p.y<=edge.y+10 && p.y>edge.y-55);
+      const target=near || this.state.editing ? .18 : 1;
+      edge.wall.setAlpha(instant?target:Phaser.Math.Linear(edge.wall.alpha,target,Math.min(1,delta/95)));
+    }
     for (const door of this.doors) {
       const previous = door.open;
       advanceDoor(door, points, time, delta, instant);

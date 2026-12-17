@@ -118,6 +118,39 @@ export function paintSky(
         }
     }
   }
+  // A raised avenue runs through the near skyline. Every pane samples the same traffic.
+  ctx.fillStyle = blend(0x0d1730, 0x364f65, day);
+  ctx.fillRect(0, 53, w, 7);
+  ctx.fillStyle = blend(0x5b6e84, 0xb0b7b6, day);
+  ctx.fillRect(0, 53, w, 1);
+  for (let x = 3; x < w; x += 14) ctx.fillRect(x, 57, 6, 1);
+  for (let i = 0; i < 15; i++) {
+    const side = i % 2 ? 1 : -1;
+    const progress = (hash(113 + i) + (t * (i % 2 ? 60 : 80)) / 3600000) % 1;
+    const cx = Math.round((side > 0 ? progress : 1 - progress) * (w + 32)) - 16;
+    const cy = side > 0 ? 56 : 59;
+    ctx.fillStyle = ["#779eb4", "#c57156", "#e6d6ae", "#84bbc1"][i % 4];
+    ctx.fillRect(cx - 4, cy - 2, 9, 2);
+    ctx.fillRect(cx - 2, cy - 4, 5, 2);
+    ctx.fillStyle = "#243653";
+    ctx.fillRect(cx - 1, cy - 3, 3, 1);
+    ctx.fillStyle = "#f88b70";
+    ctx.fillRect(cx - side * 4, cy - 1, 1, 1);
+    ctx.fillStyle = "#fff2b9";
+    ctx.fillRect(cx + side * 4, cy - 2, 2, 1);
+    ctx.globalAlpha = (1 - day) * 0.48;
+    ctx.fillRect(cx + side * 5, cy - 1, side * 6, 1);
+    ctx.globalAlpha = 1;
+  }
+  for (let x = 34; x < w; x += 71) {
+    ctx.fillStyle = "#283c55";
+    ctx.fillRect(x, 45, 1, 14);
+    ctx.fillRect(x - 3, 45, 7, 1);
+    ctx.fillStyle = day > 0.65 ? "#bed1d1" : "#ffdb85";
+    ctx.fillRect(x - 3, 46, 7, 1);
+    ctx.fillStyle = "#ffdc8d35";
+    if (day <= 0.65) ctx.fillRect(x - 5, 45, 11, 5);
+  }
   if (rain) {
     ctx.fillStyle = "#c2e6ff93";
     for (let i = 0; i < 180; i++) {

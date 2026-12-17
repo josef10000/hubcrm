@@ -1,3 +1,8 @@
+import { nextRoomPosition } from '../office/phaser/officePlan';
+import { installCampus } from '../office/installCampus';
+import { isMuseum, museumWalls } from '../office/museumFloor';
+import { Building2, Landmark } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useLifeRoutine, LifeStats } from '../office/lifeRoutine';
 import { installLifeFloors, venueOf } from '../office/lifeFloors';
 import { OfficeSale, useSaleReaction } from "../office/officeSales";
@@ -36,6 +41,9 @@ import './AgentOfficeView.css';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { HubSelect } from '@/shared/components/HubSelect';
 
+const BuildingView=lazy(()=>import('../office/BuildingView').then(m=>({default:m.BuildingView})));
+const MuseumGallery=lazy(()=>import('../office/MuseumGallery').then(m=>({default:m.MuseumGallery})));
+
 export default function AgentOfficeView() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -72,6 +80,8 @@ export default function AgentOfficeView() {
   useOutsideDismiss(panel === 'settings', () => setPanel(null), settingsRef);
   useOutsideDismiss(panel === 'agents', () => setPanel(null), agentsRef, { additionalRefs: [rosterRef] });
 
+  const [building,setBuilding]=useState(false);
+  const [gallery,setGallery]=useState<number|null>(null);
   const [selectedId, setSelectedId] = useState('ops');
   const [editingAgent, setEditingAgent] = useState<OfficeAgent | null | undefined>(undefined);
   const [editingSpaces, setEditingSpaces] = useState(false);
@@ -95,10 +105,13 @@ export default function AgentOfficeView() {
   }, [followingId, displayAgents, floors, setActiveOperationId, setActiveFloorId]);
   const activeOperation = operations.find(operation => operation.id === activeOperationId) ?? operations[0];
   useEffect(() => {
-    if (!loaded || !activeOperation || activeOperation.lifeAdded) return;
+    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded)) return;
     const id = activeOperation.id;
-    setFloors(current => installLifeFloors(current,id));
-    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true} : op));
+    setFloors(current => {
+      const rooms=activeOperation.lifeAdded?current:installLifeFloors(current,id);
+      return activeOperation.campusAdded?rooms:installCampus(rooms,id);
+    });
+    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true} : op));
   }, [loaded, activeOperation, setFloors, setOperations]);
   const operationFloors = useMemo(() => floors.filter(floor => floor.operationId === activeOperation?.id), [floors, activeOperation?.id]);
   const {
@@ -207,8 +220,8 @@ export default function AgentOfficeView() {
   function addArea(floorId: string, name: string, kind: OfficeRoomKind = 'bay') {
     const floor = floors.find(item => item.id === floorId);
     if (!floor) return;
-    const positions = [{ x: 49, y: 45 }, { x: 50, y: 68 }, { x: 34, y: 53 }, { x: 66, y: 53 }, { x: 50, y: 74 }];
-    const position = positions[floor.areas.length % positions.length];
+    const position=nextRoomPosition(floor.areas);
+    if(!position){toast.info('Sem espaço livre para outra sala. Crie um novo andar.');return;}
     const area: OfficeArea = { id: crypto.randomUUID(), name, ...position, color: ['#65c1bd', '#f0a96f', '#a695dc', '#df8eaa'][floor.areas.length % 4], kind };
     setFloors(current => current.map(item => item.id === floorId ? { ...item, areas: [...item.areas, area], props: fitFurniture([...item.areas,area], [...(item.props ?? []), ...createRoomFurniture(floorId, area)]) } : item));
     toast.success(`Área “${name}” criada.`);
@@ -260,7 +273,13 @@ export default function AgentOfficeView() {
   function updateArea(floorId: string, areaId: string, values: Partial<OfficeArea>) {
     setFloors(current => current.map(floor => {
       if (floor.id !== floorId) return floor;
-      const areas = floor.areas.map(area => area.id === areaId ? { ...area, ...values } : area);
+      const areas = floor.areas.map(area => {
+        if(area.id!==areaId)return area;
+        if(values.x===undefined && values.y===undefined)return {...area,...values};
+        if(area.openPlan)return area;
+        const position=nextRoomPosition(floor.areas.filter(a=>a.id!==areaId),{...area,...values});
+        return position?{...area,...position}:area;
+      });
       return { ...floor, areas, props:fitFurniture(areas,floor.props ?? []) };
     }));
   }
@@ -290,6 +309,10 @@ export default function AgentOfficeView() {
     const floor = floors.find(item => item.id === floorId);
     if (!floor) return;
     const proposed = update(floor.props ?? []);
+    if(isMuseum(floor.areas) && proposed.some(p=>p.kind!=='stairs'&&p.kind!=='elevator'&&museumWalls.some(w=>
+      Math.abs(w.x-p.x*10)<w.w/2+p.size*.4 && Math.abs(w.y-p.y*6.4)<w.h/2+p.size*.4))){
+      toast.info('Mantenha os expositores e a circulação do museu livres.');return false;
+    }
     const fitted = fitFurniture(floor.areas, proposed);
     if (fitted.length !== proposed.length) {
       toast.info('Sem espaço em uma sala compatível. Libere espaço ou escolha outro andar.');
@@ -405,6 +428,11 @@ export default function AgentOfficeView() {
     : runtimeState.error ? 'Prévia local' : simulation ? 'Demonstração' : 'Demonstração pausada';
 
   return <OfficeSale.Provider value={saleUntil}><OfficeWeather.Provider value={climate}><div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`} onMouseMove={event => { if (fullscreen && event.clientY <= 28) setControlsOpen(true); }}>
+    <Suspense fallback={<div role="status" className="hub-panel absolute z-50 p-3">Abrindo o Office…</div>}>
+      {building&&<BuildingView floors={operationFloors} agents={displayAgents} activeId={viewFloor?.id??''} lighting={lighting}
+        onSelect={id=>{setBuilding(false);focusFloor(id);}} onClose={()=>setBuilding(false)}/>}
+      {gallery!==null&&<MuseumGallery initialIndex={gallery} onClose={()=>setGallery(null)}/>}
+    </Suspense>
     {!fullscreen && <header className="office-studio-bar">
       <div className="office-studio-title">
         <button type="button" className="office-icon-button" onClick={() => navigate('/workspace')} aria-label="Voltar ao espaço de trabalho"><ArrowLeft size={17}/></button>
@@ -418,6 +446,8 @@ export default function AgentOfficeView() {
         </HubSelect>
       </div>
       <div className="office-studio-actions">
+        <button type="button" aria-label="Prédio e maquete" title="Fachada e maquete" onClick={()=>{setPanel(null);setBuilding(true);}}><Building2 size={16}/><span>Prédio</span></button>
+        {viewFloor&&isMuseum(viewFloor.areas)&&<button type="button" aria-label="Abrir acervo do museu" onClick={()=>setGallery(0)}><Landmark size={16}/><span>Acervo</span></button>}
         {followingId && <button type="button" aria-label="Parar de acompanhar" onClick={() => setFollowingId('')}><Video size={16}/><span>{followedAgent?.name}</span><X size={13}/></button>}
         <button type="button" ref={rosterRef} aria-label="Agentes do escritório" aria-expanded={panel==='agents'} aria-controls="office-roster" onClick={() => setPanel(panel==='agents'?null:'agents')}>
           <Users size={16}/><span>Agentes</span><b>{visibleAgents.length}</b>
@@ -462,7 +492,7 @@ export default function AgentOfficeView() {
       <button type="button" disabled={!propHistory.redo} onClick={()=>undoPropChange('redo')} aria-label="Refazer posição de móvel"><Redo2 size={15}/> Refazer</button>
       <button type="button" aria-label="Concluir posição" onClick={()=>setEditingLayout(false)}><Check size={16}/> Concluir</button>
     </div>}
-    {fullscreen && <OfficeFullscreenControls canRotate={operationFloors.length > 1} open={controlsOpen} onOpenChange={setControlsOpen}
+    {fullscreen && <OfficeFullscreenControls onBuilding={()=>{setControlsOpen(false);setBuilding(true);}} canRotate={operationFloors.length > 1} open={controlsOpen} onOpenChange={setControlsOpen}
       simulation={simulation} live={runtime ? liveLabel : undefined} operations={operations} operationId={activeOperation?.id ?? ''} onSelectOperation={selectOperation}
       mode={fullscreenMode} onModeChange={changeView} rotationOrder={rotationOrder} onRotationOrderChange={setRotationOrder}
       rotationSeconds={rotationSeconds} onRotationSecondsChange={setRotationSeconds}
@@ -470,7 +500,7 @@ export default function AgentOfficeView() {
     <div className="agent-office-body" data-roster={panel==='agents'}>
       {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard presentation={{ seconds: rotationSeconds, onSeconds: setRotationSeconds, start: () => changeView('rotate-floors') }} nightBrightness={nightBrightness} lighting={lighting} floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId="" reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
       <section className="agent-office-map-column">
-        <OfficeRoom floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>
+        <OfficeRoom onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>
         {presenting && viewFloor && operationFloors.length > 1 && <FloorPresentation name={viewFloor.name}
           index={operationFloors.indexOf(viewFloor)} count={operationFloors.length} paused={paused}
           onPause={() => setPaused(value => !value)} onStep={stepFloor} onGrid={() => changeView('all-floors')}/>}

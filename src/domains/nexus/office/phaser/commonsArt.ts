@@ -443,6 +443,10 @@ export function drawCommons(surface: Surface, stretch: number, gym: boolean) {
       [505, 349, 291, 163, honey],
       [809, 337, 164, 180, coral],
     ]) {
+      r(x + 5, y + 6, w + 2, h, ink, 0.21);
+      r(x + 1, y + h, w - 2, 5, 0x34344e);
+      r(x + 3, y + h, w - 6, 1, steel);
+      for (let off = 8; off < w - 8; off += 28) r(x + off, y + h + 1, 2, 2, cool, 0.5);
       panel(x, y, w, h, 0x34344e, 0x4f4f65);
       tiles(tools, x + 4, y + 4, w - 8, h - 8, 24, 0x50566e, 0x343650);
       for (const side of [x + 5, x + w - 23]) {
@@ -478,6 +482,11 @@ export function drawCommons(surface: Surface, stretch: number, gym: boolean) {
     }
     // Soft rugs frame the tables without enclosing separate rooms.
     for (const x of [61, 261, 536, 736]) {
+      for (let i = 4; i < 165; i += 5) {
+        r(x + i, 351, 3, 149, 0xf4c991, 0.82);
+        r(x + i + 2, 352, 1, 149, wood, 0.6);
+      }
+      r(x + 4, 359, 168, 141, ink, 0.2);
       panel(x, 355, 168, 141, 0x4c7774, 0x795341);
       for (const off of [5, 132]) r(x + 5, 355 + off, 158, 3, 0xf4c991);
       for (const off of [6, 160]) {
@@ -514,6 +523,52 @@ export function drawCommons(surface: Surface, stretch: number, gym: boolean) {
     for (let i = x + 5; i < x + w - 6; i += 15) r(i, 80, 2, 42, ink, 0.25);
     r(x + 3, 117, w - 6, 4, honey);
     r(x, 127, w, 8, ink, 0.15);
+  }
+  // All mounted details stay within the solid back wall.
+  for (const x of [62, 309, 606, 864]) {
+    if (gym) {
+      // Long silver panels reflect equipment silhouettes and diagonal highlights.
+      panel(x, 81, 94, 33, 0x61788e);
+      for (let i = 0; i < 3; i++) {
+        const a = x + 3 + i * 30;
+        r(a, 84, 28, 27, 0xb8d1d6);
+        r(a, 97, 28, 14, 0x96a9b8);
+        r(a + 4, 95, 3, 16, 0x60788a);
+        r(a + 21, 95, 3, 16, 0x60788a);
+        r(a + 4, 98, 20, 2, ink, 0.48);
+        for (let j = 0; j < 3; j++) {
+          r(a + 7 + j * 5, 94, 4, 8, 0x637081);
+          r(a + 8 + j * 5, 95, 1, 5, mint, 0.43);
+        }
+        for (let j = 0; j < 25; j++) {
+          r(a + 14 - Math.floor(j / 2), 85 + j, 5, 1, white, 0.38);
+          r(a + 23 - Math.floor(j / 2), 85 + j, 2, 1, white, 0.51);
+        }
+      }
+    } else {
+      // Hand-painted canopies and tiny wall-mounted display shelves.
+      const stripe = x < 500 ? 0xdb7856 : 0x489c8d;
+      panel(x, 80, 94, 34, 0x70443e);
+      r(x + 3, 82, 88, 26, 0x573234);
+      for (let i = 0; i < 8; i++) {
+        const a = x + 3 + i * 11;
+        r(a, 81, 11, 6, i % 2 ? white : stripe);
+        r(a + 1, 87, 9, 2, i % 2 ? 0xe0bf8e : stripe);
+        if (x < 500) {
+          r(a, 102, 10, 6, 0xe5ab62);
+          r(a + 1, 100, 8, 4, 0xf5c879);
+          r(a + 3, 101, 1, 3, wood);
+          r(a + 6, 101, 1, 3, wood);
+        } else {
+          const height = 8 + ((i * 3) % 6);
+          r(a + 2, 108 - height, 7, height, flavors[i % flavors.length]);
+          r(a + 3, 106 - height, 5, 2, steel);
+          r(a + 2, 102, 7, 3, white);
+          r(a + 3, 109 - height, 1, height - 2, white, 0.39);
+        }
+      }
+      r(x + 2, 108, 90, 3, 0xf2bb74);
+    }
   }
   for (const x of [38, 419, 584, 958]) {
     panel(x - 7, 86, 14, 20, wood);

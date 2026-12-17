@@ -1307,6 +1307,15 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
+  await page.getByRole('button',{name:'Prédio e maquete'}).click();
+  const building=page.getByRole('dialog',{name:'Meu prédio'});
+  await building.getByRole('button',{name:'Maquete'}).click();
+  await building.locator('.tower-levels button').filter({hasText:'Museu do Hub'}).dblclick();
+  await page.getByRole('button',{name:'Abrir acervo do museu'}).click();
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Prédio e maquete'}).click();
+  await building.locator('.tower-levels button').filter({hasText:'Andar principal'}).dblclick();
   const status=page.locator('.office-studio-status');
   await expect(status).toContainText('Ao vivo');
   await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();

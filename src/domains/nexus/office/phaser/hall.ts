@@ -8,19 +8,52 @@ export function drawHall(ctx: CanvasRenderingContext2D, state: OfficeSceneState)
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
   }
-  block("#664c41", 0, 0, width, 640);
-  for (let y = 74; y < 640; y += 14)
-    for (let x = -56; x < width; x += 112) {
-      const offset = (y - 74) % 28 ? 56 : 0;
-      block(state.floorColor, x + offset, y, 111, 13);
-      block("rgba(58,38,31," + (0.26 + 0.05 * Math.sin(y + x)) + ")", x + offset, y, 111, 13);
-      block("#ffffff0c", x + offset, y, 111, 1);
-      block("#ffffff09", x + offset, y, 1, 13);
+  const wood = state.floorStyle === 'oak' || state.floorStyle === 'walnut';
+  const pile = state.floorStyle === 'carpet';
+  const tileWidth = wood ? 92 : pile ? 40 : 48;
+  const tileHeight = wood ? 14 : pile ? 32 : 36;
+  block(wood ? "#755540" : "#595465", 0, 0, width, 640);
+  for (let y = 74, row = 0; y < 640; y += tileHeight, row++) {
+    const stagger = wood ? (row * 31) % tileWidth : 0;
+    for (let x = -stagger; x < width; x += tileWidth) {
+      const w = tileWidth - 1, h = tileHeight - 1;
+      const grain = Math.abs(((x + 11) * 37 + y * 59) % 47);
+      block(state.floorColor, x, y, w, h);
+      block("rgba(34,26,36," + (0.1 + grain * 0.0018) + ")", x, y, w, h);
+      block("#ffefcd35", x, y, w, 1);
+      block("#ffefcd21", x, y, 1, h);
+      if (wood) {
+        for (let k = 0; k < 4; k++)
+          block(k % 2 ? "#ffda9219" : "#4a2a3424", x + (grain * (k + 5)) % 63, y + 2 + k * 3, 8 + (grain + k * 3) % 20, 1);
+      } else if (pile) {
+        for (let k = 0; k < 8; k++)
+          block("#ffefcf1f", x + 3 + (grain + k * 7) % 32, y + 2 + (grain * 3 + k * 11) % 27, 2, 1);
+      } else {
+        block("#29183029", x, y + h - 1, w, 1);
+        block("#f2ead347", x, y, 3, 3);
+        block("#f2ead342", x + w - 3, y + h - 3, 3, 3);
+        for (let k = 0; k < 6; k++)
+          block("#ffffff19", x + grain % 32 + k * 2, y + 14 - k, 4, 1);
+      }
     }
+  }
+  // Brass dividers and fluted stone thresholds frame the circulation lanes.
+  const border = state.floorStyle === 'sage' ? '#49665b' : '#4f4350';
+  for (const edge of [0, width - 14]) {
+    block(border, edge, 74, 14, 566);
+    for (let y = 74; y < 640; y += 36) {
+      block("#f9dfb257", edge + 1, y, 10, 33);
+      block("#f9dfb267", edge + 1, y, 3, 33);
+    }
+    block("#d9b677", edge + 11, 74, 1, 566);
+  }
   // Continuous runner with a stitched brass border.
   for (const y of [327, 605]) {
+    block("#18142239", 0, y - 17, width, 48);
     block("#222330", 0, y - 24, width, 50);
-    block("#334b50", 0, y - 21, width, 43);
+    block(state.floorStyle === 'walnut' ? "#75404b" : "#355557", 0, y - 21, width, 43);
+    block("#ffdfaa36", 0, y - 21, width, 2);
+    block("#12162339", 0, y + 20, width, 2);
     for (const side of [-1, 1]) {
       block("#aa9267", 0, y + side * 18, width, 1);
       for (let x = 0; x < width; x += 8) block("#718079", x, y + side * 15, 4, 1);
@@ -34,15 +67,27 @@ export function drawHall(ctx: CanvasRenderingContext2D, state: OfficeSceneState)
   block("#151e29", 0, 0, width, 76);
   ctx.clearRect(8, 5, width - 16, 59);
   for (let x = 0; x < width; x += 100) {
-    block("#ffffff1f", x + 7, 5, 27, 59);
+    for (let i = 0; i < 57; i++) {
+      block("#f5feff29", x + 48 - (i >> 1), 6 + i, 12, 1);
+      block("#f5feff1d", x + 64 - (i >> 1), 6 + i, 4, 1);
+    }
+    block("#324554", x, 16, 100, 2);
+    block("#c8dadd99", x, 18, 100, 1);
+    block("#10263467", x, 59, 100, 5);
     block("#23323e", x, 0, 7, 66);
     block("#577078", x + 6, 5, 2, 59);
   }
   block("#ac815a", 0, 64, width, 4);
   block("#5d4537", 0, 68, width, 6);
+  block("#ffd8a0", 0, 64, width, 1);
+  block("#2d1b2d4a", 0, 76, width, 6);
   for (const x of [330 * stretch, 670 * stretch]) {
     block("#342731", x - 25, 0, 50, 74);
     for (let i = -23; i < 24; i += 6) block("#745140", x + i, 0, 3, 68);
+    block("#ffdcaa9e", x - 24, 0, 2, 72);
+    block("#5c3d35", x - 27, 56, 54, 18);
+    block("#d69f6d", x - 27, 56, 54, 3);
+    for (let i = 0; i < 6; i++) block("#9c7257", x - 21 + i * 8, 61, 3, 10);
     block("#28232a", x - 5, 24, 10, 22);
     block("#ffd68b", x - 8, 28, 16, 12);
     const light = ctx.createRadialGradient(x, 34, 2, x, 34, 44);
@@ -50,6 +95,21 @@ export function drawHall(ctx: CanvasRenderingContext2D, state: OfficeSceneState)
     light.addColorStop(1, "#ffd38100");
     ctx.fillStyle = light;
     ctx.fillRect(x - 44, 0, 88, 78);
+  }
+  // Window gardens are attached to the sill, clear of the walking surface.
+  for (const column of [0.15, 0.77]) {
+    const x = Math.round(width * column);
+    block("#222534", x - 46, 55, 92, 17);
+    block("#9b5944", x - 44, 58, 88, 11);
+    block("#df9165", x - 46, 56, 92, 4);
+    for (let i = 0; i < 9; i++) {
+      const a = x - 36 + i * 9, b = 43 + (i * 13) % 9;
+      block("#4e3834", a - 2, 61, 3, 7);
+      block("#1f453e", a - 2, b, 5, 56 - b);
+      block("#207056", a - 5, b, 10, 6);
+      block("#76ae62", a - 4, b - 2, 6, 4);
+      block("#b9cf79", a - 4, b - 2, 3, 2);
+    }
   }
   // Clock and fan in the window transoms.
   for (const x of [500 * stretch, 900 * stretch]) {
@@ -79,7 +139,16 @@ export function animateHall(
 ) {
   g.clear();
   const clock = new Date(),
-    t = state.reducedMotion ? 0 : time;
+    t = state.reducedMotion || !state.animated ? 0 : time;
+  for (const column of [0.15, 0.77]) {
+    const x = Math.round(1000 * stretch * column);
+    for (let i = 0; i < 5; i++) {
+      const offset = Math.round(2 * Math.sin(i + t / 1300));
+      const a = x - 36 + i * 18, b = 43 + (i * 26) % 9;
+      g.fillStyle(0x518455).fillRect(a + offset, b - 6, 4, 7);
+      g.fillStyle(0xa4c66b).fillRect(a + offset * 2, b - 7, 5, 3);
+    }
+  }
   for (const [i, h] of [
     clock.getHours() / 12 + clock.getMinutes() / 720,
     clock.getMinutes() / 60,

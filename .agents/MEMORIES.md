@@ -1308,3 +1308,7 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - O Modo Vida é automático. A primeira abertura de cada operação instala os seis ambientes ausentes e grava lifeAdded. Não recriar andares removidos. Somente idle e break sem deslocamento são elegíveis para lazer. O botão de pausa atua exclusivamente na demonstração local. Necessidades individuais, convívio e áudio são locais. O estado de trabalho recebido do gateway tem prioridade.
 - A Máquina do Tempo usa as operações archive-day e archive-create do handler growth com acesso do proprietário. A rotina diária grava resumos em organizations/{org}/operations/history/days e indicadores da véspera em closings, com retenção de 730 dias. Nunca inserir credenciais ou patrimônio pessoal nessas capturas.
 - Manter a distinção entre projeções e eventos observados nos funis, radar, simuladores e delegação. Consulte docs/IDEIAS_HUB_ROADMAP.md para limites e caminhos.
+
+## Hub Office 3.0
+- campusAdded controla a instalação única de garagem, recepção, átrio, museu e piscina por operação. Manter IDs estáveis, lifeAdded independente e a prioridade do runtime sobre passeios locais.
+- Usar as geometrias de campusWalls, museumWalls e drawVenueScenery no Phaser. Renderizar prévias do grid perto da região visível. As vitrines no mapa identificam exposições e o acervo detalha resultados do período sob controle de acesso e privacidade.

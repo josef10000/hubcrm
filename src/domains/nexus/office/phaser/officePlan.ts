@@ -3,6 +3,7 @@ import type { Obstacle, Point } from "../officeNavigation";
 
 // Maximum width, left and right cutaways and depth of the recessed facade, in world pixels.
 const profiles: Record<string, [number, number, number, number]> = {
+  bay: [386, 44, 0, 36],
   finance: [300, 0, 70, 58],
   content: [330, 78, 0, 44],
   development: [370, 0, 62, 38],
@@ -15,21 +16,56 @@ const profiles: Record<string, [number, number, number, number]> = {
   "team-office": [420, 58, 0, 50],
 };
 export const opening = 40;
+// A 206 px room needs a full walking lane between facades. A 30 px gap
+// accommodates the path grid (12 px), including the two 9 px wall margins.
+const verticalPitch = 236;
+const minWidth = 270;
+const gutter = 10;
+
+/** Pick the nearest legal centre without moving surrounding rooms or blocking the lift. */
+export function nextRoomPosition(areas: OfficeArea[], preferred: Point = { x: 50, y: 32 }) {
+  if (areas.some(a => a.openPlan)) return undefined;
+  const fits = (x: number, y: number) => areas.every(a =>
+    Math.abs(Math.round(a.y * 6.4) - Math.round(y * 6.4)) >= verticalPitch ||
+    Math.abs(Math.round(a.x * 10) - Math.round(x * 10)) >= minWidth + gutter);
+  const px = Math.max(14, Math.min(86, preferred.x));
+  const py = Math.max(29, Math.min(72.1, preferred.y));
+  if (fits(px, py)) return {x:px, y:py};
+  let best: Point | undefined;
+  let distance = Infinity;
+  for (let y = 29; y <= 72; y++) {
+    for (let x = 14; x <= 86; x++) {
+      const d = ((px - x) * 10) ** 2 + ((py - y) * 6.4) ** 2;
+      if (d < distance && fits(x, y)) {
+        best = { x, y };
+        distance = d;
+      }
+    }
+  }
+  return best;
+}
+
 export function roomPlan(area: OfficeArea, areas: OfficeArea[]) {
   const x = Math.round(area.x * 10),
     y = Math.round(area.y * 6.4);
-  const neighbors = areas.filter((a) => a !== area && Math.abs(a.y - area.y) < 5);
-  const kind =
+  // Staggered rooms can share a side wall even if their centres are not aligned.
+  const neighbors = areas.filter((a) => !a.openPlan && a.id !== area.id &&
+    Math.abs(Math.round(a.y * 6.4) - y) < verticalPitch);
+  const kind = area.decor && ["development","finance","content"].includes(area.decor) ? area.decor :
     (area.kind ?? "bay") === "bay" && ["finance", "content", "development"].includes(area.id)
       ? area.id
       : (area.kind ?? "bay");
   const [limit, left, right, depth] = profiles[kind] ?? [400, 0, 0, 0];
-  const width = neighbors.length
-    ? Math.max(270, Math.min(limit, ...neighbors.map((a) => Math.round(Math.abs(a.x - area.x) * 10))))
-    : Math.max(270,Math.min(limit,kind==='meeting'?390:320));
+  const width = Math.max(minWidth, Math.min(
+    limit, 2 * Math.min(x - 6, 994 - x),
+    ...neighbors.map((a) => Math.abs(Math.round(a.x * 10) - x) - gutter),
+  ));
   const lower = y >= 355;
   const walls: Obstacle[] = [];
-  const doors = [{ x, y: y + 98 }];
+  const doors: Point[] = [];
+  const facade = { left, right, depth };
+  if (area.openPlan) return { kind, width, lower, walls, doors, facade };
+  doors.push({ x, y: y + 98 });
   if (lower) doors.push({ x, y: y - 62 });
   else walls.push({ x, y: y - 76, w: width, h: 54 });
   const wing = width / 2 - opening;
@@ -50,7 +86,7 @@ export function roomPlan(area: OfficeArea, areas: OfficeArea[]) {
     );
     if (lower) walls.push({ x: x + side * (opening + wing / 2), y: y - 76, w: wing, h: 54 });
   }
-  return { kind, width, lower, walls, doors, facade: { left, right, depth } };
+  return { kind, width, lower, walls, doors, facade };
 }
 
 export function advanceDoor(

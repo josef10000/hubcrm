@@ -1,6 +1,8 @@
+import {campusOf,type CampusKey} from './campus';
+import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
-type Stop = Venue | 'gym' | 'shop' | 'game' | 'base';
+type Stop = Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
 export type Routine = {
   energy:number; hunger:number; fun:number; hygiene:number;
   recent?: Stop[]; updatedAt?:number; lunch?:string;
@@ -8,6 +10,7 @@ export type Routine = {
 };
 export type Lives = Record<string,Routine>;
 export const titles:Record<Stop,string> = {
+  museum:'Visitando a galeria',atrium:'Jardim de inverno',pool:'No solário',garage:'Na garagem',reception:'Na recepção',
   gym:'Treino', spa:'Banho', shop:'Refeição', game:'Jogos', library:'Leitura', terrace:'Café no terraço',
   garden:'Pausa no jardim', studio:'Gravação', cinema:'Cinema', base:'Na base',
 };
@@ -20,7 +23,8 @@ export function free(a:OfficeAgent){
   return !a.walking && (a.status==='idle'||a.status==='break');
 }
 export function destination(f:OfficeFloor):Stop {
-  return venueOf(f.areas[0]) ?? (f.areas.some(a=>a.openPlan && a.kind==='gym')?'gym'
+  if(isMuseum(f.areas))return 'museum';
+  return campusOf(f.areas) ?? venueOf(f.areas[0]) ?? (f.areas.some(a=>a.openPlan && a.kind==='gym')?'gym'
     :f.areas.some(a=>a.openPlan && a.kind==='shop')?'shop'
     :f.areas.some(a=>a.openPlan && a.kind==='game')?'game':'base');
 }
@@ -34,7 +38,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if (!free(agent)) return {...prev, stop:'base', since:now, updatedAt:now};
   const {stop}=prev;
   const next={...prev,updatedAt:now,
-    energy:clamp(prev.energy+(['garden','cinema','library','terrace'].includes(stop)?6:stop==='gym'?-3:-1)),
+    energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool'].includes(stop)?6:stop==='gym'?-3:-1)),
     hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='gym'?3:1)),
     hygiene:clamp(prev.hygiene+(stop==='spa'?9:stop==='gym'?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
@@ -48,6 +52,9 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
     :agent.personality==='calm'?['library','garden','cinema','terrace','studio','game','gym']
     :agent.personality==='social'?['terrace','game','cinema','studio','gym','garden','library']
     :['gym','game','library','studio','garden','cinema','terrace'];
+  rotation.splice(2,0,agent.personality==='active'?'pool':'museum');
+  rotation.splice(5,0,'atrium');
+  rotation.push(agent.personality==='active'?'museum':'pool','reception','garage');
   const candidates:Stop[]=[];
   if(stop==='gym'||next.hygiene<30) candidates.push('spa');
   const local=new Date(now);

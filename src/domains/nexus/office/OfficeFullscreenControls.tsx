@@ -1,11 +1,12 @@
 import { FloorInterval } from './FloorPresentation';
 import { useRef } from 'react';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
-import { Eye, Layers, LayoutGrid, Minimize2, Pause, Play, RotateCw } from 'lucide-react';
+import { Building2, Eye, Layers, LayoutGrid, Minimize2, Pause, Play, RotateCw } from 'lucide-react';
 import type { OfficeOperation, OfficeViewMode } from './officeModel';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 interface Props {
+  onBuilding:()=>void;
   canRotate: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,7 +26,7 @@ interface Props {
 }
 
 export function OfficeFullscreenControls({
-  canRotate, open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
+  onBuilding, canRotate, open, onOpenChange, simulation, live, operations, operationId, onSelectOperation, mode, onModeChange,
   rotationOrder, onRotationOrderChange, rotationSeconds, onRotationSecondsChange, onToggleSimulation, onExit,
 }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -51,6 +52,7 @@ export function OfficeFullscreenControls({
               {operations.map(operation => <option key={operation.id} value={operation.id}>{operation.name}</option>)}
             </HubSelect>
           </label>
+          <button type="button" onClick={onBuilding}><Building2 size={15}/> Prédio</button>
           <button type="button" aria-pressed={mode === 'floor'} className={mode === 'floor' ? 'is-active' : ''} onClick={() => onModeChange('floor')}>
             <Eye size={15}/> Um andar
           </button>

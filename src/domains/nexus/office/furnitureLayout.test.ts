@@ -1,10 +1,13 @@
+import { campusKeys, campusWalls, campusOf } from './campus';
+import { museumWalls,exhibits } from './museumFloor';
+import { landing } from './phaser/liftTraffic';
 import { expect, it } from "vitest";
 import { fitFurniture } from "./furnitureLayout";
 import { createTemplateFloor, floorTemplates, normalizeOfficeFloor, starterFloors } from "./officeModel";
 import { officeSpot, officeRoute } from "./officeNavigation";
 import { roomPlan } from "./phaser/officePlan";
 
-it.each(floorTemplates.filter(template=>template.id!=="arcade" && template.id!=="commons" && template.id!=="gym"))("keeps $name corridors clear and only furnishes matching rooms", ({ id }) => {
+it.each(floorTemplates.filter(template=>template.id!=="arcade" && template.id!=="commons" && template.id!=="gym" && template.id!=="museum" && !campusKeys.some(k=>k===template.id)))("keeps $name corridors clear and only furnishes matching rooms", ({ id }) => {
   const floor = createTemplateFloor("operation", 2, id, "oak");
   const props = floor.props!;
   for (const [room, kind] of [
@@ -55,7 +58,7 @@ it("repairs saved locations and omits orphan furniture on reload", () => {
   ).toEqual([]);
 });
 
-it.each(floorTemplates.filter(template=>template.id!=="arcade" && template.id!=="commons" && template.id!=="gym"))("routes between the lobby and each room of $name", ({ id }) => {
+it.each(floorTemplates.filter(template=>template.id!=="arcade" && template.id!=="commons" && template.id!=="gym" && template.id!=="museum" && !campusKeys.some(k=>k===template.id)))("routes between the lobby and each room of $name", ({ id }) => {
   const { areas, props } = createTemplateFloor("operation", 2, id, "oak");
   const obstacles = areas.flatMap((a) => roomPlan(a, areas).walls);
   for (const p of props ?? [])
@@ -83,4 +86,21 @@ it("uses different widths and respects recessed walls in the main floor", () => 
   expect(content.facade.left).toBeGreaterThan(content.facade.right);
   const corner = { id: "plant", name: "Planta", kind: "plant" as const, x: 5, y: 79, size: 34 };
   expect(fitFurniture(areas, [corner])).not.toEqual([corner]);
+});
+
+it.each([...campusKeys,'museum'] as const)('keeps the open floor %s connected to its lift',id=>{
+  const floor=createTemplateFloor("operation",2,id,"oak");
+  const key=campusOf(floor.areas);
+  const obstacles=key?campusWalls(key):[...museumWalls];
+  const furniture=floor.props!.filter(p=>p.kind!=='elevator');
+  for(const p of furniture)obstacles.push({x:p.x*10,y:p.y*6.4+5,w:p.size*.64,h:Math.min(42,p.size*.36)});
+  const lift=landing(floor.props!,obstacles,floor.areas)!;
+  expect(lift).toBeTruthy();
+  const targets=key?floor.areas.map(a=>({x:a.x*10,y:a.y*6.4})):exhibits.map(([x,y])=>({x,y:y+56}));
+  for(const point of targets){
+    const goal=officeSpot(point,obstacles,[])!;
+    expect(Math.hypot(goal.x-point.x,goal.y-point.y)).toBeLessThan(72);
+    expect(officeRoute(lift,goal,obstacles).at(-1)).toEqual(goal);
+  }
+  expect(normalizeOfficeFloor(floor).props).toEqual(floor.props);
 });
