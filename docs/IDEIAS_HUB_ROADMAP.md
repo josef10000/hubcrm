@@ -8,6 +8,8 @@ Use o acompanhamento individual ou a câmera por atividade. Uma tarefa recebida 
 
 ### Hub Office 3.0
 
+**Tela cheia** inicia a apresentação no andar em exibição e troca de andar a cada 12 segundos por padrão. Em **Opções**, ajuste o intervalo e a ordem ou escolha **Um andar**. Ao entrar novamente, a apresentação volta a rodar. **Configurar → Todos os andares** abre diretamente a grade.
+
 Use **Prédio** para alternar entre fachada e maquete. Selecione um nível e escolha **Entrar no andar**. Em tela cheia, abra **Opções → Prédio**. A visão de todos os andares carrega as prévias próximas à área visível.
 
 A primeira visita a cada operação acrescenta garagem, recepção, átrio com jardim, museu e cobertura com piscina. A instalação preserva os andares e as posições configuradas. Os recuos, acabamentos, sombras e paredes de primeiro plano são aplicados na renderização. Os modelos de Diretoria, Criação, Desenvolvimento e Financeiro ficam disponíveis ao criar um andar.

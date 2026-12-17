@@ -1312,3 +1312,4 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Hub Office 3.0
 - campusAdded controla a instalação única de garagem, recepção, átrio, museu e piscina por operação. Manter IDs estáveis, lifeAdded independente e a prioridade do runtime sobre passeios locais.
 - Usar as geometrias de campusWalls, museumWalls e drawVenueScenery no Phaser. Renderizar prévias do grid perto da região visível. As vitrines no mapa identificam exposições e o acervo detalha resultados do período sob controle de acesso e privacidade.
+- Tela cheia no Office inicia a rotação sem pausa a partir do andar visível quando há dois ou mais andares. O atalho Todos os andares abre a grade.

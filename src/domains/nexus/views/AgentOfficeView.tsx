@@ -420,7 +420,12 @@ export default function AgentOfficeView() {
   }
   function expand(all: boolean) {
     setPanel(null);
-    changeView(all ? 'all-floors' : 'floor');
+    if (all) changeView('all-floors');
+    else if (operationFloors.length > 1) {
+      changeView('rotate-floors');
+      setFocusedFloorId(viewFloor?.id ?? operationFloors[0].id);
+      setPaused(false);
+    } else changeView('floor');
     void toggleFullscreen();
   }
   const liveLabel = runtime

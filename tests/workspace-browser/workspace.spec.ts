@@ -1289,6 +1289,27 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
   expect(errors).toEqual([]);
 });
 
+test('Office fullscreen restarts the automatic tour even after pausing',async({page,request})=>{
+  const {email,password}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  await page.evaluate(()=>Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true}));
+  const enter=page.getByRole('button',{name:'Tela cheia',exact:true});
+  const tour=page.locator('.office-tour');
+  await enter.click();
+  await expect(tour.getByRole('status')).toContainText('Andar principal');
+  await tour.getByRole('button',{name:'Pausar apresentação'}).click();
+  await page.keyboard.press('Escape');
+  await enter.click();
+  await expect(tour.getByRole('button',{name:'Pausar apresentação'})).toBeVisible();
+  await expect(tour.getByRole('status')).not.toContainText('Andar principal',{timeout:18000});
+});
+
 test('Office hybrid interrupts leisure per agent and keeps a disconnected feed out of demo mode', async ({page,request})=>{
   const {orgId,email,password}=await seedWorkspace(request);
   const url=`${emulatorPaths}/organizations/${orgId}/agent_office/runtime`;
