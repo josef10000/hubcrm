@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { destination, duty, evolve, favorites, gather, initial, mood, position, projectTeam, resumeRoutine } from './lifeCycle';
+import { connectPair, noteVisit, readMemories, destination, duty, evolve, favorites, gather, initial, mood, position, projectTeam, resumeRoutine } from './lifeCycle';
 import { lifeFloor, venueIds, installLifeFloors } from './lifeFloors';
 import { initialOfficeConfiguration, readSharedOfficeConfiguration, sharedOfficePayload } from './officeConfiguration';
 import { planOfficeLife } from './useOfficeLife';
@@ -114,4 +114,44 @@ it('identifies habits across distinct days and prefers rest when tired',()=>{
   const rested=evolve(agent,tired,now+60000,new Set([...options,'nap' as const]));
   expect(rested.stop).toBe('nap');
   expect(favorites(rested)).toEqual([]);
+});
+
+it('chooses weekend outings and responds to thirst without delaying assigned work',()=>{
+  const saturday=new Date(2027,6,10,10).getTime();
+  const outing=new Set([...options,'lake' as const,'cafe' as const]);
+  const routine=initial(agent,saturday-120000);
+  expect(evolve(agent,routine,saturday,outing).stop).toBe('lake');
+  expect(evolve(agent,{...routine,hydration:10},saturday,outing).stop).toBe('cafe');
+  expect(evolve({...agent,status:'working'},routine,saturday,outing).stop).toBe('base');
+});
+
+it('records one simulated purchase per visit and respects store hours and interruptions',()=>{
+  const available=new Set([...options,'market' as const]);
+  const customer={...agent,look:1};
+  const at=new Date(2027,6,8,14,15).getTime();
+  const start={...initial(customer,at),stop:'market' as const};
+  expect(evolve(customer,start,at+15000,available).memories).toBeUndefined();
+  const first=evolve(customer,start,at+20000,available);
+  expect(first.memories).toEqual([expect.objectContaining({shop:'grocery',stop:'market'})]);
+  expect(first.hunger).toBeLessThan(start.hunger);
+  const later=evolve(customer,first,at+25000,available);
+  expect(later.hunger).toBeGreaterThan(first.hunger);
+  expect(later.memories).toHaveLength(1);
+  expect(evolve({...customer,status:'working'},start,at+20000,available).memories).toBeUndefined();
+  const closed=evolve(customer,start,new Date(2027,6,8,23,15).getTime(),available);
+  expect(closed.stop).toBe('base');
+  expect(closed.memories).toBeUndefined();
+});
+
+it('keeps social encounters mutual, combines visits and bounds local history',()=>{
+  const visit={...initial(agent,now-30000),stop:'lake' as const};
+  const pair={a:noteVisit(visit,now),b:noteVisit(visit,now)};
+  connectPair(pair,'a','b',now);
+  expect(pair.a.contacts.b).toBe(1);
+  expect(pair.b.contacts.a).toBe(1);
+  expect(pair.b.social).toBeGreaterThan(visit.social);
+  expect(pair.a.memories).toEqual([{stop:'lake',at:now,withId:'b'}]);
+  expect(readMemories(pair.a.memories,now+7*86400000)).toEqual([]);
+  expect(readMemories([null,{at:now,stop:'invalid'}],now)).toEqual([]);
+  expect(readMemories(Array(30).fill({at:now,stop:'lake'}),now)).toHaveLength(12);
 });

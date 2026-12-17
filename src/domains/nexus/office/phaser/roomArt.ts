@@ -1,4 +1,4 @@
-// Extend the floor and windows while keeping pixel ornaments at native size.
+// Extend the floor and interior walls while keeping pixel ornaments at native size.
 // Bake once per room theme. The artwork never changes the navigation grid.
 // Grout or seams, base tone and surface pattern.
 const floors: Record<string, [string, string, string]> = {
@@ -109,31 +109,53 @@ export function drawRoom(
       r(pos + w / 4 - 3, 48, 4, 2, cream);
     }
   }
-  function skyline(x: number, w: number) {
-    r(x + 2, 14, w, 35, shadow);
-    frame(x, 10, w, 37, ink, "#907265");
-    ctx.clearRect(x + 3, 12, w - 6, 31);
-    const panes = Math.max(3, Math.round(w / 25));
-    for (let k = 1; k < panes; k++) {
-      const bar = x + Math.floor((w * k) / panes);
-      for (let i = 0; i < 22; i++) r(bar - i - 3, 13 + i, 3, 1, "#fffbe52b");
-      r(bar, 12, 3, 31, ink);
-      r(bar + 2, 12, 1, 31, "#aa8c71");
+  // Enclosed suites have opaque partitions, even along the top corridor.
+  function featureWall(x:number,w:number){
+    const mid=x+Math.floor(w/2);
+    if(kind==='kitchen'||kind==='lounge'){
+      shelf(x,w);
+      return;
     }
-    r(x + 2, 18, w - 4, 2, ink);
-    if (w >= 72) {
-      // Linen drapes drawn back from the window.
-      for (const edge of [x + 1, x + w - 10]) {
-        r(edge, 10, 9, 35, "#77675c");
-        r(edge + 1, 11, 7, 32, "#e3daca");
-        r(edge + 2, 12, 2, 31, "#fff6dc");
-        r(edge + 5, 12, 1, 30, "#bba69e");
-        frame(edge, 30, 9, 4, wood, trim);
+    r(x+2,14,w,33,shadow);
+    frame(x,10,w,35,ink,wood);
+    for(let u=x+2;u<x+w-4;u+=6){
+      r(u,12,4,31,'#92634b');
+      r(u,12,1,31,trim);
+    }
+    if(kind==='meeting'||kind==='team-office'){
+      board(mid-32,64,false);
+      for(const edge of [x+16,x+w-16])lamp(edge);
+      return;
+    }
+    const width=Math.min(82,w-10);
+    const left=mid-Math.floor(width/2);
+    frame(left,13,width,29,ink,trim);
+    r(left+3,16,width-6,23,'#213644');
+    if(kind==='development'||kind==='presentation'){
+      for(let j=0;j<5;j++){
+        const u=left+6+(j%3)*4;
+        r(u,19+j*4,7,2,j%2?'#f5bf71':'#71ccb7');
+        r(u+10,19+j*4,10+(j*7)%16,2,'#90adca');
       }
-      r(x - 1, 9, w + 2, 2, "#302a31");
+    }else if(kind==='finance'){
+      for(let j=0;j<9;j++){
+        const h=4+(j*7)%8+j;
+        r(left+7+j*7,37-h,4,h,j%3?'#5ec5ac':'#efc375');
+      }
+    }else if(kind==='game'){
+      for(let j=0;j<7;j++)for(let i=0;i<9;i++)
+        if(['001000100','000101000','001111100','011010110','111111111','101111101','101000101'][j][i]==='1')
+          r(mid-13+i*3,18+j*3,3,3,'#cf9bff');
+    }else{
+      // Geometric botanical print with a gilt surround.
+      for(const dx of [-13,0,13]){
+        r(mid+dx,23,1,13,'#e8b55f');
+        for(let j=0;j<3;j++){
+          r(mid+dx-6,21+j*5,6,3,j%2?'#51a693':'#c57462');
+          r(mid+dx+1,23+j*5,6,3,j%2?'#f1c477':'#7caf86');
+        }
+      }
     }
-    r(x - 2, 44, w + 4, 4, wood);
-    r(x - 2, 44, w + 4, 2, "#deb580");
   }
   function lamp(x: number) {
     halo(x, 29, 28);
@@ -286,10 +308,32 @@ export function drawRoom(
     }
   }
   ctx.restore();
-  if (!["kitchen", "game", "development", "presentation"].includes(kind)) {
+  if (kind === "meeting" || kind === "lounge") {
+    // Woven ovals break up the straight plank pattern without claiming a walkable tile.
+    const rx = Math.min(center - 40, Math.round(center * (kind === "meeting" ? .8 : .63)));
+    const ry = kind === "meeting" ? 49 : 43;
+    for (const inset of [-2,0,3,5,10,11]) {
+      const fill = inset < 0 ? shadow : inset === 0 ? ink : inset === 3 || inset === 10 ? trim : rug;
+      for (let dy = inset - ry; dy <= ry - inset; dy++) {
+        const dx = Math.round((rx-inset)*Math.sqrt(1-(dy/(ry-inset))**2));
+        r(center-dx, 122+dy+(inset<0?3:0), 2*dx+1, 1, fill);
+      }
+    }
+    for (let j = 0; j < 32; j++) {
+      const theta = j * Math.PI / 16;
+      const x = center + Math.round((rx-8)*Math.cos(theta));
+      const y = 122 + Math.round((ry-8)*Math.sin(theta));
+      r(x-1, y-1, 3, 2, trim);
+    }
+    for(let i=0;i<450;i++) {
+      const x = roll(rx*2)-rx, y = roll(ry*2)-ry;
+      if ((x/(rx-12))**2+(y/(ry-12))**2<1)
+        r(center+x,122+y,2,1,roll(2)?"#fff2bf18":"#0b14301e");
+    }
+  } else if (!["kitchen", "game", "development", "presentation"].includes(kind)) {
     const w =
         Math.round(extra * 0.48) +
-        (kind === "meeting" ? 194 : kind === "content" ? 134 : kind === "development" ? 180 : 154),
+        (kind === "content" ? 134 : 154),
       x = Math.floor((270 + extra - w) / 2);
     r(x + 3, 81, w, 95, shadow);
     frame(x, 78, w, 95, ink, rug);
@@ -304,7 +348,7 @@ export function drawRoom(
       r(a - 1, b - 3, 3, 7, trim);
       r(a, b, 1, 1, rug);
     }
-    if (kind === "content" || kind === "lounge" || kind === "private-office") {
+    if (kind === "content" || kind === "private-office") {
       for (const a of [x + 22, 248 + extra - x]) {
         for (const b of [103, 125, 147]) {
           for (let i = -7; i <= 7; i++) {
@@ -371,11 +415,11 @@ export function drawRoom(
   }
   if (kind === "lounge") {
     if (bottomEntry) {
-      skyline(22, ctx.canvas.width - 44);
+      featureWall(22, ctx.canvas.width - 44);
       coffeeBar(15, center - 66);
       shelf(ctx.canvas.width - 66, 50);
     } else {
-      skyline(30, 210 + extra);
+      featureWall(30, 210 + extra);
       const barWidth = Math.min(164 + extra, 186);
       coffeeBar(center - Math.floor(barWidth / 2), barWidth);
       if (center > 171) {
@@ -386,21 +430,21 @@ export function drawRoom(
   } else if (kind === "development") {
     rack(15);
     rack(52);
-    skyline(101, 73 + extra);
+    featureWall(101, 73 + extra);
     board(192 + extra, 58, false);
   } else if (kind === "content") {
     board(25, 59, true);
-    skyline(97, 79 + extra);
+    featureWall(97, 79 + extra);
     shelf(196 + extra, 56);
   } else if (kind === "finance") {
     cabinet(21);
-    skyline(88, 96 + extra);
+    featureWall(88, 96 + extra);
     shelf(198 + extra, 52);
     globe(161 + extra);
   } else if (kind === "meeting" || kind === "team-office") {
-    skyline(25, 220 + extra);
+    featureWall(25, 220 + extra);
   } else if (kind === "kitchen") {
-    skyline(81, 108 + extra);
+    featureWall(81, 108 + extra);
     for (const x of [13, 193 + extra]) {
       frame(x, 12, 64, 30, wood, cream);
       for (let i = 0; i < 2; i++) {
@@ -410,13 +454,13 @@ export function drawRoom(
     }
   } else if (kind === "presentation") {
     board(25, 58, false);
-    skyline(100, 134 + extra);
+    featureWall(100, 134 + extra);
   } else if (kind === "game") {
     board(30, 58, true);
-    skyline(107, 74 + extra);
+    featureWall(107, 74 + extra);
     rack(210 + extra);
   } else {
-    skyline(86, 98 + extra);
+    featureWall(86, 98 + extra);
     shelf(16, 66);
     shelf(188 + extra, 66);
     if (!bottomEntry) {

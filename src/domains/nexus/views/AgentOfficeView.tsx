@@ -1,3 +1,4 @@
+import {CityPanorama} from '../office/CityPanorama';
 import {districts,itinerary,type Route} from '../office/city';
 import {installClubs} from '../office/floorKit';
 import {OfficeSignal} from '../office/officeSales';
@@ -143,6 +144,7 @@ export default function AgentOfficeView() {
   }:undefined);
   const saleUntil = useSaleReaction(transactions, orgId + "/" + todayKey);
 
+  const [shopOpen,holdCity]=useState(false);
   const [preferredRoute, setRoute] = useState<Route>(() => {
     try {return localStorage.getItem('office.tour.route')==='city'?'city':'inside';} catch {return 'inside';}
   });
@@ -156,7 +158,7 @@ export default function AgentOfficeView() {
     toggleFullscreen, rotationSeconds, setRotationSeconds, rotationOrder, setRotationOrder,
     focusedFloorId, setFocusedFloorId, paused, setPaused, stepFloor, tourAgentId,
   } = useOfficeFullscreen(deck, activeFloor?.id, {
-    agents:displayAgents, events:runtime?.events, saleUntil, live:!!runtime, blocked:building || gallery!==null,
+    agents:displayAgents, events:runtime?.events, saleUntil, live:!!runtime, blocked:building || shopOpen || gallery!==null,
   });
   const presenting = fullscreen && fullscreenMode === 'rotate-floors';
   const subject = presenting && !paused && rotationOrder==='documentary'
@@ -531,8 +533,11 @@ export default function AgentOfficeView() {
     <div className="agent-office-body" data-roster={panel==='agents'}>
       {fullscreen && fullscreenMode === 'all-floors' ? <FullscreenFloorBoard presentation={{ seconds: rotationSeconds, onSeconds: setRotationSeconds, start: () => changeView('rotate-floors') }} nightBrightness={nightBrightness} lighting={lighting} floors={operationFloors} stationAgents={agents} agents={displayAgents.filter(agent => operationFloors.some(floor => floor.id === agent.floorId))} activeFloorId={activeFloor?.id ?? ''} simulation={simulation} liveAgents={Boolean(runtime)} meeting={meeting} selectedId="" reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelectFloor={focusFloor} onSelectAgent={agent => setSelectedId(agent.id)}/> : <>
       <section className="agent-office-map-column">
-        <OfficeRoom onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>
-        {presenting && viewFloor && <FloorArrival floor={viewFloor} relaxed={route==='city'||rotationOrder==='relax'}/>}
+        {presenting && route==='city' && viewFloor ? <CityPanorama floors={operationFloors} agents={displayAgents} lives={lives} floor={viewFloor}
+          animated={simulation||!!runtime} lighting={lighting} subject={tourTarget?.id} paused={paused} seconds={rotationSeconds}
+          hold={holdCity} enter={()=>changeRoute('inside')} fallback={()=>focusFloor(viewFloor.id)}/> :
+        <OfficeRoom onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} nightBrightness={nightBrightness} lighting={lighting} activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>}
+        {presenting && route!=='city' && viewFloor && <FloorArrival floor={viewFloor} relaxed={rotationOrder==='relax'}/>}
         {presenting && viewFloor && operationFloors.length > 1 && <FloorPresentation name={viewFloor.name} city={route==='city'}
           switchRoute={city.length && inside.length ? ()=>changeRoute(route==='city'?'inside':'city'):undefined}
           index={deck.indexOf(viewFloor)} count={deck.length} paused={paused}

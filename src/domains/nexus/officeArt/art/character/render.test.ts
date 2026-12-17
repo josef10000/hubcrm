@@ -99,3 +99,20 @@ describe('Office character art', () => {
     }
   });
 });
+
+it('keeps portable props anchored across all directions and walk frames',()=>{
+  for(const dir of ['left','right','up','down'] as const){
+    for(const held of ['tray','shopping','dumbbell','book'] as const){
+      for(const frame of [0,2,4,6]){
+        const req={dir,pose:'walk' as const,frame};
+        expect(pixels({...req,held}),[dir,held,frame].join('-')).not.toBe(pixels(req));
+      }
+    }
+  }
+});
+it('alternates the hands at the drum kit and raises the ball before release',()=>{
+  for(const held of ['sticks','bowling'] as const){
+    const req={dir:'up' as const,pose:'use' as const,held};
+    expect(pixels({...req,frame:0})).not.toBe(pixels({...req,frame:1}));
+  }
+});

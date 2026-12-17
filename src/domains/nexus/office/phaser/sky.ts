@@ -43,6 +43,7 @@ export function paintSky(
   rain: boolean,
   cover: number,
   reduced: boolean,
+  glazed = true,
 ) {
   const { daylight: day, gold, angle, moon } = light;
   const w = ctx.canvas.width;
@@ -220,4 +221,21 @@ export function paintSky(
       ctx.fillRect(x - 1, y + 4, 1, 4);
     }
   }
+  if(!glazed)return;
+  // One glass layer shared by the office windows. Glare tracks sun angle, not the frame rate.
+  ctx.save();
+  for (let x=0; x<w+80; x+=126) {
+    const sx=x+Math.round(light.shadow*28);
+    ctx.fillStyle=gold>.5?"#ffdfa7":"#edfaff";
+    ctx.globalAlpha=.04+day*.06+gold*.04;
+    ctx.beginPath();
+    ctx.moveTo(sx,0);ctx.lineTo(sx+36,0);
+    ctx.lineTo(sx+4,60);ctx.lineTo(sx-32,60);
+    ctx.fill();
+    ctx.fillStyle="#ffdf9f";
+    ctx.globalAlpha=(1-day)*.22;
+    ctx.fillRect(x+14,12,40,3);
+    ctx.fillRect(x+18,15,32,1);
+  }
+  ctx.restore();
 }

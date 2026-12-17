@@ -1,4 +1,52 @@
-export type Cue = "step" | "key" | "voice" | "lift" | "shot" | "rain" | "dry";
+// Paired transients share the room bus and its mute/volume controls.
+const accents = {
+  cup: [3,1370,1970,.23,false],
+  turnPage: [4,3100,1800,.22,true],
+  checkout: [4,930,1260,.16,false],
+  liftWeights: [1.1,540,390,.11,true],
+  punch: [.9,125,310,.14,true],
+  spin: [.7,240,320,.15,true],
+  rowing: [1.8,380,620,.32,true],
+  roll: [3,180,250,.65,true],
+  pins: [3,890,1320,.21,true],
+  hoop: [2,153,198,.18,false],
+  kick: [2,109,161,.16,true],
+  arcade: [3,494,659,.1,false],
+  drums: [.68,118,2400,.12,true],
+  keys: [1.4,330,494,.48,false],
+  synth: [1.4,392,587,.39,false],
+  servo: [4,460,348,.24,true],
+  fridge: [6,110,185,.23,true],
+  lens: [4,740,1060,.09,true],
+  pet: [5,525,661,.14,false],
+  dish: [3,1620,1220,.11,false],
+  water: [4,860,730,.21,true],
+} as const;
+type Accent=keyof typeof accents;
+const byObject:Record<string,Accent|undefined>={
+  'coffee-table':'cup','kitchen-counter':'cup',bookshelf:'turnPage',fridge:'fridge',
+  'dining-table':'dish',arcade:'arcade','air-hockey':'hoop',foosball:'kick',
+  weights:'liftWeights',press:'liftWeights',pulley:'liftWeights',rower:'rowing',
+  treadmill:'spin',bike:'spin',elliptical:'spin',
+  servers:'servo',pets:'pet',observatory:'lens',cafe:'cup',market:'checkout',lake:'water',
+};
+export function objectAccent(key:string,index:number,ms:number,label:string):Accent|undefined{
+  if(ms<0)return;
+  if(key==='bowling'){
+    const phase=ms%4500;
+    if(phase>=450&&phase<700)return 'roll';
+    if(phase>=2750&&phase<3000)return 'pins';
+    return;
+  }
+  if(key==='sport')return ms%3800<240 ? index<2?'hoop':'kick' : undefined;
+  if(key==='music')return (['keys','drums','synth'] as const)[index];
+  if(key==='punching-bag')return Math.sin(ms/165)>.92?'punch':undefined;
+  if(['bakery','shop','kitchen','juice'].includes(key))return ms>=3350&&ms<3600?'checkout':undefined;
+  if(label==='Lendo')return 'turnPage';
+  if(label==='Pegando água'||label==='Na ducha')return 'water';
+  return byObject[key];
+}
+export type Cue = Accent | "step" | "key" | "voice" | "lift" | "shot" | "rain" | "dry";
 
 // One small synth per audible scene. All guests share the same rate limits.
 export function soundscape(level: number) {
@@ -51,6 +99,14 @@ export function soundscape(level: number) {
     if (context.state !== "running") return;
     const now = context.currentTime;
     if ((next[kind] ?? 0) > now) return;
+    if(kind in accents){
+      const [gap,first,second,duration,noisy]=accents[kind as Accent];
+      next[kind]=now+gap;
+      note(first,duration,.036,0,noisy);
+      note(second,duration*.68,.019,duration*.77,noisy);
+      if(kind==='pins')note(780,.24,.032,.32,true);
+      return;
+    }
     switch (kind) {
       case "rain":
       case "dry":

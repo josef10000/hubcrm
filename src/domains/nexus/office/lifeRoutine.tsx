@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
-import {favorites,gather,mood,destination,duty,resumeRoutine,free,projectTeam,titles,type Lives,type Routine} from './lifeCycle';
+import {visitLabels,connectPair,noteVisit,readMemories,weekend,favorites,gather,mood,destination,duty,resumeRoutine,free,projectTeam,titles,type Lives,type Routine} from './lifeCycle';
 import {planOfficeLife} from './useOfficeLife';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 
@@ -20,7 +20,9 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
           && [record.energy,record.fun,record.hunger,record.hygiene,record.round].every(Number.isFinite)){
           const habits=Array.isArray(record.habits)?record.habits.filter((d:NonNullable<Routine['habits']>[number])=>
             Number.isInteger(d?.day)&&Array.isArray(d.choices)&&d.choices.every(k=>Object.hasOwn(titles,k))).slice(-28):[];
-          lives[agent.id]={...record,habits,recent:Array.isArray(record.recent)?record.recent.slice(0,3):[]};
+          const value=(v:number)=>Number.isFinite(v)?Math.min(100,Math.max(0,v)):65;
+          lives[agent.id]={...record,hydration:value(record.hydration),social:value(record.social),
+            memories:readMemories(record.memories,Date.now()),habits,recent:Array.isArray(record.recent)?record.recent.slice(0,3):[]};
         }
       }
     } catch { /* New local session */ }
@@ -37,12 +39,16 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
         next[a.id]=resumeRoutine(a,lives[a.id],now,options);
       }
       gather(agents,lives,next,floors,now);
+      for(const a of agents){
+        if(free(a))next[a.id]=noteVisit(next[a.id],now);
+      }
       if(++ticks%6===0){
         const visitors=projectTeam(agents,next,floors,live);
         for(const f of floors){
           const team=visitors.filter(a=>a.floorId===f.id && free(a));
           if(team.length<2)continue;
           const poses=planOfficeLife(team,f.areas,f.props??[],true,now);
+          const seen=new Set<string>();
           for(const [id,pose] of poses){
             const friend=pose.partner??team.find(a=>{
               const other=poses.get(a.id);
@@ -50,7 +56,11 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
               return (pose.propId && pose.propId===other.propId)||
                 (next[id].stop!=='base' && Math.hypot((pose.x-other.x)*10,(pose.y-other.y)*6.4)<165);
             })?.id;
-            if(friend && next[id]) next[id].contacts={...next[id].contacts,[friend]:(Number(next[id].contacts[friend])||0)+1};
+            if(!friend || !poses.has(friend) || !team.some(member=>member.id===friend))continue;
+            const pair=JSON.stringify([id,friend].sort());
+            if(seen.has(pair))continue;
+            seen.add(pair);
+            connectPair(next,id,friend,now);
           }
         }
       }
@@ -72,16 +82,28 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
 
 export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAgent[];life:Routine}){
   const masked=useHubPrivacy();
-  const friends=Object.entries(life.contacts).sort((a,b)=>b[1]-a[1]).map(([id])=>agents.find(a=>a.id===id)?.name).filter(Boolean).slice(0,3);
+  const moments=(life.memories??[]).slice(0,5);
+  const friends=Object.entries(life.contacts).filter(([,count])=>count>=2).sort((a,b)=>b[1]-a[1]).map(([id])=>agents.find(a=>a.id===id)?.name).filter(Boolean).slice(0,3);
   return <details className="office-task-card">
     <summary>Modo Vida · {free(agent)?titles[life.stop]:'Rotina em pausa'}</summary>
-    <p>{duty(agent,Date.now())?'No expediente':'Fora do expediente'} · Simulação local</p>
+    <p>{weekend(Date.now())?'Rotina de fim de semana':duty(agent,Date.now())?'No expediente':'Fora do expediente'} · Simulação local</p>
     {masked?'****':<>
-      {Object.entries({'Energia':life.energy,'Saciedade':100-life.hunger,'Diversão':life.fun,'Higiene':life.hygiene}).map(([label,n])=>
+      {Object.entries({'Energia':life.energy,'Saciedade':100-life.hunger,'Diversão':life.fun,'Higiene':life.hygiene,'Hidratação':life.hydration,'Convívio':life.social}).map(([label,n])=>
         <label key={label} className="flex items-center justify-between gap-2 text-xs">{label}<progress className="h-2 w-24 accent-primary-400" max={100} value={n}/></label>)}
       <p>Humor · {mood(life)}</p>
       <p>Hábitos das últimas quatro semanas · {favorites(life).slice(0,3).map(k=>titles[k]).join(', ')||'Conhecendo os ambientes'}</p>
-      <p>Convívio mais frequente · {friends.join(', ')||'Sem encontros ainda'}</p>
+      <p>Amizades · {friends.join(', ')||'Conhecendo a equipe'}</p>
+      {moments.length>0 && <details className="mt-2">
+        <summary>Memórias recentes</summary>
+        <ol className="space-y-1 py-2 text-xs">
+          {moments.map((moment,index)=>{
+            const friend=agents.find(a=>a.id===moment.withId);
+            const stamp=new Date(moment.at).toLocaleString('pt-BR',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+            return <li key={index}><time dateTime={new Date(moment.at).toISOString()}>{stamp}</time> · {moment.shop?visitLabels[moment.shop]:titles[moment.stop]}{friend?' com '+friend.name:''}</li>;
+          })}
+        </ol>
+        <p>Últimos encontros e passeios simulados neste dispositivo.</p>
+      </details>}
     </>}
   </details>;
 }

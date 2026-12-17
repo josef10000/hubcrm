@@ -1,10 +1,14 @@
+import {isShopOpen,shopFor} from './urbanHours';
 import {kitKey} from './floorKit';
 import {campusOf,type CampusKey} from './campus';
 import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
 type Stop = 'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
+export const visitLabels={cafe:'Pausa para café',books:'Leitura na livraria',restaurant:'Refeição no restaurante',grocery:'Compras no mercado',store:'Compras na loja'};
+type Memory = {stop:Stop;at:number;withId?:string;shop?:keyof typeof visitLabels};
 export type Routine = {
+  hydration:number; social:number; servedSince?:number; memories?:Memory[];
   energy:number; hunger:number; fun:number; hygiene:number;
   habits?: {day:number; choices:Stop[]}[];
   recent?: Stop[]; updatedAt?:number; lunch?:string;
@@ -36,7 +40,7 @@ export function destination(f:OfficeFloor):Stop {
 }
 export function initial(agent:OfficeAgent,now:number):Routine {
   const seed=agent.look%25;
-  return {updatedAt:now,energy:75-seed,hunger:35+seed,fun:45+seed,hygiene:85,stop:'base',round:0,since:now,contacts:{}};
+  return {updatedAt:now,hydration:80-seed,social:65-seed,energy:75-seed,hunger:35+seed,fun:45+seed,hygiene:85,stop:'base',round:0,since:now,contacts:{}};
 }
 const clamp=(n:number)=>Math.min(100,Math.max(0,n));
 
@@ -44,6 +48,8 @@ const dayMs=86400000;
 export function mood(r:Routine){
   if(r.energy<25)return 'Com sono';
   if(r.hunger>=70)return 'Com fome';
+  if(r.hydration<30)return 'Com sede';
+  if(r.social<25)return 'Quer companhia';
   if(r.fun<25)return 'Entediado';
   if(r.fun>75 && r.energy>55)return 'Animado';
   return 'Tranquilo';
@@ -69,12 +75,48 @@ export function favorites(life:Routine){
   return [...visits].filter(([,days])=>days>=3).sort((a,b)=>b[1]-a[1]).map(([stop])=>stop);
 }
 
+export function weekend(now:number){
+  const day=new Date(now).getDay();
+  return day===6 || day===0;
+}
+
+// Memories are local, bounded, and intentionally omit job descriptions and real-world events.
+export function readMemories(data:unknown,now:number):Memory[]{
+  if(!Array.isArray(data))return [];
+  return data.filter(m=>m && typeof m.stop==='string' && Object.hasOwn(titles,m.stop) &&
+    Number.isFinite(m.at) && m.at<=now && now-m.at<7*dayMs &&
+    (m.shop===undefined || (typeof m.shop==='string' && Object.hasOwn(visitLabels,m.shop))) &&
+    (m.withId===undefined || typeof m.withId==='string')).slice(0,12)
+    .map(({stop,at,withId,shop})=>({stop,at,withId,shop}));
+}
+export function noteVisit(life:Routine,now:number,withId?:string,shop?:Memory['shop']):Routine {
+  if((life.stop==='base'&&!withId)||now-life.since<15000)return life;
+  const memories=readMemories(life.memories,now);
+  const last=memories[0];
+  if(last?.stop===life.stop && last.at>=life.since){
+    if(shop)return {...life,memories:[{...last,at:now,shop},...memories.slice(1)]};
+    if(!withId || last.withId===withId)return life;
+    if(!last.withId)shop=last.shop;
+    if(!last.withId)memories.shift();
+  }
+  return {...life,memories:[{at:now,stop:life.stop,withId,shop},...memories].slice(0,12)};
+}
+
+export function connectPair(lives:Lives,first:string,second:string,now:number){
+  if(first===second || !lives[first] || !lives[second] || lives[first].stop!==lives[second].stop)return;
+  for(const [id,friend] of [[first,second],[second,first]]){
+    const r=lives[id];
+    const count=Number(r.contacts[friend])||0;
+    lives[id]=noteVisit({...r,social:clamp(r.social+16),contacts:{...r.contacts,[friend]:count+1}},now,friend);
+  }
+}
+
 function commute(agent:OfficeAgent,now:number):Stop|undefined{
   const date=new Date(now);
   const clock=date.getHours()*3600+date.getMinutes()*60+date.getSeconds();
   const seconds=(time:string)=>Number(time.slice(0,2))*3600+Number(time.slice(3))*60;
   const start=seconds(agent.workStart||'09:00'),end=seconds(agent.workEnd||'18:00');
-  if(start===end)return;
+  if(start===end||weekend(now))return;
   const offset=agent.look%5*6;
   const before=(start-clock-offset+86400)%86400;
   const after=(clock-end-offset+86400)%86400;
@@ -87,15 +129,30 @@ function commute(agent:OfficeAgent,now:number):Stop|undefined{
 export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<Stop>):Routine {
   if (!free(agent)) return {...prev, stop:'base', since:now, updatedAt:now};
   const {stop}=prev;
-  const next={...prev,updatedAt:now,
+  let next:Routine={...prev,updatedAt:now,
+    hydration:clamp(prev.hydration+(['cafe','terrace','shop'].includes(stop)?8:(stop==='gym'||stop==='sport')?-3:-.65)),
+    social:clamp(prev.social-(agent.personality==='social'?1:agent.personality==='calm'?0.35:0.6)),
     energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza'].includes(stop)?6:(stop==='gym'||stop==='sport')?-3:-1)),
-    hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='market'?-3:stop==='gym'?3:1)),
+    hunger:clamp(prev.hunger+(stop==='shop'?-7:stop==='gym'?3:1)),
     hygiene:clamp(prev.hygiene+(stop==='spa'?9:(stop==='gym'||stop==='sport')?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
   };
+  if(now-prev.since>=20000 && prev.servedSince!==prev.since && options.has(stop)){
+    const shop=shopFor(stop,agent.look,now);
+    if(shop){
+      next.servedSince=prev.since;
+      if(shop==='restaurant'||shop==='grocery')next.hunger=clamp(next.hunger-(shop==='restaurant'?40:20));
+      else if(shop==='cafe')next.hydration=clamp(next.hydration+35);
+      else next.fun=clamp(next.fun+25);
+      next=noteVisit(next,now,undefined,shop);
+    }
+  }
   const trip=commute(agent,now);
   if(trip && options.has(trip))return {...next,stop:trip,since:trip===stop?prev.since:now};
-  const working=duty(agent,now);
+  const offDay=weekend(now);
+  const working=!offDay && duty(agent,now);
+  const marketOpen=isShopOpen('grocery',now);
+  if(stop==='market'&&!marketOpen)return {...next,stop:'base',since:now};
   const pace=agent.pace==='slow'?1.45:agent.pace==='fast'?0.75:1;
   const stagger=(agent.look*13)%23;
   const duration=pace*(stop==='base' ? (working ? 35 : 18)+stagger : (working?44:72)+stagger);
@@ -119,15 +176,22 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if(stop==='spa'||next.hunger>=70||(lunch && prev.lunch!==day)) candidates.push('shop');
   if(working && stop!=='base') candidates.push('base');
   if(next.energy<25)candidates.push('nap');
+  if(next.hydration<30)candidates.push('cafe','terrace','shop');
   if(!working && (minutes<360 || minutes>=1380)) candidates.push('observatory','garden','library','cinema');
   if(next.energy<25) candidates.push('garden','library');
   if(next.fun<20) candidates.push('game','cinema');
   const index=(prev.round+(agent.personality?0:agent.look))%rotation.length;
   const recent=prev.recent??[];
+  if(next.social<25)candidates.push(...(['cafe','game','bowling','music','plaza'] as Stop[]).filter(k=>!recent.includes(k)));
+  if(offDay && prev.round%2===0){
+    const outings:Stop[]=agent.personality==='active'?['lake','sport','pool','bowling']:
+      agent.personality==='calm'?['museum','lake','library','pets']:['market','plaza','music','cinema'];
+    if(minutes>=360 && minutes<1380)candidates.push(...outings.filter(k=>!recent.includes(k)));
+  }
   const preferences=[...rotation.slice(index),...rotation.slice(0,index)];
   if(prev.round%4===3)candidates.push(...favorites({...prev,habits}).filter(k=>!recent.includes(k)));
   candidates.push(...preferences.filter(item=>!recent.includes(item)),...preferences,'base');
-  const choice=candidates.find(item=>item!==stop && options.has(item)) ?? 'base';
+  const choice=candidates.find(item=>item!==stop && options.has(item) && (item!=='market'||marketOpen)) ?? 'base';
   return {...next,habits,stop:choice,since:now,
     recent:choice==='base'?recent:[choice,...recent].slice(0,3),
     lunch:choice==='shop' && lunch?day:prev.lunch, round:prev.round+Number(rotation.includes(choice))};
@@ -141,7 +205,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
   if(!free(agent)) return evolve(agent,previous,now,options);
   if(!Number.isFinite(at)||at>now||!options.has(previous.stop)||now-at>1800000) {
     const fresh={...initial(agent,now),contacts:previous.contacts,recent:previous.recent,habits:previous.habits,
-      round:previous.round,lunch:previous.lunch};
+      round:previous.round,lunch:previous.lunch,memories:readMemories(previous.memories,now)};
     return evolve(agent,{...fresh,since:now-((now%90000)+agent.look*3000)},now,options);
   }
   let current=previous;
@@ -156,13 +220,15 @@ export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:Off
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
   for(const a of available){
     const r=next[a.id];
-    if(previous[a.id]?.stop!=='base'||r.stop==='base'||r.stop==='shop'||r.stop==='spa'||r.energy<25)continue;
+    if(previous[a.id]?.stop===r.stop||r.stop==='base'||r.stop==='shop'||r.stop==='spa'||r.energy<25||r.hydration<30)continue;
+    if(previous[a.id]?.stop!=='base' && !weekend(now) && r.social>=25)continue;
     const same=available.filter(b=>operations.get(a.floorId)===operations.get(b.floorId));
-    const friends=same.filter(b=>b.id!==a.id&&(r.contacts[b.id]>0||a.personality==='social'))
+    const friends=same.filter(b=>b.id!==a.id&&(r.contacts[b.id]>0||a.personality==='social'||r.social<25))
       .sort((b,c)=>(r.contacts[c.id]??0)-(r.contacts[b.id]??0));
     for(const b of friends){
       const friend=next[b.id],capacity=groups[friend.stop];
-      if(!capacity||friend.since>=r.since||now-friend.since>30000||r.recent?.slice(1).includes(friend.stop))continue;
+      if(!capacity || friend.stop===r.stop || (friend.stop==='market'&&!isShopOpen('grocery',now)))continue;
+      if(friend.since>r.since || (friend.since===r.since && b.id>a.id) || now-friend.since>30000 || r.recent?.slice(1).includes(friend.stop))continue;
       if(same.filter(p=>next[p.id].stop===friend.stop).length>=capacity)continue;
       next[a.id]={...r,stop:friend.stop,recent:[friend.stop,...(previous[a.id].recent??[])].slice(0,3)};
       break;

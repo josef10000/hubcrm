@@ -1,0 +1,7 @@
+.city-panorama { position:absolute; inset:0; overflow:hidden; background:var(--hub-panel-bg); }
+.city-panorama canvas {display:block;image-rendering:pixelated}
+.city-business {padding:0; margin:auto; max-width:min(90vw,360px); color:var(--text-main); background:var(--hub-panel-bg); border:1px solid var(--hub-panel-line); border-radius:18px; backdrop-filter:blur(24px)}
+.city-business::backdrop{background:#07112266}
+.city-business section{display:grid;gap:12px;padding:22px;font-size:14px}
+.city-business h2{font-size:20px;font-weight:700}
+.city-business button{padding:10px 16px;border-radius:12px;background:var(--hub-control-bg);color:var(--office-focus);cursor:pointer}

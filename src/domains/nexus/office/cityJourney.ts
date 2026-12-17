@@ -1,0 +1,45 @@
+import type { OfficeAgent } from './officeModel';
+import {shopFor,shops} from './urbanHours';
+
+export const blocks=['plaza','market','lake','parking'] as const;
+export type Block=typeof blocks[number];
+export function blockOf(id:string){
+  return blocks.find(key=>id.startsWith('club-'+key+'-'));
+}
+export function center(key:Block){return blocks.indexOf(key)*500+250;}
+const clamp=(value:number)=>Math.max(0,Math.min(1,value));
+
+/** Everything here is a local projection. A runtime task removes the traveler synchronously. */
+export function journey(agent:OfficeAgent,block:Block,since:number,now:number){
+  if(!['idle','break'].includes(agent.status)||agent.walking)return;
+  const age=Math.max(0,(now-since)/1000);
+  const choice=shopFor(block,agent.look,now);
+  const seed=Math.abs(agent.look);
+  const target=choice?shops[choice].x:center(block)+(seed%5-2)*35;
+  const mode=(['bike','bus','car'] as const)[seed%3];
+  const direction:1|-1=target<250?-1:1;
+  const lane=direction===1?296:269;
+  const walk=block==='plaza';
+  // Start at the lobby doors. Wait at the curb, ride and walk to the shop.
+  const start=mode==='bus'?125:250;
+  const end=mode==='bus'?center(block)-125:target;
+  const rideTime=walk?0:Math.abs(end-start)/(mode==='bike'?127:183);
+  const travel=walk?clamp((age-1)/4):clamp((age-3)/rideTime);
+  const after=age-3-rideTime;
+  const riding=!walk&&age>=3&&after<0;
+  const visiting=age>=17&&age<20&&!!choice;
+  const done=age>=20;
+  const offset=(seed%7-3)*9;
+  let x=walk?250+(target-250)*travel:
+    age<3?250+(start-250)*clamp((age-1)/2):
+    riding?start+(end-start)*travel:end+(target-end)*clamp(after/2);
+  let y=riding?lane:age<1?201+age*36:237;
+  if(!riding && age>=15){
+    y-=34*clamp((age-15)/2)*(1-clamp((age-20)/2));
+    if(done){
+      x+=(offset+Math.sin((age-22)/5)*28)*clamp((age-22)/2);
+      y-=seed%3*5;
+    }
+  }
+  return {x,y,mode,direction,riding,visiting,choice,done,walking:age<16.9||age>=20&&age<23};
+}

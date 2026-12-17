@@ -1301,6 +1301,10 @@ test('Office interactive equipment renders on all districts and activity floors'
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const select=page.getByRole('combobox',{name:'Selecionar andar'});
+  const office=page.locator('.office-phaser-host canvas');
+  await expect(office).toBeVisible();
+  await page.waitForTimeout(600);
+  await office.screenshot({path:'test-results/interior-main.png'});
   for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory','plaza','market','lake']){
     await selectHubOption(select,'club-'+key+'-operation-main');
     const canvas=page.locator('.office-phaser-host canvas');
@@ -1333,7 +1337,19 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   await page.mouse.move(300,320);
   await tour.getByRole('button',{name:'Ir para Cidade Hub'}).click();
   await expect(tour.getByRole('status')).toContainText('Praça Central');
+  const avenue=page.locator('.city-panorama canvas');
+  await expect(avenue).toBeVisible();
+  await page.waitForTimeout(900);
+  await avenue.screenshot({path:'test-results/city-plaza.png'});
   await expect(tour.getByRole('status')).toContainText('Feira da Estação',{timeout:18000});
+  await page.waitForTimeout(5200);
+  await avenue.screenshot({path:'test-results/city-market.png'});
+  const size=await avenue.boundingBox();
+  await avenue.click({position:{x:size!.width/2,y:size!.height*.42}});
+  const store=page.getByRole('dialog',{name:'Supermercado'});
+  await expect(store).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(store).toBeHidden();
   await page.mouse.move(320,300);
   await tour.getByTitle('Próximo andar').click();
   await expect(tour.getByRole('status')).toContainText('Parque do Lago');

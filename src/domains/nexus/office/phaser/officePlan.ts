@@ -6,13 +6,13 @@ const profiles: Record<string, [number, number, number, number]> = {
   bay: [386, 44, 0, 36],
   finance: [300, 0, 70, 58],
   content: [330, 78, 0, 44],
-  development: [370, 0, 62, 38],
+  development: [370, 22, 62, 38],
   lounge: [350, 54, 32, 46],
   kitchen: [330, 0, 68, 52],
-  game: [410, 42, 0, 34],
+  game: [410, 42, 64, 34],
   presentation: [390, 74, 0, 56],
   "private-office": [300, 0, 54, 46],
-  meeting: [440, 0, 0, 0],
+  meeting: [440, 42, 42, 28],
   "team-office": [420, 58, 0, 50],
 };
 export const opening = 40;

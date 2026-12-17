@@ -84,7 +84,8 @@ export class LiftTraffic {
         this.open = 1;
       } else {
         const progress = Math.min(1, (time - this.since) / duration);
-        this.open = this.exiting ? 1 - progress : progress;
+        const eased = progress * progress * (3 - 2 * progress);
+        this.open = this.exiting ? 1 - eased : eased;
         if (progress < 1) {
           result.hold = id;
           return result;

@@ -89,3 +89,19 @@ it("reserves the entire cabin outside closed rooms, even with an old lift saved 
     }
   }
 });
+
+it("eases both ends of the lift travel while the visitor remains inside",()=>{
+  const lift=new LiftTraffic();
+  const people=new Map<string,Point>();
+  const tick=(time:number)=>lift.step(new Set(["visitor"]),people,door,time,false,free);
+  expect(tick(0).enter).toBe("visitor");
+  people.set("visitor",door);
+  expect(tick(95).hold).toBe("visitor");
+  expect(lift.open).toBeCloseTo(.15625);
+  tick(190);
+  expect(lift.open).toBeCloseTo(.5);
+  tick(285);
+  expect(lift.open).toBeCloseTo(.84375);
+  expect(tick(380).hold).toBeUndefined();
+  expect(lift.open).toBe(1);
+});

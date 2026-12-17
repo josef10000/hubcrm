@@ -1321,3 +1321,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 ## Cidade Hub
 - cityAdded instala praça, feira e parque por operação, sem recriar clubes que o usuário excluiu. O estacionamento externo pertence à Cidade Hub. Usar itinerary para separar os percursos da rotação, contagem e câmera. A grade continua exibindo tudo.
 - O percurso escolhido é uma preferência local em office.tour.route. Interiores é o padrão. Manter interrupções de trabalho, os pontos de uso e o acesso livre ao elevador ao editar a arte dos bairros.
+
+## Cidade Hub 4.0 e Modo Vida 3.0
+- Retorno em retorno-pre-cidade-hub-4. Em tela cheia a rota Cidade Hub usa uma única cena Phaser (CityPanorama/Avenue), mantendo a grade e os mapas detalhados na navegação manual. O mundo tem quatro trechos de 500 pixels e um passeio com câmera contínua.
+- Não desenhar a rua em divisórias internas. Apenas a fachada externa do andar recebe shared-city e reflexos do vidro. Preservar roomArt.test.ts em todas as decorações.
+- Sem residências. Modo Vida projeta trajetos, visitas e efeitos locais de comércio. Horários usam o relógio do navegador. Nenhuma tarefa depende de uma viagem. Reutilizar urbanHours e interromper a projeção quando o agente estiver ocupado.

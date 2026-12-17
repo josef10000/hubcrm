@@ -54,4 +54,10 @@ O data center usa o último sinal do gateway, com validade de dois minutos. A co
 
 Em **Hub Office → Tela cheia → Opções → Percurso**, escolha **Cidade Hub** para visitar a Praça Central, a Feira da Estação, o Parque do Lago e o estacionamento externo. **Interiores** percorre os ambientes do prédio. A barra inferior troca o percurso com um clique. A escolha fica no navegador e a apresentação recomeça ao abrir a tela cheia. O modo sequencial percorre todos os locais do percurso. Câmeras orientadas por atividade podem privilegiar alguns deles.
 
-A cidade é uma representação ilustrada com cenas separadas. A praça integra o trajeto do Modo Vida no início e no fim do expediente. Visitas à feira e ao parque são locais e não geram pedidos, gastos ou chamadas de IA.
+A grade mantém os mapas individuais de cada local. A praça integra o trajeto do Modo Vida no início e no fim do expediente. Visitas à feira e ao parque são locais e não geram pedidos, gastos ou chamadas de IA.
+
+## Cidade Hub 4.0
+
+No passeio automático da Cidade Hub, a câmera do Phaser percorre uma avenida contínua entre os quatro locais. Na grade ou ao escolher individualmente um local, continua disponível a vista detalhada. Clique na torre para entrar nos interiores ou nas lojas para ver os horários locais. Veículos e pedestres de ambientação são ilustrativos. Os agentes identificados acompanham as rotinas da operação.
+
+No Modo Vida, visitas a estabelecimentos abertos podem alterar as necessidades do personagem. A tela do agente mostra os encontros frequentes e os últimos acontecimentos da rotina. Essas informações são locais ao navegador, sem transações financeiras, residências ou dependência de IA. Trabalho real continua prioritário a qualquer hora.

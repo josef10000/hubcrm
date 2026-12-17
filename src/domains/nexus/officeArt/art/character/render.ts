@@ -138,7 +138,7 @@ function arm(...pts: Pt[]): Arm {
   return { pts };
 }
 
-const TWO_HANDED: ReadonlySet<HeldItem> = new Set<HeldItem>(['box', 'laptop', 'papers', 'book']);
+const TWO_HANDED: ReadonlySet<HeldItem> = new Set<HeldItem>(['tray', 'box', 'laptop', 'papers', 'book']);
 
 function makeRig(req: CharacterFrameRequest, view: HeadView): Rig {
   const pose = req.pose;
@@ -330,6 +330,18 @@ function makeRig(req: CharacterFrameRequest, view: HeadView): Rig {
       if (side) rig.armB = arm([10, 18], [10, 21], [8, 21]);
       else rig.armB = arm([16, 18], [17, 21], [16, 21]);
     }
+  }
+  if (h === 'shopping' || h === 'dumbbell' || h === 'bowling') {
+    // Leave a gap between the outer hand and hip so carried items read from behind.
+    const swing = pose === 'walk' ? Math.round(2 * Math.sin(f * Math.PI / 4)) : 0;
+    const lift = h === 'bowling' ? f * 5 : 0;
+    rig.armB = side
+      ? arm([10,18],[9,21],[7+swing,23-lift])
+      : arm([16,18],[18,21],[19+swing,23-lift]);
+  } else if (h === 'sticks') {
+    rig.armA = arm([6,18],[4,18],[3,13+f*5]);
+    rig.armB = arm([16,18],[18,18],[19,18-f*5]);
+    rig.itemBehind = false;
   }
   if (h === 'paddle' && pose !== 'play') rig.held = pose === 'stand' || pose === 'walk' || pose === 'run' ? 'paddle' : 'none';
   switch (req.expression) {
@@ -1300,6 +1312,28 @@ function drawItem(dc: Dc, x: number, y: number): void {
   const it = r.held;
   const side = r.view === 'side';
   switch (it) {
+    case 'tray':
+      b.stamp(['.........w..','..grro..www.','.wwwwww..r..','yyyyyyyyyyyy','dddddddddddd'], x,y,
+        {g:'#73ad6a',r:'#e16d48',o:'#ffad57',w:'#fff5dd',y:'#edb561',d:'#904839'});
+      break;
+    case 'shopping':
+      b.stamp(['..dd...','.d..d..','yyyyyyb','ywhhwyb','ygwwgyb','yyggyyb','yyyyyyb','bbbbbbb'],x,y,
+        {d:'#623729',y:'#e7a558',b:'#ab633b',g:'#37735a',h:'#d46640',w:'#fff6d9'});
+      break;
+    case 'dumbbell':
+      b.stamp(['.d...d.','sd...ds','sdwwwds','sd...ds','.d...d.'],x,y,
+        {s:'#6595b0',d:'#22263d',w:'#d3e7ef'});
+      break;
+    case 'bowling':
+      b.stamp(['..bbb..','.bhhhb.','bhdbdbb','bhbdbbb','bbbbbbb','.bdddb.','..ddd..'],x,y,
+        {d:'#16243d',h:'#72d6ec',b:'#3268b2'});
+      break;
+    case 'sticks':
+      for(const limb of [r.armA,r.armB]){
+        const [u,v]=limb.pts[limb.pts.length-1];
+        for(let k=0;k<7;k++)b.rect(u+r.lean+Math.round(k*(u<10?-.45:.45)),v+r.ub-k,1,1,'#fed894');
+      }
+      break;
     case 'coffee':
       b.stamp(MUG, x, y, { w: '#f4f2ee', c: '#6b4226', r: '#e2604f', h: '#cfcac0', o: '#f4f2ee' }, side);
       break;
@@ -1500,6 +1534,10 @@ function itemPos(dc: Dc): Pt | null {
   const hx = hand[0] + r.lean;
   const hy = hand[1] + r.ub;
   if (GESTURES.has(it)) return [hx, hy];
+  if (it === 'tray') return [r.view === 'side' ? hx-6 : hx-8,hy-3];
+  if (it === 'shopping') return [hx-2,hy];
+  if (it === 'dumbbell') return [hx-3,hy-2];
+  if (it === 'bowling') return [hx-3,hy-4];
   if (r.twoHands) {
     if (r.view === 'side') return [hx - 2, hy - 3];
     const y = 18 + r.ub + 1;
