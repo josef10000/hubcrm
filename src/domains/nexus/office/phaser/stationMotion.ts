@@ -62,6 +62,13 @@ function activity(g: Graphics, x: number, y: number, w: number, h: number, tick:
   }
 }
 
+const accents=[0x77d9b9,0xf1977f,0xf4cd6c,0x8ba2d6,0xb2dd69,0xdba2d9,0xedcdab,0x45abcc];
+export function deskSignature(owner:string){
+  let seed=2166136261;
+  for(let i=0;i<owner.length;i++)seed=Math.imul(seed^owner.charCodeAt(i),16777619)>>>0;
+  return {variant:seed%6,accent:accents[(seed>>>8)%accents.length]};
+}
+
 /** Render in the same 100 × 74 coordinate system as drawStation, with the chair free to roll out. */
 export function paintStation(
   g: Graphics,
@@ -119,35 +126,51 @@ export function paintStation(
     g.fillStyle(0xfff1d6).fillRect(9, 25, 12, feed);
     for (let i = 1; i < feed; i += 3) g.fillStyle(0x526a80).fillRect(11, 25 + i, 8, 1);
   }
-  if (owner && !analyst) {
-    const variant = Array.from(owner).reduce((n,c)=>n+c.charCodeAt(0),0)%3;
-    g.fillStyle(0x192435,0.45).fillEllipse(12,36,15,5);
+  if(owner){
+    const {variant,accent}=deskSignature(owner);
+    // The analyst's printer needs the left side. Put their keepsake beside
+    // the paper stack instead, below the monitor and clear of the keyboard.
+    g.save().translateCanvas(analyst?72:0,analyst?4:0);
+    g.fillStyle(0x192435,0.42).fillEllipse(12,36,15,5);
     if (variant === 0) {
-      g.fillStyle(0xbd775d).fillRect(8,29,8,7);
+      g.fillStyle(accent).fillRect(8,29,8,7);
       g.fillStyle(0x468771).fillCircle(9,27,4).fillCircle(15,26,4);
       g.fillStyle(0x91cc78).fillCircle(12,23,4);
     } else if (variant === 1) {
-      g.fillStyle(0xe1bc88).fillRect(6,24,12,12);
+      g.fillStyle(accent).fillRect(6,24,12,12);
       g.fillStyle(0x427280).fillRect(7,25,10,9);
       g.fillStyle(0xffdb92).fillCircle(14,28,2);
       g.fillStyle(0x83c99d).fillTriangle(7,34,11,28,16,34);
-    } else {
-      g.lineStyle(2,0xf0cc98).strokeCircle(17,32,3);
-      g.fillStyle(0xffd2a0).fillRoundedRect(8,27,8,9,2);
+    } else if(variant===2) {
+      g.lineStyle(2,accent).strokeCircle(17,32,3);
+      g.fillStyle(accent).fillRoundedRect(8,27,8,9,2);
       g.fillStyle(0x5f362a).fillEllipse(12,28,6,3);
+    } else if(variant===3){
+      // Terrarium with a tiny agate on a brass base.
+      g.fillStyle(0x304256).fillRect(6,34,13,3);
+      g.fillStyle(accent).fillTriangle(6,33,11,22,18,33);
+      g.fillStyle(0xf5fbff,.55).fillTriangle(7,32,11,23,11,31);
+      g.fillStyle(0xeaa34d).fillRect(8,34,9,1);
+    } else if(variant===4){
+      for(const [i,col] of [0x476581,accent,0xaf6256].entries()){
+        g.fillStyle(col).fillRect(6+i%2*2,33-i*4,12,4);
+        g.fillStyle(0xffedd3).fillRect(8+i%2*2,34-i*4,10,2);
+      }
+    } else {
+      // Desk radio with a tuning dial and antenna.
+      g.lineStyle(1,0xe4f6ee).lineBetween(15,28,18,22);
+      g.fillStyle(accent).fillRoundedRect(5,27,15,9,2);
+      g.fillStyle(0x273e50).fillCircle(10,31,3).fillRect(14,29,4,2);
+      g.fillStyle(0xffedc4).fillRect(15,32,2,2);
     }
+    g.restore();
+    g.fillStyle(accent).fillRect(12,44,5,4).fillRect(85,37,4,3);
+    g.fillStyle(0x594454).fillRect(18,44,6,4);
+    g.fillStyle(0xfff6de).fillRect(19,45,4,1);
   }
   if (working && published && /design|arte|criativ|conteúdo|marketing|social/.test(role)) {
     g.fillStyle(0x16454b).fillRect(38,9,23,10);
     g.lineStyle(2,0x73ffbd).lineBetween(45,13,48,16).lineBetween(48,16,54,10);
-  }
-  if(owner){
-    const seed=owner.charCodeAt(0)+owner.charCodeAt(owner.length-1);
-    // Owner-specific magnets and a notebook tab, away from the input surface.
-    const swatch=[0x77d9b9,0xf1977f,0xf4cd6c,0x8ba2d6][seed%4];
-    g.fillStyle(swatch).fillRect(12,44,5,4).fillRect(85,37,4,3);
-    g.fillStyle(0x594454).fillRect(18,44,6,4);
-    g.fillStyle(0xfff6de).fillRect(19,45,4,1);
   }
   const amount = Math.max(0, Math.min(seated, 1));
   const pull = amount * amount * (3 - 2 * amount);

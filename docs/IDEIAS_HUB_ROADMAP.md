@@ -100,3 +100,9 @@ Próximos estudos visuais, em ordem de impacto estimado
 2. No Office, organizar mobiliário em camadas com passagem atrás de bancos e balcões, sombra de contato e pontos de uso alinhados com as mãos. Ver a construção de mapas interativos no [WorkAdventure](https://workadventu.re/map-building/).
 3. Na Cidade, dar identidade a cada quarteirão com materiais, arborização e iluminação próprias e manter sinalização comum entre eles. Usar transições entre piso e gramado, travessias e veículos que cedem passagem. Referência de ambientes urbanos em [Modern Exteriors](https://limezu.itch.io/modernexteriors).
 4. Dar rotinas reconhecíveis aos frequentadores locais, como buscar um café e voltar à praça em horários recorrentes. Referência de comunidade em [Stardew Valley](https://www.stardewvalley.net/). Preservar a distinção entre figurantes e agentes reais.
+
+## Cidade Hub 8.0 — profundidade e rotinas
+
+O cinema interno ocupa um único auditório de 48 lugares com telão animado e quatro fileiras. O observatório usa o próprio céu panorâmico. A sessão ao ar livre da cidade continua separada. A migração preserva andares editados. Para obter a versão nova em um espaço personalizado, crie um andar pelo modelo Cinema.
+
+O Office usa sombras de contato, ordem de desenho pela posição do móvel, portas deslizantes e objetos pessoais. As equipes de apoio trabalham em três turnos locais quando há espaço disponível. Na Cidade, os bairros têm pavimentos e fachadas variados, folhas ao vento, reflexos na chuva, semáforos e travessias. Frequentadores voltam às lojas nos horários de funcionamento. Os canteiros de obras usam animações de operários e equipamentos conforme a etapa da construção.

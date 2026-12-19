@@ -1,3 +1,4 @@
+import {lifeFloor} from './lifeFloors';
 import {districts,itinerary} from './city';
 import {expect,it} from 'vitest';
 import {kitFloor,kitKeys,kits,installClubs} from './floorKit';
@@ -7,12 +8,18 @@ import {planOfficeLife} from './useOfficeLife';
 import {starterAgents,starterFloors} from './officeModel';
 import {destination} from './lifeCycle';
 
-it.each(kitKeys)('reaches every station in %s and reserves it for one free visitor', key=>{
-  const floor=kitFloor(key,'org','level');
+it.each([...kitKeys,'cinema'])('reaches every station in %s and reserves it for one free visitor', key=>{
+  const floor=key==='cinema'?lifeFloor('org','cinema'):kitFloor(key,'org','level');
   const {stations,walls}=kits[key];
   const obstacles=[...walls,{x:500,y:48,w:1000,h:76}];
   const lift=landing(floor.props!,obstacles,floor.areas)!;
   expect(destination(floor)).toBe(key);
+  if(key==='cinema'){
+    expect(floor.areas).toHaveLength(1);
+    expect(stations).toHaveLength(48);
+    expect(Math.abs(lift.x-500)).toBeLessThan(10);
+    expect(stations.every(s=>s.facing==='up'&&s.seated)).toBe(true);
+  }
   for(const station of stations){
     const goal=officeSpot(station,obstacles,[])!;
     expect(Math.hypot(goal.x-station.x,goal.y-station.y),station.label).toBeLessThan(18);

@@ -54,3 +54,25 @@ it('shows phones at the desk and keeps drinks in hand on the way back',()=>{
   expect(staffSocial(worker,33000,{...options,atStation:true,planLabel:'Na estação'}).held).toBe('phone');
   expect(staffSocial({...worker,errand:'returnCoffee'},33000,{...options,moving:true}).held).toBe('coffee');
 });
+
+it('reserves service stops only when free and shows three distinct uniforms',()=>{
+  const uniforms=new Set<string>();
+  for(const support of ['facilities','supplies','security'] as const){
+    const attendant:TeamActor={...worker,errand:undefined,support,checkpoint:0};
+    const fixture:OfficeProp={...cafe,kind:support==='facilities'?'plant':'bookshelf'};
+    const life=new Map<string,OfficeLifePose>([[boss.id,{...goal,propId:fixture.id}]]);
+    staffErrands([attendant],[boss],[fixture],life);
+    expect(life.has(worker.id)).toBe(false);
+    life.clear();
+    staffErrands([attendant],[boss],[fixture],life);
+    const planLabel=life.get(worker.id)?.label;
+    expect(planLabel).toBeTruthy();
+    const appearance={} as Appearance;
+    const scene={...options,appearance,planLabel};
+    expect(staffSocial(attendant,1900,scene).held).toBe(
+      support==='facilities'?'water':support==='supplies'?'box':'phone');
+    uniforms.add(appearance.top);
+    expect(staffSocial({...attendant,responding:true},1900,scene)).toEqual({});
+  }
+  expect(uniforms.size).toBe(3);
+});

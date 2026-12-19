@@ -127,11 +127,23 @@ export function depth50(c:CanvasRenderingContext2D,index:number,t:number,hour:nu
     r(x-4,y-23,8,23,'#182332');r(x-3,y-23,5,22,night?'#493747':'#774034');
     r(x-3,y-19,2,17,night?'#81524f':'#b0744d');
     for(let j=0;j<6;j++)r(x+1+j,y-8-j,4,3,'#182332');
-    c.drawImage(crown(key),x-w/2+sway,y-h-9,w,h);
+    // A flexible crown moves more at the tip than at the branch junction.
+    const canopy=crown(key);
+    const shoulder=Math.round(h*.55);
+    c.drawImage(canopy,0,0,54,22,x-w/2+sway,y-h-9,w,shoulder);
+    c.drawImage(canopy,0,22,54,18,x-w/2+Math.round(sway*.5),y-h-9+shoulder,w,h-shoulder);
     for(let j=0;j<3;j++){
       const p=(t*(.10+.12*wind)+j/3+seed*.17)%1;
       const dx=x+drift*wind*p*14+Math.sin(t*.9+seed+j)*5+(j%2?1:-1)*(10+p*10);
-      r(dx,y-21+p*21,2,1,palettes[key][4+j%2]);
+      // Follow a leaf to the pavement, then briefly let it rest before fading.
+      const progress=Math.min(1,p/.84);
+      const tip=Math.sin(t*4+seed+j);
+      const bottom=y-26+progress*28;
+      const size=tip>0?3:2;
+      c.globalAlpha=alpha*visibility*Math.min(1,(1-p)*10,p*12);
+      r(dx,bottom+2,size,1,'#161b3078');
+      r(dx,bottom,size,1,palettes[key][4+j%2]);
+      r(dx+(tip>0?2:0),bottom-1,1,1,palettes[key][5]);
     }
     c.globalAlpha=alpha;
     if(night&&i%2===0){

@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {sharedBench} from './glass70';
-import {workstationScreen} from './stationMotion';
+import {deskSignature,workstationScreen} from './stationMotion';
 import type {OfficeProp} from '../officeModel';
 
 it('connects paired desks only when a closed back wall leaves enough free room',()=>{
@@ -13,4 +13,11 @@ it('connects paired desks only when a closed back wall leaves enough free room',
 });
 it('uses different screens at workplace stations',()=>{
   expect(['financeiro','design gráfico','redação','atendimento','desenvolvimento'].map(workstationScreen)).toEqual(['chart','art','text','inbox','code']);
+});
+
+it('gives desk owners stable keepsakes and colors based on their entire identity',()=>{
+  const signatures=Array.from({length:24},(_,i)=>deskSignature('worker/'+i+'/0'));
+  expect(signatures[0]).toEqual(deskSignature('worker/0/0'));
+  expect(new Set(signatures.map(a=>a.variant)).size).toBe(6);
+  expect(new Set(signatures.map(a=>a.accent)).size).toBeGreaterThan(3);
 });

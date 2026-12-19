@@ -1,4 +1,4 @@
-import {citizen70,parking70,streetSchedule70} from '../citizens70';
+import {errand80,citizen70,parking70,streetSchedule70} from '../citizens70';
 import {ride} from './transit';
 
 const ink='#20283c',shadow='#13223856',cream='#ffefd0';
@@ -8,8 +8,8 @@ const mod=(value:number,period:number)=>((value%period)+period)%period;
 
 /** Local 500px avenue slice. All motion follows the same clock as the bus.
  * No random state or agent records, so culling and revisiting a block are safe. */
-export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,hour:number,night:boolean,rain=false){
-  const schedule=streetSchedule70(index,hour,rain);
+export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,hour:number,night:boolean,rain=false,storeHour=hour){
+  const schedule=streetSchedule70(index,hour,rain,storeHour);
   const {rush,quiet}=schedule;
   const r=(x:number,y:number,w:number,h:number,color:string)=>{
     c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);
@@ -86,13 +86,48 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
   if(night)c.globalAlpha*=.84;
   // Small neighbourhood routines share a clock with the street. Their
   // portraits and duties depend on the block, never on the visitor count.
+  // Only an open storefront can receive a visitor. The glass slides apart
+  // before the resident steps in, then hides the sprite behind the threshold.
+  const visit=errand80(index,storeHour,t);
+  if(visit){
+    const {door,openness,shop,carrying}=visit;
+    if(openness>0){
+      const half=Math.round(9*openness);
+      r(door-half,165,half*2,33,ink);
+      r(door-half+1,167,half*2-1,27,night?'#94534a':'#4e3b49');
+      r(door-half,194,half*2,4,'#ecb469');
+      for(const d of [-1,1]){
+        r(door+d*half,165,1,33,cream);
+        r(door+d*(half+1),180,1,7,'#f4ac56');
+      }
+    }
+    if(!visit.inside)local(visit.x,visit.y,visit.direction,()=>{
+      person(visit.resident.look,visit.walking?Math.sin(t*8)*2:0,false,false,visit.y<203);
+      if(!carrying)return;
+      if(shop==='cafe'){
+        const lift=!visit.walking?2+Math.sin(t*2)*2:0;
+        r(4,-13-lift,4,5,cream);r(3,-14-lift,6,2,'#875241');
+        r(4,-11-lift,4,1,'#45948c');
+      }else if(shop==='books'){
+        r(2,-13,visit.reading?10:5,7,'#b95641');
+        if(visit.reading){r(3,-12,8,5,cream);r(6,-12,1,5,ink);}
+      }else{
+        const bob=visit.walking?Math.sin(t*7):0;
+        r(3,-10+bob,5,5,ink);r(4,-9+bob,3,3,cream);
+        r(1,-8+bob,9,8,ink);r(2,-7+bob,7,6,shop==='grocery'?'#6cc284':'#ffc770');
+        if(shop==='grocery'){
+          r(3,-10+bob,2,5,'#ffbf66');r(6,-9+bob,3,3,'#42784a');
+        }
+      }
+    });
+  }
   if(schedule.barista){
     local(56,199,1,()=>{
       person(citizen70(index,'barista').look,0,true,true,true);
       r(-4,-12,8,7,cream);r(-3,-9,6,3,'#8a4f3d');
       r(-11,-6,28,7,ink);r(-10,-5,26,5,'#aa6440');r(-11,-6,28,2,'#ffcf81');
       for(const x of [1,9]){
-        r(x,-10,5,4,cream);r(x,-10,5,1,'#6e3b33');r(x+5,-9,1,2,cream);
+        r(x,-9,4,3,cream);r(x,-9,4,1,'#6e3b33');r(x+4,-8,1,1,cream);
         for(let j=0;j<3;j++){
           const v=mod(t*.7+j/3,1);
           r(x+2+Math.sin(v*7),-12-v*9,1,2,'#ffffffaf');
@@ -112,7 +147,8 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
     const pickup=Math.min(1,Math.max(0,(phase-2)/5));
     const drop=Math.min(1,Math.max(0,(phase-19)/5));
     const moving=phase>2&&phase<7||phase>19&&phase<24;
-    const x=165-79*(pickup-drop);
+    const delivery=index===1&&visit?.shop==='restaurant'?250:86;
+    const x=165+(delivery-165)*(pickup-drop);
     // Courier leaves the scooter for a hand delivery and returns empty.
     local(167,212,-1,()=>{
       for(const dx of [-8,8]){r(dx-3,-6,7,7,ink);r(dx-1,-4,3,3,cream);}
@@ -120,7 +156,7 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
       r(5,-14,3,9,ink);r(7,-12,4,3,'#fdb853');r(5,-15,2,2,cream);
       r(-12,-16,10,7,ink);r(-11,-15,8,5,'#e0673c');
     });
-    local(x,207,phase<16?-1:1,()=>{
+    local(x,207,(phase<16?-1:1)*(delivery<165?1:-1),()=>{
       person(citizen70(index,'courier').look,moving?2*Math.sin(t*8):0,true,false,phase>=7&&phase<19);
       if(phase<10){
         r(2,-14,10,9,ink);r(3,-13,8,7,'#ecb664');r(6,-13,2,5,cream);
@@ -140,7 +176,13 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
     });
   }else if(schedule.vendor){
     local(389,218,1,stand);
-    if(schedule.regular)local(365,222,1,()=>person(citizen70(index,'regular').look,0));
+    if(schedule.regular&&!visit){
+      const progress=mod(t+index*3,32),walk=Math.max(0,6-progress,progress-26);
+      local(365-walk*13,222,progress<20?1:-1,()=>{
+        person(citizen70(index,'regular').look,walk?Math.sin(t*8)*2:0);
+        if(progress>11){r(2,-11,6,4,cream);r(3,-12,4,2,'#ff9748');}
+      });
+    }
   }
 
   if(index===3){

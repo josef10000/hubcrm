@@ -12,10 +12,11 @@ import {streetLife50} from './streetLife50';
 import {depth50} from './depth50';
 import type {OfficeFloor} from '../officeModel';
 import Phaser from 'phaser';
-import {blocks,center,journey,type Block} from '../cityJourney';
+import {blocks,center,type Block} from '../cityJourney';
 import {shops,shopFor,isShopOpen,type Shop} from '../urbanHours';
 import {drawBlock} from './avenueArt';
-import {ride,traffic} from './transit';
+import {paintWalk80,wetWalk80} from './walk80';
+import {ride,traffic,signalTrip} from './transit';
 import {paintEvolution,type CityEvolution} from './evolution45';
 import {outdoorAttire,outdoorPose} from './outdoorActor45';
 import {sunlight,weatherDynamics,paintSky,type Conditions} from './sky';
@@ -45,6 +46,7 @@ function landscape(c:CanvasRenderingContext2D,night:boolean,now:number,levels:nu
   rect(0,252,circumference,61,'#25313f');rect(0,255,circumference,55,night?'#263044':'#515967');
   for(let x=0;x<circumference;x+=32)rect(x,282,16,1,'#e2c47b');
   for(let x=0;x<circumference;x+=500){
+    paintWalk80(c,x/500,night);
     for(let i=0;i<10;i++)rect(x+225,257+i*5,50,3,night?'#637387':'#d7d6cb');
     for(const a of [22,465]){
       rect(x+a-6,242,15,3,'#3c4650');rect(x+a,201,3,43,'#223243');
@@ -146,7 +148,7 @@ export class Avenue extends Phaser.Scene {
     const clock=now+(state.visual.offset??0);
     const light=sunlight(clock,state.lighting,state.weather),night=light.daylight<.36;
     const rain=!!state.weather?.rain;
-    const key=[night,new Date(clock-10800000).getUTCHours(),state.levels].join(':');
+    const key=[night,new Date(now).getHours(),new Date(clock-10800000).getUTCHours(),state.levels].join(':');
     const changed=this.sceneKey!==state.block;
     if(changed)this.elapsed=0;
     else if(!state.paused)this.elapsed+=delta;
@@ -161,7 +163,7 @@ export class Avenue extends Phaser.Scene {
     const people=state.travelers.slice().sort((a,b)=>a.since-b.since).flatMap(({agent,block,since})=>{
       const choice=shopFor(block,agent.look,now);
       const delay=choice?Math.ceil(Math.max(0,(served.get(choice)??0)-since)/3000):0;
-      const trip=journey(agent,block,since,now,delay);
+      const trip=signalTrip(agent,block,since,now,delay,clock);
       if(trip&&choice)served.set(choice,since+3000*(delay+1));
       return trip?[{agent,block,finished:now-since-20000-delay*3000,...trip}]:[];
     });
@@ -277,16 +279,7 @@ export class Avenue extends Phaser.Scene {
     }
     const weather=weatherDynamics(state.weather,now);
     if(state.evolution)paintEvolution(c,t,state.evolution,night);
-    if(weather.wetness>0){
-      c.save();c.globalAlpha=weather.wetness*.35;
-      for(let k=0;k<132;k++){
-        const x=k*183%circumference,y=217+k*17%32;
-        c.fillStyle=night?'#82c5ee':'#8da8b1';
-        c.beginPath();c.ellipse(x,y,22,3,0,0,2*Math.PI);c.fill();
-        c.fillStyle=night?'#ffd694':'#edf6fa';c.fillRect(x-10+Math.sin(t/600+k)*4,y,17,1);
-      }
-      c.restore();
-    }
+    if(weather.wetness>0)for(const {i} of visible)wetWalk80(c,this.backdrop,i,t/1000,night,weather.wetness,rain);
     if(night){
       for(let i=0;i<avenues.length;i++)for(const x of [22,465]){
         const u=i*500+x;
@@ -302,7 +295,7 @@ export class Avenue extends Phaser.Scene {
         animateDistrict60(c,district,t/1000,night,state.visual.signs[district]??[],!still&&now-(state.visual.events.launch??0)<15000);
         paintProgress70(c,district,t/1000,night,state.visual.plots?.[district]??[]);
       }
-      streetLife50(c,i,t/1000,hour,night,rain);
+      streetLife50(c,i,t/1000,hour,night,rain,new Date(now).getHours());
       if(!still)results60(c,i,t/1000,night,state.visual);
       const venue=state.venues.find(v=>v.key===key);
       if(i>=4&&venue){

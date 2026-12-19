@@ -46,7 +46,8 @@ it.each(venueIds)('keeps the lift outside rooms and assigns a prop in %s', key =
     expect(Math.abs(area.x - lift.x)*10 > plan.width/2 || Math.abs(area.y - lift.y)*6.4 > 100).toBe(true);
   }
   const plan = planOfficeLife([agent], floor.areas, floor.props!, true, now);
-  expect(plan.get(agent.id)?.propId).toContain('life-'+key);
+  if(key==='cinema')expect(plan.get(agent.id)).toMatchObject({seated:true,facing:'up',label:'Assistindo'});
+  else expect(plan.get(agent.id)?.propId).toContain('life-'+key);
 });
 
 it('adds venues once per operation and preserves existing designs',()=>{
@@ -159,7 +160,7 @@ it('keeps social encounters mutual, combines visits and bounds local history',()
 it.each(venueIds)('keeps only purpose-specific spaces in %s',key=>{
   const floor=lifeFloor('main',key);
   expect(floor.areas.map(a=>a.name)).not.toContain('Descanso');
-  expect(floor.areas.filter(a=>!a.openPlan)).toHaveLength(['garden','terrace'].includes(key)?0:2);
+  expect(floor.areas.filter(a=>!a.openPlan)).toHaveLength(['garden','terrace','cinema'].includes(key)?0:2);
   if(key==='spa'){
     expect(floor.props!.map(p=>p.name).sort()).toEqual(['Ducha privativa','Ducha privativa','Elevador','Lavatório','Lavatório']);
   }

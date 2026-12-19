@@ -1,3 +1,4 @@
+import {cinema80} from './phaser/cinema80';
 import type Phaser from 'phaser';
 import type {Obstacle} from './officeNavigation';
 import type {OfficeArea,OfficeFloor} from './officeModel';
@@ -16,7 +17,9 @@ export type FloorKit={
 };
 export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery,...districts,...nature45,...urban45};
 export const kitKeys=Object.keys(kits);
-export const kitKey=(areas:OfficeArea[])=>kitKeys.find(key=>areas[0]?.id.startsWith('club-'+key+'-'));
+// The auditorium replaces an existing life venue. Never auto-install a second copy.
+kits.cinema=cinema80;
+export const kitKey=(areas:OfficeArea[])=>areas[0]?.id.startsWith('life-cinema-')&&areas[0].id.endsWith('-auditorium')?'cinema':kitKeys.find(key=>areas[0]?.id.startsWith('club-'+key+'-'));
 export function kitFloor(key:string,operationId:string,id:string):OfficeFloor{
   const kit=kits[key];
   return {id,operationId,name:kit.name,purpose:kit.stations.map(s=>s.label).filter((v,i,a)=>a.indexOf(v)===i).join(' · '),

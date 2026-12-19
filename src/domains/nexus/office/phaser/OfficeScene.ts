@@ -1,3 +1,4 @@
+import {faceHidden, footShadow, paintContact, propGeometry, roomScale} from "./officeDepth80";
 import {staffErrands,staffSocial,staffPace} from '../social70';
 import {glassWall,sharedBench,drawBench} from './glass70';
 import { paintFurnitureShadow, type FurnitureShadow } from "./furnitureShadow";
@@ -89,8 +90,11 @@ export class OfficeScene extends Phaser.Scene {
   private background?: Phaser.GameObjects.Container;
   private kit?:FloorKit;
   private activityKey?:string;
+  private get dedicatedSky(){
+    return this.activityKey==='cinema'||this.activityKey==='observatory';
+  }
   private get exterior(){ return !!outdoorKey(this.state.areas); }
-  private sceneryObjects:Phaser.GameObjects.Image[]=[];
+  private sceneryObjects:Array<{image:Phaser.GameObjects.Image; w:number; h:number}>=[];
   private lastAnimation=-1;
   private campus?: CampusKey;
   private overlay?: Phaser.GameObjects.Graphics;
@@ -165,7 +169,7 @@ export class OfficeScene extends Phaser.Scene {
     const rain = weather?.rain;
     this.nextSky = time + (reducedMotion ? 1000 : rain ? 65 : 150);
     this.sun = sunlight(now, lighting, weather);
-    paintSky(this.sky.context, this.sun, now, !!rain, weather?.clouds ?? 0.2, reducedMotion,!this.exterior);
+    if(!this.dedicatedSky)paintSky(this.sky.context, this.sun, now, !!rain, weather?.clouds ?? 0.2, reducedMotion,!this.exterior);
     const { daylight, gold, shadow } = this.sun;
     const strength = daylight * (rain ? 0.08 : 1 - (weather?.clouds ?? 0.2) * 0.84);
     const tint = this.tint.clear();
@@ -178,7 +182,7 @@ export class OfficeScene extends Phaser.Scene {
     }
     if (this.state.editing) return;
     // Only the corridor touches the glazed exterior. End reflections at the sill.
-    if (this.exterior || this.campus==='garage') return;
+    if (this.exterior || this.campus==='garage'||this.dedicatedSky) return;
     for(let x=18;x<this.viewport.worldWidth-50;x+=76){
       for(let row=0;row<4;row++){
         tint.fillStyle(0xfff1ce,strength*(.14-row*.025))
@@ -206,7 +210,7 @@ export class OfficeScene extends Phaser.Scene {
         paintOutdoor(this.atmosphere,this.state,time,this.viewport.stretch,this.sun.daylight,this.sun.shadow);
         return;
       }
-      if(this.campus==='garage'){this.atmosphere?.clear();return;}
+      if(this.campus==='garage'||this.dedicatedSky){this.atmosphere?.clear();return;}
       if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
     });
     this.input.mouse?.disableContextMenu();
@@ -322,7 +326,7 @@ export class OfficeScene extends Phaser.Scene {
     this.kit?.draw(ctx);
     if(campus)drawCampus(ctx,campus);
     if(gallery)drawMuseum(ctx);
-    const scenery=drawVenueScenery(ctx,this.state.areas,this.state.props);
+    const scenery=this.activityKey==="cinema"?[]:drawVenueScenery(ctx,this.state.areas,this.state.props);
     ctx.restore();
     this.overlay=(campus||this.kit)?this.add.graphics().setScale(stretch,1).setDepth(-2).setData('officeProp',true):undefined;
     this.cutaways=[];
@@ -330,13 +334,32 @@ export class OfficeScene extends Phaser.Scene {
     this.shadows = [];
     this.nextSky = 0;
     this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
-    this.background.add(this.add.image(0, this.exterior?0:5, "shared-city").setOrigin(0).setDisplaySize(worldWidth,this.exterior?76:59));
+    if(!this.dedicatedSky)this.background.add(this.add.image(0, this.exterior?0:5, "shared-city").setOrigin(0).setDisplaySize(worldWidth,this.exterior?76:59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
     this.obstacles = [
       games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },
     ];
     this.obstacles.push(...scenery);
     if(this.kit)this.obstacles.push(...this.kit.walls);
+    if(this.activityKey==='cinema'&&this.kit){
+      // Near edges sit in front of seated visitors, behind people in the next aisle.
+      const backs=new Map<number,Phaser.GameObjects.Graphics>();
+      const width=Math.max(.72*stretch,1);
+      for(const seat of this.kit.stations){
+        const row=Math.round(seat.y/74);
+        let layer=backs.get(row);
+        if(!layer){
+          layer=this.add.graphics().setDepth(seat.y+18).setData('officeProp',true);
+          backs.set(row,layer);
+        }
+        const x=seat.x*stretch,y=seat.y+6;
+        layer.fillStyle(0x100f20).fillRect(x-17*width,y,34*width,18)
+          .fillStyle(row%2?0x842037:0x99233d).fillRect(x-15*width,y+2,30*width,14)
+          .fillStyle(0xea5357).fillRect(x-13*width,y+2,26*width,2)
+          .fillStyle(0x55142b).fillRect(x-13*width,y+13,26*width,3)
+          .fillStyle(0xdfa961).fillRect(x-4*width,y+7,8*width,3);
+      }
+    }
     if(campus)this.obstacles.push(...campusWalls(campus));
     if(gallery){
       this.obstacles.push(...museumWalls);
@@ -428,13 +451,14 @@ export class OfficeScene extends Phaser.Scene {
         this.doors.push({ ...door, graphic, open: 0, until: 0 });
       }
     }
+    const contacts=this.state.editing?undefined:this.add.graphics().setDepth(-1.5).setData("officeProp",true);
     for (const prop of this.state.props) {
-      if (isAccess(prop)) continue;
+      if (prop.hidden || isAccess(prop)) continue;
       const amenity = isAmenity(prop.kind) ? amenitySize(prop.kind) : undefined;
       const x = prop.x * 10,
         y = prop.y * 6.4;
       const size = (games || amenity ? .75 : .63) * (prop.kind === "meeting-table" ? 144 : prop.size);
-      const width = (amenity?.w ?? size) * Math.min(1.18, Math.sqrt(stretch));
+      const width = (amenity?.w ?? size) * roomScale(stretch);
       const venue = venueArt(prop);
       const role =
         prop.kind === "workstation"
@@ -507,7 +531,18 @@ export class OfficeScene extends Phaser.Scene {
           graphic: this.add.graphics().setData("officeProp", true),
         });
       }
-      this.sceneryObjects.push(image);
+      const sideways = (prop.rotation ?? 0) % 180 !== 0;
+      const shape=propGeometry(prop.kind,width,image.displayHeight,sideways);
+      this.sceneryObjects.push({image,w:shape.w,h:shape.h});
+      if(contacts){
+        const rounded=/plant|chair|stool|ball|lamp|pouf/.test(prop.kind);
+        paintContact(contacts,x*stretch,y+shape.h*.43,shape.contactWidth,rounded);
+        // Keep the drawing layers of animated machines and shared tables in
+        // sync with their existing interactive overlays.
+        if(!amenity&&!games&&prop.kind!=="meeting-table"&&prop.kind!=="workstation"){
+          image.setDepth(y+10+shape.lip);
+        }
+      }
       image
         .setAngle(prop.rotation ?? 0)
         .setFlipX(false)
@@ -521,9 +556,7 @@ export class OfficeScene extends Phaser.Scene {
         this.input.setDraggable(image);
       }
       if (!this.state.editing) {
-        const sideways = (prop.rotation ?? 0) % 180 !== 0;
-        const footprint = sideways ? image.displayHeight : width;
-        const height = sideways ? width : image.displayHeight;
+        const {w:footprint,h:height}=shape;
         const graphic = this.add.graphics().setDepth(-3).setPosition(x*stretch,y+Math.min(20,height*.25)).setData("officeProp",true);
         this.shadows.push({graphic,width:footprint,height,round:/plant|chair|stool|ball|lamp/.test(prop.kind)});
       }
@@ -1080,11 +1113,10 @@ export class OfficeScene extends Phaser.Scene {
         expression.gesture = "breathe";
       let screenX = actor.point.x * this.viewport.stretch;
       // A wide viewport stretches the aisles more than furniture. Ease onto the actual seat.
-      if (furnishing && plan && isAmenity(furnishing.kind) && !departing) {
+      if (furnishing && plan && !departing && !this.state.editing) {
         const reach = Math.max(0, 1 - Math.hypot(actor.point.x - goal.x, actor.point.y - goal.y) / 48);
         const stretch = this.viewport.stretch;
-        const anchor =
-          furnishing.x * 10 * stretch + (plan.x - furnishing.x) * 10 * Math.min(1.18, Math.sqrt(stretch));
+        const anchor = furnishing.x * 10 * stretch + (plan.x - furnishing.x) * 10 * roomScale(stretch);
         screenX += (anchor - screenX) * reach;
       }
       // Ease into the pod while keeping the walk target in the clear aisle.
@@ -1095,7 +1127,7 @@ export class OfficeScene extends Phaser.Scene {
         bed ? Phaser.Math.Linear(actor.point.y,bed.y-74,rest) : actor.point.y;
       actor.sprite
         .setAngle(-90*rest)
-        .setScale((furnishing && isAmenity(furnishing.kind) ? .9 : .76) * Math.min(1.18, Math.sqrt(this.viewport.stretch)))
+        .setScale((furnishing && isAmenity(furnishing.kind) ? .9 : .76) * roomScale(this.viewport.stretch))
         .setTexture(
           this.texture({
             appearance,
@@ -1132,7 +1164,7 @@ export class OfficeScene extends Phaser.Scene {
             : "";
       const bubble=!actor.hovered && (actor.profileUntil??0)<=time ? social?.bubble : undefined;
       const caption=bubble || (employee
-        ? employee.name+" · "+employee.role+"\nEquipe virtual de "+employee.supervisor+(employee.responding?" · Em apoio":briefing?" · Alinhamento":"")
+        ? employee.support ? employee.name+" · Apoio local\n"+employee.role : employee.name+" · "+employee.role+"\nEquipe virtual de "+employee.supervisor+(employee.responding?" · Em apoio":briefing?" · Alinhamento":"")
         : (leader?"Líder · ":"")+agent.name+signal+(stateBadge.label?"\n"+stateBadge.label:""));
       actor.label
         .setText(caption)
@@ -1173,14 +1205,10 @@ export class OfficeScene extends Phaser.Scene {
         actor.aid
           .fillStyle(stateBadge.color)
           .fillCircle(labelX - label.width / 2 - 5, labelY + label.height / 2, 3);
-      actor.shadow
-        .clear()
-        .setDepth(actor.point.y - 1)
-        .setAlpha(held ? this.traffic.open : 1-rest)
-        .fillStyle(0x141327, 0.14)
-        .fillEllipse(screenX, actor.point.y - 1, 25, 8)
-        .fillStyle(0x141327, 0.24)
-        .fillEllipse(screenX, actor.point.y - 1, 15, 4);
+      actor.shadow.clear().setDepth(-1.25).setAlpha(held?this.traffic.open:1-rest);
+      footShadow(actor.shadow,drawX,drawY,actor.sprite.scaleX,
+        this.sun.daylight*(this.state.weather?.rain ? .12 : 1),this.sun.shadow,
+        actor.stride,moving&&!still,seated);
       const x = screenX,
         y = actor.point.y;
       if (
@@ -1221,11 +1249,14 @@ export class OfficeScene extends Phaser.Scene {
         });
       }
     }
-    for(const image of this.sceneryObjects){
-      const hides=!this.state.editing && points.some(p=>p.y+10<image.depth &&
-        p.y>image.y-image.displayHeight/2-8 && Math.abs(p.x*this.viewport.stretch-image.x)<image.displayWidth/2+4);
-      image.setAlpha(instant?(hides ? .4 : 1):Phaser.Math.Linear(image.alpha,hides ? .4 : 1,Math.min(1,delta/110)));
+    const visibleActors=Array.from(this.actors.values()).filter(a=>a.sprite.visible&&a.sprite.alpha>0);
+    for(const {image,w,h} of this.sceneryObjects){
+      const hides=!this.state.editing && visibleActors.some(({sprite})=>
+        sprite.depth<image.depth && faceHidden(sprite.x-image.x,sprite.y-image.y,sprite.displayHeight*.52,w,h));
+      const target=hides ? .46 : 1;
+      image.setAlpha(instant?target:Phaser.Math.Linear(image.alpha,target,Math.min(1,delta/110)));
     }
+    for(const {graphic,image} of this.machines)graphic.setAlpha(image.alpha);
     for(const edge of this.cutaways){
       const near=points.some(p=>Math.abs(p.x-edge.x)<edge.w/2+15 && p.y<=edge.y+10 && p.y>edge.y-55);
       const target=near || this.state.editing ? .18 : 1;
@@ -1240,13 +1271,14 @@ export class OfficeScene extends Phaser.Scene {
       event.id.startsWith('publication-') && Math.abs(Date.now()-event.occurredAt)<120000);
     for (const station of this.stations) {
       const { prop, image, graphic } = station;
+      graphic.setAlpha(image.alpha);
       const id = prop.agentId ?? "";
       const active = seatedIds.has(id);
       const step = instant ? 1 : delta / 350;
       station.amount = Phaser.Math.Clamp(station.amount + (active ? step : -step), 0, 1);
       const working = active && this.actors.get(id)?.agent.status === "working";
       const frame = working && !instant ? Math.floor(time / 185) : 0;
-      const key = [image.x, image.y, image.depth, station.amount, working, published, frame].join(":");
+      const key = [id, station.role, image.x, image.y, image.depth, station.amount, working, published, frame].join(":");
       if (station.lastPaint === key) continue;
       station.lastPaint = key;
       paintStation(
@@ -1262,7 +1294,7 @@ export class OfficeScene extends Phaser.Scene {
         station.role, published, id,
       );
     }
-    if (this.sun.daylight < 1 && !this.exterior) {
+    if (this.sun.daylight < 1 && !this.exterior && !this.dedicatedSky) {
       const occupied = this.state.areas.map((area) => {
         const plan=this.suites.get(area.id);
         if(!plan)return true;

@@ -67,7 +67,7 @@ export function planOfficeLife(
       const seed=hash(a.id);
       const phase=(now+seed%cycle)%cycle;
       const turn=Math.floor((now+seed%cycle)/cycle);
-      const first=paired ? paired[(seed+turn)%3+(phase<14000?0:3)] :
+      const first=key==='cinema'?seed%stations.length:paired ? paired[(seed+turn)%3+(phase<14000?0:3)] :
         key==='openCinema'?phase<9000?6:phase<18000?7:(seed+turn)%6:
         key==='track'&&phase<48000?(seed+turn)%4:(seed+turn)%stations.length;
       for(let i=0;i<stations.length;i++){

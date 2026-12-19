@@ -116,12 +116,34 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
   }
   function shop(x:number,y:number,id:Shop,label:string,color:string,wall:string){
     const on=open(id), bright=on?lit:ivory;
+    // Recessed storefronts, sun-facing reveals and a narrow right-hand return.
     r(x-67,y+8,144,195-y,shadow);
-    box(x-71,y,142,201-y,night?'#494869':wall);
-    for(let j=y+6;j<121;j+=5){
-      r(x-69,j,138,1,'#381f3d20');
-      for(let i=0;i<10;i++)r(x-69+i*13+(j%2)*6,j-4,1,4,shadow);
+    for(let k=0;k<6;k++){
+      r(x+71+k,y+k+1,1,199-y,night?'#282a44':'#6e5153');
+      r(x+71+k,y+k+1,1,4,steel);
     }
+    box(x-71,y,142,201-y,night?'#494869':wall);
+    const wood=id==='restaurant',masonry=id==='books',metal=id==='store';
+    if(wood||metal){
+      // Dark wood slats and a metal rainscreen have different joint spacing.
+      const stride=wood?5:13;
+      for(let k=-69;k<68;k+=stride){
+        r(x+k,y+4,1,118-y,shadow);r(x+k+1,y+4,1,118-y,'#ffedb755');
+        if(wood)r(x+k+2,y+12+(k+69)%18,1,9,'#753e3536');
+      }
+    }else{
+      const height=masonry?9:5,width=masonry?24:13;
+      let course=0;
+      for(let j=y+6;j<121;j+=height){
+        r(x-69,j,138,1,'#381f3d35');
+        for(let u=-69+course%2*Math.floor(width/2);u<68;u+=width){
+          r(x+u,j-height+1,1,height-1,shadow);
+          if((u+course)%3===0)r(x+u+1,j-height+1,Math.min(width-1,68-u),height-1,'#ffedc624');
+        }
+        course++;
+      }
+    }
+    r(x-69,y+5,3,117-y,'#ffecc040');r(x+58,y+5,11,117-y,'#1a153436');
     for(const dx of [-58,20]){
       box(x+dx,y-9,30,11,steel);
       for(let k=0;k<6;k++)r(x+dx+3+k*4,y-7,2,6,ink);
@@ -133,6 +155,22 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
       const u=x-61+j*26;
       glass(u,p,19,21,on&&j%3===0);
       r(u+9,p+1,2,19,ink);r(u,p+6,19,2,ink);box(u-2,p+19,23,4,ivory);
+    }
+    if(masonry){
+      for(const dx of [-63,-37,-11,15,41]){
+        box(x+dx,111,24,4,ivory);
+        for(let k=0;k<5;k++)r(x+dx+2+k*4,103,2,8,steel);
+        r(x+dx,102,24,2,ink);
+      }
+    }
+    if(id==='grocery'){
+      // Industrial skylights over the market hall.
+      for(const wing of [-65,34]){
+        for(let k=0;k<6;k++){
+          r(x+wing+k*5,y-5-k*2,6,5+k*2,ink);
+          r(x+wing+k*5+1,y-4-k*2,4,4+k*2,night?'#49737d':'#9cdae1');
+        }
+      }
     }
     for(const edge of [-69,65]){
       r(x+edge,y+10,5,112-y,'#3e223845');
@@ -228,8 +266,15 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
     }
     door(x,on);
     box(x-72,145,144,14,color);
+    r(x-68,158,136,7,shadow);
     for(let i=0;i<14;i++){
       const left=x-70+i*10, tone=i%2?color:ivory;
+      if(metal||masonry){
+        r(left,146,10,10,masonry?ivory:steel);
+        r(left,146,1,9,shadow);r(left+1,147,8,1,'#fffee887');
+        if(i%2===0)r(left+2,154,6,1,on?lit:ink);
+        continue;
+      }
       r(left,146,10,10,tone);disc(left+4,156,5,4,ink);disc(left+4,155,5,4,tone);
     }
     pot(x-58,201);pot(x+58,201);
@@ -237,6 +282,12 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
   }
   function tower(){
     r(244,6,2,20,steel);r(243,6,4,3,'#ff5f6c');
+    // A stepped service penthouse and light-catching fins give the HQ a side elevation.
+    for(let i=0;i<7;i++){
+      r(316+i,23+i,1,25,night?'#20324a':'#405771');
+      r(330+i,46+i,1,154,night?'#172c40':'#395876');
+      if(i%2)r(330+i,50+i,1,141,'#6799a97d');
+    }
     box(203,15,94,36,steel);box(184,23,132,124,ink);box(170,46,160,154,steel);
     box(184,28,132,122,'#27435b');
     const rows=Math.max(3,Math.min(11,Math.ceil(levels/2)));

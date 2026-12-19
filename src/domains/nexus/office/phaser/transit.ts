@@ -1,3 +1,5 @@
+import {crossing80} from './crossing80';
+export {signalTrip} from './crossing80';
 import {streetSchedule70} from '../citizens70';
 type Canvas = CanvasRenderingContext2D;
 type Mode = 'bike'|'car'|'bus';
@@ -127,12 +129,18 @@ export function ride(c:Canvas,x:number,y:number,mode:Mode,direction:Direction,t:
   c.restore();
 }
 
-function pedestrian(c:Canvas,x:number,y:number,d:Direction,t:number,i:number,rain:boolean,still=false){
+function pedestrian(c:Canvas,x:number,y:number,d:Direction,t:number,i:number,rain:boolean,still=false,vertical:Direction|0=0){
   place(c,x,y,d);
   const r=pixels(c),skin=skins[i%4],hair=i%3===1?'#653838':ink;
   const stride=still?0:Math.sin(t/140+i)*2;
   r(-4,-1,10,2,'#18253655');
-  for(const step of [-stride,stride]){
+  if(vertical){
+    for(const side of [-1,1]){
+      const foot=side*2;
+      const lift=Math.max(0,side*stride);
+      r(foot-1,-7,3,7-lift,ink);r(foot-1,-1-lift,3,1,cream);
+    }
+  }else for(const step of [-stride,stride]){
     r(step-1,-7,2,6,ink);r(step-1,-2,3,2,ink);r(step,-1,3,1,cream);
   }
   c.translate(0,Math.abs(stride)>1?0:-1);
@@ -141,12 +149,24 @@ function pedestrian(c:Canvas,x:number,y:number,d:Direction,t:number,i:number,rai
   r(-1,-18,5,5,skin);r(2,-17,1,2,ink);r(-2,-19,5,1,hair);
   if(i%3===1){r(-5,-20,3,4,hair);r(-5,-17,2,4,hair);}
   if(i%4===0){r(-4,-21,8,3,'#f9c856');r(-1,-19,7,1,'#db9043');}
+  if(vertical){
+    r(-4,-20,9,7,hair);
+    if(vertical>0){
+      r(-3,-18,7,5,skin);r(-2,-17,1,2,ink);r(2,-17,1,2,ink);
+    }else{
+      r(-3,-13,7,6,ink);r(-2,-12,5,4,'#b46c46');r(-2,-11,5,1,'#e69967');
+    }
+    for(const side of [-1,1]){
+      r(side*5-1,-13,2,4+stride*side,coats[i%coats.length]);
+      r(side*5-1,-9+stride*side,2,2,skin);
+    }
+  }
   if(rain){
     r(5,-26,1,16,ink);r(1,-11,5,2,skin);
     const color=coats[(i+3)%coats.length];
     r(-7,-25,20,2,ink);r(-6,-27,18,3,color);r(-4,-29,14,3,color);
     r(1,-30,6,4,color);r(3,-31,1,2,ink);r(-3,-28,5,1,cream);
-  }else{
+  }else if(!vertical){
     r(-1-stride,-13,2,5,coats[i%coats.length]);r(-1-stride,-9,2,2,skin);
     if(i%3===0){
       r(-2-stride,-7,4,2,ink);r(-3-stride,-6,6,5,'#b66e40');r(-3-stride,-6,5,4,'#ffcd80');
@@ -155,11 +175,27 @@ function pedestrian(c:Canvas,x:number,y:number,d:Direction,t:number,i:number,rai
   c.restore();
 }
 
-// One stop per block. Smooth braking and departure leave a four-second dwell for boarding.
-function stopPosition(ms:number){
-  const cycle=Math.floor(ms/16000),phase=loop(ms,16000);
-  const p=clip((phase-4000)/12000);
-  return {offset:500*(cycle+p*p*(3-2*p)),door:clip(Math.min((phase-250)/500,(3750-phase)/500))};
+function signal(c:Canvas,x:number,y:number,route:ReturnType<typeof crossing80>,night:boolean){
+  const r=pixels(c);
+  r(x-4,y,10,2,'#13263669');r(x-1,y-32,3,33,ink);r(x,y-13,1,12,steel);
+  r(x-5,y-34,11,22,ink);r(x-4,y-33,9,20,'#364352');r(x-5,y-34,11,1,steel);
+  const lamps=['red','amber','green'];
+  for(let i=0;i<3;i++){
+    const lit=route.lamp===lamps[i];
+    const color=['#ff5555','#ffca48','#52f4ae'][i];
+    const top=y-32+i*6;
+    r(x-3,top,7,6,rubber);
+    if(lit&&night)r(x-6,top-3,13,12,color+'30');
+    r(x-2,top+1,5,4,lit?color:'#424854');
+    if(lit)r(x-1,top+1,3,1,cream);
+  }
+  // Small, separate walk display faces the pedestrians, not the driver.
+  const dx=x+(y>300?7:-15);
+  r(dx,y-18,9,12,ink);
+  const go=route.walk?'#50fab4':'#ff6055';
+  r(dx+3,y-17,3,2,go);r(dx+3,y-14,3,4,go);
+  r(dx+(route.walk?1:3),y-10,2,3,go);r(dx+(route.walk?6:4),y-10,2,3,go);
+  r(dx+1,y-14,2,route.walk?2:4,go);r(dx+6,y-14,2,route.walk?2:4,go);
 }
 
 export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:readonly Occupant[]=[],hour=night?22:12){
@@ -169,7 +205,12 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
   const reserved=(x:number,y:number)=>agents.some(p=>Math.abs(p.y-y)<16&&Math.abs(p.x-x)<78);
   const moving=(x:number,y:number,mode:Mode,d:Direction,i:number,door=0)=>{
     if(!inView(x)||reserved(x,y))return;
-    place(c,x,y,d);vehicle(c,mode,t,night,i,door,rain);c.restore();
+    place(c,x,y,d);vehicle(c,mode,route.offset*20,night,i,door,rain);
+    if(mode!=='bike'&&route.lamp!=='green'){
+      const rear=mode==='bus'?-37:-21;
+      const r=pixels(c);r(rear-3,-3,7,5,'#ff384b55');r(rear,-2,3,3,'#ff8674');
+    }
+    c.restore();
   };
   for(let row=0;row<3;row++){
     const dir=row===1?-1:1;
@@ -180,11 +221,11 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
   }
   // A four-second pedestrian phase is shared by every crossing. Vehicles brake
   // to positions between the crossings in both directions.
-  const route=stopPosition(t);
+  const route=crossing80(t);
   const arrivals=(schedule.rush?[66,191,287,380]:schedule.quiet?[260]:[66,210,356]).map(gap=>gap-route.offset);
   // Passengers walk to the front door from the kerb and vanish behind the bus.
   // The alighting passenger continues into the block, away from the traffic lane.
-  const phase=loop(t,16000);
+  const {phase,cross}=route;
   for(let i=0;i<4;i++){
     const door=101+500*i;
     if(!inView(door)||reserved(door+24,269))continue;
@@ -213,23 +254,20 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
   }
   for(let i=0;i<4;i++){
     const x=i*500+250;
-    const green=phase>=250&&phase<3750;
-    for(const sign of [-1,1]){
-      const sx=x+sign*30,sy=sign<0?248:318;
-      c.fillStyle='#213441';c.fillRect(sx,sy-20,3,20);c.fillRect(sx-3,sy-24,9,13);
-      c.fillStyle=green?'#583e45':'#f66660';c.fillRect(sx-1,sy-22,5,4);
-      c.fillStyle=green?'#50f2ad':'#305456';c.fillRect(sx-1,sy-17,5,4);
-    }
-    const cross=clip((phase-500)/2900);
+    if(!inView(x))continue;
+    signal(c,x+36,248,route,night);
+    signal(c,x-36,318,route,night);
+    c.fillStyle='#e5dfd3';
+    c.fillRect(x+31,255,2,24);c.fillRect(x-33,286,2,24);
     for(let person=0;person<2;person++){
       const returning=Math.floor(t/16000)%2===1;
       const y=245+75*(returning?1-cross:cross);
       const walk=clip((phase-3600)/5700);
       const dx=Math.min(walk,1-clip((phase-9300)/6100))*75;
-      pedestrian(c,x+person*13-6+dx,y,phase>9300?-1:1,t,2*i+person,rain,dx===0&&!green);
+      pedestrian(c,x+person*13-6+dx,y,phase>9300?-1:1,t,2*i+person,rain,dx===0&&(cross===0||cross===1),cross>0&&cross<1?(returning?-1:1):0);
     }
   }
   for(let i=0;i<5;i++){
-    moving(loop(440*i-route.offset,2200)-100,327,'bike',-1,i);
+    moving(loop(500*i-route.offset,2500)-100,327,'bike',-1,i);
   }
 }

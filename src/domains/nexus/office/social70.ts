@@ -16,6 +16,11 @@ const uniforms:readonly [Appearance['topStyle'],string,string][]=[
   ['hoodie','#405890','#6ad9ee'],['sweater','#b36762','#f2c586'],
   ['polo','#317382','#b5dfcc'],['blouse','#825a93','#efc5e7'],
 ];
+const supportUniforms={
+  facilities:['polo','#2c847a','#bcedb6','cap'],
+  supplies:['jacket','#b76839','#ffda72','cap'],
+  security:['shirt_tie','#364766','#e4bc68','glasses'],
+} as const;
 const deskTopics=['Uma revisão?','Vamos conferir?','Veja este rascunho.','Uma ideia…','Que tal este plano?'];
 const pairTopics=[['Pausa pro café?', 'Vamos!'],['Um café?', 'Sem açúcar!'],['Vamos juntos?', 'Já vou!']];
 
@@ -36,6 +41,29 @@ export function staffErrands(crew:readonly TeamActor[],leaders:readonly OfficeAg
         facing:i?'left':'right',propId:counter.id,
       });
     });
+  }
+  const attendant=crew.find(a=>a.support&&!a.responding);
+  if(attendant){
+    const stop=attendant.checkpoint??0;
+    const kinds=attendant.support==='security'?['whiteboard','bookshelf','desk']:
+      attendant.support==='facilities'?['plant','kitchen-counter','coffee-table']:['bookshelf','whiteboard','desk'];
+    const points=props.filter(p=>!p.hidden&&kinds.includes(p.kind));
+    // Once per round the attendant visits the next room instead. The default
+    // area target is also the fallback whenever everyone is using the props.
+    const reservations=Array.from(life.values());
+    const index=stop%(points.length+1);
+    if(index!==points.length)for(let n=0;n<points.length;n++){
+      const target=points[(index+n)%points.length];
+      if(reservations.some(p=>p.propId===target.id))continue;
+      const side=target.x>50?-1:1;
+      const x=target.x+side*(target.size*.375+22)/10;
+      const y=target.y;
+      if(reservations.some(p=>Math.hypot((p.x-x)*10,(p.y-y)*6.4)<35))continue;
+      life.set(attendant.id,{x,y,facing:side>0?'left':'right',moving:false,social:false,seated:false,
+        label:attendant.support==='security'?'Em ronda':attendant.support==='supplies'?'Reposição':
+          target.kind==='plant'?'Regando':'Organizando'});
+      break;
+    }
   }
   const courier=crew.find(a=>!a.responding&&a.errand==='documents');
   if(!courier||!leaders.some(l=>l.id===courier.supervisorId&&l.status==='working'&&!l.walking))return;
@@ -63,6 +91,19 @@ export function staffPace(person:TeamActor,actor:ActorView,cast:Cast){
 
 export function staffSocial(person:TeamActor,time:number,s:Scene):Action {
   const look=s.appearance;
+  if(person.support){
+    const [style,top,accent,accessory]=supportUniforms[person.support];
+    look.topStyle=style;look.top=top;look.topAccent=accent;
+    look.lanyard=accent;look.accessory=accessory;look.accessoryColor=top;
+    look.pattern=person.support==='security'?'plain':'stripe';
+    look.bottomStyle='pants';look.bottom='#293548';
+    if(s.still||s.celebrating||person.responding||!s.planLabel)return {};
+    const held=person.support==='supplies'?'box':person.support==='security'?'phone':
+      s.planLabel==='Regando'?'water':'tray';
+    if(!s.arrived||s.moving)return {held};
+    const phase=(time+person.look*391)%15600;
+    return {held,pose:phase<3600?'use':'stand',bubble:phase<1400?s.planLabel:undefined};
+  }
   if(look.pattern!=='sports'&&person.status==='working'){
     const uniform=uniforms[person.department??-1]??['polo','#526d88','#ebbc7d'];
     look.topStyle=uniform[0];look.top=uniform[1];look.topAccent=uniform[2];

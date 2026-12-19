@@ -25,6 +25,12 @@ export const venueTemplates = venueIds.map(id => ({
 }));
 
 export function lifeFloor(operationId:string,key:Venue,id:string='life-'+key):OfficeFloor {
+  if(key==='cinema'){
+    const [name,purpose,floorColor,floorStyle]=venues.cinema;
+    return {id,name,purpose,floorColor,floorStyle,operationId,
+      areas:[{id:'life-cinema-'+id+'-auditorium',name:'Sala de cinema',x:50,y:50,color:floorColor,kind:'presentation',openPlan:true}],
+      props:[{id:'life-cinema-'+id+'-lift',kind:'elevator',name:'Elevador',x:50,y:93,size:86}]};
+  }
   return buildVenue(operationId,key,id,false);
 }
 
@@ -101,10 +107,11 @@ export function installLifeFloors(floors: OfficeFloor[], operationId: string) {
 // Only upgrade the original generated annexes. Keep edited rooms and furniture intact.
 export function upgradeVenue(floor:OfficeFloor,agents:readonly {areaId?:string}[]=[]):OfficeFloor {
   const key=venueOf(floor.areas[0]);
-  if(!key||!floor.props||!floor.areas.some(a=>a.name==='Descanso'))return floor;
+  const legacy=floor.areas.some(a=>a.name==='Descanso');
+  if(!key||!floor.props||(!legacy&&!(key==='cinema'&&floor.areas.length===3)))return floor;
   const next=lifeFloor(floor.operationId,key,floor.id);
-  const count=key==='garden'?3:2;
-  const previous=buildVenue(floor.operationId,key,floor.id,true);
+  const count=key==='cinema'?0:key==='garden'?3:2;
+  const previous=buildVenue(floor.operationId,key,floor.id,legacy);
   const same=(a:object,b:object)=>Object.entries(a).every(([k,v])=>Reflect.get(b,k)===v)
     &&Object.entries(b).every(([k,v])=>Reflect.get(a,k)===v);
   const matches=(items:object[],expected:object[])=>items.length===expected.length&&items.every((a,i)=>same(a,expected[i]));

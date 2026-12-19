@@ -61,6 +61,43 @@ function pen(c:Canvas,night:boolean){
     c.restore();
   }
   const steel=night?'#677d98':'#adb9bd',timber=night?'#94664f':'#df985b';
+  function operator(x:number,y:number){
+    // Helmet, visor and a hand on the controls behind the cab glazing.
+    r(x,y,6,7,safety);r(x,y-4,5,5,'#e69865');
+    r(x-1,y-6,7,2,yellow);r(x-1,y-5,8,1,pale);
+    r(x+3,y-3,2,1,ink);r(x+3,y+2,4,2,pale);
+  }
+  function foreman(t:number,seed:number){
+    // Signal the crane operator from outside the load's travel envelope.
+    person(61,167,-1,0,seed+1,false,true);
+    const wave=Math.sin(t*4)*4;
+    beam(57,155,52,152+wave,pale);
+    beam(52,152+wave,50,141+wave,ink);
+    r(45,141+wave,6,5,safety);
+    r(45,141+wave,5,1,yellow);
+  }
+  function mixer(t:number){
+    // A small portable concrete mixer on two wheels, not part of the crane.
+    box(21,168,29,4,ink);
+    for(const x of [22,41]){box(x,169,7,6,ink);r(x+2,170,3,3,steel);}
+    beam(27,169,33,151,ink,2);beam(45,169,36,151,ink,2);
+    box(28,144,16,19,yellow);
+    box(24,148,23,10,yellow);
+    box(21,149,6,8,steel);
+    for(let i=0;i<3;i++){
+      const phase=t*2.6+i*Math.PI*2/3;
+      if(Math.cos(phase)>0)r(28,152+Math.sin(phase)*8,15,2,safety);
+    }
+    r(32,151,6,4,ink);r(34,152,2,2,steel);
+    const tilt=Math.max(0,Math.sin(t*1.4));
+    if(tilt>.3){
+      for(let k=0;k<5;k++){
+        const p=(t*1.7+k*.2)%1;
+        r(21-p*7,154+p*p*15,3,3,steel);
+      }
+    }
+    box(7,167,17,5,'#7c8da2');
+  }
   function site(stage:number,t:number,seed:number,index:number,name?:string){
     // Cover only the lot being developed, leaving adjoining street lamps clear.
     const roof=[33,25,31,25,38,30][index]??25;
@@ -99,6 +136,9 @@ function pen(c:Canvas,night:boolean){
       for(let j=0;j<5;j++)box(-54+j*8,157,6,6,steel);
       box(-55,145,40,12,yellow);box(-48,126,22,21,yellow);
       box(-45,129,16,15,night?'#ffe68b':'#5a99ac');r(-38,130,2,13,ink);
+      operator(-35,137);
+      r(-44,123,5,3,Math.sin(t*5)>0?yellow:safety);
+      foreman(t,seed);
       const x=5+8*Math.sin(t),y=114+7*Math.cos(t),v=138+14*Math.cos(t);
       for(const [w,col] of [[5,ink],[3,yellow]] as const){
         beam(-21,146,x,y,col,w);beam(x,y,23,v,col,w);
@@ -146,6 +186,7 @@ function pen(c:Canvas,night:boolean){
         for(let i=0;i<15;i++)r(-63+8*i,height+3,4,2,ink);
         box(-62,height+7,15,12,steel);
         box(-33,height+7,15,15,yellow);box(-31,height+9,11,10,'#538da2');
+        operator(-29,height+15);
         const hook=19+22*Math.sin(t*.52),v=height+38+14*Math.sin(t*.92);
         box(hook-4,height+6,9,5,'#5b6b73');
         r(hook,height+10,1,v-height-10,ink);
@@ -155,7 +196,31 @@ function pen(c:Canvas,night:boolean){
       }
     }
     if(stage>0){
-      person(37*Math.sin(t*.53),178,Math.cos(t*.53)>0?1:-1,Math.sin(t*8)*1.5,seed,false,true);
+      if(stage===2)mixer(t);
+      if(stage===3)foreman(t,seed);
+      // Bring timber from the stack to a work station, pause for the handoff
+      // and return empty. Keep a clear walking lane in front of the plant.
+      const span=stage===2?30:64,phase=t%12;
+      const out=clamp((phase-1)/4),back=clamp((phase-7)/4);
+      const x=-33+span*(out-back);
+      const walking=out>0&&out<1||back>0&&back<1;
+      person(x,176,phase<6?1:-1,walking?Math.sin(t*8)*1.5:0,seed,false,true);
+      if(phase>.5&&phase<5.7){
+        box(x-8,165,23,5,timber);r(x+3,166,3,3,pale);
+      }
+      if(stage===4){
+        const lift=4*Math.sin(t*1.8);
+        box(24,113+lift,40,4,steel);
+        for(const pos of [27,60])r(pos,59,1,54+lift,ink);
+        person(43,113+lift,-1,0,seed+2,false,true);
+        const drill=36+Math.sin(t*28);
+        r(drill-5,101+lift,8,4,yellow);
+        r(drill-8,102+lift,4,1,ink);
+        if(Math.sin(t*4)>.1)for(let j=0;j<4;j++){
+          const spark=(t*4+j/4)%1;
+          r(drill-8-spark*(3+j),102+lift+spark*spark*8,1,2,pale);
+        }
+      }
       for(let i=0;i<3;i++)box(-67,175-i*6,30,6,timber);
     }
     box(-72,179,144,21,night?'#2a4356':'#467180');

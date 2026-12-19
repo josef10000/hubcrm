@@ -45,6 +45,8 @@ export interface TeamActor extends OfficeAgent {
   briefingSeat?:number;
   errand?:'documents'|'coffee'|'returnCoffee';
   department?:number;
+  support?:'facilities'|'supplies'|'security';
+  checkpoint?:number;
   coffeeSide?:0|1;
 }
 
@@ -166,6 +168,28 @@ export function projectTeam({leaders,size,realWork,floors,current,areas,props,vi
       const [a,b]=pairs[round%pairs.length];
       a.briefingSeat=1;b.briefingSeat=3;
     }
+  }
+  // Admit a single attendant only after every regular shift and real assignment.
+  // The floor has its own local staff, never added to a leader's roster.
+  if(crew.length<Math.min(capacity,8)&&groups.length&&!venueOf(areas[0])){
+    const shift=minutes<360||minutes>=1260?'security':minutes<780?'facilities':'supplies';
+    const [role,color,start,end]={
+      facilities:['Serviços gerais','#2c847a',6,13],
+      supplies:['Almoxarifado','#b76839',13,21],
+      security:['Vigilância','#364766',21,6],
+    }[shift] as [string,string,number,number];
+    const id='~support/'+current+'/'+shift;
+    const seed=hash(id);
+    const checkpoint=Math.floor((now+seed%45000)/45000);
+    const area=rooms[checkpoint%rooms.length];
+    crew.push({
+      id,role,color,name:people[seed%people.length]+' '+families[(seed>>>10)%families.length],
+      supervisor:'Infraestrutura',supervisorId:'~support/'+current,responding:false,
+      floorId:current,areaId:area.id,look:seed%9000,support:shift,checkpoint,
+      workStart:hour(start),workEnd:hour(end),pace:'slow',personality:'calm',
+      // Reserve no workstation or leisure seat. staffErrands plans this route.
+      walking:true,status:'idle',task:'',update:'Apoio local',
+    });
   }
   return {crew,desks:fitted};
 }

@@ -68,3 +68,12 @@ describe('Local virtual teams',()=>{
     expect(projectTeam({...base,size:0})).toEqual({crew:[],desks:[]});
   });
 });
+
+it('rotates local support shifts without consuming a desk, a real identity or an editor slot',()=>{
+  const projection=(h:number,m=0)=>projectTeam({...base,leaders:leads.slice(0,1),size:2,
+    now:new Date(2026,11,17,h,m).getTime()});
+  const shifts=[8,14,23].map(h=>projection(h).crew.find(a=>a.support));
+  expect(shifts.map(a=>a?.support)).toEqual(['facilities','supplies','security']);
+  expect(projection(8,2).crew.find(a=>a.support)?.checkpoint).not.toBe(shifts[0]?.checkpoint);
+  for(const {agentId} of projection(8).desks)expect(agentId?.startsWith('~support/')).not.toBe(true);
+});
