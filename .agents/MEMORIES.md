@@ -1349,3 +1349,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Preservar as rotinas locais, a prioridade do trabalho real e a separação entre equipe visual e agentes. Vestiário com duchas privativas e circulação aberta. Não replicar salas de descanso em andares especializados. Na hidratação, migrar apenas anexos originais sem personalizações nem agentes vinculados ao anexo.
 - Evolução reúne histórico ilustrado de dias observados, eventos, construção progressiva e narração opcional do navegador. Dados locais por usuário e organização. A cidade não depende de modelos de IA para animar a rotina.
 - Gateway opcional em deploy/operations-gateway/CITY.md. Configuração somente no servidor, SQLite persistente, WS de leitura com ticket único, organização pareada, resumos horários e eventos do Hermes. Sem VPS não há coleta contínua com a tela fechada. Manter custos e privacidade sob controle e nunca inferir vendas de movimentação simulada.
+
+## Escala e movimento no Office
+
+- O mundo é alargado pelo panorama. Compensar a escala horizontal nos detalhes físicos da cafeteria e dos pets sem deslocar os pontos de interação. As medidas do atendente usam os personagens de 32 × 48 como referência. Manter máquinas, xícaras e bandejas alinhadas à animação.
+- `phaser/petMotion.ts` calcula direção com base na velocidade da trajetória. Testar ida, volta, pausas, brincadeiras e diferentes proporções de tela. O deslocamento em relação ao centro não indica a direção do animal.

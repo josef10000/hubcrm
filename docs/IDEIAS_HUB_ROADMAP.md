@@ -89,3 +89,14 @@ Em Office, selecione diretamente o andar para ver equipes, estações e atividad
 Em Cidade, a câmera percorre a avenida e seus arredores, com rio, pontes, parque e trem. A expansão vincula obras aos avanços observados. Visitantes e funcionários são representações visuais. Em Evolução, o histórico de expansão permite percorrer os dias registrados. A reprodução é uma ilustração dos dados disponíveis. A voz depende de uma voz local em português no dispositivo.
 
 Para a etapa com VPS, siga [o guia do gateway](../deploy/operations-gateway/CITY.md). O modo local continua disponível sem IA. O acompanhamento de missões depende da ativação do executor. Os eventos comerciais individuais com a tela fechada dependem de integrar cada produtor.
+
+## Referências visuais para Office e Cidade
+
+A cafeteria usa um atendente em escala de agente, objetos pequenos com largura estável, serviço alternado e vapor. No clube e no parque, os animais viram no retorno dos percursos. Nenhum pacote externo foi incorporado.
+
+Próximos estudos visuais, em ordem de impacto estimado
+
+1. Usar o agente como régua nas portas, mesas e máquinas. Separar o piso expansível dos objetos de tamanho estável e mostrar uma prévia em três proporções. Referência de mobiliário e animação em [Modern Interiors](https://limezu.itch.io/moderninteriors).
+2. No Office, organizar mobiliário em camadas com passagem atrás de bancos e balcões, sombra de contato e pontos de uso alinhados com as mãos. Ver a construção de mapas interativos no [WorkAdventure](https://workadventu.re/map-building/).
+3. Na Cidade, dar identidade a cada quarteirão com materiais, arborização e iluminação próprias e manter sinalização comum entre eles. Usar transições entre piso e gramado, travessias e veículos que cedem passagem. Referência de ambientes urbanos em [Modern Exteriors](https://limezu.itch.io/modernexteriors).
+4. Dar rotinas reconhecíveis aos frequentadores locais, como buscar um café e voltar à praça em horários recorrentes. Referência de comunidade em [Stardew Valley](https://www.stardewvalley.net/). Preservar a distinção entre figurantes e agentes reais.

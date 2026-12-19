@@ -1,3 +1,4 @@
+import {clubMotion} from './petMotion';
 import type Phaser from 'phaser';
 
 type G=Phaser.GameObjects.Graphics;
@@ -144,18 +145,19 @@ export function drawDiscovery(ctx:CanvasRenderingContext2D,night:boolean){
   ctx.restore();
 }
 
-function pet(g:G,t:number,x:number,y:number,cat:boolean,active:boolean,coat:number,flip:number){
+function pet(g:G,t:number,x:number,y:number,cat:boolean,active:boolean,coat:number,flip:number,moving:boolean){
+  const sx=.57/(g.scaleX||1),sy=.57;
   const hop=active?Math.sin(t/93):Math.sin(t/440);
   const r=(dx:number,dy:number,w:number,h:number,c:number)=>{
-    g.fillStyle(c).fillRect(Math.round(x+(flip===1?dx:-dx-w)),Math.round(y+dy),w,h);
+    g.fillStyle(c).fillRect(Math.round(x+sx*(flip===1?dx:-dx-w)),Math.round(y+sy*dy),w*sx,h*sy);
   };
   const line=0x312d3c, pale=0xffebc7;
-  g.fillStyle(0x182334,.26).fillEllipse(x,y,40,10);
+  g.fillStyle(0x182334,.26).fillEllipse(x,y,40*sx,10*sy);
   for(const d of [-1,1]){
-    const lift=active?Math.max(0,Math.round(hop*d*5)):0;
+    const lift=moving?Math.max(0,Math.round(Math.sin(t/(active?93:155))*d*5)):0;
     r(10*d-4,-10-lift,8,12,line);r(10*d-2,-7-lift,5,7,pale);
   }
-  y+=Math.round(hop*2);
+  y+=Math.round(hop);
   for(let i=0;i<8;i++){
     const rise=i*(cat?3:1.5)+Math.sin(t/(active?72:220))*i*.6;
     r(-15-i,-13-rise,7,7,line);r(-14-i,-12-rise,5,5,i<6?coat:pale);
@@ -179,14 +181,11 @@ function pet(g:G,t:number,x:number,y:number,cat:boolean,active:boolean,coat:numb
 export function animatePets(g:G,t:number,occupied:Set<number>){
   for(let i=0;i<4;i++){
     const cat=i%2===1,active=occupied.has(i),phase=t+1700*i;
-    const u=active?(t%4300)/4300:0;
-    const chase=Math.max(0,Math.sin((u-.12)*Math.PI*1.15));
+    const {dx,dy,dir,moving,u,chase}=clubMotion(i,t,active);
     const x=[240,760,186,814][i],y=i<2?282:439;
-    const dx=active?(i===0?-93*chase:i===1?Math.sin(t/330)*46:i===2?6:-6):Math.sin(phase/1800)*40;
-    const dy=i===0?-chase*52:i===1?-Math.abs(Math.sin(t/330))*Number(active)*14:0;
-    pet(g,phase,x+dx,y+dy,cat,active,[0xcb814a,0xaeabb3,0xe1bb8e,0xe99e51][i],dx>0?-1:1);
+    pet(g,phase,x+dx,y+dy,cat,active,[0xcb814a,0xaeabb3,0xe1bb8e,0xe99e51][i],dir,moving);
     if(active&&i===0){
-      const p=u<.44?Math.min(1,u/.44):chase;
+      const p=u<.44?u/.44:u<.55?1:chase;
       g.fillStyle(0x1e2630,.25).fillEllipse(x-104*p,y+12-60*p,16,6);
       g.fillStyle(0xf4bc51).fillCircle(x-104*p,y+10-60*p-Math.abs(Math.sin(2*Math.PI*p))*22,7);
     }
@@ -203,7 +202,7 @@ export function animatePets(g:G,t:number,occupied:Set<number>){
       }
     }
     if(active && phase%3500<1450){
-      const v=y+dy-48-Math.floor(phase%3500/100);
+      const v=y+dy-30-Math.floor(phase%3500/100);
       g.fillStyle(0xff8291).fillRect(x+dx-6,v,5,5).fillRect(x+dx+1,v,5,5).fillRect(x+dx-4,v+4,8,4).fillRect(x+dx-2,v+8,4,2);
     }
   }

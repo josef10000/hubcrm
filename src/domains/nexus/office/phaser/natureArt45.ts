@@ -1,3 +1,4 @@
+import {parkMotion} from './petMotion';
 import type Phaser from 'phaser';
 import type {NatureKey} from '../nature45';
 import type {FloorKit} from '../floorKit';
@@ -247,16 +248,21 @@ export function animateNature(g:Phaser.GameObjects.Graphics,key:NatureKey,t:numb
   }
   if(key==='petpark'){
     for(const [i,u] of [126,374,250,128,372].entries()){
-      const active=busy.has(i),p=time(i)/690,x=u+(active&&i<2?sin(p)*45:11);
-      const y=[128,131,123,251,251][i]-(active&&i===1?24*Math.pow(cos(p),6):0);
-      const d=active&&i<2?Math.sign(cos(p)):-1;
-      if(active&&i===0)oval(126+sin(p+.32)*48,124-8*abs(cos(p)),3,3,0xe14b42);
+      const active=busy.has(i);
+      const {phase:p,dx,dir:d,stride}=parkMotion(i,time(i),active);
+      const x=u+dx,ground=[128,131,123,258,258][i];
+      const jump=active&&i===1?19*Math.pow(cos(p),6):0;
+      const y=ground-jump;
+      if(active&&i===0)oval(126+sin(p+.32)*48,124-8*abs(cos(p)),2,2,0xe14b42);
       const coat=[0xe19241,0xfce1ac,0x4a4146,0xcd6146,0x996c54][i];
-      oval(x,y,10,2,0x243243,.28);
-      for(const dx of [-5,4])dot(x+dx,y-5,3,5,coat);
-      oval(x,y-7,8,5,coat);oval(x+d*6,y-11,6,6,coat);
-      dot(x+d*3,y-17,3,7,0x45312c);dot(x+d*8,y-12,2,2,0x181b25);
-      dot(x+d*10,y-9,3,2,0x283140);dot(x-d*10,y-12+sin(t/(active?80:260))*3,4,6,coat);
+      const sx=.64/(g.scaleX||1);
+      const mark=(a:number,b:number,w:number,h:number,color:number)=>
+        dot(x+(d===1?a:-a-w)*sx,y+b*.64,w*sx,h*.64,color);
+      oval(x,ground,10*sx,1.5,0x243243,.28);
+      for(const side of [-1,1])mark(side*5-1+side*stride*2,-6-Math.max(0,side*stride*3),3,6,coat);
+      oval(x,y-4.5,8*sx,3,coat);oval(x+d*6*sx,y-7,6*sx,3.7,coat);
+      mark(2,-17,3,7,0x45312c);mark(8,-12,2,2,0x181b25);
+      mark(10,-9,3,2,0x283140);mark(-11,-12+sin(t/(active?80:260))*3,4,6,coat);
       if(active&&i>=2){dot(x-2,y-24,6,3,0xf45365);dot(x,y-21,2,2,0xf45365);}
     }
   }
