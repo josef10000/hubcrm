@@ -93,6 +93,10 @@ export class OfficeScene extends Phaser.Scene {
   private get dedicatedSky(){
     return this.activityKey==='cinema'||this.activityKey==='observatory';
   }
+  private get closedWall(){
+    return this.campus==='garage'||['servers','nap','music','bowling'].includes(this.activityKey??'')||
+      /^life-(spa|studio)-/.test(this.state.areas[0]?.id??'')||isGamesFloor(this.state.areas);
+  }
   private get exterior(){ return !!outdoorKey(this.state.areas); }
   private sceneryObjects:Array<{image:Phaser.GameObjects.Image; w:number; h:number}>=[];
   private lastAnimation=-1;
@@ -169,7 +173,7 @@ export class OfficeScene extends Phaser.Scene {
     const rain = weather?.rain;
     this.nextSky = time + (reducedMotion ? 1000 : rain ? 65 : 150);
     this.sun = sunlight(now, lighting, weather);
-    if(!this.dedicatedSky)paintSky(this.sky.context, this.sun, now, !!rain, weather?.clouds ?? 0.2, reducedMotion,!this.exterior);
+    if(!this.dedicatedSky&&!this.closedWall)paintSky(this.sky.context, this.sun, now, !!rain, weather?.clouds ?? 0.2, reducedMotion,!this.exterior,!this.exterior);
     const { daylight, gold, shadow } = this.sun;
     const strength = daylight * (rain ? 0.08 : 1 - (weather?.clouds ?? 0.2) * 0.84);
     const tint = this.tint.clear();
@@ -182,7 +186,7 @@ export class OfficeScene extends Phaser.Scene {
     }
     if (this.state.editing) return;
     // Only the corridor touches the glazed exterior. End reflections at the sill.
-    if (this.exterior || this.campus==='garage'||this.dedicatedSky) return;
+    if (this.exterior || this.closedWall||this.dedicatedSky) return;
     for(let x=18;x<this.viewport.worldWidth-50;x+=76){
       for(let row=0;row<4;row++){
         tint.fillStyle(0xfff1ce,strength*(.14-row*.025))
@@ -210,7 +214,7 @@ export class OfficeScene extends Phaser.Scene {
         paintOutdoor(this.atmosphere,this.state,time,this.viewport.stretch,this.sun.daylight,this.sun.shadow);
         return;
       }
-      if(this.campus==='garage'||this.dedicatedSky){this.atmosphere?.clear();return;}
+      if(this.closedWall||this.dedicatedSky){this.atmosphere?.clear();return;}
       if (this.atmosphere) animateHall(this.atmosphere, this.state, time, this.viewport.stretch);
     });
     this.input.mouse?.disableContextMenu();
@@ -324,6 +328,19 @@ export class OfficeScene extends Phaser.Scene {
     ctx.save();
     ctx.scale(stretch,1);
     this.kit?.draw(ctx);
+    if(this.closedWall&&campus!=='garage'){
+      const tile=this.state.areas[0]?.id.startsWith('life-spa-');
+      ctx.fillStyle=tile?'#3c6874':'#202537';ctx.fillRect(0,0,1000,76);
+      for(let x=0;x<1000;x+=25){
+        ctx.fillStyle=tile?'#74999f':'#353b51';ctx.fillRect(x,5,23,62);
+        ctx.fillStyle='#141a2966';ctx.fillRect(x+20,5,3,62);
+      }
+      for(let x=50;x<1000;x+=150){
+        ctx.fillStyle='#151e30';ctx.fillRect(x-28,18,56,13);
+        ctx.fillStyle=tile?'#c1f6ff':'#ffdb99';ctx.fillRect(x-24,22,48,5);
+        ctx.fillStyle='#ffeaba19';ctx.fillRect(x-24,27,48,39);
+      }
+    }
     if(campus)drawCampus(ctx,campus);
     if(gallery)drawMuseum(ctx);
     const scenery=this.activityKey==="cinema"?[]:drawVenueScenery(ctx,this.state.areas,this.state.props);
@@ -334,7 +351,7 @@ export class OfficeScene extends Phaser.Scene {
     this.shadows = [];
     this.nextSky = 0;
     this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
-    if(!this.dedicatedSky)this.background.add(this.add.image(0, this.exterior?0:5, "shared-city").setOrigin(0).setDisplaySize(worldWidth,this.exterior?76:59));
+    if(!this.dedicatedSky&&!this.closedWall)this.background.add(this.add.image(0, this.exterior?0:5, "shared-city").setOrigin(0).setDisplaySize(worldWidth,this.exterior?76:59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
     this.obstacles = [
       games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },

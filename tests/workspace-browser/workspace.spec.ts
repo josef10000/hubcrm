@@ -737,12 +737,8 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await expect(page.locator('.office-weather')).toContainText('Chuva · 16 °C');
   await expect(page.getByRole('button',{name:/Desconectar cidade|Voltar ao automático/})).toHaveCount(0);
   await page.locator('.office-weather summary').click();
-  await selectHubOption(page.getByRole('combobox', { name: 'Iluminação do escritório', exact: true }), 'night');
-  const nightLight=page.getByRole('slider',{name:'Intensidade da luz noturna'});
-  await nightLight.focus();
-  await nightLight.press('End');
-  await expect(nightLight).toHaveValue('100');
-  expect(await page.evaluate(()=>localStorage.getItem('office-night-brightness'))).toBe('100');
+  await expect(page.getByRole('combobox',{name:'Iluminação do escritório'})).toHaveCount(0);
+  await expect(page.getByRole('slider',{name:'Intensidade da luz noturna'})).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.screenshot({path:'test-results/office-night-desktop.png'});
   await page.locator('.office-phaser-room .sr-only button').first().press('Enter');
@@ -757,6 +753,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   const furniture=page.locator('.office-editor-tools input[type="checkbox"]');
   const count=await furniture.count();
   await furniture.first().check();
+  await page.locator('.office-editor-tools summary').first().click();
   const art = page.locator('.office-editor-tools details').filter({hasText:'Arte local'});
   await art.locator('summary').click();
   await expect(page.locator('.office-editor-tools input[type=file]')).toHaveCount(1);
@@ -766,6 +763,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await art.getByRole('button',{name:'Restaurar arte original'}).click();
   await expect(art.getByRole('button',{name:'Restaurar arte original'})).toHaveCount(0);
   await art.locator('summary').click();
+  await page.locator('.office-editor-tools summary').first().click();
   await page.getByRole('button',{name:'Girar 90°',exact:true}).click();
   await page.getByRole('button',{name:'Duplicar',exact:true}).click();
   await expect(furniture).toHaveCount(count+1);
@@ -1327,7 +1325,7 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   const place=page.locator('[data-tour-location]');
   const button=(name:string)=>tour.getByRole('button',{name,exact:true});
   await enter.click();
-  await expect(tour.getByRole('button')).toHaveCount(5);
+  await expect(tour.getByRole('button')).toHaveCount(6);
   await expect(place).toHaveText('Andar principal');
   await button('Pausar passeio').click();
   await page.keyboard.press('Escape');
@@ -1484,5 +1482,40 @@ test('City expansion opens a product from a district and keeps simulated staff s
   await expect(ledger).toContainText('59,90');
   await page.evaluate(()=>document.documentElement.dataset.hubPrivacy='active');
   await expect(ledger).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('Hub City stays fixed and opens Office from the tower',async({page,request})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const {email,password}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.route('https://api.open-meteo.com/**',route=>route.fulfill({json:{
+    current:{precipitation:1,cloud_cover:70,weather_code:61},daily:{sunrise:[1700000000],sunset:[1700040000]}
+  }}));
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  await page.evaluate(()=>Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true}));
+  await page.getByRole('button',{name:'Hub City',exact:true}).click();
+  const canvas=page.locator('.hub-city90 canvas');
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-weather','rain');
+  await expect(page.locator('[data-tour-location]')).toHaveCount(0);
+  await page.waitForTimeout(3100);
+  await expect(page.getByRole('navigation',{name:'Controles da Hub City'})).toHaveCSS('opacity','0');
+  await page.mouse.move(310,200);
+  await page.getByRole('button',{name:'Aproximar',exact:true}).click();
+  await page.getByRole('button',{name:'Centralizar cidade'}).click();
+  await page.waitForTimeout(400);
+  await canvas.screenshot({path:'test-results/hub-city90.png'});
+  const box=(await canvas.boundingBox())!;
+  await canvas.click({position:{x:box.width/2,y:box.height*.48}});
+  await expect(page.getByRole('navigation',{name:'Passeio automático'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button',{name:'Tela cheia',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });

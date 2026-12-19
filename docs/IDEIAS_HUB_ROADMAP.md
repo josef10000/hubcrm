@@ -106,3 +106,9 @@ Próximos estudos visuais, em ordem de impacto estimado
 O cinema interno ocupa um único auditório de 48 lugares com telão animado e quatro fileiras. O observatório usa o próprio céu panorâmico. A sessão ao ar livre da cidade continua separada. A migração preserva andares editados. Para obter a versão nova em um espaço personalizado, crie um andar pelo modelo Cinema.
 
 O Office usa sombras de contato, ordem de desenho pela posição do móvel, portas deslizantes e objetos pessoais. As equipes de apoio trabalham em três turnos locais quando há espaço disponível. Na Cidade, os bairros têm pavimentos e fachadas variados, folhas ao vento, reflexos na chuva, semáforos e travessias. Frequentadores voltam às lojas nos horários de funcionamento. Os canteiros de obras usam animações de operários e equipamentos conforme a etapa da construção.
+
+## Hub City 9.0 — panorama da cidade
+
+Em Hub Office, **Hub City** abre a cidade inteira em tela cheia com câmera fixa. A roda e os botões ajustam o zoom. Arraste para explorar, centralize para recuperar o enquadramento e selecione a sede Hub Symples para entrar no Office. A opção **Tela cheia** mantém o passeio automático pelos interiores ou pela Cidade.
+
+Os 81 lotes formam uma cidade ilustrada. Obras e comemorações usam os sinais de progresso do Hub. Veículos, pedestres, animais e embarques são animações locais. O panorama acompanha a luz e o tempo de Carapicuíba com atualização meteorológica a cada 15 minutos. O ciclo de luz continua pelo relógio quando a consulta falha.

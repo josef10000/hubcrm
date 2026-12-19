@@ -11,7 +11,7 @@ interface City {
   country?: string;
 }
 const label = (city: City) => [city.name, city.admin1, city.country].filter(Boolean).join(", ");
-const defaultCity: City = {
+export const defaultCity: City = {
   name: "Carapicuíba",
   admin1: "São Paulo",
   country: "Brasil",
@@ -64,11 +64,12 @@ export async function forecast(city: City, signal: AbortSignal): Promise<Conditi
     updated: Date.now(),
   };
 }
-export function useOfficeWeather() {
-  const [city, setCity] = useState(saved);
+export function useOfficeWeather(fixed=false,enabled=true) {
+  const [city, setCity] = useState(fixed?defaultCity:saved);
   const [conditions, setConditions] = useState<Conditions>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if(!enabled)return;
     const controller = new AbortController();
     let nextRequest = 0;
     let lastRain = 0;
@@ -99,7 +100,7 @@ export function useOfficeWeather() {
       document.removeEventListener("visibilitychange", refresh);
       controller.abort();
     };
-  }, [city]);
+  }, [city,enabled]);
   function choose(c: City) {
     if (c === city) return;
     setCity(c);

@@ -1,8 +1,9 @@
-import { Building2, Landmark, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Map, Building2, Landmark, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import type { Route } from './city';
 import './OfficeFullscreenControls.css';
 
 interface Props {
+  onPanorama:()=>void;
   route: Route;
   cityAvailable: boolean;
   insideAvailable: boolean;
@@ -15,7 +16,7 @@ interface Props {
 }
 
 export function OfficeFullscreenControls({
-  route, cityAvailable, insideAvailable, onRoute, paused, onPause, sound, onSound, onExit,
+  onPanorama, route, cityAvailable, insideAvailable, onRoute, paused, onPause, sound, onSound, onExit,
 }: Props) {
   const Playback = paused ? Play : Pause;
   const AudioIcon = sound ? Volume2 : VolumeX;
@@ -29,6 +30,9 @@ export function OfficeFullscreenControls({
       <button type="button" disabled={!cityAvailable} aria-pressed={route === 'city'}
         onClick={() => onRoute('city')} aria-label="Cidade" title="Cidade">
         <Landmark size={18} aria-hidden="true"/><span>Cidade</span>
+      </button>
+      <button type="button" onClick={onPanorama} aria-label="Hub City" title="Hub City · Panorama fixo">
+        <Map size={18} aria-hidden="true"/><span>Hub City</span>
       </button>
       <button type="button" onClick={onPause} aria-label={action + ' passeio'} title={action + ' passeio'}>
         <Playback size={18} aria-hidden="true"/><span>{action}</span>

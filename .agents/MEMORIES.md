@@ -1360,3 +1360,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Retorno em `retorno-pre-cidade-hub-8.0` (126d430). Somente Office e Cidade, com Modo Vida e prioridade das tarefas reais. A projeção de apoio local respeita a lotação, sem permissões, credenciais ou tarefas reais.
 - Cinema único com 48 lugares fixos. O kit cinema é associado ao andar de vida existente, fora da instalação automática dos clubes. A migração reconhece os dois layouts originais anteriores e preserva personalizações e vínculos de agentes. Cinema e observatório usam cenários próprios sem janela, iluminação ou reflexos do corredor.
 - Preservar a escala de personagens e móveis em telas largas, profundidade pela borda física, sombras de contato e oclusão. A fase dos semáforos e a posição dos veículos usam o mesmo relógio. A abertura das lojas segue o horário local e independe do tema manual.
+
+## Hub City 9.0
+
+- Tag de retorno `retorno-pre-hub-city-9.0` em f8417b8. A câmera fixa é uma opção adicional no Office e na barra do passeio. Preservar as rotas Office e Cidade, o Modo Vida e a prioridade das tarefas reais.
+- `office/panorama90` carrega sob demanda. O panorama usa Canvas 2D com camadas estáticas em cache e os sinais de progresso existentes. Clique na sede ou use o botão acessível para ir ao Office. O Phaser continua nos interiores.
+- Luz automática em todas as visões. Ignorar preferências manuais antigas. O panorama acompanha Carapicuíba mesmo que o Office esteja configurado em outra cidade. Compartilhar a consulta meteorológica quando possível. Sem dados solares, usar o horário de São Paulo.
+- Cada ambiente deve ter no máximo uma vista externa coerente. Usar a faixa comum só onde há fachada visível. Preservar o céu próprio do observatório, a tela do cinema e as paredes fechadas de ambientes privados ou técnicos. Não sobrepor outra linha de prédios às paisagens externas.

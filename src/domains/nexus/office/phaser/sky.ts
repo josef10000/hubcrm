@@ -28,9 +28,10 @@ export function weatherDynamics(weather:Conditions | undefined, now:number){
 }
 
 export function sunlight(now: number, mode: string, weather?: Conditions) {
-  const d = new Date(now);
-  const dawn = weather?.sunrise ?? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 6).getTime();
-  const dusk = weather?.sunset ?? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18, 30).getTime();
+  // Carapicuíba fallback when the solar service is temporarily unavailable.
+  const midnight=Math.floor((now-10800000)/86400000)*86400000+10800000;
+  const dawn=weather?.sunrise??midnight+6*3600000;
+  const dusk=weather?.sunset??midnight+18.5*3600000;
   const manual: Record<string, number> = { morning: 0.038, day: 0.47, evening: 0.995, night: 1.45 };
   const progress = manual[mode] ?? (now - dawn) / (dusk - dawn);
   const edge = Math.min(progress, 1 - progress);
@@ -57,6 +58,7 @@ export function paintSky(
   cover: number,
   reduced: boolean,
   glazed = true,
+  skyline = true,
 ) {
   const { daylight: day, gold, angle, moon } = light;
   const w = ctx.canvas.width;
@@ -136,6 +138,7 @@ export function paintSky(
       for (const dir of [-1,1]) ctx.fillRect(bx+(dir===1?2:-2),by+flap,2,1);
     }
   }
+  if(!skyline)return;
   for (let layer = 0; layer < 2; layer++) {
     if (layer===1 && light.fog) {
       ctx.fillStyle=blend(0x546a86,0xc3d4d6,day);
