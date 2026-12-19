@@ -1,8 +1,10 @@
+import {direct70} from './director70';
 import { useEffect, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor, OfficeViewMode } from './officeModel';
 
 export type RotationOrder = 'life'|'operation'|'cinematic'|'random' | 'sequence' | 'smart' | 'documentary' | 'executive' | 'relax';
 type Tour = {
+  signals?:import('./cityTypes60').CityVisual60['events'];rain?:boolean;
   agents:OfficeAgent[];
   events?:{agentId?:string;occurredAt:number}[];
   live:boolean;
@@ -134,6 +136,23 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
   const occupied=tour?.agents.some(a=>a.floorId===floors[currentIndex]?.id&&a.status!=='offline');
   const seconds=occupied?24:rotationSeconds;
   const blocked=tour?.blocked;
+  const directed=useRef(0);
+  const lastCut=useRef(0);
+  const raining=useRef(tour?.rain);
+  const rainStart=useRef(0);
+  useEffect(()=>{
+    const now=Date.now();
+    if(!fullscreen||paused||blocked||!tour||mode!=='rotate-floors'){
+      directed.current=now;raining.current=tour?.rain;return;
+    }
+    if(tour.rain&&!raining.current)rainStart.current=now;
+    raining.current=tour.rain;
+    if(document.hidden||now-lastCut.current<12000)return;
+    const shot=direct70(floors,{...tour,signals:{...tour.signals,goal:Math.max(rainStart.current,tour.signals?.goal??0)}},directed.current,now);
+    if(!shot)return;
+    directed.current=shot.at;lastCut.current=now;
+    setTourAgentId(shot.agent??'');setFocusedFloorId(shot.floor);
+  },[fullscreen,paused,blocked,tour,floors,mode]);
   useEffect(() => {
     if (!fullscreen || mode !== 'rotate-floors' || paused || blocked || floors.length < 2) return;
     let currentId=focusedFloorId;

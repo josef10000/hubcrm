@@ -1,9 +1,10 @@
+import {upgradeVenue} from './lifeFloors';
 import {readAppearance} from '../officeArt/wardrobe';
 import { commonsFloor,isCommonsFloor,gymFloor,isGym } from "./commonsFloor";
 import { gamesFloor,isGamesFloor } from "./gamesFloor";
 import {
   defaultEventSettings, ensureOperationAgents, LEGACY_STORAGE_VERSION, MAIN_FLOOR_ID, MAIN_OPERATION_ID,
-  migrateFloorFurniture, migrateLegacyOperations, normalizeOfficeEvents, normalizeOfficeFloor,
+  upgradeOfficeAnnex, migrateFloorFurniture, migrateLegacyOperations, normalizeOfficeEvents, normalizeOfficeFloor,
   OLDER_STORAGE_VERSION, OLDER_SUPPORTED_STORAGE_VERSION, PREVIOUS_STORAGE_VERSION,
   starterAgents, starterFloors, starterOperations, STORAGE_VERSION,
 } from './officeModel';
@@ -47,7 +48,8 @@ function hasFloors(value: unknown): value is OfficeFloor[] {
 function hydrate(raw: Record<string, unknown>, legacy: boolean) {
   if (!hasFloors(raw.floors) || !Array.isArray(raw.agents) || !raw.agents.every(hasId)) return null;
 
-  const floors = raw.floors.map(legacy ? migrateFloorFurniture : normalizeOfficeFloor);
+  const floors = raw.floors.map(legacy ? migrateFloorFurniture : normalizeOfficeFloor)
+    .map(floor=>upgradeOfficeAnnex(upgradeVenue(floor,raw.agents as OfficeAgent[]),raw.agents as OfficeAgent[]));
   const agents = (raw.agents as OfficeAgent[]).map(agent => ({
     ...agent, appearance: readAppearance(agent.appearance), status: 'idle' as const, walking: false,
     activity: undefined, update: 'Disponível para receber uma tarefa',

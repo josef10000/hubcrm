@@ -1,15 +1,21 @@
+import {foliage70} from '../citizens70';
+import type {Conditions} from './sky';
 import {shops} from '../urbanHours';
 
 const palettes = [
   ['#192f3f','#19494a','#236459','#33805a','#64a55a','#add36c'],
   ['#262c43','#643644','#994147','#c35b49','#e8814d','#ffc66b'],
   ['#152e3d','#13424e','#205e61','#2f8270','#4da582','#88ce89'],
+  ['#2a3646','#37505d','#476570','#688580','#a4ac82','#d1ca95'],
+  ['#372b40','#843c58','#c25171','#d77792','#f0a7b1','#ffe0c6'],
   ['#121b2e','#15263a','#19384a','#21505b','#286163','#498377'],
   ['#151c30','#302538','#4a3046','#65394d','#844556','#ae625b'],
   ['#111b32','#112941','#13354c','#18485a','#216262','#407977'],
+  ['#151e32','#1f3145','#293f4f','#365666','#557072','#859385'],
+  ['#161b2c','#39243e','#582e49','#794062','#935677','#c9808e'],
 ];
 
-// Cache the six crowns. Drawing a complete sprite also fades the underlying
+// Cache the seasonal crowns. Drawing a complete sprite also fades the underlying
 // branches uniformly when an agent passes behind the tree.
 const crowns = new Map<number,HTMLCanvasElement>();
 function crown(key:number){
@@ -45,7 +51,11 @@ function crown(key:number){
   return image;
 }
 
-export function depth50(c:CanvasRenderingContext2D,index:number,t:number,hour:number,night:boolean,actors:{x:number;y:number}[]){
+export function depth50(c:CanvasRenderingContext2D,index:number,t:number,hour:number,night:boolean,actors:{x:number;y:number}[],weather?:Conditions){
+  const now=Date.now();
+  const month=new Date(now-10800000).getUTCMonth();
+  const wind=Math.max(0,Math.min(1,(weather?.windSpeed??7)/45));
+  const drift=-Math.sin((weather?.windDirection??270)*Math.PI/180);
   const r=(x:number,y:number,w:number,h:number,color:string)=>{
     c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);
   };
@@ -82,14 +92,24 @@ export function depth50(c:CanvasRenderingContext2D,index:number,t:number,hour:nu
       c.globalAlpha=alpha;
     }
   }
+  if(weather?.storm&&t>0){
+    // Matches the low-intensity flash in sky.ts without a full-screen strobe.
+    const age=now%23800;
+    if(age<1150){
+      c.globalAlpha=alpha*.14*Math.sin(age*Math.PI/1150);
+      r(0,60,500,140,'#bfceff');
+      for(let j=0;j<9;j++)r(j*56,255+j%3*16,42,2,'#dcedff');
+      c.globalAlpha=alpha;
+    }
+  }
   // Leave a broad sightline at the pedestrian crossing and both park entrances.
   for(const [i,base] of [40,108,182,322,395,461].entries()){
     const seed=index*19+i*7;
     const x=base+(seed*13)%15-7;
     const y=352+seed%6;
-    const key=(night?3:0)+(seed%9===2?1:seed%2===0?2:0);
+    const key=(night?5:0)+foliage70(month,seed);
     const shade=night?0:Math.round(sun*Math.min(34,x-1,499-x));
-    const sway=Math.round(1.15*Math.sin(t*1.4+seed)+.6*Math.sin(t*.61+seed));
+    const sway=t===0?0:Math.round((.8+wind*2)*Math.sin(t*(1.2+wind)+seed)+.6*Math.sin(t*.61+seed)+drift*wind*2);
     const w=40+seed%4*4;
     const h=30+seed%4*3;
     let visibility=1;
@@ -109,8 +129,8 @@ export function depth50(c:CanvasRenderingContext2D,index:number,t:number,hour:nu
     for(let j=0;j<6;j++)r(x+1+j,y-8-j,4,3,'#182332');
     c.drawImage(crown(key),x-w/2+sway,y-h-9,w,h);
     for(let j=0;j<3;j++){
-      const p=(t*.12+j/3+seed*.17)%1;
-      const dx=x+Math.sin(t*.9+seed+j)*5+(j%2?1:-1)*(10+p*10);
+      const p=(t*(.10+.12*wind)+j/3+seed*.17)%1;
+      const dx=x+drift*wind*p*14+Math.sin(t*.9+seed+j)*5+(j%2?1:-1)*(10+p*10);
       r(dx,y-21+p*21,2,1,palettes[key][4+j%2]);
     }
     c.globalAlpha=alpha;

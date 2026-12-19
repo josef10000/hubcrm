@@ -1,5 +1,7 @@
+import {kinds70,type Event70} from './simulation70';
+import {Timeline70} from './Timeline70';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ChevronRight,History,MapPinned,Search,X} from 'lucide-react';
+import {ArrowLeft,ChevronRight,MapPinned,Search,X} from 'lucide-react';
 import {categories60,districts60,expansion60} from './progression60';
 import type {Progress60} from './useProgression60';
 import {teamFor} from './team60';
@@ -9,10 +11,12 @@ import './CityLedger60.css';
 
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const dayLabel=(day:string)=>day.split('-').reverse().join('/');
-export function Crew60({leader,size}:{leader:OfficeAgent;size:number}){
+export function Crew60({leader,size,events}:{leader:OfficeAgent;size:number;events:Event70[]}){
   const privacy=useHubPrivacy();
   return <details className="office-task-card crew60"><summary>Equipe virtual de {leader.name}</summary>
     <p>Simulação local. Só o líder recebe tarefas reais. Até duas pessoas por sala de trabalho, conforme o turno e o espaço.</p>
+    {!privacy&&events.filter(e=>e.agentId===leader.id).slice(-3).reverse().map(e=>
+      <small key={e.id}>{new Date(e.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})} · {kinds70[e.kind]}</small>)}
     {teamFor(leader,size).map(member=><div key={member.id}>
       <strong>{member.name}</strong> · {member.role}
       <small>{member.personality} · {privacy?'** – **':member.shift}</small>
@@ -45,7 +49,7 @@ export function CityLedger60({progress:p}:{progress:Progress60}){
         <small>{categories60[selected.kind]} · {level&&district>=0?districts60[district]:'Vitrine da cidade'}</small>
         <h3>{selected.name}</h3>
         <p>Resultados de {dayLabel(p.data?.period??'')} · Brasília</p>
-        <dl>{[['Vendas',selected.sales],['Receita',selected.revenue===undefined?undefined:money.format(selected.revenue)],['Visitas',selected.visits]].map(([title,value])=>
+        <dl>{[['Vendas',selected.sales],['Receita',selected.revenue===undefined?undefined:money.format(selected.revenue)],['Visitas',selected.visits],['Checkouts',selected.checkouts]].map(([title,value])=>
           <div key={title}><dt>{title}</dt><dd>{value??'—'}</dd></div>)}</dl>
         {selected.campaign&&<strong>Campanha ativa</strong>}
         <small>O traço indica que não há medição disponível.</small>
@@ -57,10 +61,7 @@ export function CityLedger60({progress:p}:{progress:Progress60}){
         <dl>{[['Vendas',p.data.sales],['Visitas',p.data.traffic],['Campanhas',p.data.campaigns]].map(([name,n])=>
           <div key={name}><dt>{name}</dt><dd>{n??'—'}</dd></div>)}</dl>
         <small>{dayLabel(p.data.period)} · Brasília · Traço indica dado indisponível</small></>:<p>Dados da empresa indisponíveis no momento.</p>}
-        <details><summary><History size={16}/> Histórico de expansão</summary>
-          <small>Dias observados neste navegador. O maior nível alcançado é mantido mesmo após desativações.</small>
-          <div className="ledger60-days">{p.history.slice().reverse().map(d=><p key={d.day}>{dayLabel(d.day)} · {d.products} ativos · {d.sales??'—'} vendas · {16+d.level} locais</p>)}</div>
-        </details>
+        <Timeline70 p={p}/>
         {p.data&&<><label><Search size={16}/><input type="search" placeholder="Buscar produto ou tipo" aria-label="Buscar produto ou tipo" value={term} onChange={e=>{search(e.target.value);more(24);}}/></label>
         {filtered.slice(0,limit).map(product=><button className="ledger60-item" key={product.id} onClick={()=>p.inspect(product.id)}>
           <span>{product.name}<small>{categories60[product.kind]}</small></span><ChevronRight size={16}/></button>)}

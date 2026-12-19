@@ -57,6 +57,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Install isolated gateway dependencies
+        run: npm ci --prefix deploy/operations-gateway --ignore-scripts
+
       - name: Test isolated VPS gateway
         run: npm run test:gateway
 

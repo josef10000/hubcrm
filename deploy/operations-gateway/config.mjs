@@ -14,12 +14,16 @@ export function readConfig(env = process.env) {
   }
   if (!safeId(env.HUB_ORG_ID)) throw new Error('Configure HUB_ORG_ID.');
   if (!/^hubrt_[a-f0-9]{64}$/.test(env.HUB_GATEWAY_TOKEN || '')) throw new Error('Configure the pairing token from the Hub.');
+  const cityToken=env.HUB_CITY_TOKEN||'';
+  if(cityToken&&(!/^[a-zA-Z0-9_-]{32,128}$/.test(cityToken)||cityToken===env.HUB_GATEWAY_TOKEN)){
+    throw new Error('HUB_CITY_TOKEN must be a dedicated URL-safe secret with 32 to 128 characters.');
+  }
   const port = Number(env.PORT || 8787);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('PORT must be between 1024 and 65535.');
   const workerId = env.HUB_WORKER_ID || hostname().replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80);
   if (!safeId(workerId)) throw new Error('Invalid HUB_WORKER_ID.');
   return {
-    hubUrl: hub.origin, orgId: env.HUB_ORG_ID, token: env.HUB_GATEWAY_TOKEN, workerId, port,
+    cityToken, hubUrl: hub.origin, orgId: env.HUB_ORG_ID, token: env.HUB_GATEWAY_TOKEN, workerId, port,
     dataDir: resolve(env.HUB_DATA_DIR || './data'),
     pollMs: Math.min(120_000, Math.max(15_000, Number(env.HUB_POLL_MS) || 15_000)),
     hermesBin: env.HERMES_BIN || 'hermes',

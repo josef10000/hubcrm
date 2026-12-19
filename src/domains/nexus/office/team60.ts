@@ -43,6 +43,9 @@ export interface TeamActor extends OfficeAgent {
   supervisorId:string;
   responding:boolean;
   briefingSeat?:number;
+  errand?:'documents'|'coffee'|'returnCoffee';
+  department?:number;
+  coffeeSide?:0|1;
 }
 
 function breakType(areas:OfficeArea[]) {
@@ -100,6 +103,7 @@ export function projectTeam({leaders,size,realWork,floors,current,areas,props,vi
     const idle=!!rest || (!responding && (!!visit||phase>=405));
     const model=/desenvol|engenharia|programa|dados/i.test(role)?'dual-monitor':/assist|redação|pesquisa|atendimento/i.test(role)?'laptop':'desktop';
     const member:TeamActor={
+      department:professions.findIndex(([,jobs])=>jobs.includes(role)),
       id,name,role,supervisor:leader.name,supervisorId:leader.id,responding,look:seed%9000,
       personality:trait,pace:trait==='calm'?'slow':'normal',areaId:area.id,floorId:current,
       task:'',update:'Equipe virtual',status:idle?'break':'working',color:hue[(seed>>>5)%hue.length],
@@ -135,7 +139,24 @@ export function projectTeam({leaders,size,realWork,floors,current,areas,props,vi
   // A short stand-up once per cycle. The scene cancels it immediately if a
   // real meeting needs the table, without ever creating a meeting record.
   const round=Math.floor(now/360000);
-  if(now%360000<70000&&props.some(p=>p.kind==='meeting-table')){
+  const phase=now%360000;
+  const free=crew.filter(a=>!a.responding&&a.status==='working');
+  if(free.length&&phase>=85000&&phase<152000&&props.some(p=>!p.hidden&&['kitchen-counter','coffee-table'].includes(p.kind))){
+    // Both colleagues visit together and return at their own pace. Existing
+    // route planning decides how to walk around desks and through the doors.
+    const first=free[round%free.length];
+    if(first){
+      first.errand=phase<124000?'coffee':'returnCoffee';
+      first.coffeeSide=0;
+      const second=free.find(a=>a!==first&&a.supervisorId===first.supervisorId);
+      if(second){second.errand=first.errand;second.coffeeSide=1;}
+    }
+  }
+  if(phase>=183000&&phase<223000){
+    const couriers=free.filter(a=>visible.some(v=>v.id===a.supervisorId&&v.status==='working'&&!v.walking));
+    if(couriers.length)couriers[round%couriers.length].errand='documents';
+  }
+  if(phase<70000&&props.some(p=>!p.hidden&&p.kind==='meeting-table')){
     const pairs=crew.flatMap((a,index)=>{
       if(a.responding||a.status!=='working')return [];
       const b=crew.find((w,i)=>i>index&&w.supervisorId===a.supervisorId&&w.status==='working');

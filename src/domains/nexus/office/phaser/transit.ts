@@ -1,3 +1,4 @@
+import {streetSchedule70} from '../citizens70';
 type Canvas = CanvasRenderingContext2D;
 type Mode = 'bike'|'car'|'bus';
 type Direction = 1|-1;
@@ -26,7 +27,26 @@ function vehicle(c:Canvas,mode:Mode,t:number,night:boolean,variant:number,door=0
   const glass=night?'#4a565e':'#416780';
   r(-half+2,4,half*2,4,'#11213766');
   r(-half+4,8,half*2-5,1,'#11213738');
+  if(wet){
+    // Broken reflections across the wet asphalt sit below the axles.
+    for(let i=0;i<4;i++){
+      const shift=Math.round(Math.sin(t/320+i*2+variant)*2);
+      r(shift-half+3+i,9+i*2,2*half-6-2*i,1,i%2?tone+'42':shine+'4e');
+      if(night){
+        r(shift-half-2,10+i*2,6-i,1,'#ff6f7388');
+        r(shift+half-2,10+i*2,10-i,1,'#ffe79796');
+      }
+    }
+  }
   if(night){
+    if(!bike){
+      for(let i=0;i<9;i++){
+        const alpha=(wet?.16:.1)*(1-i/9);
+        r(half+i*5,1-i,5,3+2*i,'rgba(255,235,166,'+alpha+')');
+      }
+      r(half-4,2,7,1,'#fff6a5');
+      r(-half-4,0,6,2,'#ea54495a');
+    }
     for(let i=0;i<6;i++)r(half+i*4,-2-i,4,3+i*2,'rgba(255,227,143,'+(.25-i*.033)+')');
     if(wet){
       r(-half,9,8,2,'#ff8c6555');r(half-6,9,12,2,'#fff9bd66');
@@ -142,7 +162,8 @@ function stopPosition(ms:number){
   return {offset:500*(cycle+p*p*(3-2*p)),door:clip(Math.min((phase-250)/500,(3750-phase)/500))};
 }
 
-export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:readonly Occupant[]=[]){
+export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:readonly Occupant[]=[],hour=night?22:12){
+  const schedule=streetSchedule70(0,hour,rain);
   const tr=c.getTransform();
   const inView=(x:number)=>tr.a*x+tr.e>=-80*Math.abs(tr.a)&&tr.a*x+tr.e<c.canvas.width+80*Math.abs(tr.a);
   const reserved=(x:number,y:number)=>agents.some(p=>Math.abs(p.y-y)<16&&Math.abs(p.x-x)<78);
@@ -152,15 +173,15 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
   };
   for(let row=0;row<3;row++){
     const dir=row===1?-1:1;
-    for(let j=0;j<9;j++){
-      const x=loop(j*238+row*131+dir*t/(43+row*8),2142)-71;
+    for(let j=0;j<schedule.walkers;j++){
+      const x=loop(j*2142/schedule.walkers+row*131+dir*t/(43+row*8),2142)-71;
       if(inView(x))pedestrian(c,x,[220,242,343][row],dir,t,j+row*11,rain);
     }
   }
   // A four-second pedestrian phase is shared by every crossing. Vehicles brake
   // to positions between the crossings in both directions.
   const route=stopPosition(t);
-  const arrivals=[66,210,356].map(gap=>gap-route.offset);
+  const arrivals=(schedule.rush?[66,191,287,380]:schedule.quiet?[260]:[66,210,356]).map(gap=>gap-route.offset);
   // Passengers walk to the front door from the kerb and vanish behind the bus.
   // The alighting passenger continues into the block, away from the traffic lane.
   const phase=loop(t,16000);
@@ -185,8 +206,9 @@ export function traffic(c:Canvas,t:number,night:boolean,rain:boolean,agents:read
       moving(loop(375+500*i+gap,2500)-250,269,'car',-1,(2*i+j)%6);
     }
   }
-  for(let i=0;i<15;i++){
-    const x=loop((i%3)*165+8+Math.floor(i/3)*500+route.offset+100,2500)-100;
+  for(let i=0;i<5*schedule.cars;i++){
+    const slots=schedule.rush?[8,104,176,356]:schedule.quiet?[8]:[8,173,338];
+    const x=loop(slots[i%schedule.cars]+Math.floor(i/schedule.cars)*500+route.offset+100,2500)-100;
     moving(x,296,'car',1,(i+2)%6);
   }
   for(let i=0;i<4;i++){

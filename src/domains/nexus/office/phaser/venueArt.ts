@@ -8,6 +8,7 @@ export function venueArt(prop: OfficeProp) {
     if (prop.kind === "kitchen-counter") return "sink";
   }
   if (prop.id.startsWith("life-cinema-")) {
+    if (prop.kind === "desk") return "tickets";
     if (prop.kind === "whiteboard") return "screen";
     if (prop.kind === "chair") return "armchair";
   }
@@ -21,6 +22,24 @@ export function venueArt(prop: OfficeProp) {
 export function venueTexture(g: Pen, kind: NonNullable<ReturnType<typeof venueArt>>) {
   const rect = (x: number, y: number, w: number, h: number, color: number) =>
     g.fillStyle(color).fillRect(x, y, w, h);
+  if(kind==="tickets"){
+    rect(3,1,76,57,0x251d32);
+    rect(6,4,70,48,0x873648);
+    rect(9,16,64,24,0x324457);
+    for(let x=6;x<76;x+=10){
+      rect(x,5,5,9,0xffe3ad);
+      rect(x+1,14,3,2,0xf3b45e);
+    }
+    rect(36,16,4,24,0xddab69);
+    rect(1,38,80,5,0xffc880);
+    rect(8,46,66,8,0x63233a);
+    for(const x of [17,50]){
+      rect(x,26,14,12,0x231f30);
+      rect(x+2,28,10,5,0x5dc7c7);
+      rect(x+5,36,12,4,0xffebc9);
+    }
+    return 58;
+  }
   if (kind === "bistro") {
     rect(29, 29, 24, 17, 0x453337);
     rect(19, 44, 44, 5, 0x603f39);

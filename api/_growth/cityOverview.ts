@@ -1,3 +1,4 @@
+import {cityConnected,publishCity} from './cityBridge70.js';
 import type { Query } from 'firebase-admin/firestore';
 import { orgRef } from '../_operations/store.js';
 import { OperationsError } from '../_operations/errors.js';
@@ -65,10 +66,10 @@ async function trafficRows(org:string,day:string){
   if(cutover&&day>=cutover){
     const daily=await readD1Daily(org,{from:day,to:day});
     if(daily.length>15000)return;
-    return daily.map(row=>({productId:row.productId,count:row.steps?.session_started}));
+    return daily.map(row=>({productId:row.productId,checkouts:row.steps?.checkout_started,count:row.steps?.session_started}));
   }
-  const daily=await rows(orgRef(org).collection('growth_daily').where('day','==',day),['productId','steps.session_started'],2000);
-  return daily.map(row=>({productId:String(row.productId??''),count:(row.steps as {session_started?:number})?.session_started}));
+  const daily=await rows(orgRef(org).collection('growth_daily').where('day','==',day),['productId','steps.session_started','steps.checkout_started'],2000);
+  return daily.map(row=>({productId:String(row.productId??''),checkouts:(row.steps as {checkout_started?:number})?.checkout_started,count:(row.steps as {session_started?:number})?.session_started}));
 }
 
 type PhysicalOrder=Parameters<typeof netOrderRevenue>[0] & {lines:Array<Parameters<typeof lineRevenue>[0]&{productId:string}>};
@@ -93,10 +94,11 @@ async function collect(org:string,day:string):Promise<CityData60>{
   const result:CityData60={products,period:day,campaigns:base.campaigns};
   if(daily?.length){
     let traffic=0;
-    for(const {productId,count} of daily){
+    for(const {productId,count,checkouts} of daily){
+      const product=byId.get('offer:'+productId)??byId.get('physical:'+productId);
+      if(product&&checkouts&&Number.isSafeInteger(checkouts)&&checkouts>0)product.checkouts=(product.checkouts??0)+checkouts;
       if(!count||!Number.isSafeInteger(count)||count<0)continue;
       traffic+=count;
-      const product=byId.get('offer:'+productId)??byId.get('physical:'+productId);
       if(product)product.visits=(product.visits??0)+count;
     }
     result.traffic=traffic;
@@ -158,6 +160,7 @@ async function collect(org:string,day:string):Promise<CityData60>{
       product.revenue=(total?.cents??0)/100;
     }
   }
+  if(cityConnected(org)){result.connected=true;await publishCity(org,result);}
   return result;
 }
 

@@ -4,15 +4,14 @@ import {OfficeWeather} from "./officeWeather";
 import {useContext} from "react";
 import { LiftRegistry, reserveLobby, isAccess } from "./phaser/liftTraffic";
 import { fitFurniture } from "./furnitureLayout";
-import { FloorInterval } from './FloorPresentation';
 import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
-import { MapPin, ArrowUpDown, Minimize2, Play, Trash2 } from "lucide-react";
+import { MapPin, ArrowUpDown, Minimize2, Trash2 } from "lucide-react";
 import type { Dir } from "../officeArt/art/api";
 import { agentPose, HabblaudCharacter } from "../officeArt/HabblaudCharacter";
-import { getFloorAgents, statusLabel } from "./officeModel";
+import { statusLabel } from "./officeModel";
 import type {
   OfficeAgent,
   OfficeArea,
@@ -419,141 +418,4 @@ export function OfficeRoom({
       )}
     </div>
   );
-}
-
-export function FullscreenFloorBoard({
-  presentation,
-  nightBrightness,
-  lighting,
-  floors,
-  agents,
-  stationAgents,
-  activeFloorId,
-  simulation,
-  liveAgents = false,
-  meeting,
-  selectedId,
-  reviewIds,
-  celebration,
-  season,
-  onSelectFloor,
-  onSelectAgent,
-}: {
-  nightBrightness?: number;
-  lighting?: string;
-  presentation?: { start: () => void; seconds: number; onSeconds: (value: number) => void };
-  floors: OfficeFloor[];
-  agents: OfficeAgent[];
-  stationAgents: OfficeAgent[];
-  activeFloorId: string;
-  simulation: boolean;
-  liveAgents?: boolean;
-  meeting?: OfficeMeeting | null;
-  selectedId: string;
-  reviewIds: Set<string>;
-  celebration?: OfficeCelebration;
-  season?: string;
-  onSelectFloor: (id: string) => void;
-  onSelectAgent: (agent: OfficeAgent) => void;
-}) {
-  const [registry]=useState(()=>new LiftRegistry());
-  return (
-    <section
-      className="office-floor-board"
-      aria-label="Todos os andares desta operação"
-    >
-      <header>
-        <div>
-          <span className="office-kicker">VISÃO DA OPERAÇÃO</span>
-          <h2>Todos os andares</h2>
-        </div>
-        <span>
-          {floors.length} {floors.length === 1 ? "andar" : "andares"} ·{" "}
-          {agents.length} personagens
-        </span>
-        {presentation && (floors.length > 1 ? <div className="office-tour-start">
-          <FloorInterval seconds={presentation.seconds} onChange={presentation.onSeconds}/>
-          <button type="button" onClick={presentation.start}><Play size={15}/>Iniciar apresentação</button>
-        </div> : <small>Adicione outro andar para iniciar a apresentação.</small>)}
-      </header>
-      <div className="office-floor-board-grid">
-        {floors.map((floor, index) => {
-          const floorAgents = getFloorAgents(agents, floor.id, meeting);
-          return (
-            <article
-              key={floor.id}
-              className={`office-floor-tile ${activeFloorId === floor.id ? "is-active" : ""}`}
-            >
-              <button
-                type="button"
-                className="office-floor-tile-heading"
-                onClick={() => onSelectFloor(floor.id)}
-              >
-                <span>
-                  <i>{String(index + 1).padStart(2, "0")}</i>
-                  <strong>
-                    {floor.name}
-                    <small>{floor.purpose ?? "Operação geral"}</small>
-                  </strong>
-                </span>
-                <small>
-                  {
-                    floorAgents.filter((agent) => agent.status === "working")
-                      .length
-                  }{" "}
-                  trabalhando ·{" "}
-                  {
-                    floorAgents.filter((agent) => agent.status === "review")
-                      .length
-                  }{" "}
-                  revisões
-                </small>
-              </button>
-              <div className="office-floor-preview">
-                <FloorThumbnail
-                  lighting={lighting}
-                  nightBrightness={nightBrightness}
-                  agents={floorAgents}
-                  stationAgents={stationAgents}
-                  areas={floor.areas}
-                  props={floor.props ?? []}
-                  floorId={floor.id}
-                  registry={registry}
-                  floorStyle={floor.floorStyle}
-                  floorColor={floor.floorColor}
-                  meeting={meeting}
-                  selectedId={selectedId}
-                  simulation={simulation}
-                  liveAgents={liveAgents}
-                  fullscreen={false}
-                  editingLayout={false}
-                  onMoveProps={() => undefined}
-                  onDeleteProp={() => undefined}
-                  onSelect={onSelectAgent}
-                  onExitFullscreen={() => undefined}
-                  reviewIds={reviewIds}
-                  celebration={celebration}
-                  season={season}
-                />
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-
-// Keep the grid dimensions stable while releasing offscreen Phaser worlds.
-function FloorThumbnail(props: React.ComponentProps<typeof OfficeRoom>) {
-  const host=useRef<HTMLDivElement>(null);
-  const [visible,setVisible]=useState(typeof IntersectionObserver==='undefined');
-  useEffect(()=>{
-    if(!host.current || typeof IntersectionObserver==='undefined')return;
-    const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:'180px'});
-    observer.observe(host.current);
-    return ()=>observer.disconnect();
-  },[]);
-  return <div ref={host}>{visible?<OfficeRoom {...props}/>:<div className="office-room" aria-hidden="true"/>}</div>;
 }

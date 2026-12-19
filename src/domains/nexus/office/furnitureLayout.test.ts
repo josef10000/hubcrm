@@ -3,7 +3,7 @@ import { museumWalls,exhibits } from './museumFloor';
 import { landing } from './phaser/liftTraffic';
 import { expect, it } from "vitest";
 import { fitFurniture } from "./furnitureLayout";
-import { createTemplateFloor, floorTemplates, normalizeOfficeFloor, starterFloors } from "./officeModel";
+import { upgradeOfficeAnnex, createTemplateFloor, floorTemplates, normalizeOfficeFloor, starterFloors } from "./officeModel";
 import { officeSpot, officeRoute } from "./officeNavigation";
 import { roomPlan } from "./phaser/officePlan";
 
@@ -103,4 +103,15 @@ it.each([...campusKeys,'museum'] as const)('keeps the open floor %s connected to
     expect(officeRoute(lift,goal,obstacles).at(-1)).toEqual(goal);
   }
   expect(normalizeOfficeFloor(floor).props).toEqual(floor.props);
+});
+
+it('retires the duplicate waiting room only in a stock meeting floor',()=>{
+  const floor=createTemplateFloor('main',2,'meeting','oak');
+  floor.areas[1]={...floor.areas[1],x:73};
+  floor.areas.push({id:'annex',name:'Descanso',x:24,y:72,kind:'lounge',color:'#c38fbd'});
+  delete floor.props;
+  const legacy=normalizeOfficeFloor(floor);
+  expect(upgradeOfficeAnnex(legacy,[]).areas.map(a=>a.name)).toEqual(['Sala principal','Apresentação']);
+  legacy.props![0].name='Minha mesa';
+  expect(upgradeOfficeAnnex(legacy,[])).toBe(legacy);
 });

@@ -19,7 +19,9 @@ ENV PATH="/opt/venv/bin:${PATH}" \
     PORT=8787 \
     HERMES_BIN=/opt/venv/bin/hermes
 WORKDIR /app
-COPY --chown=hub:hub *.mjs package.json ./
+COPY --chown=hub:hub package.json package-lock.json ./
+RUN npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+COPY --chown=hub:hub *.mjs ./
 USER 10001:10001
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s CMD node -e "fetch('http://127.0.0.1:8787/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"

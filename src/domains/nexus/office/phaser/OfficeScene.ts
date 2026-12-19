@@ -1,3 +1,5 @@
+import {staffErrands,staffSocial,staffPace} from '../social70';
+import {glassWall,sharedBench,drawBench} from './glass70';
 import { paintFurnitureShadow, type FurnitureShadow } from "./furnitureShadow";
 import {kitKey,kits,type FloorKit} from '../floorKit';
 import {campusOf,campusWalls,type CampusKey} from '../campus';
@@ -112,6 +114,7 @@ export class OfficeScene extends Phaser.Scene {
     amount: number;
     lastPaint?: string;
   }> = [];
+  private suites=new Map<string,ReturnType<typeof roomPlan>>();
   private plaques: Phaser.GameObjects.Text[] = [];
   private dragging = false;
   private manualCamera = false;
@@ -286,6 +289,7 @@ export class OfficeScene extends Phaser.Scene {
     this.sun = sunlight(Date.now(), this.state.lighting, this.state.weather);
     this.background?.destroy(true);
     this.plaques = [];
+    this.suites.clear();
     this.sceneryObjects=[];
     this.machines = [];
     this.machineTick = -1;
@@ -358,8 +362,10 @@ export class OfficeScene extends Phaser.Scene {
         y = Math.round(area.y * 6.4);
       const night = this.sun.daylight < 0.25;
       const plan = roomPlan(area, this.state.areas);
+      this.suites.set(area.id,plan);
       const { kind, facade } = plan;
-      const roomKey = ["suite", kind, night, plan.lower, plan.width].join("-");
+      const washroom = kind==="kitchen" && area.id.startsWith("life-spa-");
+      const roomKey = ["suite", kind, washroom, night, plan.lower, plan.width].join("-");
       const roomWidth = Math.round(plan.width * stretch);
       if (this.textures.exists(roomKey) && this.textures.get(roomKey).getSourceImage().width !== roomWidth)
         this.textures.remove(roomKey);
@@ -371,7 +377,7 @@ export class OfficeScene extends Phaser.Scene {
           left: Math.round(facade.left * stretch),
           right: Math.round(facade.right * stretch),
           depth: facade.depth,
-        });
+        }, washroom);
         this.textures.addCanvas(roomKey, canvas);
       }
       this.background.add(this.add.image(x * stretch, y, roomKey));
@@ -388,11 +394,22 @@ export class OfficeScene extends Phaser.Scene {
       this.background.add(plaque);
       this.plaques.push(plaque);
       this.obstacles.push(...plan.walls);
+      const bench=sharedBench(area,this.state.props);
+      if(bench){
+        this.obstacles.push(bench);
+        drawBench(this.add.graphics().setPosition(bench.x*stretch,bench.y)
+          .setDepth(bench.y-2).setData('officeProp',true),Math.round(bench.w*stretch));
+      }
       // A raised wall follows each solid front segment, leaving the actual door clear.
       for(const edge of plan.walls.filter(w=>w.h===14 && w.w>8)){
         const wall=this.add.graphics().setData('officeProp',true).setDepth(edge.y+10)
           .setPosition(Math.round((edge.x-edge.w/2)*stretch),edge.y);
         const width=Math.round(edge.w*stretch);
+        if(width>=15 && ['meeting','finance','development','team-office','content','bay','presentation'].includes(kind)){
+          glassWall(wall,width,kind);
+          this.cutaways.push({...edge,wall});
+          continue;
+        }
         wall.fillStyle(0x241e2b).fillRect(0,-23,width,31)
           .fillStyle(0x765350).fillRect(2,-19,width-4,23)
           .fillStyle(0xbd8763).fillRect(2,-17,width-4,2)
@@ -689,6 +706,8 @@ export class OfficeScene extends Phaser.Scene {
       Date.now(),
       this.visits,
     );
+    if(!this.state.meeting && this.state.animated && !this.state.editing)
+      staffErrands(this.state.crew??[],this.state.agents,this.state.props,life);
     this.reservations = [];
     const occupied=new Set<number>();
     const elapsed=new Map<number,number>();
@@ -893,7 +912,7 @@ export class OfficeScene extends Phaser.Scene {
               ? 0.047
               : 0.039;
         const braking = actor.route.length <= 2 ? Math.max(0.3, distance / 24) : 1;
-        actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking, 0.14);
+        actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking * (employee&&!departing?staffPace(employee,actor,this.actors):1), 0.14);
         const speed = Math.min(distance, Math.min(delta, 60) * actor.speed);
         const point = {
           x: actor.point.x + ((next.x - actor.point.x) / (distance || 1)) * speed,
@@ -965,7 +984,10 @@ export class OfficeScene extends Phaser.Scene {
         agent.status !== "offline" &&
         (this.state.saleUntil ?? 0) > Date.now() + (agent.look % 6) * 90;
       const useTime=still?0:Math.max(0,time-actor.arrivedAt);
-      const pose: Pose =
+      const social=employee&&!held&&!departing&&!this.state.editing ?
+        staffSocial(employee,time,{moving,arrived,atStation,appearance,actors:this.actors,
+          usingKit,briefing:!!briefing,celebrating,still,planLabel:plan?.label}):undefined;
+      const pose: Pose = social?.pose ?? (
         briefing&&stationary&&arrived&&!still&&Math.floor(time/3200)%2===(employee?.briefingSeat===1?0:1)?'talk':
         actor.lap?'run':
         usingKit ? outdoorPose(plan.label)??(this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
@@ -990,7 +1012,7 @@ export class OfficeScene extends Phaser.Scene {
                       ? "type"
                       : seated
                         ? "sit"
-                        : routine.pose;
+                        : routine.pose);
       const furnishing = plan?.propId ? this.state.props.find((p) => p.id === plan.propId) : undefined;
       if (!held && !this.state.editing && this.state.animated && !still) {
         if(arrived && leisure && stationary && !departing && plan && this.state.cue){
@@ -1082,7 +1104,7 @@ export class OfficeScene extends Phaser.Scene {
             pose,
             frame,
             ...expression,
-            held: item??(moving && time<actor.completedUntil?'papers':undefined),
+            held: item??social?.held??(moving && time<actor.completedUntil?'papers':undefined),
             seated,
             seatProgress: Math.round(actor.sit * 5) / 5,
           }),
@@ -1108,14 +1130,15 @@ export class OfficeScene extends Phaser.Scene {
           : time < actor.signalUntil && agent.status !== "review" && agent.status !== "blocked"
             ? " •"
             : "";
-      const caption=employee
+      const bubble=!actor.hovered && (actor.profileUntil??0)<=time ? social?.bubble : undefined;
+      const caption=bubble || (employee
         ? employee.name+" · "+employee.role+"\nEquipe virtual de "+employee.supervisor+(employee.responding?" · Em apoio":briefing?" · Alinhamento":"")
-        : (leader?"Líder · ":"")+agent.name+signal+(stateBadge.label?"\n"+stateBadge.label:"");
+        : (leader?"Líder · ":"")+agent.name+signal+(stateBadge.label?"\n"+stateBadge.label:""));
       actor.label
         .setText(caption)
         .setDepth(1800)
         .setVisible(
-          !held && !departing && !this.state.editing && (actor.hovered || this.state.selectedId === agent.id || !!employee && (actor.profileUntil??0)>time),
+          !held && !departing && !this.state.editing && (!!bubble || actor.hovered || this.state.selectedId === agent.id || !!employee && (actor.profileUntil??0)>time),
         );
       const label = actor.label;
       const labelX = Phaser.Math.Clamp(
@@ -1240,14 +1263,19 @@ export class OfficeScene extends Phaser.Scene {
       );
     }
     if (this.sun.daylight < 1 && !this.exterior) {
-      const occupied = this.state.areas.map((area) =>
-        [...this.actors.values()].some(
-          (actor) =>
-            actor.agent.status !== "offline" &&
-            Math.abs(actor.point.x - area.x * 10) < 125 &&
-            Math.abs(actor.point.y - area.y * 6.4) < 100,
-        ),
-      );
+      const occupied = this.state.areas.map((area) => {
+        const plan=this.suites.get(area.id);
+        if(!plan)return true;
+        for(const actor of this.actors.values()){
+          if(actor.agent.status==='offline')continue;
+          const dy=actor.point.y-area.y*6.4;
+          if(Math.abs(dy)>=100)continue;
+          const dx=actor.point.x-area.x*10;
+          const cut=dy<94-plan.facade.depth?0:dx<0?plan.facade.left:plan.facade.right;
+          if(Math.abs(dx)<plan.width/2-cut)return true;
+        }
+        return false;
+      });
       const workingStations = this.state.props.filter(
         (prop) =>
           prop.kind === "workstation" &&

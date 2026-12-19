@@ -1342,3 +1342,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - `team60` projeta 2 a 8 funcionários por líder, com turnos e até dois por sala de trabalho. Não persistir figurantes como agentes nem permitir ações reais, chat ou contagem em indicadores. Um sinal recente de trabalho real do líder tem prioridade.
 - `city-overview` é uma leitura autorizada do proprietário. Catálogo de ofertas, produtos físicos e blogs ativos, vendas confirmadas, campanhas, estoque e visitas do dia de Brasília. Respeitar as ausências de medição e a privacidade. Sem dados comerciais, a simulação local continua.
 - Níveis em 6, 16, 31, 51, 101 e 251 ativos. Histórico local por organização e usuário, até 1095 dias observados sem valores monetários. Preservar o maior nível e alternar as vitrines sem vincular cliques a vendas.
+
+## Cidade Hub 7.0
+
+- Retorno em `retorno-pre-cidade-hub-7.0` (f47fd04). Somente Office e Cidade. Removidos fachada, planta e grade de apresentação. Manter seleção direta dos andares, Museu e passeio automático em tela cheia.
+- Preservar as rotinas locais, a prioridade do trabalho real e a separação entre equipe visual e agentes. Vestiário com duchas privativas e circulação aberta. Não replicar salas de descanso em andares especializados. Na hidratação, migrar apenas anexos originais sem personalizações nem agentes vinculados ao anexo.
+- Evolução reúne histórico ilustrado de dias observados, eventos, construção progressiva e narração opcional do navegador. Dados locais por usuário e organização. A cidade não depende de modelos de IA para animar a rotina.
+- Gateway opcional em deploy/operations-gateway/CITY.md. Configuração somente no servidor, SQLite persistente, WS de leitura com ticket único, organização pareada, resumos horários e eventos do Hermes. Sem VPS não há coleta contínua com a tela fechada. Manter custos e privacidade sob controle e nunca inferir vendas de movimentação simulada.

@@ -3,7 +3,15 @@ import { seat } from "./furnitureArt";
 
 type Graphics = Phaser.GameObjects.Graphics;
 
-function activity(g: Graphics, x: number, y: number, w: number, h: number, tick: number, chart: boolean) {
+export type Screen='chart'|'art'|'text'|'inbox'|'code';
+export function workstationScreen(role:string):Screen{
+  if(/financ|an[áa]lis|analytics|dados|vendas|gestão|econom|custos/.test(role))return 'chart';
+  if(/design|arte|criativ|ilustra|gráfic|visual|vídeo/.test(role))return 'art';
+  if(/marketing|conteúdo|redação|pesquisa|editor|copy/.test(role))return 'text';
+  if(/social|atendimento|assist|coordena|cliente|secretaria/.test(role))return 'inbox';
+  return 'code';
+}
+function activity(g: Graphics, x: number, y: number, w: number, h: number, tick: number, mode: Screen) {
   g.fillStyle(0x74d8e4, 0.07).fillRect(x - 2, y - 2, w + 4, h + 4);
   g.fillStyle(0x183c50).fillRect(x + 2, y + 2, w - 4, h - 5);
   g.fillStyle(0x426179).fillRect(x + 2, y + 2, w - 4, 2);
@@ -12,7 +20,27 @@ function activity(g: Graphics, x: number, y: number, w: number, h: number, tick:
   g.fillStyle(0x7fe2d4).fillRect(x + 10, y + 2, 2, 1);
   g.fillStyle(0x284758).fillRect(x + 2, y + 4, 4, h - 7);
   g.fillStyle(0x7fffe9).fillRect(x + w - 6, y + h - 2, 2, 1);
-  if (chart) {
+  if(mode==='art'){
+    g.fillStyle(0xffdd9a).fillRect(x+8,y+5,w-17,h-9);
+    g.fillStyle(0xea6963).fillCircle(x+w-15,y+8,2);
+    g.fillStyle(0x369bb1).fillTriangle(x+8,y+h-4,x+14,y+6,x+w-10,y+h-4);
+    g.fillStyle(0x295a71).fillTriangle(x+13,y+h-4,x+w-13,y+9,x+w-9,y+h-4);
+    [0xf06678,0xffc162,0x57c5ac].forEach((col,i)=>g.fillStyle(col).fillRect(x+w-7,y+5+4*i,4,3));
+    const cursor=x+10+Math.round((w-24)*(.5+.5*Math.sin(tick/6)));
+    g.fillStyle(0xfffbed).fillTriangle(cursor,y+8,cursor+4,y+10,cursor,y+13);
+  } else if(mode==='text'){
+    g.fillStyle(0xe8ebe0).fillRect(x+10,y+5,w-17,h-8);
+    g.fillStyle(0x45929b).fillRect(x+12,y+6,w-24,2);
+    for(let row=0;row<3;row++){
+      g.fillStyle(0x64757d).fillRect(x+12,y+9+row*2,row===2?1+tick%(w-22):w-21,1);
+    }
+  } else if(mode==='inbox'){
+    for(let row=0;row<3;row++){
+      const right=row%2;
+      g.fillStyle(right?0x6bd5b7:0xd4dfdf).fillRect(x+8+right*8,y+5+4*row,w-20,3);
+    }
+    if(tick%12<8)g.fillStyle(0xff8f69).fillCircle(x+w-5,y+5,2);
+  } else if (mode==='chart') {
     const heights = [4, 6, 4, 7, 9, 7];
     for (let i = 0; i < heights.length; i++) {
       const bar = heights[(i + Math.floor(tick / 5)) % heights.length];
@@ -53,14 +81,15 @@ export function paintStation(
   g.save().translateCanvas(x, y);
   if (rotationDegrees) g.rotateCanvas((rotationDegrees * Math.PI) / 180);
   g.scaleCanvas(scale, scale).translateCanvas(-50, -37);
-  const analyst = /financ|analis|analytics|dados|vendas|gestão|econom/.test(role);
+  const mode=workstationScreen(role);
+  const analyst=mode==='chart';
   if (working) {
     const tick = Math.floor((time + Math.abs(x + y) * 3) / 185);
-    if (model === "laptop") activity(g, 33, 10, 34, 19, tick, analyst);
+    if (model === "laptop") activity(g, 33, 10, 34, 19, tick, mode);
     else if (model === "dual-monitor") {
-      activity(g, 15, 2, 34, 22, tick, false);
-      activity(g, 51, 2, 34, 22, tick, true);
-    } else activity(g, 28, 2, 44, 22, tick, analyst);
+      activity(g, 15, 2, 34, 22, tick, mode);
+      activity(g, 51, 2, 34, 22, tick, analyst?'text':'chart');
+    } else activity(g, 28, 2, 44, 22, tick, mode);
     g.fillStyle(0x7cd9dd, 0.12).fillRect(33, 28, 34, 10);
   }
   if (role === "studio") {
@@ -69,13 +98,15 @@ export function paintStation(
     g.fillStyle(0x95b1c5).fillRect(63, 14, 7, 5);
     g.fillStyle(0xf7625f).fillCircle(66, 23, 1.5);
     g.fillStyle(0x192837).fillRect(34, 5, 24, 15);
-    for (let i = 0; i < 10; i++)
-      g.fillStyle(i % 2 ? 0x65fadc : 0x86bfea).fillRect(36 + i * 2, 10 - (i % 3), 1, 3 + (i % 5));
+    if(working)for (let i = 0; i < 10; i++)
+      g.fillStyle(i % 2 ? 0x65fadc : 0x86bfea).fillRect(36 + i * 2, 10 - ((i+Math.floor(time/240)) % 3), 1, 3 + (i % 5));
   } else if (/design|arte|criativ|conteúdo|ilustra|gráfic|visual/.test(role)) {
     g.fillStyle(0x233748).fillRoundedRect(29, 26, 35, 13, 2);
+    if(working){
     g.fillStyle(0x99def7).fillRect(33, 28, 28, 9);
     g.fillStyle(0x6560a1).fillTriangle(35, 36, 43, 29, 54, 36);
     g.fillStyle(0xff957d).fillCircle(53, 31, 2);
+    }
     const tip = working ? Math.round(5 * Math.sin(time / 600)) : 0;
     g.lineStyle(2, 0xfff7da).lineBetween(55 + tip, 35, 66 + tip, 26);
     [0xf98975, 0xf8da88, 0x5173ac].forEach((color, i) => g.fillStyle(color).fillCircle(78 + 5 * i, 35, 2));
@@ -88,7 +119,7 @@ export function paintStation(
     g.fillStyle(0xfff1d6).fillRect(9, 25, 12, feed);
     for (let i = 1; i < feed; i += 3) g.fillStyle(0x526a80).fillRect(11, 25 + i, 8, 1);
   }
-  if (owner) {
+  if (owner && !analyst) {
     const variant = Array.from(owner).reduce((n,c)=>n+c.charCodeAt(0),0)%3;
     g.fillStyle(0x192435,0.45).fillEllipse(12,36,15,5);
     if (variant === 0) {
@@ -106,9 +137,17 @@ export function paintStation(
       g.fillStyle(0x5f362a).fillEllipse(12,28,6,3);
     }
   }
-  if (published && /design|arte|criativ|conteúdo|marketing|social/.test(role)) {
+  if (working && published && /design|arte|criativ|conteúdo|marketing|social/.test(role)) {
     g.fillStyle(0x16454b).fillRect(38,9,23,10);
     g.lineStyle(2,0x73ffbd).lineBetween(45,13,48,16).lineBetween(48,16,54,10);
+  }
+  if(owner){
+    const seed=owner.charCodeAt(0)+owner.charCodeAt(owner.length-1);
+    // Owner-specific magnets and a notebook tab, away from the input surface.
+    const swatch=[0x77d9b9,0xf1977f,0xf4cd6c,0x8ba2d6][seed%4];
+    g.fillStyle(swatch).fillRect(12,44,5,4).fillRect(85,37,4,3);
+    g.fillStyle(0x594454).fillRect(18,44,6,4);
+    g.fillStyle(0xfff6de).fillRect(19,45,4,1);
   }
   const amount = Math.max(0, Math.min(seated, 1));
   const pull = amount * amount * (3 - 2 * amount);

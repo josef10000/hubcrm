@@ -140,6 +140,29 @@ function createDefaultFurnitureProps(floorId: string, areas: OfficeArea[]): Offi
   return fitFurniture(areas,[...plants,...areas.flatMap(area => createRoomFurniture(floorId, area)), ...standard]);
 }
 
+// Saved template floors have random IDs. Match the old layout and all generated
+// furniture before retiring its extra lounge, leaving user-defined rooms alone.
+export function upgradeOfficeAnnex(floor:OfficeFloor,agents:readonly OfficeAgent[]){
+  const annex=floor.areas.at(-1);
+  if(!annex||annex.kind!=='lounge'||annex.color!=='#c38fbd'||!floor.props||
+    agents.some(agent=>agent.areaId===annex.id))return floor;
+  const layout=floor.areas.map(area=>[area.x,area.y].join(',')).join('/');
+  const plans:Record<string,[string,string,number,number]>={
+    '25,32/70,31/35,71/78,69':['Operação geral','Pausa',50,71],
+    '28,35/72,35/31,72/72,72':['Operação geral','Pausa',50,72],
+    '22,33/68,29/40,72/78,70':['Conteúdo','Pausa',45,72],
+    '50,29/73,68/24,72':['Reuniões','Descanso',58,68],
+  };
+  const plan=plans[layout];
+  if(!plan||plan[0]!==floor.purpose||plan[1]!==annex.name||annex.openPlan||annex.decor)return floor;
+  const defaults=createDefaultFurnitureProps(floor.id,floor.areas);
+  if(defaults.length!==floor.props.length||floor.props.some((item,i)=>
+    Object.keys({...item,...defaults[i]}).some(key=>Reflect.get(item,key)!==Reflect.get(defaults[i],key))))return floor;
+  const areas=floor.areas.slice(0,-1);
+  areas[areas.length-1]={...areas[areas.length-1],x:plan[2],y:plan[3]};
+  return {...floor,areas,props:createDefaultFurnitureProps(floor.id,areas)};
+}
+
 export function createRoomFurniture(floorId: string, area: OfficeArea): OfficeProp[] {
   const y = Math.min(88, area.y + 5);
   switch (area.kind) {
@@ -172,8 +195,7 @@ export function createOperationFloor(operationId: string, operationName: string,
   const areas: OfficeArea[] = [
     { id: crypto.randomUUID(), name: operationName.slice(0, 32), x: 28, y: 35, color: '#70c7bd', kind: 'bay' },
     { id: crypto.randomUUID(), name: 'Planejamento', x: 72, y: 35, color: '#82aee2', kind: 'presentation' },
-    { id: crypto.randomUUID(), name: 'Reunião', x: 31, y: 72, color: '#d2a579', kind: 'meeting' },
-    { id: crypto.randomUUID(), name: 'Pausa', x: 72, y: 72, color: '#c38fbd', kind: 'lounge' },
+    { id: crypto.randomUUID(), name: 'Reunião', x: 50, y: 72, color: '#d2a579', kind: 'meeting' },
   ];
   const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
   return { id, operationId, name: floorName, purpose: 'Operação geral', floorStyle, floorColor: colors[floorStyle], areas, props: createDefaultFurnitureProps(id, areas) };
@@ -181,11 +203,11 @@ export function createOperationFloor(operationId: string, operationName: string,
 
 export type OfficeFloorTemplate = `club:${string}` | Venue | CampusKey | 'executive' | 'development' | 'finance' | 'creative' | 'operations' | 'content' | 'campaigns' | 'product' | 'meeting' | 'social' | 'arcade' | 'commons' | 'gym' | 'museum';
 export const floorTemplates: { id: OfficeFloorTemplate; name: string; purpose: string; areas: Array<{ name: string; kind: OfficeRoomKind; color: string }> }[] = [
-  { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
-  { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }, { name: 'Pausa', kind: 'lounge', color: '#c38fbd' }] },
+  { id: 'operations', name: 'Operações', purpose: 'Operação geral', areas: [{ name: 'Equipe', kind: 'bay', color: '#67c9c0' }, { name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }] },
+  { id: 'content', name: 'Conteúdo', purpose: 'Conteúdo', areas: [{ name: 'Redação', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'presentation', color: '#82aee2' }, { name: 'Brainstorm', kind: 'meeting', color: '#d2a579' }] },
   { id: 'campaigns', name: 'Campanhas', purpose: 'Campanhas', areas: [{ name: 'Planejamento', kind: 'presentation', color: '#82aee2' }, { name: 'Criativos', kind: 'bay', color: '#d48dc1' }, { name: 'Revisão', kind: 'meeting', color: '#d2a579' }] },
   { id: 'product', name: 'Produto', purpose: 'Produto', areas: [{ name: 'Desenvolvimento', kind: 'bay', color: '#67c9c0' }, { name: 'Testes', kind: 'presentation', color: '#82aee2' }, { name: 'Reunião', kind: 'meeting', color: '#d2a579' }] },
-  { id: 'meeting', name: 'Reuniões', purpose: 'Reuniões', areas: [{ name: 'Sala principal', kind: 'meeting', color: '#d2a579' }, { name: 'Apresentação', kind: 'presentation', color: '#82aee2' }, { name: 'Descanso', kind: 'lounge', color: '#c38fbd' }] },
+  { id: 'meeting', name: 'Reuniões', purpose: 'Reuniões', areas: [{ name: 'Sala principal', kind: 'meeting', color: '#d2a579' }, { name: 'Apresentação', kind: 'presentation', color: '#82aee2' }] },
   { id: 'arcade', name: 'Jogos · salão aberto', purpose: 'Diversão', areas: [{ name:'Salão de jogos', kind:'game', color:'#cc83d8' }] },
   { id:'gym',name:'Academia · cardio, musculação e boxe',purpose:'Treino',areas:[...gymAreas] },
   { id:'museum',name:'Museu do Hub',purpose:'Galeria de marcos, produtos e conquistas',areas:[{name:'Galeria de produtos',kind:'presentation',color:'#c9a76b'},{name:'Conquistas',kind:'lounge',color:'#8b725a'},{name:'Linha do tempo',kind:'private-office',color:'#798b91'}] },
@@ -212,9 +234,9 @@ export function createTemplateFloor(operationId: string, index: number, template
   const colors: Record<OfficeFloorStyle, string> = { oak: '#d9ae72', walnut: '#76513e', stone: '#a6a6a0', carpet: '#8e8298', sage: '#95ad88' };
   const id = crypto.randomUUID();
   const plans: Record<string, Array<[number,number]>> = {
-    operations:[[25,32],[70,31],[35,71],[78,69]], content:[[22,33],[68,29],[40,72],[78,70]],
+    operations:[[25,32],[70,31],[50,71]], content:[[22,33],[68,29],[45,72]],
     campaigns:[[30,31],[72,36],[38,72]], product:[[24,31],[72,33],[48,72]],
-    meeting:[[50,29],[73,68],[24,72]], social:[[25,31],[75,33],[35,71],[76,72]],
+    meeting:[[50,29],[58,68]], social:[[25,31],[75,33],[35,71],[76,72]],
     executive:[[25,32],[70,30],[48,71]], development:[[70,32],[30,29],[62,72]],
     creative:[[35,31],[23,71],[72,69]], finance:[[49,31],[23,71],[75,70]],
   };

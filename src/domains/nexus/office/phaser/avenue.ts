@@ -1,5 +1,6 @@
 import {avenues as original,loop60} from '../cityLoop';
-import {paintDistrict60,animateDistrict60} from './districts60';
+import {riverPath,landscape70,animate70} from './valley70';
+import {paintDistrict60,animateDistrict60,paintProgress70} from './districts60';
 import {results60} from './results60';
 import type {CityVisual60} from '../cityTypes60';
 import {kits} from '../floorKit';
@@ -77,6 +78,11 @@ function landscape(c:CanvasRenderingContext2D,night:boolean,now:number,levels:nu
 export class Avenue extends Phaser.Scene {
   private effects!:Phaser.GameObjects.Graphics;
   private surface=document.createElement('canvas');
+  private side!:Phaser.Textures.CanvasTexture;
+  private sideImage!:Phaser.GameObjects.Image;
+  private banks=new Map<string,HTMLCanvasElement>();
+  private panY=0;
+  private panX=0;
   private street!:Phaser.Textures.CanvasTexture;
   private backdrop=document.createElement('canvas');
   private sky=document.createElement('canvas');
@@ -98,7 +104,11 @@ export class Avenue extends Phaser.Scene {
     this.street=this.textures.createCanvas('avenue',circumference,360)!;
     this.backdrop.width=this.sky.width=circumference;this.backdrop.height=360;this.sky.height=60;
     for(const x of [-circumference,0,circumference])this.add.image(x,0,'avenue').setOrigin(0);
-    this.cameras.main.setBounds(-circumference,0,circumference*3,360);
+    // Reuse at most seven visible blocks on the secondary streets, even at
+    // maximum expansion. Never allocate a full three-row world texture.
+    this.side=this.textures.createCanvas('valley',3500,360)!;
+    this.sideImage=this.add.image(0,360,'valley').setOrigin(0).setVisible(false);
+    this.cameras.main.setBounds(-circumference,-360,circumference*3,1080);
     this.input.on('pointerup',(p:Phaser.Input.Pointer)=>{
       if(p.event.target!==this.game.canvas||p.getDistance()>9)return;
       const {x:worldX,y}=this.cameras.main.getWorldPoint(p.x,p.y);
@@ -133,9 +143,10 @@ export class Avenue extends Phaser.Scene {
     const {route:avenues,width:circumference,middle:midpoint,nearest:nearestCopy}=this.loop;
     const reduced=this.reduced.matches;
     const still=reduced||!state.animated;
-    const light=sunlight(now,state.lighting,state.weather),night=light.daylight<.36;
+    const clock=now+(state.visual.offset??0);
+    const light=sunlight(clock,state.lighting,state.weather),night=light.daylight<.36;
     const rain=!!state.weather?.rain;
-    const key=[night,new Date(now).getHours(),state.levels].join(':');
+    const key=[night,new Date(clock-10800000).getUTCHours(),state.levels].join(':');
     const changed=this.sceneKey!==state.block;
     if(changed)this.elapsed=0;
     else if(!state.paused)this.elapsed+=delta;
@@ -163,9 +174,9 @@ export class Avenue extends Phaser.Scene {
         const elapsed=Math.min(v.finished,partner?.finished??v.finished);
         if(still||elapsed<1800)continue;
         const approach=Math.min(1,(elapsed-1800)/5600);
-        const cycle=Math.floor(time/16000);
-        const firstGreen=Math.ceil((time-elapsed+7400)/16000);
-        const phase=time%16000;
+        const cycle=Math.floor(clock/16000);
+        const firstGreen=Math.ceil((clock-elapsed+7400)/16000);
+        const phase=clock%16000;
         const cross=cycle<firstGreen?0:Math.min(1,Math.max(0,(phase-500)/2900));
         const y=cycle<firstGreen?0:(cycle-firstGreen)%2===0?cross:1-cross;
         const walk=cycle<firstGreen?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(phase-4000)/12000)));
@@ -180,26 +191,32 @@ export class Avenue extends Phaser.Scene {
     const middle=midpoint(state.block);
     const target=nearestCopy(focus&&Math.abs(focus.x-middle)<240?focus.x:middle,this.from);
     if(changed||!state.paused){
+      const active=Object.values(state.visual.events).some(at=>at&&now-at>=0&&now-at<15000);
+      const path=riverPath(Math.floor(middle/500),this.elapsed,state.seconds,reduced||!!focus||active);
+      const blend=reduced?1:Math.min(1,delta/190);
+      this.panY+=(path.y-this.panY)*blend;
+      this.panX+=(path.x-this.panX)*blend;
+      if(Math.abs(this.panY)<.5)this.panY=0;
       const arc=Math.sin(Math.PI*Math.min(1,this.elapsed/(state.seconds*1000)));
       const wide=this.cameras.main.width>900?1.26:1;
       const zoom=reduced?1:wide+(state.subject ? .48:.24)*arc*ease;
-      const aim=this.from+(target-this.from)*ease;
+      const aim=this.from+(target-this.from)*ease+this.panX;
       this.position=changed||reduced?aim:this.position+(aim-this.position)*Math.min(1,delta/150);
-      this.cameras.main.setZoom(zoom).centerOn(this.position,180+(middle>2000?-30:16)*arc*ease);
+      this.cameras.main.setZoom(zoom).centerOn(this.position,180+this.panY+(reduced?0:middle>2000?-18:16)*arc*ease);
     }
     if(!changed&&key===this.cached&&time-this.lastDraw<(still?450:40))return;
     this.lastDraw=time;
     if(key!==this.cached){
-      this.cached=key;
+      this.cached=key;this.banks.clear();
       const ctx=this.backdrop.getContext('2d')!;ctx.clearRect(0,0,circumference,360);
       landscape(ctx,night,now,state.levels,state.visual.level);
     }
     const c=this.street.context;
-    const t=still?0:time;
+    const t=still?0:clock%86400000;
     c.imageSmoothingEnabled=false;
     paintSky(this.sky.getContext('2d')!,light,now,rain,state.weather?.clouds??.2,still,false);
     const visible=avenues.flatMap((key,i)=>Math.abs(nearestCopy(i*500+250,this.position)-this.position)<this.cameras.main.width/2+300?[{key,i}]:[]);
-    const hour=({morning:7,day:13,evening:18,night:23} as Record<string,number>)[state.lighting]??new Date(now).getHours();
+    const hour=({morning:7,day:13,evening:18,night:23} as Record<string,number>)[state.lighting]??new Date(clock-10800000).getUTCHours();
     c.save();c.beginPath();
     for(const {i} of visible)c.rect(i*500,0,500,360);
     c.clip();
@@ -207,6 +224,48 @@ export class Avenue extends Phaser.Scene {
       const x=i*500;
       c.drawImage(this.sky,x,0,500,60,x,0,500,60);
       c.drawImage(this.backdrop,x,0,500,360,x,0,500,360);
+    }
+    this.sideImage.setVisible(this.panY!==0);
+    if(this.panY){
+      const bank=this.panY<0?'north':'south';
+      const top=bank==='north'?-360:360;
+      const start=Math.min(...visible.map(({i})=>nearestCopy(i*500+250,this.position)-250));
+      this.sideImage.setPosition(start,top);
+      const layer=this.side.context;
+      layer.imageSmoothingEnabled=false;
+      for(const {i} of visible){
+        const id=bank+i;
+        let cache=this.banks.get(id);
+        if(!cache){
+          cache=document.createElement('canvas');cache.width=500;cache.height=420;
+          landscape70(cache.getContext('2d')!,i,bank,night);
+          if(this.banks.size>=8)this.banks.delete(this.banks.keys().next().value!);
+          this.banks.set(id,cache);
+        }
+        const wx=i*500;
+        const dx=nearestCopy(wx+250,this.position)-250-start;
+        layer.save();layer.translate(dx,0);
+        layer.beginPath();layer.rect(0,0,500,360);layer.clip();
+        if(bank==='north'){
+          layer.drawImage(this.sky,wx,0,500,60,0,0,500,60);
+          c.save();c.globalAlpha=Math.min(1,-this.panY/18);
+          c.drawImage(cache,0,360,500,60,wx,0,500,60);
+          c.drawImage(this.backdrop,wx,0,500,60,wx,0,500,60);
+          c.restore();
+        }
+        layer.drawImage(cache,0,0);
+        animate70(layer,i,bank,t/1000,night);
+        if(state.weather?.fog){layer.fillStyle='#cfdfe338';layer.fillRect(0,0,500,360);}
+        if(rain){
+          const w=weatherDynamics(state.weather,now);
+          layer.fillStyle='#b9e4ff80';
+          for(let j=0;j<40+205*w.showers;j++){
+            const y=(j*79+t/(7-w.showers*3))%360;
+            layer.fillRect(Math.floor((j*223+500+w.drift*y*.4)%500),Math.floor(y),1,3+w.showers*6);
+          }
+        }
+        layer.restore();
+      }
     }
     for(let i=0;i<4;i++){
       const phase=t/4200+i*.44;
@@ -241,6 +300,7 @@ export class Avenue extends Phaser.Scene {
       const district=i-original.length;
       if(district>=0){
         animateDistrict60(c,district,t/1000,night,state.visual.signs[district]??[],!still&&now-(state.visual.events.launch??0)<15000);
+        paintProgress70(c,district,t/1000,night,state.visual.plots?.[district]??[]);
       }
       streetLife50(c,i,t/1000,hour,night,rain);
       if(!still)results60(c,i,t/1000,night,state.visual);
@@ -286,7 +346,7 @@ export class Avenue extends Phaser.Scene {
     for(let x=0;x<circumference;x+=2000){
       if(!visible.some(({i})=>Math.floor(i/4)*2000===x))continue;
       c.save();c.beginPath();c.rect(x,0,2000,360);c.clip();c.translate(x,0);
-      traffic(c,t,night,rain,x?[]:people.filter(v=>v.riding));
+      traffic(c,t,night,rain,x?[]:people.filter(v=>v.riding),hour);
       c.restore();
     }
     for(const v of people.sort((a,b)=>a.y-b.y)){
@@ -320,7 +380,7 @@ export class Avenue extends Phaser.Scene {
     }
     for(const {i} of visible){
       c.save();c.translate(i*500,0);
-      depth50(c,i,t/1000,hour,night,people.map(v=>({x:v.x-i*500,y:v.y})));
+      depth50(c,i,t/1000,hour,night,people.map(v=>({x:v.x-i*500,y:v.y})),state.weather);
       c.restore();
     }
     if(state.weather?.fog){c.fillStyle='#cfdfe338';c.fillRect(0,0,circumference,360);}

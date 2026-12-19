@@ -11,7 +11,7 @@ import {OfficeSignal,paidSales} from '../office/officeSales';
 import { nextRoomPosition } from '../office/phaser/officePlan';
 import { installCampus } from '../office/installCampus';
 import { isMuseum, museumWalls } from '../office/museumFloor';
-import { Building2, Landmark } from 'lucide-react';
+import { Landmark } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useLifeRoutine, LifeStats } from '../office/lifeRoutine';
 import { installLifeFloors, venueOf } from '../office/lifeFloors';
@@ -52,7 +52,6 @@ import './AgentOfficeView.css';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { HubSelect } from '@/shared/components/HubSelect';
 
-const BuildingView=lazy(()=>import('../office/BuildingView').then(m=>({default:m.BuildingView})));
 const MuseumGallery=lazy(()=>import('../office/MuseumGallery').then(m=>({default:m.MuseumGallery})));
 
 export default function AgentOfficeView() {
@@ -91,7 +90,6 @@ export default function AgentOfficeView() {
   useOutsideDismiss(panel === 'settings', () => setPanel(null), settingsRef);
   useOutsideDismiss(panel === 'agents', () => setPanel(null), agentsRef, { additionalRefs: [rosterRef] });
 
-  const [building,setBuilding]=useState(false);
   const [gallery,setGallery]=useState<number|null>(null);
   const [selectedId, setSelectedId] = useState('ops');
   const [editingAgent, setEditingAgent] = useState<OfficeAgent | null | undefined>(undefined);
@@ -175,7 +173,9 @@ export default function AgentOfficeView() {
     toggleFullscreen, rotationSeconds, rotationOrder,
     focusedFloorId, setFocusedFloorId, paused, setPaused, tourAgentId,
   } = useOfficeFullscreen(deck, activeFloor?.id, {
-    agents:displayAgents, events:runtime?.events, saleUntil, live:!!runtime, blocked:progress.inspecting!==null || building || shopOpen || gallery!==null,
+    agents:displayAgents, signals:progress.visual.events,rain:climate.conditions?.rain,
+    events:[...(runtime?.events??[]),...progress.stream.log.events.slice(-20).filter(e=>e.agentId).map(e=>({agentId:e.agentId,occurredAt:e.at-progress.stream.offset}))],
+    saleUntil, live:!!runtime&&!runtimeState.error||progress.stream.online, blocked:progress.inspecting!==null || shopOpen || gallery!==null,
   });
   const presenting = fullscreen && fullscreenMode === 'rotate-floors';
   const audio=useTourAudio(fullscreen,route==='city',!!climate?.conditions?.rain);
@@ -477,8 +477,6 @@ export default function AgentOfficeView() {
 
     {progress.inspecting!==null&&<CityLedger60 progress={progress}/>}
     <Suspense fallback={<div role="status" className="hub-panel absolute z-50 p-3">Abrindo o Office…</div>}>
-      {building&&<BuildingView floors={operationFloors} agents={displayAgents} activeId={viewFloor?.id??''} lighting={lighting}
-        onSelect={id=>{setBuilding(false);focusFloor(id);}} onClose={()=>setBuilding(false)}/>}
       {gallery!==null&&<MuseumGallery initialIndex={gallery} onClose={()=>setGallery(null)}/>}
     </Suspense>
     {!fullscreen && <header className="office-studio-bar">
@@ -495,7 +493,6 @@ export default function AgentOfficeView() {
       </div>
       <div className="office-studio-actions">
         {progress.enabled&&<button type="button" aria-label="Evolução da cidade" onClick={()=>{setPanel(null);progress.inspect('');}}><MapPinned size={16}/><span>Evolução</span></button>}
-        <button type="button" aria-label="Prédio e maquete" title="Fachada e maquete" onClick={()=>{setPanel(null);setBuilding(true);}}><Building2 size={16}/><span>Prédio</span></button>
         {viewFloor&&isMuseum(viewFloor.areas)&&<button type="button" aria-label="Abrir acervo do museu" onClick={()=>setGallery(0)}><Landmark size={16}/><span>Acervo</span></button>}
         {followingId && <button type="button" aria-label="Parar de acompanhar" onClick={() => setFollowingId('')}><Video size={16}/><span>{followedAgent?.name}</span><X size={13}/></button>}
         <button type="button" ref={rosterRef} aria-label="Agentes do escritório" aria-expanded={panel==='agents'} aria-controls="office-roster" onClick={() => setPanel(panel==='agents'?null:'agents')}>
@@ -562,7 +559,7 @@ export default function AgentOfficeView() {
         <section className="office-side-card office-selected-card">
           <div className="office-side-heading"><div><span className="office-kicker">ESTAÇÃO SELECIONADA</span><h2>Atividade</h2></div><button className="office-icon-button" type="button" aria-label="Fechar agentes" onClick={()=>{setPanel(null);rosterRef.current?.focus()}}><X size={16}/></button></div>
           {selected ? <><div className="office-selected-agent"><span className="office-mini-sprite" style={{ '--agent-accent': selected.color } as CSSProperties}><Sprite agent={selected} facing="down" working={selected.status === 'working'}/></span><div><h3>{selected.name}</h3><p>{selected.role}</p></div><span className="office-state" style={{ '--state-color': statusColor[selected.status] } as CSSProperties}><i/>{statusLabel[selected.status]}</span></div>
-            <Crew60 leader={selected} size={teamSize}/>
+            <Crew60 leader={selected} size={teamSize} events={progress.stream.log.events}/>
             <div className="office-task-card"><span>ATIVIDADE ATUAL</span><strong>{selected.task}</strong><p>{selected.update}</p>{runtime && (selected.status==='idle'||selected.status==='break') && <small>Tempo livre · animação local em {viewFloor?.name}</small>}</div>
             {[[selected.taskPath,'Abrir tarefa'],[selected.artifactPath,'Ver entrega']].map(([path,title])=>path && /^\/(?!\/)[a-z]/i.test(path) && !path.includes('\\') && <a key={title} className="office-chat-button" href={path}>{title}</a>)}
             <button className="office-chat-button" type="button" onClick={()=>void agentAction(selected,'station')}>Localizar estação</button>

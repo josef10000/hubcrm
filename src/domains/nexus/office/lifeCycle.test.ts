@@ -155,3 +155,12 @@ it('keeps social encounters mutual, combines visits and bounds local history',()
   expect(readMemories([null,{at:now,stop:'invalid'}],now)).toEqual([]);
   expect(readMemories(Array(30).fill({at:now,stop:'lake'}),now)).toHaveLength(12);
 });
+
+it.each(venueIds)('keeps only purpose-specific spaces in %s',key=>{
+  const floor=lifeFloor('main',key);
+  expect(floor.areas.map(a=>a.name)).not.toContain('Descanso');
+  expect(floor.areas.filter(a=>!a.openPlan)).toHaveLength(['garden','terrace'].includes(key)?0:2);
+  if(key==='spa'){
+    expect(floor.props!.map(p=>p.name).sort()).toEqual(['Ducha privativa','Ducha privativa','Elevador','Lavatório','Lavatório']);
+  }
+});

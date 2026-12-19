@@ -1,0 +1,4 @@
+.timeline70 canvas{display:block;width:100%;margin:10px 0;border-radius:14px;image-rendering:pixelated}
+.timeline70-controls{display:flex;flex-wrap:wrap;gap:8px}
+.timeline70-controls button[aria-pressed=true]{color:var(--primary-400)}
+.timeline70 input[type=range]{width:100%;accent-color:var(--primary-400)}

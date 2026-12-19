@@ -35,6 +35,9 @@ export function createGateway(config, dependencies = {}) {
   const growth = createGrowthWorker(config, { adapters: dependencies.growthAdapters || {}, request: dependencies.fetch || fetch });
   const run = dependencies.runHermes || runHermes;
   const probe = dependencies.probeHermes || probeHermes;
+  let city;
+  let nextObservation=0;
+  const observations=createHubClient(config,dependencies.fetch||fetch,'growth');
   let runtime;
   let hermesHealth = { status: 'unknown', note: 'Version probe has not run.' };
   let lastProbe = 0;
@@ -82,6 +85,7 @@ export function createGateway(config, dependencies = {}) {
     const controller = new AbortController();
     const mcpToken = randomBytes(32).toString('hex');
     active.set(execution.id, { claim, controller, mcpToken });
+    city?.mission(execution,claim.agent?.id,'mission_start');
     let result;
     try {
       let effectiveClaim = claim;
@@ -99,6 +103,7 @@ export function createGateway(config, dependencies = {}) {
       if (code.startsWith('STT_')) await reportRuntimeEvent(code, { agentId: claim.agent?.id });
     }
     active.delete(execution.id);
+    city?.mission(execution,claim.agent?.id,result.status==='completed'?'mission_done':'mission_error');
     result.resultText = redactSecrets(result.resultText, { ...taskRuntime?.credentials, ...runtime?.credentials, stt: config.stt.key, mcp: mcpToken }, config.token);
     const pending = { executionId: execution.id, leaseToken, ...result, artifactLinks: [] };
     await writeFile(join(paths.results, `${execution.id}-${execution.attempt}.json`), JSON.stringify(pending), { mode: 0o600 });
@@ -139,7 +144,15 @@ export function createGateway(config, dependencies = {}) {
           if (state.active !== true) record.controller.abort();
         } catch { record.controller.abort(); }
       }
-      if(!runtime.policy?.paused) void growth.tick();
+      if(!runtime.policy?.paused) {
+        void growth.tick();
+        if(city&&Date.now()>=nextObservation){
+          nextObservation=Date.now()+3600000;
+          void observations('worker-city-observe').then(snapshot=>{
+            if(!stopped)city?.record({snapshot});
+          }).catch(()=>safeLog('city_observation_unavailable'));
+        }
+      }
       if (!stopped) void receiveTelegram(runtime).then(report => {
         if (report) telegramHealth = report;
       }).catch(() => { telegramHealth = {status:'error',note:'Não foi possível iniciar a consulta ao bot.'}; });
@@ -195,7 +208,9 @@ export function createGateway(config, dependencies = {}) {
 
   const server = createServer(async (req, res) => {
     try {
-      const path = new URL(req.url, 'http://localhost').pathname;
+      const url = new URL(req.url, 'http://localhost');
+      const path = url.pathname;
+      if(city && (path==='/city'||path==='/city/ticket')) { await city.route(req,res,url); return; }
       if (req.method === 'GET' && path === '/health') { reply(res, 200, { service: 'hub-operations-gateway', contractVersion: CONTRACT_VERSION, version: GATEWAY_VERSION, services: { hermes: hermesHealth } }); return; }
       if (req.method === 'POST' && path === '/webhooks/evolution') { await receiveEvolution(req, res); return; }
       if (req.method === 'POST' && path === '/internal/tool') {
@@ -218,6 +233,10 @@ export function createGateway(config, dependencies = {}) {
     async start() {
       await mkdir(paths.receipts, { recursive: true, mode: 0o700 });
       await mkdir(paths.results, { recursive: true, mode: 0o700 });
+      if(config.cityToken){
+        const {mountCity}=await import('./city.mjs');
+        city=mountCity(server,config,reply,readJsonBody);
+      }
       await new Promise((resolve, reject) => { server.once('error', reject); server.listen(config.port, '0.0.0.0', resolve); });
       await tick();
       timer = setInterval(() => { tick(); }, config.pollMs);
@@ -228,6 +247,8 @@ export function createGateway(config, dependencies = {}) {
       growth.stop();
       clearInterval(timer);
       for (const record of active.values()) record.controller.abort();
+      city?.close();
+      city=undefined;
       await new Promise(resolve => server.close(resolve));
     },
   };

@@ -3,17 +3,17 @@ import type { Obstacle, Point } from "../officeNavigation";
 
 // Maximum width, left and right cutaways and depth of the recessed facade, in world pixels.
 const profiles: Record<string, [number, number, number, number]> = {
-  bay: [386, 44, 0, 36],
-  finance: [300, 0, 70, 58],
-  content: [330, 78, 0, 44],
-  development: [370, 22, 62, 38],
-  lounge: [350, 54, 32, 46],
+  bay: [386, 66, 0, 55],
+  finance: [300, 0, 82, 60],
+  content: [330, 86, 0, 54],
+  development: [370, 32, 78, 59],
+  lounge: [350, 72, 32, 52],
   kitchen: [330, 0, 68, 52],
   game: [410, 42, 64, 34],
   presentation: [390, 74, 0, 56],
   "private-office": [300, 0, 54, 46],
-  meeting: [440, 42, 42, 28],
-  "team-office": [420, 58, 0, 50],
+  meeting: [440, 60, 60, 41],
+  "team-office": [420, 76, 0, 55],
 };
 export const opening = 40;
 // A 206 px room needs a full walking lane between facades. A 30 px gap

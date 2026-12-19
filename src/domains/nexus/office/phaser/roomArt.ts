@@ -32,6 +32,7 @@ export function drawRoom(
   bottomEntry = false,
   gap = 40,
   facade = { left: 0, right: 0, depth: 0 },
+  washroom = false,
 ): void {
   const extra = ctx.canvas.width - 270;
   const center = Math.floor(ctx.canvas.width / 2);
@@ -443,6 +444,21 @@ export function drawRoom(
     globe(161 + extra);
   } else if (kind === "meeting" || kind === "team-office") {
     featureWall(25, 220 + extra);
+  } else if (washroom) {
+    for(let x=10;x<ctx.canvas.width-16;x+=9){
+      for(let y=11;y<43;y+=9) r(x,y,8,8,y===29?"#52868d":"#acccc9");
+    }
+    frame(center-44,12,88,30,"#426871","#a7dce2");
+    for(let x=center-38;x<center+24;x+=29){
+      for(let y=15;y<39;y++) r(x+Math.floor((39-y)/2),y,4,1,"#eaffff99");
+    }
+    for(const x of [26,ctx.canvas.width-58]){
+      r(x,18,32,3,ink);
+      for(const dx of [3,17]){
+        r(x+dx,19,12,21,dx===3?"#f3f1db":"#75b8c4");
+        r(x+dx,36,12,2,"#437d88");
+      }
+    }
   } else if (kind === "kitchen") {
     featureWall(81, 108 + extra);
     for (const x of [13, 193 + extra]) {

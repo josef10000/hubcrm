@@ -306,3 +306,5 @@ export function animateDistrict60(c:Canvas,index:number,t:number,night:boolean,s
   }
   c.restore();
 }
+
+export {paintProgress70,type Plot70} from './construction70';

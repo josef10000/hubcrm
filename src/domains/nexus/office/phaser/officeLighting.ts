@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import type { OfficeArea, OfficeProp } from "../officeModel";
+import {roomPlan} from "./officePlan";
 import { nightIntensity } from "./officePresentation";
 
 export function paintOfficeLamps(
@@ -12,17 +13,27 @@ export function paintOfficeLamps(
   graphics.clear();
   const intensity = nightIntensity(brightness) / 100;
   const lamp = (x: number, y: number, active: boolean) => {
-    const strength = intensity * (active ? 1 : 0.55);
+    const strength = intensity * (active ? 1 : 0.23);
     for (let radius = 100; radius >= 12; radius -= 10)
       graphics
         .fillStyle(0xffdc9b, 0.014 * strength)
         .fillEllipse(x, y + 25, radius * 2, radius * 1.25);
     graphics.fillStyle(0x77684e, 0.8).fillRoundedRect(x - 11, y - 4, 22, 9, 3);
     graphics
-      .fillStyle(0xffe8b5, 0.55 + 0.4 * strength)
+      .fillStyle(0xffe8b5, (active ? 0.55 : 0.23) + 0.4 * strength)
       .fillRoundedRect(x - 9, y - 5, 18, 5, 2);
   };
   if(areas[0]?.openPlan){for(const x of [95,375,625,905])lamp(x,128,true);return;}
+  // Shade only the occupied footprint of the suite, preserving bright
+  // public corridors in recessed corners and the night lights by the lift.
+  areas.forEach((area,i)=>{
+    if(occupied[i]||area.openPlan)return;
+    const {width,facade}=roomPlan(area,areas);
+    const x=Math.round(area.x*10-width/2),y=Math.round(area.y*6.4-102);
+    graphics.fillStyle(0x0c1b31,.22).fillRect(x,y,width,204-facade.depth);
+    if(facade.depth)graphics.fillRect(x+facade.left,y+204-facade.depth,
+      width-facade.left-facade.right,facade.depth);
+  });
   for (const x of [55, 330, 670, 945])
     for (const y of [68, 296, 573]) lamp(x, y, true);
   for (const station of workingStations)

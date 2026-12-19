@@ -57,6 +57,14 @@ export default async function growthHandler(
     if (machine) {
       orgId = safeId(body.orgId);
       await verifyGateway(orgId, req.headers.authorization);
+      if(op==='worker-city-observe'){
+        const {cityConnected}=await import('../_growth/cityBridge70.js');
+        if(!cityConnected(orgId))throw new OperationsError(403,'city_disabled','Cidade não configurada.');
+        const {cityOverview}=await import('../_growth/cityOverview.js');
+        const {period,products,sales}=await cityOverview(orgId);
+        const active=products.filter(product=>product.active).length;
+        return res.status(200).json({day:period,products:active,sales,level:[6,16,31,51,101,251].filter(n=>active>=n).length,goals:0});
+      }
     } else {
       const uid = await verifyHubOwner(req, res);
       if (!uid) return;
@@ -71,6 +79,10 @@ export default async function growthHandler(
           "org_forbidden",
           "Organização não autorizada.",
         );
+      if (op === "city-ticket") {
+        const {cityTicket}=await import("../_growth/cityBridge70.js");
+        return res.status(200).json(await cityTicket(orgId));
+      }
       if (op === "city-overview") {
         const { cityOverview } = await import("../_growth/cityOverview.js");
         return res.status(200).json(await cityOverview(orgId));

@@ -1,3 +1,4 @@
+import {citizen70,parking70,streetSchedule70} from '../citizens70';
 import {ride} from './transit';
 
 const ink='#20283c',shadow='#13223856',cream='#ffefd0';
@@ -8,9 +9,8 @@ const mod=(value:number,period:number)=>((value%period)+period)%period;
 /** Local 500px avenue slice. All motion follows the same clock as the bus.
  * No random state or agent records, so culling and revisiting a block are safe. */
 export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,hour:number,night:boolean,rain=false){
-  const rush=hour>=6&&hour<10||hour>=17&&hour<20;
-  const lunch=hour>=11&&hour<15;
-  const quiet=hour>=23||hour<5;
+  const schedule=streetSchedule70(index,hour,rain);
+  const {rush,quiet}=schedule;
   const r=(x:number,y:number,w:number,h:number,color:string)=>{
     c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);
   };
@@ -18,7 +18,7 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
     c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1);
     draw();c.restore();
   };
-  function person(i:number,step:number,hat=false,job=false){
+  function person(i:number,step:number,hat=false,job=false,covered=false){
     const tone=skin[i%4],coat=coats[i%6],hair=i%3===1?'#703e36':ink;
     const bob=Math.abs(step)>1?-1:0;
     r(-6,-1,13,2,shadow);
@@ -34,7 +34,7 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
       r(-4,-22+bob,8,3,job?'#dfad62':coat);
       r(-5,-20+bob,12,1,job?'#875536':ink);
     }
-    if(rain){
+    if(rain&&!covered){
       r(6,-28,1,18,ink);r(1,-12,5,2,tone);
       r(-6,-27,21,3,ink);r(-5,-28,19,3,coat);r(-2,-30,13,3,coat);
       r(2,-31,6,6,'#ffffff4d');r(4,-32,1,2,ink);
@@ -68,7 +68,7 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
   }
 
   function stand(){
-    person(index+3,0,true,true);
+    person(citizen70(index,'vendor').look,0,true,true,true);
     r(-17,0,34,2,shadow);
     for(const j of [-10,9])r(j,-4,4,5,ink);
     r(-14,-10,29,9,ink);r(-13,-9,27,6,'#54a994');r(-13,-8,27,1,'#a4e6cd');
@@ -84,10 +84,53 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
 
   c.save();
   if(night)c.globalAlpha*=.84;
-  if(index%3===2){
+  // Small neighbourhood routines share a clock with the street. Their
+  // portraits and duties depend on the block, never on the visitor count.
+  if(schedule.barista){
+    local(56,199,1,()=>{
+      person(citizen70(index,'barista').look,0,true,true,true);
+      r(-4,-12,8,7,cream);r(-3,-9,6,3,'#8a4f3d');
+      r(-11,-6,28,7,ink);r(-10,-5,26,5,'#aa6440');r(-11,-6,28,2,'#ffcf81');
+      for(const x of [1,9]){
+        r(x,-10,5,4,cream);r(x,-10,5,1,'#6e3b33');r(x+5,-9,1,2,cream);
+        for(let j=0;j<3;j++){
+          const v=mod(t*.7+j/3,1);
+          r(x+2+Math.sin(v*7),-12-v*9,1,2,'#ffffffaf');
+        }
+      }
+    });
+  }
+  if(schedule.reader){
+    local(442,203,-1,()=>{
+      person(citizen70(index,'reader').look,0,false,false,true);
+      r(0,-13,11,7,ink);r(1,-12,9,5,cream);r(5,-12,1,5,'#bb7047');
+      r(2,-11,Math.sin(t*2)>.86?7:2,1,'#947163');
+    });
+  }
+  if(schedule.courier){
+    const phase=mod(t+index*13,28);
+    const pickup=Math.min(1,Math.max(0,(phase-2)/5));
+    const drop=Math.min(1,Math.max(0,(phase-19)/5));
+    const moving=phase>2&&phase<7||phase>19&&phase<24;
+    const x=165-79*(pickup-drop);
+    // Courier leaves the scooter for a hand delivery and returns empty.
+    local(167,212,-1,()=>{
+      for(const dx of [-8,8]){r(dx-3,-6,7,7,ink);r(dx-1,-4,3,3,cream);}
+      r(-11,-9,20,4,'#ba4941');r(-8,-10,11,3,ink);
+      r(5,-14,3,9,ink);r(7,-12,4,3,'#fdb853');r(5,-15,2,2,cream);
+      r(-12,-16,10,7,ink);r(-11,-15,8,5,'#e0673c');
+    });
+    local(x,207,phase<16?-1:1,()=>{
+      person(citizen70(index,'courier').look,moving?2*Math.sin(t*8):0,true,false,phase>=7&&phase<19);
+      if(phase<10){
+        r(2,-14,10,9,ink);r(3,-13,8,7,'#ecb664');r(6,-13,2,5,cream);
+      }
+    });
+  }
+  if(schedule.garden){
     local(424,217,1,flowers);
-    if(!rain&&!night&&hour>=6&&hour<16)local(394,217,1,()=>{
-      person(3,0,true,true);
+    if(!rain&&schedule.gardener)local(394,217,1,()=>{
+      person(citizen70(index,'gardener').look,0,true,true);
       r(2,-12,9,2,skin[3]);r(7,-13,9,7,ink);r(8,-12,7,5,'#58abaf');
       r(15,-12,4,2,ink);r(17,-14,4,2,'#83dfd1');
       for(let j=0;j<8;j++){
@@ -95,11 +138,44 @@ export function streetLife50(c:CanvasRenderingContext2D,index:number,t:number,ho
         r(20+k*10,-13-k*8+k*k*15,1,2,'#80d6eb');
       }
     });
-  }else if(index%3===1&&hour>=10&&hour<22){
+  }else if(schedule.vendor){
     local(389,218,1,stand);
-    if(lunch||hour>=18)local(365,222,1,()=>person(index,0));
+    if(schedule.regular)local(365,222,1,()=>person(citizen70(index,'regular').look,0));
   }
 
+  if(index===3){
+    const park=parking70(t);
+    // The manoeuvring car stays in the paved parking area behind the curb.
+    local(park.x,park.y,1,()=>{
+      c.rotate(park.angle);
+      r(-13,-15,29,36,shadow);
+      r(-14,-17,28,34,ink);r(-11,-19,22,38,ink);
+      r(-13,-16,26,32,'#d16343');r(-10,-18,20,36,'#ef8356');
+      r(-11,-12,22,22,'#233649');r(-9,-10,18,19,'#70a4af');
+      r(-10,-8,20,10,'#c15538');r(-9,-8,18,8,'#f29161');
+      r(-9,3,4,1,'#caf1f1');r(-8,13,16,1,'#b24c34');
+      for(const dx of [-10,6]){
+        r(dx,-17,5,3,park.reversing?cream:'#972c3a');
+        r(dx,14,5,3,night&&!park.parked?'#fffabe':cream);
+        if(night&&!park.parked)r(dx-1,17,7,7,'#ffe58b55');
+      }
+      r(-4,15,8,2,ink);
+    });
+  }
+  if(schedule.shelter){
+    // A short walk under the canopy; fold the umbrella only once sheltered.
+    const step=mod(t+index*5,19);
+    const offset=Math.max(0,step-14,5-step)*6;
+    const x=index%2?315:152;
+    local(x,224,1,()=>{
+      r(-20,-27,3,28,ink);r(15,-27,3,28,ink);r(-17,-25,32,23,'#75b8cd63');
+      r(-17,-6,31,3,ink);r(-17,-6,31,1,'#f6bd71');
+      local(-9,0,1,()=>person(citizen70(index,schedule.gardener?'gardener':'driver').look,0,true,false,true));
+      local(5+offset,1,step<13?-1:1,()=>person(index+7,offset?Math.sin(t*6)*2:0,false,false,offset<7));
+      r(-23,-30,45,5,ink);r(-22,-29,43,3,'#467684');r(-21,-29,41,1,'#a9ebea');
+      r(-16,-25,29,1,night?'#ffeaba':'#73949a');
+    });
+  }
   // Draw the same walkers in adjoining blocks when they straddle a seam.
   // Restrict only this pass to the block to avoid painting them twice.
   c.beginPath();c.rect(0,175,500,168);c.clip();

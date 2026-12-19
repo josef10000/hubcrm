@@ -1295,8 +1295,8 @@ test('Office interactive equipment renders on all districts and activity floors'
   await expect(office).toBeVisible();
   await page.waitForTimeout(600);
   await office.screenshot({path:'test-results/interior-main.png'});
-  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory','plaza','market','lake','zen','lookout','beach','petpark','openCinema','trucks','track','metro','pool','garden','terrace']){
-    const prefix=key==='pool'?'campus-':['garden','terrace'].includes(key)?'life-':'club-';
+  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory','plaza','market','lake','zen','lookout','beach','petpark','openCinema','trucks','track','metro','pool','garden','terrace','spa','studio','library','cinema']){
+    const prefix=key==='pool'?'campus-':['garden','terrace','spa','studio','library','cinema'].includes(key)?'life-':'club-';
     await selectHubOption(select,prefix+key+'-operation-main');
     if(['zen','lookout','beach','petpark','openCinema','trucks','track','metro','pool','garden','terrace','parking','sport','plaza','lake','market'].includes(key)){
       await expect(page.getByRole('button',{name:'Destinos',exact:true})).toBeVisible();
@@ -1343,6 +1343,8 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   await avenue.evaluate(node=>node.setAttribute('data-continuous','yes'));
   await page.waitForTimeout(900);
   await avenue.screenshot({path:'test-results/city-plaza.png'});
+  await page.waitForTimeout(10300);
+  await avenue.screenshot({path:'test-results/city-river.png'});
   await expect(place).toHaveText('Feira da Estação',{timeout:31000});
   await page.waitForTimeout(5500);
   await avenue.screenshot({path:'test-results/city-market.png'});
@@ -1402,17 +1404,13 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
-  await page.getByRole('button',{name:'Prédio e maquete'}).click();
-  const building=page.getByRole('dialog',{name:'Meu prédio'});
-  await building.getByRole('button',{name:'Maquete'}).click();
-  await building.locator('.tower-levels button').filter({hasText:'Museu do Hub'}).click();
-  await building.getByRole('button',{name:'Entrar no andar'}).click();
+  await expect(page.getByRole('button',{name:'Prédio e maquete'})).toHaveCount(0);
+  const rooms=page.getByRole('combobox',{name:'Selecionar andar'});
+  await selectHubOption(rooms,{label:'Museu do Hub'});
   await page.getByRole('button',{name:'Abrir acervo do museu'}).click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Prédio e maquete'}).click();
-  await building.locator('.tower-levels button').filter({hasText:'Andar principal'}).click();
-  await building.getByRole('button',{name:'Entrar no andar'}).click();
+  await selectHubOption(rooms,{label:'Andar principal'});
   const status=page.locator('.office-studio-status');
   await expect(status).toContainText('Ao vivo');
   await page.getByRole('button',{name:'Agentes do escritório',exact:true}).click();
@@ -1454,6 +1452,10 @@ test('City expansion opens a product from a district and keeps simulated staff s
   const ledger=page.getByRole('dialog',{name:'Evolução da cidade'});
   await expect(ledger).toContainText('251 produtos e sites ativos');
   await expect(ledger).toContainText('22 locais');
+  await ledger.locator('.timeline70 summary').click();
+  await expect(ledger.locator('.timeline70 canvas')).toBeVisible();
+  await expect(ledger.locator('.timeline70')).toContainText('17/12/2026');
+  await ledger.locator('.timeline70 summary').click();
   await page.getByRole('searchbox').fill('Curso 250');
   await ledger.locator('.ledger60-item').click();
   await expect(ledger).toContainText('59,90');

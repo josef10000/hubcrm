@@ -81,3 +81,11 @@ O proprietário pode consultar **Hub Office → Evolução** ou clicar nas facha
 As métricas correspondem ao dia de Brasília. A consulta em primeiro plano ocorre a cada 5 minutos, ou 30 minutos com mais de 150 produtos e vendas somados ou após erro. O catálogo pode ficar em cache por 15 minutos. Resultados observados disparam efeitos temporários. O histórico não reconstitui dias sem observação. Em modo privacidade, o painel de evolução e a expansão comercial ficam ocultos.
 
 A consulta aceita até 1.000 registros por fonte do catálogo. Acima disso, a cidade evita calcular uma expansão parcial. Acima de 3.000 pedidos diários em uma fonte ou 3.000 movimentos do dia, o indicador correspondente fica indisponível.
+
+## Cidade Hub 7.0 — Office e Cidade
+
+Em Office, selecione diretamente o andar para ver equipes, estações e atividades. O vestiário mantém os boxes fechados e os armários acessíveis, a biblioteca tem leitura aberta, o estúdio tem uma ilha de edição e o cinema tem bilheteria. Jardim e terraço permanecem ao ar livre. Os modelos antigos personalizados são preservados.
+
+Em Cidade, a câmera percorre a avenida e seus arredores, com rio, pontes, parque e trem. A expansão vincula obras aos avanços observados. Visitantes e funcionários são representações visuais. Em Evolução, o histórico de expansão permite percorrer os dias registrados. A reprodução é uma ilustração dos dados disponíveis. A voz depende de uma voz local em português no dispositivo.
+
+Para a etapa com VPS, siga [o guia do gateway](../deploy/operations-gateway/CITY.md). O modo local continua disponível sem IA. O acompanhamento de missões depende da ativação do executor. Os eventos comerciais individuais com a tela fechada dependem de integrar cada produtor.
