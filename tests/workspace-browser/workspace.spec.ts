@@ -754,6 +754,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   const count=await furniture.count();
   await furniture.first().check();
   await page.locator('.office-editor-tools summary').first().click();
+  await expect(page.locator('.office-editor-tools summary').first()).toContainText('Móveis · 1 ');
   const art = page.locator('.office-editor-tools details').filter({hasText:'Arte local'});
   await art.locator('summary').click();
   await expect(page.locator('.office-editor-tools input[type=file]')).toHaveCount(1);

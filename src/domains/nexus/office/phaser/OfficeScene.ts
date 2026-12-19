@@ -230,7 +230,8 @@ export class OfficeScene extends Phaser.Scene {
       this.cameras.main.scrollX -= (pointer.x - pointer.prevPosition.x) / this.cameras.main.zoom;
       this.cameras.main.scrollY -= (pointer.y - pointer.prevPosition.y) / this.cameras.main.zoom;
     });
-    this.input.on("dragstart", (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Image) => {
+    this.input.on("dragstart", (pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Image) => {
+      if (pointer.event.target !== this.game.canvas) return;
       this.dragging = true;
       this.groupDrag.clear();
       const ids = this.state.selectedProps?.includes(object.name) ? this.state.selectedProps : [object.name];
@@ -245,6 +246,7 @@ export class OfficeScene extends Phaser.Scene {
     this.input.on(
       "drag",
       (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Image, x: number, y: number) => {
+        if (!this.dragging) return;
         const anchor = {
           x: Phaser.Math.Clamp(Math.round(x / this.viewport.stretch / 12) * 12, 40, 960),
           y: Phaser.Math.Clamp(Math.round(y / 12) * 12, 120, 590),
@@ -275,6 +277,7 @@ export class OfficeScene extends Phaser.Scene {
       },
     );
     this.input.on("dragend", (_pointer: Phaser.Input.Pointer, object: Phaser.GameObjects.Image) => {
+      if (!this.dragging) return;
       this.dragging = false;
       const positions = this.children.list
         .filter((child) => this.groupDrag.has(child.name) && child instanceof Phaser.GameObjects.Image)
@@ -567,9 +570,10 @@ export class OfficeScene extends Phaser.Scene {
       if (this.state.editing) {
         image
           .setInteractive({ draggable: true, useHandCursor: true })
-          .on("pointerdown", (pointer: Phaser.Input.Pointer) =>
-            this.state.selectProp?.(prop.id, pointer.event.shiftKey),
-          );
+          .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+            // HTML editor controls can overlap a draggable object on the canvas.
+            if (pointer.event.target === this.game.canvas) this.state.selectProp?.(prop.id, pointer.event.shiftKey);
+          });
         this.input.setDraggable(image);
       }
       if (!this.state.editing) {
