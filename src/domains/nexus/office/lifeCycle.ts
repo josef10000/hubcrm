@@ -1,3 +1,4 @@
+import {affinity,lifeProfile,lifeSeed} from './lifeProfile';
 import {trucksOpen as truckHours} from './urban45';
 import {isShopOpen,shopFor} from './urbanHours';
 import {kitKey} from './floorKit';
@@ -42,7 +43,7 @@ export function destination(f:OfficeFloor):Stop {
     :f.areas.some(a=>a.openPlan && a.kind==='game')?'game':'base');
 }
 export function initial(agent:OfficeAgent,now:number):Routine {
-  const seed=agent.look%25;
+  const seed=lifeSeed(agent.id)%25;
   return {updatedAt:now,hydration:80-seed,social:65-seed,energy:75-seed,hunger:35+seed,fun:45+seed,hygiene:85,stop:'base',round:0,since:now,contacts:{}};
 }
 const clamp=(n:number)=>Math.min(100,Math.max(0,n));
@@ -120,7 +121,7 @@ function commute(agent:OfficeAgent,now:number):Stop|undefined{
   const seconds=(time:string)=>Number(time.slice(0,2))*3600+Number(time.slice(3))*60;
   const start=seconds(agent.workStart||'09:00'),end=seconds(agent.workEnd||'18:00');
   if(start===end||weekend(now))return;
-  const offset=agent.look%5*6;
+  const offset=lifeSeed(agent.id)%5*6;
   const before=(start-clock-offset+86400)%86400;
   const after=(clock-end-offset+86400)%86400;
   if((before>90&&before<=120)||(after>=90&&after<120))return 'plaza';
@@ -156,8 +157,9 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   const working=!offDay && duty(agent,now);
   const marketOpen=isShopOpen('grocery',now);
   if((stop==='market'&&!marketOpen)||(stop==='trucks'&&!truckHours(now)))return {...next,stop:'base',since:now};
-  const pace=agent.pace==='slow'?1.45:agent.pace==='fast'?0.75:1;
-  const stagger=(agent.look*13)%23;
+  const profile=lifeProfile(agent);
+  const pace=profile.pace==='slow'?1.45:profile.pace==='fast'?0.75:1;
+  const stagger=profile.breakDelay;
   const duration=pace*(stop==='base' ? (working ? 35 : 18)+stagger : (working?44:72)+stagger);
   if(now-prev.since<duration*1000) return next;
   const rotation:Stop[]=agent.personality==='active'?['gym','game','studio','terrace','garden','cinema','library']
@@ -190,7 +192,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if(!working && (minutes<360 || minutes>=1380)) candidates.push('observatory','garden','library','cinema');
   if(next.energy<25) candidates.push('garden','library');
   if(next.fun<20) candidates.push('game','cinema');
-  const index=(prev.round+(agent.personality?0:agent.look))%rotation.length;
+  const index=(prev.round+(agent.personality?0:lifeSeed(agent.id)))%rotation.length;
   const recent=prev.recent??[];
   if(next.social<25)candidates.push(...(['cafe','game','bowling','music','plaza'] as Stop[]).filter(k=>!recent.includes(k)));
   if(offDay && prev.round%2===0){
@@ -200,6 +202,13 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   }
   const preferences=[...rotation.slice(index),...rotation.slice(0,index)];
   if(prev.round%4===3)candidates.push(...favorites({...prev,habits}).filter(k=>!recent.includes(k)));
+  // Leave the first outing to the configured personality. Later breaks
+  // alternate between personal interests and discovering other activities.
+  if(prev.round>0 && prev.round%4!==3){
+    const interests:Stop[]=[profile.favorite,profile.circle,profile.sport,'library','trucks'];
+    const preferred=interests[(prev.round-1)%interests.length];
+    if(!recent.includes(preferred))candidates.push(preferred);
+  }
   candidates.push(...preferences.filter(item=>!recent.includes(item)),...preferences,'base');
   const choice=candidates.find(item=>item!==stop && options.has(item) && (item!=='market'||marketOpen)&&(item!=='trucks'||truckHours(now))) ?? 'base';
   return {...next,habits,stop:choice,since:now,
@@ -216,7 +225,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
   if(!Number.isFinite(at)||at>now||!options.has(previous.stop)||now-at>1800000) {
     const fresh={...initial(agent,now),contacts:previous.contacts,recent:previous.recent,habits:previous.habits,
       round:previous.round,lunch:previous.lunch,memories:readMemories(previous.memories,now)};
-    return evolve(agent,{...fresh,since:now-((now%90000)+agent.look*3000)},now,options);
+    return evolve(agent,{...fresh,since:now-((now%90000)+lifeSeed(agent.id)%25*3000)},now,options);
   }
   let current=previous;
   for(let t=at+5000;t<=now;t+=5000) current=evolve(agent,current,t,options);
@@ -228,14 +237,20 @@ export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:Off
   const groups:Partial<Record<Stop,number>>={zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
   const operations=new Map(floors.map(f=>[f.id,f.operationId]));
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
+  const profiles=new Map(available.map(a=>[a.id,lifeProfile(a)]));
   for(const a of available){
     const r=next[a.id];
     if(previous[a.id]?.stop===r.stop||r.stop==='base'||r.stop==='shop'||r.stop==='spa'||r.energy<25||r.hydration<30)continue;
     if(previous[a.id]?.stop!=='base' && !weekend(now) && r.social>=25)continue;
     const same=available.filter(b=>operations.get(a.floorId)===operations.get(b.floorId));
-    const friends=same.filter(b=>b.id!==a.id&&(r.contacts[b.id]>0||a.personality==='social'||r.social<25))
-      .sort((b,c)=>(r.contacts[c.id]??0)-(r.contacts[b.id]??0));
-    for(const b of friends){
+    const profile=profiles.get(a.id)!;
+    const friends=same.filter(b=>b.id!==a.id).map(b=>{
+      const other=profiles.get(b.id)!;
+      const contacts=Number(r.contacts[b.id])||0;
+      const score=contacts*3+affinity(profile,other);
+      return {member:b,score,eligible:contacts>0||profile.circle===other.circle||a.personality==='social'||r.social<25};
+    }).filter(match=>match.eligible).sort((left,right)=>right.score-left.score||left.member.id.localeCompare(right.member.id));
+    for(const {member:b} of friends){
       const friend=next[b.id],capacity=groups[friend.stop];
       if(!capacity || friend.stop===r.stop || (friend.stop==='market'&&!isShopOpen('grocery',now)) || (friend.stop==='trucks'&&!truckHours(now)))continue;
       if(friend.since>r.since || (friend.since===r.since && b.id>a.id) || now-friend.since>30000 || r.recent?.slice(1).includes(friend.stop))continue;
@@ -273,5 +288,9 @@ export function projectTeam(agents:OfficeAgent[], lives:Lives, floors:OfficeFloo
       for(const a of pair) a.activity='pool';
     }
   }
-  return visitors;
+  return visitors.map(a=>{
+    if(!free(a)||!lives[a.id])return a;
+    const {pace,gesture,topStyle}=lifeProfile(a);
+    return {...a,pace,appearance:{...a.appearance,gesture,topStyle}};
+  });
 }

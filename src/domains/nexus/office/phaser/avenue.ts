@@ -26,6 +26,7 @@ import {renderCharacter,CHAR_W,CHAR_H} from '../../officeArt/art/character/rende
 import type {CharacterFrameRequest} from '../../officeArt/art/api';
 
 export type StreetState={
+  audio?:ReturnType<typeof import('./soundscape').soundscape>;
   visual:CityVisual60;
   openFacade:(index:number,slot:number)=>void;
   cinematic?:boolean; evolution?:CityEvolution;
@@ -205,6 +206,15 @@ export class Avenue extends Phaser.Scene {
       const aim=this.from+(target-this.from)*ease+this.panX;
       this.position=changed||reduced?aim:this.position+(aim-this.position)*Math.min(1,delta/150);
       this.cameras.main.setZoom(zoom).centerOn(this.position,180+this.panY+(reduced?0:middle>2000?-18:16)*arc*ease);
+    }
+    if(state.audio){
+      const camera=this.cameras.main;
+      state.audio.listen({x:this.position,y:camera.midPoint.y,zoom:camera.zoom,
+        venue:state.block,outside:true,rain,source:{x:nearestCopy(middle,this.position),y:175}});
+      if(!still)for(const person of people){
+        if(!person.visiting)state.audio.cue(person.walking?'step':'voice',
+          {x:nearestCopy(person.x,this.position),y:person.y});
+      }
     }
     if(!changed&&key===this.cached&&time-this.lastDraw<(still?450:40))return;
     this.lastDraw=time;

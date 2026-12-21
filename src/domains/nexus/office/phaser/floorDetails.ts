@@ -198,6 +198,11 @@ export function stationGesture(g: Phaser.GameObjects.Graphics, label: string, x:
       r(d * 7, -21 + lift * d, 4, 3, 0xffdcab);
       r(d * 7, -23 + lift * d, 4, 1, 0x84ecd6);
     }
+  } else if (/Alimentando|Cuidando do cão|Carinho/.test(label) && (t>6500 || label==="Carinho")) {
+    r(-3+lift*2,-19,6,4,0xffdcab);
+    r(-4,-34+lift,3,3,0xff7792);
+    r(0,-34+lift,3,3,0xff7792);
+    r(-2,-32+lift,4,3,0xff7792);
   } else if (/Alimentando|Adestramento|Cuidando do cão/.test(label)) {
     r(6, -16, 7, 9, 0xb26c43);
     r(6, -14, 7, 3, 0xffd17c);

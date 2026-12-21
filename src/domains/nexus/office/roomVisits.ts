@@ -1,3 +1,4 @@
+import { lifeProfile } from './lifeProfile';
 import type { OfficeAgent, OfficeProp, OfficePropKind } from './officeModel';
 import type { OfficeLifePose } from './useOfficeLife';
 import { exhibits } from './museumFloor';
@@ -22,7 +23,7 @@ const sequences: Record<string, Step[]> = {
     ['kitchen-counter', 'No lavatório', 6, 31],
   ],
   garden: [
-    ['plant', 'Regando', 7, 28],
+    ['plant', 'Regando', 16, 28],
     ['sofa', 'No jardim', 13, 29, true],
     ['coffee-table', 'Desenhando', 9, 25],
   ],
@@ -82,6 +83,11 @@ function propCandidates(props: OfficeProp[], key: string) {
       });
     }
   }
+  if (key === 'pool') {
+    // The clear deck provides a recovery station when all loungers are full.
+    options.push({slot:'towel',step:3,seconds:6,pose:{x:38,y:414/6.4,facing:'down',label:'Secando',moving:false,seated:false,social:false}});
+    options.push({slot:'ladder',step:2,seconds:24,pose:{x:29.6,y:406/6.4,facing:'up',label:'Nadando',moving:false,seated:false,social:false}});
+  }
   if (key === 'reception') {
     for (const [i, x] of [269, 377].entries()) {
       options.push({
@@ -117,6 +123,8 @@ function propCandidates(props: OfficeProp[], key: string) {
   return options;
 }
 const walks: Record<string, number[][]> = {
+  pool: [[2, 3, 0, 1]],
+  pets: [[0, 2, 4, 5, 6, 1, 3], [1, 3, 0, 2, 4, 5, 6]],
   reception: [[3, 4, 0, 1, 2]],
   trucks: [
     [0, 3],
@@ -167,7 +175,7 @@ const walks: Record<string, number[][]> = {
   ],
 };
 function seconds(key: string, index: number) {
-  if (key === 'cinema') return Infinity;
+  if (key === 'cinema') return 32;
   if (key === 'openCinema') return index < 6 ? 60 : 5;
   if (key === 'track' && index < 4) return 40;
   if (['bowling', 'music', 'sport', 'nap'].includes(key)) return 30;
@@ -230,6 +238,21 @@ export class RoomVisits {
             },
           }))
         : propCandidates(props, key);
+    const seats = options.length;
+    if (key === 'cinema') {
+      for (const [i, x] of [165, 835, 270, 730, 375, 625].entries()) {
+        options.push({ slot: 'exit-' + i, step: seats, seconds: 5,
+          pose: { x: x / 10, y: 595 / 6.4, label: 'Saindo da sessão', facing: 'down',
+            seated: false, social: false, moving: false } });
+      }
+    }
+    if (key === 'pets') {
+      for (const [i, [x,y]] of [[355,490],[643,396],[650,238]].entries()) {
+        options.push({ slot: 'walk-' + i, step: 4+i, seconds: 2,
+          pose: { x: x / 10, y: y / 6.4, label: 'Passeando com o cão', facing: 'right',
+            seated: false, social: false, moving: false } });
+      }
+    }
     const result = new Map<string, OfficeLifePose>();
     const taken = new Set<string>();
     for (const [id, v] of this.bookings) {
@@ -250,17 +273,19 @@ export class RoomVisits {
     for (const a of guests) {
       let v = this.bookings.get(a.id);
       if (!v) {
-        const seed = Math.abs(Math.trunc(a.look));
+        const seed = key === 'trucks' ? lifeProfile(a).truck : Math.abs(Math.trunc(a.look));
         const last = previous.get(a.id);
         const paths = walks[key];
         const path = paths?.[seed % paths.length];
-        const next = path
+        const leaving = key === 'cinema' && last && last.step < seats;
+        const next = key === 'cinema' ? (leaving ? seats : seed % seats) : path
           ? path[(path.indexOf(last?.step ?? -1) + 1) % path.length]
           : kit || museum
             ? ((last?.step ?? seed - 1) + 1) % options.length
             : ((last?.step ?? -1) + 1) % sequences[key].length;
         const available = options.filter(
-          (o) => !taken.has(o.slot) && (o.pose.label !== 'Devolvendo livro' || last?.step === 1),
+          (o) => !taken.has(o.slot) && (key !== 'cinema' || leaving || o.step < seats)
+            && (o.pose.label !== 'Devolvendo livro' || last?.step === 1),
         );
         const matching = available.filter((o) => o.step === next);
         const alternatives = available.filter((o) => o.slot !== last?.slot);

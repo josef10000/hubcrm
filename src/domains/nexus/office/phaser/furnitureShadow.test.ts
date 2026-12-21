@@ -19,3 +19,23 @@ it("projects the silhouette away from the sun, reusing unchanged geometry",()=>{
   const night=layer.fillPoints.mock.calls[2][0];
   expect(night[2].x).toBe(night[1].x);
 });
+
+it("casts a glazed wall's shadow from its projected footprint and leaves the doorway clear",()=>{
+  const layer={
+    clear:vi.fn().mockReturnThis(),fillStyle:vi.fn().mockReturnThis(),
+    fillPoints:vi.fn().mockReturnThis(),fillRect:vi.fn().mockReturnThis(),
+  };
+  const wall:FurnitureShadow={
+    graphic:layer as unknown as FurnitureShadow['graphic'],
+    walls:[{x:80,y:100,w:40,h:14}],stretch:2,glazed:true,
+  };
+  paintFurnitureShadow(wall,1,1);
+  const morning=layer.fillPoints.mock.calls[0][0];
+  expect(morning.slice(0,2)).toEqual([{x:120,y:107},{x:200,y:107}]);
+  expect(morning[2].x).toBeGreaterThan(200);
+  paintFurnitureShadow(wall,1,1);
+  expect(layer.clear).toHaveBeenCalledTimes(1);
+  layer.fillPoints.mockClear();
+  paintFurnitureShadow(wall,-1,1);
+  expect(layer.fillPoints.mock.calls[0][0][2].x).toBeLessThan(200);
+});

@@ -255,15 +255,22 @@ export function park(c:Pen,kind:string,seed:number,night:number){
   }
 }
 
+export function parkingPosition(t:number) {
+  const distance = Math.abs(t % 32 - 16);
+  const turn = Math.max(0, Math.min(1, (distance - 6) / 4));
+  const approach = Math.max(0, Math.min(1, (distance - 10) / 5));
+  return {u:12+34*approach,v:23*(1-turn),parked:distance<=6};
+}
+
 export function parkLive(c:Pen,kind:string,t:number,night:number){
   if(kind==='parking'){
     // Reserve the same bay in the static layer, drive in, park and reverse out.
-    const a=Math.min(1,Math.abs(t%32-16)/9);
-    const u=42-30*Math.min(1,a*1.55),v=23*Math.max(0,(a-.58)/.42);
-    const {box,oval}=pens(c,night);
+    const {u,v,parked}=parkingPosition(t);
+    const {box,oval,r}=pens(c,night);
     oval(u-v,(u+v)*.51+2,10,4,shade);
     box(u-4,v-7,8,14,4,cream,red,red);
     box(u-4,v-4,8,9,4,red,blue,blue,3);
+    if(!parked)for(const offset of [-3,2])r(u-v-7+offset,(u+v+7+offset)*.51-3,2,2,t%32>16?'#ff5631':'#fff4c2',true);
   }
   if(water.has(kind))for(let i=0;i<4;i++){
     c.fillStyle='#dcffff90';

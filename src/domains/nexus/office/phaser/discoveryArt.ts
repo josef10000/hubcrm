@@ -189,37 +189,51 @@ function pet(g:G,t:number,x:number,y:number,cat:boolean,active:boolean,coat:numb
   if(active&&!cat)r(13,-16,4,4,0xee7b7c);
 }
 
-export function animatePets(g:G,t:number,occupied:Set<number>){
+export function animatePets(g:G,t:number,occupied:Set<number>,_online?:boolean,elapsed?:ReadonlyMap<number,number>){
   for(let i=0;i<4;i++){
-    const cat=i%2===1,active=occupied.has(i),phase=t+1700*i;
-    const {dx,dy,dir,moving,u,chase}=clubMotion(i,t,active);
+    const cat=i%2===1,active=occupied.has(i);
+    const visit=elapsed?.get(i)??t,phase=active?visit:t+1700*i;
+    const {dx,dy,dir,moving,u}=clubMotion(i,active?visit:t,active);
     const x=[240,760,186,814][i],y=i<2?282:439;
-    pet(g,phase,x+dx,y+dy,cat,active,[0xcb814a,0xaeabb3,0xe1bb8e,0xe99e51][i],dir,moving);
+    const approach=active && i>1 ? Math.max(0,Math.min(1,(visit-4600)/1900)) : 0;
+    const petY=y+dy+approach*61;
+    pet(g,phase,x+dx,petY,cat,active,[0xcb814a,0xaeabb3,0xe1bb8e,0xe99e51][i],dir,
+      moving || (approach>0 && approach<1));
     if(active&&i===0){
-      const p=u<.44?u/.44:u<.55?1:chase;
-      g.fillStyle(0x1e2630,.25).fillEllipse(x-104*p,y+12-60*p,16,6);
-      g.fillStyle(0xf4bc51).fillCircle(x-104*p,y+10-60*p-Math.abs(Math.sin(2*Math.PI*p))*22,7);
+      const flight=Math.min(1,u/.46);
+      const returning=u>.55;
+      const bx=returning?x+dx+dir*9:x-93*flight;
+      const by=returning?y+dy-9:y+34-86*flight-38*Math.sin(Math.PI*flight);
+      g.fillStyle(0x1e2630,.25).fillEllipse(bx,returning?y+dy:y+34-86*flight,12,4);
+      g.fillStyle(0xf4bc51).fillCircle(bx,by,5);
+      g.fillStyle(0xfff5ce).fillRect(bx-2,by-3,3,2);
     }
     if(active&&i===1){
-      const x0=x+Math.sin(t/330+.4)*60;
+      const x0=x+Math.sin(visit/330+.4)*60;
       g.lineStyle(3,0xe5c174).lineBetween(x-12,316,x0,224);
       g.lineStyle(1,0xffebd4).lineBetween(x0,224,x0,243);
       g.fillStyle(0xff94ad).fillEllipse(x0,247,9,15);
     }
     if(active&&i>1){
-      for(let a=0;a<4;a++){
-        const b=(t/35+a*12)%44;
-        g.fillStyle(0xf5b955).fillRect(x+12+b*.27,402+b,4,4);
+      const bowl=x+dir*14;
+      g.fillStyle(0x375a78).fillEllipse(bowl,448,19,9);
+      g.fillStyle(0x80ced4).fillEllipse(bowl,445,19,6);
+      if(visit<4600){
+        for(let a=0;a<4;a++){
+          const f=(visit/1250+a/4)%1;
+          g.fillStyle(0xf5b955).fillRect(x+(bowl-x)*f,490-46*f-12*Math.sin(Math.PI*f),4,4);
+        }
+
       }
     }
     if(active && phase%3500<1450){
-      const v=y+dy-30-Math.floor(phase%3500/100);
+      const v=petY-30-Math.floor(phase%3500/100);
       g.fillStyle(0xff8291).fillRect(x+dx-6,v,5,5).fillRect(x+dx+1,v,5,5).fillRect(x+dx-4,v+4,8,4).fillRect(x+dx-2,v+8,4,2);
     }
   }
 }
 
-export function animateSky(g:G,t:number,occupied:Set<number>){
+export function animateSky(g:G,t:number,occupied:Set<number>,_online?:boolean,elapsed?:ReadonlyMap<number,number>){
   for(let i=0;i<28;i++){
     const x=26+i*34,y=86+(i*61)%105;
     const a=Math.sin(t/650+i)*.43+.55;
@@ -229,7 +243,10 @@ export function animateSky(g:G,t:number,occupied:Set<number>){
   if(meteor<1)g.lineStyle(2,0xffeaca,Math.sin(meteor*Math.PI)).lineBetween(280+meteor*170,98+meteor*82,326+meteor*170,124+meteor*82);
   for(let i=0;i<3;i++){
     const x=230+i*270,y=278,active=occupied.has(i);
-    const angle=(i-1)*.78+(active?Math.sin(t/1300+i)*.32:.18);
+    const sx=[232,508,858][i],sy=[114,139,141][i];
+    const aim=active?Math.min(1,(elapsed?.get(i)??t)/3000):0;
+    const lock=aim*aim*(3-2*aim);
+    const angle=((i-1)*.78+.18)*(1-lock)+Math.atan2(sx-x,y-sy)*lock;
     const s=Math.sin(angle),c=Math.cos(angle);
     g.fillStyle(0x172239).fillCircle(x,y,18);
     for(let n=-10;n<=28;n++){
@@ -247,8 +264,8 @@ export function animateSky(g:G,t:number,occupied:Set<number>){
     g.fillStyle(0x11203a).fillCircle(u,v,12).fillStyle(active?0x74e2e8:0x395980).fillCircle(u,v,9);
     g.fillStyle(0xffffff,.75).fillRect(u-5,v-6,5,3);
     if(active){
-      const sx=[232,508,858][i],sy=[114,139,141][i];
-      g.lineStyle(2,0x8fe2e7,.75);
+      g.lineStyle(2,aim===1?0x8fe2e7:0xffcf74,.75);
+      g.lineBetween(u,v,x+Math.tan(angle)*(y-sy),sy);
       for(const a of [-1,1])for(const b of [-1,1]){
         g.lineBetween(sx+a*24,sy+b*24,sx+a*14,sy+b*24);
         g.lineBetween(sx+a*24,sy+b*24,sx+a*24,sy+b*14);

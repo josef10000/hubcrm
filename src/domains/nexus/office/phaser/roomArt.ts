@@ -31,7 +31,7 @@ export function drawRoom(
   night: boolean,
   bottomEntry = false,
   gap = 40,
-  facade = { left: 0, right: 0, depth: 0 },
+  facade: { left: number; right: number; depth: number; inset?: number } = { left: 0, right: 0, depth: 0 },
   washroom = false,
   theme?:string,
 ): void {
@@ -402,10 +402,32 @@ export function drawRoom(
   r(3, 1, 264 + extra, 7, ink);
   r(3, 2, 264 + extra, 4, wood);
   r(3, 2, 264 + extra, 2, "#dcaa76");
-  for (const x of [2, 260 + extra]) {
-    r(x, 4, 8, 196, ink);
-    r(x + 2, 5, 4, 194, wood);
-    r(x + 2, 5, 2, 192, "#c58c59");
+  // Cutaway capstones and inner reveals use the same horizontal projection
+  // as the 12-unit side obstacles. A shadow falls onto the floor at the seam.
+  const scale = gap / 40;
+  const thickness = Math.round(12 * scale);
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 0 : ctx.canvas.width-thickness;
+    const inner = side < 0 ? thickness : x;
+    frame(x, 1, thickness, 201, ink, wood);
+    r(x+2, 2, thickness-4, 198, trim);
+    r(x+2, 2, 2, 198, "#fff1c67f");
+    r(x+thickness-4, 2, 3, 198, "#512c35a1");
+    for (let y=14;y<190;y+=30) {
+      r(x+1,y,thickness-2,2,wood);
+      r(x+2,y+2,thickness-4,1,"#fff1c67f");
+    }
+    for (let band=0;band<4;band++) {
+      const w = 3+band*3;
+      r(side<0 ? inner : inner-w,55,w,138,"#160e2117");
+    }
+  }
+  for (let x=thickness;x<ctx.canvas.width-thickness;x+=42) {
+    const w=Math.min(42,ctx.canvas.width-thickness-x);
+    r(x,2,w,5,trim);
+    r(x,2,w,1,"#fff3c8a6");
+    r(x,5,w,2,"#331e325c");
+    r(x,2,1,5,wood);
   }
   for (const [x, w] of [
     [2, center - gap - 2],
@@ -553,11 +575,26 @@ export function drawRoom(
     frame(x + 2, y, cut - 4, 14, ink, wood);
     r(x + 3, y + 1, cut - 6, 3, trim);
     r(x + 3, y + 8, cut - 6, 4, "#483235");
-    frame(joint - 5, y, 10, facade.depth + 14, ink, wood);
-    r(joint - 3, y + 1, 3, facade.depth + 11, trim);
+    const half = Math.round(5*scale);
+    frame(joint-half, y, 2*half, facade.depth + 14, ink, wood);
+    r(joint-half+2, y+1, 2*half-4, facade.depth+11, trim);
+    r(joint-half+2, y+1, 2, facade.depth+11, "#fff2cca0");
+    r(joint+half-4, y+1, 3, facade.depth+11, "#51323cac");
     r(joint - 2, y + facade.depth + 12, 4, 3, "#21172599");
   }
-  plant(24, 80);
-  plant(245 + extra, 80);
+  if (facade.inset) {
+    // The public floor runs between the projecting wings up to the slider.
+    const threshold = 201-facade.inset;
+    ctx.clearRect(center-gap,threshold,gap*2,206-threshold);
+    const postWidth = Math.round(8*scale);
+    for (const x of [center-gap-postWidth,center+gap]) {
+      frame(x,threshold-5,postWidth,facade.inset+6,ink,wood);
+      r(x+1,threshold-4,postWidth-3,facade.inset+3,trim);
+      r(x+2,threshold-3,2,facade.inset+1,"#fff3c880");
+      r(x+1,threshold+8,postWidth-2,2,wood);
+    }
+  }
+  plant(Math.round(25*scale), 80);
+  plant(ctx.canvas.width-Math.round(25*scale), 80);
   ctx.restore();
 }

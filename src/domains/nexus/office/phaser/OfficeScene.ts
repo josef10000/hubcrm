@@ -1,3 +1,8 @@
+import {Matches} from './matches';
+import {paintPetWalk} from './petMotion';
+import {swimFrame,swimWake} from './swimming';
+import {serviceTeam} from './serviceTeam';
+import {addWallShadows} from './wallShadows';
 import { receptionTeam } from './receptionTeam';
 import {floorDetails,stationGesture} from './floorDetails';
 import {RoomVisits} from '../roomVisits';
@@ -5,7 +10,7 @@ import {venueOf} from '../lifeFloors';
 import {CafeVisits,sip} from '../cafeVisit';
 import {faceHidden, footShadow, paintContact, propGeometry, roomScale} from "./officeDepth80";
 import {staffErrands,staffSocial,staffPace} from '../social70';
-import {glassWall,sharedBench,drawBench} from './glass70';
+import {solidWall,glassWall,sharedBench,drawBench} from './glass70';
 import { paintFurnitureShadow, type FurnitureShadow } from "./furnitureShadow";
 import {kitKey,kits,type FloorKit} from '../floorKit';
 import {campusOf,campusWalls,type CampusKey} from '../campus';
@@ -119,6 +124,7 @@ export class OfficeScene extends Phaser.Scene {
   private lampSignature = "";
   private machines: Array<{ graphic: Phaser.GameObjects.Graphics; image: Phaser.GameObjects.Image }> = [];
   private machineTick = -1;
+  private acousticWalls:Obstacle[]=[];
   private doors: Array<Point & { open: number; until: number; graphic: Phaser.GameObjects.Graphics }> = [];
   private stations: Array<{
     prop: OfficeProp;
@@ -312,6 +318,7 @@ export class OfficeScene extends Phaser.Scene {
     this.machines = [];
     this.machineTick = -1;
     this.doors = [];
+    this.acousticWalls=[];
     this.stations = [];
     this.background = this.add.container(0, 0).setDepth(-10);
     const hall = "office-hall";
@@ -437,7 +444,7 @@ export class OfficeScene extends Phaser.Scene {
         drawRoom(canvas.getContext("2d")!, kind, night, plan.lower, Math.round(opening * stretch), {
           left: Math.round(facade.left * stretch),
           right: Math.round(facade.right * stretch),
-          depth: facade.depth,
+          depth: facade.depth, inset: facade.inset,
         }, washroom,theme);
         this.textures.addCanvas(roomKey, canvas);
       }
@@ -455,6 +462,8 @@ export class OfficeScene extends Phaser.Scene {
       this.background.add(plaque);
       this.plaques.push(plaque);
       this.obstacles.push(...plan.walls);
+      this.acousticWalls.push(...plan.walls);
+      if(!this.state.editing)addWallShadows(this,this.shadows,plan.walls,stretch,kind);
       const bench=sharedBench(area,this.state.props);
       if(bench){
         this.obstacles.push(bench);
@@ -471,12 +480,7 @@ export class OfficeScene extends Phaser.Scene {
           this.cutaways.push({...edge,wall});
           continue;
         }
-        wall.fillStyle(0x241e2b).fillRect(0,-23,width,31)
-          .fillStyle(0x765350).fillRect(2,-19,width-4,23)
-          .fillStyle(0xbd8763).fillRect(2,-17,width-4,2)
-          .fillStyle(0x573b40).fillRect(2,0,width-4,4)
-          .fillStyle(0xf4d5ab).fillRect(1,-22,width-2,4);
-        for(let dx=6;dx<width-6;dx+=17)wall.fillStyle(0x271f2e,.25).fillRect(dx,-14,2,14);
+        solidWall(wall,width,kind);
         this.cutaways.push({...edge,wall});
       }
       for (const door of plan.doors) {
@@ -618,6 +622,11 @@ export class OfficeScene extends Phaser.Scene {
         h: (prop.rotation ?? 0) % 180 ? size * 0.85 : height,
       });
     }
+    if(!this.state.editing){
+      const venue=this.activityKey??campus??(gallery?'museum':commons?(isGym(this.state.areas)?'gym':'dining'):venueOf(this.state.areas[0])??'');
+      this.lobby.push(...serviceTeam(this,stretch,request=>this.texture(request),venue,
+        this.state.props,this.obstacles,this.kit?.stations??[]));
+    }
     this.entrance = landing(this.state.props, this.obstacles, this.state.areas);
     this.shutters = undefined;
     if (this.entrance) {
@@ -661,6 +670,7 @@ export class OfficeScene extends Phaser.Scene {
     this.lobby=[];
     for (const object of [...this.children.list]) if (object.getData("officeProp")) object.destroy();
   }
+  private matches=new Matches();
   private roomVisits=new RoomVisits();
   private cafeVisits=new CafeVisits();
   private carried = new Map<string,{item:HeldItem;until:number}>();
@@ -728,7 +738,10 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     this.paintDaylight(time);
-    this.state.cue?.(this.state.weather?.rain ? "rain" : "dry");
+    this.state.listen?.({ x: this.cameras.main.midPoint.x / this.viewport.stretch, y: this.cameras.main.midPoint.y,
+      zoom: this.cameras.main.zoom, venue: this.activityKey ?? this.campus ?? venueOf(this.state.areas[0]) ??
+      (isGym(this.state.areas)?'gym':isCommonsFloor(this.state.areas)?'restaurant':isGamesFloor(this.state.areas)?'arcade':this.state.floorId),
+      walls:this.acousticWalls, doors:this.doors, outside: this.exterior, rain: !!this.state.weather?.rain });
     const tick = this.state.reducedMotion ? 0 : Math.floor(time / 125);
     if (this.machines.length && (this.machineTick !== tick || this.dragging)) {
       this.machineTick = tick;
@@ -748,6 +761,7 @@ export class OfficeScene extends Phaser.Scene {
       this.visits.clear();
       this.cafeVisits.clear();
       this.roomVisits.clear();
+      this.matches.clear();
       this.traffic = new LiftTraffic();
     }
     // The local cast shares navigation, lift traffic, seats and object reservations.
@@ -772,7 +786,7 @@ export class OfficeScene extends Phaser.Scene {
             available,
           )
         : {};
-    if (!this.exterior && !snapshot && previous < 0.7 && this.traffic.open >= 0.7) this.state.cue?.("lift");
+    if (!this.exterior && !snapshot && previous < 0.7 && this.traffic.open >= 0.7) this.state.cue?.("lift",entrance??undefined);
     if (trip.leave) this.removeActor(trip.leave);
     if (this.shutters && entrance && (previous !== this.traffic.open || snapshot))
       (this.exterior ? paintGate:paintLift)(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
@@ -794,6 +808,12 @@ export class OfficeScene extends Phaser.Scene {
     );
     if(!visits && !cafe && !this.state.meeting && this.state.animated && !this.state.editing)
       staffErrands(this.state.crew??[],this.state.agents,this.state.props,life);
+    if(isGamesFloor(this.state.areas)&&this.state.animated&&!this.state.editing&&!this.state.meeting){
+      this.matches.play(life,this.state.props,(id,target)=>{
+        const player=this.actors.get(id);
+        return !!player&&!player.route.length&&Math.hypot(player.point.x-target.x*10,player.point.y-target.y*6.4)<26;
+      },this.state.reducedMotion?0:time);
+    }else this.matches.clear();
     this.reservations = [];
     const occupied=new Set<number>();
     const elapsed=new Map<number,number>();
@@ -997,8 +1017,9 @@ export class OfficeScene extends Phaser.Scene {
             : agent.personality === "active"
               ? 0.047
               : 0.039;
+        const gait=leisure&&!departing?(agent.pace==='slow'?.90:agent.pace==='fast'?1.10:1):1;
         const braking = actor.route.length <= 2 ? Phaser.Math.Clamp(distance / 24,0.3,1) : 1;
-        actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking * (employee&&!departing?staffPace(employee,actor,this.actors):1), 0.14);
+        actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * gait * braking * (employee&&!departing?staffPace(employee,actor,this.actors):1), 0.14);
         const speed = Math.min(distance, Math.min(delta, 60) * actor.speed);
         const point = {
           x: actor.point.x + ((next.x - actor.point.x) / (distance || 1)) * speed,
@@ -1088,7 +1109,7 @@ export class OfficeScene extends Phaser.Scene {
         ['Lendo','No lavatório','Na ducha','Editando áudio','Mixando áudio','Desenhando','Regando','Cuidando das flores',
          'Consultando rotas','Folheando revistas','Devolvendo livro','Escolhendo livro','Gravando'].includes(plan.label)
         ? routine.pose : undefined;
-      const pose: Pose = purposePose??(pause&&beat<1600 ? 'stretch' :
+      const pose: Pose = arrived&&leisure&&!departing&&plan?.label==='Vitória na sinuca'?'cheer':purposePose??(pause&&beat<1600 ? 'stretch' :
         pause&&beat>=27000&&beat<28200 ? 'groom' :
         cafe&&usingKit ? cafePose : social?.pose ?? (
         briefing&&stationary&&arrived&&!still&&Math.floor(time/3200)%2===(employee?.briefingSeat===1?0:1)?'talk':
@@ -1120,11 +1141,11 @@ export class OfficeScene extends Phaser.Scene {
       if (!held && !this.state.editing && this.state.animated && !still) {
         if(arrived && leisure && stationary && !departing && plan && this.state.cue){
           const accent=objectAccent(this.activityKey??furnishing?.kind??'',plan.stationIndex??0,useTime,plan.label);
-          if(accent)this.state.cue(accent);
+          if(accent)this.state.cue(accent,actor.point);
         }
-        if (moving) this.state.cue?.("step");
-        else if (pose === "type") this.state.cue?.("key");
-        else if (pose === "talk" || (arrived && plan?.label === "Gravando")) this.state.cue?.("voice");
+        if (moving) this.state.cue?.("step",actor.point);
+        else if (pose === "type") this.state.cue?.("key",actor.point);
+        else if (pose === "talk" || (arrived && plan?.label === "Gravando")) this.state.cue?.("voice",actor.point);
         if (
           arrived &&
           plan?.turn &&
@@ -1132,13 +1153,14 @@ export class OfficeScene extends Phaser.Scene {
           (plan.turnTime ?? 0) < 2440 &&
           furnishing?.kind === "pool-table"
         )
-          this.state.cue?.("shot");
+          this.state.cue?.("shot",actor.point);
       }
       // Pick up only after reaching a counter. Drop the prop immediately on real work.
       let item:HeldItem|undefined;
       if(!leisure || held || this.state.editing || departing)this.carried.delete(agent.id);
       else if(cafe&&lane!==undefined&&!departing){
-        if(drinking||(lane>=2&&lane<=6&&!usingKit))item='coffee';
+        if(usingKit&&lane<2&&useTime>=950&&useTime<2250)item='phone';
+        else if(drinking||(lane>=2&&lane<=6&&!usingKit))item='coffee';
       }else if(!arrived){
         const previous=this.carried.get(agent.id);
         item=plan?.tray?'tray':previous && previous.until>time?previous.item:undefined;
@@ -1159,7 +1181,9 @@ export class OfficeScene extends Phaser.Scene {
         if(plan.label==='Assistindo'||plan.label==='Pipoca')item='popcorn';
       }
       if(briefing&&moving)item='papers';
-      const dir: Facing =
+      const swim=arrived&&stationary&&leisure&&!held&&!departing&&!still&&plan?.label==='Nadando'?
+        swimFrame(useTime,actor.point.x*this.viewport.stretch,actor.point.y,this.viewport.stretch):undefined;
+      const dir: Facing =swim?swim.dir:
         actor.lap || moving || !arrived
           ? actor.facing
           : seat
@@ -1200,10 +1224,10 @@ export class OfficeScene extends Phaser.Scene {
       // Ease into the pod while keeping the walk target in the clear aisle.
       const rest = this.activityKey==='nap' && plan?.stationIndex!==undefined && !held ? actor.sit : 0;
       const bed = rest ? this.kit?.stations[plan!.stationIndex!] : undefined;
-      const drawX = bed ? Phaser.Math.Linear(screenX,bed.x*this.viewport.stretch+15,rest) : screenX;
+      const drawX = swim?swim.x:bed ? Phaser.Math.Linear(screenX,bed.x*this.viewport.stretch+15,rest) : screenX;
       const align=arrived&&!held&&!departing&&(usingKit||!!furnishing)&&!actor.lap&&Math.abs(goal.y-actor.point.y)<=12?
         (goal.y-actor.point.y)*Math.min(1,useTime/220):0;
-      const drawY = held ? actor.point.y + (1 - this.traffic.open) * (this.exterior?26:-10) :
+      const drawY = swim?swim.y:held ? actor.point.y + (1 - this.traffic.open) * (this.exterior?26:-10) :
         bed ? Phaser.Math.Linear(actor.point.y,bed.y-74,rest) : actor.point.y+align;
       actor.sprite
         .setAngle(-90*rest)
@@ -1223,6 +1247,8 @@ export class OfficeScene extends Phaser.Scene {
         )
         .setPosition(Math.round(drawX), Math.round(drawY))
         .setDepth(actor.point.y + 10);
+      if(swim)actor.sprite.setCrop(0,0,CHAR_W,CHAR_H-Math.round(swim.depth*24));
+      else if(actor.sprite.isCropped)actor.sprite.setCrop();
       const selected = this.state.selectedId === agent.id;
       if (atStation && pose === "type" && this.sun.daylight < 0.55 && !selected)
         actor.sprite.setTint(0xaff6ff, 0xaff6ff, 0xffffff, 0xffffff);
@@ -1235,7 +1261,8 @@ export class OfficeScene extends Phaser.Scene {
         routine.label
       )
         stateBadge.label = routine.label;
-      if(usingKit)stateBadge.label=plan.label;
+      if(arrived&&plan&&(usingKit||swim||plan.turn||!plan.propId&&!plan.social&&leisure))stateBadge.label=routine.label||plan.label;
+      if(cafe&&usingKit&&lane!==undefined&&lane<2)stateBadge.label=useTime<950?'Pedindo café':useTime<2250?'Pagando':'Aguardando café';
       const signal =
         time < actor.completedUntil
           ? " ✓"
@@ -1254,11 +1281,11 @@ export class OfficeScene extends Phaser.Scene {
         );
       const label = actor.label;
       const labelX = Phaser.Math.Clamp(
-        screenX,
+        drawX,
         label.width / 2 + 10,
         this.viewport.worldWidth - label.width / 2 - 4,
       );
-      const below = actor.point.y + 5;
+      const below = drawY + 5;
       const overlaps = this.plaques.some(
         (p) =>
           Math.abs(p.x - labelX) < (p.width + label.width) / 2 + 5 &&
@@ -1267,25 +1294,25 @@ export class OfficeScene extends Phaser.Scene {
       );
       const labelY =
         overlaps || below + label.height > H
-          ? Math.max(0, actor.point.y - actor.sprite.displayHeight - label.height)
+          ? Math.max(0, drawY - actor.sprite.displayHeight - label.height)
           : below;
       label.setPosition(labelX, labelY);
-      actor.aid.clear().setDepth(actor.point.y + 12);
+      actor.aid.clear().setDepth(drawY + 12);
       if(employee?.responding&&atStation&&!departing&&!held){
         const a=still ? .88 : .7+.25*Math.sin(time/470);
-        actor.aid.fillStyle(0x79ffcf,a).fillCircle(screenX+11,actor.point.y-26,2.5);
+        actor.aid.fillStyle(0x79ffcf,a).fillCircle(drawX+11,drawY-26,2.5);
       }
       if(leader&&!held&&!departing&&!this.state.editing){
-        const y=actor.point.y-actor.sprite.displayHeight-3;
-        actor.aid.fillStyle(0x322b33,.88).fillCircle(screenX,y,6)
-          .fillStyle(0xffda80).fillTriangle(screenX-4,y,screenX,y-4,screenX+4,y)
-          .fillStyle(0xef9944).fillTriangle(screenX-4,y,screenX,y+4,screenX+4,y);
+        const y=drawY-actor.sprite.displayHeight-3;
+        actor.aid.fillStyle(0x322b33,.88).fillCircle(drawX,y,6)
+          .fillStyle(0xffda80).fillTriangle(drawX-4,y,drawX,y-4,drawX+4,y)
+          .fillStyle(0xef9944).fillTriangle(drawX-4,y,drawX,y+4,drawX+4,y);
       }
       if (label.visible)
         actor.aid
           .fillStyle(stateBadge.color)
           .fillCircle(labelX - label.width / 2 - 5, labelY + label.height / 2, 3);
-      actor.shadow.clear().setDepth(-1.25).setAlpha(held?this.traffic.open:1-rest);
+      actor.shadow.clear().setDepth(-1.25).setAlpha(held?this.traffic.open:swim?0:1-rest);
       footShadow(actor.shadow,drawX,drawY,actor.sprite.scaleX,
         this.sun.daylight*(this.state.weather?.rain ? .12 : 1),this.sun.shadow,
         actor.stride,moving&&!still,seated);
@@ -1312,6 +1339,14 @@ export class OfficeScene extends Phaser.Scene {
           dir,
         });
       if(arrived && !held && !departing && plan?.label==='Na galeria' && !this.state.editing)stationGesture(actor.aid,plan.label,x,y,useTime);
+      if(arrived&&leisure&&plan?.label==='Secando'&&!departing&&!held){
+        const top=y-22+(still?0:Math.round(Math.sin(useTime/300)*4));
+        actor.aid.fillStyle(0xffecc7).fillRoundedRect(x-8,top,16,10,2);
+        actor.aid.fillStyle(0x439993).fillRect(x-6,top,2,10).fillRect(x+4,top,2,10);
+      }
+      if(swim)swimWake(actor.aid,swim,appearance.skin);
+      if(plan?.label==='Passeando com o cão'&&leisure&&!held&&!departing&&!this.state.editing)
+        paintPetWalk(actor.aid,x,y,dir,still?0:time,moving);
       if(usingKit)stationGesture(actor.aid,plan.label,x,y,useTime);
       if(this.exterior && !held && !this.state.editing){
         outdoorGesture(actor.aid,x,y,agent.look,!!this.state.weather?.rain && !actor.lap,
@@ -1348,6 +1383,7 @@ export class OfficeScene extends Phaser.Scene {
     for (const door of this.doors) {
       const previous = door.open;
       advanceDoor(door, points, time, delta, instant);
+      if(!instant&&previous===0&&door.open>0)this.state.cue?.('door',door);
       if (previous !== door.open) paintDoor(door.graphic, door.open, this.viewport.stretch);
     }
     const published = this.state.signal?.events?.some(event =>
@@ -1386,6 +1422,7 @@ export class OfficeScene extends Phaser.Scene {
           const dy=actor.point.y-area.y*6.4;
           if(Math.abs(dy)>=100)continue;
           const dx=actor.point.x-area.x*10;
+          if(plan.facade.inset && Math.abs(dx)<opening && dy>98-plan.facade.inset)continue;
           const cut=dy<94-plan.facade.depth?0:dx<0?plan.facade.left:plan.facade.right;
           if(Math.abs(dx)<plan.width/2-cut)return true;
         }

@@ -15,9 +15,9 @@ export function glassWall(g:Phaser.GameObjects.Graphics,width:number,kind:string
   for(let i=0;i<panels;i++){
     const x=Math.round(width*i/panels);
     const span=Math.round(width*(i+1)/panels)-x;
-    g.fillStyle(0x224856,.38).fillRect(x,-26,span,26)
-      .fillStyle(0x9ddedf,.32).fillRect(x+1,-25,span-2,24)
-      .fillStyle(0xd0ffff,.46).fillRect(x+1,-25,span-2,2);
+    g.fillStyle(0x224856,.24).fillRect(x,-26,span,26)
+      .fillStyle(0x9ddedf,.21).fillRect(x+1,-25,span-2,24)
+      .fillStyle(0xd0ffff,.62).fillRect(x+1,-25,span-2,2);
     // Etched safety bands and crisp, stepped reflections in the glass.
     for(let k=0;k<11 && k*2+9<span;k++){
       g.fillStyle(0xfffddf,.22).fillRect(x+4+k*2,-4-k*2,4,2);
@@ -28,7 +28,11 @@ export function glassWall(g:Phaser.GameObjects.Graphics,width:number,kind:string
       .fillStyle(trim).fillRect(x+1,-25,1,25);
     if(span>19)g.fillStyle(0xf4e6bb,.92).fillRect(x+6,-16,3,3);
   }
-  g.fillStyle(ink).fillRect(0,-29,width,4).fillStyle(trim).fillRect(1,-28,width-2,2);
+  g.fillStyle(ink).fillRect(0,-34,width,8)
+    .fillStyle(0x54727a).fillRect(1,-33,width-2,5)
+    .fillStyle(trim).fillRect(1,-33,width-2,2)
+    .fillStyle(0xe4fff9,.6).fillRect(1,-33,width-2,1)
+    .fillStyle(ink,.22).fillRect(1,-26,width-2,4);
 }
 
 /** Join only paired projected workstations along a closed back wall.
@@ -60,5 +64,29 @@ export function drawBench(g:Phaser.GameObjects.Graphics,span:number){
   if(span>=64)for(const sign of [-1,1]){
     g.fillStyle(0x4d3640).fillRect(sign*21-2,-5,4,8)
       .fillStyle(0xdab372).fillRect(sign*21-1,-4,2,5);
+  }
+}
+
+// Solid walls show the top plane above the recessed panel and a deep plinth.
+export function solidWall(g:Phaser.GameObjects.Graphics,width:number,kind:string) {
+  const stone = kind==='kitchen';
+  const cap = stone ? 0xf3f0d7 : 0xf1c692;
+  const face = stone ? 0x668484 : kind==='game' ? 0x63516f : 0x925945;
+  const ink = 0x291f30;
+  g.fillStyle(ink).fillRect(0,-29,width,37)
+    .fillStyle(face).fillRect(2,-21,width-4,24)
+    .fillStyle(cap).fillRect(1,-28,width-2,6)
+    .fillStyle(0xfff8de).fillRect(1,-28,width-2,2)
+    .fillStyle(ink,.32).fillRect(2,-21,width-4,4)
+    .fillStyle(0x56393e).fillRect(1,0,width-2,5)
+    .fillStyle(cap,.62).fillRect(2,0,width-4,1);
+  const cells=Math.max(1,Math.round(width/30));
+  for(let i=0;i<cells;i++){
+    const x=Math.round(width*i/cells);
+    const w=Math.round(width*(i+1)/cells)-x;
+    g.fillStyle(ink,.5).fillRect(x,-28,1,28)
+      .fillStyle(ink,.32).fillRect(x+3,-16,w-6,13)
+      .fillStyle(face).fillRect(x+4,-14,w-8,10)
+      .fillStyle(cap,.5).fillRect(x+4,-5,w-8,1);
   }
 }

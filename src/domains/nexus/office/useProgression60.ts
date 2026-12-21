@@ -77,7 +77,7 @@ export function useProgression60(org:string|null|undefined,localDay:string,saleU
   })));
   const remote=eventPulses70(stream.log.events,stream.offset);
   for(const kind of Object.keys(remote) as (keyof typeof events)[])events[kind]=Math.max(events[kind]??0,remote[kind]??0);
-  const visual:CityVisual60={offset:stream.offset,level,events,plots,signs:slots.map(row=>row.map(p=>p?.name??'')),
+  const visual:CityVisual60={offset:stream.offset,integrationFailed:!!data?.connected&&stream.failed,level,events,plots,signs:slots.map(row=>row.map(p=>p?.name??'')),
     campaign:products.find(p=>p.campaign)?.name??(data?.campaigns?'Campanha ativa':undefined),
     crowd:Math.min(3,Math.ceil(Math.log10(1+(data?.traffic??0))))};
   return {enabled,data,products,visual,history:combined,stream,slots,inspecting:enabled?inspecting:null,inspect};

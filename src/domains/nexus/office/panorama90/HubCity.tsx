@@ -1,13 +1,18 @@
+import { TourAudio } from '../tourSound';
+import { RenderQuality } from '../renderQuality';
 import { defaultView, restore, persist, limit, magnify } from './camera';
 import { useContext, useEffect, useRef } from 'react';
-import { Crosshair, Minus, Plus, Minimize2, Building2 } from 'lucide-react';
+import { Volume2, VolumeX, Crosshair, Minus, Plus, Minimize2, Building2 } from 'lucide-react';
 import { OfficeWeather, useOfficeWeather, defaultCity } from '../officeWeather';
 import { createScene, type Scene } from './scene';
-import { containsTower } from './layout';
+import { containsTower, lots, parks } from './layout';
 import './city.css';
 
 type Props = Omit<Scene, 'weather'> & { onExit: () => void; onOffice: () => void };
 export default function HubCity(props: Props) {
+  const audio = useContext(TourAudio);
+  const mixer = audio?.mixer;
+  const quality = useContext(RenderQuality);
   const office = useContext(OfficeWeather);
   const same =
     office?.city.latitude === defaultCity.latitude && office.city.longitude === defaultCity.longitude;
@@ -41,7 +46,7 @@ export default function HubCity(props: Props) {
       save = window.setTimeout(() => persist(view.current), 400);
     };
     function resize() {
-      const ratio = Math.min(devicePixelRatio || 1, 2560 / el.clientWidth, 1600 / el.clientHeight);
+      const ratio = Math.min(devicePixelRatio || 1, quality.width / el.clientWidth, quality.height / el.clientHeight);
       el.width = Math.round(el.clientWidth * ratio);
       el.height = Math.round(el.clientHeight * ratio);
       dirty = true;
@@ -51,7 +56,7 @@ export default function HubCity(props: Props) {
     resize();
     function frame(t: number) {
       raf = requestAnimationFrame(frame);
-      if (document.hidden || !el.width || !el.height || (!dirty && t - last < (motion.matches ? 1000 : 40)))
+      if (document.hidden || !el.width || !el.height || (!dirty && t - last < (motion.matches ? 1000 : 1000 / quality.fps - .5)))
         return;
       dirty = false;
       last = t;
@@ -64,6 +69,14 @@ export default function HubCity(props: Props) {
         shown[key] += motion.matches || Math.abs(gap) < 0.0001 ? gap : gap * 0.34;
       }
       const v = limit(shown, w, h);
+      if (mixer?.current) {
+        // Invert the same translation and scale used by the canvas.
+        const x = -v.x / v.zoom, y = -v.y / v.zoom - 18;
+        const distance = (lot: typeof lots[number]) => (lot.x-x)**2 + (lot.y-y)**2;
+        const source = lots.reduce((a,b) => distance(a) < distance(b) ? a : b);
+        mixer.current.listen({ x, y, zoom:v.zoom, venue:source.kind, source,
+          throughWall:!parks.has(source.kind), rain:!!state.current.weather?.rain, outside:true });
+      }
       const scale = fit * v.zoom;
       const zoomLabel = v.zoom.toFixed(2);
       if (el.dataset.zoom !== zoomLabel) el.dataset.zoom = zoomLabel;
@@ -139,7 +152,7 @@ export default function HubCity(props: Props) {
       el.removeEventListener('wheel', wheel);
       el.onpointerup = el.onpointermove = el.onpointerdown = el.onpointercancel = null;
     };
-  }, []);
+  }, [mixer, quality]);
   return (
     <div className="hub-city90">
       <canvas
@@ -172,6 +185,9 @@ export default function HubCity(props: Props) {
         >
           <Crosshair size={18} />
         </button>
+        {audio && <button type="button" aria-label="Som" aria-pressed={audio.sound} onClick={audio.toggle}>
+          {audio.sound ? <Volume2 size={18}/> : <VolumeX size={18}/>}
+        </button>}
         <button type="button" aria-label="Entrar no Office" onClick={props.onOffice}>
           <Building2 size={18} />
         </button>

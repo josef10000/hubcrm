@@ -36,7 +36,7 @@ async function catalog(org:string){
   const root=orgRef(org);
   const [offers,stock,blogs,ads]=await Promise.all([
     rows(root.collection('offers'),['name','active','productConfig.kind','productType','logoUrl']),
-    rows(root.collection('ecommerce_products'),['name','status','salesModel','imageUrls']),
+    rows(root.collection('ecommerce_products'),['name','status','salesModel','imageUrls','variants','productType','trackInventory']),
     rows(root.collection('distributionSites').where('kind','==','blog'),['name','archived']),
     rows(root.collection('hubads_creatives').where('status','==','active'),['origin','productId','campaignName']),
   ]);
@@ -48,6 +48,33 @@ async function catalog(org:string){
   }
   for(const product of stock)products.push(item('physical',product,product.salesModel==='affiliate'?'affiliate':'physical',
     product.status==='active',Array.isArray(product.imageUrls)?product.imageUrls[0]:undefined));
+  // Use the same available-stock rule as Hub Commerce. Only a warning leaves the server.
+  const tracked=stock.filter(row=>row.status==='active'&&row.salesModel!=='affiliate'&&
+    row.productType!=='bundle'&&row.trackInventory!==false&&Array.isArray(row.variants)&&row.variants.length);
+  if(tracked.length){
+    // Keep the decorative layer within a small read budget. Never infer
+    // a shortage from truncated data or load an entire large warehouse.
+    const source=root.collection('ecommerce_inventory');
+    const query=tracked.length<=30?source.where('productId','in',tracked.map(row=>row.id)):source;
+    const inventory=await rows(query,['productId','variantId','onHand','reserved'],64)
+      .catch(()=>undefined);
+    if(inventory){
+      const available=new Map<string,number>();
+      for(const {productId,variantId,onHand,reserved} of inventory){
+        if(typeof productId!=='string'||typeof variantId!=='string'||!Number.isSafeInteger(onHand)||!Number.isSafeInteger(reserved))continue;
+        available.set(JSON.stringify([productId,variantId]),Number(onHand)-Number(reserved));
+      }
+      const indexed=new Map(products.map(product=>[product.id,product]));
+      for(const row of tracked){
+        const variants=row.variants as Array<{id?:string;reorderPoint?:number}>;
+        if(variants.some(v=>{
+          if(!v?.id||!Number.isSafeInteger(v.reorderPoint))return false;
+          const units=available.get(JSON.stringify([row.id,v.id]));
+          return units!==undefined&&units<=v.reorderPoint!;
+        }))indexed.get('physical:'+row.id)!.lowStock=true;
+      }
+    }
+  }
   for(const site of blogs)products.push(item('blog',site,'blog',site.archived===false));
   const campaigns=new Set<string>(),linked=new Set<string>();
   for(const ad of ads){

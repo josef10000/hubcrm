@@ -1,61 +1,11 @@
-import { soundscape, type Cue } from "./soundscape";
-import { useEffect, useRef, useState } from "react";
-import { Volume2, VolumeX, Plus, Minus } from "lucide-react";
+import { TourAudio } from '../tourSound';
+import { useContext } from 'react';
+import { Volume2, VolumeX, Plus, Minus } from 'lucide-react';
 
-export function Ambience({
-  zoom,
-  channel,
-}: {
-  channel: { current: ((kind: Cue) => void) | undefined };
-  zoom: (n: number) => void;
-}) {
-  const [sound, setSound] = useState(false);
-  const [level, setLevel] = useState(() => {
-    try {
-      const value = Number(localStorage.getItem("hub-office-volume") ?? 35);
-      if (Number.isFinite(value) && value >= 0 && value <= 100) return value;
-    } catch {
-      /* Session only */
-    }
-    return 35;
-  });
-  const [failed, setFailed] = useState(false);
-  const audio = useRef<ReturnType<typeof soundscape> | null>(null);
-  useEffect(
-    () => () => {
-      channel.current = undefined;
-      void audio.current?.context.close();
-      audio.current = null;
-    },
-    [channel],
-  );
-  function play() {
-    setFailed(false);
-    if (audio.current) {
-      channel.current = undefined;
-      void audio.current.context.close();
-      audio.current = null;
-      setSound(false);
-      return;
-    }
-    try {
-      const synth = soundscape(level);
-      audio.current = synth;
-      channel.current = synth.cue;
-      void synth.context.resume().catch(() => setFailed(true));
-      setSound(true);
-    } catch {
-      setFailed(true);
-    }
-  }
-  useEffect(() => {
-    const update = () => {
-      if (audio.current)
-        void (document.hidden ? audio.current.context.suspend() : audio.current.context.resume());
-    };
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
+export function Ambience({zoom}: {zoom: (n:number) => void}) {
+  const audio = useContext(TourAudio);
+  if (!audio) return null;
+  const { sound, toggle: play, level, failed } = audio;
   return (
     <div className="office-map-tools absolute bottom-3 left-3 z-20 flex gap-1 rounded-xl border border-white/20 bg-slate-950/80 p-1 text-white backdrop-blur-md">
       {(
@@ -87,16 +37,7 @@ export function Ambience({
             min={0}
             max={100}
             value={level}
-            onChange={(e) => {
-              const volume = e.currentTarget.valueAsNumber;
-              audio.current?.gain(volume);
-              setLevel(volume);
-              try {
-                localStorage.setItem("hub-office-volume", String(volume));
-              } catch {
-                /* Session only */
-              }
-            }}
+            onChange={event => audio.volume(event.currentTarget.valueAsNumber)}
           />
         </label>
       )}

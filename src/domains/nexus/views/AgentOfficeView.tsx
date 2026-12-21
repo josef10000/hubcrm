@@ -1,3 +1,4 @@
+import {RenderQuality, useRenderQuality} from '../office/renderQuality';
 import {Crew60,CityLedger60} from '../office/CityLedger60';
 import {extensions60} from '../office/progression60';
 import {useProgression60} from '../office/useProgression60';
@@ -167,7 +168,8 @@ export default function AgentOfficeView() {
   });
   const fixed=fullscreen&&panorama;
   const presenting = !fixed && fullscreen && fullscreenMode === 'rotate-floors';
-  const audio=useTourAudio(fullscreen&&!fixed,route==='city',!!climate?.conditions?.rain);
+  const audio=useTourAudio();
+  const rendering=useRenderQuality();
   const focusedFloor = deck.find(floor => floor.id === focusedFloorId) ?? deck[0];
   function changeRoute(next:Route){
     setRoute(next);
@@ -509,6 +511,11 @@ export default function AgentOfficeView() {
             <label className="office-compact-floor">Andar<HubSelect value={viewFloor?.id ?? ''} onChange={event=>selectFloor(event.target.value)} aria-label="Andar do escritório">
               {operationFloors.map(floor=><option key={floor.id} value={floor.id}>{floor.name}</option>)}
             </HubSelect></label>
+            <label>Qualidade gráfica<HubSelect aria-label="Qualidade gráfica" value={rendering.mode} onChange={event=>rendering.select(event.target.value)}>
+              <option value="economy">Econômica · 20 fps</option>
+              <option value="balanced">Equilibrada · 30 fps</option>
+              <option value="high">Alta · 60 fps</option>
+            </HubSelect></label>
             <WeatherSettings/>
             <button type="button" aria-pressed={activityCamera} onClick={()=>{setFollowingId('');setActivityCamera(value=>!value)}}><Video size={16}/>Câmera de atividade {activityCamera && <Check size={15}/>}</button>
             <small>Modo Vida automático · Ajuste personalidade, horários e ritmo ao editar cada agente. Tarefas reais têm prioridade.</small>
@@ -534,7 +541,7 @@ export default function AgentOfficeView() {
     {fullscreen && !fixed && <OfficeFullscreenControls onPanorama={openPanorama} route={route} cityAvailable={!!city.length} insideAvailable={!!inside.length} onRoute={changeRoute}
       paused={paused} onPause={()=>setPaused(v=>!v)} sound={audio.sound} onSound={audio.toggle} onExit={toggleFullscreen}/>}
     <div className="agent-office-body" data-roster={panel==='agents'}>
-      <TourAudio.Provider value={audio.cue}>
+      <RenderQuality.Provider value={rendering.preset}><TourAudio.Provider value={audio}>
       <section className="agent-office-map-column">
         {fixed?<Suspense fallback={<button type="button" onClick={toggleFullscreen}>Sair da Hub City</button>}>
           <HubCity key={orgId??"offline"} season={seasonalActive?eventSettings.season.name:undefined} celebration={activeCelebration?.title} visual={progress.visual} working={workingCount} sales={progress.data?.sales??0}
@@ -578,7 +585,7 @@ export default function AgentOfficeView() {
         </section>
         <section className="office-side-card office-activity-card"><div className="office-side-heading"><div><span className="office-kicker">ACOMPANHAMENTO</span><h2>Atividade recente</h2></div><span className="office-log-indicator"><i/></span></div><div className="office-activity-list">{runtime ? runtime.events.length ? runtime.events.map((entry, index) => <p key={`${entry.id}-${index}`} onClick={() => { if (entry.agentId) { setFollowingId(entry.agentId); setSelectedId(entry.agentId); } }} role={entry.agentId ? 'button' : undefined} tabIndex={entry.agentId ? 0 : undefined} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && entry.agentId) setFollowingId(entry.agentId); }}><i/>{new Date(entry.occurredAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {entry.title}{entry.detail ? ` — ${entry.detail}` : ''}</p>) : <p className="office-empty-note">Nenhum evento recente chegou do runtime.</p> : eventLog.map((entry,index) => <p key={`${entry}-${index}`}><i/>{entry}</p>)}</div><div className="office-connection-note"><span className="office-connection-icon"><Sparkles size={15}/></span><span><strong>{runtime ? liveLabel === 'Ao vivo' ? 'Feed de agentes conectado' : 'Agentes sem sinal' : 'Prévia visual temporária'}</strong><small>{runtime ? `Última sincronização: ${new Date(runtime.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Tarefas vêm do servidor. O lazer é animado localmente.` : runtimeState.error ? 'Não foi possível ler o feed real agora; a demonstração permanece local.' : 'Quando os agentes e a VPS estiverem configurados, este painel receberá seus eventos reais.'}</small></span></div></section>
       </aside>}
-      </TourAudio.Provider>
+      </TourAudio.Provider></RenderQuality.Provider>
     </div>
 
     {typeof document !== 'undefined' && createPortal(<AnimatePresence>{editingAgent !== undefined && <motion.div key="agent-editor" className="office-agent-editor-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><AgentEditor agent={editingAgent ?? undefined} agents={displayAgents} floors={floors} defaultFloorId={activeFloor?.id ?? MAIN_FLOOR_ID} onSave={saveAgent} onClose={() => setEditingAgent(undefined)}/></motion.div>}</AnimatePresence>, document.body)}

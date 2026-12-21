@@ -1,5 +1,5 @@
 import {TourAudio} from '../tourSound';
-import type { Cue } from "./soundscape";
+import {pauseHiddenGame, RenderQuality} from '../renderQuality';
 import { OfficeSale, OfficeSignal } from "../officeSales";
 import { OfficeWeather } from "../officeWeather";
 import { officeViewport } from "./panorama";
@@ -8,7 +8,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { OfficeSceneState } from "./sceneTypes";
 
 export function PhaserOffice({ state }: { state: OfficeSceneState }) {
-  const sound = useRef<((kind: Cue) => void) | undefined>(undefined);
+  const {fps} = useContext(RenderQuality);
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(state);
   const sceneRef = useRef<{
@@ -22,7 +22,8 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   const climate = useContext(OfficeWeather);
   state = {
     ...state,
-    cue: touring ? (kind)=>tourAudio?.(kind) : (kind) => sound.current?.(kind),
+    cue: tourAudio?.sound ? (kind,point)=>tourAudio.mixer.current?.cue(kind,point) : undefined,
+    listen: tourAudio?.sound ? view=>tourAudio.mixer.current?.listen(view) : undefined,
     saleUntil: useContext(OfficeSale),
     signal:useContext(OfficeSignal),
     weather: climate?.conditions,
@@ -56,7 +57,7 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
             autoCenter: Phaser.Scale.CENTER_BOTH,
           },
           scene,
-          fps: { target: 30, forceSetTimeOut: false },
+          fps: { target: fps, limit: fps, forceSetTimeOut: false },
           audio: { noAudio: true },
         });
         const observer = new ResizeObserver(() => {
@@ -67,7 +68,9 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
           else game.scale.refresh();
         });
         observer.observe(node);
+        const release = pauseHiddenGame(game);
         destroy = () => {
+          release();
           observer.disconnect();
           game.destroy(true);
         };
@@ -80,10 +83,10 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
       sceneRef.current = null;
       destroy?.();
     };
-  }, []);
+  }, [fps]);
   return (
     <div ref={host} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
-      {!touring && <Ambience channel={sound} zoom={(n) => sceneRef.current?.zoomBy(n)} />}
+      {!touring && <Ambience zoom={(n) => sceneRef.current?.zoomBy(n)} />}
       <button
         type="button"
         className="office-camera-reset"

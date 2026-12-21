@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { amenityObstacle, gymFloor, commonsFloor, commonsWalls, isAmenity } from "./commonsFloor";
-import { CommonsVisits, checkoutDuration } from "./commonsVisits";
+import { CommonsVisits, checkoutDuration, mealDuration, returnDuration, setDuration, waterDuration } from "./commonsVisits";
 import { starterAgents, starterFloors } from "./officeModel";
 import { planOfficeLife } from "./useOfficeLife";
 import { simulationStep } from "./useOfficeSimulation";
@@ -112,4 +112,41 @@ it("only schedules voluntary exercise for free agents", () => {
   }
   const choices = starterAgents.map((a) => simulationStep(a, floors, 8, 1).preview.floorId === gymLevel.id);
   expect(new Set(choices).size).toBe(2);
+});
+
+it("keeps the empty tray until the visitor reaches a return counter", () => {
+  const visits = new CommonsVisits();
+  const guest = visitors("shop")[0];
+  const plan = () => visits.plan([guest], floor.areas, props).get(guest.id)!;
+  const counter = plan();
+  visits.arrive(guest.id, counter, 0);
+  visits.arrive(guest.id, counter, checkoutDuration);
+  const chair = plan();
+  visits.arrive(guest.id, chair, 10000);
+  visits.arrive(guest.id, chair, 10000 + mealDuration - 1);
+  expect(plan()).toEqual(chair);
+  visits.arrive(guest.id, chair, 10000 + mealDuration);
+  const drop = plan();
+  expect(drop).toMatchObject({ label: "Devolvendo a bandeja", seated: false, tray: true });
+  visits.arrive(guest.id, drop, 40000);
+  expect(plan()).toEqual(drop);
+  visits.arrive(guest.id, drop, 40000 + returnDuration);
+  expect(plan().label).toBe("Escolhendo o lanche");
+  expect(plan().tray).toBeFalsy();
+});
+
+it("adjusts the load, completes eight reps and pauses for water before the next station", () => {
+  const visits = new CommonsVisits();
+  const guest = visitors("gym")[1];
+  const plan = () => visits.plan([guest], gymLevel.areas, gymLevel.props!).get(guest.id)!;
+  const first = plan();
+  expect(officeActivity(first.label, 0).label).toBe("Ajustando a carga");
+  expect(officeActivity(first.label, setDuration - 1).label).toContain("8/8");
+  visits.arrive(guest.id, first, 0);
+  visits.arrive(guest.id, first, setDuration);
+  const water = plan();
+  expect(officeActivity(water.label, 1000).pose).toBe("drink");
+  visits.arrive(guest.id, water, 23000);
+  visits.arrive(guest.id, water, 23000 + waterDuration);
+  expect(plan().label).toBe("Pedalando");
 });

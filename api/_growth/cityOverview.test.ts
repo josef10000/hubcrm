@@ -13,7 +13,7 @@ vi.mock('../_operations/store.js',()=>({
     let data=store.collections.get(org+'/'+name)??[];
     return {
       where(key:string,op:string,value:number|string){
-        data=data.filter(d=>op==='=='?d[key]===value:
+        data=data.filter(d=>op==='in'&&Array.isArray(value)?value.includes(d[key]):op==='=='?d[key]===value:
           op==='>='?Number(d[key])>=Number(value):Number(d[key])<Number(value));
         return this;
       },
@@ -122,4 +122,27 @@ it('preserves the catalog without showing false order counts above the daily bud
   expect(snapshot.sales).toBeUndefined();
   expect(snapshot.products[0]).toMatchObject({id:'offer:x',active:true});
   expect(snapshot.products[0].revenue).toBeUndefined();
+});
+
+it('projects only verified reorder alerts for tracked variants in this organization',async()=>{
+  const variants=[{id:'sku',reorderPoint:2,costCents:4321}];
+  store.collections.set('alerts/ecommerce_products',[
+    {id:'low'},{id:'enough'},{id:'missing'},{id:'untracked',trackInventory:false},{id:'combo',productType:'bundle'},
+  ].map(row=>({...row,status:'active',variants})));
+  store.collections.set('alerts/ecommerce_inventory',['low','enough','untracked','combo'].map(productId=>({
+    id:productId,productId,variantId:'sku',onHand:4,reserved:productId==='enough'?1:2,
+  })));
+  const {products}=await cityOverview('alerts');
+  expect(products.filter(p=>p.lowStock).map(p=>p.id)).toEqual(['physical:low']);
+  expect(JSON.stringify(products)).not.toMatch(/sku|costCents|reserved|onHand/);
+});
+
+it('keeps the city available without stock signals if the inventory exceeds the visual read budget',async()=>{
+  store.collections.set('large/ecommerce_products',[{id:'p',status:'active',variants:[{id:'0',reorderPoint:1}]}]);
+  store.collections.set('large/ecommerce_inventory',Array.from({length:65},(_,i)=>({
+    id:String(i),variantId:String(i),productId:'p',onHand:0,reserved:0,
+  })));
+  const {products}=await cityOverview('large');
+  expect(products[0].id).toBe('physical:p');
+  expect(products[0].lowStock).toBeUndefined();
 });

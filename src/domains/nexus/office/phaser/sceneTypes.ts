@@ -1,4 +1,4 @@
-import type { Cue } from "./soundscape";
+import type { soundscape } from "./soundscape";
 import type { LiftRegistry } from "./liftTraffic";
 import type { Conditions } from "./sky";
 import type { OfficeAgent, OfficeArea, OfficeProp, OfficeMeeting } from "../officeModel";
@@ -6,7 +6,8 @@ export interface OfficeSceneState {
   stationAgents?: OfficeAgent[];
   crew?:import('../team60').TeamActor[];
   leaderIds?:Set<string>;
-  cue?: (sound: Cue) => void;
+  cue?: ReturnType<typeof soundscape>['cue'];
+  listen?: ReturnType<typeof soundscape>['listen'];
   onExhibit?:(index:number)=>void;
   openLift?: () => void;
   furnitureArt?: Record<string, HTMLImageElement>;

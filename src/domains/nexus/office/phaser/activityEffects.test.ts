@@ -63,3 +63,28 @@ describe("interactive office", () => {
     expect(visit(70)?.label).not.toBe("Em pausa");
   });
 });
+
+it("turns pages and grows flowers in distinct stages after arrival", () => {
+  const draw = (label: string, elapsed: number) => {
+    const commands: string[] = [];
+    const ink = new Proxy({}, {
+      get: (_, name) => (...args: number[]) => {
+        expect(args.every(Number.isFinite)).toBe(true);
+        commands.push(String(name));
+        return ink;
+      },
+    }) as Parameters<typeof paintActivity>[0];
+    paintActivity(ink, {
+      x: 300, y: 400, time: elapsed, elapsed, stretch: 1, meeting: false, dir: "up",
+      plan: { x: 30, y: 62.5, label, seated: label === "Lendo", moving: false, social: false },
+      prop: { ...table, kind: label === "Lendo" ? "chair" : "plant" },
+    });
+    return commands;
+  };
+  expect(draw("Lendo", 3350)).toContain("fillTriangle");
+  expect(draw("Regando", 2000)).toContain("lineBetween");
+  expect(draw("Regando", 6000)).toContain("fillEllipse");
+  expect(draw("Regando", 11000)).toContain("fillRect");
+  expect(draw("Regando", 15500)).toContain("fillCircle");
+  expect(draw("Regando", 15500)).not.toContain("fillRect");
+});

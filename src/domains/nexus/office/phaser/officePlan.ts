@@ -12,7 +12,7 @@ const profiles: Record<string, [number, number, number, number]> = {
   game: [410, 42, 64, 34],
   presentation: [390, 74, 0, 56],
   "private-office": [300, 0, 54, 46],
-  meeting: [440, 60, 60, 41],
+  meeting: [440, 0, 0, 0],
   "team-office": [420, 76, 0, 55],
 };
 export const opening = 40;
@@ -63,13 +63,19 @@ export function roomPlan(area: OfficeArea, areas: OfficeArea[]) {
   const lower = y >= 355;
   const walls: Obstacle[] = [];
   const doors: Point[] = [];
-  const facade = { left, right, depth };
+  // Recess the meeting-room slider between two projecting wings. The
+  // returns stay inside the clearance already reserved for the doorway.
+  const inset = kind === "meeting" ? 29 : 0;
+  const facade = { left, right, depth, inset };
   if (area.openPlan) return { kind, width, lower, walls, doors, facade };
-  doors.push({ x, y: y + 98 });
+  doors.push({ x, y: y + 98 - inset });
   if (lower) doors.push({ x, y: y - 62 });
   else walls.push({ x, y: y - 76, w: width, h: 54 });
   const wing = width / 2 - opening;
   for (const side of [-1, 1]) {
+    if (inset) walls.push({
+      x: x + side * (opening + 4), y: y + 94 - inset / 2, w: 8, h: inset,
+    });
     const cut = side < 0 ? left : right;
     const center = x + side * (opening + (wing - cut) / 2);
     if (cut) {

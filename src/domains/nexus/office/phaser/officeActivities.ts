@@ -2,6 +2,15 @@ import type { Pose } from "../../officeArt/art/api";
 
 /** Stage durations start when the character reaches the activity, not during travel. */
 export function officeActivity(label: string, elapsed: number): { pose: Pose; label: string } {
+  if (label === "Hidratação") return { pose: elapsed < 600 ? "use" : "drink", label };
+  if (label === "Devolvendo a bandeja") return { pose: "use", label };
+  if (label === "Regando") return {pose:"use",label:elapsed<4000?"Podando":elapsed<8000?"Plantando":elapsed<13500?label:"Brotando"};
+  if (["Com halteres","Na puxada","No supino"].includes(label)) {
+    const pose = label === "Com halteres" ? "use" : "sit";
+    return {pose,label:elapsed<2500?"Ajustando a carga":label+" · "+Math.min(8,1+Math.floor((elapsed-2500)/2000))+"/8"};
+  }
+  if (label === "Cuidando do cão" || label === "Alimentando o gato") return {pose:"use",label:elapsed<6500?label:"Fazendo carinho"};
+  if (/Observando estrelas|Explorando a Lua|Observando planetas/.test(label) && elapsed < 3000) return {pose:"use",label:"Ajustando o telescópio"};
   if(label==='Na recepção')return {pose:'talk',label};
   if(label==='Validando crachá')return {pose:'use',label};
   if(label==='Editando áudio')return {pose:elapsed%4300<3600?'type':'sit',label};

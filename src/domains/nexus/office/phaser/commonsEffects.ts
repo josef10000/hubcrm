@@ -20,7 +20,24 @@ export function paintCommons(g: Ink, a: Activity, p: OfficeProp, skin: number) {
     y = Math.round(a.y);
   const t = a.time ? a.elapsed : 0;
   const scale = Math.min(1.18, Math.sqrt(a.stretch));
-  const phase = Math.sin(t / 380);
+  const strength = p.kind === "weights" || p.kind === "press" || p.kind === "pulley";
+  const phase = strength ? -Math.cos(Math.max(0,t-2500)*Math.PI/1000) : Math.sin(t / 380);
+  if (strength && t < 2500) {
+    const dx=x+11,dy=y-20;
+    g.fillStyle(0x29293b).fillRect(dx-1,dy-7,12,15);
+    for(let i=0;i<3;i++)g.fillStyle(0x94a7af).fillRect(dx,dy-6+i*5,10,3);
+    const pin=dy-5+Math.min(2,Math.floor(t/800))*5;
+    const reach=Math.min(1,(t%800)/390);
+    const handle=dx-4+Math.round(reach*5);
+    g.lineStyle(3,skin).lineBetween(x+5,y-14,handle,pin);
+    g.fillStyle(0xffb64a).fillRect(handle-1,pin-1,7,3);
+    return true;
+  }
+  if (a.plan?.label === "Devolvendo a bandeja") {
+    const slide=Math.min(1,t/1600);
+    tray(g,x+(p.x*10*a.stretch-x)*slide*.4,y-14-20*slide,5);
+    return true;
+  }
   const turn = a.dir.endsWith("left") ? -1 : 1;
   switch (p.kind) {
     case "treadmill": {

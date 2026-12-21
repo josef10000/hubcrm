@@ -1,3 +1,5 @@
+import { pauseHiddenGame, RenderQuality } from './renderQuality';
+import { TourAudio } from './tourSound';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
 import {growthRequest} from '@/shared/growth/growthApi';
@@ -26,6 +28,8 @@ type Props={
 };
 
 export function CityPanorama(props:Props){
+  const {fps}=useContext(RenderQuality);
+  const audio=useContext(TourAudio);
   const host=useRef<HTMLDivElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const [selected,show]=useState<Shop|'tower'|null>(null);
@@ -62,6 +66,7 @@ export function CityPanorama(props:Props){
   fallback.current=props.fallback;
   const areas=new Map(props.floors.map(f=>[f.id,blockOf(f.areas[0]?.id??'')]));
   latest.current={
+    audio:audio?.mixer.current ?? undefined,
     visual:props.progress.visual,
     openFacade:(index,slot)=>props.progress.inspect(props.progress.slots[index]?.[slot]?.id??''),
     cinematic:props.cinematic,
@@ -98,17 +103,18 @@ export function CityPanorama(props:Props){
       const scene=new Avenue(()=>latest.current!);
       const game=new Phaser.Game({type:Phaser.CANVAS,parent:node,pixelArt:true,antialias:false,
         width:width(),height:360,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
-        audio:{noAudio:true},fps:{target:30},scene});
+        audio:{noAudio:true},fps:{target:fps,limit:fps},scene});
       const observer=new ResizeObserver(()=>{
         if(!stopped&&game.isBooted&&node.clientHeight&&node.clientWidth){
           game.scale.setGameSize(width(),360);game.scale.refresh();
         }
       });
       observer.observe(node);
-      destroy=()=>{observer.disconnect();game.destroy(true);};
+      const release = pauseHiddenGame(game);
+      destroy=()=>{release();observer.disconnect();game.destroy(true);};
     }).catch(()=>{if(!stopped)fallback.current();});
     return ()=>{stopped=true;destroy?.();};
-  },[]);
+  },[fps]);
   const shop=selected&&selected!=='tower'?shops[selected]:null;
   return <div className="city-panorama" aria-label="Avenida da Cidade Hub" ref={host}>
     {selected&&<dialog ref={dialog} className="hub-panel city-business" aria-labelledby="city-place" data-hub-popup

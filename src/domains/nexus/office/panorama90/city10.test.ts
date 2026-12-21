@@ -52,3 +52,43 @@ it('ignores initial totals, lost visibility, resets and new catalog items', () =
   expect(pulse({ ...snapshot(11, 'next'), products: [] }, 900).digital).toBe(false);
   expect(pulse(snapshot(12, 'next'), 1000).dispatch).toBe(0);
 });
+
+it('prioritizes new storefronts, withholds inactive products and clears shelf alerts on privacy', () => {
+  const signals = commerceSignals();
+  const product = { id: 'p', active: true, name: 'P', kind: 'physical' as const };
+  const data = { period: 'today', products: [product] };
+  expect(signals(data, 1).launch).toBe(false);
+  const next = { ...data, products: [product, { ...product, id: 'n', lowStock: true }, { ...product, active: false }] };
+  const pulse = signals(next, 2);
+  expect(pulse.shops.map(p => p.id)).toEqual(['n', 'p']);
+  expect(pulse).toMatchObject({ launch: true, lowStock: true, dispatch: 0 });
+  expect(signals(next, 19000).launch).toBe(false);
+  expect(signals(undefined, 19001)).toMatchObject({ shops: [], lowStock: false });
+  expect(signals(next, 19002).launch).toBe(false);
+});
+
+import { commerceLot } from './commerce';
+it('draws parcels, shelves and repairs only on their designated lots with matching signals', () => {
+  const signals = commerceSignals();
+  const snapshot = (sales: number, lowStock = false) => ({
+    period: 'today', sales,
+    products: [{ id: 'p', name: 'P', kind: 'physical' as const, active: true, sales, lowStock }],
+  });
+  const colors: string[] = [];
+  const c = {
+    fillStyle: '',
+    fillRect() { colors.push(String(c.fillStyle)); },
+    save() {}, restore() {}, translate() {}, transform() {},
+  } as unknown as CanvasRenderingContext2D;
+  const warehouse = lots.find(lot => lot.kind === 'warehouse')!.seed;
+  const server = lots.find(lot => lot.kind === 'server')!.seed;
+  const first = signals(snapshot(1), 0);
+  commerceLot(c, server, first, 0, false);
+  commerceLot(c, warehouse, first, 0, false);
+  expect(colors).toHaveLength(0);
+  commerceLot(c, warehouse, signals(snapshot(2, true), 2000), 0, false);
+  expect(colors).toContain('#edaa62');
+  expect(colors).toContain('#ff7652');
+  commerceLot(c, server, first, 0, true);
+  expect(colors).toContain('#ffc641');
+});

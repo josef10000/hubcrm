@@ -46,6 +46,15 @@ function playTable(g: Ink, a: Activity, p: OfficeProp, width: number, angle: num
         .fillStyle(0xffffff, 0.7)
         .fillRect(x - 1, y - 1, 1, 1);
     };
+    if(a.plan?.label==='Organizando as bolas'){
+      for(let row=0;row<3;row++)for(let j=0;j<=row;j++){
+        const align=ease(ms/1250);
+        ball(40+sign*row*4+(1-align)*(j-1)*10,18+(j-row/2)*4, [0xf4736c,0xffb746,0x86acff][row]);
+      }
+      ball(40-sign*19,17,0xfff9df);
+      g.restore();
+      return;
+    }
     const start = 40 - sign * 19;
     ball(start + sign * (33 * shot - 12 * rebound), 17 + 4 * shot + 2 * rebound, 0xfff9df);
     ball(40 + sign * (2 + 21 * rebound), 18 - 9 * rebound, 0xffb746);
@@ -135,6 +144,27 @@ export function paintActivity(g: Ink, a: Activity) {
     if(elapsed>800)g.fillStyle(0x66ffb3).fillCircle(x+hand*16,y-25,2);
     return;
   }
+  if (plan?.label === "Assistindo") {
+    const bite=Math.max(0,Math.sin(elapsed*Math.PI/2200));
+    const dx=x+hand*(10-6*bite),dy=y-16-9*bite;
+    g.fillStyle(0xffd491,0.08).fillEllipse(x,y-18,33,34);
+    g.lineStyle(3,skin).lineBetween(x+hand*8,y-14,dx,dy);
+    if(bite<.9)g.fillStyle(0xffeead).fillCircle(dx,dy-1,2);
+    return;
+  }
+  if (plan?.label === "Lendo" || plan?.label === "Folheando revistas") {
+    const turn=clamp((elapsed%3800-2900)/900)*Math.PI;
+    const edge=x+Math.round(8*Math.cos(turn));
+    const top=y-20-Math.round(6*Math.sin(turn));
+    g.fillStyle(0x375588).fillRect(x-9,y-20,18,10);
+    g.fillStyle(0xffefd3).fillRect(x-8,y-20,16,8);
+    for(const side of [-1,1])for(let i=0;i<3;i++)
+      g.fillStyle(0x997d72).fillRect(x+side*4-2,y-19+i*2,5,1);
+    g.fillStyle(0xfffbed).fillTriangle(x,y-20,edge,top,x,y-12)
+      .fillTriangle(edge,top,edge,top+8,x,y-12);
+    g.lineStyle(1,0xb39575).lineBetween(x,y-20,x,y-12);
+    return;
+  }
   if (!p || p.hidden || p.size <= 0) return;
   if (paintCommons(g, a, p, skin)) return;
   const cx = p.x * 10 * a.stretch,
@@ -151,6 +181,34 @@ export function paintActivity(g: Ink, a: Activity) {
     return;
   }
   if(label==="Regando"||label==="Cuidando das flores"){
+    if(label==="Regando"){
+      const soil=cy+9;
+      if(elapsed<4000){
+        const cut=Math.abs(Math.sin(elapsed/270));
+        for(const s of [-1,1]){
+          g.lineStyle(2,0xe3edf2).lineBetween(cx+9,cy+s*5,cx-4,cy-s*6*cut);
+          g.fillStyle(0xeb7559).fillCircle(cx+9,cy+s*5,3);
+        }
+        g.fillStyle(0x83c963).fillEllipse(cx-5+3*bob,cy+(elapsed%850)/42,6,3);
+        return;
+      }
+      g.fillStyle(0x815133).fillEllipse(cx,soil,19,6);
+      if(elapsed<8000){
+        const drop=(elapsed%1000)/1000;
+        g.lineStyle(3,skin).lineBetween(x+7,y-14,cx+7,soil-11+bob);
+        g.fillStyle(0xffd382).fillEllipse(cx+7*(1-drop),soil-11+11*drop,4,3);
+        return;
+      }
+      const growth=clamp((elapsed-9000)/5700);
+      const top=soil-growth*21;
+      g.lineStyle(2,0x57a149).lineBetween(cx,soil,cx,top);
+      for(const s of [-1,1])g.fillStyle(0x98e57a).fillEllipse(cx+s*5*growth,top+5*growth,10*growth,5*growth);
+      if(growth>.78){
+        g.fillStyle(0xff939c).fillCircle(cx,top,5);
+        g.fillStyle(0xffdd68).fillCircle(cx,top,2);
+      }
+      if(elapsed>13500)return;
+    }
     const dx=x+hand*10,dy=y-17+bob;
     g.fillStyle(0x429992).fillRect(dx-5,dy-4,10,9);
     g.lineStyle(3,0x8cd6c6).lineBetween(dx,dy,dx-hand*9,dy-6);
@@ -181,17 +239,6 @@ export function paintActivity(g: Ink, a: Activity) {
   if(label==="Escolhendo livro"||label==="Devolvendo livro"){
     const t=label==="Devolvendo livro"?1-ease((elapsed-1500)/900):ease((elapsed-800)/900);
     if(t<1)g.fillStyle(0xc25944).fillRect(cx+(x+8-cx)*t,cy+(y-17-cy)*t-5,5,10);
-    return;
-  }
-  if (plan?.label === "Assistindo") {
-    const line = Math.round(4 * Math.sin(time / 440));
-    g.fillStyle(0xffd491, 0.08).fillEllipse(x, y - 18, 33, 34);
-    g.fillStyle(0xac3549).fillRect(x + 5, y - 15, 10, 9);
-    g.fillStyle(0xffedd6)
-      .fillRect(x + 7, y - 15, 2, 9)
-      .fillRect(x + 12, y - 15, 2, 9);
-    for (let i = 0; i < 4; i++) g.fillStyle(0xffecb3).fillCircle(x + 6 + i * 2.5, y - 16 - (i % 2), 2);
-    g.fillStyle(skin).fillCircle(x + 4, y - 19 + line, 2);
     return;
   }
   if (plan?.label === "Gravando") {

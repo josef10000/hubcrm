@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import type { OfficeArea, OfficeProp } from "../officeModel";
-import {roomPlan} from "./officePlan";
+import {opening, roomPlan} from "./officePlan";
 import { nightIntensity } from "./officePresentation";
 
 export function paintOfficeLamps(
@@ -30,7 +30,12 @@ export function paintOfficeLamps(
     if(occupied[i]||area.openPlan)return;
     const {width,facade}=roomPlan(area,areas);
     const x=Math.round(area.x*10-width/2),y=Math.round(area.y*6.4-102);
-    graphics.fillStyle(0x0c1b31,.22).fillRect(x,y,width,204-facade.depth);
+    graphics.fillStyle(0x0c1b31,.22).fillRect(x,y,width,204-facade.depth-facade.inset);
+    if (facade.inset) {
+      const wing = width/2-opening;
+      graphics.fillRect(x,y+204-facade.inset,wing,facade.inset)
+        .fillRect(x+width-wing,y+204-facade.inset,wing,facade.inset);
+    }
     if(facade.depth)graphics.fillRect(x+facade.left,y+204-facade.depth,
       width-facade.left-facade.right,facade.depth);
   });

@@ -126,6 +126,14 @@ export function building(c:CanvasRenderingContext2D,kind:string,seed:number,nigh
             poly('#ffffff38',[x+1,y+2],[x+a-1,y+2],[x+1,y+height-3]);
             rect(x+a/2,y+1,1,height-2,edge);
           }
+          if(live && row===0 && i===1 && !right && (food||family('mall','library'))){
+            // Counter, attendant, apron and cap behind the shop window.
+            rect(x+1,-5,a-2,3,bright);
+            rect(x+a/2-2,-10,4,5,stone);
+            rect(x+a/2-1,-9,2,4,bright);
+            rect(x+a/2-1.5,-13,3,3,'#e6a16d');
+            rect(x+a/2-2,-14,5,2,bright);
+          }
           if(row===0&&i===2&&!right){
             rect(x-1,y-1,a+2,height+3,edge);
             rect(x+1,y+1,a-2,height,live?dark:trim);

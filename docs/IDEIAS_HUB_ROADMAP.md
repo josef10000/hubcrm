@@ -133,3 +133,11 @@ O Modo Vida escolhe um lugar disponível para cada visitante. O tempo da ativida
 As cenas são locais e ilustrativas. O trabalho dos agentes continua vinculado ao estado operacional recebido pelo Hub.
 
 A recepção mantém dois atendentes no balcão e dois seguranças nas laterais das catracas. O visitante pode ser atendido e apresentar o crachá antes de usar a área de espera. O gesto de validação é parte da simulação visual e não concede permissões de acesso ao Hub.
+
+## Hub City 11.0 — Mundo Vivo
+
+No Office, abra **Configurar → Qualidade gráfica** para escolher Econômica (20 fps), Equilibrada (30 fps) ou Alta (60 fps). A opção equilibrada é a inicial. São limites de quadros por segundo. O desempenho depende do dispositivo. O controle de som também afeta a música local e os efeitos posicionados em relação à câmera.
+
+O Modo Vida usa preferências estáveis para alimentação, atividades, ritmo e amizades. Na piscina, o nadador reserva a escada, faz o percurso na raia inferior e volta ao deque. Na academia, intercala exercícios e hidratação. No refeitório, leva a bandeja de volta. No salão de jogos, as tacadas começam depois que os jogadores chegam. A equipe de apoio é ilustrativa e as tarefas reais dos agentes continuam prioritárias.
+
+Na visão geral, veículos, travessias e semáforos seguem o mesmo ciclo. O fluxo muda conforme o horário local. Vitrines alternam produtos ativos, com movimento derivado das visitas conhecidas. Novos resultados podem acender a sede ou mostrar volumes de expedição. As cenas comerciais usam resumos em cache. A cena de expedição ilustra crescimento nas vendas físicas e não altera o pedido. O técnico indica reconexão do fluxo da cidade. Para conferir estoque, use o Hub Commerce. Se a consulta da cidade ultrapassar 64 linhas, os alertas visuais de estoque são omitidos.

@@ -1,3 +1,5 @@
+import { circles,lifeProfile } from './lifeProfile';
+import { wardrobeOptions } from '../officeArt/wardrobe';
 import {outdoorKey} from './outside45';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
@@ -88,6 +90,7 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
 
 export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAgent[];life:Routine}){
   const masked=useHubPrivacy();
+  const profile=lifeProfile(agent);
   const moments=(life.memories??[]).slice(0,5);
   const friends=Object.entries(life.contacts).filter(([,count])=>count>=2).sort((a,b)=>b[1]-a[1]).map(([id])=>agents.find(a=>a.id===id)?.name).filter(Boolean).slice(0,3);
   return <details className="office-task-card">
@@ -97,6 +100,13 @@ export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAg
       {Object.entries({'Energia':life.energy,'Saciedade':100-life.hunger,'Diversão':life.fun,'Higiene':life.hygiene,'Hidratação':life.hydration,'Convívio':life.social}).map(([label,n])=>
         <label key={label} className="flex items-center justify-between gap-2 text-xs">{label}<progress className="h-2 w-24 accent-primary-400" max={100} value={n}/></label>)}
       <p>Humor · {mood(life)}</p>
+      <details className="mt-2">
+        <summary>Preferências e estilo</summary>
+        <p>{profile.food} · {titles[profile.sport]} · Leitura de {profile.reading.toLowerCase()}</p>
+        <p>Local favorito · {titles[profile.favorite]}</p>
+        <p>Interesses em comum · {circles[profile.circle]}</p>
+        <p>Passo {({slow:'lento',normal:'regular',fast:'rápido'})[profile.pace]} · Gestos {wardrobeOptions.gesture[profile.gesture].toLowerCase()} · {wardrobeOptions.topStyle[profile.topStyle]}</p>
+      </details>
       <p>Hábitos das últimas quatro semanas · {favorites(life).slice(0,3).map(k=>titles[k]).join(', ')||'Conhecendo os ambientes'}</p>
       <p>Amizades · {friends.join(', ')||'Conhecendo a equipe'}</p>
       {moments.length>0 && <details className="mt-2">

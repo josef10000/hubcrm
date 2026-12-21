@@ -1,3 +1,4 @@
+import { activity, crossing, lane } from './streetClock';
 import { lots } from './layout';
 type Pen = CanvasRenderingContext2D;
 const colors = ['#ee6051', '#ffd24c', '#83c8eb', '#f2efe4', '#37bbb0', '#de7852', '#485477'];
@@ -11,6 +12,7 @@ export function movement(
   volume: number,
   delivery: boolean,
   working: number,
+  wetness = Number(rain),
 ) {
   const layers: { y: number; draw: () => void }[] = [];
   const r = (x: number, y: number, w: number, h: number, color: string) => {
@@ -33,24 +35,22 @@ export function movement(
       },
     });
   }
-  const quiet = hour < 6 || hour >= 23;
+  const { quiet, peak } = activity(hour);
   for (let k = 0; k < 20; k++) {
     if (k % 10 === 0 || k % 10 === 9) continue;
     const road = (k % 10) - 4.5,
       swap = k >= 10;
     if (swap && road === -2.5) continue;
-    const cycle = t + (swap ? 6 : 0);
-    const phase = cycle % 12;
-    const green = phase < 5.7;
-    const progress = Math.floor(cycle / 12) + Math.min(1, phase / 5.7);
-    for (let n = 0; n < (quiet ? 1 : 2 + Math.floor(volume * 2)); n++) {
+    const { signal, blocks } = lane(t, swap);
+    const green = signal === 'green';
+    for (let n = 0; n < (quiet ? 1 : 2 + Number(peak) + Math.floor(volume * 2)); n++) {
       const id = k * 13 + n * 23,
         dir = (n + k) % 2 ? 1 : -1;
       const truck = id % 7 === 0 || (delivery && n === 0 && k === 13);
       const bike = id % 5 === 3 && !truck;
-      const x = (((progress + id + 0.82 - n * 0.035) % 9) - 4.5) * dir;
+      const x = (((blocks + id + 0.72) % 9) - 4.5) * dir;
       const side = (swap ? -1 : 1) * dir;
-      at(x, road + 0.046 * dir, swap, () => {
+      at(x, road + (bike ? 0.078 : 0.046) * dir, swap, () => {
         c.scale(side, dir);
         if (night > 0.4 && !bike) {
           c.fillStyle = '#ffe49542';
@@ -65,10 +65,21 @@ export function movement(
         const w = truck ? 22 : 16,
           color = truck ? '#f79539' : colors[id % 7];
         if (bike) {
-          for (const u of [-3, 2]) r(u, -2, 3, 3, '#26304b');
-          r(-2, -3, 5, 2, color);
-          r(-1, -6, 3, 4, '#204667');
-          r(-1, -8, 3, 2, '#ffcd77');
+          for (const u of [-6, 2]) {
+            r(u, -3, 5, 5, '#172332');
+            r(u + 1, -2, 3, 3, '#8895a1');
+          }
+          r(-4, -3, 9, 2, color);
+          r(4, -6, 1, 5, '#d5dee2');
+          r(0, -7, 5, 2, '#f9c589');
+          r(-2, -8, 4, 5, '#204667');
+          r(-1, -10, 3, 3, '#ffcd77');
+          r(-2, -11, 5, 2, '#ff6539');
+          r(-1, -3 + (green ? Math.sin(t * 12) : 0), 3, 2, '#222c43');
+          if (id % 2) {
+            r(-7, -9, 5, 6, '#ef652a');
+            r(-6, -8, 3, 2, '#ffe7ae');
+          }
           return;
         }
         r(-w / 2, -2, w, 5, '#10182970');
@@ -77,42 +88,62 @@ export function movement(
         r(-w / 2 + 1, -8, w - 3, 4, '#24394c');
         r(-w / 2, -9, w - 2, 2, truck ? '#e2dbc8' : '#eeeef4');
         if (id % 6 === 1) r(-2, -11, 5, 3, '#ffc63e');
-        if (rain) r(-w / 2, 2, w, 3, '#cbe2ff38');
+        r(w / 2 - 5, -6, 2, 2, '#f1bc89');
+        if (truck) {
+          r(-10, -12, 13, 11, '#fa9136');
+          r(-9, -11, 11, 1, '#ffcf85');
+          r(-6, -8, 5, 4, '#faf2cc');
+          r(-4, -8, 1, 4, '#bf7636');
+        }
+        if (wetness) {
+          c.globalAlpha = wetness * 0.32;
+          r(-w / 2, 3, w, 3, color);
+          r(w / 2 - 2, 3, 5, 2, '#fff6ab');
+          r(-w / 2, 3, 2, 4, '#ff4130');
+        }
+        c.globalAlpha = 1;
         r(w / 2 - 2, -4, 2, 2, '#fff4a2');
         r(-w / 2, -3, 2, 2, green ? '#a54347' : '#ff3e20');
       });
     }
-    for (let j = -4; j < 4; j += 2)
-      at(j + 0.5, road, swap, () => {
-        r(-6, -4, 2, 7, '#243441');
-        r(-7, -6, 4, 4, '#1c293e');
-        r(-6, -5, 2, 2, green ? '#65ffa3' : '#ff5342');
+    for (let j = -4; j < 4; j++)
+      at(j + 0.5 - 0.12, road + 0.11, swap, () => {
+        r(-1, -15, 2, 16, '#243441');
+        r(-3, -18, 6, 12, '#141f2c');
+        const light = green ? '#65ffa3' : signal === 'amber' ? '#ffcc44' : '#ff5342';
+        for (const y of [-17, -13, -10]) r(-2, y, 4, 3, '#334153');
+        r(-2, green ? -10 : signal === 'amber' ? -13 : -17, 4, 3, light);
+        if (wetness) {
+          c.globalAlpha = wetness * 0.45;
+          r(-2, 2, 4, 4, light);
+          r(-1, 7, 3, 1, light);
+        }
       });
   }
-  // Walk only during the corresponding red phase. Wait on either pavement.
-  for (const [i, j] of [
-    [0.5, -0.5],
-    [0.5, 1.5],
-    [-1.5, 0.5],
-    [1.5, -1.5],
-    [-0.5, 2.5],
+  // The stripes cross the lane 14 units before the junction.
+  for (const [i, j, axis] of [
+    [0.5, -0.5, 0],
+    [0.5, 1.5, 1],
+    [-1.5, 0.5, 0],
+    [1.5, -1.5, 1],
+    [-0.5, 2.5, 0],
+    [-0.5, -0.5, 1],
   ]) {
-    const cycle = t % 24;
-    const f = Math.max(0, Math.min(1, ((cycle % 12) - 6.4) / 4.5));
-    const fraction = cycle < 12 ? f : 1 - f;
-    at(i - 0.14, j - 0.116 + 0.232 * fraction, false, () => {
-      const step = f > 0 && f < 1 ? Math.sin(t * 13) : 0;
+    const swap = !!axis;
+    const { walking, progress } = crossing(t, swap);
+    at((swap ? j : i) - 0.14, (swap ? i : j) - 0.116 + 0.232 * progress, swap, () => {
+      const step = walking ? Math.sin(t * 13) : 0;
       for (const side of [-1, 1]) r(side, -3, 1, 3 + side * step, '#233547');
       r(-2, -7, 5, 5, '#ffbc56');
       r(-1, -10, 3, 3, '#f6cc98');
       if (rain) r(-5, -12, 10, 3, '#d15d57');
     });
   }
-  for (let i = 0; i < (quiet ? 22 : 95 + volume * 52 + Math.min(working, 15)); i++) {
+  for (let i = 0; i < (quiet ? 22 : (peak ? 125 : 95) + volume * 52 + Math.min(working, 15)); i++) {
     const s = t * (rain ? 0.17 : 0.118) + i * 1.37;
     const p = s % 2;
     const dir = p < 1 ? 1 : -1;
-    const x = ((i * 7) % 9) - 4 + (1 - Math.abs(p - 1) - 0.5) * (i % 7 === 0 ? 1 : 0.68);
+    const x = ((i * 7) % 9) - 4 + (1 - Math.abs(p - 1) - 0.5) * 0.68;
     at(x, ((i * 5 + Math.floor(i / 9) * 2) % 9) - 4 + (i % 2 ? 0.405 : -0.405), i % 3 === 0, () => {
       const step = Math.sin(s * 45);
       r(-2, 0, 6, 2, '#13213055');

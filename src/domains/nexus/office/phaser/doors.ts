@@ -42,10 +42,14 @@ export function paintDoor(g: Phaser.GameObjects.Graphics, openness: number, stre
     if (width < 3) continue;
     const left = side < 0 ? -span : span - width;
     g.fillStyle(0x253047, 0.21).fillRect(left + 1, 4, width - 1, 4);
-    g.fillStyle(0x233b47, 0.88).fillRect(left, -30, width, 31);
-    g.fillStyle(0x76a3ac, 0.71).fillRect(left + 2, -28, width - 3, 26);
+    for (let row=0;row<3;row++) {
+      g.fillStyle(0xa5ddd9,.14-row*.04).fillRect(left,7+row*3,width,2);
+      g.fillStyle(0x28354b,.18-row*.05).fillRect(side<0 ? left+width-2 : left,5+row*3,2,3);
+    }
+    g.fillStyle(0x233b47, 0.34).fillRect(left, -30, width, 31);
+    g.fillStyle(0x76a3ac, 0.28).fillRect(left + 2, -28, width - 3, 26);
     g.fillStyle(0xb2d6d2).fillRect(left + 2, -27, width - 3, 3);
-    g.fillStyle(0x547788).fillRect(left + 2, -9, width - 3, 6);
+    g.fillStyle(0x547788,.56).fillRect(left + 2, -9, width - 3, 6);
     for (let i = 0; i < 12 && i + 12 < width; i++)
       g.fillStyle(0xe5fcf4, 0.42).fillRect(left + width - i - 6, -24 + i, 4, 1);
     g.fillStyle(0xc2e4df, 0.65).fillRect(left + 1, -13, width - 2, 2);

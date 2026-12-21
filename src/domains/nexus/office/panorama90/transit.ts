@@ -1,12 +1,32 @@
+import { activity, cycle, half, travel } from './streetClock';
 type Pen = CanvasRenderingContext2D;
+const setback = 39;
+
 function line(color: string, stops: number[][]) {
-  const points = stops.map(([i, j]) => ({ x: (i - j) * 100, y: (i + j) * 51 }));
-  const segments = points.map((p, i) => {
+  // Split long stretches at each light. Only named stops accept passengers.
+  const points: { x: number; y: number; station: boolean }[] = [];
+  stops.forEach(([i, j], index) => {
+    const [a, b] = stops[(index + 1) % stops.length];
+    const count = Math.abs(a - i) + Math.abs(b - j);
+    for (let k = 0; k < count; k++) {
+      const u = i + ((a - i) * k) / count,
+        v = j + ((b - j) * k) / count;
+      points.push({ x: (u - v) * 100, y: (u + v) * 51, station: k === 0 });
+    }
+  });
+  const legs = points.map((p, i) => {
     const next = points[(i + 1) % points.length];
-    const dx = next.x - p.x,
-      dy = next.y - p.y;
-    const dist = Math.hypot(dx, dy);
-    return { p, next, dx: dx / dist, dy: dy / dist, dist, duration: dist / 32 + 2.8 };
+    const dist = Math.hypot(next.x - p.x, next.y - p.y);
+    return { p, dx: (next.x - p.x) / dist, dy: (next.y - p.y) / dist, dist };
+  });
+  const segments = legs.map((leg, i) => {
+    const prev = legs[(i + legs.length - 1) % legs.length];
+    const swap = prev.dx * prev.dy < 0;
+    const before = legs[(i + legs.length - 2) % legs.length];
+    const turn = swap !== before.dx * before.dy < 0;
+    // Wait for the incoming street. A tight turn needs an extra cycle for boarding.
+    const duration = turn ? half + cycle : cycle;
+    return { ...leg, prev, swap, duration };
   });
   return { color, segments, duration: segments.reduce((n, s) => n + s.duration, 0) };
 }
@@ -40,27 +60,29 @@ export const routes = [
   ]),
 ];
 export function position(route: (typeof routes)[number], time: number) {
-  let t = time % route.duration;
+  const first = route.segments[0];
+  // Start the route just after the previous block's traversal.
+  let t = (time + route.duration + first.duration - (first.swap ? half : 0) - travel) % route.duration;
   for (const [i, s] of route.segments.entries()) {
     if (t >= s.duration) {
       t -= s.duration;
       continue;
     }
-    const { p, dx, dy, dist } = s;
-    const prev = route.segments[(i + route.segments.length - 1) % route.segments.length];
-    // Ease through a quadratic turn between two straight lanes.
-    const q = Math.max(0, t - 2.8) / (s.duration - 2.8);
-    const a = q < 0.2 ? (q * q) / 0.32 : q > 0.8 ? 1 - ((1 - q) * (1 - q)) / 0.32 : (q - 0.1) / 0.8;
-    const length = a * dist,
-      turn = Math.min(1, length / 36);
-    const tail = 18 * (1 - turn) ** 2,
-      nose = length < 36 ? 18 * turn ** 2 : length - 18;
+    const { p, dx, dy, dist, prev } = s;
+    const departure = s.duration - travel;
+    const q = Math.max(0, t - departure) / travel;
+    const length = q * q * (3 - 2 * q) * dist;
+    const turn = Math.min(1, length / (2 * setback));
+    const tail = setback * (1 - turn) ** 2;
+    const nose = length < 2 * setback ? setback * turn ** 2 : length - setback;
+    const phase = t - departure + 2.8;
     return {
       x: p.x - tail * prev.dx + nose * dx,
       y: p.y - tail * prev.dy + nose * dy,
       angle: Math.atan2(prev.dy * (1 - turn) + dy * turn, prev.dx * (1 - turn) + dx * turn),
-      waiting: t < 2.8,
-      phase: t,
+      waiting: t < departure,
+      boarding: p.station && phase >= 0 && t < departure,
+      phase,
       stop: i,
     };
   }
@@ -112,9 +134,11 @@ function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, 
   face(-w / 2, w / 2, 15, 3, '#fff5dd');
   face(-w / 2 + 6, 1, 18, 2, '#adc3cb');
   if (id === 1) face(-3, 3, 2, 16, '#48586b');
-  face(w / 2 - 10, w / 2 - 4, 2, 12, waiting ? '#172238' : '#396479');
+  face(w / 2 - 10, w / 2 - 4, 2, 12, p.boarding ? '#172238' : '#396479');
   r(w * 0.5 * dx - 3, w * 0.5 * dy - 15, 6, 13, color);
   r(w * 0.5 * dx - 3, w * 0.5 * dy - 14, 6, 7, '#17273a');
+  r(w * 0.5 * dx - 1, w * 0.5 * dy - 12, 3, 3, '#efb678');
+  r(w * 0.5 * dx - 2, w * 0.5 * dy - 9, 4, 2, '#498cc9');
   r(w * 0.5 * dx - 3, w * 0.5 * dy - 5, 6, 2, '#fff2a1');
   r(-w * 0.5 * dx - 2, -w * 0.5 * dy - 6, 3, 3, waiting ? '#ff3826' : '#ae2429');
   const x = -dx * 9,
@@ -123,7 +147,7 @@ function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, 
   c.fillStyle = '#fff6bb';
   c.font = 'bold 9px monospace';
   c.fillText('0' + (id + 1), x - 5, y - 9);
-  if (waiting)
+  if (p.boarding)
     for (let i = 0; i < 3; i++) {
       const k = Math.min(1, Math.max(0, (phase - i * 0.5) / 1.55));
       if (k === 1) continue;
@@ -135,13 +159,14 @@ function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, 
   c.restore();
 }
 export function transit(c: Pen, t: number, night: number, hour: number, wet: boolean) {
-  const peak = (hour >= 7 && hour < 10) || (hour >= 17 && hour < 20);
+  const { buses: count } = activity(hour);
   const draws: { y: number; draw: () => void }[] = [];
   routes.forEach((route, i) => {
     for (const [index, { p }] of route.segments.entries()) {
+      if (!p.station) continue;
       const { dx, dy } = route.segments[(index + route.segments.length - 1) % route.segments.length];
-      const x = p.x - 16 * dx,
-        y = p.y - 16 * dy + 10;
+      const x = p.x - setback * dx,
+        y = p.y - setback * dy + 10;
       draws.push({
         y,
         draw: () => {
@@ -167,9 +192,8 @@ export function transit(c: Pen, t: number, night: number, hour: number, wet: boo
         },
       });
     }
-    const count = peak ? 3 : hour < 6 || hour >= 23 ? 1 : 2;
     for (let j = 0; j < count; j++) {
-      const p = position(route, t + i * 4 + (j * route.duration) / count);
+      const p = position(route, t + cycle * (i + Math.round((j * route.duration) / (cycle * count))));
       draws.push({ y: p.y, draw: () => bus(c, p, route.color, i, night, wet) });
     }
   });

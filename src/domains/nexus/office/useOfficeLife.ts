@@ -1,3 +1,4 @@
+import { affinity, lifeProfile, lifeSeed as hash } from './lifeProfile';
 import {kitKey,kits} from './floorKit';
 import {exhibits,isMuseum} from './museumFloor';
 import {campusOf} from './campus';
@@ -22,7 +23,6 @@ export interface OfficeLifePose {
   turnTime?: number;
   tray?: boolean;
 }
-const hash = (id: string) => [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** Decorative presence only: never changes runtime status, tasks, or event history. */
@@ -67,7 +67,7 @@ export function planOfficeLife(
       const seed=hash(a.id);
       const phase=(now+seed%cycle)%cycle;
       const turn=Math.floor((now+seed%cycle)/cycle);
-      const first=key==='cinema'?seed%stations.length:paired ? paired[(seed+turn)%3+(phase<14000?0:3)] :
+      const first=key==='cinema'?seed%stations.length:paired ? paired[(lifeProfile(a).truck+turn)%3+(phase<14000?0:3)] :
         key==='openCinema'?phase<9000?6:phase<18000?7:(seed+turn)%6:
         key==='track'&&phase<48000?(seed+turn)%4:(seed+turn)%stations.length;
       for(let i=0;i<stations.length;i++){
@@ -173,8 +173,23 @@ export function planOfficeLife(
     .filter((agent) => !agent.walking && (agent.status === "idle" || agent.status === "break"))
     .sort((a, b) => a.id.localeCompare(b.id));
   // Change the pairing only after the quiet interval, so nobody leaves mid-conversation.
-  const first = Math.floor(now / 135000) % Math.max(available.length, 1);
+  const round = Math.floor(now / 135000);
+  const first = round % Math.max(available.length, 1);
   const socialAgents = available.slice(first).concat(available.slice(0, first));
+  // Periodically bring like-minded people together, retaining ordinary
+  // rotation in other rounds to let them meet outside their usual circle.
+  if (round % 3 === 2 && socialAgents.length > 2 && (!venue || venue === "terrace")) {
+    const profiles = new Map(socialAgents.map(a => [a.id, lifeProfile(a)]));
+    for (let i = 0; i + 2 < socialAgents.length; i += 2) {
+      const profile = profiles.get(socialAgents[i].id)!;
+      let best = i + 1;
+      const score = (index: number) => affinity(profile, profiles.get(socialAgents[index].id)!);
+      for (let j = best + 1; j < socialAgents.length; j++) {
+        if (score(j) > score(best)) best = j;
+      }
+      [socialAgents[i + 1], socialAgents[best]] = [socialAgents[best], socialAgents[i + 1]];
+    }
+  }
   const lounge = areas.find((room) => room.kind === "lounge");
   const nearLounge = (point: { x: number; y: number }) =>
     !!lounge && Math.abs(point.x - lounge.x) < 14 && Math.abs(point.y - lounge.y) < 18;

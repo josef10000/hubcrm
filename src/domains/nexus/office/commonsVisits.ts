@@ -9,6 +9,8 @@ type Visit = {
   paid: boolean;
   arrivedAt?: number;
   exercise?: number;
+  resting?: boolean;
+  returning?: boolean;
 };
 
 function spot(prop: OfficeProp, dx: number, dy: number, label: string, seated = false): Spot {
@@ -35,6 +37,9 @@ function spot(prop: OfficeProp, dx: number, dy: number, label: string, seated = 
 }
 
 export const setDuration = 18500;
+export const mealDuration = 17000;
+export const waterDuration = 4500;
+export const returnDuration = 2500;
 export const checkoutDuration = 5200;
 
 // Local to one Phaser floor. The checkout timer begins only after arrival.
@@ -47,25 +52,26 @@ export class CommonsVisits {
 
   arrive(id: string, plan: OfficeLifePose | undefined, time: number) {
     const visit = this.visitors.get(id);
-    if (
-      visit?.exercise !== undefined &&
-      visit.destination &&
-      visit.destination.pose.propId === plan?.propId
-    ) {
-      visit.arrivedAt ??= time;
-      if (time - visit.arrivedAt >= setDuration) {
-        visit.exercise++;
-        visit.destination = undefined;
-        visit.arrivedAt = undefined;
-      }
-      return;
-    }
-    if (!visit?.counter || visit.paid || visit.counter.pose.propId !== plan?.propId) return;
+    const target = visit?.counter ?? visit?.destination;
+    if (!visit || !plan || !target || target.pose.propId !== plan.propId || target.pose.x !== plan.x || target.pose.y !== plan.y) return;
     visit.arrivedAt ??= time;
-    if (time - visit.arrivedAt >= checkoutDuration) {
-      visit.paid = true;
+    const elapsed = time - visit.arrivedAt;
+    if (visit.exercise !== undefined) {
+      if (elapsed < (visit.resting ? waterDuration : setDuration)) return;
+      if (!visit.resting) visit.exercise++;
+      visit.resting = !visit.resting;
+      visit.destination = undefined;
+    } else if (visit.counter) {
+      if (elapsed < (visit.returning ? returnDuration : checkoutDuration)) return;
+      visit.paid = !visit.returning;
+      visit.returning = false;
       visit.counter = undefined;
+    } else {
+      if (elapsed < mealDuration) return;
+      visit.returning = true;
+      visit.destination = undefined;
     }
+    visit.arrivedAt = undefined;
   }
 
   plan(agents: OfficeAgent[], areas: OfficeArea[], props: OfficeProp[]) {
@@ -73,8 +79,13 @@ export class CommonsVisits {
     const gym: Spot[] = [],
       seats: Spot[] = [],
       counters: Spot[] = [];
+    const water: Spot[] = [120, 300, 700, 880].map(x => ({
+      key: "water-" + x,
+      pose: { x: x / 10, y: 542 / 6.4, label: "Hidratação", facing: "down",
+        seated: false, social: false, moving: false },
+    }));
     for (const p of props) {
-      if (p.hidden) continue;
+      if (p.hidden || p.size <= 0) continue;
       switch (p.kind) {
         case "treadmill":
           gym.push(spot(p, 0, 18, "Na esteira"));
@@ -122,9 +133,11 @@ export class CommonsVisits {
     for (const v of this.visitors.values()) {
       const before = v.counter;
       v.counter = counters.find((s) => s.key === before?.key);
-      if (!v.counter && v.exercise === undefined) v.arrivedAt = undefined;
+      if (before && !v.counter) v.arrivedAt = undefined;
       if (v.counter) reserved.add(v.counter.key);
-      v.destination = [...seats, ...gym].find((s) => s.key === v.destination?.key);
+      const destination = v.destination;
+      v.destination = [...seats, ...gym, ...water].find((s) => s.key === destination?.key);
+      if (destination && !v.destination) v.arrivedAt = undefined;
       if (v.destination) reserved.add(v.destination.key);
     }
     const take = (spots: Spot[], seed = 0) => {
@@ -143,23 +156,30 @@ export class CommonsVisits {
       if (training) {
         v.exercise ??= Math.abs(Math.trunc(agent.look));
         if (!v.destination) {
-          v.destination = take(gym, v.exercise);
-          if (v.destination) v.exercise = gym.indexOf(v.destination);
+          if (v.resting) v.destination = take(water, v.exercise);
+          else v.destination = take(gym, v.exercise);
+          if (v.destination && !v.resting) v.exercise = gym.indexOf(v.destination);
         }
+      } else if (v.returning && counters.length) {
+        v.counter ??= take(counters, Math.max(0, counters.length - 2));
       } else {
+        v.returning = false;
         v.destination ??= take(seats);
         if (room?.kind === "dining" && agent.activity !== "meal") v.paid = true;
         if (!v.paid && (v.destination || !seats.length)) v.counter ??= take(counters);
       }
       this.visitors.set(agent.id, v);
-      if (v.counter) poses.set(agent.id, v.counter.pose);
+      if (v.counter) poses.set(agent.id, v.returning
+        ? { ...v.counter.pose, label: "Devolvendo a bandeja", tray: true }
+        : v.counter.pose);
       else if (v.destination && (training || v.paid || !counters.length)) {
         poses.set(agent.id, { ...v.destination.pose, tray: !training && v.paid && !!counters.length });
       } else {
         poses.set(agent.id, {
           x: 47 + (waiting % 2) * 6,
           y: 39 + (Math.floor(waiting / 2) % 7) * 7,
-          label: v.paid ? "Lanchando" : "Aguardando",
+          label: v.returning ? "Aguardando devolução" : v.paid ? "Lanchando" : "Aguardando",
+          tray: v.returning,
           facing: "right",
           moving: false,
           seated: false,

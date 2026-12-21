@@ -78,3 +78,27 @@ describe('Office visits', () => {
     });
   }
 });
+
+it('leaves the auditorium after a full film and releases the seat', () => {
+  const visits = new RoomVisits();
+  const plan = (time:number) => visits.plan('cinema', kits.cinema, [first], [], time)!.get(first.id)!;
+  const seat = plan(0);
+  expect(seat.seated).toBe(true);
+  visits.arrive(first.id, 8000);
+  expect(plan(39999)).toEqual(seat);
+  expect(plan(40000)).toMatchObject({label:'Saindo da sessão',seated:false});
+  expect(plan(40000).stationIndex).toBeUndefined();
+});
+
+it('walks the dog between feeding and play stations', () => {
+  const visits = new RoomVisits();
+  const plan = (time:number) => visits.plan('pets', kits.pets, [first], [], time)!.get(first.id)!;
+  expect(plan(0).label).toBe('Jogando a bolinha');
+  visits.arrive(first.id, 0);
+  expect(plan(16000).label).toBe('Cuidando do cão');
+  visits.arrive(first.id, 17000);
+  const start = plan(33000);
+  expect(start.label).toBe('Passeando com o cão');
+  visits.arrive(first.id, 35000);
+  expect(plan(37000).x).toBeGreaterThan(start.x);
+});

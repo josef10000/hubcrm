@@ -3,8 +3,8 @@ import {growthRequest} from '@/shared/growth/growthApi';
 import {initial70,mergeDays70,mergeEvents70,parseJournal70,type Journal70,type Event70} from './simulation70';
 
 type Ticket={enabled:boolean;url?:string;ticket?:string};
-type State={scope:string;online:boolean;offset:number;log:Journal70};
-const empty=():State=>({scope:'',online:false,offset:0,log:initial70()});
+type State={scope:string;online:boolean;failed:boolean;offset:number;log:Journal70};
+const empty=():State=>({scope:'',online:false,failed:false,offset:0,log:initial70()});
 export function useCityStream70(scope:string,org:string|undefined,enabled:boolean,observations:Event70[],level:number,ready:boolean){
   const [state,setState]=useState<State>(empty);
   useEffect(()=>{
@@ -18,7 +18,7 @@ export function useCityStream70(scope:string,org:string|undefined,enabled:boolea
     const controller=new AbortController();
     function retry(){
       if(stopped)return;
-      setState(prev=>({...prev,online:false}));
+      setState(prev=>prev.scope===scope?{...prev,online:false,failed:true}:prev);
       clearTimeout(timer);
       timer=window.setTimeout(connect,Math.min(60000,2000*2**Math.min(retries++,5)));
     }
@@ -42,7 +42,7 @@ export function useCityStream70(scope:string,org:string|undefined,enabled:boolea
             cursor=payload.cursor;retries=0;
             const batch=parseJournal70(payload);
             const offset=payload.serverTime-Date.now();
-            setState(prev=>prev.scope!==scope?prev:{...prev,online:true,offset,log:{...prev.log,
+            setState(prev=>prev.scope!==scope?prev:{...prev,online:true,failed:false,offset,log:{...prev.log,
               events:mergeEvents70(prev.log.events,batch.events),days:mergeDays70(batch.days,prev.log.days)}});
           }catch{current.close();}
         };

@@ -1285,9 +1285,9 @@ test('Office interactive equipment renders on all districts and activity floors'
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   const {orgId,email,password}=await seedWorkspace(request);
-  const visitors=['library','spa','studio','garden','terrace','reception'].flatMap(key=>
+  const visitors=['library','spa','studio','garden','terrace','reception','pool'].flatMap(key=>
     [0,1].map(index=>{
-      const prefix=(key==='reception'?'campus-':'life-')+key+'-';
+      const prefix=(key==='reception'||key==='pool'?'campus-':'life-')+key+'-';
       const floorId=prefix+'operation-main';
       return {mapValue:{fields:{
         id:stringValue(key+'-'+index),name:stringValue('Visitante '+index),status:stringValue('break'),
@@ -1320,7 +1320,7 @@ test('Office interactive equipment renders on all districts and activity floors'
     }
     const canvas=page.locator('.office-phaser-host canvas');
     await expect(canvas).toBeVisible();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(key==='pool'?5800:400);
     expect(errors).toEqual([]);
     await canvas.screenshot({path:'test-results/office-'+key+'.png'});
   }

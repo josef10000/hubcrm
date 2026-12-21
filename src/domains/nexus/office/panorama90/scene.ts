@@ -1,3 +1,4 @@
+import { commerceLot, stations } from './commerce';
 import { commerceSignals } from './signals';
 import { transit } from './transit';
 import { shore, river } from './geography';
@@ -6,7 +7,8 @@ import { building } from './buildings';
 import { tower, towerLive } from './tower';
 import { park, parkLive } from './parks';
 import { movement } from './movement';
-import type { Conditions } from '../phaser/sky';
+import { lane, cycle } from './streetClock';
+import { weatherDynamics, type Conditions } from '../phaser/sky';
 import type { CityVisual60, CityData60 } from '../cityTypes60';
 
 type Pen = CanvasRenderingContext2D;
@@ -228,17 +230,34 @@ export function createScene() {
       }
     }
     const pulse = signals(s.commerce, now);
-    if (previous >= 0 && s.agents > previous) arrival = t;
+    if (previous >= 0 && s.agents > previous) arrival = now + 10000;
     previous = s.agents;
     c.drawImage(base.canvas, -960, -558);
-    const wet = w?.rain || (!!w?.wetUntil && w.wetUntil > now);
-    if (wet)
-      for (const { kind, x, y } of lots) {
+    const {wetness, drift, showers} = weatherDynamics(w,now);
+    if (wetness) {
+      c.save();
+      c.globalAlpha = wetness;
+      for (const { kind, x, y, seed } of lots) {
         if (kind === 'water' || kind === 'river') continue;
-        c.fillStyle = night > 0.4 ? '#ffd0884a' : '#b7ecff55';
-        for (let i = 0; i < 5; i++)
-          c.fillRect(x + i * 3 - 4, y + 44 + i, Math.round(7 + 3 * Math.cos(t * 2 + i)), 1);
+        const px = x + (seed % 2 ? -1 : 1) * (20 + seed % 16);
+        const py = y + 49 - Math.abs(px-x)*0.51;
+        c.fillStyle = night > 0.4 ? '#142241ab' : '#9dd4ef73';
+        c.beginPath();
+        c.ellipse(px,py,10+seed%6,3,0,0,Math.PI*2);
+        c.fill();
+        c.fillStyle = night > 0.4 ? '#ffd08880' : '#e2f6ff99';
+        for (let i = 0; i < 3; i++)
+          c.fillRect(px+i*2-7,py-2+i*2,Math.round(7+3*Math.cos(t*2+i+seed)),1);
+        if (showers) {
+          const f=(t*(1+showers)+seed*0.31)%1;
+          c.strokeStyle='#d6f4ff85';
+          c.beginPath();
+          c.ellipse(px+3,py,6*f,2*f,0,0,Math.PI*2);
+          c.stroke();
+        }
       }
+      c.restore();
+    }
     for (let i = 0; i < 100; i++) {
       c.fillStyle = '#fcfff952';
       c.fillRect(Math.sin(t * 0.3 + i) * 30 + ((i * 257) % 1900) - 950, ((i * 271) % 1070) - 550, 6, 1);
@@ -307,10 +326,14 @@ export function createScene() {
       Math.min(1, (v.crowd + Math.log10(1 + s.sales)) / 4),
       recent(v.events.shipped) || recent(v.events.received),
       working,
+      wetness,
     );
     if (pulse.dispatch > 0) {
-      const x = 55 + (16 - pulse.dispatch / 1000) * 14;
-      const y = 255 - x * 0.51;
+      // Depart the warehouse on its south avenue, holding at the same red as local traffic.
+      const elapsed = still ? 0 : 16 - pulse.dispatch / 1000;
+      const start = Math.floor((t - elapsed + cycle / 2) / cycle);
+      const x = -28 + 100 * (lane(t, true).blocks - start);
+      const y = 357 - x * 0.51;
       traffic.push({
         y,
         draw: () => {
@@ -322,11 +345,14 @@ export function createScene() {
           c.fillStyle = '#172c47';
           c.fillRect(11, -9, 5, 4);
           for (const u of [2, 12]) c.fillRect(u, -2, 3, 3);
+          c.fillStyle = '#ffe8b8';
+          c.fillRect(12,-8,2,2);
+          c.fillRect(3,-8,5,5);
           c.restore();
         },
       });
     }
-    const buses = transit(c, t, night, hour, !!w?.rain || (!!w?.wetUntil && w.wetUntil > now))
+    const buses = transit(c, t, night, hour, wetness > 0)
       .concat(traffic)
       .sort((a, b) => b.y - a.y);
     for (const { x, y, kind, seed } of lots) {
@@ -339,7 +365,10 @@ export function createScene() {
       c.save();
       c.translate(x, y);
       if (stage >= 0 && stage < 6) works(c, t, stage);
-      else if (kind === 'hq') towerLive(c, t, night, working, celebrate, v.level);
+      else if (kind === 'hq') {
+        towerLive(c, t, night, working, celebrate, v.level);
+        stations(c, s.agents, now < arrival, recent(v.events.goal), t);
+      }
       else if (parks.has(kind) && stage !== 6) parkLive(c, kind, t + seed, night);
       if (detail && !(stage >= 0 && stage < 6)) {
         c.save();
@@ -363,10 +392,10 @@ export function createScene() {
       }
       if (kind === 'garden' || kind === 'park') {
         for (let i = 0; i < 6; i++) {
-          const wind = (w?.windDirection ?? 270) > 180 ? 1 : -1;
+
           c.fillStyle = night > 0.5 ? '#6c975a' : '#c0d970';
           c.fillRect(
-            ((t * wind * (2 + (w?.windSpeed ?? 4) * 0.22) + i * 29 + 50000) % 60) - 30,
+            (((t * drift * 22 + i * 29) % 60 + 60) % 60) - 30,
             Math.sin(t + i * 4) * 8 + i * 3,
             3,
             2,
@@ -401,12 +430,15 @@ export function createScene() {
           c.fillRect(-21 + k * 5, 3 + k * 2 - Math.floor((t * 15 + k * 9) % 48), 3, 3);
         }
       }
-      if (kind === 'mall' && v.campaign) {
+      if (s.commerce) commerceLot(c, seed, pulse, t, !!v.integrationFailed);
+      if (s.commerce && kind === 'mall' && v.campaign) {
         c.fillStyle = '#111c33';
         c.fillRect(-28, -30, 56, 14);
         c.fillStyle = '#ffcf64';
         c.font = 'bold 9px monospace';
-        c.fillText('CAMPANHA', -23, -19);
+        c.fillText(Math.floor(t / 4) % 2 ? v.campaign.slice(0, 12) : 'CAMPANHA', -23, -19, 47);
+        c.fillStyle = '#ff6381';
+        c.fillRect(-28, -17, 56, 2);
       }
       if (night > 0.22) {
         const g = c.createRadialGradient(0, 39, 1, 0, 39, 18);
@@ -420,17 +452,6 @@ export function createScene() {
       c.restore();
     }
     while (buses.length) buses.pop()!.draw();
-    // The shop row gains one illuminated stall per launch, up to its local capacity.
-    for (let i = 0; i < Math.min(6, s.products); i++) {
-      const x = 154 + i * 8,
-        y = -89 + i * 4;
-      c.fillStyle = '#233747';
-      c.fillRect(x, y, 9, 8);
-      c.fillStyle = ['#fea449', '#44d6bd', '#f67791'][i % 3];
-      c.fillRect(x - 1, y - 2, 11, 4);
-      c.fillStyle = '#ffedac';
-      c.fillRect(x + 1, y + 3, 3, 4);
-    }
     for (let i = 0; i < Math.min(6, s.niches); i++) {
       const { x, y } = lots.find((lot) => lot.seed === [41, 49, 37, 31, 29, 39][i])!;
       c.fillStyle = '#141d36';
@@ -438,9 +459,9 @@ export function createScene() {
       c.fillStyle = ['#ff9f43', '#f04d50', '#55d982', '#389dda', '#ffcb54', '#cb8cfc'][i];
       c.fillRect(x + 2, y - 46, 12 + Math.sin(t + i) * 2, 7);
     }
-    if (arrival && t - arrival < 10) {
+    if (now < arrival) {
       c.fillStyle = '#ffb238';
-      c.fillRect(1, 41 - (t - arrival) * 2, 4, 7);
+      c.fillRect(1, 21 + (arrival - now) / 500, 4, 7);
     }
     if (celebrate)
       for (let i = 0; i < 44; i++) {
@@ -462,8 +483,7 @@ export function createScene() {
       if (w.rain) {
         c.strokeStyle = '#d4edff68';
         c.beginPath();
-        const wind =
-          Math.sin(((w.windDirection ?? 270) * Math.PI) / 180) * Math.min(6, (w.windSpeed ?? 10) / 4);
+        const wind = -drift * 9;
         for (let i = 0; i < 320 + Math.min(800, (w.rainRate ?? 1) * 90); i++) {
           const x = ((i * 283 + Math.abs(100000 - (t % 100) * wind * 24)) % 1920) - 960,
             y = ((i * 277 + t * 350) % 1080) - 558;
