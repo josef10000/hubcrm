@@ -87,3 +87,67 @@ export function typingFrame(time: number, look: number) {
   if (phase > 7190 || (phase > 2640 && phase < 3170)) return 0;
   return Math.floor(phase / (100 + (look % 5) * 7)) % 4;
 }
+
+type StoryBeat = {
+  pose?: Pose;
+  expression?: Expression;
+  item?: import('../../officeArt/art/api').HeldItem;
+  gesture?: Gesture;
+};
+
+const meetings = new Set(['greet','chat','deliver','gift','cheer','cat','lost','find','search','rain']);
+export const meetInPerson = (action: string) => meetings.has(action);
+
+// Partners alternate speaking and listening on the same clock. Neither reacts
+// to someone who is still in transit or on the far side of a room.
+export function storyBeat(action:string, lead:boolean, together:boolean, ms:number):StoryBeat {
+  const turn=(ms % 5400 < 2700)===lead;
+  const beat=(ms+(lead?0:2700))%5400;
+  const dialog:StoryBeat = turn ? {pose:'talk',expression:'happy'} :
+    {pose:'stand',expression:'curious',gesture:beat<3900?'breathe':'fold'};
+  switch(action){
+    case 'phone': return lead ? {pose:'read',item:'phone',expression:beat<1000?'surprised':'focused'} : {};
+    case 'read': return {pose:'read',item:'book',expression:beat<1500?'happy':'curious'};
+    case 'gift': case 'deliver': {
+      const handed=together && ms>2850;
+      if(lead!==handed)return {pose:'stand',item:'box',expression:handed?'happy':'focused'};
+      if(!together)return {};
+      return {pose:handed?'raise_hand':'talk',expression:handed?'happy':'surprised'};
+    }
+    case 'find': return lead && together && ms>2000?{pose:'cheer',expression:'happy'}:{pose:'use',expression:'curious'};
+    case 'lost': case 'search':
+      if(!together||ms<2200)return {pose:'stand',gesture:beat<2700?'lookLeft':'lookRight',expression:'worried'};
+      return lead ? {pose:'stand',expression:'curious'} : {pose:'raise_hand',expression:'happy'};
+    case 'cat':return {pose:beat<1500?'use':'stand',expression:beat<1500?'surprised':'happy'};
+    case 'coffee':return beat<1400?{pose:'drink',item:'coffee'}:together?dialog:{};
+    case 'cheer':return beat<1800?{pose:'cheer',expression:'proud'}:{pose:'laugh'};
+    case 'greet':case 'chat':case 'rain':
+      if(!together)return {};
+      if(ms<1600)return {pose:'raise_hand',expression:'happy'};
+      if(ms%10800>9400)return {pose:'laugh'};
+      return dialog;
+    case 'music':return {expression:beat<2000?'happy':'focused'};
+    case 'rest':return {pose:beat<1200?'stretch':'stand',expression:'sleepy'};
+    case 'play':return {expression:beat<1000?'surprised':'focused'};
+    case 'work':return {expression:beat<800?'curious':'focused'};
+    case 'exercise':return {expression:beat<1000?'proud':'focused'};
+    case 'meal':return {expression:beat<2000?'happy':'curious'};
+    default:return {};
+  }
+}
+
+// Keep the cat within the little open patch reserved between the two actors.
+export function storyCat(g:import('phaser').GameObjects.Graphics, x:number,y:number,ms:number) {
+  const stride=Math.cos(ms/1400);
+  const side=stride>0?1:-1;
+  const at=Math.round(x+Math.sin(ms/1400)*10);
+  const foot=Math.abs(stride)>.25 && ms%440<220 ? 2:0;
+  const r=(a:number,b:number,w:number,h:number,c:number)=>
+    g.fillStyle(c,1).fillRect(at+(side>0?a:-a-w),Math.round(y)+b,w,h);
+  g.fillStyle(0x23203c,.26).fillEllipse(at,y,20,5);
+  r(-7,-9,13,6,0xdf803e);r(-7,-4,3,4-foot,0xfec172);r(2,-4,3,2+foot,0xffdc97);
+  r(-9,-10,3,4,0xdf803e);r(-10,-13,2,4,0xffbf77);
+  r(-11,-15+foot,3,3,0xffedc6);r(-4,-9,2,4,0xaf502e);r(0,-9,2,3,0xaf502e);
+  r(2,-13,9,8,0xffad5a);r(2,-15,3,3,0xdf803e);r(8,-15,3,3,0xdf803e);
+  r(6,-8,5,3,0xffedce);r(8,-11,2,2,0x38233a);r(10,-9,2,1,0x682330);
+}

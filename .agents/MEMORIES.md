@@ -1397,3 +1397,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - O relógio local da simulação avança em passos de cinco segundos. A restauração valida o mapa, os moradores e suas relações e limita a recuperação a dez minutos. A aba oculta suspende desenho, som e trocas de cena. Apenas a cena visível é renderizada. O clima utiliza a consulta comum de Carapicuíba. Os sete ambientes da TV são registrados depois da lista de instalação do Office para preservar escritórios personalizados.
 - Manter a vista Cidade fixa e o movimento panorâmico exclusivo do Cinema. Preservar os testes de trajetos, escolhas de câmera e fechamento da guia autenticada. Não incluir dados operacionais na TV sem um canal isolado e autorizado.
 - A TV deixou de exibir a torre em corte. Preferências antigas de torre abrem Cinema. A câmera volta à Cidade quando faltam locais ocupados. Preservar os elevadores funcionais dos interiores.
+
+## Hub City TV 13.0 — histórias locais
+
+- Retorno no GitHub em `retorno-pre-hub-city-tv-13.0` (a283234). Mantidos Phaser 3, Canvas 2.5D, as 42 áreas, os 84 moradores fictícios e os controles da TV. A visão da torre continua removida.
+- `world12/calendar.ts` calcula o dia civil de Carapicuíba. `stories.ts` reserva uma dupla de visitantes e mantém anfitriões disponíveis. O histórico recente, os vínculos e o episódio ficam no armazenamento local. Nunca gravar personagens ou tarefas da TV na organização real. As duplas cruzam a recepção nas mudanças entre interior e exterior.
+- O Cinema acompanha os protagonistas. O avanço manual interrompe o acompanhamento daquele episódio. A vista Cidade permanece fixa. Ao intercalar o panorama automático, pausar e conservar uma única instância do Phaser para evitar recriar os ouvintes globais do motor. A escolha de Cidade fixa libera o motor. No modo equilibrado, três amostras seguidas de baixa cadência reduzem a qualidade desta sessão.
+- Para validar, executar as suítes de world12, panorama90 e phaser e o teste de guia autônoma em workspace-browser. Conferir a animação em uma sessão contínua e nos modos com som e movimento reduzido.

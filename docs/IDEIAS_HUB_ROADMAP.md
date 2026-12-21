@@ -149,3 +149,11 @@ No **Hub Office**, clique em **Hub City TV** para abrir a exibição em outra gu
 **Cidade** mantém a vista geral fixa. **Office**, **Trabalho** e **Passeio** percorrem interiores, espaços de produção e locais de lazer, respectivamente. A preferência fica no navegador. Com redução de movimento, as trocas ficam mais espaçadas. A qualidade econômica limita a renderização a 20 quadros por segundo.
 
 A TV inclui distribuição, laboratório, ateliê, redação, estufa, arena de eSports e heliponto. Cada local possui posições de uso reservadas e animações. Os moradores desenvolvem afinidades e alternam atividades de acordo com a hora e suas necessidades. A TV exibe uma simulação local independente. As tarefas, os agentes reais e os resultados privados continuam no Office autenticado. Para exibição em aparelho compartilhado, use um perfil sem login no Hub.
+
+## Hub City TV 13.0 — Cidade Viva
+
+Abra **Hub Office → Hub City TV** e deixe **Cinema** selecionado. A câmera alterna entre a cidade e os ambientes, aproxima-se de encontros e acompanha duplas em histórias de várias etapas. **Próxima cena** pula o acompanhamento da história atual. A opção **Cidade** conserva a vista geral fixa.
+
+Os 16 roteiros locais variam conforme o horário de Carapicuíba, as afinidades, o calendário e a chuva. Há encontros na cafeteria, entregas, sessões de cinema, treinos e um gato na recepção. Os personagens podem atravessar o saguão, procurar um objeto, trocar presentes e conversar. As histórias são encenadas por personagens da própria simulação. Os horários e as atividades são fictícios. A meteorologia depende da disponibilidade do Open-Meteo.
+
+O modo **Equilibrado** tem limite de 30 quadros por segundo e pode baixar automaticamente para 20 em dispositivos lentos. **Econômico** fixa o limite em 20. A TV suspende a renderização quando a guia está oculta. Ao voltar, recupera até dez minutos de rotina. O som continua opcional. Nenhuma história depende de IA, VPS ou dados comerciais.

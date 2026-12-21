@@ -1,4 +1,4 @@
-import { occluded, atmosphere, scores, spatialMix, type Listener, type Point } from './acoustics';
+import { occluded, atmosphere, scores, spatialMix, footsteps, surroundings, type Listener, type Point } from './acoustics';
 // Paired transients share the room bus and its mute/volume controls.
 const accents = {
   door: [1.2,370,215,.24,true],
@@ -34,6 +34,11 @@ const byObject:Record<string,Accent|undefined>={
 };
 export function objectAccent(key:string,index:number,ms:number,label:string):Accent|undefined{
   if(ms<0)return;
+  if(key==='warehouse')return index<4?'checkout':'roll';
+  if(key==='innovation')return index<3?'servo':undefined;
+  if(key==='greenhouse')return index%2===0?'water':'turnPage';
+  if(key==='arena')return 'arcade';
+  if(key==='atelier')return 'turnPage';
   if(key==='bowling'){
     const phase=ms%4500;
     if(phase>=450&&phase<700)return 'roll';
@@ -74,6 +79,37 @@ export function soundscape(level: number) {
   let beat = 0;
   let nextBeat = 0;
   let nextDrop = 0;
+  let nextSceneSound = 0;
+  let turn = 0;
+  let voices = 0;
+  // Schedule short phrases on the existing render clock. No timers survive a scene change.
+  function surroundingsAt(view: Listener, now:number) {
+    const {sound,gap} = surroundings(view, Date.now(), turn++);
+    nextSceneSound = now + gap * (.85 + Math.random() * .45);
+    if(sound === 'quiet') return;
+    const side = Math.random() < .5 ? -1 : 1;
+    const source = {x:view.x + side * (60 + Math.random()*95), y:view.y - 55};
+    if(sound==='traffic') {
+      const end = {x:view.x - side*140, y:source.y};
+      // Moving tyre hiss and the falling fundamental of a passing vehicle.
+      note(148,1.9,.022,0,false,source,!view.outside,102,end);
+      note(view.rain ? 1330 : 680,2.2,.075,0,true,source,!view.outside,490,end);
+    } else if(sound==='bird') {
+      const pitch=1230+Math.random()*550;
+      note(pitch,.19,.016,0,false,source,false,pitch*1.46);
+      note(pitch*1.3,.24,.013,.21,false,source,false,pitch*.92);
+      if(turn%3)note(pitch*.93,.22,.011,.56,false,source,false,pitch*1.23);
+    } else if(sound==='crickets') {
+      const pitch = 3670+Math.random()*520;
+      for(const t of [0,.064,.13,.46,.53,.596])note(pitch,.051,.008,t,false,source,false,pitch*1.02);
+    } else if(sound==='steam') {
+      note(3200,.83,.045,0,true,source,false,1750);
+      note(1850,.42,.024,.37,true,source);
+    } else {
+      note(1540,.18,.017,0,false,source);
+      note(1930,.12,.01,.12,false,source);
+    }
+  }
   function listen(view: Listener) {
     const now = context.currentTime;
     if (listener.venue !== view.venue || listener.outside !== view.outside || listener.rain !== view.rain) {
@@ -82,9 +118,11 @@ export function soundscape(level: number) {
       rain.gain.setTargetAtTime(target.gain, now, .45);
       beat = 0;
       nextBeat = now + .25;
+      nextSceneSound = now + 1.25;
     }
     listener = view;
     if (context.state !== 'running') return;
+    if (now >= nextSceneSound) surroundingsAt(view,now);
     if (view.rain && now >= nextDrop) {
       nextDrop = now + .04 + Math.random() * .15;
       note(2300 + Math.random() * 4700, .09, .06, 0, true,
@@ -93,6 +131,12 @@ export function soundscape(level: number) {
     const score = scores[view.venue];
     if (!score || now < nextBeat) return;
     const [interval, melody] = score;
+    // Breathe between phrases rather than playing a perpetual short loop.
+    if (beat > 0 && beat % (melody.length * 2) === 0) {
+      beat = 0;
+      nextBeat = now + 3 + Math.random()*3;
+      return;
+    }
     nextBeat = now + interval;
     const source = view.source ?? {x:500,y:225};
     const hz = 220 * 2 ** (melody[beat % melody.length] / 12);
@@ -103,31 +147,53 @@ export function soundscape(level: number) {
   const next: Partial<Record<Cue, number>> = {};
 
   function note(hz: number, duration: number, amplitude: number, offset = 0, noisy = false,
-    position?: Point, throughWall = false) {
+    position?: Point, throughWall = false, endHz = hz * .95, endPosition?:Point) {
+    // Includes future syllables in the budget. Busy rooms cannot pile up synth voices.
+    if(voices>=24)return;
+    voices++;
     const mix = spatialMix(listener, position ?? listener, throughWall || !!position && occluded(listener,position));
     amplitude *= mix.gain;
     const start = context.currentTime + offset;
     const envelope = context.createGain();
     envelope.gain.setValueAtTime(0, start);
-    envelope.gain.linearRampToValueAtTime(amplitude, start + Math.min(0.025, duration / 6));
+    envelope.gain.linearRampToValueAtTime(amplitude, start + (endPosition ? duration*.47 : Math.min(0.025, duration / 6)));
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     const pan = context.createStereoPanner();
     pan.pan.value = mix.pan;
     const air = context.createBiquadFilter();
     air.frequency.value = mix.cutoff;
+    if(endPosition) {
+      const endMix = spatialMix(listener,endPosition,throughWall);
+      pan.pan.setValueAtTime(mix.pan,start);
+      pan.pan.linearRampToValueAtTime(endMix.pan,start+duration);
+    }
     envelope.connect(air).connect(pan).connect(bus);
+    function release(source: AudioScheduledSourceNode, band?: BiquadFilterNode) {
+      source.onended=()=>{
+        voices--;
+        source.onended=null;
+        source.disconnect();
+        band?.disconnect();
+        envelope.disconnect();
+        air.disconnect();
+        pan.disconnect();
+      };
+    }
     if (noisy) {
       const source = context.createBufferSource();
       source.buffer = buffer;
       const band = context.createBiquadFilter();
       band.type = "bandpass";
-      band.frequency.value = hz;
+      band.frequency.setValueAtTime(hz,start);
+      band.frequency.linearRampToValueAtTime(endHz,start+duration);
+      release(source,band);
       source.connect(band).connect(envelope);
       source.start(start, Math.random() * 2, duration);
     } else {
       const source = context.createOscillator();
       source.frequency.setValueAtTime(hz, start);
-      source.frequency.linearRampToValueAtTime(hz * 0.95, start + duration);
+      source.frequency.linearRampToValueAtTime(endHz, start + duration);
+      release(source);
       source.connect(envelope);
       source.start(start);
       source.stop(start + duration);
@@ -153,11 +219,13 @@ export function soundscape(level: number) {
       case "dry":
         if (listener.rain !== (kind === "rain")) listen({...listener,rain:kind === "rain"});
         break;
-      case "step":
-        next.step = now + 0.34;
-        play(190 + Math.random() * 60, 0.15, 0.29, 0, true);
-        play(750, 0.08, 0.06, 0.02, true);
+      case "step": {
+        const [heel,toe,volume] = footsteps(listener);
+        next.step = now + 0.31 + Math.random()*.06;
+        play(heel + Math.random() * 60, 0.15, volume, 0, true);
+        play(toe, 0.08, volume*.26, 0.028, true);
         break;
+      }
       case "key":
         next.key = now + 0.09 + Math.random() * 0.25;
         play(1600 + Math.random() * 1300, 0.043, 0.052, 0, true);

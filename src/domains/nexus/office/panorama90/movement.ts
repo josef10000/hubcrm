@@ -1,3 +1,4 @@
+import { servicePhase, collectionShift, visit, pet } from './curbside';
 import { activity, crossing, lane } from './streetClock';
 import { lots } from './layout';
 type Pen = CanvasRenderingContext2D;
@@ -48,6 +49,8 @@ export function movement(
         dir = (n + k) % 2 ? 1 : -1;
       const truck = id % 7 === 0 || (delivery && n === 0 && k === 13);
       const bike = id % 5 === 3 && !truck;
+      const taxi = !truck && !bike && id % 6 === 1;
+      const collection = truck && collectionShift(hour) && !(delivery && n === 0 && k === 13);
       const x = (((blocks + id + 0.72) % 9) - 4.5) * dir;
       const side = (swap ? -1 : 1) * dir;
       at(x, road + (bike ? 0.078 : 0.046) * dir, swap, () => {
@@ -63,7 +66,7 @@ export function movement(
         c.scale(1, dir);
         c.transform(1, dir * 0.51, 0, 1, 0, 0);
         const w = truck ? 22 : 16,
-          color = truck ? '#f79539' : colors[id % 7];
+          color = truck ? '#f79539' : taxi ? '#ffb933' : colors[id % 7];
         if (bike) {
           for (const u of [-6, 2]) {
             r(u, -3, 5, 5, '#172332');
@@ -79,6 +82,7 @@ export function movement(
           if (id % 2) {
             r(-7, -9, 5, 6, '#ef652a');
             r(-6, -8, 3, 2, '#ffe7ae');
+            visit(r, 'bike', servicePhase(t, swap, id), dir, t);
           }
           return;
         }
@@ -87,7 +91,11 @@ export function movement(
         r(-w / 2, -6, w, 6, color);
         r(-w / 2 + 1, -8, w - 3, 4, '#24394c');
         r(-w / 2, -9, w - 2, 2, truck ? '#e2dbc8' : '#eeeef4');
-        if (id % 6 === 1) r(-2, -11, 5, 3, '#ffc63e');
+        if (taxi) {
+          r(-2, -11, 5, 3, '#fff9bd');
+          for (const k of [-3, 0, 3]) r(k, -4, 2, 2, '#20263a');
+          visit(r, 'taxi', servicePhase(t, swap, id), dir, t);
+        }
         r(w / 2 - 5, -6, 2, 2, '#f1bc89');
         if (truck) {
           r(-10, -12, 13, 11, '#fa9136');
@@ -95,6 +103,7 @@ export function movement(
           r(-6, -8, 5, 4, '#faf2cc');
           r(-4, -8, 1, 4, '#bf7636');
         }
+        if (collection) visit(r, 'collection', servicePhase(t, swap, id), dir, t);
         if (rain && green) {
           // Back wheel spray trails moving vehicles, then settles at the stop line.
           for (let drop = 0; drop < 4; drop++) {
@@ -148,7 +157,7 @@ export function movement(
   }
   for (let i = 0; i < (quiet ? 22 : (peak ? 125 : 95) + volume * 52 + Math.min(working, 15)); i++) {
     // Stagger walkers, with a brief pause to look in a shop window.
-    const s = t * (rain ? 0.17 : 0.118) * (0.83 + (i * 7 % 11) * 0.034) + i * 1.37;
+    const s = t * (rain ? 0.17 : 0.118) * (0.83 + ((i * 7) % 11) * 0.034) + i * 1.37;
     const pause = !rain && i % 5 === 2 ? 0.45 : 0;
     const cycle = s % (2 + pause);
     const p = cycle < 1 ? cycle : Math.max(1, cycle - pause);
@@ -169,10 +178,7 @@ export function movement(
         r(-1, -9, 4, 2, '#ffc036');
         r(2, -5, 4, 4, '#b77736');
       }
-      if (i % 13 === 0) {
-        r(dir * 6 - 2, 0, 5, 2, '#723c32');
-        r(dir * 8 - 1, -2, 3, 3, '#cd884a');
-      }
+      if (i % 13 === 0) pet(r, i % 3 === 0 ? -dir : dir, step, t, p === 1);
     });
   }
   return layers;

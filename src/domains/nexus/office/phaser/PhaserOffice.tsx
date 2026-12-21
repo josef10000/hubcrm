@@ -7,7 +7,10 @@ import { Ambience } from "./Ambience";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { OfficeSceneState } from "./sceneTypes";
 
-export function PhaserOffice({ state }: { state: OfficeSceneState }) {
+export function PhaserOffice({ state, suspended=false }: { state: OfficeSceneState; suspended?:boolean }) {
+  const sleeping=useRef(suspended);
+  const sync=useRef<()=>void>(()=>{});
+  useEffect(()=>{sleeping.current=suspended;sync.current()},[suspended]);
   const {fps} = useContext(RenderQuality);
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(state);
@@ -59,6 +62,7 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
           scene,
           fps: { target: fps, limit: fps, forceSetTimeOut: false },
           audio: { noAudio: true },
+          autoFocus: !latest.current.watchOnly,
         });
         const observer = new ResizeObserver(() => {
           if (stopped || !game.isBooted || !node.clientHeight || !node.clientWidth) return;
@@ -68,10 +72,16 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
           else game.scale.refresh();
         });
         observer.observe(node);
-        const release = pauseHiddenGame(game);
+        sync.current=()=>document.hidden||sleeping.current?game.pause():game.resume();
+        const release = pauseHiddenGame(game,()=>sleeping.current);
+        if(sleeping.current)game.pause();
         destroy = () => {
+          sync.current=()=>{};
           release();
           observer.disconnect();
+          // Phaser completes destruction on the next frame. Detach now so a
+          // rapid change of FPS cannot briefly stack two canvases.
+          game.canvas?.remove();
           game.destroy(true);
         };
       })
@@ -85,7 +95,7 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
     };
   }, [fps]);
   return (
-    <div ref={host} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
+    <div ref={host} style={suspended?{visibility:"hidden"}:undefined} aria-hidden={suspended} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
       {!touring && <Ambience zoom={(n) => sceneRef.current?.zoomBy(n)} />}
       {!state.watchOnly && <button
         type="button"

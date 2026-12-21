@@ -137,6 +137,24 @@ export function paintActivity(g: Ink, a: Activity) {
     if (!speaker && elapsed % 3100 < 780) g.fillStyle(0xffdc94).fillRect(x + hand * 12, y - 30 + bob, 2, 3);
     return;
   }
+  if (plan?.label === 'Na recepção') {
+    // Receipt emerges behind the counter and slides into the visitor's hand.
+    const printed = ease((elapsed-1100)/1600);
+    const take = ease((elapsed-3200)/1150);
+    const left = x - 7 + Math.round(take*10);
+    const top = y - 42 + Math.round(take*22);
+    g.fillStyle(0x273349).fillRect(x-10,y-45,20,5);
+    g.fillStyle(printed===1?0x76fbb7:0xffc24a).fillRect(x+6,y-44,2,2);
+    if (printed > 0) {
+      g.fillStyle(0xffedbd).fillRect(left,top,14,Math.ceil(printed*10));
+      if(printed>.5)g.fillStyle(0x247879).fillRect(left+1,top+1,12,2);
+      if(printed===1) {
+        g.fillStyle(0x304557).fillRect(left+2,top+4,4,4).fillRect(left+7,top+6,5,1);
+        if(elapsed>2980)g.lineStyle(3,skin).lineBetween(x+7,y-16,left+13,top+8);
+      }
+    }
+    return;
+  }
   if(plan?.label==='Validando crachá'){
     const lift=ease(elapsed/800)*5;
     g.fillStyle(0xffe6b6).fillRect(x+hand*11-4,y-19-lift,9,7);
@@ -156,10 +174,15 @@ export function paintActivity(g: Ink, a: Activity) {
     const turn=clamp((elapsed%3800-2900)/900)*Math.PI;
     const edge=x+Math.round(8*Math.cos(turn));
     const top=y-20-Math.round(6*Math.sin(turn));
-    g.fillStyle(0x375588).fillRect(x-9,y-20,18,10);
+    const magazine = plan.label === 'Folheando revistas';
+    g.fillStyle(magazine ? 0x9b4160 : 0x375588).fillRect(x-9,y-20,18,10);
     g.fillStyle(0xffefd3).fillRect(x-8,y-20,16,8);
     for(const side of [-1,1])for(let i=0;i<3;i++)
       g.fillStyle(0x997d72).fillRect(x+side*4-2,y-19+i*2,5,1);
+    if(magazine){
+      g.fillStyle(Math.floor(elapsed/3800)%2 ? 0x448689 : 0xc76f58).fillRect(x-7,y-19,6,5);
+      g.fillStyle(0xffdc8f).fillRect(x-6,y-18,2,2);
+    } else g.fillStyle(0xb63a37).fillRect(x+5,y-13,2,5);
     g.fillStyle(0xfffbed).fillTriangle(x,y-20,edge,top,x,y-12)
       .fillTriangle(edge,top,edge,top+8,x,y-12);
     g.lineStyle(1,0xb39575).lineBetween(x,y-20,x,y-12);

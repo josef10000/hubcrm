@@ -1,3 +1,4 @@
+import type {Pane} from './dayLife';
 import {shops} from '../urbanHours';
 
 // Lot-local coordinates. The two street faces use the same slant as the roads.
@@ -34,7 +35,7 @@ const mix=(a:string,b:string,t:number)=>{
   return 'rgb('+channel(16)+','+channel(8)+','+channel(0)+')';
 };
 
-export function building(c:CanvasRenderingContext2D,kind:string,seed:number,night:number,hour:number,level:number){
+export function building(c:CanvasRenderingContext2D,kind:string,seed:number,night:number,hour:number,level:number,windows?:Pane[]){
   const [name,base,accent,start,end,stories]=types[kind]??types.office;
   const live=hour>=start&&hour<end;
   const index=Math.abs(Math.trunc(seed));
@@ -115,6 +116,10 @@ export function building(c:CanvasRenderingContext2D,kind:string,seed:number,nigh
         }
         for(let i=0;i<count;i++){
           const x=2+i*span+gap/2,a=span-gap;
+          if(windows && tower && row===2 && i===1 && right===Boolean(seed%2) && live){
+            const [px,py]=p(right?w:-w,d,0);
+            windows.push({x:px+x+1,y:py+(right?-.51:.51)*(x+1)+y+2,right,width:a-2,seed});
+          }
           const code=(row*17+i*3+index*7+Number(right)*5)%13;
           const lit=live&&(row===0||code<8);
           const tint=lit?(code%3?'#ffca76':'#fff1ca'):'#28344e';

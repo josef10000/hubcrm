@@ -26,8 +26,8 @@ export function useRenderQuality() {
 }
 
 // Phaser's default onHidden resets the clock but can still render in throttled tabs.
-export function pauseHiddenGame(game: Pick<Phaser.Game,'pause'|'resume'>) {
-  const change = () => document.hidden ? game.pause() : game.resume();
+export function pauseHiddenGame(game: Pick<Phaser.Game,'pause'|'resume'>, suspended=()=>false) {
+  const change = () => document.hidden || suspended() ? game.pause() : game.resume();
   if (document.hidden) game.pause();
   document.addEventListener('visibilitychange', change);
   return () => document.removeEventListener('visibilitychange', change);

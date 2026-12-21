@@ -1,3 +1,4 @@
+import { siteStage, bird, pennant, windowActivity, shopTrip, shopVisitor, type Pane } from './dayLife';
 import { commerceLot, stations } from './commerce';
 import { commerceSignals } from './signals';
 import { transit } from './transit';
@@ -13,7 +14,9 @@ import { paintSky, sunlight, weatherDynamics, type Conditions } from '../phaser/
 import type { CityVisual60, CityData60 } from '../cityTypes60';
 
 type Pen = CanvasRenderingContext2D;
+const facadeScale = [0.79, 0.88, 0.94, 0.84];
 export type Scene = {
+  watchOnly?: boolean;
   season?: string;
   celebration?: string;
   weather?: Conditions;
@@ -195,6 +198,7 @@ export function createScene() {
   skyline.width = 960;
   skyline.height = 60;
   const sky = skyline.getContext('2d')!;
+  const panes = new Map<number, Pane>();
   const sprites = new Map<number, HTMLCanvasElement>();
   logo.src = '/hub-central.svg';
   let signature = '',
@@ -218,11 +222,14 @@ export function createScene() {
       recent(v.events.record) ||
       recent(v.events.launch);
     const stages = expansion.map((_, i) =>
-      i < v.level ? Math.min(...(v.plots?.[i]?.map((p) => p.stage) ?? []), 6) : -1,
+      i >= v.level ? -1 :
+        s.watchOnly && !v.plots && !s.commerce ? siteStage(now,i) :
+        Math.min(...(v.plots?.[i]?.map((p) => p.stage) ?? []), 6),
     );
     const key = [Math.floor(hour), night, v.level, working, celebrate, logo.naturalWidth, ...stages].join('/');
     if (key !== signature) {
       signature = key;
+      panes.clear();
       ocean(base, night, hour);
       for (const { kind, seed } of lots) {
         if (kind === 'water' || kind === 'river') continue;
@@ -247,9 +254,11 @@ export function createScene() {
         else if (kind === 'hq') tower(art, night, v.level, working, celebrate, logo);
         else if (parks.has(kind)) park(art, kind, seed, night);
         else {
-          const scale = [0.79, 0.88, 0.94, 0.84][seed % 4];
+          const scale = facadeScale[seed % 4];
           art.scale(scale, scale);
-          building(art, kind, seed, night, hour, v.level);
+          const windows: Pane[] = [];
+          building(art, kind, seed, night, hour, v.level, windows);
+          if (windows[0]) panes.set(seed, windows[0]);
         }
       }
     }
@@ -372,6 +381,8 @@ export function createScene() {
         },
       });
     }
+    const shadowLength = (hour - 12.25) * 5;
+    const shadow = 'rgba(12,30,52,' + (0.16 * (1 - night)) + ')';
     const buses = transit(c, t, night, hour, wetness > 0)
       .concat(traffic)
       .sort((a, b) => b.y - a.y);
@@ -380,6 +391,16 @@ export function createScene() {
       while (buses.length && buses[buses.length - 1].y < y) buses.pop()!.draw();
       const tile = sprites.get(seed)!;
       if (x + 100 < left || x - 100 > right || y + 55 < top || y - tile.height + 55 > bottom) continue;
+      if (night < 0.85 && !parks.has(kind)) {
+        c.fillStyle = shadow;
+        c.beginPath();
+        c.moveTo(x - 42, y);
+        c.lineTo(x, y + 21);
+        c.lineTo(x + 42, y);
+        c.lineTo(x + shadowLength + 28, y - 19);
+        c.lineTo(x + shadowLength - 28, y - 19);
+        c.fill();
+      }
       c.drawImage(tile, x - 100, y - tile.height + 55);
       const stage = stages[expansion.indexOf(seed)] ?? -1;
       c.save();
@@ -424,6 +445,23 @@ export function createScene() {
       }
       if (stage < 0 && (kind === 'garden' || kind === 'park'))
         grove(c, t + seed, night, drift, kind === 'garden', !!w?.rain);
+      const pane = panes.get(seed);
+      const trip = stage < 0 ? shopTrip(kind, hour, t, seed) : undefined;
+      const scale = facadeScale[seed % 4];
+      if (pane || trip) {
+        c.save();
+        c.scale(scale, scale);
+        if (pane) windowActivity(c, pane, t, night);
+        if (trip) shopVisitor(c, trip, kind, t);
+        c.restore();
+      }
+      if (stage < 0) {
+        if (kind === 'plaza') pennant(c, t, -17, 20, drift, seed);
+        if (!w?.rain && night < 0.5) {
+          if (kind === 'park' || kind === 'garden') bird(c, t, seed, 37, -34);
+          if (kind === 'cafe' || kind === 'restaurant') bird(c, t, seed, 0, -48 * scale);
+        }
+      }
       if (kind === 'plaza' && s.season) {
         for (let i = -6; i <= 6; i++) {
           c.fillStyle = ['#ff5566', '#ffe382', '#66fbbe'][Math.floor(t + i + 7) % 3];

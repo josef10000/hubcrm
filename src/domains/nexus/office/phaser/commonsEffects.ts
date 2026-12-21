@@ -22,6 +22,11 @@ export function paintCommons(g: Ink, a: Activity, p: OfficeProp, skin: number) {
   const scale = Math.min(1.18, Math.sqrt(a.stretch));
   const strength = p.kind === "weights" || p.kind === "press" || p.kind === "pulley";
   const phase = strength ? -Math.cos(Math.max(0,t-2500)*Math.PI/1000) : Math.sin(t / 380);
+  // A little perspiration appears only after sustained exercise.
+  if (t>6500 && (strength || ['bike','rower','elliptical','treadmill','punching-bag'].includes(p.kind))) {
+    const u=(t%3400)/900;
+    if (u<1)g.fillStyle(0xa7e9ff,1-u).fillRect(x-9-Math.round(u*3),y-28+Math.round(u*9),2,3);
+  }
   if (strength && t < 2500) {
     const dx=x+11,dy=y-20;
     g.fillStyle(0x29293b).fillRect(dx-1,dy-7,12,15);
@@ -162,6 +167,11 @@ export function paintCommons(g: Ink, a: Activity, p: OfficeProp, skin: number) {
         const py = p.y * 6.4 + sign * 27 * scale * Math.sin(angle) - 10 * Math.cos(angle);
         const bites=Math.floor(t/3200);
         tray(g, Math.round(px), Math.round(py), bites);
+        if (t<9300)for(let j=0;j<3;j++){
+          const u=((t+j*430)%1290)/1290;
+          g.fillStyle(0xfffaf0,.6*(1-u)*(1-t/9300))
+            .fillRect(Math.round(px-7+j*3+Math.sin(u*7)),Math.round(py-4-u*12),2,3);
+        }
         const bite = bites>=5?0:Math.max(0, Math.sin(t / 510));
         const top = y - 15 - Math.round(bite * 8);
         g.lineStyle(3, skin).lineBetween(x + 7, y - 12, x + 9, top);

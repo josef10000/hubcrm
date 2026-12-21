@@ -1,3 +1,7 @@
+import type { OfficeSceneState } from '../phaser/sceneTypes';
+import { furnish, shifts } from './stations';
+import { calendar } from './calendar';
+import { useAdaptive } from './adaptive';
 import { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -33,7 +37,7 @@ const starter = initialOfficeConfiguration.floors.filter((f) => f.operationId ==
 const floors = [
   ...openSpaces(installClubs(installCampus(installLifeFloors(starter, op), op), op), op),
   ...extraFloors(op),
-];
+].map(furnish);
 const registry = new LiftRegistry();
 const simulation = createSimulation(floors);
 const noop = () => {};
@@ -56,6 +60,16 @@ function loadMode(): Mode {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const visual = { level: 4, signs: [[], [], [], []], crowd: 10, events: {} };
+// Keep one paused Phaser instance between automatic panorama shots. A user
+// choosing the fixed city releases the engine and its texture cache entirely.
+function Interior({ state }: { state?: OfficeSceneState }) {
+  const last = useRef<OfficeSceneState | undefined>(undefined);
+  useEffect(() => {
+    if (state) last.current = state;
+  }, [state]);
+  const frame = state ?? last.current;
+  return frame ? <PhaserOffice state={frame} suspended={!state} /> : null;
+}
 function Viewer() {
   const climate = useOfficeWeather(true);
   const audio = useTourAudio();
@@ -69,6 +83,17 @@ function Viewer() {
   const recent = useRef<string[]>([]);
   const timer = useRef(0);
   const [motion, setMotion] = useState(reduced.matches);
+  const preset = useAdaptive(quality.mode, motion);
+  const day = calendar(Date.now());
+  const story = simulation.story();
+  const skipped = useRef(-1);
+
+  const playing =
+    mode === 'cinema' && !motion && story && story.episode !== skipped.current ? story : undefined;
+  const visible = playing?.floorId ?? shot.id;
+  useEffect(() => {
+    simulation.weather(!!climate.conditions?.rain);
+  }, [climate.conditions?.rain]);
   function wake() {
     setShow(true);
     clearTimeout(timer.current);
@@ -77,10 +102,12 @@ function Viewer() {
       notify('');
     }, 3500);
   }
-  function advance(next: Mode = mode) {
+  function advance(next: Mode = mode, manual = false) {
+    if (manual && story) skipped.current = story.episode;
+
     const current = simulation.tick(Date.now());
     if (floor)
-      recent.current = [shot.id, ...recent.current.filter((id) => id !== shot.id)].slice(0, floors.length - 1);
+      recent.current = [visible, ...recent.current.filter((id) => id !== visible)].slice(0, floors.length - 1);
     const i = next === mode ? ++index.current : (index.current = 0);
     setShot(choose(next, i, floors, current, recent.current, simulation.event()));
     setAgents(current);
@@ -112,12 +139,28 @@ function Viewer() {
       reduced.removeEventListener('change', change);
     };
   }, []);
-  const floor = floors.find((f) => f.id === shot.id);
-  const locals = agents.filter((a) => a.floorId === shot.id);
+  const floor = floors.find((f) => f.id === visible);
+  const locals = agents.filter((a) => a.floorId === visible);
+  const seats = shifts(
+    floor,
+    locals,
+    !day.off && ['arrival', 'morning', 'afternoon'].includes(day.band),
+    story,
+  );
   const automatic = mode !== 'city';
   useEffect(() => {
-    if (!automatic) return;
-    const ms = motion ? 55000 : floor ? (locals.length ? 26000 : 3000) : 16000;
+    if (!automatic || playing) return;
+    const ms = motion
+      ? 55000
+      : floor
+        ? locals.length
+          ? shot.title
+            ? 32000
+            : shot.follow
+              ? 27000
+              : 21000
+          : 3000
+        : 16000;
     let id = 0;
     const schedule = () => {
       clearTimeout(id);
@@ -129,7 +172,7 @@ function Viewer() {
       clearTimeout(id);
       document.removeEventListener('visibilitychange', schedule);
     };
-  }, [shot, mode, motion, !!locals.length]);
+  }, [shot, mode, motion, !!locals.length, playing?.start]);
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -139,29 +182,31 @@ function Viewer() {
     }
   }
   const caption =
-    shot.title && locals.some((a) => a.id === shot.follow)
-      ? shot.title
-      : (floor?.name ?? 'Carapicuíba');
+    playing?.title ??
+    (shot.title && locals.some((a) => a.id === shot.follow) ? shot.title : (floor?.name ?? 'Carapicuíba'));
   const levels = { economy: 'Econômico', balanced: 'Equilibrado', high: 'Alto' };
   return (
     <OfficeWeather.Provider value={climate}>
       <TourAudio.Provider value={audio}>
-        <RenderQuality.Provider value={quality.preset}>
+        <RenderQuality.Provider value={preset}>
           <main
             onPointerMove={wake}
             onPointerDown={wake}
             onKeyDown={wake}
             className={show ? '' : 'quiet'}
-            data-view={shot.id}
+            data-view={visible}
+            data-fps={preset.fps}
           >
             <section aria-label={caption} inert>
-              {!floor ? (
+              {!floor && (
                 <HubCity
                   key={mode}
                   flyover={mode === 'cinema'}
                   watchOnly
                   onOffice={noop}
                   onExit={noop}
+                  season={day.season}
+                  celebration={day.season === 'Réveillon' || day.season === 'Ano-Novo' ? day.season : undefined}
                   visual={visual}
                   working={0}
                   agents={agents.length}
@@ -169,32 +214,41 @@ function Viewer() {
                   niches={0}
                   products={0}
                 />
-              ) : (
-                <PhaserOffice
-                  state={{
-                    watchOnly: true,
-                    cameraKey: 'tour:tv-' + floor.id,
-                    floorId: floor.id,
-                    agents: locals,
-                    areas: floor.areas,
-                    props: floor.props ?? [],
-                    floorColor: floor.floorColor,
-                    floorStyle: floor.floorStyle,
-                    animated: true,
-                    editing: false,
-                    reducedMotion: motion,
-                    selectedId: '',
-                    select: noop,
-                    move: noop,
-                    autoCamera: true,
-                    followId: shot.follow,
-                    registry,
-                    lighting: 'auto',
-                  }}
+              )}
+              {mode !== 'city' && (
+                <Interior
+                  state={
+                    floor
+                      ? {
+                          watchOnly: true,
+                          cameraKey: 'tour:tv-' + floor.id,
+                          floorId: floor.id,
+                          agents: seats.agents,
+                          areas: floor.areas,
+                          props: seats.props,
+                          floorColor: floor.floorColor,
+                          floorStyle: floor.floorStyle,
+                          animated: true,
+                          editing: false,
+                          reducedMotion: motion,
+                          selectedId: '',
+                          select: noop,
+                          move: noop,
+                          autoCamera: true,
+                          followId: playing?.lead ?? shot.follow,
+                          story: story?.floorId === visible ? story : undefined,
+                          season: day.season,
+                          celebration:
+                            story?.floorId === visible && story.action === 'cheer' ? story.title : undefined,
+                          registry,
+                          lighting: 'auto',
+                        }
+                      : undefined
+                  }
                 />
               )}
             </section>
-            <div key={shot.id} className="fade" />
+            <div key={visible} className="fade" />
             <aside>
               <p>{notice || (audio.failed ? 'Áudio indisponível' : caption + ' · ' + modes[mode])}</p>
               <nav aria-label="Exibição da Hub City">
@@ -206,14 +260,14 @@ function Viewer() {
                       title={modes[key]}
                       aria-label={modes[key]}
                       aria-pressed={mode === key}
-                      onClick={() => advance(key)}
+                      onClick={() => advance(key, true)}
                     >
                       <Icon />
                     </button>
                   );
                 })}
                 {automatic && (
-                  <button title="Próxima cena" aria-label="Próxima cena" onClick={() => advance()}>
+                  <button title="Próxima cena" aria-label="Próxima cena" onClick={() => advance(mode, true)}>
                     <SkipForward />
                   </button>
                 )}

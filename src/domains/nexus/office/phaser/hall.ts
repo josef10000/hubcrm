@@ -138,9 +138,28 @@ export function animateHall(
   stretch: number,
 ) {
   g.clear();
-  const clock = new Date(),
+  const clock = state.watchOnly ? new Date(Date.now()-10800000) : new Date(),
     t = state.reducedMotion || !state.animated ? 0 : time;
-  const month = clock.getMonth()+1, date=clock.getDate();
+  const month = (state.watchOnly?clock.getUTCMonth():clock.getMonth())+1;
+  const date = state.watchOnly ? clock.getUTCDate() : clock.getDate();
+  const hour = state.watchOnly ? clock.getUTCHours() : clock.getHours();
+  const minute = state.watchOnly ? clock.getUTCMinutes() : clock.getMinutes();
+  const day = state.weather ? Date.now()>state.weather.sunrise&&Date.now()<state.weather.sunset : hour>=7&&hour<18;
+  if (day && !state.weather?.rain && !state.editing) {
+    const lean = Math.max(-1,Math.min(1,(12-hour-minute/60)/5));
+    const sun = 1-(state.weather?.clouds??.2)*.85;
+    for(const axis of [.22,.39,.62,.83]){
+      const x=Math.round(axis*1000*stretch);
+      for(let j=0;j<8;j++)g.fillStyle(0xffedb8,.08*(1-j/8)*sun)
+        .fillRect(x+Math.round(lean*j*3),68+3*j,33,3);
+      for(let i=0;i<5;i++){
+        const u=(t/6400+axis+i*.24)%1;
+        const y=22*u;
+        g.fillStyle(0xffface,sun*.8*Math.sin(Math.PI*u))
+          .fillRect(x+Math.round(4+i*6+lean*y+2*Math.sin(u*8)),68+Math.round(y),2,2);
+      }
+    }
+  }
   const festivities = state.season || (month===10 && date>=25 ? "Halloween" :
     month===12 && date>=29 || month===1 && date<=3 ? "Ano Novo" : "");
   if (festivities) {
@@ -191,8 +210,8 @@ export function animateHall(
     }
   }
   for (const [i, h] of [
-    clock.getHours() / 12 + clock.getMinutes() / 720,
-    clock.getMinutes() / 60,
+    hour / 12 + minute / 720,
+    minute / 60,
   ].entries()) {
     const a = h * Math.PI * 2,
       l = i ? 12 : 8;

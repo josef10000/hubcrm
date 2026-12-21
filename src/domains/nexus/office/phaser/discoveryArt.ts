@@ -239,6 +239,14 @@ export function animateSky(g:G,t:number,occupied:Set<number>,_online?:boolean,el
     const a=Math.sin(t/650+i)*.43+.55;
     g.fillStyle(0xfbeab9,a).fillRect(x-3,y,8,2).fillRect(x,y-3,2,8);
   }
+  // A distant satellite passes above the telescope targets.
+  const track = (t%34000)/16000;
+  if(track<1){
+    const x=Math.round(928-track*860),y=Math.round(97+track*68-36*Math.sin(track*Math.PI));
+    g.fillStyle(0x83ade1,.9).fillRect(x-9,y,18,2).fillRect(x-9,y-2,6,6).fillRect(x+4,y-2,6,6);
+    g.fillStyle(0xffc076).fillRect(x-2,y-3,5,7);
+    if(t%1560<240)g.fillStyle(0xffffff).fillRect(x-1,y-4,3,3);
+  }
   const meteor=(t%9000)/1150;
   if(meteor<1)g.lineStyle(2,0xffeaca,Math.sin(meteor*Math.PI)).lineBetween(280+meteor*170,98+meteor*82,326+meteor*170,124+meteor*82);
   for(let i=0;i<3;i++){

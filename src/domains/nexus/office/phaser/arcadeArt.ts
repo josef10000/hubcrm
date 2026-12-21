@@ -156,7 +156,15 @@ export function machineDisplay(
   const color = Number("0x" + colors[index % 6].slice(1));
   g.fillStyle(color, 0.13).fillRect(11, 17, 42, 36);
   const phase = tick + index * 23;
-  if (index % 2) {
+  if (index % 3 === 2) {
+    const x = 16 + Math.round(30*Math.abs((phase%40)/20-1));
+    const y = 24 + Math.round(20*Math.abs((phase%18)/9-1));
+    for (const side of [-1,1]) {
+      const aim = Math.min(39,Math.max(22,y-4+Math.round(4*Math.sin(phase/6+side))));
+      g.fillStyle(side>0?0xffc870:color).fillRect(31+side*18,aim,3,9);
+    }
+    g.fillStyle(0xfffbe5).fillRect(x,y,3,3);
+  } else if (index % 2) {
     for (let i = 0; i < 5; i++) {
       const y = 22 + ((i * 5 + phase) % 24);
       g.fillStyle(0xffedd7).fillRect(19, y, 2, 3).fillRect(43, y, 2, 3);

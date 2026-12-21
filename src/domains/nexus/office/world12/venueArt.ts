@@ -1,3 +1,4 @@
+import { bloom, butterfly, forklift, helicopter, light } from './venueMotion';
 import type { FloorKit } from '../floorKit';
 
 const ink = '#182036',
@@ -5,7 +6,6 @@ const ink = '#182036',
   amber = '#ffb94c',
   mint = '#79ffe4',
   pink = '#ff6b99';
-type Graphics = Parameters<FloorKit['animate']>[0];
 
 // Draw in 500 × 320 pixels. Furniture footprints and actor targets use the same grid.
 function px(c: CanvasRenderingContext2D) {
@@ -62,9 +62,6 @@ function px(c: CanvasRenderingContext2D) {
   return { r, oval, frame, block, floor, skyline, monitor };
 }
 
-function light(g: Graphics, x: number, y: number, w: number, h: number, color: number, alpha = 1) {
-  g.fillStyle(color, alpha).fillRect(2 * Math.round(x), 2 * Math.round(y), w * 2, h * 2);
-}
 const wall = (x: number, y: number, w: number, h: number) => ({ x: 2 * x, y: 2 * y, w: 2 * w, h: 2 * h });
 const post = (x: number, y: number, label: string) => ({ x: 2 * x, y: 2 * y, label, facing: 'up' as const });
 function venue(
@@ -129,11 +126,26 @@ const warehouse = venue(
         r(x - 43, y + 22, 86, 3, '#e67935');
       }
     }
+    // Recessed bay, separated from the crew's walkway with a striped bumper.
+    frame(128, 9, 244, 70, '#384456');
+    for (let j = 0; j < 12; j++) {
+      block(131 + j * 20, 13, 18, 22, '#795538', '#cd8d53');
+      r(138 + j * 20, 13, 4, 15, '#ebc994');
+    }
+    r(129, 35, 241, 4, '#fa914a');
+    r(129, 63, 241, 15, '#566271');
+    for (let j = 0; j < 24; j++) r(130 + j * 10, 76, 5, 2, amber);
+    for (const y of [97, 177]) for (let j = 0; j < 25; j++) r(j * 20, y, 12, 1, '#fed66daa');
     block(30, 117, 440, 34, ink, '#434f60');
     for (let x = 34; x < 464; x += 7) r(x, 120, 4, 20, '#899aa1');
     for (let x = 34; x < 464; x += 12) r(x, 144, 6, 4, amber);
   },
-  (g, t) => {
+  (g, t, active) => {
+    forklift(g, t);
+    racks.forEach((x, i) => {
+      if (active.has(i)) light(g, x - 10, 122 + Math.sin(t / 430) * 7, 20, 1, 0x70ffbc);
+      if (active.has(i + 4)) light(g, x - 17, 226 + Math.sin(t / 480) * 7, 34, 1, 0xff695c);
+    });
     for (let i = 0; i < 7; i++) {
       const x = 38 + ((i * 58 + t / 55) % 406);
       light(g, x, 116, 20, 21, 0x87442c);
@@ -182,6 +194,13 @@ const innovation = venue(
     }
   },
   (g, t, occupied) => {
+    benches.forEach((x, i) => {
+      for (let j = 0; j < 2; j++)
+        if (occupied.has(3 + i * 2 + j)) {
+          light(g, x - 41 + j * 60, 176 + (Math.floor(t / 390) % 10), 22, 1, 0xb8fff0);
+          light(g, x - 40 + j * 60 + (Math.floor(t / 200) % 5) * 5, 211, 3, 8, 0x7effd4);
+        }
+    });
     pods.forEach((x, i) => {
       const y = 43 + Math.sin(t / 700 + i) * 5;
       const tint = [0x63ffdd, 0xffb557, 0x93aaff][i];
@@ -198,6 +217,13 @@ const innovation = venue(
       }
       light(g, x - 11, y - 9, 22, 18, tint, 0.3);
       light(g, x - 6, y - 5, 12, 10, tint);
+      if (occupied.has(i)) {
+        const a = Math.cos(t / 750) * 22;
+        light(g, x - 35, 20, 4, 25, 0x879dac);
+        g.lineStyle(6, 0xb2ccdf).lineBetween((x - 33) * 2, 82, (x + a) * 2, 54);
+        light(g, x + a - 2, 26, 5, 7, 0x6688b0);
+        light(g, x + a, 33, 1, 12, tint, 0.65);
+      }
       light(g, x - 39, 20 + ((t / 70) % 55), 78, 1, tint, occupied.has(i) ? 1 : 0.38);
     });
   },
@@ -248,7 +274,19 @@ const atelier = venue(
     for (let j = 0; j < 36; j++)
       light(g, (17 * j + Math.sin(t / 800 + j) * 5) % 500, (31 * j + t / 125) % 210, 1, 1, 0xfffaca, 0.72);
     easels.forEach((x, i) => {
-      if (occupied.has(i)) light(g, x - 22 + ((t / 100) % 41), 112, 6, 2, 0xffefa1);
+      if (!occupied.has(i)) return;
+      const progress = Math.floor((t / 100) % 46);
+      for (let j = 0; j < Math.min(progress, 36); j++) {
+        const y = 109 + Math.sin(j / 5 + i) * 4;
+        light(g, x - 22 + j, y, 2, 2, 0xffefa1);
+      }
+      const dx = Math.min(36, progress);
+      g.lineStyle(3, 0x613c30).lineBetween(
+        (x - 22 + dx) * 2,
+        218 + Math.sin(dx / 5 + i) * 8,
+        (x - 10 + dx) * 2,
+        249,
+      );
     });
   },
 );
@@ -288,7 +326,19 @@ const newsroom = venue(
       }
     }
   },
-  (g, t) => {
+  (g, t, active) => {
+    for (let i = 0; i < 2; i++) {
+      const x = benches[i];
+      if (active.has(i)) {
+        for (let j = 0; j < 9; j++)
+          light(g, 142 + i * 152 + j * 7, 25, 4, 2 + Math.round(3 * Math.sin(t / 120 + j) ** 2), 0xffefca);
+        light(g, 211 + i * 96, 105, 4, 4, 0xff5544);
+      }
+      for (let j = 0; j < 3; j++)
+        if (active.has(2 + i * 3 + j)) {
+          light(g, x - 62 + j * 52, 179 + (Math.floor(t / 400) % 10), 20, 1, 0x96f6ff);
+        }
+    }
     for (let j = 0; j < 17; j++) light(g, 127 + ((j * 14 + 238 - ((t / 45) % 238)) % 238), 72, 9, 2, 0xffeea7);
     for (const x of benches)
       for (const d of [-51, 51])
@@ -318,6 +368,7 @@ const greenhouse = venue(
         block(x - 44, y - 18, 88, 36, '#a25639', '#edaf68');
         r(x - 41, y - 15, 82, 16, '#593632');
         for (let j = 0; j < 19; j++) {
+          if (j >= 5 && j <= 8) continue;
           const a = x - 36 + j * 4,
             b = y - 6 - ((j * 13 + x) % 19);
           r(a, b, 2, y - b, '#1d5847');
@@ -336,15 +387,9 @@ const greenhouse = venue(
   },
   (g, t, occupied) => {
     beds.forEach((x, i) => {
-      const a = x + Math.sin(t / 1300 + i) * 38,
-        b = 64 + Math.cos(t / 680 + i) * 11;
-      light(g, a, b, 2, 5, 0x452656);
-      for (const d of [-1, 1]) light(g, a + d * (2 + Math.sin(t / 80) * 2), b - 1, 3, 4, 0xffb143);
-      for (const j of [0, 1])
-        if (occupied.has(i * 2 + j)) {
-          for (let k = 0; k < 8; k++)
-            light(g, x + k * 9 - 32, 77 + j * 104 + ((t / 26 + k * 9) % 26), 1, 3, 0xa9f8ff);
-        }
+      butterfly(g, x + Math.sin(t / 1600 + i) * 43, 81 + Math.cos(t / 1040 + i) * 21, t, i);
+      bloom(g, x, 118, t, i, occupied.has(i * 2), false);
+      bloom(g, x, 222, t, i + 4, false, occupied.has(i * 2 + 1));
     });
   },
 );
@@ -361,6 +406,8 @@ const arena = venue(
     r(0, 0, 500, 80, ink);
     frame(108, 6, 284, 65, '#312949');
     for (const x of [22, 451]) for (let y = 15; y <= 60; y += 15) frame(x, y, 26, 8, x < 250 ? mint : pink);
+    for (let i = 0; i < 9; i++) r(249, 10 + i * 6, 2, 3, '#afc4f988');
+    for (let i = 0; i < 8; i++) for (const x of [63, 417]) frame(x, 10 + i * 7, 20, 5, '#56567a');
     for (const y of rows)
       for (const x of desks) {
         block(x - 39, y - 19, 78, 37, ink, '#464573');
@@ -369,14 +416,27 @@ const arena = venue(
       }
   },
   (g, t, active) => {
-    for (let i = 0; i < 8; i++) {
-      const x = desks[i % 4],
-        y = rows[Math.floor(i / 4)],
-        color = x < 250 ? 0x79ffe4 : 0xff6b99;
-      const wave = Math.sin(t / 560 + i * 4);
-      light(g, 250 + (x < 250 ? -1 : 1) * (60 + wave * 52), 15 + (i % 4) * 14, 6, 6, color);
-      if (active.has(i)) light(g, x - 3 + wave * 8, y - 10, 4, 4, color);
+    // The big screen and all active desks share the same rally.
+    const travel = (t / 1750) % 2;
+    const u = 1 - Math.abs(travel - 1);
+    const v = 1 - Math.abs(((t / 810) % 2) - 1);
+    const score = Math.floor(t / 7000) % 8;
+    light(g, 132 + 232 * u, 14 + 43 * v, 5, 5, 0xfff7da);
+    for (let j = 0; j < 2; j++) {
+      const color = j ? 0xff6b99 : 0x79ffe4;
+      const target = v + Math.sin(t / 360) * (j ? 1 - u : u) * 0.26;
+      light(g, 126 + j * 242, 10 + Math.max(0, Math.min(1, target)) * 42, 5, 13, color);
+      for (let k = 0; k < (j ? Math.floor(score * 0.7) : score); k++)
+        light(g, 64 + j * 354, 60 - k * 7, 18, 3, color);
     }
+    for (let i = 0; i < 8; i++)
+      if (active.has(i)) {
+        const x = desks[i % 4],
+          y = rows[Math.floor(i / 4)];
+        light(g, x - 13, y - 14, 26, 13, 0x312949);
+        light(g, x - 11 + 20 * u, y - 12 + 7 * v, 2, 2, 0xfff7da);
+        light(g, x - 8 + (Math.floor(t / 190 + i) % 5) * 3, y + 10, 3, 2, 0x79ffe4);
+      }
   },
 );
 const helipad = venue(
@@ -397,18 +457,18 @@ const helipad = venue(
     oval(250, 162, 83, 56, '#37435a');
     for (const x of [229, 262]) r(x, 136, 10, 53, ivory);
     r(235, 158, 34, 10, ivory);
-    frame(253, 147, 81, 9, ink);
-    frame(328, 133, 6, 22, amber);
-    oval(239, 159, 45, 19, ink);
-    oval(239, 155, 43, 17, amber);
-    frame(201, 145, 24, 17, '#3997ac');
-    frame(228, 145, 20, 17, '#66c5db');
-    for (const x of [212, 255]) r(x, 169, 4, 10, ink);
-    r(202, 179, 72, 3, ink);
+    for (let i = 0; i < 30; i++) {
+      const a = (i * Math.PI) / 15;
+      r(249 + 99 * Math.cos(a), 161 + 71 * Math.sin(a), 4, 3, amber);
+    }
+    for (const x of [20, 462]) {
+      block(x, 89, 16, 11, '#232c45', '#8892ad');
+      frame(x + 3, 84, 10, 6, '#f5924b');
+    }
   },
-  (g, t) => {
-    for (let i = -70; i < 71; i += 2)
-      light(g, 242 + i * Math.cos(t / 410), 135 + i * Math.sin(t / 410) * 0.38, 3, 3, 0x19243a);
+  (g, t, occupied, _online, _elapsed, sky) => {
+    helicopter(g, t, !!sky?.fog);
+    if (occupied.has(0)) light(g, 48, 116 + (Math.floor(t / 370) % 10), 22, 1, 0xc4ffde);
     for (const x of [18, 482])
       for (const y of [90, 277]) light(g, x, y, 5, 4, 0xff4747, 0.65 + 0.35 * Math.sin(t / 330));
   },

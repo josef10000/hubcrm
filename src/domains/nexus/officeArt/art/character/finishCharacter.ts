@@ -116,6 +116,12 @@ export function finishCharacter(source: PixelBuf, req: CharacterFrameRequest, ri
     const browY = Math.round(CHAR_AY + (headY - 18) * height) - 1;
     const mouth = Math.round(CHAR_AY + (headY - 15) * height);
     const side = rig.view === 'side';
+    if(req.expression==='sleepy' && req.pose==='stretch'){
+      const mx=cx-(side?6:0);
+      out.hline(mx-1,mx+1,mouth,colors.mouth);
+      out.hline(mx-1,mx+1,mouth+1,colors.mouth);
+      out.set(mx,mouth+2,colors.mouth);
+    }
     for (const sign of side ? [-1] : [-1, 1]) {
       const bx = cx + (side ? -5 : Math.round(sign * 2.5 * jaw));
       switch (req.expression) {

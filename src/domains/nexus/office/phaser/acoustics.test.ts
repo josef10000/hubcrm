@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atmosphere, scores, spatialMix, occluded } from './acoustics';
+import { atmosphere, scores, spatialMix, occluded, footsteps, surroundings } from './acoustics';
 import { quality, presets } from '../renderQuality';
 
 const room = { x: 500, y: 340, zoom: 1, venue: 'cafe', rain: false, outside: false };
@@ -38,4 +38,23 @@ it('occludes sounds behind solid walls and releases the filter when a door opens
   expect(occluded({ ...room, doors: [{ ...door, open: 1 }] }, source)).toBe(false);
   expect(occluded({ ...room, walls: [{ ...door, w: 60, h: 15 }] }, source)).toBe(true);
   expect(occluded({ ...room, walls: [{ ...door, x: 600, w: 60, h: 15 }] }, source)).toBe(false);
+});
+
+it('follows São Paulo time and leaves rainy gardens quiet', () => {
+  const day = Date.parse('2026-11-12T10:00:00Z');
+  const night = Date.parse('2026-11-13T00:00:00Z');
+  const garden = { ...room, outside: true, venue: 'garden' };
+  const streets = { ...garden, venue: 'plaza' };
+  expect(surroundings(garden, day, 0).sound).toBe('bird');
+  expect(surroundings(garden, night, 0).sound).toBe('crickets');
+  expect(surroundings({...garden, rain: true}, night, 1).sound).toBe('quiet');
+  expect(surroundings(streets, day, 0).gap).toBeLessThan(surroundings(streets, night, 0).gap);
+  expect(surroundings(room, day, 0).sound).toBe('ceramic');
+  expect(surroundings(room, day, 1).sound).toBe('steam');
+  expect(surroundings({...room,venue:'nap'}, day, 0).sound).toBe('quiet');
+});
+
+it('distinguishes footsteps on quiet floors, tile and wet streets', () => {
+  expect(footsteps({...room,venue:'library'})[2]).toBeLessThan(footsteps(room)[2]);
+  expect(footsteps({...room,outside:true,rain:true})[1]).toBeGreaterThan(footsteps(room)[1]);
 });

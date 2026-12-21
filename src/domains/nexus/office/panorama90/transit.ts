@@ -82,6 +82,7 @@ export function position(route: (typeof routes)[number], time: number) {
       angle: Math.atan2(prev.dy * (1 - turn) + dy * turn, prev.dx * (1 - turn) + dx * turn),
       waiting: t < departure,
       boarding: p.station && phase >= 0 && t < departure,
+      queue: p.station && t < departure,
       phase,
       stop: i,
     };
@@ -147,14 +148,34 @@ function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, 
   c.fillStyle = '#fff6bb';
   c.font = 'bold 9px monospace';
   c.fillText('0' + (id + 1), x - 5, y - 9);
-  if (p.boarding)
+  if (p.boarding) {
+    // Alight through the rear door while the queue enters through the front.
+    const rear = -w / 2 + 5;
+    face(rear, rear + 5, 2, 12, '#16273a');
+    for (let i = 0; i < 2; i++) {
+      const u = (phase - i * 0.74) / 1.95;
+      if (u <= 0 || u >= 1) continue;
+      const x = rear * dx - dir * u * (13 + i * 5);
+      const y = rear * dy + Math.min(1, u * 2) * 11;
+      c.globalAlpha = Math.min(1, u * 8, (1 - u) * 6);
+      for (const d of [-1, 1]) r(x + d, y - 3, 1, 3 + d * Math.sin(phase * 12), '#203143');
+      r(x - 2, y - 7, 5, 5, i ? '#41ab97' : '#d77199');
+      r(x - 1, y - 10, 3, 3, '#f3bb80');
+      r(x - 1, y - 11, 4, 2, '#35253a');
+    }
+    c.globalAlpha = 1;
+  }
+  if (p.queue)
     for (let i = 0; i < 3; i++) {
       const k = Math.min(1, Math.max(0, (phase - i * 0.5) / 1.55));
       if (k === 1) continue;
       const u = (w / 2 - 7) * dx + dir * (1 - k) * (5 + i * 4),
         v = (w / 2 - 7) * dy + (1 - k) * 10;
+      c.globalAlpha = Math.min(1, (1 - k) * 5, Math.max(0, (phase + 2.8) * 2));
+      for (const d of [-1, 1]) r(u + 1 + d, v - 1, 1, 2 + (k > 0 ? d * Math.sin(phase * 12) : 0), '#1c2844');
       r(u, v - 5, 3, 5, ['#ffcc53', '#86ccf2', '#ea6867'][i]);
       r(u, v - 8, 3, 3, '#df9f67');
+      r(u - 1, v - 9, 4, 2, '#43354a');
     }
   c.restore();
 }

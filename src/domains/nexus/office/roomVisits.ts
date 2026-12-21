@@ -1,3 +1,4 @@
+import {reelSeconds} from './phaser/matinee';
 import { lifeProfile } from './lifeProfile';
 import type { OfficeAgent, OfficeProp, OfficePropKind } from './officeModel';
 import type { OfficeLifePose } from './useOfficeLife';
@@ -175,7 +176,7 @@ const walks: Record<string, number[][]> = {
   ],
 };
 function seconds(key: string, index: number) {
-  if (key === 'cinema') return 32;
+  if (key === 'cinema') return reelSeconds;
   if (key === 'openCinema') return index < 6 ? 60 : 5;
   if (key === 'track' && index < 4) return 40;
   if (['bowling', 'music', 'sport', 'nap'].includes(key)) return 30;

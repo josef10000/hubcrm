@@ -20,6 +20,7 @@ export interface OfficeSceneState {
   floorColor: string;
   floorStyle: string;
   watchOnly?: boolean;
+  story?: { lead: string; peer: string; action: string; start: number };
   editing: boolean;
   animated: boolean;
   reducedMotion: boolean;

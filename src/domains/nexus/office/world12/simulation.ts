@@ -1,3 +1,5 @@
+import { stories, type Episode } from './stories';
+import { calendar } from './calendar';
 import type { OfficeAgent, OfficeFloor } from '../officeModel';
 import { affinity, lifeProfile, lifeSeed } from '../lifeProfile';
 import { outdoorKey } from '../outside45';
@@ -7,7 +9,7 @@ const stepMs = 5000;
 const catchUpSteps = 120;
 const first =
   'Lia Rui Bia André Nara Caio Lara Tom Dora Gil Mara Ivo Isa João Flora Léo Ana Davi Nina Teo'.split(' ');
-const last = 'Luz Dias Reis Melo Silva Cruz Paz Leal'.split(' ');
+const surnames = 'Luz Dias Reis Melo Silva Cruz Paz Leal'.split(' ');
 const colors = ['#c76044', '#518cb7', '#af638f', '#6870bc', '#289581', '#c59235', '#788943'];
 
 type Bond = { peer: number; strength: number };
@@ -73,6 +75,11 @@ const inRange = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 &&
 export function createSimulation(floors: OfficeFloor[]) {
   const rooms = floors.flatMap(roomsOf);
   const reception = rooms.findIndex((r) => r.key === 'reception');
+  const theatre = stories(rooms);
+  let episode: Episode | undefined,
+    nextStory = 0,
+    last: number[] = [],
+    rain = false;
   const venues = rooms.filter((r) => r.title);
   // Seed each floor before distributing additional residents among its rooms.
   const homes = rooms
@@ -84,7 +91,7 @@ export function createSimulation(floors: OfficeFloor[]) {
     const seed = lifeSeed(id);
     const agent: OfficeAgent = {
       id,
-      name: first[i % first.length] + ' ' + last[Math.floor(i / first.length)],
+      name: first[i % first.length] + ' ' + surnames[Math.floor(i / first.length)],
       role: 'Morador',
       look: i + 11,
       color: colors[i % colors.length],
@@ -136,6 +143,23 @@ export function createSimulation(floors: OfficeFloor[]) {
       if (valid) {
         residents = data.residents;
         step = data.step;
+        const e = data.episode;
+        if (
+          e &&
+          inRange(e.start, step!) &&
+          inRange(e.lead, count - 1) &&
+          inRange(e.peer, count - 1) &&
+          e.peer !== e.lead &&
+          theatre.play(e, step!)
+        )
+          episode = e;
+        if (inRange(data.nextStory, step! + 60)) nextStory = data.nextStory;
+        if (
+          Array.isArray(data.last) &&
+          data.last.length <= 5 &&
+          data.last.every((id: number) => inRange(id, 100))
+        )
+          last = data.last;
       }
     } catch {
       /* Corrupt saves and restricted storage start a fresh local world. */
@@ -145,7 +169,7 @@ export function createSimulation(floors: OfficeFloor[]) {
   function save() {
     if (step === undefined) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ layout, step, residents }));
+      localStorage.setItem(storageKey, JSON.stringify({ layout, step, residents, episode, nextStory, last }));
     } catch {
       /* Continue in memory if the browser disallows storage. */
     }
@@ -159,7 +183,27 @@ export function createSimulation(floors: OfficeFloor[]) {
   }
 
   function advance(t: number) {
-    const hour = new Date(t * stepMs - 10800000).getUTCHours();
+    const day = calendar(t * stepMs);
+    const { hour } = day;
+    if (t >= nextStory) {
+      episode = theatre.begin(t, day, rain, residents, last);
+      if (episode) last = [episode.script, ...last.filter((i) => i !== episode?.script)].slice(0, 5);
+      nextStory = t + 44 + (t % 9);
+    }
+    const scene = episode && theatre.play(episode, t);
+    if (!scene) episode = undefined;
+    if (scene && episode) {
+      for (const i of [episode.lead, episode.peer]) {
+        const p = residents[i];
+        p.room = scene.room;
+        p.remaining = 2;
+        p.next = -1;
+      }
+      if (scene.from === t) {
+        remember(residents[episode.lead], episode.peer, 6);
+        remember(residents[episode.peer], episode.lead, 6);
+      }
+    }
     const lunch = hour === 12 || hour === 19;
     const night = hour >= 22 || hour < 6;
     const special = gathering(t);
@@ -169,7 +213,7 @@ export function createSimulation(floors: OfficeFloor[]) {
     residents.forEach((p, i) => {
       groups[p.room].push(i);
       occupancy[rooms[p.room].level]++;
-      if (p.next === -1) hosts[rooms[p.room].level]++;
+      if (p.next === -1 && i !== episode?.lead && i !== episode?.peer) hosts[rooms[p.room].level]++;
     });
     residents.forEach((p, i) => {
       const { seed, agent, home, profile } = people[i];
@@ -207,7 +251,9 @@ export function createSimulation(floors: OfficeFloor[]) {
             (groups[j].length && p.room !== j ? p.company / 2 : 0) +
             (friend ? 10 + friend.strength / 3 : 0) +
             (favorite ? 24 : 0) +
-            (j === home && hour >= 8 && hour < 18 ? 18 : 0) +
+            (j === home && !day.off && hour >= 8 && hour < 18 ? 18 : 0) +
+            (day.popular.includes(room.key) ? 43 : 0) -
+            (room.outside && (rain || night) ? 50 : 0) +
             (special === room ? 70 : 0) -
             (p.room === j ? 40 : 0) -
             Math.max(0, crowd - 1) * 22 -
@@ -244,6 +290,7 @@ export function createSimulation(floors: OfficeFloor[]) {
   function tick(now: number): OfficeAgent[] {
     const current = Math.floor(now / stepMs);
     if (step === undefined) restore(current);
+    if (!nextStory) nextStory = current + 3;
     if (step === current && snapshot.length) return snapshot;
     step = Math.max(Math.min(current, step ?? current), current - catchUpSteps);
     while (step < current) advance(++step);
@@ -282,5 +329,28 @@ export function createSimulation(floors: OfficeFloor[]) {
       };
   }
 
-  return { tick, save, event };
+  function story() {
+    if (!episode || step === undefined) return;
+    const part = theatre.play(episode, step);
+    if (!part) return;
+    return {
+      lead: people[episode.lead].agent.id,
+      peer: people[episode.peer].agent.id,
+      floorId: rooms[part.room].floor.id,
+      action: part.action,
+      start: part.from * stepMs,
+      episode: episode.start,
+      until: part.until * stepMs,
+      title: part.title,
+    };
+  }
+  return {
+    tick,
+    save,
+    event,
+    story,
+    weather(wet: boolean) {
+      rain = wet;
+    },
+  };
 }

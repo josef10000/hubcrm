@@ -212,6 +212,21 @@ export function animateAmenities(g:Phaser.GameObjects.Graphics,key:string,t:numb
       const arm=side*(target-250)>0?Math.round(reach*8):0;
       pixel(side*7-2,-8,4,7+arm,0xffedcd);pixel(side*7-2,-2+arm,4,4,skin);
     }
+    // Contactless reader on the countertop at each order point.
+    for (let lane=0; lane<2; lane++) {
+      const x = lane===0 ? 234 : 281;
+      const ms=age(lane);
+      const pending=occupied.has(lane)&&ms>950&&ms<2250;
+      r(x,109,7/stretch,8,0x243749);
+      r(x+1/stretch,110,5/stretch,3,pending?0xffc963:0x79b9c6);
+      if (occupied.has(lane)&&ms>=2250&&ms<3350) {
+        r(x+1/stretch,110,5/stretch,3,0x87ffb7);
+        r(x+1/stretch,115,5/stretch,Math.ceil((ms-2250)/240),0xffeac8);
+      }
+    }
+    // Reflections glide across the pastry case, without drawing over guests.
+    const glint=(t/90)%190;
+    if(glint<48)for(let i=0;i<14;i++)r(316+glint+i,112-i,3,1,0xd6f8ff,.24);
     if(busy){
       for(const x of [-11,10])r(166+x/stretch,105,1/stretch,4,0x8f5d34);
       r(166+14/stretch,95,2/stretch,2,0xffd974);

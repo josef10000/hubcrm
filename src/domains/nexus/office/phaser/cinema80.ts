@@ -1,3 +1,4 @@
+import {projection, reelSeconds} from './matinee';
 import type {FloorKit} from '../floorKit';
 
 const rows=[306,380,454,528];
@@ -74,9 +75,9 @@ export const cinema80:FloorKit={
   name:'Cinema',color:'#421c32',draw:auditorium,
   walls:[{x:500,y:120,w:1000,h:240},...seats.map(({x,y})=>({x,y:y+12,w:42,h:12}))],
   stations:seats.map(({x,y})=>({x,y:y-6,label:'Assistindo',facing:'up',seated:true})),
-  animate(g,t){
+  animate(g,t,occupied){
     // Original landscape loop. Both film and light freeze under reduced motion.
-    const phase=(t%32000)/32000;
+    const phase=(t/(reelSeconds*1000))%1;
     for(let i=0;i<6;i++){
       const x=Math.round(210+((phase*593+i*101)%593));
       const y=Math.round(56+i*9+Math.sin(phase*12.566+i)*4);
@@ -85,8 +86,9 @@ export const cinema80:FloorKit={
     const x=220+phase*552,y=87+Math.sin(phase*Math.PI*2)*22;
     g.fillStyle(0xffebcb).fillRect(x-8,y,17,3).fillRect(x-3,y-4,5,10)
       .fillStyle(0xffdda7,.4).fillRect(x-22,y,14,2);
+    const glow = projection(g,t,occupied);
     for(let i=0;i<8;i++){
-      g.fillStyle(0xff926a,(.055+.006*Math.sin(t/800))*(1-i/8))
+      g.fillStyle(glow,(.055+.006*Math.sin(t/800))*(1-i/8))
         .fillRect(197-i*9,244+i*13,606+i*18,13);
     }
   },

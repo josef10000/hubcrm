@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { starterAgents } from "../officeModel";
-import { heading, manner } from "./characterMotion";
+import { heading, manner, storyBeat } from "./characterMotion";
 import { paidSales } from "../officeSales";
 import type { Transaction } from "@/types";
 
@@ -41,4 +41,22 @@ it("celebrates paid sales and ignores expenses, pending orders and unrelated inc
     ),
   ).toEqual(["one", "five"]);
   expect(paidSales([sale], "2026-12-01")).toEqual([]);
+});
+
+it("alternates turns after greeting only when both residents have arrived", () => {
+  expect(storyBeat("greet",true,false,300)).toEqual({});
+  expect(storyBeat("greet",true,true,300).pose).toBe("raise_hand");
+  expect(storyBeat("chat",true,true,2000).pose).toBe("talk");
+  expect(storyBeat("chat",false,true,2000).pose).toBe("stand");
+  expect(storyBeat("chat",false,true,3200).pose).toBe("talk");
+  expect(storyBeat("chat",true,true,3200).pose).toBe("stand");
+});
+
+it("does not hand over a second parcel or deliver through a wall",()=>{
+  for(const action of ["deliver","gift"]){
+    expect(storyBeat(action,true,false,8500).item).toBe("box");
+    expect(storyBeat(action,false,false,8500).item).toBeUndefined();
+    expect(storyBeat(action,true,true,3100).item).toBeUndefined();
+    expect(storyBeat(action,false,true,3100).item).toBe("box");
+  }
 });
