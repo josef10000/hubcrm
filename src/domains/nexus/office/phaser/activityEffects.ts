@@ -128,12 +128,61 @@ export function paintActivity(g: Ink, a: Activity) {
     if (!speaker && elapsed % 3100 < 780) g.fillStyle(0xffdc94).fillRect(x + hand * 12, y - 30 + bob, 2, 3);
     return;
   }
+  if(plan?.label==='Validando crachá'){
+    const lift=ease(elapsed/800)*5;
+    g.fillStyle(0xffe6b6).fillRect(x+hand*11-4,y-19-lift,9,7);
+    g.fillStyle(0x097d7d).fillRect(x+hand*11-4,y-18-lift,9,2);
+    if(elapsed>800)g.fillStyle(0x66ffb3).fillCircle(x+hand*16,y-25,2);
+    return;
+  }
   if (!p || p.hidden || p.size <= 0) return;
   if (paintCommons(g, a, p, skin)) return;
   const cx = p.x * 10 * a.stretch,
     cy = p.y * 6.4;
   const width = p.size * 0.75 * Math.min(1.18, Math.sqrt(a.stretch));
   const angle = ((p.rotation ?? 0) * Math.PI) / 180;
+  const label=plan?.label;
+  if(label==="No lavatório"){
+    g.lineStyle(2,0x98e4ff).lineBetween(cx,cy-8,cx,cy+5);
+    for(const side of [-1,1]){
+      g.lineStyle(3,skin).lineBetween(x+side*6,y-18,cx+side*3+bob,cy+6);
+      for(let i=0;i<3;i++)g.fillStyle(0xe3fbff,.85).fillCircle(cx+side*(i+1)*2,cy+5-(elapsed/160+i*3)%7,1.5);
+    }
+    return;
+  }
+  if(label==="Regando"||label==="Cuidando das flores"){
+    const dx=x+hand*10,dy=y-17+bob;
+    g.fillStyle(0x429992).fillRect(dx-5,dy-4,10,9);
+    g.lineStyle(3,0x8cd6c6).lineBetween(dx,dy,dx-hand*9,dy-6);
+    for(let i=0;i<4;i++){
+      const t=(elapsed/720+i/4)%1;
+      g.fillStyle(0xb3ecff).fillRect(dx+(cx-dx)*t-hand*9*(1-t),dy-6+(cy+12-dy)*t-4*Math.sin(t*Math.PI),2,2);
+    }
+    return;
+  }
+  if(label==="Desenhando"||label==="Consultando rotas"){
+    const pen=cx+Math.sin(time/300)*5;
+    g.fillStyle(0xffedc4).fillRect(cx-9,cy-5,18,12);
+    g.lineStyle(1.5,0x358b86).lineBetween(cx-7,cy+4,pen,cy+bob);
+    g.lineStyle(2,0x563541).lineBetween(pen,cy+bob,pen+4,cy-6+bob);
+    g.fillStyle(skin).fillCircle(pen+3,cy-3+bob,2);
+    return;
+  }
+  if(label==="Mixando áudio"||label==="Editando áudio"){
+    for(let i=0;i<7;i++){
+      const h=2+Math.round(4+4*Math.sin(time/160+i));
+      g.fillStyle(i===5?0xff916d:0x67ebcf).fillRect(cx-10+i*3,cy-4-h,2,h);
+    }
+    const dx=cx+Math.round(Math.sin(time/670)*8);
+    g.lineStyle(3,skin).lineBetween(x+hand*6,y-18,dx,cy+8+bob);
+    g.fillStyle(0xffebb6).fillRect(dx-2,cy+5+bob,4,2);
+    return;
+  }
+  if(label==="Escolhendo livro"||label==="Devolvendo livro"){
+    const t=label==="Devolvendo livro"?1-ease((elapsed-1500)/900):ease((elapsed-800)/900);
+    if(t<1)g.fillStyle(0xc25944).fillRect(cx+(x+8-cx)*t,cy+(y-17-cy)*t-5,5,10);
+    return;
+  }
   if (plan?.label === "Assistindo") {
     const line = Math.round(4 * Math.sin(time / 440));
     g.fillStyle(0xffd491, 0.08).fillEllipse(x, y - 18, 33, 34);
@@ -212,6 +261,7 @@ export function paintActivity(g: Ink, a: Activity) {
         .translateCanvas(cx, cy)
         .rotateCanvas(angle)
         .scaleCanvas(width / 64, width / 64);
+      for(let i=0;i<4;i++)g.fillStyle(i===Math.floor(time/410)%4?0xffdf75:0x64c2ba).fillRect(-15+i*8,-4,5,2);
       g.fillStyle(0x524061).fillRect(-17, 4, 8, 8);
       g.lineStyle(2, 0xc1daed).lineBetween(-13, 12, -13 + lever, 5);
       g.fillStyle(0xff5876).fillCircle(-13 + lever, 5, 3);
@@ -221,6 +271,7 @@ export function paintActivity(g: Ink, a: Activity) {
     }
     case "sofa":
     case "pouf":
+      if(label==="Lendo")return;
       if (elapsed % 18000 < 10800) {
         const top = y - 21 + bob;
         g.fillStyle(0x191f35).fillRoundedRect(x + 3, top, 8, 12, 2);

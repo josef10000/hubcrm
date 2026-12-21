@@ -1,0 +1,280 @@
+import type { OfficeAgent, OfficeProp, OfficePropKind } from './officeModel';
+import type { OfficeLifePose } from './useOfficeLife';
+import { exhibits } from './museumFloor';
+import type { FloorKit } from './floorKit';
+
+type Step = [OfficePropKind, string, number, number, boolean?];
+// Each step describes the actual object, the task, seconds of use and the
+// distance of the feet from its centre. The offset rotates with edited furniture.
+const sequences: Record<string, Step[]> = {
+  library: [
+    ['bookshelf', 'Escolhendo livro', 4, 35],
+    ['chair', 'Lendo', 19, 25, true],
+    ['bookshelf', 'Devolvendo livro', 3, 35],
+  ],
+  studio: [
+    ['workstation', 'Gravando', 14, 41],
+    ['bookshelf', 'Mixando áudio', 9, 33],
+    ['workstation', 'Editando áudio', 13, 41, true],
+  ],
+  spa: [
+    ['fridge', 'Na ducha', 13, 37],
+    ['kitchen-counter', 'No lavatório', 6, 31],
+  ],
+  garden: [
+    ['plant', 'Regando', 7, 28],
+    ['sofa', 'No jardim', 13, 29, true],
+    ['coffee-table', 'Desenhando', 9, 25],
+  ],
+  terrace: [
+    ['coffee-table', 'Pausa para café', 10, 26],
+    ['sofa', 'No terraço', 13, 29, true],
+    ['plant', 'Cuidando das flores', 6, 28],
+  ],
+  pool: [
+    ['sofa', 'No solário', 12, 32, true],
+    ['fridge', 'Pegando água', 6, 35],
+  ],
+  atrium: [
+    ['bookshelf', 'Escolhendo livro', 5, 34],
+    ['sofa', 'Lendo', 15, 31, true],
+    ['plant', 'Regando', 6, 30],
+  ],
+  reception: [
+    ['bookshelf', 'Folheando revistas', 6, 33],
+    ['sofa', 'Lendo', 12, 32, true],
+    ['pouf', 'Em pausa', 6, 28, true],
+  ],
+  garage: [
+    ['whiteboard', 'Consultando rotas', 6, 27],
+    ['sofa', 'Aguardando transporte', 11, 32, true],
+  ],
+};
+type Visit = { slot: string; step: number; since?: number; seconds: number; started: number };
+type Candidate = { slot: string; pose: OfficeLifePose; seconds: number; step: number };
+function propCandidates(props: OfficeProp[], key: string) {
+  const options: Candidate[] = [];
+  for (const [step, [kind, label, seconds, dy, seated]] of sequences[key].entries()) {
+    for (const p of props) {
+      if (p.hidden || p.size <= 0 || p.kind !== kind) continue;
+      if (key === 'studio' && kind === 'workstation') {
+        if (p.name === 'Edição de áudio' && label === 'Gravando') continue;
+        if (p.name === 'Mesa de gravação' && label === 'Editando áudio') continue;
+      }
+      const angle = ((p.rotation ?? 0) * Math.PI) / 180;
+      const x = Math.sin(angle),
+        y = Math.cos(angle);
+      const facing = Math.abs(x) > 0.5 ? (x > 0 ? 'right' : 'left') : y > 0 ? 'up' : 'down';
+      options.push({
+        slot: p.id,
+        seconds,
+        step,
+        pose: {
+          propId: p.id,
+          label,
+          moving: false,
+          social: false,
+          x: p.x - (x * dy) / 10,
+          y: p.y + (y * dy) / 6.4,
+          facing,
+          seated: !!seated,
+        },
+      });
+    }
+  }
+  if (key === 'reception') {
+    for (const [i, x] of [269, 377].entries()) {
+      options.push({
+        slot: 'counter-' + i,
+        seconds: 7,
+        step: 3,
+        pose: {
+          label: 'Na recepção',
+          x: x / 10,
+          y: 282 / 6.4,
+          facing: 'up',
+          moving: false,
+          seated: false,
+          social: false,
+        },
+      });
+      options.push({
+        slot: 'gate-' + i,
+        seconds: 3,
+        step: 4,
+        pose: {
+          label: 'Validando crachá',
+          x: (i === 0 ? 432 : 568) / 10,
+          y: 389 / 6.4,
+          facing: i === 0 ? 'left' : 'right',
+          moving: false,
+          seated: false,
+          social: false,
+        },
+      });
+    }
+  }
+  return options;
+}
+const walks: Record<string, number[][]> = {
+  reception: [[3, 4, 0, 1, 2]],
+  trucks: [
+    [0, 3],
+    [1, 5],
+    [2, 4],
+  ],
+  openCinema: [
+    [6, 7, 0],
+    [6, 7, 1],
+    [6, 7, 2],
+    [6, 7, 3],
+    [6, 7, 4],
+    [6, 7, 5],
+  ],
+  market: [
+    [0, 1, 6],
+    [3, 4, 7],
+    [2, 5],
+  ],
+  metro: [
+    [4, 0, 1],
+    [5, 7, 3],
+    [4, 6, 2],
+  ],
+  track: [
+    [0, 4, 5],
+    [1, 5, 4],
+    [2, 4, 5],
+    [3, 5, 4],
+  ],
+  plaza: [
+    [2, 5],
+    [3, 6],
+    [7, 4],
+    [0, 1],
+  ],
+  parking: [
+    [0, 6],
+    [2, 7],
+    [1, 4],
+    [3, 5],
+  ],
+  servers: [
+    [0, 2, 6, 1],
+    [1, 3, 7, 0],
+    [4, 8, 1],
+    [5, 9, 0],
+  ],
+};
+function seconds(key: string, index: number) {
+  if (key === 'cinema') return Infinity;
+  if (key === 'openCinema') return index < 6 ? 60 : 5;
+  if (key === 'track' && index < 4) return 40;
+  if (['bowling', 'music', 'sport', 'nap'].includes(key)) return 30;
+  if (['trucks', 'market', 'metro', 'plaza'].includes(key)) return 8;
+  return 16;
+}
+export class RoomVisits {
+  private floor = '';
+  private bookings = new Map<string, Visit>();
+  clear() {
+    this.bookings.clear();
+  }
+  arrive(id: string, time: number) {
+    const visit = this.bookings.get(id);
+    if (visit) visit.since ??= time;
+  }
+  plan(key: string, kit: FloorKit | undefined, agents: OfficeAgent[], props: OfficeProp[], now: number) {
+    if (this.floor !== key) {
+      this.clear();
+      this.floor = key;
+    }
+    const museum = key === 'museum';
+    if (!kit && !museum && !sequences[key]) {
+      this.clear();
+      return;
+    }
+    const guests = agents.filter((a) => !a.walking && (a.status === 'idle' || a.status === 'break'));
+    if (!guests.length) {
+      this.clear();
+      return new Map<string, OfficeLifePose>();
+    }
+    const options: Candidate[] = kit
+      ? kit.stations.map((s, i) => ({
+          slot: String(i),
+          step: i,
+          seconds: seconds(key, i),
+          pose: {
+            ...s,
+            x: s.x / 10,
+            y: s.y / 6.4,
+            stationIndex: i,
+            moving: false,
+            social: false,
+            seated: !!s.seated,
+          },
+        }))
+      : museum
+        ? exhibits.map(([x, y], i) => ({
+            slot: String(i),
+            step: i,
+            seconds: 14,
+            pose: {
+              label: 'Na galeria',
+              x: x / 10,
+              y: (y + 56) / 6.4,
+              moving: false,
+              seated: false,
+              social: false,
+              facing: 'up' as const,
+            },
+          }))
+        : propCandidates(props, key);
+    const result = new Map<string, OfficeLifePose>();
+    const taken = new Set<string>();
+    for (const [id, v] of this.bookings) {
+      if (!guests.some((a) => a.id === id) || !options.some((o) => o.slot === v.slot && o.step === v.step))
+        this.bookings.delete(id);
+      else taken.add(v.slot);
+    }
+    // Release completed visits as a batch. This also allows two occupied
+    // stations to swap visitors without depending on the order of runtime events.
+    const previous = new Map<string, Visit>();
+    for (const [id, v] of this.bookings) {
+      if (v.since === undefined ? now - v.started > 48000 : now - v.since >= v.seconds * 1000) {
+        previous.set(id, v);
+        taken.delete(v.slot);
+        this.bookings.delete(id);
+      }
+    }
+    for (const a of guests) {
+      let v = this.bookings.get(a.id);
+      if (!v) {
+        const seed = Math.abs(Math.trunc(a.look));
+        const last = previous.get(a.id);
+        const paths = walks[key];
+        const path = paths?.[seed % paths.length];
+        const next = path
+          ? path[(path.indexOf(last?.step ?? -1) + 1) % path.length]
+          : kit || museum
+            ? ((last?.step ?? seed - 1) + 1) % options.length
+            : ((last?.step ?? -1) + 1) % sequences[key].length;
+        const available = options.filter(
+          (o) => !taken.has(o.slot) && (o.pose.label !== 'Devolvendo livro' || last?.step === 1),
+        );
+        const matching = available.filter((o) => o.step === next);
+        const alternatives = available.filter((o) => o.slot !== last?.slot);
+        const pool = matching.length ? matching : alternatives.length ? alternatives : available;
+        const selected = pool.length ? pool[seed % pool.length] : undefined;
+        if (selected) {
+          v = { slot: selected.slot, seconds: selected.seconds, step: selected.step, started: now };
+          this.bookings.set(a.id, v);
+          taken.add(v.slot);
+        }
+      }
+      const choice = v && options.find((o) => o.slot === v.slot && o.step === v.step);
+      if (choice) result.set(a.id, choice.pose);
+    }
+    return result;
+  }
+}

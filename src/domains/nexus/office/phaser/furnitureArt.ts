@@ -295,7 +295,7 @@ function mug(art: Graphics, x: number, y: number) {
   rect(x + 1, y + 1, 6, 2, 0x79432e);
 }
 
-export function drawStation(art: Graphics, system: string): void {
+export function drawStation(art: Graphics, system: string, role="standard"): void {
   const { rect, panel } = painter(art);
   rect(8, 52, 89, 8, 0x211a2a, 0.3);
   // Pedestal and drawer fronts under a maple worktop.
@@ -363,6 +363,27 @@ export function drawStation(art: Graphics, system: string): void {
   panel(10, 17, 5, 5, 0x6c9b4c);
   rect(8, 13, 3, 10, 0x83ab55);
   rect(9, 13, 2, 4, 0xbad474);
+  if(role==="finance"){
+    panel(75,26,17,14,ink);
+    rect(77,28,13,3,0x88ddba);
+    for(let i=0;i<8;i++)rect(77+i%4*3,32+Math.floor(i/4)*3,2,2,i===7?gold:cream);
+  }else if(role==="design"){
+    panel(73,24,20,15,ink);
+    rect(75,26,16,9,0x536078);
+    for(let i=0;i<4;i++)rect(76+i*3,27,3,3,[0xf28672,0xf3c26d,0x9bceac,0x82abe8][i]);
+    for(let i=0;i<10;i++)rect(77+i,37-Math.floor(i/2),2,1,cream);
+  }
+  if(role==="studio"){
+    for(const sx of [6,80]){
+      art.fillStyle(0x1c1b30).fillRect(sx,9,14,27);
+      for(const sy of [15,27]){
+        art.fillStyle(0xd09457).fillCircle(sx+7,sy,5);
+        art.fillStyle(0x362b43).fillCircle(sx+7,sy,3);
+      }
+    }
+    for(let i=0;i<15;i++)art.fillStyle(i%3?0x70dace:0xffaf72).fillRect(29+i*3,18-i%5,2,3+i%5*2);
+  }
+
 }
 
 export function drawConference(art: Graphics): void {

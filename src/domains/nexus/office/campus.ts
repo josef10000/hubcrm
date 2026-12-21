@@ -31,8 +31,13 @@ export const fixed:Record<CampusKey,Box[]> = {
   garage:[[132,148,82,148],[246,148,82,148],[474,148,82,148],[702,148,82,148],[816,148,82,148],[182,464,84,152],[296,464,84,152],[926,216,46,80],[774,448,170,42]],
 };
 const box=([x,y,w,h]:Box):Obstacle=>({x:x+w/2,y:y+h/2,w,h});
+export const receptionPosts=[
+  {x:269,y:174,guard:false},{x:377,y:174,guard:false},
+  {x:320,y:392,guard:true},{x:674,y:392,guard:true}
+] as const;
 export function campusWalls(key:CampusKey):Obstacle[] {
-  return [...cutaways[key], ...fixed[key], ...(key==='garage' ? [[0,76,1000,56] as const] : [])].map(box);
+  const personnel:Box[]=key==='reception'?receptionPosts.map(({x,y})=>[x-13,y-12,26,22]):[];
+  return [...cutaways[key], ...fixed[key], ...personnel, ...(key==='garage' ? [[0,76,1000,56] as const] : [])].map(box);
 }
 
 export function fitCampus(key:CampusKey, props:OfficeProp[]) {

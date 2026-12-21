@@ -1268,7 +1268,10 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
     const pixels=c.getContext('2d')!.getImageData(x,178,1,18).data;
     for(let row=0;row<18;row++){
       const at=row*4;
-      if(pixels[at]>210 && pixels[at+1]>120 && pixels[at+2]<130)return row;
+      // At night the amber pin is shaded to approximately [200,159,75].
+      // Require amber chroma against the steel background and motion below.
+      const [r,g,b]=pixels.subarray(at,at+3);
+      if(r>150 && r-g>22 && g-b>48 && b<130)return row;
     }
     return -1;
   });
@@ -1281,7 +1284,19 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
 test('Office interactive equipment renders on all districts and activity floors',async({page,request})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  const {email,password}=await seedWorkspace(request);
+  const {orgId,email,password}=await seedWorkspace(request);
+  const visitors=['library','spa','studio','garden','terrace','reception'].flatMap(key=>
+    [0,1].map(index=>{
+      const prefix=(key==='reception'?'campus-':'life-')+key+'-';
+      const floorId=prefix+'operation-main';
+      return {mapValue:{fields:{
+        id:stringValue(key+'-'+index),name:stringValue('Visitante '+index),status:stringValue('break'),
+        floorId:stringValue(floorId),areaId:stringValue(prefix+floorId+'-'+index),
+      }}};
+    }));
+  await expect(await request.patch(`${emulatorPaths}/organizations/${orgId}/agent_office/runtime`,{
+    headers:adminHeaders,data:{fields:{mode:stringValue('live'),agents:{arrayValue:{values:visitors}}}}
+  })).toBeOK();
   await page.route('**/api/**',route=>route.fulfill({json:{}}));
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
@@ -1294,9 +1309,11 @@ test('Office interactive equipment renders on all districts and activity floors'
   await expect(office).toBeVisible();
   await page.waitForTimeout(600);
   await office.screenshot({path:'test-results/interior-main.png'});
-  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory','plaza','market','lake','zen','lookout','beach','petpark','openCinema','trucks','track','metro','pool','garden','terrace','spa','studio','library','cinema']){
-    const prefix=key==='pool'?'campus-':['garden','terrace','spa','studio','library','cinema'].includes(key)?'life-':'club-';
-    await selectHubOption(select,prefix+key+'-operation-main');
+  for(const key of ['bowling','sport','music','cafe','nap','servers','parking','pets','observatory','plaza','market','lake','zen','lookout','beach','petpark','openCinema','trucks','track','metro','pool','garden','terrace','spa','studio','library','cinema','reception','atrium','garage','museum','gym','commons','arcade']){
+    const prefix=['pool','reception','atrium','garage'].includes(key)?'campus-':['garden','terrace','spa','studio','library','cinema'].includes(key)?'life-':'club-';
+    const id=['gym','commons','arcade'].includes(key)?'office-'+key:
+      key==='museum'?'museum-operation-main':prefix+key+'-operation-main';
+    await selectHubOption(select,id);
     if(['zen','lookout','beach','petpark','openCinema','trucks','track','metro','pool','garden','terrace','parking','sport','plaza','lake','market'].includes(key)){
       await expect(page.getByRole('button',{name:'Destinos',exact:true})).toBeVisible();
       await expect(page.getByRole('button',{name:'Elevador',exact:true})).toHaveCount(0);

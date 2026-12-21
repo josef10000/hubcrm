@@ -89,11 +89,29 @@ export function drawCampus(ctx:CanvasRenderingContext2D,key:CampusKey) {
   }
   function reception(){
     stone(0,76,1000,564);
-    rug(392,76,214,564,'#357570');
-    rug(546,106,348,176,'#804e46');
+    // Separate entrance and lobby carpets. Leave a continuous stone apron
+    // under the turnstiles without gold lines through the card readers.
+    rug(430,86,126,224,'#21545a');
+    rug(392,456,214,172,'#256060');
+    frame(440,132,106,102,ink,brass);
+    frame(444,136,98,94,'#142535','#315467');
+    label(493,254,'HUB',cream,18);
+    label(493,273,'CENTRAL',brass,13);
+    for(const x of [432,568]){
+      for(let j=0;j<5;j++){
+        r(x-j*3,376+j*3,3,3,'#589586');r(x+j*3,376+j*3,3,3,'#589586');
+      }
+    }
+    rug(566,106,328,176,'#804e46');
     rug(48,282,184,174,teal);
-    for(const x of [374,622]){
-      r(x,76,4,564,'#866244');r(x+4,76,2,564,cream);
+    for(const x of [320,674]){
+      r(x-13,389,26,7,shadow);r(x-9,395,18,2,shadow);
+    }
+    for(const x of [269,377]){
+      frame(x-16,141,32,33,'#594353');
+      r(x-12,144,24,4,'#96645b');
+      r(x-22,98,44,4,'#956640');r(x-20,102,40,3,'#ffdc94');
+      for(let i=0;i<18;i++)r(x-20-i,105+i*2,40+i*2,2,'#ffe78712');
     }
     // Cherry veneer returns at the end of a veined stone welcome counter.
     for(const [x,y,w,h] of fixed.reception.slice(0,2)) {
@@ -110,7 +128,7 @@ export function drawCampus(ctx:CanvasRenderingContext2D,key:CampusKey) {
       r(x+18,184,6,8,ink);r(x+10,192,22,4,ink);
       frame(x+12,198,32,10,'#7d8990');r(x+46,202,4,6,teal);
     }
-    frame(256,212,90,22,ink,brass);label(301,224,'HUB',brass);
+    frame(226,210,140,28,ink,brass);label(311,224,'Hub Central',cream,13);
     for(const [x,y,w,h] of fixed.reception.slice(2,5)){
       slab(x,y,w,h-12,'#8d9fac','#465c76');
       frame(x+4,y+8,14,20,'#284451');

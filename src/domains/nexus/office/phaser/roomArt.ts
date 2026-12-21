@@ -33,11 +33,14 @@ export function drawRoom(
   gap = 40,
   facade = { left: 0, right: 0, depth: 0 },
   washroom = false,
+  theme?:string,
 ): void {
   const extra = ctx.canvas.width - 270;
   const center = Math.floor(ctx.canvas.width / 2);
-  const [wall, rug, trim] = palettes[kind] ?? palettes.bay;
-  const [dark, light, pattern] = floors[kind] ?? ["#b5865c", "#e3be8b", "planks"];
+  const [wall,rug,trim]=theme==='studio'?['#49455f','#523857','#ee9d68']:
+    theme==='library'?['#78543e','#285451','#eac27f']:palettes[kind]??palettes.bay;
+  const [dark, light, pattern] = theme==='studio'?['#453754','#716480','carpet']:
+    theme==='library'?['#6b4132','#b7815f','parquet']:floors[kind] ?? ["#b5865c", "#e3be8b", "planks"];
   let seed = kind.split("").reduce((a, v) => a + v.charCodeAt(0), 117);
   function roll(n: number) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -442,8 +445,30 @@ export function drawRoom(
     featureWall(88, 96 + extra);
     shelf(198 + extra, 52);
     globe(161 + extra);
-  } else if (kind === "meeting" || kind === "team-office") {
+  } else if (kind === "meeting" || (kind === "team-office" && theme!=="studio" && theme!=="library")) {
     featureWall(25, 220 + extra);
+  } else if (theme==='studio') {
+    for(let x=16;x<ctx.canvas.width-25;x+=14){
+      frame(x,11,13,33,'#252438','#353447');
+      for(let y=15;y<41;y+=5)r(x+2,y,9,2,'#55516c');
+    }
+    frame(center-56,9,112,36,ink,'#132434');
+    for(let i=0;i<49;i++){
+      const h=2+Math.round(Math.abs(Math.sin(i*.37)*Math.cos(i*.61))*13);
+      r(center-49+i*2,27-h,1,h*2,i<29?'#5ad9c6':'#ff9c78');
+    }
+    for(const x of [24,ctx.canvas.width-42]){frame(x,13,18,29,ink,'#323249');
+      for(const y of [20,33]){r(x+4,y-4,10,9,'#121426');r(x+7,y-2,4,4,'#ffb06b');}}
+  } else if(theme==='library'){
+    for(let x=13;x<ctx.canvas.width-62;x+=54)shelf(x,53);
+    frame(center-35,10,70,33,ink,'#31504c');
+    frame(center-32,12,64,28,trim,'#234442');
+    for(const side of [-1,1])for(let i=0;i<13;i++){
+      const y=19+Math.round(3*Math.cos(i/5));
+      r(center+side*(i+1),y,1,13,cream);
+      for(let j=0;j<3;j++)r(center+side*(i+1),y+4+j*3,1,1,'#b2a080');
+    }
+    for(const x of [47,ctx.canvas.width-47]){r(x,10,2,23,ink);r(x-8,32,18,6,trim);halo(x,39,26);}
   } else if (washroom) {
     for(let x=10;x<ctx.canvas.width-16;x+=9){
       for(let y=11;y<43;y+=9) r(x,y,8,8,y===29?"#52868d":"#acccc9");

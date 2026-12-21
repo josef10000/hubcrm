@@ -108,32 +108,20 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
   }else if(key==='nap'){
     r(0,38,500,282,'#33415b');
     for(let y=38;y<320;y+=8)for(let x=0;x<500;x+=10)r(x+(y%3),y,3,1,'#637396');
-    // Woven mats and counter light stay below the collision-free walking surface.
-    for(const x of [164,336]){
-      f(x-36,192,72,80,'#375754','#603d37');
-      f(x-34,194,68,76,'#395351','#dda35c');
-      for(let row=196;row<269;row+=4){
-        r(x-32,row,64,1,'#a6b28332');
-        for(const side of [-31,29])r(x+side,row,2,2,'#e9b976');
-      }
-      for(let i=-32;i<33;i+=3){
-        r(x+i,190,1,2,'#dfb16f');r(x+i,272,1,2,'#dfb16f');
-      }
-    }
-    for(const x of [25,475])for(const y of [83,303])plant(x,y);
-    for(const x of [224,271,338]){
-      for(let k=0;k<6;k++)r(x-14+k*2,135+k,28-k*4,1,'#ffe3aa22');
-      for(const side of [-1,1])r(x+side*2,139,1,3,'#edc783');
-    }
+    for(const x of [16,484])for(const y of [61,301])plant(x,y);
     for(const y of rows)for(const x of xs){
       f(x-46,y-34,92,94,'#4a536e','#bea580');f(x-43,y-31,86,88,'#545b7d','#303e59');
       slab(x-38,y-26,76,30,27,'#a7acc5','#6c789e');
       f(x-34,y-12,68,39,'#232740');r(x-31,y-9,62,3,'#ffc783');
-      f(x-28,y+4,56,21,'#dacebd');f(x-25,y+1,18,11,white);f(x-5,y+2,32,21,'#6085a9');
+      f(x-28,y+4,56,21,'#dacebd');f(x-25,y+1,18,11,white);f(x-5,y+2,32,21,['#6085a9','#507d79','#936a80','#786a99'][(xs.indexOf(x)+rows.indexOf(y))%4]);
       r(x-4,y+3,30,3,'#99bfce');r(x+4,y+7,2,15,'#38628d');
       f(x-37,y+5,6,10,'#26334f');r(x-36,y+8,4,3,'#90ddd1');
       slab(x-17,y+36,34,10,5,'#bfb2ce','#766787');
-      for(const dx of [-32,27])r(x+dx,y-23,5,7,white);
+      r(x-32,y-23,18,3,'#334159');
+      for(let i=0;i<3;i++)r(x-31+i*5,y-22,3,1,i===0?'#7dfde2':'#7e96be');
+      r(x+23,y-25,8,5,'#5a4153');r(x+24,y-21,6,2,'#ffda96');
+      for(let i=0;i<9;i++)r(x+24-i,y-19+i,6+i*2,1,'#ffda9626');
+      for(let i=0;i<4;i++)r(x+12+i*3,y+8,1,13,'#efffff44');
     }
   }else if(key==='servers'){
     r(0,38,500,282,'#3c5064');
@@ -145,6 +133,11 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
       for(let y=45;y<319;y+=9)r(x+2,y,5,4,'#d7aa51');
     }
     for(const x of bays)for(const y of rows){
+      for(let i=0;i<3;i++){
+        const wire=['#4cabc4','#e29c4e','#599988'][i];
+        r(x-20+i*5,y-42,2,10,wire);r(x-20+i*5,y-42+i*2,30,2,wire);
+        r(x+10+i*5,y-42+i*2,2,10,wire);
+      }
       slab(x-31,y-34,62,13,49,'#617c89','#243547');
       for(let i=0;i<2;i++){
         const a=x-28+i*29;f(a,y-25,27,50,'#0c1826');

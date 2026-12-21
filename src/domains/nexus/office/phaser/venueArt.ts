@@ -3,6 +3,14 @@ import type { OfficeProp } from "../officeModel";
 
 type Pen = Phaser.GameObjects.Graphics;
 export function venueArt(prop: OfficeProp) {
+  if(prop.kind==="sofa"){
+    if(prop.id.startsWith("campus-reception-"))return "lobby";
+    if(prop.id.startsWith("campus-atrium-"))return "conservatory";
+    if(prop.id.startsWith("campus-garage-"))return "transit";
+  }
+  if(prop.kind==="chair" && prop.id.startsWith("life-library-"))return "reading";
+  if(prop.kind==="sofa" && prop.id.startsWith("campus-pool-"))return "deck";
+  if(prop.kind==="coffee-table" && prop.id.startsWith("life-garden-"))return "sketch";
   if (prop.id.startsWith("life-spa-")) {
     if (prop.kind === "fridge") return "shower";
     if (prop.kind === "kitchen-counter") return "sink";
@@ -22,6 +30,61 @@ export function venueArt(prop: OfficeProp) {
 export function venueTexture(g: Pen, kind: NonNullable<ReturnType<typeof venueArt>>) {
   const rect = (x: number, y: number, w: number, h: number, color: number) =>
     g.fillStyle(color).fillRect(x, y, w, h);
+  if(kind==="lobby"||kind==="conservatory"||kind==="transit"){
+    const steel=kind==="transit", wood=kind==="conservatory";
+    const frame=steel?0x344256:wood?0x5c3831:0x25343d;
+    const cover=steel?0x638294:wood?0xad6738:0x307475;
+    const edge=steel?0xbcd4d5:wood?0xf1b76d:0x66b3a4;
+    for(const x of [8,67])rect(x,33,6,10,frame);
+    rect(3,26,76,11,frame);
+    for(const x of [5,30,55]){
+      rect(x,3,23,26,frame);
+      rect(x+2,5,19,20,cover);
+      rect(x+2,5,19,2,edge);
+      rect(x,25,23,9,frame);
+      rect(x+1,25,21,7,cover);
+      rect(x+2,25,19,2,edge);
+      if(steel){
+        for(let j=0;j<4;j++)for(let i=0;i<5;i++)rect(x+4+i*3,10+j*3,1,1,frame);
+        rect(x+2,29,19,2,0xf5bd70);
+      }else if(!wood){
+        rect(x+11,14,2,2,frame);
+        if(x!==30){rect(x+4,16,13,10,0xe29959);rect(x+5,17,11,2,0xffd694);}
+      }
+    }
+    if(wood)for(let y=6;y<25;y+=5){rect(3,y,76,4,cover);rect(4,y,74,1,edge);}
+    for(const x of [1,76]){rect(x,19,5,16,frame);rect(x,19,5,3,edge);}
+    return 44;
+  }
+  if(kind==="reading"){
+    rect(9,53,50,11,0x382632);
+    rect(5,6,57,48,0x542e33);rect(8,9,51,40,0xb56543);
+    rect(12,12,43,22,0xda9059);
+    for(const x of [20,32,44])rect(x,21,3,3,0x965139);
+    rect(10,39,47,17,0x8a4533);rect(12,38,43,10,0xedaa71);
+    for(const x of [2,52]){rect(x,30,13,26,0x663735);rect(x+2,32,9,16,0xb96749);}
+    rect(68,11,3,45,0xbb8551);rect(61,56,18,4,0x573b39);
+    g.fillStyle(0xffdd88,.2).fillCircle(69,14,13);
+    rect(62,2,14,11,0xe8a85c);rect(59,10,22,5,0xffdf94);
+    return 65;
+  }
+  if(kind==="deck"){
+    rect(1,7,80,32,0x633f3b);
+    rect(3,8,76,27,0xe8ad6e);
+    for(let i=0;i<12;i++)rect(5+i*6,10,5,23,0x995439);
+    rect(6,5,69,24,0x316873);rect(7,3,67,22,0x6ec4c0);
+    for(let x=14;x<74;x+=9)rect(x,3,3,22,0xffe8bc);
+    rect(6,2,17,20,0xfff5d9);rect(7,20,15,3,0xe2c99c);
+    for(const x of [6,67])rect(x,38,8,5,0x674236);
+    return 44;
+  }
+  if(kind==="sketch"){
+    rect(2,9,78,34,0x583435);rect(3,4,76,32,0xd79457);
+    for(const x of [17,38])rect(x,8,20,23,0xffedcf);
+    for(let i=0;i<4;i++)rect(19,11+i*4,14,1,0x997d61);
+    for(let i=0;i<3;i++)rect(62+i*4,10,3,17,[0xc25040,0x165d57,0x3653a1][i]);
+    return 44;
+  }
   if(kind==="tickets"){
     rect(3,1,76,57,0x251d32);
     rect(6,4,70,48,0x873648);
@@ -46,13 +109,9 @@ export function venueTexture(g: Pen, kind: NonNullable<ReturnType<typeof venueAr
     g.fillStyle(0x563332).fillEllipse(41, 23, 80, 36);
     g.fillStyle(0xbe7646).fillEllipse(41, 19, 80, 36);
     g.fillStyle(0xedac63).fillEllipse(41, 16, 75, 31);
-    for (const x of [24, 54]) {
-      g.fillStyle(0x9b6247).fillEllipse(x, 21, 25, 10);
-      g.fillStyle(0xffedcd).fillEllipse(x, 19, 24, 10);
-      rect(x-7, 10, 14, 11, 0xfff7e7);
-      rect(x+6, 12, 5, 6, 0xfff7e7);
-      rect(x-5, 11, 10, 4, 0x774638);
-    }
+    g.fillStyle(0x905734).fillEllipse(41,19,22,8);
+    rect(35,10,12,10,0x477981);
+    for(const x of [34,40,46])g.fillStyle(0xffeaaa).fillCircle(x,8+(x%5),4);
     return 50;
   }
   if (kind === "mixer") {

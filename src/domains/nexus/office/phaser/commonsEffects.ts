@@ -3,12 +3,12 @@ import type { OfficeProp } from "../officeModel";
 import type { Activity } from "./activityEffects";
 
 type Ink = Phaser.GameObjects.Graphics;
-function tray(g: Ink, x: number, y: number) {
+function tray(g: Ink, x: number, y: number, bites=0) {
   g.fillStyle(0x402b37).fillRect(x - 11, y - 4, 22, 10);
   g.fillStyle(0xf5bc69).fillRect(x - 10, y - 3, 20, 7);
   g.fillStyle(0xfff4cd).fillEllipse(x - 3, y, 12, 6);
-  g.fillStyle(0x718c40).fillRect(x - 7, y - 1, 5, 2);
-  g.fillStyle(0xc96532).fillRect(x - 3, y - 2, 4, 3);
+  if(bites<5)g.fillStyle(0x718c40).fillRect(x - 7, y - 1, 5-bites, 2);
+  if(bites<4)g.fillStyle(0xc96532).fillRect(x - 3, y - 2, 4-bites, 3);
   g.fillStyle(0xe15d48).fillRect(x + 5, y - 5, 4, 7);
   g.fillStyle(0xfff3ca)
     .fillRect(x + 4, y - 6, 6, 2)
@@ -29,6 +29,7 @@ export function paintCommons(g: Ink, a: Activity, p: OfficeProp, skin: number) {
         .translateCanvas(p.x * 10 * a.stretch, p.y * 6.4)
         .rotateCanvas(angle)
         .scaleCanvas(scale, 1);
+      for(let i=0;i<5;i++)g.fillStyle(0xffbe70).fillRect(-7+i*3,-39,2,1+Math.floor(2+2*Math.sin(t/290+i)));
       g.fillStyle(0x82f7c6).fillRect(-7, -34, 2 + (Math.floor(t / 310) % 11), 2);
       for (let i = 0; i < 2; i++)
         g.fillStyle(0xa8bdc9, 0.7).fillRect(-13 + i * 24, 6 + (Math.floor(t / 33) % 28), 2, 5);
@@ -87,16 +88,21 @@ export function paintCommons(g: Ink, a: Activity, p: OfficeProp, skin: number) {
       const dy = y - (p.kind === "rower" ? 15 : 27) + Math.round(phase * 7);
       const width = p.kind === "press" ? 32 : 19;
       if (p.kind === "pulley") {
+        // Anchor both stacks to the machine, even when another visitor
+        // forces the athlete to stand slightly off the seat centre.
         const height = Math.round(5 + 5 * phase);
+        g.save().translateCanvas(p.x*10*a.stretch,p.y*6.4)
+          .rotateCanvas(((p.rotation??0)*Math.PI)/180).scaleCanvas(scale,1);
         for (const sign of [-1, 1]) {
-          const tower = x + sign * Math.round(30 * scale);
-          g.fillStyle(0x202333).fillRect(tower - 10, y - 42, 20, 13 + height);
+          const tower = sign * 30;
+          g.fillStyle(0x202333).fillRect(tower - 10, -12, 20, 13 + height);
           for (let plate = 0; plate < 3; plate++) {
-            const top = y - 42 - height + plate * 5;
+            const top = -12 - height + plate * 5;
             g.fillStyle(0x838da6).fillRect(tower - 10, top, 20, 4);
-            g.fillStyle(0xffad53).fillRect(tower - 2, top + 1, 4, 2);
+            g.fillStyle(0xffbf48).fillRect(tower - 2, top + 1, 4, 2);
           }
         }
+        g.restore();
       }
       for (const side of [-1, 1]) {
         g.lineStyle(3, skin).lineBetween(x + side * 6, y - 15, x + side * 12, dy);
@@ -137,8 +143,9 @@ export function paintCommons(g: Ink, a: Activity, p: OfficeProp, skin: number) {
         const sign = side * Math.cos(angle) + bottom * Math.sin(angle) < 0 ? -1 : 1;
         const px = center + sign * 27 * scale * Math.cos(angle) + 10 * Math.sin(angle);
         const py = p.y * 6.4 + sign * 27 * scale * Math.sin(angle) - 10 * Math.cos(angle);
-        tray(g, Math.round(px), Math.round(py));
-        const bite = Math.max(0, Math.sin(t / 510));
+        const bites=Math.floor(t/3200);
+        tray(g, Math.round(px), Math.round(py), bites);
+        const bite = bites>=5?0:Math.max(0, Math.sin(t / 510));
         const top = y - 15 - Math.round(bite * 8);
         g.lineStyle(3, skin).lineBetween(x + 7, y - 12, x + 9, top);
         g.lineStyle(1.5, 0xe0eeee).lineBetween(x + 9, top, x + 5, top - 3);

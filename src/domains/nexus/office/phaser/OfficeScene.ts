@@ -1,3 +1,7 @@
+import { receptionTeam } from './receptionTeam';
+import {floorDetails,stationGesture} from './floorDetails';
+import {RoomVisits} from '../roomVisits';
+import {venueOf} from '../lifeFloors';
 import {CafeVisits,sip} from '../cafeVisit';
 import {faceHidden, footShadow, paintContact, propGeometry, roomScale} from "./officeDepth80";
 import {staffErrands,staffSocial,staffPace} from '../social70';
@@ -102,6 +106,7 @@ export class OfficeScene extends Phaser.Scene {
   private sceneryObjects:Array<{image:Phaser.GameObjects.Image; w:number; h:number}>=[];
   private lastAnimation=-1;
   private campus?: CampusKey;
+  private lobby: ReturnType<typeof receptionTeam> = [];
   private overlay?: Phaser.GameObjects.Graphics;
   private lastState?: OfficeSceneState;
   private lastWidth = 0;
@@ -160,6 +165,7 @@ export class OfficeScene extends Phaser.Scene {
     this.state = state;
   }
   preload() {
+    this.load.svg('office-hub-mark','/hub-central.svg',{width:96,height:96});
     for (const item of propCatalog) if (item.src) this.load.image(item.kind, item.src);
   }
   private sky?: Phaser.Textures.CanvasTexture;
@@ -348,6 +354,7 @@ export class OfficeScene extends Phaser.Scene {
     if(campus)drawCampus(ctx,campus);
     if(gallery)drawMuseum(ctx);
     const scenery=this.activityKey==="cinema"?[]:drawVenueScenery(ctx,this.state.areas,this.state.props);
+    floorDetails(ctx,this.activityKey??campus??venueOf(this.state.areas[0])??'');
     ctx.restore();
     this.overlay=(campus||this.kit)?this.add.graphics().setScale(stretch,1).setDepth(-2).setData('officeProp',true):undefined;
     this.cutaways=[];
@@ -382,6 +389,15 @@ export class OfficeScene extends Phaser.Scene {
       }
     }
     if(campus)this.obstacles.push(...campusWalls(campus));
+    if(campus==='reception'){
+      this.lobby=receptionTeam(this,stretch,request=>this.texture(request));
+      if(this.textures.exists('office-hub-mark')){
+        for(const [x,y,size] of [[493,183,68],[243,224,21]]){
+          this.add.image(x*stretch,y,'office-hub-mark').setDisplaySize(size,size)
+            .setDepth(-1).setData('officeProp',true);
+        }
+      }
+    }
     if(gallery){
       this.obstacles.push(...museumWalls);
       exhibits.forEach(([x,y],index)=>{
@@ -409,7 +425,8 @@ export class OfficeScene extends Phaser.Scene {
       this.suites.set(area.id,plan);
       const { kind, facade } = plan;
       const washroom = kind==="kitchen" && area.id.startsWith("life-spa-");
-      const roomKey = ["suite", kind, washroom, night, plan.lower, plan.width].join("-");
+      const theme=venueOf(area);
+      const roomKey = ["suite", kind, theme, washroom, night, plan.lower, plan.width].join("-");
       const roomWidth = Math.round(plan.width * stretch);
       if (this.textures.exists(roomKey) && this.textures.get(roomKey).getSourceImage().width !== roomWidth)
         this.textures.remove(roomKey);
@@ -421,7 +438,7 @@ export class OfficeScene extends Phaser.Scene {
           left: Math.round(facade.left * stretch),
           right: Math.round(facade.right * stretch),
           depth: facade.depth,
-        }, washroom);
+        }, washroom,theme);
         this.textures.addCanvas(roomKey, canvas);
       }
       this.background.add(this.add.image(x * stretch, y, roomKey));
@@ -478,9 +495,9 @@ export class OfficeScene extends Phaser.Scene {
       const amenity = isAmenity(prop.kind) ? amenitySize(prop.kind) : undefined;
       const x = prop.x * 10,
         y = prop.y * 6.4;
-      const size = (games || amenity ? .75 : .63) * (prop.kind === "meeting-table" ? 144 : prop.size);
-      const width = (amenity?.w ?? size) * roomScale(stretch);
       const venue = venueArt(prop);
+      const size = (venue==="reading"?1.25:games || amenity || venue ? .75 : .63) * (prop.kind === "meeting-table" ? 144 : prop.size);
+      const width = (amenity?.w ?? size) * roomScale(stretch);
       const role =
         prop.kind === "workstation"
           ? prop.id.startsWith("life-studio-")
@@ -492,6 +509,8 @@ export class OfficeScene extends Phaser.Scene {
       const model =
         prop.workstationModel ??
         (/program|desenvol|engineer|developer|software/.test(role) ? "dual-monitor" : "desktop");
+      const specialty=role==='studio'?'studio':/finance|analist|dados/.test(role)?'finance':
+        /design|conteúdo|criaç|criativ/.test(role)?'design':'standard';
       const key = venue
         ? "life-" + venue
         : this.textures.exists("local-" + prop.kind)
@@ -499,7 +518,7 @@ export class OfficeScene extends Phaser.Scene {
           : prop.kind === "arcade"
             ? "cabinet-" + (this.machines.length % 6)
             : prop.kind === "workstation"
-              ? "station-" + model
+              ? "station-" + specialty + "-" + model
               : prop.kind === "meeting-table"
                 ? "boardroom"
                 : prop.kind;
@@ -512,7 +531,7 @@ export class OfficeScene extends Phaser.Scene {
       if (!this.textures.exists(key) && (prop.kind === "workstation" || prop.kind === "meeting-table")) {
         const art = this.make.graphics({ x: 0, y: 0 });
         if (prop.kind === "workstation") {
-          drawStation(art, model);
+          drawStation(art, model, specialty);
           art.generateTexture(key, 100, 74);
         } else {
           drawConference(art);
@@ -639,8 +658,10 @@ export class OfficeScene extends Phaser.Scene {
     }
   }
   private clearProps() {
+    this.lobby=[];
     for (const object of [...this.children.list]) if (object.getData("officeProp")) object.destroy();
   }
+  private roomVisits=new RoomVisits();
   private cafeVisits=new CafeVisits();
   private carried = new Map<string,{item:HeldItem;until:number}>();
   private characterKeys = new Set<string>();
@@ -657,6 +678,7 @@ export class OfficeScene extends Phaser.Scene {
       // A long-running screen can cycle through many outfits and activities.
       if (this.characterKeys.size > 1024) {
         const visible = new Set([...this.actors.values()].map((a) => a.sprite.texture.key));
+        for(const post of this.lobby)visible.add(post.image.texture.key);
         for (const old of this.characterKeys) {
           if (old === key || visible.has(old)) continue;
           this.textures.remove(old);
@@ -725,6 +747,7 @@ export class OfficeScene extends Phaser.Scene {
       this.viewedFloor = this.state.floorId;
       this.visits.clear();
       this.cafeVisits.clear();
+      this.roomVisits.clear();
       this.traffic = new LiftTraffic();
     }
     // The local cast shares navigation, lift traffic, seats and object reservations.
@@ -757,7 +780,11 @@ export class OfficeScene extends Phaser.Scene {
     const travelers = [...departures.map((a) => a.agent), ...cast];
     const cafe=this.activityKey==='cafe'&&this.state.animated&&!this.state.editing&&!this.state.meeting;
     if(!cafe)this.cafeVisits.clear();
-    const life = cafe?this.cafeVisits.plan(cast,time):planOfficeLife(
+    const visitKey=this.activityKey??this.campus??(isMuseum(this.state.areas)?'museum':venueOf(this.state.areas[0]));
+    const visiting=visitKey&&!cafe&&this.state.animated&&!this.state.meeting&&!this.state.editing;
+    if(!visiting)this.roomVisits.clear();
+    const visits=visiting?this.roomVisits.plan(visitKey,this.kit,cast,this.state.props,time):undefined;
+    const life = cafe?this.cafeVisits.plan(cast,time):visits??planOfficeLife(
       cast,
       this.state.areas,
       this.state.props,
@@ -765,7 +792,7 @@ export class OfficeScene extends Phaser.Scene {
       Date.now(),
       this.visits,
     );
-    if(!cafe && !this.state.meeting && this.state.animated && !this.state.editing)
+    if(!visits && !cafe && !this.state.meeting && this.state.animated && !this.state.editing)
       staffErrands(this.state.crew??[],this.state.agents,this.state.props,life);
     this.reservations = [];
     const occupied=new Set<number>();
@@ -938,7 +965,7 @@ export class OfficeScene extends Phaser.Scene {
         time > actor.nextPlan &&
         (changed ||
           (!actor.route.length &&
-            Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) > (departing ? 4 : plan?.stationIndex!==undefined ? 14 : 25)))
+            Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) > (departing ? 4 : plan?.stationIndex!==undefined ? 17 : 25)))
       ) {
         actor.arrivedAt = 0;
         actor.goal = goal;
@@ -1001,9 +1028,12 @@ export class OfficeScene extends Phaser.Scene {
       )
         actor.arriving = false;
       if (!next && !actor.arrivedAt) actor.arrivedAt = time;
-      const arrived = !actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) < (plan?.stationIndex!==undefined?15:26);
+      const arrived = !actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) < (plan?.stationIndex!==undefined?18:26);
       if (arrived && !departing && !held && !this.state.editing && this.state.animated)
-        this.visits.arrive(agent.id, plan, time);
+        {
+          this.visits.arrive(agent.id, plan, time);
+          if(visits&&plan)this.roomVisits.arrive(agent.id,time);
+        }
       const companion = plan?.partner ? this.actors.get(plan.partner) : undefined;
       const partner =
         arrived &&
@@ -1054,7 +1084,11 @@ export class OfficeScene extends Phaser.Scene {
       const beat=(time+agent.look*4813)%39000;
       const cafePose:Pose = drinking ? 'drink' : seated ? 'sit' :
         inConversation && Math.floor(time/2600)%2===Number(lane===1) ? 'talk' : 'stand';
-      const pose: Pose = pause&&beat<1600 ? 'stretch' :
+      const purposePose = arrived && !departing && leisure && plan?.propId && !held && !this.state.editing &&
+        ['Lendo','No lavatório','Na ducha','Editando áudio','Mixando áudio','Desenhando','Regando','Cuidando das flores',
+         'Consultando rotas','Folheando revistas','Devolvendo livro','Escolhendo livro','Gravando'].includes(plan.label)
+        ? routine.pose : undefined;
+      const pose: Pose = purposePose??(pause&&beat<1600 ? 'stretch' :
         pause&&beat>=27000&&beat<28200 ? 'groom' :
         cafe&&usingKit ? cafePose : social?.pose ?? (
         briefing&&stationary&&arrived&&!still&&Math.floor(time/3200)%2===(employee?.briefingSeat===1?0:1)?'talk':
@@ -1081,7 +1115,7 @@ export class OfficeScene extends Phaser.Scene {
                       ? "type"
                       : seated
                         ? "sit"
-                        : routine.pose);
+                        : routine.pose));
       const furnishing = plan?.propId ? this.state.props.find((p) => p.id === plan.propId) : undefined;
       if (!held && !this.state.editing && this.state.animated && !still) {
         if(arrived && leisure && stationary && !departing && plan && this.state.cue){
@@ -1111,12 +1145,14 @@ export class OfficeScene extends Phaser.Scene {
       }else if(plan && !departing){
         const pickup:HeldItem|undefined=['Pegando água','Hidratação','Água de coco'].includes(plan.label)?'water':
           this.activityKey==='trucks' && useTime>1900 && ['Pedindo lanche','Lanche'].includes(plan.label)?'tray':
-          plan.label==='Lendo'||plan.label==='Escolhendo livro'?'book':
+          plan.label==='Lendo'||plan.label==='Folheando revistas'||plan.label==='Escolhendo livro'&&useTime>1700||plan.label==='Devolvendo livro'&&useTime<1500?'book':
+          plan.label==='Consultando rotas'||plan.label==='Bilhete'||plan.label==='Recarga'?'phone':
+          plan.label==='Desenhando'?'papers':
           usingKit && this.activityKey==='market' && (plan.stationIndex??9)<6 && useTime>1800?'shopping':
           furnishing?.kind==='weights'?'dumbbell':
           pose==='drink'||(usingKit&&(this.activityKey==='cafe'||plan.label.includes('café'))&&useTime>=1800)?'coffee':undefined;
-        if(pickup)this.carried.set(agent.id,{item:pickup,until:time+10000});
-        else if(useTime>3000)this.carried.delete(agent.id);
+        if(pickup && !['phone','papers','sticks','dumbbell'].includes(pickup))this.carried.set(agent.id,{item:pickup,until:time+(pickup==='book'?28000:12000)});
+        else if(useTime>3000||plan.label==="Devolvendo livro")this.carried.delete(agent.id);
         if(pickup!=='dumbbell')item=pickup;
         if(usingKit && this.activityKey==='music' && plan.stationIndex===1)item='sticks';
         if(usingKit && this.activityKey==='bowling' && useTime%4500<450)item='bowling';
@@ -1275,6 +1311,8 @@ export class OfficeScene extends Phaser.Scene {
           lift: departing && !this.exterior ? entrance : null,
           dir,
         });
+      if(arrived && !held && !departing && plan?.label==='Na galeria' && !this.state.editing)stationGesture(actor.aid,plan.label,x,y,useTime);
+      if(usingKit)stationGesture(actor.aid,plan.label,x,y,useTime);
       if(this.exterior && !held && !this.state.editing){
         outdoorGesture(actor.aid,x,y,agent.look,!!this.state.weather?.rain && !actor.lap,
           still?0:time,usingKit?plan.label:undefined,moving);
@@ -1283,6 +1321,7 @@ export class OfficeScene extends Phaser.Scene {
         actor.aid.fillStyle(0x97ebff, 0.14 * (1 - this.sun.daylight)).fillEllipse(x, y - 22, 21, 14);
     }
     const points = [...this.actors.values()].map((actor) => actor.point);
+    for(const post of this.lobby)post.update(this.state.reducedMotion||!this.state.animated?0:time,points);
     const instant = this.state.reducedMotion || !this.state.animated;
     if(this.kit && this.overlay){
       const frame=instant?0:Math.floor(time/66);

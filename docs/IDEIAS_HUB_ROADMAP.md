@@ -120,3 +120,16 @@ A câmera fixa inicia em 145% no primeiro acesso. Use a roda sobre o destino ou 
 As linhas 01, 02 e 03 têm cores e trajetos próprios, com menos veículos na madrugada. O trânsito, as viagens e os embarques são locais. O rio e as enseadas ocupam parte das antigas posições da grade. O Office e o passeio Cidade continuam disponíveis.
 
 No café, o agente reserva o balcão, retira a bebida, ocupa uma posição livre e devolve a xícara. As tarefas reais têm prioridade. O panorama usa o resumo comercial já disponível, com efeitos diferentes para vendas físicas e digitais, campanhas, recebimento de estoque e conexão do serviço da cidade. A atualização depende da próxima consulta do Hub.
+
+## Hub Office 10.1 — ambientes e uso dos móveis
+
+O Modo Vida escolhe um lugar disponível para cada visitante. O tempo da atividade começa quando o agente chega. Uma tarefa real libera o lugar e interrompe a rotina de lazer. A simulação usa os móveis visíveis e acompanha a posição e a rotação configuradas pelo usuário.
+
+- Na biblioteca, o visitante escolhe um livro, procura uma poltrona para ler e volta à estante. No estúdio, alterna gravação, mixagem e edição.
+- No vestiário, a ducha e o lavatório têm ações diferentes. No jardim, os agentes regam plantas e desenham. No terraço, a xícara aparece durante o uso da mesa.
+- O museu tem um circuito pelas vitrines. Na cobertura, o agente pode ocupar uma espreguiçadeira e buscar água. No refeitório, a refeição diminui com as garfadas.
+- Na cidade, os destinos incluem trajetos entre os caminhões de comida e as mesas, entre a bilheteria e a plataforma e entre a pista e a hidratação. Se um lugar estiver ocupado, o agente pode usar outra opção livre.
+
+As cenas são locais e ilustrativas. O trabalho dos agentes continua vinculado ao estado operacional recebido pelo Hub.
+
+A recepção mantém dois atendentes no balcão e dois seguranças nas laterais das catracas. O visitante pode ser atendido e apresentar o crachá antes de usar a área de espera. O gesto de validação é parte da simulação visual e não concede permissões de acesso ao Hub.
