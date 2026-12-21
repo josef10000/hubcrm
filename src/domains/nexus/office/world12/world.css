@@ -1,0 +1,96 @@
+main,
+section,
+.fade {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+main {
+  font: 500 14px system-ui;
+  color: white;
+}
+section,
+.fade {
+  pointer-events: none;
+}
+.hub-city90,
+.office-phaser-host {
+  position: absolute;
+  inset: 0;
+}
+canvas {
+  display: block;
+}
+aside {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 4vh);
+  left: 50%;
+  transform: translateX(-50%);
+  transition: opacity 0.35s;
+  text-align: center;
+}
+.quiet {
+  cursor: none;
+}
+.quiet aside:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+nav,
+aside p {
+  background: #081523da;
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff26;
+  box-shadow: 0 6px 22px #02071240;
+  border-radius: 24px;
+}
+aside p {
+  display: inline-block;
+  padding: 6px 15px;
+  margin: 0 0 8px;
+}
+nav {
+  display: flex;
+  padding: 5px;
+  gap: 2px;
+  width: max-content;
+  max-width: 92vw;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+button {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 8vw, 43px);
+  height: 40px;
+  color: #e3f1fb;
+  background: transparent;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+button:hover,
+button:focus-visible {
+  background: #ffffff20;
+}
+button[aria-pressed='true'] {
+  background: #59efd8;
+  color: #042632;
+}
+svg {
+  width: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fade {
+    animation: open 0.85s ease-out both;
+    background: #061021;
+  }
+  @keyframes open {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}

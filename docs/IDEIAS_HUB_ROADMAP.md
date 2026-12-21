@@ -141,3 +141,11 @@ No Office, abra **Configurar → Qualidade gráfica** para escolher Econômica (
 O Modo Vida usa preferências estáveis para alimentação, atividades, ritmo e amizades. Na piscina, o nadador reserva a escada, faz o percurso na raia inferior e volta ao deque. Na academia, intercala exercícios e hidratação. No refeitório, leva a bandeja de volta. No salão de jogos, as tacadas começam depois que os jogadores chegam. A equipe de apoio é ilustrativa e as tarefas reais dos agentes continuam prioritárias.
 
 Na visão geral, veículos, travessias e semáforos seguem o mesmo ciclo. O fluxo muda conforme o horário local. Vitrines alternam produtos ativos, com movimento derivado das visitas conhecidas. Novos resultados podem acender a sede ou mostrar volumes de expedição. As cenas comerciais usam resumos em cache. A cena de expedição ilustra crescimento nas vendas físicas e não altera o pedido. O técnico indica reconexão do fluxo da cidade. Para conferir estoque, use o Hub Commerce. Se a consulta da cidade ultrapassar 64 linhas, os alertas visuais de estoque são omitidos.
+
+## Hub City 12.0 — Hub City TV
+
+No **Hub Office**, clique em **Hub City TV** para abrir a exibição em outra guia. Você pode fechar a guia do Hub Central. Na primeira visita, **Cinema** alterna o panorama, a torre em corte e ambientes ocupados. A câmera dá preferência a encontros e evita locais recém-exibidos. O som começa desligado. Mova o mouse ou toque na tela para ver os controles e usar a tela cheia.
+
+**Cidade** mantém a vista geral fixa. **Torre** mostra andares simultâneos. **Office**, **Trabalho** e **Passeio** percorrem interiores, espaços de produção e locais de lazer, respectivamente. A preferência fica no navegador. Com redução de movimento, as trocas ficam mais espaçadas. A qualidade econômica limita a renderização a 20 quadros por segundo.
+
+A TV inclui distribuição, laboratório, ateliê, redação, estufa, arena de eSports e heliponto. Cada local possui posições de uso reservadas e animações. Os moradores desenvolvem afinidades e alternam atividades de acordo com a hora e suas necessidades. A TV exibe uma simulação local independente. As tarefas, os agentes reais e os resultados privados continuam no Office autenticado. Para exibição em aparelho compartilhado, use um perfil sem login no Hub.

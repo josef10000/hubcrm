@@ -1,0 +1,23 @@
+.office-studio-actions .office-world-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  height: 36px;
+  border: 1px solid #81f2de45;
+  border-radius: 11px;
+  color: #93fbe6;
+  background: #21dbce0a;
+  font: 600 12px/1 system-ui;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.office-world-link:hover,
+.office-world-link:focus-visible {
+  background: #21dbce26;
+}
+@media (max-width: 1250px) {
+  .office-world-link span {
+    display: none;
+  }
+}

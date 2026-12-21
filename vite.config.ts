@@ -31,6 +31,7 @@ export default defineConfig(({mode}) => {
     },
     build: {
       rollupOptions: {
+        input: { index: path.resolve(__dirname, 'index.html'), world: path.resolve(__dirname, 'world/index.html') },
         output: {
           manualChunks(id) {
             if (id.includes('/node_modules/phaser/')) return 'office-phaser-engine';

@@ -95,6 +95,13 @@ export function movement(
           r(-6, -8, 5, 4, '#faf2cc');
           r(-4, -8, 1, 4, '#bf7636');
         }
+        if (rain && green) {
+          // Back wheel spray trails moving vehicles, then settles at the stop line.
+          for (let drop = 0; drop < 4; drop++) {
+            const age = (t * 3 + id * 0.17 + drop * 0.25) % 1;
+            r(-w / 2 - age * 9, 1 - Math.sin(age * Math.PI) * 3, 2, 1, '#b2dcf4a0');
+          }
+        }
         if (wetness) {
           c.globalAlpha = wetness * 0.32;
           r(-w / 2, 3, w, 3, color);
@@ -140,12 +147,15 @@ export function movement(
     });
   }
   for (let i = 0; i < (quiet ? 22 : (peak ? 125 : 95) + volume * 52 + Math.min(working, 15)); i++) {
-    const s = t * (rain ? 0.17 : 0.118) + i * 1.37;
-    const p = s % 2;
+    // Stagger walkers, with a brief pause to look in a shop window.
+    const s = t * (rain ? 0.17 : 0.118) * (0.83 + (i * 7 % 11) * 0.034) + i * 1.37;
+    const pause = !rain && i % 5 === 2 ? 0.45 : 0;
+    const cycle = s % (2 + pause);
+    const p = cycle < 1 ? cycle : Math.max(1, cycle - pause);
     const dir = p < 1 ? 1 : -1;
     const x = ((i * 7) % 9) - 4 + (1 - Math.abs(p - 1) - 0.5) * 0.68;
     at(x, ((i * 5 + Math.floor(i / 9) * 2) % 9) - 4 + (i % 2 ? 0.405 : -0.405), i % 3 === 0, () => {
-      const step = Math.sin(s * 45);
+      const step = p === 1 ? 0 : Math.sin(s * 45);
       r(-2, 0, 6, 2, '#13213055');
       for (const d of [-1, 1]) r(d, -2, 1, 2 + step * d, '#16223b');
       r(-1, -6, 3, 4, colors[i % 7]);

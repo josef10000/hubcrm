@@ -1,6 +1,8 @@
 {
   "ignoreCommand": "git diff --quiet HEAD^ HEAD . ':!*.md' ':!.gitignore' ':!.env.example' ':!LICENSE'",
   "rewrites": [
+    { "source": "/world", "destination": "/world/index.html" },
+    { "source": "/world/", "destination": "/world/index.html" },
     { "source": "/api/daily_cron", "destination": "/api/cron_handler?action=daily" },
     { "source": "/api/cron/finance-engine", "destination": "/api/cron_handler?action=finance" },
     { "source": "/api/cron/process-scheduler", "destination": "/api/cron_handler?action=scheduler" },
@@ -45,7 +47,7 @@
     { "source": "/api/checkout/pix", "destination": "/api/checkout_handler?action=checkout_pix" },
     { "source": "/api/checkout/boleto", "destination": "/api/checkout_handler?action=checkout_boleto" },
 
-    { "source": "/((?!api/.*).*)", "destination": "/index.html" }
+    { "source": "/((?!api/.*|world/.*).*)", "destination": "/index.html" }
   ],
   "crons": [
     {

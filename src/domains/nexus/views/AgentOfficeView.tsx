@@ -1,3 +1,5 @@
+import {Tv} from "lucide-react";
+import "../office/world12/link.css";
 import {RenderQuality, useRenderQuality} from '../office/renderQuality';
 import {Crew60,CityLedger60} from '../office/CityLedger60';
 import {extensions60} from '../office/progression60';
@@ -490,6 +492,7 @@ export default function AgentOfficeView() {
         </HubSelect>
       </div>
       <div className="office-studio-actions">
+        <a href="/world/" target="_blank" rel="noopener noreferrer" className="office-world-link" title="Abrir Hub City TV em outra guia" aria-label="Abrir Hub City TV em outra guia"><Tv size={17}/><span>Hub City TV</span></a>
         <button type="button" aria-label="Hub City" title="Hub City · Panorama em tela cheia" onClick={openPanorama}><CityIcon size={17}/><span>Hub City</span></button>
         {progress.enabled&&<button type="button" aria-label="Evolução da cidade" onClick={()=>{setPanel(null);progress.inspect('');}}><MapPinned size={16}/><span>Evolução</span></button>}
         {viewFloor&&isMuseum(viewFloor.areas)&&<button type="button" aria-label="Abrir acervo do museu" onClick={()=>setGallery(0)}><Landmark size={16}/><span>Acervo</span></button>}

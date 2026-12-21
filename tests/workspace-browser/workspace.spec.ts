@@ -1541,3 +1541,40 @@ test('Hub City stays fixed and opens Office from the tower',async({page,request}
   await expect(page.getByRole('button',{name:'Tela cheia',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Hub City TV runs independently after its authenticated Office tab closes', async ({ page, request, context }) => {
+  const {email,password}=await seedWorkspace(request);
+  await context.route('**/api/**',route=>route.fulfill({json:{}}));
+  await context.route('https://api.open-meteo.com/**',route=>route.abort());
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  const calls:string[]=[];
+  const errors:string[]=[];
+  context.on('request',req=>{
+    if(!req.isNavigationRequest() && req.frame().page()!==page && /firebase|firestore|googleapis|\/api\//.test(req.url()))calls.push(req.url());
+  });
+  context.on('page',tab=>tab.on('pageerror',e=>errors.push(e.message)));
+  const popup=context.waitForEvent('page');
+  await page.getByRole('link',{name:'Abrir Hub City TV em outra guia'}).click();
+  const tv=await popup;
+  await expect(tv.locator('.hub-city90 canvas')).toBeVisible();
+  await expect(tv.locator('a,input,.office-camera-reset')).toHaveCount(0);
+  expect(await tv.evaluate(()=>window.opener===null)).toBe(true);
+  await page.close();
+  await expect(tv.locator('.office-phaser-host canvas')).toBeVisible({timeout:40000});
+  await expect(tv.locator('main')).toHaveClass('quiet');
+  for(const name of ['Torre','Trabalho','Office','Passeio','Cidade']){
+    await tv.mouse.move(25,25);
+    await tv.getByRole('button',{name,exact:true}).click();
+    await expect(tv.locator('section canvas')).toBeVisible();
+    await expect(tv.locator('a,input,.office-camera-reset')).toHaveCount(0);
+  }
+  await tv.reload();
+  await expect(tv.getByRole('button',{name:'Cidade',exact:true})).toHaveAttribute('aria-pressed','true');
+  expect(calls).toEqual([]);
+  expect(errors).toEqual([]);
+});

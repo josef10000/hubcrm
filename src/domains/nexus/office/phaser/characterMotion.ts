@@ -33,6 +33,9 @@ export function manner(
   else if (pose === "sulk") expression = "angry";
   if (!still) {
     if (phase % (3250 + (agent.look % 7) * 205) < 125 && pose !== "sleep") expression = "blink";
+    if (pose === "type" && agent.status === "working" && (time + agent.look * 619) % 8600 > 7190) {
+      if (expression !== "blink") expression = "curious";
+    }
     if (pose === "stand") {
       if (looking) gesture = agent.look % 2 < 1 ? "lookLeft" : "lookRight";
       else if (cycle < 850) gesture = "lookLeft";
@@ -44,4 +47,43 @@ export function manner(
     }
   }
   return { expression, gesture };
+}
+
+type Walker = {
+  point: { x: number; y: number };
+  route: readonly { x: number; y: number }[];
+  agent: OfficeAgent;
+};
+
+// Match strides only on the shared leg of a social trip. Each destination,
+// route and collision check stays independent when the two paths fork.
+export function companionPace(me: Walker, companion: Walker) {
+  const a = me.route[0], b = companion.route[0];
+  if (!a || !b || me.agent.walking || companion.agent.walking ||
+      !["idle", "break"].includes(me.agent.status) ||
+      !["idle", "break"].includes(companion.agent.status)) return 1;
+  const x = me.point.x - companion.point.x, y = me.point.y - companion.point.y;
+  const gap = Math.hypot(x,y);
+  if (gap < 42 || gap > 105) return 1;
+  const dx = a.x - me.point.x, dy = a.y - me.point.y;
+  if (dx*x + dy*y <= 0 || dx*(b.x-companion.point.x) + dy*(b.y-companion.point.y) <= 0) return 1;
+  return Math.max(.72, 1 - (gap-42)/140);
+}
+
+export function passingGreeting(me: Walker, passers: readonly Walker[]) {
+  for (const other of passers) {
+    const next = other.route[0];
+    if (!next || other.agent.status === "offline") continue;
+    const dx = other.point.x - me.point.x, dy = other.point.y - me.point.y;
+    // Catch their eye on approach, before they have walked past.
+    if (dx*dx+dy*dy < 78*78 && dx*(next.x-other.point.x)+dy*(next.y-other.point.y) < 0)
+      return heading(dx,dy);
+  }
+}
+
+// Four distinct typing frames, a short mouse pause, then a longer scan of the screen.
+export function typingFrame(time: number, look: number) {
+  const phase = (time + look * 619) % 8600;
+  if (phase > 7190 || (phase > 2640 && phase < 3170)) return 0;
+  return Math.floor(phase / (100 + (look % 5) * 7)) % 4;
 }

@@ -425,7 +425,7 @@ function tiles(
 
 // Static flooring is painted once into the hall backing canvas. No partition
 // runs through the central aisle, so the tiled paths double as wayfinding.
-export function drawCommons(surface: Surface, stretch: number, gym: boolean) {
+export function drawCommons(surface: Surface, stretch: number, gym: boolean, showSigns = true) {
   const canvas = typeof surface.fillStyle !== "function" ? (surface as CanvasRenderingContext2D) : undefined;
   surface.save();
   if (canvas) canvas.scale(stretch, 1);
@@ -575,7 +575,7 @@ export function drawCommons(surface: Surface, stretch: number, gym: boolean) {
     r(x - 4, 89, 8, 14, white);
     for (let j = 0; j < 4; j++) r(x - 10 - j * 4, 82 - j, 20 + j * 8, 31 + j * 4, honey, 0.06);
   }
-  if (canvas) {
+  if (canvas && showSigns) {
     canvas.globalAlpha = 1;
     canvas.textAlign = "center";
     canvas.textBaseline = "middle";

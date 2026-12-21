@@ -1,0 +1,286 @@
+import type { OfficeAgent, OfficeFloor } from '../officeModel';
+import { affinity, lifeProfile, lifeSeed } from '../lifeProfile';
+import { outdoorKey } from '../outside45';
+
+const storageKey = 'nexus.world12.residents.v1';
+const stepMs = 5000;
+const catchUpSteps = 120;
+const first =
+  'Lia Rui Bia André Nara Caio Lara Tom Dora Gil Mara Ivo Isa João Flora Léo Ana Davi Nina Teo'.split(' ');
+const last = 'Luz Dias Reis Melo Silva Cruz Paz Leal'.split(' ');
+const colors = ['#c76044', '#518cb7', '#af638f', '#6870bc', '#289581', '#c59235', '#788943'];
+
+type Bond = { peer: number; strength: number };
+type Resident = {
+  room: number;
+  next: number;
+  remaining: number;
+  hunger: number;
+  fatigue: number;
+  company: number;
+  friends: Bond[];
+};
+
+function roomsOf(floor: OfficeFloor, level: number) {
+  return floor.areas.map((area) => {
+    const key = area.id.match(/^(?:club|campus|life)-([^-]+)-/)?.[1] ?? area.kind ?? 'bay';
+    const food = ['cafe', 'trucks', 'dining', 'kitchen', 'market'].includes(key);
+    const quiet = ['nap', 'library', 'zen', 'garden', 'lounge', 'spa'].includes(key);
+    const titles: Record<string, string> = {
+      cinema: 'Sessão de estreia',
+      music: 'Ensaio aberto',
+      library: 'Clube de leitura',
+      game: 'Torneio de jogos',
+      bowling: 'Final de boliche',
+      garden: 'Mutirão de jardinagem',
+      arena: 'Final da liga',
+      greenhouse: 'Dia da colheita',
+      atelier: 'Exposição coletiva',
+      cafe: 'Degustação de cafés',
+      sport: 'Jogo amistoso',
+      plaza: 'Feira da praça',
+    };
+    return {
+      level,
+      floor,
+      area,
+      key,
+      food,
+      quiet,
+      title: titles[key],
+      outside: !!outdoorKey(floor.areas),
+      objects: (floor.props ?? []).filter(
+        (p) =>
+          !p.hidden &&
+          !['elevator', 'stairs'].includes(p.kind) &&
+          Math.abs(p.x - area.x) < 18 &&
+          Math.abs(p.y - area.y) < 18,
+      ),
+    };
+  });
+}
+
+function remember(person: Resident, peer: number, gain: number) {
+  const bond = person.friends.find((b) => b.peer === peer);
+  if (bond) bond.strength = Math.min(100, bond.strength + gain);
+  else person.friends.push({ peer, strength: gain });
+  person.friends.sort((a, b) => b.strength - a.strength);
+  person.friends.length = Math.min(4, person.friends.length);
+}
+
+const inRange = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+
+export function createSimulation(floors: OfficeFloor[]) {
+  const rooms = floors.flatMap(roomsOf);
+  const reception = rooms.findIndex((r) => r.key === 'reception');
+  const venues = rooms.filter((r) => r.title);
+  // Seed each floor before distributing additional residents among its rooms.
+  const homes = rooms
+    .map((_, i) => i)
+    .sort((a, b) => rooms[a].floor.areas.indexOf(rooms[a].area) - rooms[b].floor.areas.indexOf(rooms[b].area));
+  const count = Math.min(120, Math.max(homes.length, floors.length * 2, 6), homes.length * 4);
+  const people = Array.from({ length: count }, (_, i) => {
+    const id = 'resident12/' + i;
+    const seed = lifeSeed(id);
+    const agent: OfficeAgent = {
+      id,
+      name: first[i % first.length] + ' ' + last[Math.floor(i / first.length)],
+      role: 'Morador',
+      look: i + 11,
+      color: colors[i % colors.length],
+      personality: (['social', 'active', 'calm', 'balanced'] as const)[seed % 4],
+      floorId: '',
+      areaId: '',
+      status: 'idle',
+      task: '',
+      update: '',
+    };
+    return { agent, seed, home: homes[i % homes.length], profile: lifeProfile(agent) };
+  });
+  const layout = JSON.stringify(rooms.map((r) => [r.floor.id, r.area.id]));
+  let residents: Resident[] = people.map(({ home, seed }) => ({
+    room: home,
+    next: -1,
+    remaining: 1 + (seed % 16),
+    hunger: seed % 71,
+    fatigue: seed % 47,
+    company: seed % 59,
+    friends: [],
+  }));
+  let step: number | undefined;
+  let snapshot: OfficeAgent[] = [];
+  let savedAt = 0;
+
+  function restore(now: number) {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw || raw.length > 64000) return;
+      const data = JSON.parse(raw);
+      if (
+        data.layout !== layout ||
+        !inRange(data.step, now) ||
+        !Array.isArray(data.residents) ||
+        data.residents.length !== count
+      )
+        return;
+      const valid = data.residents.every(
+        (p: Resident, i: number) =>
+          inRange(p.room, rooms.length - 1) &&
+          (p.next === -1 || inRange(p.next, rooms.length - 1)) &&
+          inRange(p.remaining, 32) &&
+          [p.hunger, p.fatigue, p.company].every((n) => inRange(n, 100)) &&
+          Array.isArray(p.friends) &&
+          p.friends.length <= 4 &&
+          p.friends.every((b: Bond) => inRange(b.peer, count - 1) && b.peer !== i && inRange(b.strength, 100)),
+      );
+      if (valid) {
+        residents = data.residents;
+        step = data.step;
+      }
+    } catch {
+      /* Corrupt saves and restricted storage start a fresh local world. */
+    }
+  }
+
+  function save() {
+    if (step === undefined) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ layout, step, residents }));
+    } catch {
+      /* Continue in memory if the browser disallows storage. */
+    }
+    savedAt = step;
+  }
+
+  // Two-minute gatherings every twelve minutes, rotating through real venues.
+  function gathering(t: number) {
+    if (!venues.length || t % 144 >= 24) return;
+    return venues[Math.floor(t / 144) % venues.length];
+  }
+
+  function advance(t: number) {
+    const hour = new Date(t * stepMs - 10800000).getUTCHours();
+    const lunch = hour === 12 || hour === 19;
+    const night = hour >= 22 || hour < 6;
+    const special = gathering(t);
+    const occupancy = floors.map(() => 0);
+    const hosts = floors.map(() => 0);
+    const groups = rooms.map((): number[] => []);
+    residents.forEach((p, i) => {
+      groups[p.room].push(i);
+      occupancy[rooms[p.room].level]++;
+      if (p.next === -1) hosts[rooms[p.room].level]++;
+    });
+    residents.forEach((p, i) => {
+      const { seed, agent, home, profile } = people[i];
+      const here = rooms[p.room];
+      const together = groups[p.room];
+      const peer = together[(together.indexOf(i) + 1) % together.length];
+      p.hunger = Math.max(0, Math.min(100, p.hunger + (here.food ? -8 : lunch ? 4 : 2)));
+      p.fatigue = Math.max(0, Math.min(100, p.fatigue + (here.quiet ? -8 : night ? 3 : 1)));
+      p.company = Math.max(
+        0,
+        Math.min(100, p.company + (peer !== i ? -6 : agent.personality === 'social' ? 5 : 3)),
+      );
+      if (t % 60 === 0) p.friends = p.friends.filter((b) => --b.strength > 0);
+      if (peer !== i && t % 4 === 0) {
+        const gain = 2 + affinity(profile, people[peer].profile);
+        remember(p, peer, gain);
+        remember(residents[peer], i, gain);
+      }
+      if (--p.remaining > 0) return;
+      const wasHost = p.next === -1;
+      let target = p.next;
+      p.next = -1;
+      if (target === -1) {
+        let best = -Infinity;
+        rooms.forEach((room, j) => {
+          // Leave a host on quiet floors until a visitor can take over.
+          if (room.level !== here.level && hosts[here.level] <= 1) return;
+          const crowd = occupancy[room.level];
+          const friend = p.friends.find((b) => residents[b.peer].room === j);
+          const favorite = [profile.favorite, profile.circle, profile.sport].some((key) => key === room.key);
+          const score =
+            (lifeSeed(seed + '/' + t + '/' + j) % 37) +
+            (room.food ? p.hunger : 0) +
+            (room.quiet ? p.fatigue : 0) +
+            (groups[j].length && p.room !== j ? p.company / 2 : 0) +
+            (friend ? 10 + friend.strength / 3 : 0) +
+            (favorite ? 24 : 0) +
+            (j === home && hour >= 8 && hour < 18 ? 18 : 0) +
+            (special === room ? 70 : 0) -
+            (p.room === j ? 40 : 0) -
+            Math.max(0, crowd - 1) * 22 -
+            (crowd >= 5 ? 160 : 0);
+          if (score > best) {
+            best = score;
+            target = j;
+          }
+        });
+        if (
+          reception >= 0 &&
+          here.key !== 'reception' &&
+          rooms[target].key !== 'reception' &&
+          here.outside !== rooms[target].outside
+        ) {
+          if (occupancy[rooms[reception].level] >= 5) {
+            p.remaining = 3;
+            return;
+          }
+          p.next = target;
+          target = reception;
+        }
+      }
+      // Phaser owns physical departure, lift queue and arrival for each change of floor.
+      if (wasHost) hosts[here.level]--;
+      if (p.next === -1) hosts[rooms[target].level]++;
+      occupancy[here.level]--;
+      occupancy[rooms[target].level]++;
+      p.room = target;
+      p.remaining = p.next >= 0 ? 5 : 10 + ((seed + t) % 13);
+    });
+  }
+
+  function tick(now: number): OfficeAgent[] {
+    const current = Math.floor(now / stepMs);
+    if (step === undefined) restore(current);
+    if (step === current && snapshot.length) return snapshot;
+    step = Math.max(Math.min(current, step ?? current), current - catchUpSteps);
+    while (step < current) advance(++step);
+    const special = gathering(current);
+    snapshot = residents.map((p, i) => {
+      const { agent, profile } = people[i];
+      const room = rooms[p.room];
+      const object = room.objects[(i + Math.floor(current / 5)) % room.objects.length];
+      const task =
+        p.next >= 0 ? 'Na recepção' : room === special ? special.title! : (object?.name ?? room.area.name);
+      const friend = p.friends.find((b) => residents[b.peer].room === p.room);
+      return {
+        ...agent,
+        floorId: room.floor.id,
+        areaId: room.area.id,
+        task,
+        pace: profile.pace,
+        update: friend ? 'Com ' + people[friend.peer].agent.name : room.floor.name,
+        status: room.food || room.quiet ? 'break' : 'idle',
+        activity: room.food ? 'meal' : room.quiet ? 'rest' : undefined,
+      };
+    });
+    if (current - savedAt >= 6) save();
+    return snapshot;
+  }
+
+  function event() {
+    if (step === undefined) return;
+    const room = gathering(step);
+    if (room)
+      return {
+        title: room.title,
+        floorId: room.floor.id,
+        areaId: room.area.id,
+        until: (step - (step % 144) + 24) * stepMs,
+      };
+  }
+
+  return { tick, save, event };
+}

@@ -1,0 +1,34 @@
+import { it, expect } from 'vitest';
+import { choose } from './director';
+import { extraFloors } from './venues';
+import { starterAgents } from '../officeModel';
+const floors = extraFloors();
+const people = floors.map((f, i) => ({
+  ...starterAgents[0],
+  id: 'visitor' + i,
+  floorId: f.id,
+  areaId: f.areas[0].id,
+}));
+it('frames the gathering once, then finds a different occupied location', () => {
+  const event = { floorId: people[0].floorId, areaId: people[0].areaId!, title: 'Visita' };
+  expect(choose('cinema', 0, floors, people, [], event).id).toBe('city');
+  expect(choose('cinema', 1, floors, people, [], event)).toMatchObject({
+    id: event.floorId,
+    follow: 'visitor0',
+  });
+  expect(choose('cinema', 2, floors, people, [event.floorId], event).id).not.toBe(event.floorId);
+  expect(choose('cinema', 3, floors, people, [], event).id).toBe('tower');
+  expect(choose('cinema', 4, floors, people.slice(1), [], event).id).not.toBe(event.floorId);
+});
+it('keeps panoramic shots fixed and distinguishes open studios from leisure areas', () => {
+  for (const m of ['city', 'tower'] as const) expect(choose(m, 5, floors, people, []).id).toBe(m);
+  const pair = people.filter((a) => /warehouse|arena/.test(a.floorId));
+  expect(choose('work', 1, floors, pair, []).id).toBe('world12-warehouse');
+  expect(choose('relax', 1, floors, pair, []).id).toBe('world12-arena');
+});
+it('visits quiet venues even when other destinations stay crowded', () => {
+  const history: string[] = [];
+  const crowd = people.concat(people.slice(1), people.slice(1));
+  for (let i = 0; i < floors.length; i++) history.unshift(choose('office', i, floors, crowd, history).id);
+  expect(new Set(history).size).toEqual(floors.length);
+});

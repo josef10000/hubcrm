@@ -8,7 +8,7 @@ import { createScene, type Scene } from './scene';
 import { containsTower, lots, parks } from './layout';
 import './city.css';
 
-type Props = Omit<Scene, 'weather'> & { onExit: () => void; onOffice: () => void };
+type Props = Omit<Scene, 'weather'> & { watchOnly?:boolean; flyover?:boolean; onExit: () => void; onOffice: () => void };
 export default function HubCity(props: Props) {
   const audio = useContext(TourAudio);
   const mixer = audio?.mixer;
@@ -37,8 +37,9 @@ export default function HubCity(props: Props) {
     let raf = 0,
       last = -Infinity,
       dirty = true;
-    view.current = restore();
+    view.current = state.current.watchOnly ? { ...defaultView(), zoom: 1.19 } : restore();
     const shown = { ...view.current };
+    const started = performance.now();
     let save = 0;
     wake.current = () => {
       dirty = true;
@@ -63,6 +64,12 @@ export default function HubCity(props: Props) {
       const w = el.width,
         h = el.height,
         fit = Math.min(w / 1920, h / 1080);
+      // Slowly approach the tower only in the automatic programme. The fixed view never moves.
+      if (state.current.flyover && !motion.matches) {
+        const phase = Math.min(1, (t-started)/16000);
+        const sweep = Math.sin(Math.PI * phase);
+        view.current = { zoom: 1.19 + .64 * phase * phase, x: 105 * sweep, y: -50 * sweep };
+      }
       const target = limit(view.current, w, h);
       for (const key of ['zoom', 'x', 'y'] as const) {
         const gap = target[key] - shown[key];
@@ -145,7 +152,7 @@ export default function HubCity(props: Props) {
     raf = requestAnimationFrame(frame);
     return () => {
       window.clearTimeout(save);
-      persist(view.current);
+      if (!state.current.watchOnly) persist(view.current);
       el.ondblclick = null;
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
@@ -168,7 +175,7 @@ export default function HubCity(props: Props) {
                 : 'loading'
         }
       />
-      <nav aria-label="Controles da Hub City" className="office-tour-dock">
+      {!props.watchOnly && <nav aria-label="Controles da Hub City" className="office-tour-dock">
         <button type="button" aria-label="Afastar" onClick={() => zoom(0.8)}>
           <Minus size={18} />
         </button>
@@ -194,7 +201,7 @@ export default function HubCity(props: Props) {
         <button type="button" aria-label="Sair da Hub City" onClick={props.onExit}>
           <Minimize2 size={18} />
         </button>
-      </nav>
+      </nav>}
     </div>
   );
 }

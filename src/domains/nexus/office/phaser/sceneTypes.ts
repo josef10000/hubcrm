@@ -19,6 +19,7 @@ export interface OfficeSceneState {
   registry?: LiftRegistry;
   floorColor: string;
   floorStyle: string;
+  watchOnly?: boolean;
   editing: boolean;
   animated: boolean;
   reducedMotion: boolean;

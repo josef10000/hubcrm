@@ -1,19 +1,20 @@
+import {viewerKits} from './world12/venueArt';
 import {lifeFloor} from './lifeFloors';
 import {districts,itinerary} from './city';
 import {expect,it} from 'vitest';
-import {kitFloor,kitKeys,kits,installClubs} from './floorKit';
+import {kitKey,kitFloor,kitKeys,kits,installClubs} from './floorKit';
 import {officeSpot,officeRoute} from './officeNavigation';
 import {landing} from './phaser/liftTraffic';
 import {planOfficeLife} from './useOfficeLife';
 import {starterAgents,starterFloors} from './officeModel';
 import {destination} from './lifeCycle';
 
-it.each([...kitKeys,'cinema'])('reaches every station in %s and reserves it for one free visitor', key=>{
+it.each([...kitKeys,...Object.keys(viewerKits),'cinema'])('reaches every station in %s and reserves it for one free visitor', key=>{
   const floor=key==='cinema'?lifeFloor('org','cinema'):kitFloor(key,'org','level');
   const {stations,walls}=kits[key];
   const obstacles=[...walls,{x:500,y:48,w:1000,h:76}];
   const lift=landing(floor.props!,obstacles,floor.areas)!;
-  expect(destination(floor)).toBe(key);
+  expect(Object.hasOwn(viewerKits,key)?kitKey(floor.areas):destination(floor)).toBe(key);
   if(key==='cinema'){
     expect(floor.areas).toHaveLength(1);
     expect(stations).toHaveLength(48);

@@ -1,0 +1,10 @@
+{
+  "name": "Hub City TV",
+  "short_name": "Hub City",
+  "start_url": "/world/",
+  "scope": "/world/",
+  "display": "standalone",
+  "background_color": "#091d32",
+  "theme_color": "#091d32",
+  "icons": [{ "src": "/hub-central.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -87,14 +87,14 @@ export function PhaserOffice({ state }: { state: OfficeSceneState }) {
   return (
     <div ref={host} className="office-phaser-host" aria-label="Escritório de agentes no Phaser">
       {!touring && <Ambience zoom={(n) => sceneRef.current?.zoomBy(n)} />}
-      <button
+      {!state.watchOnly && <button
         type="button"
         className="office-camera-reset"
         onClick={() => sceneRef.current?.resetCamera()}
         title="Arraste para explorar e use a roda do mouse para zoom"
       >
         Visão geral
-      </button>
+      </button>}
       {error && (
         <p role="alert">Não foi possível carregar o escritório. Atualize a página para tentar novamente.</p>
       )}

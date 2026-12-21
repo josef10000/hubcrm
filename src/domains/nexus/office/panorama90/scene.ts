@@ -8,7 +8,8 @@ import { tower, towerLive } from './tower';
 import { park, parkLive } from './parks';
 import { movement } from './movement';
 import { lane, cycle } from './streetClock';
-import { weatherDynamics, type Conditions } from '../phaser/sky';
+import { flyby, grove, railway } from './ambience';
+import { paintSky, sunlight, weatherDynamics, type Conditions } from '../phaser/sky';
 import type { CityVisual60, CityData60 } from '../cityTypes60';
 
 type Pen = CanvasRenderingContext2D;
@@ -48,10 +49,11 @@ function ocean(c: Pen, night: number, hour: number) {
   water.addColorStop(0.5, dark ? '#103555' : '#339cae');
   water.addColorStop(1, dark ? '#0b213d' : '#1b7797');
   c.fillStyle = water;
-  c.fillRect(-960, -558, 1920, 1080);
+  c.clearRect(-960, -558, 1920, 78);
+  c.fillRect(-960, -480, 1920, 1002);
   for (let k = 0; k < 4100; k++) {
     c.fillStyle = k % 3 ? '#d3fbff16' : '#00375420';
-    c.fillRect(((k * 347) % 1920) - 960, ((k * k * 13) % 1079) - 558, 2 + (k % 21), 1 + (k % 2));
+    c.fillRect(((k * 347) % 1920) - 960, ((k * k * 13) % 1001) - 480, 2 + (k % 21), 1 + (k % 2));
   }
   for (const side of [-1, 1]) {
     // Rocky islands, a lighthouse and a small timber pier.
@@ -152,14 +154,32 @@ function ocean(c: Pen, night: number, hour: number) {
 }
 function works(c: Pen, t: number, stage: number) {
   diamond(c, 0, 0, 66, '#a98866');
-  for (let k = 0; k <= stage; k++) diamond(c, 0, -k * 6, 36, k === stage ? '#b7b9c1' : '#535664');
+  for (const d of [-1, 1]) {
+    for (let k = 0; k < 6; k++) {
+      c.fillStyle = k % 2 ? '#ee7848' : '#fae8b8';
+      c.fillRect(d * (14 + k * 7) - 4, 21 - k * 3.5, 8, 4);
+    }
+  }
+  if (!stage) return;
+  diamond(c, 0, 0, 36, stage === 1 ? '#78563e' : '#b7b9c1');
+  if (stage >= 3) {
+    for (let k = 0; k < (stage === 4 ? 3 : 2); k++) {
+      const y = -k * 12;
+      for (const x of [-33, 0, 30]) {
+        c.fillStyle = '#46526a';
+        c.fillRect(x, y + 3 - Math.abs(x) * 0.51, 4, 14);
+      }
+      diamond(c, 0, y - 12, 36, '#687581');
+      diamond(c, 0, y - 15, 36, '#d8d8ca');
+    }
+  }
   c.fillStyle = '#ffb73a';
-  c.fillRect(-27, -60, 5, 64);
-  c.fillRect(-44, -60, 72, 4);
+  c.fillRect(-41, -83, 5, 85);
+  c.fillRect(-54, -83, 92, 4);
   const x = 7 + Math.sin(t * 0.5) * 18;
   c.fillStyle = '#303143';
-  c.fillRect(x, -56, 1, 18 + Math.sin(t) * 8);
-  c.fillRect(x - 4, -38 + Math.sin(t) * 8, 9, 5);
+  c.fillRect(x, -79, 1, 18 + Math.sin(t) * 8);
+  c.fillRect(x - 4, -61 + Math.sin(t) * 8, 9, 5);
   for (let i = 0; i < 3; i++) {
     const u = Math.sin(t + i) * 17;
     c.fillStyle = '#20334b';
@@ -171,6 +191,10 @@ function works(c: Pen, t: number, stage: number) {
 export function createScene() {
   const base = layer(),
     logo = new Image();
+  const skyline = document.createElement('canvas');
+  skyline.width = 960;
+  skyline.height = 60;
+  const sky = skyline.getContext('2d')!;
   const sprites = new Map<number, HTMLCanvasElement>();
   logo.src = '/hub-central.svg';
   let signature = '',
@@ -210,8 +234,8 @@ export function createScene() {
         sprites.set(seed, tile);
         const art = tile.getContext('2d')!;
         art.translate(100, tile.height - 55);
-        if (stage >= 0 && stage < 6) diamond(art, 0, 0, 72, '#c2ac83');
-        else if (stage === 6)
+        if (stage >= 0 && stage < 5) diamond(art, 0, 0, 72, '#c2ac83');
+        else if (stage >= 5)
           building(
             art,
             ['mall', 'office', 'studio', 'tech', 'warehouse', 'bank'][k],
@@ -232,6 +256,12 @@ export function createScene() {
     const pulse = signals(s.commerce, now);
     if (previous >= 0 && s.agents > previous) arrival = now + 10000;
     previous = s.agents;
+    if (top < -480) {
+      // Keep the islands in front of the same horizon seen through office windows.
+      const solar = w && now - w.updated < 1800000 ? w : undefined;
+      paintSky(sky, sunlight(now, 'auto', solar), now, !!w?.rain, w?.clouds ?? 0, still, false, false);
+      c.drawImage(skyline, -960, -558, 1920, 78);
+    }
     c.drawImage(base.canvas, -960, -558);
     const {wetness, drift, showers} = weatherDynamics(w,now);
     if (wetness) {
@@ -260,7 +290,7 @@ export function createScene() {
     }
     for (let i = 0; i < 100; i++) {
       c.fillStyle = '#fcfff952';
-      c.fillRect(Math.sin(t * 0.3 + i) * 30 + ((i * 257) % 1900) - 950, ((i * 271) % 1070) - 550, 6, 1);
+      c.fillRect(Math.sin(t * 0.3 + i) * 30 + ((i * 257) % 1900) - 950, ((i * 271) % 995) - 476, 6, 1);
     }
     for (const d of [-1, 1]) {
       const bx = d * (630 + ((t * 6 + 90 * d + 190) % 280)),
@@ -276,17 +306,7 @@ export function createScene() {
       c.save();
       c.translate(d * 450, 306);
       c.transform(d, -0.51, 0, 1, 0, 0);
-      for (let j = 0; j < 5; j++) {
-        const progress = (t + (d + 1) * 10) % 36;
-        const x = Math.min(545, Math.max(0, Math.abs(progress - 18) - 2) * 36) + j * 41;
-        if (x < 0 || x > 520) continue;
-        c.fillStyle = '#e0ecee';
-        c.fillRect(x, -18, 39, 20);
-        c.fillStyle = '#db583b';
-        c.fillRect(x, -5, 39, 4);
-        c.fillStyle = night > 0.5 ? '#ffcf7a' : '#294662';
-        for (let i = 0; i < 5; i++) c.fillRect(x + 2 + i * 7, -14, 5, 6);
-      }
+      railway(c, t, d, night, hour);
       c.restore();
       c.save();
       c.translate(d * 450, 306);
@@ -361,16 +381,28 @@ export function createScene() {
       const tile = sprites.get(seed)!;
       if (x + 100 < left || x - 100 > right || y + 55 < top || y - tile.height + 55 > bottom) continue;
       c.drawImage(tile, x - 100, y - tile.height + 55);
-      const stage = stages[expansion.indexOf(seed)];
+      const stage = stages[expansion.indexOf(seed)] ?? -1;
       c.save();
       c.translate(x, y);
-      if (stage >= 0 && stage < 6) works(c, t, stage);
+      if (stage >= 0 && stage < 5) works(c, t + seed, stage);
       else if (kind === 'hq') {
         towerLive(c, t, night, working, celebrate, v.level);
         stations(c, s.agents, now < arrival, recent(v.events.goal), t);
       }
-      else if (parks.has(kind) && stage !== 6) parkLive(c, kind, t + seed, night);
-      if (detail && !(stage >= 0 && stage < 6)) {
+      else if (parks.has(kind) && stage < 0) parkLive(c, kind, t + seed, night);
+      if (stage === 5) {
+        // Inauguration ribbon and balloons. Stage six removes the decorations.
+        c.fillStyle = '#ee4138';
+        c.fillRect(-18, 20, 36, 3);
+        for (const d of [-1, 1]) {
+          const y = Math.sin(t * 2 + d) * 2;
+          c.fillStyle = '#fff1c1';
+          c.fillRect(d * 18, y + 3, 1, 20 - y);
+          c.fillStyle = d > 0 ? '#ffad3e' : '#31daba';
+          c.fillRect(d * 18 - 3, y - 4, 7, 8);
+        }
+      }
+      if (detail && !(stage >= 0 && stage < 5)) {
         c.save();
         c.translate(-27, 26);
         c.transform(1, 0.51, 0, 1, 0, 0);
@@ -390,18 +422,8 @@ export function createScene() {
         }
         c.restore();
       }
-      if (kind === 'garden' || kind === 'park') {
-        for (let i = 0; i < 6; i++) {
-
-          c.fillStyle = night > 0.5 ? '#6c975a' : '#c0d970';
-          c.fillRect(
-            (((t * drift * 22 + i * 29) % 60 + 60) % 60) - 30,
-            Math.sin(t + i * 4) * 8 + i * 3,
-            3,
-            2,
-          );
-        }
-      }
+      if (stage < 0 && (kind === 'garden' || kind === 'park'))
+        grove(c, t + seed, night, drift, kind === 'garden', !!w?.rain);
       if (kind === 'plaza' && s.season) {
         for (let i = -6; i <= 6; i++) {
           c.fillStyle = ['#ff5566', '#ffe382', '#66fbbe'][Math.floor(t + i + 7) % 3];
@@ -457,7 +479,12 @@ export function createScene() {
       c.fillStyle = '#141d36';
       c.fillRect(x, y - 46, 2, 19);
       c.fillStyle = ['#ff9f43', '#f04d50', '#55d982', '#389dda', '#ffcb54', '#cb8cfc'][i];
-      c.fillRect(x + 2, y - 46, 12 + Math.sin(t + i) * 2, 7);
+      const direction = drift < 0 ? -1 : 1;
+      const width = 2 + Math.abs(drift);
+      for (let part = 0; part < 5; part++) {
+        const wave = Math.sin(t * (2 + Math.abs(drift) * 4) + i - part) * part * 0.45;
+        c.fillRect(x + 1 + direction * part * width, y - 46 + wave, direction * (width + 0.5), 7);
+      }
     }
     if (now < arrival) {
       c.fillStyle = '#ffb238';
@@ -468,12 +495,18 @@ export function createScene() {
         c.fillStyle = ['#fbc459', '#3dfbdf', '#ff7584'][i % 3];
         c.fillRect(Math.sin(i * 7 + t) * 75, -175 + ((t * 39 + i * 27) % 144), 3, 4);
       }
-    if (!w?.rain)
+    if (!w?.rain && !w?.fog && !w?.storm && !still) flyby(c, t, night, drift);
+    if (!w?.rain && night < 0.5)
       for (let i = 0; i < 11; i++) {
-        const x = ((t * 23 + i * 9) % 2150) - 1060,
+        const x = ((t * 23 + 520) % 2150) - 1060 + i * 11,
           y = -296 + Math.sin(i * 5) * 36 + Math.sin(t * 0.4) * 26;
         c.fillStyle = '#182d4e';
-        for (const d of [-1, 1]) c.fillRect(x + d * 3, y + Math.round(Math.sin(t * 6 + i) * 2), 5, 2);
+        c.fillRect(x, y, 3, 2);
+        for (const d of [-1, 1]) {
+          const flap = Math.round(Math.sin(t * 6 + i) * 2);
+          c.fillRect(x + d * 3, y + flap, 3, 2);
+          c.fillRect(x + d * 5, y + flap * 2, 3, 1);
+        }
       }
     c.fillStyle = 'rgba(255,134,64,' + gold * 0.18 + ')';
     c.fillRect(-960, -558, 1920, 1080);
@@ -483,12 +516,12 @@ export function createScene() {
       if (w.rain) {
         c.strokeStyle = '#d4edff68';
         c.beginPath();
-        const wind = -drift * 9;
+        const wind = drift * 9;
         for (let i = 0; i < 320 + Math.min(800, (w.rainRate ?? 1) * 90); i++) {
-          const x = ((i * 283 + Math.abs(100000 - (t % 100) * wind * 24)) % 1920) - 960,
+          const x = (((i * 283 + t * wind * 35) % 1920 + 1920) % 1920) - 960,
             y = ((i * 277 + t * 350) % 1080) - 558;
           c.moveTo(x, y);
-          c.lineTo(x - wind, y + 10);
+          c.lineTo(x + wind, y + 10);
         }
         c.stroke();
       }
