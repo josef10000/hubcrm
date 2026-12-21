@@ -537,10 +537,10 @@ export default function AgentOfficeView() {
       <TourAudio.Provider value={audio.cue}>
       <section className="agent-office-map-column">
         {fixed?<Suspense fallback={<button type="button" onClick={toggleFullscreen}>Sair da Hub City</button>}>
-          <HubCity season={seasonalActive?eventSettings.season.name:undefined} celebration={activeCelebration?.title} visual={progress.visual} working={workingCount} sales={progress.data?.sales??0}
+          <HubCity key={orgId??"offline"} season={seasonalActive?eventSettings.season.name:undefined} celebration={activeCelebration?.title} visual={progress.visual} working={workingCount} sales={progress.data?.sales??0}
             agents={leaders.length} products={progress.products.length}
             niches={operations.filter(op=>op.kind==='niche').length}
-            physicalSales={progress.products.reduce((total,p)=>total+(p.kind==='physical'?p.sales??0:0),0)}
+            commerce={progress.data}
             onExit={toggleFullscreen} onOffice={()=>{setPanorama(false);changeRoute('inside');changeView('rotate-floors');}}/>
         </Suspense>:presenting && route==='city'  && viewFloor ? <CityPanorama key={progress.visual.level} progress={progress}
           cinematic

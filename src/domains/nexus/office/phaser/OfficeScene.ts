@@ -1,3 +1,4 @@
+import {CafeVisits,sip} from '../cafeVisit';
 import {faceHidden, footShadow, paintContact, propGeometry, roomScale} from "./officeDepth80";
 import {staffErrands,staffSocial,staffPace} from '../social70';
 import {glassWall,sharedBench,drawBench} from './glass70';
@@ -640,6 +641,7 @@ export class OfficeScene extends Phaser.Scene {
   private clearProps() {
     for (const object of [...this.children.list]) if (object.getData("officeProp")) object.destroy();
   }
+  private cafeVisits=new CafeVisits();
   private carried = new Map<string,{item:HeldItem;until:number}>();
   private characterKeys = new Set<string>();
   private texture(request: CharacterFrameRequest) {
@@ -722,6 +724,7 @@ export class OfficeScene extends Phaser.Scene {
       for (const id of this.actors.keys()) this.removeActor(id);
       this.viewedFloor = this.state.floorId;
       this.visits.clear();
+      this.cafeVisits.clear();
       this.traffic = new LiftTraffic();
     }
     // The local cast shares navigation, lift traffic, seats and object reservations.
@@ -752,7 +755,9 @@ export class OfficeScene extends Phaser.Scene {
       (this.exterior ? paintGate:paintLift)(this.shutters, entrance, this.viewport.stretch, this.traffic.open);
     const departures = [...this.actors.values()].filter((actor) => !active.has(actor.agent.id));
     const travelers = [...departures.map((a) => a.agent), ...cast];
-    const life = planOfficeLife(
+    const cafe=this.activityKey==='cafe'&&this.state.animated&&!this.state.editing&&!this.state.meeting;
+    if(!cafe)this.cafeVisits.clear();
+    const life = cafe?this.cafeVisits.plan(cast,time):planOfficeLife(
       cast,
       this.state.areas,
       this.state.props,
@@ -760,7 +765,7 @@ export class OfficeScene extends Phaser.Scene {
       Date.now(),
       this.visits,
     );
-    if(!this.state.meeting && this.state.animated && !this.state.editing)
+    if(!cafe && !this.state.meeting && this.state.animated && !this.state.editing)
       staffErrands(this.state.crew??[],this.state.agents,this.state.props,life);
     this.reservations = [];
     const occupied=new Set<number>();
@@ -933,7 +938,7 @@ export class OfficeScene extends Phaser.Scene {
         time > actor.nextPlan &&
         (changed ||
           (!actor.route.length &&
-            Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) > (departing ? 4 : 36)))
+            Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) > (departing ? 4 : plan?.stationIndex!==undefined ? 14 : 25)))
       ) {
         actor.arrivedAt = 0;
         actor.goal = goal;
@@ -965,7 +970,7 @@ export class OfficeScene extends Phaser.Scene {
             : agent.personality === "active"
               ? 0.047
               : 0.039;
-        const braking = actor.route.length <= 2 ? Math.max(0.3, distance / 24) : 1;
+        const braking = actor.route.length <= 2 ? Phaser.Math.Clamp(distance / 24,0.3,1) : 1;
         actor.speed = Phaser.Math.Linear(actor.speed, time < actor.turnUntil ? 0 : maximum * braking * (employee&&!departing?staffPace(employee,actor,this.actors):1), 0.14);
         const speed = Math.min(distance, Math.min(delta, 60) * actor.speed);
         const point = {
@@ -996,7 +1001,7 @@ export class OfficeScene extends Phaser.Scene {
       )
         actor.arriving = false;
       if (!next && !actor.arrivedAt) actor.arrivedAt = time;
-      const arrived = !actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) < 26;
+      const arrived = !actor.route.length && Math.hypot(goal.x - actor.point.x, goal.y - actor.point.y) < (plan?.stationIndex!==undefined?15:26);
       if (arrived && !departing && !held && !this.state.editing && this.state.animated)
         this.visits.arrive(agent.id, plan, time);
       const companion = plan?.partner ? this.actors.get(plan.partner) : undefined;
@@ -1014,6 +1019,7 @@ export class OfficeScene extends Phaser.Scene {
       const stationary = !moving && !actor.route.length;
       const usingKit=arrived && stationary && !departing && !held && !this.state.editing && leisure && plan?.stationIndex!==undefined;
       if(usingKit && this.state.animated){
+        if(cafe)this.cafeVisits.arrive(agent.id,time);
         occupied.add(plan.stationIndex!);
         elapsed.set(plan.stationIndex!,still ? 0 : Math.max(0,time-actor.arrivedAt));
       }
@@ -1041,7 +1047,16 @@ export class OfficeScene extends Phaser.Scene {
       const social=employee&&!held&&!departing&&!this.state.editing ?
         staffSocial(employee,time,{moving,arrived,atStation,appearance,actors:this.actors,
           usingKit,briefing:!!briefing,celebrating,still,planLabel:plan?.label}):undefined;
-      const pose: Pose = social?.pose ?? (
+      const inConversation=cafe&&usingKit&&others.some(o=>o.arrivedAt&&!o.route.length&&
+        Math.hypot(o.point.x-actor.point.x,o.point.y-actor.point.y)<120);
+      const drinking=cafe&&usingKit&&lane!==undefined&&lane>=3&&lane<=6&&sip(useTime);
+      const pause=stationary&&leisure&&!social?.pose&&!still&&!usingKit&&!seat&&!plan?.propId&&!partner&&!held&&!departing&&!celebrating;
+      const beat=(time+agent.look*4813)%39000;
+      const cafePose:Pose = drinking ? 'drink' : seated ? 'sit' :
+        inConversation && Math.floor(time/2600)%2===Number(lane===1) ? 'talk' : 'stand';
+      const pose: Pose = pause&&beat<1600 ? 'stretch' :
+        pause&&beat>=27000&&beat<28200 ? 'groom' :
+        cafe&&usingKit ? cafePose : social?.pose ?? (
         briefing&&stationary&&arrived&&!still&&Math.floor(time/3200)%2===(employee?.briefingSeat===1?0:1)?'talk':
         actor.lap?'run':
         usingKit ? outdoorPose(plan.label)??(this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
@@ -1087,8 +1102,10 @@ export class OfficeScene extends Phaser.Scene {
       }
       // Pick up only after reaching a counter. Drop the prop immediately on real work.
       let item:HeldItem|undefined;
-      if(!leisure || held || this.state.editing)this.carried.delete(agent.id);
-      else if(!arrived){
+      if(!leisure || held || this.state.editing || departing)this.carried.delete(agent.id);
+      else if(cafe&&lane!==undefined&&!departing){
+        if(drinking||(lane>=2&&lane<=6&&!usingKit))item='coffee';
+      }else if(!arrived){
         const previous=this.carried.get(agent.id);
         item=plan?.tray?'tray':previous && previous.until>time?previous.item:undefined;
       }else if(plan && !departing){
@@ -1140,12 +1157,18 @@ export class OfficeScene extends Phaser.Scene {
         const anchor = furnishing.x * 10 * stretch + (plan.x - furnishing.x) * 10 * roomScale(stretch);
         screenX += (anchor - screenX) * reach;
       }
+      if(usingKit&&lane!==undefined&&this.kit?.stations[lane]){
+        const dx=this.kit.stations[lane].x-actor.point.x;
+        if(Math.abs(dx)<13)screenX+=dx*this.viewport.stretch*Math.min(1,useTime/240);
+      }
       // Ease into the pod while keeping the walk target in the clear aisle.
       const rest = this.activityKey==='nap' && plan?.stationIndex!==undefined && !held ? actor.sit : 0;
       const bed = rest ? this.kit?.stations[plan!.stationIndex!] : undefined;
       const drawX = bed ? Phaser.Math.Linear(screenX,bed.x*this.viewport.stretch+15,rest) : screenX;
+      const align=arrived&&!held&&!departing&&(usingKit||!!furnishing)&&!actor.lap&&Math.abs(goal.y-actor.point.y)<=12?
+        (goal.y-actor.point.y)*Math.min(1,useTime/220):0;
       const drawY = held ? actor.point.y + (1 - this.traffic.open) * (this.exterior?26:-10) :
-        bed ? Phaser.Math.Linear(actor.point.y,bed.y-74,rest) : actor.point.y;
+        bed ? Phaser.Math.Linear(actor.point.y,bed.y-74,rest) : actor.point.y+align;
       actor.sprite
         .setAngle(-90*rest)
         .setScale((furnishing && isAmenity(furnishing.kind) ? .9 : .76) * roomScale(this.viewport.stretch))
@@ -1157,7 +1180,7 @@ export class OfficeScene extends Phaser.Scene {
             pose,
             frame,
             ...expression,
-            held: item??social?.held??(moving && time<actor.completedUntil?'papers':undefined),
+            held: cafe?item:item??social?.held??(moving && time<actor.completedUntil?'papers':undefined),
             seated,
             seatProgress: Math.round(actor.sit * 5) / 5,
           }),
@@ -1230,8 +1253,8 @@ export class OfficeScene extends Phaser.Scene {
       footShadow(actor.shadow,drawX,drawY,actor.sprite.scaleX,
         this.sun.daylight*(this.state.weather?.rain ? .12 : 1),this.sun.shadow,
         actor.stride,moving&&!still,seated);
-      const x = screenX,
-        y = actor.point.y;
+      const x = drawX,
+        y = drawY;
       if (
         !held &&
         !this.state.editing &&

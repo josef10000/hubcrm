@@ -112,3 +112,11 @@ O Office usa sombras de contato, ordem de desenho pela posição do móvel, port
 Em Hub Office, **Hub City** abre a cidade inteira em tela cheia com câmera fixa. A roda e os botões ajustam o zoom. Arraste para explorar, centralize para recuperar o enquadramento e selecione a sede Hub Symples para entrar no Office. A opção **Tela cheia** mantém o passeio automático pelos interiores ou pela Cidade.
 
 Os 81 lotes formam uma cidade ilustrada. Obras e comemorações usam os sinais de progresso do Hub. Veículos, pedestres, animais e embarques são animações locais. O panorama acompanha a luz e o tempo de Carapicuíba com atualização meteorológica a cada 15 minutos. O ciclo de luz continua pelo relógio quando a consulta falha.
+
+## Hub City 10.0 — câmera, mobilidade e cafeteria
+
+A câmera fixa inicia em 145% no primeiro acesso. Use a roda sobre o destino ou clique duas vezes para aproximar. Arraste para percorrer os bairros e use **Centralizar cidade** para voltar à sede. Reduza até 100% para ver toda a costa. O navegador guarda o último enquadramento.
+
+As linhas 01, 02 e 03 têm cores e trajetos próprios, com menos veículos na madrugada. O trânsito, as viagens e os embarques são locais. O rio e as enseadas ocupam parte das antigas posições da grade. O Office e o passeio Cidade continuam disponíveis.
+
+No café, o agente reserva o balcão, retira a bebida, ocupa uma posição livre e devolve a xícara. As tarefas reais têm prioridade. O panorama usa o resumo comercial já disponível, com efeitos diferentes para vendas físicas e digitais, campanhas, recebimento de estoque e conexão do serviço da cidade. A atualização depende da próxima consulta do Hub.

@@ -1,3 +1,4 @@
+import {cupPosition,sip} from '../cafeVisit';
 import type Phaser from 'phaser';
 
 const ink='#192333',white='#fff2d3',brass='#ecb56d',shade='#18202f55';
@@ -21,19 +22,28 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
     }
   }
   const stretch=(ctx.getTransform?.().a||2)/2;
-  function mug(x:number,y:number){
-    ctx.save();ctx.translate(x,y);ctx.scale(.5/stretch,.5);
-    r(-5,0,11,2,shade);r(-4,-1,9,2,white);
-    f(1,-5,4,4,white);f(-3,-6,6,6,white);
-    r(-2,-5,4,2,'#854535');r(-1,-5,2,1,brass);
-    ctx.restore();
-  }
   if(key==='cafe'){
     r(0,38,500,282,'#754937');
     for(let y=38;y<320;y+=9)for(let x=y%2?-31:0;x<500;x+=62){
       r(x,y,61,8,(x+y)%3?'#bb8056':'#cd925f');r(x,y,61,1,'#ffe6af66');r(x+7,y+3,16,1,'#7040393d');
     }
+    // Woven mats and counter light stay below the collision-free walking surface.
+    for(const x of [164,336]){
+      f(x-36,192,72,80,'#375754','#603d37');
+      f(x-34,194,68,76,'#395351','#dda35c');
+      for(let row=196;row<269;row+=4){
+        r(x-32,row,64,1,'#a6b28332');
+        for(const side of [-31,29])r(x+side,row,2,2,'#e9b976');
+      }
+      for(let i=-32;i<33;i+=3){
+        r(x+i,190,1,2,'#dfb16f');r(x+i,272,1,2,'#dfb16f');
+      }
+    }
     for(const x of [25,475])for(const y of [83,303])plant(x,y);
+    for(const x of [224,271,338]){
+      for(let k=0;k<6;k++)r(x-14+k*2,135+k,28-k*4,1,'#ffe3aa22');
+      for(const side of [-1,1])r(x+side*2,139,1,3,'#edc783');
+    }
     slab(108,39,284,33,9,'#36615a','#775041');
     for(const x of [114,310])for(const y of [45,60]){
       f(x,y+7,76,4,'#d18a50');
@@ -64,7 +74,7 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
     f(-21,-20,42,7,'#bb4a38');r(-18,-18,30,1,'#ef926b');
     f(-33,-12,10,14,'#434853');f(-34,-19,12,9,'#724238');
     ctx.restore();
-    for(const x of [-11,10])mug(166+x/stretch,112);
+
     f(314,96,66,19,'#7c4e3a');
     ctx.save();ctx.translate(314,0);ctx.scale(1/stretch,1);
     for(const y of [99,107])for(let i=0;i<Math.floor(66*stretch/8);i++){
@@ -74,14 +84,23 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
     ctx.restore();
     r(314,96,66,19,'#c3eef12b');r(315,96,64,1,white);
     for(let i=0;i<16;i++)r(358-i,98+i,3,1,'#ffffff52');
-    for(const x of [224,271]){r(x-5/stretch,109,10/stretch,5,'#644034');mug(x,112);}
+    for(const x of [224,271]){r(x-5/stretch,113,10/stretch,4,'#644034');}
+    for(const x of [204,296]){
+      for(let i=0;i<10;i++)r(x-7-i,89+i*3,14+i*2,3,'#ffca6a16');
+    }
+    f(335,115,22,3,'#b98d59');
+    for(let j=0;j<4;j++)r(340,109+j*1.5,12,1,white);
+    for(const x of [109,387]){
+      r(x,92,1,15,'#433448');r(x-3,90,8,4,'#f3ab63');
+      for(let j=0;j<5;j++)r(x-j*2,94+j*3,1,3,'#43804c');
+    }
     for(const x of [24,411]){
       f(x,159,65,86,'#2c6058');f(x+4,163,57,78,'#417669',brass);
       for(const y of [166,225]){slab(x+6,y,53,12,3,'#ac4939','#702d37');r(x+9,y+2,46,2,'#e68e57');}
-      slab(x+11,192,43,18,6,'#da975b','#754038');mug(x+22,199);mug(x+43,206);
+      slab(x+11,192,43,18,6,'#da975b','#754038');
     }
     for(const x of [140,312]){
-      slab(x,204,48,26,9,'#c97b47','#764440');mug(x+23,222);
+      slab(x,204,48,26,9,'#c97b47','#764440');
       ctx.save();ctx.translate(x+9,216);ctx.scale(.36/stretch,.36);plant(0,0);ctx.restore();
       ctx.save();ctx.translate(x+24,249);ctx.scale(1/stretch,1);
       slab(-7,0,14,9,5,'#275c56','#684538');ctx.restore();
@@ -89,7 +108,23 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
   }else if(key==='nap'){
     r(0,38,500,282,'#33415b');
     for(let y=38;y<320;y+=8)for(let x=0;x<500;x+=10)r(x+(y%3),y,3,1,'#637396');
+    // Woven mats and counter light stay below the collision-free walking surface.
+    for(const x of [164,336]){
+      f(x-36,192,72,80,'#375754','#603d37');
+      f(x-34,194,68,76,'#395351','#dda35c');
+      for(let row=196;row<269;row+=4){
+        r(x-32,row,64,1,'#a6b28332');
+        for(const side of [-31,29])r(x+side,row,2,2,'#e9b976');
+      }
+      for(let i=-32;i<33;i+=3){
+        r(x+i,190,1,2,'#dfb16f');r(x+i,272,1,2,'#dfb16f');
+      }
+    }
     for(const x of [25,475])for(const y of [83,303])plant(x,y);
+    for(const x of [224,271,338]){
+      for(let k=0;k<6;k++)r(x-14+k*2,135+k,28-k*4,1,'#ffe3aa22');
+      for(const side of [-1,1])r(x+side*2,139,1,3,'#edc783');
+    }
     for(const y of rows)for(const x of xs){
       f(x-46,y-34,92,94,'#4a536e','#bea580');f(x-43,y-31,86,88,'#545b7d','#303e59');
       slab(x-38,y-26,76,30,27,'#a7acc5','#6c789e');
@@ -154,16 +189,20 @@ export function drawAmenities(ctx:CanvasRenderingContext2D,key:string) {
   ctx.restore();
 }
 
-export function animateAmenities(g:Phaser.GameObjects.Graphics,key:string,t:number,occupied:Set<number>,online?:boolean) {
+export function animateAmenities(g:Phaser.GameObjects.Graphics,key:string,t:number,occupied:Set<number>,online?:boolean,elapsed?:ReadonlyMap<number,number>) {
   const r=(x:number,y:number,w:number,h:number,color:number,alpha=1)=>g.fillStyle(color,alpha).fillRect(Math.round(x)*2,Math.round(y)*2,w*2,h*2);
   if(key==='cafe'){
-    const busy=occupied.has(0)||occupied.has(1)||occupied.has(2);
+    const busy=occupied.has(0)||occupied.has(1);
     const stretch=g.scaleX||1;
     const queue=[0,1,2].filter(i=>occupied.has(i));
-    const serving=busy?queue[Math.floor(t/(1900*Math.PI))%queue.length]:-1;
-    const target=[224,271,303][serving]??250;
-    const reach=busy?(1-Math.cos(t/950))/2:0;
-    const center=250+(target-250)*reach;
+    const age=(i:number)=>elapsed?.get(i)??0;
+    const serving=queue.filter(i=>age(i)<4700).sort((a,b)=>age(b)-age(a))[0]??-1;
+    const target=[224,271,338][serving]??250;
+    const reach=serving<0?0:Math.min(1,age(serving)/1150);
+    const ageMs=age(serving);
+    const center=serving<0?250:serving===2?250+88*Math.sin(Math.PI*Math.min(1,ageMs/1400)):
+      ageMs<800?250-84*ageMs/800:ageMs>3200?target+(250-target)*Math.min(1,(ageMs-3200)/1500):
+      166+(target-166)*Math.max(0,Math.min(1,(ageMs-1200)/1450));
     // World pixels match the agents' 32 × 48 sprites. Only floor positions stretch.
     const pixel=(x:number,y:number,w:number,h:number,color:number)=>
       g.fillStyle(color).fillRect(Math.round(center*2)+x/stretch,212+y,w/stretch,h);
@@ -185,12 +224,18 @@ export function animateAmenities(g:Phaser.GameObjects.Graphics,key:string,t:numb
       r(166+14/stretch,95,2/stretch,2,0xffd974);
     }
     for(const i of occupied){
-      const x=[224,271,338,163,335,67,433][i];
-      const y=[109,109,97,219,219,203,196][i];
-      if(i===2){r(x-16,y,32,17,0xffdd8e,.28);continue;}
-      for(let j=0;j<5;j++){
-        const rise=(t/115+j*4)%20;
-        r(x+Math.sin(rise/3)*2,y-rise,1/stretch,2,0xfff9ed,.78-rise*.035);
+      if(i>6||i>=3&&sip(age(i))||i===2&&age(i)>950)continue;
+      const point=cupPosition(i);
+      const progress=i<2?Math.min(1,Math.max(0,(age(i)-1200)/1450)):1;
+      const x=166+(point.x-166)*progress,y=111+(point.y-111)*progress;
+      const dot=(dx:number,dy:number,w:number,h:number,color:number)=>
+        g.fillStyle(color).fillRect(Math.round(x*2)+dx/stretch,Math.round(y*2)+dy,w/stretch,h);
+      dot(-5,0,11,2,0xe6d8bd);dot(-3,-6,7,6,0xfff8e8);dot(4,-5,2,3,0xfff8e8);
+      dot(-2,-6,5,2,0x73391f);
+      if(i<2&&age(i)<1100)dot(-1,-13,2,7,0x8f5232);
+      if(i!==2)for(let j=0;j<3;j++){
+        const rise=(t/165+j*4)%12;
+        r(x+Math.sin(rise/3)/stretch,y-4-rise,1/stretch,2,0xfff9ed,.68-rise*.045);
       }
     }
   }else if(key==='nap'){

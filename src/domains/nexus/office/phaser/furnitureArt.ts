@@ -43,7 +43,7 @@ export function drawOfficeFurniture(
     rect(18, 11, 16, 13, 0x3d6578);
     rect(20, 11, 2, 13, 0x81a1a4);
     rect(23, 15, 9, 1, gold);
-    mug(art, 58, 19);
+    if(kind==="desk")mug(art, 58, 19);
     return;
   }
   if (kind === "plant") {
@@ -156,7 +156,7 @@ export function drawOfficeFurniture(
     rect(36, 8, 8, 9, 0xd3b080);
     panel(37, 10, 4, 5, 0xb74c35);
     panel(40, 8, 4, 5, 0x789548);
-    mug(art, 68, 10);
+
     return;
   }
   art

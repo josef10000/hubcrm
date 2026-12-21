@@ -146,6 +146,9 @@ export function paintActivity(g: Ink, a: Activity) {
     return;
   }
   if (plan?.label === "Gravando") {
+    g.lineStyle(2,0x27384b).lineBetween(cx,cy,x+hand*10,y-21);
+    g.fillStyle(0x202633).fillRoundedRect(x+hand*10-3,y-25,6,9,3);
+    g.fillStyle(0xa5bbc4).fillRect(x+hand*10-2,y-24,4,2);
     g.fillStyle(0x452632).fillRoundedRect(cx - 14, cy - 41, 28, 10, 3);
     g.fillStyle(0xfe665b, 0.76 + 0.21 * Math.cos(time / 330)).fillCircle(cx - 9, cy - 36, 2.5);
     for (let i = 0; i < 5; i++) {
@@ -176,6 +179,12 @@ export function paintActivity(g: Ink, a: Activity) {
         }
         g.fillStyle(0xff9571).fillRect(21, -20, 7, 4);
         steam(g, 12, -37, time);
+        // Frosted sliding panel and a towel on the outside rail.
+        const slide=Math.round(ease(elapsed/760)*23);
+        g.fillStyle(0xb3e0ea,.58).fillRect(12-slide,-31,23,40);
+        g.fillStyle(0xf0fcff,.7).fillRect(12-slide,-30,2,38);
+        g.fillStyle(0x78b2ce).fillRect(-25,-7,9,18);
+        g.fillStyle(0xc9eaf6).fillRect(-25,7,9,2);
       } else if (elapsed < 3300) {
         const opening = Math.min(1, elapsed / 550, (3300 - elapsed) / 550);
         g.fillStyle(0x39556d).fillRect(0, -22, Math.round(25 * opening), 35);
@@ -222,16 +231,22 @@ export function paintActivity(g: Ink, a: Activity) {
     case "kitchen-counter":
     case "coffee-table":
       if (elapsed < 4500) {
-        const u = p.kind === "kitchen-counter" ? width * 0.2 : 0;
+        const side = (x-cx)*Math.cos(angle)+(y-cy)*Math.sin(angle)<0?-1:1;
+        const u = p.kind === "kitchen-counter" ? width * 0.12 : side*width*.36;
         const v = p.kind === "kitchen-counter" ? -width * 0.13 : -5;
-        const dx = cx + u * Math.cos(angle) - v * Math.sin(angle);
-        const dy = cy + u * Math.sin(angle) + v * Math.cos(angle);
+        const handoff=ease((elapsed-3500)/1000);
+        const dx = (cx + u * Math.cos(angle) - v * Math.sin(angle))*(1-handoff)+(x+hand*8)*handoff;
+        const dy = (cy + u * Math.sin(angle) + v * Math.cos(angle))*(1-handoff)+(y-18)*handoff;
         g.setDepth(Math.max(cy + 2, y + 12))
           .fillStyle(0xffefdb)
           .fillRect(dx - 3, dy - 2, 7, 6);
         if (elapsed < 2700) g.fillStyle(0x804c33).fillRect(dx - 1, dy - 6, 2, 5);
         else steam(g, dx, dy - 2, time);
-      } else if ((elapsed - 4500) % 12500 < 3000) steam(g, x + 5, y - 22, time);
+      } else if ((elapsed - 4500) % 12500 < 3000) steam(g, x + hand*6, y - 22, time);
+      else {
+        g.fillStyle(0xfff1d6).fillRect(x+hand*8-3,y-17,6,6);
+        g.fillStyle(0x854731).fillRect(x+hand*8-2,y-17,4,2);
+      }
       break;
     case "workstation": {
       const drag = (elapsed % 7200) - 5100;

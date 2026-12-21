@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {containsTower,expansion,localLight,lots} from './layout';
-it('keeps the whole city inside the initial view with one accessible headquarters',()=>{
+it('keeps the whole city inside the overview with one accessible headquarters',()=>{
   expect(lots).toHaveLength(81);
   expect(new Set(lots.map(l=>l.seed)).size).toBe(81);
   expect(lots.filter(l=>l.kind==='hq')).toEqual([{x:0,y:0,seed:40,kind:'hq'}]);

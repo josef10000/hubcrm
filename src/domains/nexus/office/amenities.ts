@@ -1,3 +1,4 @@
+import {cafeStops} from './cafeVisit';
 import type { FloorKit } from './floorKit';
 import { animateAmenities, drawAmenities } from './phaser/amenitiesArt';
 
@@ -9,7 +10,7 @@ function make(key:string,name:string,color:string,boxes:Rect[],stops:Stop[]):Flo
     walls:boxes.map(([x,y,w,h])=>({x:x*2+w,y:y*2+h,w:w*2,h:h*2})),
     stations:stops.map(([x,y,label,facing,seated])=>({x:x*2,y:y*2,label,facing,...(seated?{seated}: {})})),
     draw:ctx=>drawAmenities(ctx,key),
-    animate:(g,t,occupied,online)=>animateAmenities(g,key,t,occupied,online),
+    animate:(g,t,occupied,online,elapsed)=>animateAmenities(g,key,t,occupied,online,elapsed),
   };
 }
 const xs=[72,190,310,428];
@@ -19,8 +20,7 @@ const rows=[86,210];
 export const amenities:Record<string,FloorKit>={
   cafe:make('cafe','Cafeteria','#ba8057',
     [...corners,[108,42,284,90],[24,160,65,85],[411,160,65,85],[140,204,48,36],[312,204,48,36]],
-    [[224,148,'Pedindo café','up'],[271,148,'Espresso','up'],[338,148,'Escolhendo um doce','up'],
-    [165,255,'Café','up',true],[335,255,'Café','up',true],[103,206,'Conversando','left'],[397,206,'Conversando','right']]),
+    cafeStops.map(stop=>[...stop] as Stop)),
   nap:make('nap','Cápsulas de descanso','#657795',
     [...corners,...rows.flatMap(y=>xs.map((x):Rect=>[x-38,y-25,76,56]))],
     rows.flatMap(y=>xs.map((x):Stop=>[x,y+44,'Cochilo','up',true]))),

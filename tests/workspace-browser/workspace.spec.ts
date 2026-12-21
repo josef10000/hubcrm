@@ -1510,9 +1510,13 @@ test('Hub City stays fixed and opens Office from the tower',async({page,request}
   await expect(page.getByRole('navigation',{name:'Controles da Hub City'})).toHaveCSS('opacity','0');
   await page.mouse.move(310,200);
   await page.getByRole('button',{name:'Aproximar',exact:true}).click();
+  await expect(canvas).toHaveAttribute('data-zoom','1.81');
+  await canvas.dblclick({position:{x:310,y:200}});
+  await expect(canvas).toHaveAttribute('data-zoom',/^2[.]8[01]$/);
+  await page.mouse.move(370,210);
   await page.getByRole('button',{name:'Centralizar cidade'}).click();
-  await page.waitForTimeout(400);
-  await canvas.screenshot({path:'test-results/hub-city90.png'});
+  await expect(canvas).toHaveAttribute('data-zoom','1.45');
+  await canvas.screenshot({path:'test-results/hub-city10.png'});
   const box=(await canvas.boundingBox())!;
   await canvas.click({position:{x:box.width/2,y:box.height*.48}});
   await expect(page.getByRole('navigation',{name:'Passeio automático'})).toBeVisible();
