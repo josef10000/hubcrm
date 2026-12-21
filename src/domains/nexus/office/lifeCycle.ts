@@ -6,7 +6,7 @@ import {campusOf,type CampusKey} from './campus';
 import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
-type Stop = typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
+type Stop = keyof typeof import('./world12/campus14').campus14 | typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
 export const visitLabels={cafe:'Pausa para café',books:'Leitura na livraria',restaurant:'Refeição no restaurante',grocery:'Compras no mercado',store:'Compras na loja'};
 type Memory = {stop:Stop;at:number;withId?:string;shop?:keyof typeof visitLabels};
 export type Routine = {
@@ -18,6 +18,7 @@ export type Routine = {
 };
 export type Lives = Record<string,Routine>;
 export const titles:Record<Stop,string> = {
+  photo:'Sessão fotográfica', workshop:'Na oficina', foodcourt:'Na praça de alimentação', aquarium:'No aquário', fair:'No parque de diversões', courts:'Treino em quadra', railway:'Na estação ferroviária', auditorium:'No auditório', hotel:'No hotel', hospital:'Em consulta',
   zen:'Jardim japonês',lookout:'No mirante',beach:'No clube',petpark:'Passeando com os pets',
   openCinema:'Cinema urbano',trucks:'No food truck',track:'Corrida',metro:'Na estação',
   bowling:'Boliche',sport:'Quadra',music:'Música',cafe:'Cafeteria',nap:'Cochilo',servers:'Data center',
@@ -137,7 +138,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
     hydration:clamp(prev.hydration+(['cafe','terrace','shop'].includes(stop)?8:(stop==='gym'||stop==='sport'||stop==='track')?-3:-.65)),
     social:clamp(prev.social-(agent.personality==='social'?1:agent.personality==='calm'?0.35:0.6)),
     energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza','zen','beach','lookout'].includes(stop)?6:(stop==='gym'||stop==='sport'||stop==='track')?-3:-1)),
-    hunger:clamp(prev.hunger+(stop==='shop'||stop==='trucks'?-7:stop==='gym'?3:1)),
+    hunger:clamp(prev.hunger+(stop==='shop'||stop==='foodcourt'||stop==='trucks'?-7:stop==='gym'?3:1)),
     hygiene:clamp(prev.hygiene+(stop==='spa'?9:(stop==='gym'||stop==='sport'||stop==='track')?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
   };
@@ -173,6 +174,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   rotation.push(agent.personality==='active'?'museum':'pool','cafe','pets','sport','servers','observatory','nap','lake','market','plaza');
   rotation.splice(4,0,agent.personality==='active'?'track':agent.personality==='calm'?'zen':'trucks');
   rotation.push('petpark','lookout','openCinema','metro','track','beach','zen','trucks');
+  rotation.push('photo','workshop','foodcourt','aquarium','fair','courts','railway','auditorium','hotel','hospital');
   const habits=remember(prev,now);
   const candidates:Stop[]=[];
   if(stop==='gym'||stop==='sport'||stop==='track'||next.hygiene<30) candidates.push('spa');

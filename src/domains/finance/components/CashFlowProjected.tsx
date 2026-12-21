@@ -1,3 +1,5 @@
+import { dueOffset } from './businessModel';
+import { BusinessPlanning } from './BusinessPlanning';
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useCRM } from '@crm';
 import { useClients } from '@/hooks/queries/useClients';
@@ -10,6 +12,11 @@ import { TrendingUp, TrendingDown, AlertTriangle, Loader2, RefreshCw } from 'luc
 import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function CashFlowProjected() {
+  const { effectiveOrgId } = useCRM();
+  return effectiveOrgId ? <OrganizationProjection key={effectiveOrgId} /> : null;
+}
+
+function OrganizationProjection() {
   const { effectiveOrgId, offers = [] } = useCRM();
   const { data: clientsData } = useClients();
   const clients = clientsData || [];
@@ -19,7 +26,7 @@ export default function CashFlowProjected() {
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [loadingBalance, setLoadingBalance] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [projectionMonths, setProjectionMonths] = useState<number>(3);
+  const [projectionMonths, setProjectionMonths] = useState<number>(12);
 
   // 1. Lê o cache do saldo do Firestore em tempo real (sem chamar a API do Asaas)
   useEffect(() => {
@@ -27,11 +34,9 @@ export default function CashFlowProjected() {
     const cacheRef = doc(db, 'organizations', effectiveOrgId, 'settings', 'asaas_cache');
     const unsub = onSnapshot(cacheRef, (snap) => {
       setLoadingBalance(false);
-      if (snap.exists()) {
-        const data = snap.data();
-        if (typeof data.balance === 'number') setCurrentBalance(data.balance);
-        if (typeof data.updatedAt === 'number') setLastUpdated(data.updatedAt);
-      }
+      const data = snap.data();
+      setCurrentBalance(typeof data?.balance === 'number' ? data.balance : null);
+      setLastUpdated(typeof data?.updatedAt === 'number' ? data.updatedAt : null);
     }, () => setLoadingBalance(false));
     return () => unsub();
   }, [effectiveOrgId]);
@@ -56,12 +61,12 @@ export default function CashFlowProjected() {
   }, []);
 
   // Projected Cash Flow Logic
-  const projectedData = useMemo(() => {
+  const yearData = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    // Group everything by Month/Year up to projectionMonths
-    const monthlyBuckets = Array.from({ length: projectionMonths }, (_, i) => {
+    // O planejamento anual continua disponível para qualquer janela do gráfico.
+    const monthlyBuckets = Array.from({ length: 12 }, (_, i) => {
       const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
       return {
         label: d.toLocaleString('pt-BR', { month: 'short', year: 'numeric' }).toUpperCase(),
@@ -73,17 +78,11 @@ export default function CashFlowProjected() {
       };
     });
 
-    // 1. Calculate future OUTFLOWS (Contas a Pagar/Transactions pending)
-    (transactions || []).forEach(t => {
-      if (t.type === 'EXPENSE' && t.status !== 'PAID') {
-        const tDate = new Date(t.date);
-        if (tDate >= today) {
-          const mIdx = (tDate.getFullYear() - today.getFullYear()) * 12 + (tDate.getMonth() - today.getMonth());
-          if (mIdx >= 0 && mIdx < projectionMonths) {
-            monthlyBuckets[mIdx].outflow += t.amount;
-          }
-        }
-      }
+    // Pendências em atraso ficam no primeiro mês. Não contar despesas canceladas.
+    transactions.forEach(t => {
+      if (t.type !== 'EXPENSE' || (t.status !== 'PENDING' && t.status !== 'OVERDUE')) return;
+      const index = dueOffset(t.date, today);
+      if (index !== null && monthlyBuckets[index]) monthlyBuckets[index].outflow += t.amount;
     });
 
     // 2. Calculate future INFLOWS (Contas a Receber/Recurring Clients)
@@ -97,24 +96,15 @@ export default function CashFlowProjected() {
       const offer = offers.find(o => o.id === client.offerId || o.name === client.plan);
       const commValue = offer?.commissionValue || 0;
 
-      if (client.billingCycle === 'MONTHLY') {
-        // Assume payment every month
-        monthlyBuckets.forEach(bucket => {
-          bucket.inflow += price;
-          // Project commission outflow if applicable
-          if (commValue > 0) bucket.outflow += commValue;
-        });
-      } else if (client.billingCycle === 'YEARLY' && client.nextDueDate) {
-        // Only hits the specific month
-        const nextDate = new Date(client.nextDueDate);
-        if (nextDate >= today) {
-          const mIdx = (nextDate.getFullYear() - today.getFullYear()) * 12 + (nextDate.getMonth() - today.getMonth());
-          if (mIdx >= 0 && mIdx < projectionMonths) {
-            monthlyBuckets[mIdx].inflow += price;
-            if (commValue > 0) monthlyBuckets[mIdx].outflow += commValue;
-          }
-        }
-      }
+      const first = dueOffset(client.nextDueDate, today);
+      if (client.billingCycle === 'YEARLY' && first === null) return;
+      monthlyBuckets.forEach((bucket, index) => {
+        const due = client.billingCycle === 'MONTHLY' ? index >= (first ?? 0)
+          : client.billingCycle === 'YEARLY' && index === first;
+        if (!due) return;
+        bucket.inflow += price;
+        if (commValue > 0) bucket.outflow += commValue;
+      });
     });
 
     // 3. Accumulate projected balance waterfall
@@ -126,7 +116,8 @@ export default function CashFlowProjected() {
     });
 
     return monthlyBuckets;
-  }, [clients, transactions, currentBalance, projectionMonths, offers]);
+  }, [clients, transactions, currentBalance, offers]);
+  const projectedData = yearData.slice(0, projectionMonths);
 
   return (
     <div className="space-y-6">
@@ -323,6 +314,7 @@ export default function CashFlowProjected() {
            </div>
          </div>
       </div>
+      <BusinessPlanning projections={yearData} transactions={transactions} balance={currentBalance} />
     </div>
   );
 }

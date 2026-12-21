@@ -1,3 +1,4 @@
+import { buyersInWindow } from './cohorts14.js';
 import { Filter } from 'firebase-admin/firestore';
 import { orgRef } from '../_operations/store.js';
 import { expiringCache } from '../_utils/expiringCache.js';
@@ -56,6 +57,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
     estimated: boolean;
   }[] = [];
   let invalid = 0;
+  const customers = buyersInWindow();
   const payments = new Set<string>();
   let duplicates = 0;
   for (const [origin, docs] of [
@@ -109,6 +111,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
               config as Parameters<typeof contributionCents>[1],
             )
           : NaN;
+      if (!refund) customers.add(origin, commerce ? row.customerId : row.clientId, at, cents);
       sales.push({
         niche: String(row.niche || row.productConfig?.businessNiche || '').slice(0, 80),
         ...(Number.isSafeInteger(contribution) ? { contribution } : {}),
@@ -132,6 +135,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
     }
   }
   return {
+    cohorts: customers.summary(),
     sales: sales.sort((a, b) => b.at - a.at),
     partial: physical.length > max || [digital, created, paid, affiliate].some((s) => s.size > max),
     invalid,

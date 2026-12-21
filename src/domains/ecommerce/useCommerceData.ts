@@ -88,7 +88,7 @@ export function useCommerceData(org: string, tab: string, forecast=false) {
   const suppliers = useRows(org, 'suppliers', retry, 'all');
   const settings = useRows(org, 'channelSettings', retry, tab === 'pricing' ? 'all' : 'off');
   const movements = useRows(org, 'movements', retry, tab === 'inventory' ? 'recent' : 'off');
-  const purchases = useRows(org, 'purchases', retry, tab === 'purchases' ? 'page' : 'off', tab === 'purchases' ? cursor : undefined);
+  const purchases = useRows(org, 'purchases', retry, tab === 'purchases' ? 'page' : tab === 'inventory' && forecast ? 'period' : 'off', tab === 'purchases' ? cursor : undefined, period ? +from : undefined, period ? +until : undefined);
   const orders = useRows(org, 'orders', retry, tab === 'orders' ? 'page' : period ? 'period' : 'off',
     tab === 'orders' ? cursor : undefined, period ? +from : undefined, period ? +until : undefined);
 

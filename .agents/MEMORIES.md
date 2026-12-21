@@ -1404,3 +1404,9 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - `world12/calendar.ts` calcula o dia civil de Carapicuíba. `stories.ts` reserva uma dupla de visitantes e mantém anfitriões disponíveis. O histórico recente, os vínculos e o episódio ficam no armazenamento local. Nunca gravar personagens ou tarefas da TV na organização real. As duplas cruzam a recepção nas mudanças entre interior e exterior.
 - O Cinema acompanha os protagonistas. O avanço manual interrompe o acompanhamento daquele episódio. A vista Cidade permanece fixa. Ao intercalar o panorama automático, pausar e conservar uma única instância do Phaser para evitar recriar os ouvintes globais do motor. A escolha de Cidade fixa libera o motor. No modo equilibrado, três amostras seguidas de baixa cadência reduzem a qualidade desta sessão.
 - Para validar, executar as suítes de world12, panorama90 e phaser e o teste de guia autônoma em workspace-browser. Conferir a animação em uma sessão contínua e nos modos com som e movimento reduzido.
+
+## Hub Central 14.0 · negócios, equipes e ambientes
+- Retorno anterior em `retorno-pre-hub-central-14.0` (e147a30). Ver docs/IDEIAS_HUB_ROADMAP.md e docs/VPS_14.md para acesso, limites e homologação.
+- Preservar os índices de businessTabs e businessSections ao estender a Central. A análise usa duas janelas completas com até 90 dias somados. Coortes são agregadas na memória do servidor depois da deduplicação, sem divulgar IDs de compradores. Cestas físicas não são atribuídas ao primeiro SKU.
+- No Office, expanded14 e installClubs acrescentam os ambientes ausentes. A TV mantém os vínculos anteriores e simula os encontros sem depender da sessão do Hub ou de tokens.
+- Conselho usa o fluxo de Missões com aprovação. O provisionamento de Valkey é opcional. A fila em PostgreSQL continua autoritativa. Não incluir credenciais em arquivos versionados.

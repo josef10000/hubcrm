@@ -25,7 +25,7 @@ export function choose(
     const outside = !!outdoorKey(f.areas);
     const key = f.areas[0]?.id ?? '';
     const job =
-      /^(club-(warehouse|newsroom|innovation|atelier|servers)|campus-reception|life-studio)-/.test(key) ||
+      /^(club-(warehouse|newsroom|innovation|atelier|photo|workshop|auditorium|servers)|campus-reception|life-studio)-/.test(key) ||
       (!/^(club|campus|life)-/.test(key) &&
         f.areas.some((a) => ['bay', 'private-office', 'team-office', 'meeting'].includes(a.kind ?? '')));
     if ((mode === 'office' && outside) || (mode === 'work' && !job) || (mode === 'relax' && job)) return [];

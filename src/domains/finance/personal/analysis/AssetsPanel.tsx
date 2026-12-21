@@ -1,3 +1,6 @@
+import { FinancialFreedom } from './FinancialFreedom';
+import { dividendDate } from './freedomModel';
+import { useFinancePrivacy } from '../useFinancePrivacy';
 import { WealthForecast } from './WealthForecast';
 import { dismissDialogBackdrop } from '@/shared/utils/dialogBackdrop';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -184,7 +187,7 @@ function PostAssetMovement({ asset, row, month, accounts, entries, trash, addEnt
 }) {
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const date = row?.date ?? monthDay(month, Math.min(asset.dividendDay, monthDayCount(month)));
+  const date = row?.date ?? dividendDate(asset, month);
   const cents = row?.costCents ?? asset.dividendCents;
   const description = row ? ('Manutenção · ' + asset.name + ' · ' + row.description).slice(0, 160) : ('Provento · ' + asset.name).slice(0, 160);
   const kind = row ? 'expense' : 'income';
@@ -364,7 +367,7 @@ function Independence({ settings, onSave, invested }: { settings: ReportSettings
 
 function NetWorth({ data, finance, month, uid, discreet }: { uid:string; discreet:boolean; data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
   const [year, monthIndex] = month.split('-').map(Number);
-  const span = Math.min(6, (year - 1900) * 12 + monthIndex);
+  const span = Math.min(12, (year - 1900) * 12 + monthIndex);
   const paid = new Map(finance.invoices.map(invoice => [invoice.cardId + '/' + invoice.month, invoice.paidDate]));
   const rows = Array.from({ length: span }, (_, index) => {
     const period = shiftMonth(month, index - span + 1);
@@ -374,7 +377,7 @@ function NetWorth({ data, finance, month, uid, discreet }: { uid:string; discree
     let creditDebt = 0;
     let bills = 0;
     for (const entry of finance.entries) {
-      if (entry.date > date) continue;
+      if (entry.deletedAt || entry.date > date) continue;
       if (entry.kind === 'expense' && entry.status === 'pending') bills += entry.amountCents;
       if (entry.kind === 'purchase' || entry.kind === 'cardCredit') {
         const paidDate = paid.get(entry.cardId + '/' + entry.invoiceMonth);
@@ -420,12 +423,18 @@ function NetWorth({ data, finance, month, uid, discreet }: { uid:string; discree
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      <FinancialFreedom key={uid + month} month={month} entries={finance.entries} settings={data.settings} liquid={current.bank - current.liabilities} invested={data.assets.reduce((sum, a) => sum + (a.kind === 'investment' && a.acquiredOn <= monthDay(month, monthDayCount(month)) ? a.currentCents : 0), 0)} />
       <WealthForecast uid={uid} discreet={discreet} period={month} settings={data.settings} worth={current.worth}/>
     </section>
   );
 }
 
-export default function AssetsPanel({ data, finance, month, uid, discreet }: { uid:string; discreet:boolean; data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
+export default function AssetsPanel(props: Parameters<typeof VisibleAssets>[0]) {
+  const masked = useFinancePrivacy(props.discreet);
+  return masked ? <p>Patrimônio e investimentos · ****</p> : <VisibleAssets {...props} />;
+}
+
+function VisibleAssets({ data, finance, month, uid, discreet }: { uid:string; discreet:boolean; data: Data; finance: ReturnType<typeof usePersonalFinance>; month: string }) {
   const [editing, setEditing] = useState<Asset | null | undefined>(undefined);
   const [tab, setTab] = useState<'all' | 'investment' | 'property'>('all');
   const [updatingQuotes, setUpdatingQuotes] = useState(false);
@@ -472,8 +481,8 @@ export default function AssetsPanel({ data, finance, month, uid, discreet }: { u
   cutoff.setUTCDate(cutoff.getUTCDate() + 90);
   const due = data.assets.filter(asset => asset.maturityOn >= now && asset.maturityOn <= cutoff.toISOString().slice(0, 10))
     .sort((a, b) => a.maturityOn.localeCompare(b.maturityOn));
-  const yields = data.assets.filter(asset => asset.dividendCents > 0 && asset.acquiredOn <= monthDay(month, monthDayCount(month))
-    && (!asset.maturityOn || asset.maturityOn >= month + '-01'));
+  const yields = data.assets.filter(asset => asset.dividendCents > 0 && asset.acquiredOn <= dividendDate(asset, month)
+    && (!asset.maturityOn || asset.maturityOn >= dividendDate(asset, month))).sort((a, b) => a.dividendDay - b.dividendDay);
 
   return (
     <div className="min-w-0 space-y-5">
@@ -538,10 +547,10 @@ export default function AssetsPanel({ data, finance, month, uid, discreet }: { u
           ))}</ul>
         </section>}
         {yields.length > 0 && <section className={reportPanel + ' p-4'}>
-          <h3 className={reportHeading + ' flex items-center gap-2'}><Banknote size={17} className="text-primary-500" /> Proventos previstos no mês</h3>
+          <h3 className={reportHeading + ' flex items-center gap-2'}><Banknote size={17} className="text-primary-500" /> Calendário de proventos estimados · {money(yields.reduce((sum, asset) => sum + asset.dividendCents, 0))}</h3>
           <ul className="mt-2 divide-y divide-text-muted/15">{yields.map(asset => (
             <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={asset.id}>
-              <span className="text-text-main">{asset.name} · {money(asset.dividendCents)}</span>
+              <span className="text-text-main">{shortDate(dividendDate(asset, month))} · {asset.name} · {money(asset.dividendCents)}</span>
               <PostAssetMovement asset={asset} month={month} accounts={finance.accounts} entries={finance.entries} trash={finance.trash} addEntry={finance.addEntry} />
             </li>
           ))}</ul>

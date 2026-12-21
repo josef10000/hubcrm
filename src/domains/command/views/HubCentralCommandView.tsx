@@ -5,6 +5,7 @@ import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { titles, useOrbitLayout, type Panel, type Widget } from '../hooks/useOrbitLayout';
+import { ExecutivePulse, readNumber } from '../components/ExecutivePulse';
 import { useExecutiveCash } from '../hooks/useExecutiveCash';
 import { AgentPanel, CashPanel, QuickLinks, widgetIcons } from '../components/ExecutivePanels';
 import type { GlobeQuality } from '../components/InteractiveSalesGlobe';
@@ -54,7 +55,7 @@ function Dashboard({ storage, org, uid, finance, owner }: {
   const popover = useRef<HTMLDivElement>(null);
   const drag = useRef<Widget | null>(null);
   useOutsideDismiss(editing, () => setEditing(false), popover);
-  const { panels, focus, flipFocus, profiles, active, activate, move, toggle, reset, saveError } = useOrbitLayout(storage);
+  const { panels, focus, flipFocus, profiles, active, activate, move, toggle, left, setLeft, reset, saveError } = useOrbitLayout(storage);
   const [awake, setAwake] = useState(!document.hidden);
   useEffect(() => {
     const update = () => setAwake(!document.hidden);
@@ -67,9 +68,21 @@ function Dashboard({ storage, org, uid, finance, owner }: {
     if (masked || ambient || !finance) setReplayOpen(false);
   }, [masked, ambient, finance]);
   const visible = focus || ambient || replay ? [] : panels.filter(item => item.visible);
-  const live = awake && finance && !masked && visible.some(item => item.expanded && (item.id === 'cash' || item.id === 'revenue'));
-  const cash = useExecutiveCash(org, uid, live);
-  const split = Math.ceil(visible.length / 2);
+  const [pulse, setPulse] = useState(false);
+  const [since] = useState(() => readNumber(storage + ':visit'));
+  const [arrival] = useState(Date.now);
+  const live = awake && finance && !masked && !ambient && !replay && (pulse || visible.some(item => item.expanded && (item.id === 'cash' || item.id === 'revenue')));
+  const cash = useExecutiveCash(org, uid, live, since);
+  useEffect(() => {
+    if (!cash?.totals || !org || !uid || !finance || masked) return;
+    try {
+      if (readNumber(storage + ':visit') < arrival) localStorage.setItem(storage + ':visit', String(arrival));
+    } catch { /* Armazenamento opcional. */ }
+  }, [arrival, cash?.totals, finance, masked, org, storage, uid]);
+  useEffect(() => {
+    if (replay || ambient || masked || !finance) setPulse(false);
+  }, [replay, ambient, masked, finance]);
+  const split = left ? Math.min(left, Math.max(1, visible.length - 1)) : Math.ceil(visible.length / 2);
   const widget = ({ id, expanded, large }: Panel) => {
     const Icon = widgetIcons[id];
     return <section key={id} className="hub-panel orbit-widget" data-large={large && expanded}>
@@ -90,6 +103,8 @@ function Dashboard({ storage, org, uid, finance, owner }: {
   return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient} data-replay={replay}>
     {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual">{masked ? '****' : clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
     <div className="orbit-tools">
+      {finance && !masked && !ambient && !replay && org && uid && <ExecutivePulse storage={storage} since={since}
+        open={pulse} toggle={setPulse} totals={cash?.totals} message={cash?.message}/>}
       {owner && <Link to="/business">Central de negócios</Link>}
       {finance && !masked && <button type="button" aria-pressed={replay} onClick={() => setReplayOpen(!replay)}>
         <History size={15}/>{replay ? 'Fechar replay' : 'Hub Replay'}
@@ -114,6 +129,13 @@ function Dashboard({ storage, org, uid, finance, owner }: {
               {shown ? <Eye size={15}/> : <EyeOff size={15}/>}
             </button>
           </div>)}
+          {panels.filter(panel => panel.visible).length > 2 && <>
+            <p>Quantidade de painéis à esquerda</p>
+            <div className="orbit-row" role="group" aria-label="Painéis à esquerda">
+              {[0,1,2,3].filter(n => n < panels.filter(panel => panel.visible).length).map(n =>
+                <button key={n} type="button" aria-pressed={n === left} onClick={() => setLeft(n)}>{n || 'Automática'}</button>)}
+            </div>
+          </>}
           <p>Qualidade do globo</p>
           <div className="orbit-row" role="group" aria-label="Qualidade do globo">
             {(['auto', 'economy', 'high'] as const).map(value =>

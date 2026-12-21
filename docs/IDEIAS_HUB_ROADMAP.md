@@ -157,3 +157,24 @@ Abra **Hub Office → Hub City TV** e deixe **Cinema** selecionado. A câmera al
 Os 16 roteiros locais variam conforme o horário de Carapicuíba, as afinidades, o calendário e a chuva. Há encontros na cafeteria, entregas, sessões de cinema, treinos e um gato na recepção. Os personagens podem atravessar o saguão, procurar um objeto, trocar presentes e conversar. As histórias são encenadas por personagens da própria simulação. Os horários e as atividades são fictícios. A meteorologia depende da disponibilidade do Open-Meteo.
 
 O modo **Equilibrado** tem limite de 30 quadros por segundo e pode baixar automaticamente para 20 em dispositivos lentos. **Econômico** fixa o limite em 20. A TV suspende a renderização quando a guia está oculta. Ao voltar, recupera até dez minutos de rotina. O som continua opcional. Nenhuma história depende de IA, VPS ou dados comerciais.
+
+## Hub Central 14.0
+
+A referência de retorno é `retorno-pre-hub-central-14.0` em `e147a30`. A tag recupera código. Ela não desfaz movimentações de estoque, registros de operação ou preferências que tenham sido gravadas depois da atualização.
+
+### Onde explorar
+
+- **Meu espaço** oferece os perfis Diretor e Comercial, organização de grupos da dock e atalhos Alt + 1 a 9 na ordem dos favoritos. A configuração é local ao navegador, conta, organização e perfil.
+- **Visão Executiva** inclui o pulso financeiro, distribuição de painéis e jornadas. O globo exige coordenadas de vendas para posicioná-las. A Máquina do Tempo permite comparar datas. A cidade da reprodução é ilustrativa, baseada nos registros disponíveis.
+- **Central de Negócios** reúne Árvore de negócios, Central de riscos, Portfólio e o Simulador com horizonte de até dez anos. Os três primeiros usam períodos completos em Brasília e o intervalo imediatamente anterior. O simulador extrapola o plano atual por cenários e não efetua investimentos.
+- **Integrações e agentes → Conselho e metas** ajuda a definir metas e revisar uma missão com quatro especialistas. Consulte [o plano de conexão e recuperação](VPS_14.md).
+- **Arquiteto de Funis** inclui simulação por caminho, comparação A/B com amostras informadas e jornadas autorizadas pela oferta digital. O vínculo à oferta não atesta passagem por cada bloco. **Ideias Studio** inclui avaliação por matriz, simulação, arquivo e criação de rascunhos vinculados.
+- **Hub Commerce** inclui classificação ABC, posição por SKU, lotes e validade, expedição, embalagem e etiquetas internas. Atribua os lotes no estoque. Verifique a expedição na página atual de pedidos.
+- **Financeiro → Fluxo** e **Financeiro Pessoal → Investimentos → Patrimônio** permitem explorar caixa, retiradas, tributação efetiva, inflação e independência financeira. Valores de outras empresas são manuais e os cenários ficam separados dos lançamentos.
+- **Office e Hub City TV** preservam Phaser 2.5D, Modo Vida e a prioridade das tarefas. Os dez ambientes adicionais incluem aquário, estúdio fotográfico, oficina, praça de alimentação, parque de diversões, centro esportivo, estação ferroviária, auditório, hotel e hospital. As histórias da TV são locais e independem de IA. Os interiores ficam no seletor e na simulação, sem novos ícones no panorama externo.
+
+### Como interpretar a análise comercial
+
+A comparação agrupa cestas físicas por canal, comissões de afiliados por produto e vendas digitais por oferta. Não some receitas da árvore novamente ao total de vendas. A contribuição dos pedidos físicos depende da configuração de custos do canal. A matriz é relativa à receita do líder interno do nicho e à variação entre períodos. Sem histórico comparável o produto fica separado. O alerta de possível substituição é apenas uma hipótese.
+
+A coorte usa a primeira compra identificada dentro da janela de comparação completa. Um comprador pode ser contado em origens distintas. Pagamentos sem identidade estável não entram no cálculo de recompra. O CAC depende do investimento e da quantidade de clientes novos informados. Não há extrapolação automática de LTV. Os limites do relatório original valem para todos esses indicadores.

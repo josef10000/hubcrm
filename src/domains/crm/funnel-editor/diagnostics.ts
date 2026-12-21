@@ -37,6 +37,14 @@ export function diagnoseFunnel(funnel: FunnelBlueprint): FunnelDiagnostic[] {
     edgeKeys.add(edgeKey);
   }
 
+  const byId = new Map(nodes.map(node=>[node.id,node]));
+  for(const edge of funnel.connections || []) {
+    const a=byId.get(edge.fromNodeId), b=byId.get(edge.toNodeId);
+    if(a && b && a.id!==b.id && edge.intent!=='loop' && a.type==='page' && b.type===a.type && a.subType===b.subType &&
+      a.label.trim().toLowerCase()===b.label.trim().toLowerCase() && outgoing.get(a.id)===1 && incoming.get(b.id)===1)
+      findings.push({ id: 'redundant:'+edge.id, severity:'info', nodeId:b.id, title:'Etapas consecutivas semelhantes', detail:'Confira se as duas páginas “'+b.label+'” têm objetivos diferentes antes de mantê-las.' });
+  }
+
   if (nodes.length === 0) findings.push({ id: 'empty', severity: 'warning', title: 'Funil sem blocos', detail: 'Adicione etapas para começar a desenhar a jornada.' });
   const reachableRoots = nodes.filter(node => (incoming.get(node.id) || 0) === 0);
   if (nodes.length > 0 && reachableRoots.length === 0) findings.push({ id: 'no-root', severity: 'error', title: 'Nenhuma etapa inicial', detail: 'O fluxo não tem um ponto de entrada; verifique se há um ciclo.' });

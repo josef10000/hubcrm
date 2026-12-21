@@ -26,7 +26,7 @@ type Resident = {
 function roomsOf(floor: OfficeFloor, level: number) {
   return floor.areas.map((area) => {
     const key = area.id.match(/^(?:club|campus|life)-([^-]+)-/)?.[1] ?? area.kind ?? 'bay';
-    const food = ['cafe', 'trucks', 'dining', 'kitchen', 'market'].includes(key);
+    const food = ['cafe', 'foodcourt', 'trucks', 'dining', 'kitchen', 'market'].includes(key);
     const quiet = ['nap', 'library', 'zen', 'garden', 'lounge', 'spa'].includes(key);
     const titles: Record<string, string> = {
       cinema: 'Sessão de estreia',
@@ -85,7 +85,7 @@ export function createSimulation(floors: OfficeFloor[]) {
   const homes = rooms
     .map((_, i) => i)
     .sort((a, b) => rooms[a].floor.areas.indexOf(rooms[a].area) - rooms[b].floor.areas.indexOf(rooms[b].area));
-  const count = Math.min(120, Math.max(homes.length, floors.length * 2, 6), homes.length * 4);
+  const count = Math.min(84, Math.max(homes.length, floors.length * 2, 6), homes.length * 4);
   const people = Array.from({ length: count }, (_, i) => {
     const id = 'resident12/' + i;
     const seed = lifeSeed(id);
@@ -124,12 +124,20 @@ export function createSimulation(floors: OfficeFloor[]) {
       if (!raw || raw.length > 64000) return;
       const data = JSON.parse(raw);
       if (
-        data.layout !== layout ||
         !inRange(data.step, now) ||
         !Array.isArray(data.residents) ||
         data.residents.length !== count
       )
         return;
+      // A larger campus changes room indices. Keep personal history but reseed
+      // seats so new places also have visitors from the first frame.
+      const expanded = data.layout !== layout;
+      if (expanded) {
+        const old = JSON.parse(data.layout);
+        const ids = new Set(rooms.map((r) => JSON.stringify([r.floor.id, r.area.id])));
+        if (!Array.isArray(old) || !old.length || old.length >= rooms.length ||
+          old.some((pair) => !ids.delete(JSON.stringify(pair)))) return;
+      }
       const valid = data.residents.every(
         (p: Resident, i: number) =>
           inRange(p.room, rooms.length - 1) &&
@@ -141,9 +149,11 @@ export function createSimulation(floors: OfficeFloor[]) {
           p.friends.every((b: Bond) => inRange(b.peer, count - 1) && b.peer !== i && inRange(b.strength, 100)),
       );
       if (valid) {
-        residents = data.residents;
+        residents = expanded
+          ? residents.map((seat, i) => ({ ...data.residents[i], room: seat.room, next: -1, remaining: seat.remaining }))
+          : data.residents;
         step = data.step;
-        const e = data.episode;
+        const e = !expanded && data.episode;
         if (
           e &&
           inRange(e.start, step!) &&

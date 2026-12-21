@@ -22,17 +22,50 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
   const [cost, setCost] = useState('');
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
+  const [lifetime, setLifetime] = useState(false);
   const [end, setEnd] = useState(() => brDay(Date.now()));
   const endTime = Date.parse(end + 'T12:00:00-03:00');
-  const start = Number.isFinite(endTime) ? brDay(endTime - 29 * 86400000) : '';
+  const start =
+    lifetime && idea.createdAt
+      ? brDay(idea.createdAt.getTime())
+      : Number.isFinite(endTime)
+        ? brDay(endTime - 29 * 86400000)
+        : '';
   const products = nodes.filter((n) => n.nodeKind === 'product');
   const related = nodes.filter((n) => idea.relations.some((r) => r.id === n.id));
   const linked = related.filter((n) => n.nodeKind === 'product');
   const sales = useQuery({
     queryKey: ['idea-sales', orgId, uid, start, end],
-    queryFn: ({ signal }) =>
-      growthRequest<Report>(orgId!, 'business', undefined, { from: start, to: end }, signal),
-    enabled: !!(open && orgId && isOwner && !masked && linked.length && start && end && end <= brDay(Date.now())),
+    queryFn: async ({ signal }) => {
+      const combined: Report = { sales: [], invalid: 0, partial: false };
+      const seen = new Set<string>();
+      for (let from = start; from <= end;) {
+        const last = brDay(Date.parse(from + 'T12:00:00-03:00') + 89 * 86400000);
+        const to = last > end ? end : last;
+        const page = await growthRequest<Report>(orgId!, 'business', undefined, { from, to }, signal);
+        combined.partial ||= page.partial;
+        combined.invalid += page.invalid;
+        for (const sale of page.sales) {
+          const key = sale.origin + '/' + sale.id;
+          if (seen.has(key)) continue;
+          combined.sales.push(sale);
+          seen.add(key);
+        }
+        from = brDay(Date.parse(to + 'T12:00:00-03:00') + 86400000);
+      }
+      return combined;
+    },
+    refetchOnWindowFocus: false,
+    enabled: !!(
+      open &&
+      orgId &&
+      isOwner &&
+      !masked &&
+      linked.length &&
+      start &&
+      end &&
+      end <= brDay(Date.now())
+    ),
     retry: false,
     staleTime: 90000,
   });
@@ -77,7 +110,11 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
       ))}
       {products.some((n) => !linked.includes(n)) && (
         <>
-          <HubSelect aria-label="Vincular produto à ideia" value={link} onChange={(e) => setLink(e.target.value)}>
+          <HubSelect
+            aria-label="Vincular produto à ideia"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+          >
             <option value="">Escolha um produto</option>
             {products
               .filter((n) => !linked.includes(n))
@@ -111,19 +148,36 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
         <p>Vendas disponíveis para o proprietário.</p>
       ) : (
         <>
-          <label className="grid gap-1">
-            Últimos 30 dias até
-            <input
-              type="date"
-              className={field}
-              max={brDay(Date.now())}
-              value={end}
-              onChange={(e) => {
+          {idea.createdAt && (
+            <button
+              type="button"
+              className="text-primary-400"
+              onClick={() => {
+                setLifetime(!lifetime);
+                setEnd(brDay(Date.now()));
                 setCost('');
-                setEnd(e.target.value);
               }}
-            />
-          </label>
+            >
+              {lifetime ? 'Ver últimos 30 dias' : 'Calcular desde a criação'}
+            </button>
+          )}
+          {lifetime ? (
+            <p>Desde {idea.createdAt?.toLocaleDateString('pt-BR')} até hoje</p>
+          ) : (
+            <label className="grid gap-1">
+              Últimos 30 dias até
+              <input
+                type="date"
+                className={field}
+                max={brDay(Date.now())}
+                value={end}
+                onChange={(e) => {
+                  setCost('');
+                  setEnd(e.target.value);
+                }}
+              />
+            </label>
+          )}
           {!end || end > brDay(Date.now()) ? (
             <p>Selecione uma data até hoje.</p>
           ) : sales.isError ? (
@@ -136,8 +190,8 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
                 {paid.length} vendas · {currency(revenue)}
               </p>
               <p className="text-text-muted">
-                Pedidos digitais dos produtos vinculados no período, a partir da criação da ideia. Uma venda pode
-                aparecer em mais de uma ideia.
+                Pedidos digitais dos produtos vinculados no período, a partir da criação da ideia. Uma venda
+                pode aparecer em mais de uma ideia.
               </p>
               {sales.data.partial || sales.data.invalid > 0 ? (
                 <p>Leitura parcial. Resultado indisponível.</p>
@@ -155,7 +209,11 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
                   </label>
                   {costs !== null ? (
                     <strong className="block text-sm">
-                      {revenue > costs ? 'Lucro estimado' : revenue === costs ? 'Equilíbrio' : 'Prejuízo estimado'}{' '}
+                      {revenue > costs
+                        ? 'Lucro estimado'
+                        : revenue === costs
+                          ? 'Equilíbrio'
+                          : 'Prejuízo estimado'}{' '}
                       · {currency(revenue - costs)}
                     </strong>
                   ) : (

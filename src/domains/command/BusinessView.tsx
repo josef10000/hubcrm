@@ -7,6 +7,7 @@ import { useOffers } from '@/hooks/queries/useCRMQueries';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { HubSelect } from '@/shared/components/HubSelect';
+const Strategy = lazy(() => import('./strategy14/Strategy'));
 const Scenario = lazy(() => import('./Scenario').then((m) => ({ default: m.Scenario })));
 const Experiments = lazy(() => import('./Experiments'));
 const Automations = lazy(() => import('./Automations'));
@@ -129,6 +130,7 @@ export default function BusinessView() {
       <div className="my-5 border-t border-current/10"/>
       {active === 15 ? (
         <section className="space-y-6" aria-label="Visão geral da Central">
+          <nav aria-label="Estratégia" className="flex flex-wrap gap-5 text-sm text-primary-400">{[16,17,18].map(i=><Link key={i} to={'/business?tab='+tabs[i]}>{sections[i]} →</Link>)}</nav>
           <div><p className="text-xs font-semibold uppercase tracking-widest text-primary-400">Seu centro de operação</p><h2 className="mt-1 text-2xl font-semibold">O que merece atenção</h2><p className="mt-1 text-sm text-text-muted">Pendências e caminhos para continuar o trabalho.</p></div>
           <div className="grid gap-3 md:grid-cols-3">
             <button type="button" onClick={()=>setParams({tab:'decisoes'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">DECISÕES</span><strong className="mt-3 block text-lg">Revisar pendências →</strong><span className="mt-2 block text-sm text-text-muted">Aprovações, lançamentos e cadastros.</span></button>
@@ -146,6 +148,8 @@ export default function BusinessView() {
         </section>
       ) : active === 3 ? (
         <Suspense fallback={<p role="status">Abrindo decisões…</p>}><DecisionCenter orgId={orgId} products={checks.map(c=>({id:c.id,name:c.name,missing:c.tasks.filter(t=>!t[1]).map(t=>t[0])}))} sales={rows} quality={data?{invalid:data.invalid,duplicates:data.duplicates,partial:data.partial}:undefined} masked={privateMode}/></Suspense>
+      ) : active >= 16 ? (
+        <Suspense fallback={<p role="status">Abrindo {section}…</p>}>{privateMode ? <p>**** · Modo privacidade</p> : <Strategy key={orgId+uid} orgId={orgId} uid={uid || ''} mode={tabs[active]} offers={offers}/>}</Suspense>
       ) : active >= 4 ? (
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
           {active === 11 ? <Distribution orgId={orgId}/> : active === 12 ? <HubLinks orgId={orgId}/> : active === 13 ? <DigitalAssets orgId={orgId}/> : active === 14 ? <DependencyMap orgId={orgId}/> : active === 4 ? (

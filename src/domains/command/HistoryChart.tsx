@@ -1,3 +1,4 @@
+import { HistoryReplay } from './components/HistoryReplay';
 import { useState } from 'react';
 import { currency, type Intelligence } from '@/shared/intelligence';
 
@@ -40,6 +41,7 @@ export function HistoryChart({
           ))}
         </div>
       </header>
+      {days.length > 1 && <HistoryReplay key={days[0].day + data.to} days={days} select={select} />}
       <div className="overflow-x-auto">
         <div className="flex h-32 gap-1" style={{ minWidth: days.length * 32 }}>
           {days.map((row) => {

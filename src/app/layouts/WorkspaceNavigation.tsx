@@ -1,3 +1,4 @@
+import {DockSettings} from './DockSettings';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Focus, PanelTop, Star, X } from 'lucide-react';
@@ -49,6 +50,15 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* local persistence is optional */ }
   }, [state, storageKey]);
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent){
+      if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.repeat || e.defaultPrevented || !/^[1-9]$/.test(e.key) || (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable]')) || document.querySelector('[aria-modal=true],dialog[open]')) return;
+      const path=state.favorites[Number(e.key)-1];
+      if(path && valid(path)){e.preventDefault();navigate(path);}
+    }
+    window.addEventListener('keydown',shortcut);
+    return ()=>window.removeEventListener('keydown',shortcut);
+  },[navigate,state.favorites]);
   const toggleFavorite = (value: string) => setState(current => ({ ...current, favorites: current.favorites.includes(value) ? current.favorites.filter(item => item !== value) : [...current.favorites, value].slice(-12) }));
   const reorder = (index: number, direction: number) => setState(current => {
     const tabs = [...current.tabs];
@@ -73,7 +83,8 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
             {workspaceProfiles[id]}
           </button>)}
       </div>
-      <p className="text-text-muted">Cada espaço guarda seus atalhos e favoritos da dock neste dispositivo.</p>
+      <p className="text-text-muted">Cada espaço guarda seus atalhos e favoritos da dock neste dispositivo. Alt + 1 a 9 abre os favoritos na ordem exibida.</p>
+      <DockSettings scope={storageKey}/>
       {previous !== href && <button type="button" className="text-primary-400" onClick={() => navigate(previous)}>Retomar última tela · {label(previous)}</button>}
       <nav aria-label="Telas recentes" className="flex gap-2 overflow-x-auto pb-1">{state.tabs.map((value, index) => <div key={value} className={`flex shrink-0 items-center rounded-xl border p-1 ${value === href ? 'border-primary-400/50 bg-white/5' : 'border-white/10'}`}>
         <button type="button" onClick={() => toggleFavorite(value)} aria-label={`${state.favorites.includes(value) ? 'Remover' : 'Adicionar'} favorito ${label(value)}`} aria-pressed={state.favorites.includes(value)} className="rounded-lg p-2 hover:bg-white/5"><Star size={12} fill={state.favorites.includes(value) ? 'currentColor' : 'none'} /></button>

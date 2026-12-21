@@ -1,3 +1,5 @@
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { FunnelLab } from '../funnel-editor/components/FunnelLab';
 import { ProductionPlan } from '../funnel-editor/components/ProductionPlan';
 import { useFunnelGestures } from '../funnel-editor/hooks/useFunnelGestures';
 import { useFunnelSelectionController } from '../funnel-editor/hooks/useFunnelSelectionController';
@@ -88,7 +90,9 @@ export default function FunnelArchitectEditorView() {
 
   // Simulador de Tráfego
   const [animateFlow,setAnimateFlow] = useState(true);
-  const [isSimulationActive, setIsSimulationActive] = useState(false);
+  const masked = useHubPrivacy();
+  const [showProjection, setIsSimulationActive] = useState(false);
+  const isSimulationActive = showProjection && !masked;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isConnectionOpen, setIsConnectionOpen] = useState(false);
   const fitAfterArrange = useRef(false);
@@ -633,9 +637,9 @@ export default function FunnelArchitectEditorView() {
         { label: 'Navegação e zoom', active: fullscreenPanel === 'navigation', onSelect: () => { handleToggleFullscreenPanels(); setFullscreenPanel('navigation'); } },
         { label: 'Ações da seleção', disabled: selectedNodeIds.length < 2, active: fullscreenPanel === 'selection', onSelect: () => { handleToggleFullscreenPanels(); setFullscreenPanel('selection'); } },
         { label: 'Contexto do funil', onSelect: () => { handleToggleFullscreenPanels(); setIsContextOpen(true); } },
-        { label: 'Dados observados', onSelect: () => { handleToggleFullscreenPanels(); setIsObservedMetricsOpen(true); } },
-        { label: 'Métricas ao vivo', onSelect: () => { handleToggleFullscreenPanels(); funnel.linkedProductId ? setIsLiveMetricsOpen(true) : setIsContextOpen(true); } },
-        { label: 'Projeção de cenário', active: isSimulationActive, onSelect: () => { handleToggleFullscreenPanels(); setFullscreenPanel('projection'); setIsSimulationActive(true); } },
+        { label: 'Dados observados', disabled: masked, onSelect: () => { handleToggleFullscreenPanels(); setIsObservedMetricsOpen(true); } },
+        { label: 'Métricas ao vivo', disabled: masked, onSelect: () => { handleToggleFullscreenPanels(); funnel.linkedProductId ? setIsLiveMetricsOpen(true) : setIsContextOpen(true); } },
+        { label: 'Projeção de cenário', disabled: masked, active: isSimulationActive, onSelect: () => { handleToggleFullscreenPanels(); setFullscreenPanel('projection'); setIsSimulationActive(true); } },
         { label: 'Revisar funil', onSelect: () => { handleToggleFullscreenPanels(); setIsDiagnosticsOpen(true); } },
         { label: 'Preparar com DaVinci', onSelect: () => { handleToggleFullscreenPanels(); setIsAssistantBriefOpen(true); } },
         { label: 'Versões salvas', onSelect: () => { handleToggleFullscreenPanels(); void handleOpenVersions(); } },
@@ -652,8 +656,8 @@ export default function FunnelArchitectEditorView() {
       <div className="flex-1 flex overflow-hidden relative">
 
         {isContextOpen && <FunnelContextDialog orgId={orgId || ''} funnel={funnel} icps={icps} onClose={() => setIsContextOpen(false)} onSave={context => setFunnel(previous => previous ? { ...previous, ...context } : null)}/>}
-        {isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
-        {isLiveMetricsOpen && funnel.linkedProductId && orgId && <FunnelLiveMetricsDialog orgId={orgId} productId={funnel.linkedProductId} funnelTitle={funnel.title} onClose={() => setIsLiveMetricsOpen(false)}/>}
+        {!masked && isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
+        {!masked && isLiveMetricsOpen && funnel.linkedProductId && orgId && <FunnelLiveMetricsDialog orgId={orgId} productId={funnel.linkedProductId} funnelTitle={funnel.title} onClose={() => setIsLiveMetricsOpen(false)}/>}
         <FunnelDiagnosticsDialog open={isDiagnosticsOpen} findings={diagnostics} onClose={() => setIsDiagnosticsOpen(false)} onSelectNode={nodeId => { setSelectedNodeIds([nodeId]); setIsInspectorOpen(true); setInspectorTab('config'); if (isFullscreen) setFullscreenPanel('inspector'); setIsDiagnosticsOpen(false); }}/>
         {isAssistantBriefOpen && <FunnelAssistantBriefDialog funnel={resolvedFunnel || funnel} onClose={() => setIsAssistantBriefOpen(false)}/>}
 
@@ -700,12 +704,12 @@ export default function FunnelArchitectEditorView() {
               <button type="button" onClick={() => setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white"><Target size={14}/><span>Contexto</span></button>
               <button type="button" onClick={() => setIsAssistantBriefOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-violet-200 hover:bg-violet-400/10"><Sparkles size={14}/><span>Preparar com DaVinci</span></button>
               <button type="button" onClick={() => setIsDiagnosticsOpen(true)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${diagnostics.some(item => item.severity === 'error') ? 'text-rose-200 hover:bg-rose-400/10' : diagnostics.some(item => item.severity === 'warning') ? 'text-amber-100 hover:bg-amber-400/10' : 'text-emerald-200 hover:bg-emerald-400/10'}`}><ClipboardCheck size={14}/><span>Revisar{diagnostics.length ? ` · ${diagnostics.length}` : ''}</span></button>
-              <button type="button" onClick={() => setIsObservedMetricsOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-400/10"><Activity size={14}/><span>Dados observados</span></button>
-              <button type="button" onClick={() => funnel.linkedProductId ? setIsLiveMetricsOpen(true) : setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/10"><Activity size={14}/><span>Métricas ao vivo</span></button>
+              <button type="button" disabled={masked} onClick={() => setIsObservedMetricsOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-400/10"><Activity size={14}/><span>Dados observados</span></button>
+              <button type="button" disabled={masked} onClick={() => funnel.linkedProductId ? setIsLiveMetricsOpen(true) : setIsContextOpen(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-400/10"><Activity size={14}/><span>Métricas ao vivo</span></button>
               {funnel.linkedProductId && <button type="button" onClick={() => { const params = new URLSearchParams({ product: funnel.linkedProductId || '' }); if (funnel.businessNiche) params.set('niche', funnel.businessNiche); navigate(`/growth?${params.toString()}`); }} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/10"><ExternalLink size={14}/><span>Crescimento</span></button>}
-              <button type="button" onClick={() => setIsSimulationActive(active => !active)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${isSimulationActive ? 'bg-indigo-500/20 text-indigo-200' : 'text-slate-400 hover:bg-white/10 hover:text-white'}`}><BarChart3 size={14}/><span>{isSimulationActive ? 'Ocultar projeção' : 'Projeção'}</span></button>
+              <button type="button" disabled={masked} onClick={() => setIsSimulationActive(active => !active)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${isSimulationActive ? 'bg-indigo-500/20 text-indigo-200' : 'text-slate-400 hover:bg-white/10 hover:text-white'}`}><BarChart3 size={14}/><span>{isSimulationActive ? 'Ocultar projeção' : 'Projeção'}</span></button>
             </div>}
-            {isSimulationActive && <div className="w-full rounded-2xl border border-indigo-400/20 bg-[#090e1c]/90 p-3 text-white shadow-xl backdrop-blur-xl">
+            {isSimulationActive && <div className="w-full max-h-[58dvh] overflow-y-auto overscroll-contain rounded-2xl border border-indigo-400/20 bg-[#090e1c]/90 p-3 text-white shadow-xl backdrop-blur-xl">
               <div className="mb-2 flex items-center justify-between"><strong className="text-xs">Projeção de cenário</strong><span className="rounded-full bg-indigo-400/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-200">Estimativa</span></div>
               <label className="flex items-center justify-between gap-3 text-[11px] text-slate-400">Alcance / impressões iniciais<input type="number" min="0" step="100" value={initialTrafficInput} onChange={event => updateInitialTraffic(event.target.value)} className="w-28 rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-right text-xs text-white"/></label>
               <div className="mt-2 grid grid-cols-3 gap-2 border-t border-white/10 pt-2 text-center"><div><small className="block text-[9px] text-slate-500">Receita</small><b className="text-xs">R$ {simulationResults.totalRevenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">Mídia</small><b className="text-xs">R$ {simulationResults.estimatedCost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div><div><small className="block text-[9px] text-slate-500">ROAS</small><b className="text-xs">{simulationResults.roas >= 99 ? '—' : simulationResults.roas.toFixed(2) + 'x'}</b></div></div>
@@ -713,7 +717,8 @@ export default function FunnelArchitectEditorView() {
                 <button type="button" aria-pressed={animateFlow} className="rounded-lg border border-current/20 px-2 py-1 text-teal-200 motion-reduce:hidden" onClick={()=>setAnimateFlow(value=>!value)}>{animateFlow?'Pausar fluxo':'Animar fluxo'}</button>
                 <span className="text-rose-200">{simulationResults.bottleneckIds.length} gargalo(s) · taxa abaixo de 3%</span>
               </div>
-              <p className="mt-2 text-[10px] text-slate-400">Os pontos indicam volume estimado. O alcance é dividido entre canais e as conversões entre saídas. Configure as taxas para propagar o fluxo.{simulationResults.skippedEdges>0 && ' Retornos e conexões inválidas ficam fora da projeção.'}</p>
+              <p className="mt-2 text-[10px] text-slate-400">O calor nos blocos e a largura das linhas indicam volume estimado. O alcance é dividido entre canais e as conversões entre saídas. Configure as taxas para propagar o fluxo.{simulationResults.skippedEdges>0 && ' Retornos e conexões inválidas ficam fora da projeção.'}</p>
+              {resolvedFunnel && <FunnelLab funnel={resolvedFunnel} reach={initialTrafficInput}/>}
             </div>}
           </div>}
 
@@ -735,7 +740,7 @@ export default function FunnelArchitectEditorView() {
             />
 
             <FunnelConnectionLayer
-              flow={isSimulationActive && animateFlow ? simulationResults.edgeTraffic : undefined}
+              animate={animateFlow} flow={isSimulationActive ? simulationResults.edgeTraffic : undefined}
               funnel={funnel}
               routingStyle={routingStyle}
               selectedConnectionId={selectedConnectionId}
@@ -763,8 +768,9 @@ export default function FunnelArchitectEditorView() {
                 isSelected={selectedNodeIds.includes(node.id)}
                 isConnectingSource={connectingFromNodeId === node.id}
                 isBottleneck={isSimulationActive && simulationResults.bottleneckIds.includes(node.id)}
+                heat={isSimulationActive ? Math.min(1,(simulationResults.trafficMap[node.id] || 0)/Math.max(initialTrafficInput,1)) : 0}
                 calculatedTraffic={simulationResults.trafficMap[node.id] || 0}
-                observedMetrics={isFullscreen && !fullscreenPanelsVisible ? undefined : latestObservedPeriod?.nodes[node.id]}
+                observedMetrics={masked || isFullscreen && !fullscreenPanelsVisible ? undefined : latestObservedPeriod?.nodes[node.id]}
                 shouldDim={Boolean((activeFocusId || focusMode) && !connectedNodeIds.has(node.id) && !selectedNodeIds.includes(node.id))}
                 isSimulationActive={isSimulationActive}
                 linkedICP={node.subType === 'icp_persona' ? projections.get(node.id)?.record?.icp : undefined}

@@ -1,0 +1,63 @@
+# Optional staging overlay. Only activate after reviewing image versions and secrets.
+x-limits: &limits
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+services:
+  collector:
+    <<: *limits
+    image: otel/opentelemetry-collector-contrib:0.140.0
+    networks: [private]
+    volumes: ["./collector14.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+  metrics:
+    <<: *limits
+    image: prom/prometheus:v3.5.0
+    networks: [private]
+    mem_limit: 512m
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.path=/prometheus","--storage.tsdb.retention.time=7d","--storage.tsdb.retention.size=1GB"]
+    volumes:
+      - ./metrics14.yaml:/etc/prometheus/prometheus.yml:ro
+      - telemetry:/prometheus
+  dashboards:
+    <<: *limits
+    image: grafana/grafana:12.3.1
+    networks: [private, edge]
+    mem_limit: 512m
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/dashboard
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    secrets: [dashboard]
+    volumes:
+      - boards:/var/lib/grafana
+      - ./datasource14.yaml:/etc/grafana/provisioning/datasources/hub.yaml:ro
+  uptime:
+    <<: *limits
+    image: louislam/uptime-kuma:2
+    networks: [private, edge]
+    ports: ["127.0.0.1:13001:3001"]
+    volumes: ["uptime_data:/app/data"]
+    mem_limit: 512m
+  valkey:
+    <<: *limits
+    profiles: [queue]
+    image: valkey/valkey:8-alpine
+    networks: [private]
+    secrets: [valkey_config]
+    command: ["valkey-server","/run/secrets/valkey_config"]
+    volumes: ["queue:/data"]
+    mem_limit: 512m
+secrets:
+  dashboard: {file: ./secrets/dashboard}
+  valkey_config: {file: ./secrets/valkey.conf}
+volumes:
+  telemetry:
+  uptime_data:
+  boards:
+  queue:

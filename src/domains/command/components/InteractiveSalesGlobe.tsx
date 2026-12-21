@@ -623,6 +623,7 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
         </div>
       )}
 
+      {ambient && !privateMode && notice && <span key={notice.id} role="status" className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-emerald-200">Venda confirmada</span>}
       {!focus && !replay && !privateMode && style !== 'minimal' && notice && (
         <div key={notice.id} role="status" aria-live="polite"
           className="absolute left-3 top-12 z-30 max-w-[min(19rem,calc(100%-1.5rem))] animate-in fade-in slide-in-from-top-2 duration-300 rounded-xl border border-emerald-300/25 bg-[#061510]/90 px-3 py-2 shadow-xl backdrop-blur-xl motion-reduce:animate-none">
@@ -640,7 +641,7 @@ export function InteractiveSalesGlobe({ focus = false, quality = 'auto', replay,
     </div>
     {!focus && !replay && !privateMode && !ambient && <React.Suspense fallback={<span role="status">Carregando indicadores…</span>}>
       {style==='intelligence' && <RegionInsights sales={sales} show={show} loading={salesLoading} unavailable={salesUnavailable}/>}
-      {style==='operation' && reportOrg && <OperationToday org={reportOrg} day={brDay(dayStart)}/>}
+      {style==='operation' && reportOrg && <OperationToday sales={sales} show={show} org={reportOrg} day={brDay(dayStart)}/>}
     </React.Suspense>}
     {replay && !privateMode && <React.Suspense fallback={<p role="status">Preparando retrospectiva…</p>}>
       <Replay sales={sales} key={dayStart} day={brDay(dayStart)} org={reportOrg} show={show} sound={sound} toggleSound={toggleSound}

@@ -1,3 +1,4 @@
+import {campus14Keys} from "../office/world12/campus14";
 import {Tv} from "lucide-react";
 import "../office/world12/link.css";
 import {RenderQuality, useRenderQuality} from '../office/renderQuality';
@@ -105,15 +106,15 @@ export default function AgentOfficeView() {
   }, [followingId, displayAgents, floors, setActiveOperationId, setActiveFloorId]);
   const activeOperation = operations.find(operation => operation.id === activeOperationId) ?? operations[0];
   useEffect(() => {
-    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded)) return;
+    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded && activeOperation.expanded14)) return;
     const id = activeOperation.id;
     setFloors(current => {
       const rooms=activeOperation.lifeAdded?current:installLifeFloors(current,id);
       const campus=activeOperation.campusAdded?rooms:installCampus(rooms,id);
-      const keys=activeOperation.clubsAdded?[...(activeOperation.cityAdded?[]:Object.keys(districts)),...newPlaces]:undefined;
+      const keys=activeOperation.clubsAdded?[...(activeOperation.cityAdded?[]:Object.keys(districts)),...(activeOperation.outsideAdded?[]:newPlaces),...campus14Keys]:undefined;
       return openSpaces(installClubs(campus,id,keys),id);
     });
-    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true} : op));
+    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true,expanded14:true} : op));
   }, [loaded, activeOperation, setFloors, setOperations]);
   const operationFloors = useMemo(() => floors.filter(floor => floor.operationId === activeOperation?.id), [floors, activeOperation?.id]);
   const {

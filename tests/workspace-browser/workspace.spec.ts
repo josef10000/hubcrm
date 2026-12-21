@@ -1579,3 +1579,44 @@ test('Hub City TV runs independently after its authenticated Office tab closes',
   expect(calls).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('Hub Central 14 apresenta portfólio e risco com dados do período', async ({page,request})=>{
+  const {email,password}=await seedWorkspace(request,true);
+  await page.route('**/api/**',route=>route.fulfill({json:{
+    sales:[{id:'digital:1',origin:'Digital',at:Date.now()-172800000,cents:2800,product:'Curso de teste',channel:'Sem origem',status:'paid'}],
+    assets:[],sites:[],partial:false,invalid:0,duplicates:0,tracking:{backend:'test',dailyLimit:1},readAt:Date.now()
+  }}));
+  await page.goto('/business?tab=portfolio');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/business?tab=portfolio');
+  await expect(page.getByText('Recompra por coorte')).toBeVisible();
+  await expect(page.locator('summary').filter({hasText:'Curso de teste'})).toBeVisible();
+  await page.goto('/business?tab=riscos');
+  await expect(page.getByText(/sem atribuição/)).toBeVisible();
+});
+
+test('Office 14 abre individualmente os dez novos ambientes', async({page,request})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const {email,password}=await seedWorkspace(request);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.route('https://api.open-meteo.com/**',route=>route.abort());
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  const select=page.getByRole('combobox',{name:'Selecionar andar'});
+  const canvas=page.locator('.office-phaser-host canvas');
+  for(const key of ['photo','workshop','foodcourt','aquarium','fair','courts','railway','auditorium','hotel','hospital']){
+    await selectHubOption(select,'club-'+key+'-operation-main');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(650);
+    await canvas.screenshot({path:'test-results/office14-'+key+'.png'});
+    expect(errors).toEqual([]);
+  }
+});

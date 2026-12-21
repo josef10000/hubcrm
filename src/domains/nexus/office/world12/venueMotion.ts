@@ -9,10 +9,10 @@ export function light(g: G, x: number, y: number, w: number, h: number, color: n
     2 * Math.round(h),
   );
 }
-function line(g: G, x: number, y: number, x2: number, y2: number, width: number, color: number, alpha = 1) {
+export function line(g: G, x: number, y: number, x2: number, y2: number, width: number, color: number, alpha = 1) {
   g.lineStyle(2 * width, color, alpha).lineBetween(x * 2, y * 2, x2 * 2, y2 * 2);
 }
-function oval(g: G, x: number, y: number, w: number, h: number, color: number, alpha = 1) {
+export function oval(g: G, x: number, y: number, w: number, h: number, color: number, alpha = 1) {
   g.fillStyle(color, alpha).fillEllipse(2 * x, 2 * y, 2 * w, 2 * h, 16);
 }
 function smooth(n: number) {

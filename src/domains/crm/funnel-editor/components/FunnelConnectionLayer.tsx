@@ -13,6 +13,7 @@ interface FunnelConnectionLayerProps {
   selectedConnectionId: string | null;
   highlightedConnections: ReadonlySet<string>;
   dimUnrelated: boolean;
+  animate?: boolean;
   flow?: Record<string,number>;
   onSelect(connectionId: string): void;
   onLabelChange?(connectionId: string, label: string): void;
@@ -24,6 +25,7 @@ export function FunnelConnectionLayer({
   selectedConnectionId,
   highlightedConnections,
   dimUnrelated,
+  animate = true,
   flow,
   onSelect,
   onLabelChange,
@@ -32,6 +34,7 @@ export function FunnelConnectionLayer({
     () => new Map(funnel.nodes.map((node) => [node.id, node])),
     [funnel.nodes],
   );
+  const peak = flow ? Math.max(1,...Object.values(flow)) : 1;
   const marker = "funnel-arrow-" + useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
     <svg
@@ -68,7 +71,7 @@ export function FunnelConnectionLayer({
           const path = calculateConnectionPath(from, to, routingStyle);
           const midpoint = getConnectionMidpoint(from, to, routingStyle);
           const volume = flow?.[connection.id] ?? 0;
-          const particles = volume > 0 ? Math.min(4, Math.max(1, Math.ceil(Math.log10(volume+1)))) : 0;
+          const particles = animate && volume > 0 ? Math.min(4, Math.max(1, Math.ceil(Math.log10(volume+1)))) : 0;
           const labelWidth = Math.min(
             148,
             Math.max(
@@ -101,7 +104,7 @@ export function FunnelConnectionLayer({
                 d={path}
                 fill="none"
                 stroke={color}
-                strokeWidth={selected ? 2.5 : active ? 2.2 : 1.5}
+                strokeWidth={(selected ? 2.5 : active ? 2.2 : 1.5) + 3 * volume / peak}
                 strokeDasharray={
                   connection.intent === "recovery" ||
                   connection.style === "dashed"

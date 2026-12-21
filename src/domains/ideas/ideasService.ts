@@ -51,7 +51,7 @@ const clean = (item: Record<string, unknown>): IdeaRecord => ({
   createdAt: dateValue(item.createdAt), updatedAt: dateValue(item.updatedAt),
 });
 export const ideasService = {
-  async research(orgId:string, id:string, evidence?:Evidence, rating?:Rating) {
+  async research(orgId:string, id:string, evidence?:Evidence, rating?:Rating, archive=false) {
     const ref=doc(path(orgId),id);
     return runTransaction(db,async tx=>{
       const snap=await tx.get(ref);
@@ -62,7 +62,7 @@ export const ideasService = {
         if(research.length>=100) throw new Error('Limite de 100 registros atingido.');
         research.push(evidenceSchema.parse(evidence));
       }
-      const patch={research,...(rating?{rating:ratingSchema.parse(rating)}:{})};
+      const patch={research,...(archive?{status:"archived" as const}:{}),...(rating?{rating:ratingSchema.parse(rating)}:{})};
       tx.update(ref,{...patch,updatedAt:serverTimestamp()});
       return patch;
     });
@@ -110,11 +110,16 @@ export const ideasService = {
   async update(orgId: string, id: string, data: Partial<Omit<IdeaRecord, 'id' | 'createdAt' | 'updatedAt'>>): Promise<void> {
     await updateDoc(doc(db, 'organizations', orgId, 'ideas', id), { ...data, updatedAt: serverTimestamp() });
   },
-  async saveEditor(orgId:string,original:IdeaRecord,data:Partial<IdeaRecord>){
+  async saveEditor(orgId:string,original:IdeaRecord,data:Partial<IdeaRecord>,archive?:Evidence){
     const ref=doc(path(orgId),original.id);
     return runTransaction(db,async tx=>{
       const snapshot=await tx.get(ref);
       if(!snapshot.exists()||snapshot.get('trashedAt')||!sameForm(formFor(original),formFor(clean(snapshot.data())))) return false;
+      if(archive){
+        const entries=clean(snapshot.data()).research||[];
+        if(entries.length>=100) throw new Error('Limite de 100 registros atingido.');
+        data={...data,research:[...entries,evidenceSchema.parse(archive)]};
+      }
       tx.update(ref,{...data,updatedAt:serverTimestamp()});
       return true;
     });

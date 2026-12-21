@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
+import { Target, Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { Button } from '@shared/design-system';
@@ -14,12 +14,14 @@ import OverviewPanel from '../components/OverviewPanel';
 import HealthPanel from '../components/HealthPanel';
 import { TeamPanel } from '../TeamPanel';
 import { MissionsPanel } from '../MissionsPanel';
+import { CouncilPanel } from '../CouncilPanel';
+import type { Mission } from '../missions/model';
 import { ModelSpend } from '../ModelSpend';
 import '../operations.css';
 
 const tabs=[
   {id:'overview',label:'Visão geral',icon:Activity}, {id:'health',label:'Saúde e custos',icon:HeartPulse}, {id:'connections',label:'Conexões',icon:Cable},
-  {id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
+  {id:'council',label:'Conselho e metas',icon:Target},{id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
   {id:'models',label:'Modelos e custos',icon:ChartColumn},
   {id:'agents',label:'Agentes',icon:Bot}, {id:'executions',label:'Execuções',icon:Server},
   {id:'policies',label:'Consumo e políticas',icon:CircleDollarSign}, {id:'installation',label:'Instalação',icon:Rocket},
@@ -34,6 +36,8 @@ export default function OperationsCenterView() {
   const executionId=searchParams.get('executionId') || undefined;
   const requestedTab=searchParams.get('tab');
   const [tab,setTab]=useState<Tab>(executionId?'executions':tabs.find(item=>item.id===requestedTab)?.id || 'overview');
+  const [proposal,setProposal]=useState<{key:string;mission:Mission}|null>(null);
+  useEffect(()=>{if(tab!=='missions')setProposal(null);},[tab]);
   useEffect(()=>{if(!executionId&&tabs.some(item=>item.id===requestedTab))setTab(requestedTab as Tab);},[requestedTab,executionId]);
   useEffect(()=>{if(executionId)setTab('executions');},[executionId]);
   function navigateTab(next: Tab) {
@@ -68,7 +72,8 @@ export default function OperationsCenterView() {
         {loading&&!data?<div className="ops-loading" role="status"><span/><span/><span/><p>Carregando configurações da operação…</p></div>:!data?<div className="ops-empty"><h2>Não foi possível abrir a central</h2><p>{error?'Confira a mensagem acima e tente novamente.':'Aguardando sua organização e as configurações do servidor.'}</p></div>:<>
           {tab==='health'&&<HealthPanel data={data} stale={Boolean(error)}/>}
           {tab==='overview'&&<OverviewPanel data={data} onTab={navigateTab}/>}
-          {tab==='missions'&&orgId&&user&&<MissionsPanel key={orgId+user.uid} data={data} controller={controller} orgId={orgId}/>}
+          {tab==='council'&&orgId&&user&&<CouncilPanel key={orgId+user.uid} data={data} orgId={orgId} uid={user.uid} onPlan={mission=>{setProposal({key:JSON.stringify([orgId,user.uid]),mission});navigateTab('missions');}}/>}
+          {tab==='missions'&&orgId&&user&&<MissionsPanel proposal={proposal?.key===JSON.stringify([orgId,user.uid])?proposal.mission:undefined} key={orgId+user.uid} data={data} controller={controller} orgId={orgId}/>}
           {tab==='team'&&orgId&&user&&<TeamPanel key={orgId+user.uid} agents={data.agents} controller={controller} executions={data.executions} orgId={orgId}/>}
           {tab==='models'&&orgId&&user&&<ModelSpend key={orgId+user.uid} data={data} storageKey={JSON.stringify(['hub.costs.v1',orgId,user.uid])}/>}
           {tab==='connections'&&<ConnectionsPanel data={data} controller={controller}/>}

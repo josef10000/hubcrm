@@ -9,7 +9,7 @@ function lineCost(order: CommerceOrder, line: CommerceOrderLine) {
 }
 
 export function orderContribution(order: CommerceOrder, settings: CommerceChannelSettings) {
-  return contributionCents(order, settings);
+  return contributionCents(order, order.packaging ? { ...settings, packingCents: order.packaging.quantity * order.packaging.unitCostCents } : settings);
 }
 
 export function productTotals(orders: CommerceOrder[]) {

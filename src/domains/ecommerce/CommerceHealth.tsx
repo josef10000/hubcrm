@@ -1,3 +1,4 @@
+import { expired } from './warehouse';
 import { useMemo, useState } from 'react';
 import { Download, Pencil } from 'lucide-react';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
@@ -32,7 +33,7 @@ function diagnostics(products: CommerceProduct[], inventory: InventoryItem[]) {
       if (!stock) issues.add('Saldo ausente');
       else if (stock.onHand < stock.reserved || stock.reserved < 0) issues.add('Reserva inconsistente');
       else if (stock.onHand === stock.reserved) issues.add('Sem unidades disponíveis');
-      else if (stock.onHand - stock.reserved <= variant.reorderPoint) issues.add('Reposição recomendada');
+      else if (stock.onHand - stock.reserved - expired(stock) <= variant.reorderPoint) issues.add('Reposição recomendada');
     }
     if (product.productType === 'bundle') {
       if (!product.bundleComponents?.length) issues.add('Kit sem componentes');
@@ -45,7 +46,7 @@ function diagnostics(products: CommerceProduct[], inventory: InventoryItem[]) {
         required.set(key, needed);
         if (!child || child.status !== 'active' || !tracksInventory(child) || !Number.isInteger(part.quantity) || part.quantity < 1 ||
             !child.variants.some(row => row.id === part.variantId)) issues.add('Revise os componentes do kit');
-        else if (!stock || stock.onHand - stock.reserved < needed) issues.add('Estoque insuficiente para o kit');
+        else if (!stock || stock.onHand - stock.reserved - expired(stock) < needed) issues.add('Estoque insuficiente para o kit');
       }
     }
     return issues.size ? [{ product, issues: [...issues] }] : [];

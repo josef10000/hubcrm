@@ -26,6 +26,7 @@ interface FunnelCanvasNodeProps {
   isSelected: boolean;
   isConnectingSource: boolean;
   isBottleneck: boolean;
+  heat?: number;
   calculatedTraffic: number;
   observedMetrics?: {
     visits?: number;
@@ -55,6 +56,7 @@ export function FunnelCanvasNode({
   isSelected,
   isConnectingSource,
   isBottleneck,
+  heat = 0,
   calculatedTraffic,
   observedMetrics,
   shouldDim,
@@ -115,7 +117,7 @@ export function FunnelCanvasNode({
         width: dimensions.width,
         height: dimensions.height,
         borderColor: highlighted ? appearance.color : undefined,
-        boxShadow: highlighted
+        boxShadow: heat > 0 ? `inset 0 -8px 24px hsl(${160*(1-Math.sqrt(heat))} 85% 55% / ${0.14+0.36*Math.sqrt(heat)}), 0 0 0 1px ${appearance.color}55` : highlighted
           ? `0 0 0 2px ${appearance.color}35, 0 16px 42px #0005`
           : "0 12px 32px #0003",
       }}

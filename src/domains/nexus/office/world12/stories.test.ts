@@ -17,7 +17,7 @@ const floors = [
   ...extraFloors(op),
 ];
 const start = Date.UTC(2027, 6, 7, 12);
-describe('Hub City TV 13', () => {
+describe('Hub City TV 14', () => {
   it('keeps the civil clock and Brazilian calendar independent of the computer timezone', () => {
     expect(calendar(Date.UTC(2027, 0, 1, 2, 59)).season).toBe('Réveillon');
     expect(calendar(Date.UTC(2027, 0, 1, 3))).toMatchObject({ hour: 0, season: 'Ano-Novo', off: true });
@@ -40,7 +40,7 @@ describe('Hub City TV 13', () => {
         titles.add(part.title);
         expect(part.until).toBeGreaterThan(start + i * 5000);
         expect(cast.length).toBe(84);
-        expect(new Set(cast.map((a) => a.floorId)).size).toBe(42);
+        expect(new Set(cast.map((a) => a.floorId)).size).toBe(52);
         expect(part.lead).not.toBe(part.peer);
         if (part.episode === prev?.episode) expect([part.lead, part.peer]).toEqual([prev.lead, prev.peer]);
         for (const id of [part.lead, part.peer]) {
@@ -53,6 +53,24 @@ describe('Hub City TV 13', () => {
       before = cast;
     }
     expect(titles.size).toBeGreaterThan(4);
+  });
+  it('retains social bonds when expanding the TV map and seats visitors in all new venues', () => {
+    let value = '';
+    vi.stubGlobal('localStorage', { getItem: () => value, setItem: (_k: string, v: string) => { value = v; } });
+    try {
+      const previous = createSimulation(floors.slice(0, 42));
+      previous.tick(start);
+      previous.save();
+      const save = JSON.parse(value);
+      save.residents[0].friends = [{ peer: 8, strength: 92 }];
+      value = JSON.stringify(save);
+      const expanded = createSimulation(floors);
+      expect(new Set(expanded.tick(start).map((a) => a.floorId)).size).toBe(52);
+      expanded.save();
+      expect(JSON.parse(value).residents[0].friends).toEqual(save.residents[0].friends);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('recovers an active episode on reload', () => {
     let value = '';

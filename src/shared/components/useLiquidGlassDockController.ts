@@ -1,3 +1,4 @@
+import {useDockOrder} from '@/contexts/useDockOrder';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@auth';
@@ -177,8 +178,9 @@ export function useLiquidGlassDockController() {
     return 0;
   };
 
+  const {order}=useDockOrder(workspaceKey);
   const visibleGroups = useMemo(() => {
-    return navGroups
+    const ids=order.split(','); return navGroups.slice().sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
       .map(group => {
         const allowedItems = group.items.filter(
           (item: any) => !item.permission || hasPermission(item.permission)
@@ -190,7 +192,7 @@ export function useLiquidGlassDockController() {
         return { ...group, items: allowedItems, totalBadges };
       })
       .filter(group => group.items.length > 0);
-  }, [hasPermission, openSupportCount, chatUnreadCount, unreadAlertsCount]);
+  }, [order, hasPermission, openSupportCount, chatUnreadCount, unreadAlertsCount]);
 
   const allAllowedItems = useMemo(
     () => visibleGroups.flatMap(g => g.items),

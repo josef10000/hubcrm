@@ -1,3 +1,4 @@
+import {consumeLots,expired,validateLayout} from './warehouse';
 import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { CommerceChannelSettings, CommerceOrder, CommerceProduct, CommerceStoreLink, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
@@ -169,7 +170,8 @@ export async function createCommerceOrder(orgId: string, order: Omit<CommerceOrd
       if (!snap.exists()) throw new Error('Estoque ausente para ' + line.sku + '. Atualize o catálogo antes de vender.');
       const onHand = Number(snap.data().onHand) || 0;
       const reserved = Number(snap.data().reserved) || 0;
-      if (onHand - reserved < line.qty) throw new Error(`Estoque insuficiente para ${line.sku}. Disponível: ${onHand - reserved}.`);
+      const available = onHand - reserved - expired(snap.data());
+      if (available < line.qty) throw new Error(`Estoque insuficiente para ${line.sku}. Disponível: ${Math.max(0,available)}.`);
       tx.set(invRefs[i], { productId: line.productId, variantId: line.variantId, onHand, reserved: reserved + line.qty, location: snap.exists() ? String(snap.data().location || '') : '', createdAt: snap.exists() ? snap.data().createdAt : stamp(), updatedAt: stamp() }, { merge: true });
     }
     const createdAt = stamp();
@@ -208,15 +210,18 @@ export async function updateOrderStatus(orgId: string, order: CommerceOrder, nex
       const line = stockLines[i], snap = snaps[i];
       if (!snap.exists()) throw new Error(`Estoque não encontrado para ${line.sku}.`);
       const stock = snap.data(), onHand = Number(stock.onHand) || 0, reserved = Number(stock.reserved) || 0;
+      let trace = '';
       if (releasing) tx.update(refs[i], { reserved: Math.max(0, reserved - line.qty), updatedAt: stamp() });
       else if (returning && returnDetails?.condition === 'resellable') tx.update(refs[i], { onHand: onHand + line.qty, updatedAt: stamp() });
       else if (returning) { /* Damaged items are recorded but never returned to sellable stock. */ }
       else {
         if (reserved < line.qty || onHand < line.qty) throw new Error(`Reserva de estoque inconsistente para ${line.sku}.`);
-        tx.update(refs[i], { reserved: reserved - line.qty, onHand: onHand - line.qty, updatedAt: stamp() });
+        const pick=consumeLots({onHand,lots:stock.lots},line.qty);
+        trace = pick.used.join(', ');
+        tx.update(refs[i], { lots:pick.lots, reserved: reserved - line.qty, onHand: onHand - line.qty, updatedAt: stamp() });
       }
       const movement = doc(root(orgId, 'ecommerce_movements'));
-      tx.set(movement, { productId: line.productId, variantId: line.variantId, sku: line.sku, kind: returning ? 'return' : releasing ? 'reservation_release' : 'sale', quantity: consuming ? -line.qty : returning && returnDetails?.condition === 'resellable' ? line.qty : 0, note: returning ? `Devolução do pedido ${order.code}; condição: ${returnDetails?.condition || 'não informada'}` : releasing ? `Liberação do pedido ${order.code}` : `Expedição do pedido ${order.code}`, referenceId: order.id, createdAt: stamp() });
+      tx.set(movement, { productId: line.productId, variantId: line.variantId, sku: line.sku, kind: returning ? 'return' : releasing ? 'reservation_release' : 'sale', quantity: consuming ? -line.qty : returning && returnDetails?.condition === 'resellable' ? line.qty : 0, note: returning ? `Devolução do pedido ${order.code}; condição: ${returnDetails?.condition || 'não informada'}` : releasing ? `Liberação do pedido ${order.code}` : `Expedição do pedido ${order.code} · ${trace}`, referenceId: order.id, createdAt: stamp() });
     }
     tx.update(orderRef, { status: nextStatus, ...(trackingCode !== undefined ? { trackingCode: trackingCode.trim() } : {}), ...(returning ? { returnDetails: { ...(returnDetails || { reason: 'Não informado', condition: 'not_applicable', refundCents: 0, note: '' }), refundCents: Math.min(order.totalCents, Math.max(0, returnDetails?.refundCents || 0)), processedAt: stamp() }, refundCents: Math.min(order.totalCents, Math.max(0, returnDetails?.refundCents || 0)) } : {}), updatedAt: stamp() });
   });
@@ -230,7 +235,7 @@ export async function adjustStock(orgId: string, product: CommerceProduct, varia
     if (delta === 0 && location.trim() === currentLocation) throw new Error('Informe uma mudança de quantidade ou de localização.');
     if (delta !== 0 && !note.trim()) throw new Error('Informe o motivo do ajuste de quantidade.');
     if (onHand + delta < reserved) throw new Error('O ajuste não pode ficar abaixo da quantidade reservada.');
-    tx.set(ref, { productId: product.id, variantId: variant.id, onHand: onHand + delta, reserved, location, createdAt: snap.exists() ? snap.data().createdAt : stamp(), updatedAt: stamp() }, { merge: true });
+    tx.set(ref, { productId: product.id, variantId: variant.id, onHand: onHand + delta, reserved, location, ...(delta<0?{lots:consumeLots({onHand,lots:snap.data()?.lots},-delta,true).lots}:{}), createdAt: snap.exists() ? snap.data().createdAt : stamp(), updatedAt: stamp() }, { merge: true });
     const movement = doc(root(orgId, 'ecommerce_movements'));
     tx.set(movement, { productId: product.id, variantId: variant.id, sku: variant.sku, kind: 'adjustment', quantity: delta, note: delta ? note.trim() : `Local atualizado: ${location.trim() || 'não definido'}`, referenceId: '', createdAt: stamp() });
   });
@@ -238,4 +243,23 @@ export async function adjustStock(orgId: string, product: CommerceProduct, varia
 export async function cancelPurchase(orgId: string, purchase: PurchaseOrder) {
   if (purchase.status === 'received' || purchase.status === 'cancelled') throw new Error('Esta compra não pode ser cancelada.');
   await updateDoc(doc(root(orgId, 'ecommerce_purchases'), purchase.id), { status: 'cancelled', updatedAt: stamp() });
+}
+
+export async function saveLayout(org:string,stock:InventoryItem,location:string,slots:number,lots:NonNullable<InventoryItem['lots']>){
+ const ref=doc(root(org,'ecommerce_inventory'),inventoryId(stock.productId,stock.variantId));
+ await runTransaction(db,async tx=>{
+ const snap=await tx.get(ref);
+ if(!snap.exists()||snap.data().updatedAt!==stock.updatedAt)throw new Error('O saldo mudou. Consulte a posição novamente.');
+ validateLayout(lots,slots,snap.data().onHand);
+ tx.update(ref,{location:location.trim(),slots,lots,updatedAt:stamp()})
+ })
+}
+export async function savePackaging(org:string,order:CommerceOrder,packaging:NonNullable<CommerceOrder['packaging']>){
+ if(!packaging.name.trim()||!Number.isSafeInteger(packaging.quantity)||packaging.quantity<1||!Number.isSafeInteger(packaging.unitCostCents)||packaging.unitCostCents<0)throw new Error('Confira os dados da embalagem.')
+ const ref=doc(root(org,'ecommerce_orders'),order.id)
+ await runTransaction(db,async tx=>{
+ const snap=await tx.get(ref)
+ if(!snap.exists()||!['paid','picking'].includes(snap.data().status)||snap.data().updatedAt!==order.updatedAt)throw new Error('O pedido mudou. Confira a expedição.')
+ tx.update(ref,{packaging,updatedAt:stamp()})
+ })
 }

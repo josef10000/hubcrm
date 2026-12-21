@@ -1,9 +1,10 @@
+import { expired } from './warehouse';
 import { useState } from 'react';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { brl, tracksInventory, type CommerceData } from './contracts';
 import { isSettled } from './orderEconomics';
 
-function demand(data: CommerceData) {
+export function demand(data: CommerceData) {
   const totals = new Map<string, number>();
   for (const order of data.orders) {
     if (!isSettled(order) || order.status === 'returned') continue;
@@ -35,7 +36,7 @@ export function Replenishment({ data, days }: { data: CommerceData; days: number
           (item) => item.productId === product.id && item.variantId === variant.id,
         );
         const key = JSON.stringify([product.id, variant.id]);
-        const available = stock ? Math.max(0, stock.onHand - stock.reserved) : null;
+        const available = stock ? Math.max(0, stock.onHand - stock.reserved - expired(stock)) : null;
         const units = totals.get(key) ?? 0;
         const rate = (units / days) * (1 + growth / 100);
         const target = Math.ceil((cover + lead) * rate) + variant.reorderPoint;

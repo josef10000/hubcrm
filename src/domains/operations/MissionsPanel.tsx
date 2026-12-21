@@ -28,7 +28,7 @@ import {
 } from "./missions/model";
 import "./missions/missions.css";
 
-type Props = { orgId: string; controller: OperationsController; data: Overview };
+type Props = { proposal?: Mission; orgId: string; controller: OperationsController; data: Overview };
 function read(key: string) {
   try {
     return records.parse(JSON.parse(localStorage.getItem(key) ?? "[]"));
@@ -42,7 +42,7 @@ export function MissionsPanel(props: Props) {
   const store = JSON.stringify(["hub.missions.v1", props.orgId, uid]);
   return <Workspace key={store} store={store} {...props} />;
 }
-function Workspace({ controller, data, store }: Props & { store: string }) {
+function Workspace({ proposal, controller, data, store }: Props & { store: string }) {
   const [items, setItems] = useState(() => read(store));
   const [selected, setSelected] = useState(items?.[0]?.id ?? "");
   const [params, setParams] = useSearchParams();
@@ -58,7 +58,7 @@ function Workspace({ controller, data, store }: Props & { store: string }) {
     }
   }
   const [form, setForm] = useState<Mission | null>(() =>
-    params.get("missionTitle") ? draft("blank", params.get("missionTitle")?.slice(0, 120)) : null,
+    proposal ?? (params.get("missionTitle") ? draft("blank", params.get("missionTitle")?.slice(0, 120)) : null),
   );
   const [error, setError] = useState("");
   const [cancel, setCancel] = useState(false);

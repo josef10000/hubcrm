@@ -920,7 +920,8 @@ export class OfficeScene extends Phaser.Scene {
         this.state.weather?.temperature,
       );
       const leisure=agent.status==='idle'||agent.status==='break';
-      const athletic=leisure && (this.activityKey==='sport'||this.activityKey==='track'||this.activityKey==='beach'||this.campus==='pool'||isGym(this.state.areas));
+      if(this.state.watchOnly){appearance.height=(['short','regular','regular','tall'] as const)[agent.look%4];}
+      const athletic=leisure && (this.activityKey==='sport'||this.activityKey==='courts'||this.activityKey==='track'||this.activityKey==='beach'||this.campus==='pool'||isGym(this.state.areas));
       if(athletic){
         appearance.topStyle='tshirt';
         appearance.pattern='sports';

@@ -8,22 +8,29 @@ function dayStart() {
   return day.setHours(0, 0, 0, 0);
 }
 
-function totalMonth(rows: Transaction[], start: number, end: number, today: number) {
+function totalMonth(rows: Transaction[], start: number, end: number, today: number, since: number) {
   const daily = Array<number>(new Date(today).getDate()).fill(0);
+  const costs = daily.slice();
+  let recentIncome = 0, recentCosts = 0;
   let income = 0, expenses = 0, receipts = 0;
   for (const row of rows) {
     const date = Number(row.paymentDate || row.date);
     if (row.status !== 'PAID' || !(date >= start && date < end)) continue;
     const cents = Math.round(Number(row.amount) * 100);
     if (!Number.isSafeInteger(cents)) return null;
-    if (row.type === 'EXPENSE') expenses += cents;
+    if (row.type === 'EXPENSE') {
+      expenses += cents;
+      costs[new Date(date).getDate() - 1] += cents;
+      if (date > since) recentCosts += cents;
+    }
     if (row.type !== 'INCOME') continue;
     receipts++;
+    if (date > since) recentIncome += cents;
     income += cents;
     daily[new Date(date).getDate() - 1] += cents;
   }
   return {
-    daily, receipts, income, expenses, balance: income - expenses,
+    today, recentIncome, recentCosts, costs, daily, receipts, income, expenses, balance: income - expenses,
     margin: income > 0 ? (income - expenses) / income : null,
   };
 }
@@ -32,7 +39,7 @@ export type MonthTotals = NonNullable<ReturnType<typeof totalMonth>>;
 type Result = { scope: string; totals?: MonthTotals; message?: string; cached?: boolean };
 
 /** Settlement dates can differ from due dates. Legacy entries may have no paymentDate. */
-export function useExecutiveCash(org: string | undefined, uid: string | undefined, enabled: boolean) {
+export function useExecutiveCash(org: string | undefined, uid: string | undefined, enabled: boolean, since = 0) {
   const [today, setToday] = useState(dayStart);
   const [data, setData] = useState<Result>();
   const scope = [org, uid, today].join('/');
@@ -61,7 +68,7 @@ export function useExecutiveCash(org: string | undefined, uid: string | undefine
         if (windows.size < 2) return;
         const parts = [...windows.values()];
         const cached = parts.some(part => part.cached);
-        const totals = totalMonth(parts.flatMap(part => part.rows), start, end, today);
+        const totals = totalMonth(parts.flatMap(part => part.rows), start, end, today, since);
         if (!totals || cached) {
           setData({ scope, message: cached ? 'Aguardando confirmação do servidor…' : 'Há lançamentos com valor inválido.' });
         } else setData({ scope, totals });
@@ -72,6 +79,6 @@ export function useExecutiveCash(org: string | undefined, uid: string | undefine
       },
     ));
     return () => { stopped = true; unsubscribe.forEach(stop => stop()); };
-  }, [org, scope, today, uid, enabled]);
+  }, [org, scope, today, uid, enabled, since]);
   return enabled && data?.scope === scope ? data : undefined;
 }

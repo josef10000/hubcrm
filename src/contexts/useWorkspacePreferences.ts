@@ -3,10 +3,12 @@ import { useAuth } from '@/core/auth/contexts/AuthContext';
 
 export const workspaceProfiles = {
   general: 'Geral', operations: 'Operação', creation: 'Criação', finance: 'Financeiro', planning: 'Planejamento',
+  director: 'Diretor', commercial: 'Comercial',
 } as const;
 export type WorkspaceProfile = keyof typeof workspaceProfiles;
 export const starterPaths: Record<WorkspaceProfile, string[]> = {
   general: [], operations: ['/chat','/support','/monitoring','/workspace/office'],
+  director: ['/workspace','/business','/analytics','/finance'], commercial: ['/business','/products','/funnels','/growth'],
   creation: ['/products','/offers','/funnels','/hub-ads'],
   finance: ['/finance','/personal-finance','/billing','/analytics'],
   planning: ['/calendar','/projects','/workspace','/wiki'],

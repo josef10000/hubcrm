@@ -152,6 +152,26 @@ const scripts: Script[] = [
       ['garden', 'chat'],
     ],
   },
+  {
+    title: 'Uma foto de lembrança',
+    beats: [['aquarium', 'chat'], ['photo', 'greet'], ['photo', 'cheer'], ['foodcourt', 'meal']],
+  },
+  {
+    title: 'Chegada para o congresso',
+    beats: [['railway', 'phone'], ['hotel', 'greet'], ['auditorium', 'chat'], ['auditorium', 'cheer']],
+  },
+  {
+    title: 'Estreia do protótipo',
+    beats: [['workshop', 'work'], ['auditorium', 'greet'], ['fair', 'play']],
+  },
+  {
+    title: 'Dupla de treino',
+    beats: [['courts', 'exercise'], ['courts', 'cheer'], ['foodcourt', 'meal']],
+  },
+  {
+    title: 'Visita após o plantão',
+    beats: [['hospital', 'greet'], ['hospital', 'chat'], ['cafe', 'coffee']],
+  },
 ];
 export type Episode = { lead: number; peer: number; script: number; start: number };
 export function stories(rooms: Room[]) {

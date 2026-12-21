@@ -30,7 +30,11 @@ function read(key: string) {
 }
 
 export function useOrbitLayout(key: string) {
-  const [settings, setSettings] = useState(() => read(key));
+  const [settings, setSettings] = useState(() => {
+    const saved = read(key);
+    const columns = 'columns' in saved && Array.isArray(saved.columns) ? saved.columns : [];
+    return { ...saved, columns: profiles.map((_,i) => [1,2,3].includes(columns[i]) ? Number(columns[i]) : 0) };
+  });
   const [saveError, setSaveError] = useState(false);
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(settings)); setSaveError(false); }
@@ -51,7 +55,15 @@ export function useOrbitLayout(key: string) {
   return {
     profiles, panels, toggle, move, saveError,
     active: settings.active, focus: settings.focus,
-    reset: () => edit(initial(settings.active)),
+    left: settings.columns[settings.active],
+    setLeft: (value: number) => setSettings(prev => ({
+      ...prev, columns: prev.columns.map((n,i) => i === prev.active ? value : n),
+    })),
+    reset: () => setSettings(prev => ({
+      ...prev,
+      columns: prev.columns.map((n,i) => i === prev.active ? 0 : n),
+      layouts: prev.layouts.map((layout,i) => i === prev.active ? initial(i) : layout),
+    })),
     activate: (active: number) => setSettings(prev => ({ ...prev, active, focus: false })),
     flipFocus: () => setSettings(prev => ({ ...prev, focus: !prev.focus })),
   };

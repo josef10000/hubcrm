@@ -62,9 +62,9 @@ function px(c: CanvasRenderingContext2D) {
   return { r, oval, frame, block, floor, skyline, monitor };
 }
 
-const wall = (x: number, y: number, w: number, h: number) => ({ x: 2 * x, y: 2 * y, w: 2 * w, h: 2 * h });
-const post = (x: number, y: number, label: string) => ({ x: 2 * x, y: 2 * y, label, facing: 'up' as const });
-function venue(
+export const wall = (x: number, y: number, w: number, h: number) => ({ x: 2 * x, y: 2 * y, w: 2 * w, h: 2 * h });
+export const post = (x: number, y: number, label: string) => ({ x: 2 * x, y: 2 * y, label, facing: 'up' as const });
+export function venue(
   name: string,
   color: string,
   walls: FloorKit['walls'],

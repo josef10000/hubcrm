@@ -1,3 +1,4 @@
+import { FunnelVisitors } from './FunnelVisitors';
 import type { Dispatch, SetStateAction } from 'react';
 import { Check, CheckCircle2, ExternalLink, Eye, GitFork, Layers, Plus, Save, Smile, Sparkles, Target, Trash2, Video, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -125,6 +126,7 @@ export function FunnelNodeInspector({
       {/* Conteúdo do Inspetor */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
 
+        {tab === 'data' && projection.bindingState==='linked' && activeNode.dataBinding?.source==='offers' && <FunnelVisitors productId={activeNode.dataBinding.id}/>}
         {tab === 'data' && dataCatalog && <FunnelDataBindingEditor node={activeNode} records={dataCatalog.records} loadedSources={loadedSources || new Set()} errors={dataCatalog.errors} truncatedSources={dataCatalog.truncatedSources} onDraftChange={onDraftChange} onInspectSubFunnel={onInspectSubFunnel}/>}
         {tab === 'config' && (
           <>
