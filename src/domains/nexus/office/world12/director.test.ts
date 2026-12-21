@@ -17,11 +17,12 @@ it('frames the gathering once, then finds a different occupied location', () => 
     follow: 'visitor0',
   });
   expect(choose('cinema', 2, floors, people, [event.floorId], event).id).not.toBe(event.floorId);
-  expect(choose('cinema', 3, floors, people, [], event).id).toBe('tower');
+  expect(floors.map(f => f.id)).toContain(choose('cinema', 3, floors, people, [], event).id);
   expect(choose('cinema', 4, floors, people.slice(1), [], event).id).not.toBe(event.floorId);
 });
 it('keeps panoramic shots fixed and distinguishes open studios from leisure areas', () => {
-  for (const m of ['city', 'tower'] as const) expect(choose(m, 5, floors, people, []).id).toBe(m);
+  expect(choose('city', 5, floors, people, []).id).toBe('city');
+  expect(choose('office', 1, floors, [], []).id).toBe('city');
   const pair = people.filter((a) => /warehouse|arena/.test(a.floorId));
   expect(choose('work', 1, floors, pair, []).id).toBe('world12-warehouse');
   expect(choose('relax', 1, floors, pair, []).id).toBe('world12-arena');

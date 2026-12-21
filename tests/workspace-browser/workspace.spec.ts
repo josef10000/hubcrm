@@ -1567,7 +1567,8 @@ test('Hub City TV runs independently after its authenticated Office tab closes',
   await page.close();
   await expect(tv.locator('.office-phaser-host canvas')).toBeVisible({timeout:40000});
   await expect(tv.locator('main')).toHaveClass('quiet');
-  for(const name of ['Torre','Trabalho','Office','Passeio','Cidade']){
+  await expect(tv.getByRole('button',{name:'Torre'})).toHaveCount(0);
+  for(const name of ['Trabalho','Office','Passeio','Cidade']){
     await tv.mouse.move(25,25);
     await tv.getByRole('button',{name,exact:true}).click();
     await expect(tv.locator('section canvas')).toBeVisible();

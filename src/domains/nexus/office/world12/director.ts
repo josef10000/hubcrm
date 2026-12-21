@@ -5,7 +5,6 @@ export const modes = {
   cinema: 'Cinema',
   city: 'Cidade',
   office: 'Office',
-  tower: 'Torre',
   work: 'Trabalho',
   relax: 'Passeio',
 };
@@ -20,7 +19,6 @@ export function choose(
   event?: { title?: string; floorId: string; areaId: string },
 ): Shot {
   if (mode === 'city' || (mode === 'cinema' && index % 7 === 0)) return { id: 'city' };
-  if (mode === 'tower' || (mode === 'cinema' && index % 7 === 3)) return { id: 'tower' };
   const candidates = floors.flatMap((f) => {
     const visitors = agents.filter((a) => a.floorId === f.id);
     if (!visitors.length) return [];
@@ -49,5 +47,5 @@ export function choose(
       },
     ];
   });
-  return candidates.sort((a, b) => b.score - a.score)[0] ?? { id: 'tower' };
+  return candidates.sort((a, b) => b.score - a.score)[0] ?? { id: 'city' };
 }

@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import {
   Clapperboard,
   Building2,
-  Layers,
   Briefcase,
   Leaf,
   Maximize,
@@ -25,7 +24,6 @@ import { RenderQuality, useRenderQuality } from '../renderQuality';
 import { PhaserOffice } from '../phaser/PhaserOffice';
 import { LiftRegistry } from '../phaser/liftTraffic';
 import HubCity from '../panorama90/HubCity';
-import Tower from './Tower';
 import { extraFloors } from './venues';
 import { createSimulation } from './simulation';
 import { choose, modes, type Mode } from './director';
@@ -42,7 +40,6 @@ const noop = () => {};
 const icons = {
   cinema: Clapperboard,
   city: Map,
-  tower: Layers,
   office: Building2,
   work: Briefcase,
   relax: Leaf,
@@ -117,7 +114,7 @@ function Viewer() {
   }, []);
   const floor = floors.find((f) => f.id === shot.id);
   const locals = agents.filter((a) => a.floorId === shot.id);
-  const automatic = mode !== 'city' && mode !== 'tower';
+  const automatic = mode !== 'city';
   useEffect(() => {
     if (!automatic) return;
     const ms = motion ? 55000 : floor ? (locals.length ? 26000 : 3000) : 16000;
@@ -144,7 +141,7 @@ function Viewer() {
   const caption =
     shot.title && locals.some((a) => a.id === shot.follow)
       ? shot.title
-      : (floor?.name ?? (shot.id === 'tower' ? 'Hub Symples' : 'Carapicuíba'));
+      : (floor?.name ?? 'Carapicuíba');
   const levels = { economy: 'Econômico', balanced: 'Equilibrado', high: 'Alto' };
   return (
     <OfficeWeather.Provider value={climate}>
@@ -158,7 +155,7 @@ function Viewer() {
             data-view={shot.id}
           >
             <section aria-label={caption} inert>
-              {shot.id === 'city' ? (
+              {!floor ? (
                 <HubCity
                   key={mode}
                   flyover={mode === 'cinema'}
@@ -172,7 +169,7 @@ function Viewer() {
                   niches={0}
                   products={0}
                 />
-              ) : floor ? (
+              ) : (
                 <PhaserOffice
                   state={{
                     watchOnly: true,
@@ -195,8 +192,6 @@ function Viewer() {
                     lighting: 'auto',
                   }}
                 />
-              ) : (
-                <Tower agents={agents} floors={floors} rain={climate.conditions?.rain} />
               )}
             </section>
             <div key={shot.id} className="fade" />

@@ -144,8 +144,8 @@ Na visão geral, veículos, travessias e semáforos seguem o mesmo ciclo. O flux
 
 ## Hub City 12.0 — Hub City TV
 
-No **Hub Office**, clique em **Hub City TV** para abrir a exibição em outra guia. Você pode fechar a guia do Hub Central. Na primeira visita, **Cinema** alterna o panorama, a torre em corte e ambientes ocupados. A câmera dá preferência a encontros e evita locais recém-exibidos. O som começa desligado. Mova o mouse ou toque na tela para ver os controles e usar a tela cheia.
+No **Hub Office**, clique em **Hub City TV** para abrir a exibição em outra guia. Você pode fechar a guia do Hub Central. Na primeira visita, **Cinema** alterna o panorama e ambientes ocupados. A câmera dá preferência a encontros e evita locais recém-exibidos. O som começa desligado. Mova o mouse ou toque na tela para ver os controles e usar a tela cheia.
 
-**Cidade** mantém a vista geral fixa. **Torre** mostra andares simultâneos. **Office**, **Trabalho** e **Passeio** percorrem interiores, espaços de produção e locais de lazer, respectivamente. A preferência fica no navegador. Com redução de movimento, as trocas ficam mais espaçadas. A qualidade econômica limita a renderização a 20 quadros por segundo.
+**Cidade** mantém a vista geral fixa. **Office**, **Trabalho** e **Passeio** percorrem interiores, espaços de produção e locais de lazer, respectivamente. A preferência fica no navegador. Com redução de movimento, as trocas ficam mais espaçadas. A qualidade econômica limita a renderização a 20 quadros por segundo.
 
 A TV inclui distribuição, laboratório, ateliê, redação, estufa, arena de eSports e heliponto. Cada local possui posições de uso reservadas e animações. Os moradores desenvolvem afinidades e alternam atividades de acordo com a hora e suas necessidades. A TV exibe uma simulação local independente. As tarefas, os agentes reais e os resultados privados continuam no Office autenticado. Para exibição em aparelho compartilhado, use um perfil sem login no Hub.
