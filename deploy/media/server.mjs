@@ -1,3 +1,4 @@
+import { diagnostics } from './diagnostics.mjs';
 import { createServer } from 'node:http';
 import { parseEnv } from 'node:util';
 import { Readable } from 'node:stream';
@@ -23,7 +24,7 @@ function consume(candidate) {
     return false;
   }
 }
-export function gateway(origin, backend, authorize = consume, storage = () => statfsSync('/library')) {
+export function gateway(origin, backend, authorize = consume, storage = () => statfsSync('/library'), admin) {
   if (new URL(origin).origin !== origin || !origin.startsWith('https://')) throw Error('HUB_ORIGIN');
   let session = '',
     access = '',
@@ -44,7 +45,7 @@ export function gateway(origin, backend, authorize = consume, storage = () => st
       if (req.headers.origin !== origin) return send(403, {});
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
-      res.setHeader('Access-Control-Allow-Headers', 'X-Hub-Pair,X-Hub-Session,Range');
+      res.setHeader('Access-Control-Allow-Headers', 'X-Hub-Pair,X-Hub-Session,Range,Content-Type');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
       res.setHeader('Vary', 'Origin');
       if (req.method === 'OPTIONS') return send(204);
@@ -75,6 +76,14 @@ export function gateway(origin, backend, authorize = consume, storage = () => st
         res.setHeader('Set-Cookie', '__Host-hubmedia=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict');
         return send(200, { ok: true, session: access });
       }
+      if (admin) {
+        if (url.pathname.startsWith('/monitor')) return await admin.monitor.handle(req, res, url, send);
+        if (url.pathname === '/jobs' && req.method === 'GET')
+          return send(200, { jobs: admin.ingest.snapshot() });
+        if (['/upload', '/sources', '/acquire', '/retry'].includes(url.pathname))
+          return await admin.ingest.handle(req, res, url, send);
+        if (url.pathname === '/stream' || url.pathname === '/tracks') return send(404, {});
+      }
       if (req.method !== 'GET') return send(405, {});
       if (url.pathname === '/health') {
         const stats = storage();
@@ -90,7 +99,10 @@ export function gateway(origin, backend, authorize = consume, storage = () => st
           }),
         );
         return send(200, {
-          version: 1,
+          version: admin ? 2 : 1,
+          ...(admin
+            ? { diagnostics: await diagnostics(admin.state, admin.env), month: admin.ingest.totals() }
+            : {}),
           services,
           available: stats.bavail * stats.bsize,
           total: stats.blocks * stats.bsize,
@@ -104,6 +116,7 @@ export function gateway(origin, backend, authorize = consume, storage = () => st
       if (url.pathname === '/catalog') {
         const items = await backend.list(k, Number(url.searchParams.get('page') || 0));
         if (current !== session) return send(401, {});
+        if (admin) return send(200, { items });
         if (granted.size > 5000) granted.clear();
         for (const item of items) grant(k + ':' + item.id, item);
         return send(200, { items });
@@ -154,8 +167,24 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const secret = code();
     writeFileSync(codePath, Date.now() + ' ' + secret, { mode: 0o600 });
     console.log(secret);
-  } else
-    gateway(process.env.HUB_ORIGIN, adapter(parseEnv(readFileSync('/run/secrets/servers', 'utf8')))).listen(
-      8080,
-    );
+  } else {
+    const { createIngest } = await import('./ingest.mjs');
+    const { createMonitor } = await import('./monitor.mjs');
+    const env = parseEnv(readFileSync('/run/secrets/servers', 'utf8'));
+    const backend = adapter(env);
+    const root = '/library',
+      state = '/state';
+    if (readFileSync(root + '/.hub-storage', 'utf8').trim() !== 'hub-media')
+      throw Error('Confira a montagem do Storage Box');
+    const monitor = createMonitor({ root, state, env });
+    const ingest = createIngest({ root, state, refresh: backend.refresh });
+    const server = gateway(process.env.HUB_ORIGIN, backend, consume, undefined, {
+      monitor,
+      ingest,
+      state,
+      env,
+    });
+    server.requestTimeout = 12 * 60 * 60 * 1000;
+    server.listen(8080);
+  }
 }

@@ -21,3 +21,20 @@ test('bloqueia chaves, links, ferramentas e durações fora do contrato', () => 
   ])
     assert.equal(mediaProposal({ ...sample, ...patch }), null);
 });
+
+test('aquisição exige título, revisão e nenhum parâmetro de execução', () => {
+  const proposal = { version: 1, action: 'download_movie', query: 'Metrópolis' };
+  assert.deepEqual(JSON.parse(normalizeMediaResult(execution, JSON.stringify(proposal))), {
+    intent: proposal,
+    reviewRequired: true,
+  });
+  for (const patch of [
+    { query: undefined },
+    { query: '' },
+    { query: 'https://example.org' },
+    { minutes: 90 },
+    { url: 'fonte' },
+    { confirm: true },
+  ])
+    assert.equal(mediaProposal({ ...proposal, ...patch }), null);
+});

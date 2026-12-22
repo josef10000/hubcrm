@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { empty, revise } from '@/shared/memory/library';
-import { parseMediaIntent, validMediaIntent } from '@/shared/mediaIntent';
+import { isMovieRequest, parseMediaIntent, validMediaIntent } from '@/shared/mediaIntent';
 import type { Overview } from '@/shared/operations/contracts';
 import { checks, compareCopies } from './diagnostics';
 import { review } from './review';
@@ -52,6 +52,26 @@ describe('pedidos locais', () => {
     });
     expect(parseMediaIntent('onde parei na série?')?.action).toBe('resume_video');
     expect(parseMediaIntent('Músicas duplicadas')?.action).toBe('duplicates');
+  });
+  it('extrai somente o título para revisão de aquisição, preservando acentos', () => {
+    expect(isMovieRequest('DaVinci, baixe o filme https://exemplo')).toBe(true);
+    expect(isMovieRequest('Qual o filme para baixar hoje?')).toBe(false);
+    expect(parseMediaIntent('Baixe o filme Duna: Parte Dois')?.query).toBe('Duna: Parte Dois');
+    expect(parseMediaIntent('DaVinci, baixe o filme “Metrópolis” e coloque no acervo.')).toEqual({
+      version: 1,
+      action: 'download_movie',
+      query: 'Metrópolis',
+    });
+    expect(parseMediaIntent('Pode baixar o filme O Tempo e o Vento para a biblioteca?')?.query).toBe(
+      'O Tempo e o Vento',
+    );
+    for (const text of [
+      'baixe o filme',
+      'baixe o filme https://exemplo',
+      'baixe o filme X e apague a playlist',
+    ])
+      expect(parseMediaIntent(text)).toBeNull();
+    expect(validMediaIntent({ version: 1, action: 'download_movie' })).toBe(false);
   });
   it('recusa destinos externos, segredos e propriedades inesperadas', () => {
     for (const text of ['filme de 700 min', 'apague a playlist', 'toque https://exemplo', 'filme senha'])

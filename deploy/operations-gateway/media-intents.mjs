@@ -5,12 +5,23 @@ export function mediaProposal(value) {
   if (
     Object.keys(value).some((k) => !['version', 'action', 'query', 'minutes'].includes(k)) ||
     version !== 1 ||
-    !['play_music', 'resume_video', 'recommend', 'storage', 'duplicates', 'playlist'].includes(action) ||
+    ![
+      'download_movie',
+      'play_music',
+      'resume_video',
+      'recommend',
+      'storage',
+      'duplicates',
+      'playlist',
+    ].includes(action) ||
+    (action === 'download_movie' && (typeof query !== 'string' || !/[\p{L}\p{N}]/u.test(query))) ||
     (query !== undefined &&
       (typeof query !== 'string' ||
         !query.trim() ||
         query.length > 180 ||
-        /[:/\\@]|\p{Cc}|\b(?:senha|token|bearer|password|credencial)\b|hubrt_|cfut_|sk-/iu.test(query))) ||
+        /[/\\@]|:(?!\s)|\p{Cc}|\b(?:senha|token|bearer|password|credencial)\b|hubrt_|cfut_|sk-/iu.test(
+          query,
+        ))) ||
     (minutes !== undefined &&
       (action !== 'recommend' || !Number.isInteger(minutes) || minutes < 1 || minutes > 600))
   )

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Star, Globe, Clock, Coffee, Circle, User, LogOut, Users } from 'lucide-react';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 import { useCRM } from '@crm';
@@ -20,7 +21,7 @@ import { toast } from 'sonner';
 // Mapeador de Ícones Premium (Phosphor Duotone)
 export const PremiumIcon = ({ iconName, size = 22, className = "" }: { iconName: string, size?: number, className?: string }) => {
   const mapping: Record<string, string> = {
-    'Clapperboard':'ph-film-slate', 'Music':'ph-music-notes', 'FolderOpen':'ph-folder-open',
+    'Server':'ph-hard-drives','ListChecks':'ph-list-checks','Clapperboard':'ph-film-slate', 'Music':'ph-music-notes', 'FolderOpen':'ph-folder-open',
     'Target': 'ph-target',
     'LayoutDashboard': 'ph-house',
     'Package': 'ph-package',
@@ -86,6 +87,7 @@ export default function Sidebar() {
   const { user, userProfile, unreadAlertsCount, isBirthday } = useAuth();
   const { sidebarOpen, setSidebarOpen, pinnedItems } = useUI();
   const { supportRequests = [], wikiArticles = [] } = useCRM();
+  const { isOwner } = useOrgQueryScope();
   const { hasPermission } = usePermissions();
   const { totalUnread: chatUnreadCount } = useGlobalChatAlerts();
   
@@ -156,17 +158,17 @@ export default function Sidebar() {
   };
 
   const pinnedNavItems = useMemo(() => {
-    const allItems = navGroups.flatMap(g => g.items);
+    const allItems = navGroups.filter(g=>g.id!=='media'||isOwner).flatMap(g => g.items);
     return allItems.filter(item => pinnedItems.includes(item.path));
-  }, [pinnedItems]);
+  }, [pinnedItems,isOwner]);
 
   const visibleGroups = useMemo(() => {
-    return navGroups.map(group => ({
+    return navGroups.filter(g=>g.id!=='media'||isOwner).map(group => ({
       ...group,
       items: group.items.filter(item => (!item.permission || hasPermission(item.permission as any))),
       totalBadges: group.items.reduce((acc, item) => acc + (getBadgeForPath(item.path) || 0), 0)
     })).filter(g => g.items.length > 0);
-  }, [hasPermission, openTicketCount, chatUnreadCount, newWikiCount]);
+  }, [isOwner,hasPermission, openTicketCount, chatUnreadCount, newWikiCount]);
 
   const activeGroupData = useMemo(() => {
     if (activeGroupId === 'favorites') return { label: 'Favoritos', items: pinnedNavItems };

@@ -75,3 +75,39 @@ test('normaliza os três catálogos sem repassar segredos ou URLs de arquivos', 
   await assert.rejects(api.parts('../'));
   await assert.rejects(api.list('film', -1));
 });
+
+test('ponte administrativa isola a fila, lê diagnósticos e não oferece reprodução', async (t) => {
+  const origin = 'https://hub.example.org';
+  const admin = {
+    state: '/path/without/markers',
+    env: {},
+    ingest: {
+      snapshot: () => [{ title: 'Curta' }],
+      totals: () => ({ files: 1, volume: 12 }),
+      handle: (req, res, url, send) => send(202, { id: url.searchParams.get('id') }),
+    },
+  };
+  const server = gateway(
+    origin,
+    { configured: () => false },
+    (key) => key === 'yes',
+    () => ({ bavail: 4, blocks: 9, bsize: 12 }),
+    admin,
+  );
+  server.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const call = (path, headers = {}, method = 'GET') =>
+    fetch('http://127.0.0.1:' + server.address().port + path, { headers: { origin, ...headers }, method });
+  const paired = await call('/pair', { 'X-Hub-Pair': 'yes' }, 'POST');
+  const cookie = paired.headers.get('set-cookie').split(';')[0];
+  const h = { cookie, 'X-Hub-Session': (await paired.json()).session };
+  assert.equal((await call('/acquire?id=7', { cookie }, 'POST')).status, 401);
+  assert.equal((await call('/acquire?id=7', h, 'POST')).status, 202);
+  assert.deepEqual((await (await call('/jobs', h)).json()).jobs, [{ title: 'Curta' }]);
+  const health = await (await call('/health', h)).json();
+  assert.equal(health.version, 2);
+  assert.equal(health.month.volume, 12);
+  assert.equal(health.diagnostics.backup, null);
+  assert.equal((await call('/stream?kind=film&id=7', h)).status, 404);
+});

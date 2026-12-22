@@ -1682,7 +1682,7 @@ test('Office 15 percorre o catálogo completo com movimento reduzido', async({pa
   }
 });
 
-test('Hub Media 16 importa, retoma, separa perfis e recupera um arquivo local', async ({ page, request }) => {
+test('Hub Media 2 administra infraestrutura sem abrir players', async ({ page, request }) => {
   const { email, password } = await seedWorkspace(request, true);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -1693,69 +1693,31 @@ test('Hub Media 16 importa, retoma, separa perfis e recupera um arquivo local', 
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/media');
-  await expect(page.getByRole('heading', { name: 'Sua biblioteca' })).toBeVisible();
-  await page.screenshot({ path: 'test-results/media16.png' });
-  const audio = Buffer.alloc(44 + 8000 * 30, 128);
-  audio.write('RIFF', 0);
-  audio.writeUInt32LE(audio.length - 8, 4);
-  audio.write('WAVEfmt ', 8);
-  audio.writeUInt32LE(16, 16);
-  audio.writeUInt16LE(1, 20);
-  audio.writeUInt16LE(1, 22);
-  audio.writeUInt32LE(8000, 24);
-  audio.writeUInt32LE(8000, 28);
-  audio.writeUInt16LE(1, 32);
-  audio.writeUInt16LE(8, 34);
-  audio.write('data', 36);
-  audio.writeUInt32LE(audio.length - 44, 40);
-  const song = { name: 'Aurora.wav', mimeType: 'audio/wav', buffer: audio };
-  await page.getByLabel('Importar no acervo').setInputFiles([song, { ...song, name: 'Duplicado.wav' }]);
-  await expect(page.getByText(/1 já no acervo/)).toBeVisible();
-  const card = page.locator('.hm-item').first();
-  await card.click();
-  const media = page.locator('.hm-player video');
-  await expect.poll(() => media.evaluate((el) => (el as HTMLVideoElement).duration)).toBe(30);
-  await media.evaluate((el) => {
-    const v = el as HTMLVideoElement;
-    v.currentTime = 12;
-    v.pause();
-  });
-  await page.getByLabel('Fechar reprodutor').click();
-  await card.click();
-  await expect.poll(() => media.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(11);
-  await page.getByLabel('Fechar reprodutor').click();
-  await page.getByLabel('Detalhes de Aurora').click();
-  await page.getByLabel('Título', { exact: true }).fill('Aurora local');
-  await page.getByRole('button', { name: 'Salvar alterações' }).click();
-  await expect(card).toContainText('Aurora local');
-  await page.goto('/media/files');
-  await page.getByLabel('Mover para lixeira Aurora local').click();
-  await page.getByRole('button', { name: 'Lixeira', exact: true }).click();
-  await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Restaurar', exact: true })).toBeHidden();
-  await page.goto('/music');
-  await expect(card).toContainText('Aurora local');
-  await page.goto('/media/profiles');
-  await page.getByLabel('Nome do perfil').fill('Segundo perfil');
-  await page.getByRole('button', { name: 'Criar perfil' }).click();
-  await expect(page.getByText(/Segundo perfil · 0 arquivos/)).toBeVisible();
-  await page.goto('/cinema');
-  await expect(page.getByRole('heading', { name: 'Sessão de cinema' })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 780 });
-  await expect.poll(() => page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: 'test-results/media16mobile.png' });
-  if (process.env.HUB_VIDEO_TEST) {
-    await page.getByLabel('Importar no acervo').setInputFiles(process.env.HUB_VIDEO_TEST);
-    await card.click();
-    await expect.poll(() => media.evaluate((el) => (el as HTMLVideoElement).duration)).toBeGreaterThan(20);
-    await media.evaluate((el) => {
-      const v = el as HTMLVideoElement;
-      v.currentTime = 12;
-      v.pause();
-    });
-    await page.getByLabel('Fechar reprodutor').click();
-    await card.click();
-    await expect.poll(() => media.evaluate((el) => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(11);
+  await expect(page.getByRole('heading', { name: 'Hub Media' })).toBeVisible();
+  const nav=page.getByRole('navigation',{name:'Hub Media'});
+  await expect(nav.getByRole('button')).toHaveCount(7);
+  await page.screenshot({path:'test-results/media-admin.png'});
+  await nav.getByText('Infraestrutura').click();
+  await page.getByLabel('Provedor da VPS').fill('Servidor privado');
+  await page.getByLabel('Servidor do Storage Box').fill('u123456.your-storagebox.de');
+  await page.getByLabel('VPS por mês (R$)').fill('50');
+  await page.getByText('Salvar plano').click();
+  await expect(page.getByText('Plano salvo neste navegador.')).toBeVisible();
+  await nav.getByText('Armazenamento').click();
+  await expect(page.getByText(/u123456.your-storagebox.de/)).toBeVisible();
+  await nav.getByText('Acervo').click();
+  await expect(page.getByText('Enviar pasta')).toBeDisabled();
+  await nav.getByText('Processamento').click();
+  await page.getByLabel('Título do filme').fill('Meu curta');
+  await expect(page.getByText('Buscar filme')).toBeDisabled();
+  for(const tab of ['Usuários','Inteligência','Visão geral'])await nav.getByText(tab).click();
+  await page.setViewportSize({width:390,height:780});
+  await expect.poll(()=>page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({path:'test-results/media-admin-mobile.png'});
+  for(const url of ['/music','/cinema']){
+    await page.goto(url);
+    await expect(page.getByRole('heading',{name:'Servidor privado'})).toBeVisible();
+    await expect(page.locator('.ma video,.ma audio,.ma a')).toHaveCount(0);
   }
   expect(errors).toEqual([]);
 });

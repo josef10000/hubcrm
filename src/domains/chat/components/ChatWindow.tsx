@@ -5,6 +5,11 @@ import { ChatWindowHeader } from './ChatWindowHeader';
 import { ChatMessageTimeline } from './ChatMessageTimeline';
 import { AgentDispatchStatus } from './AgentDispatchStatus';
 import React, { useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { isMovieRequest, parseMediaIntent } from '@/shared/mediaIntent';
+import { AgentsContext } from '../workspace/OfficeAvatar';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import { Search, Folder, X, ChevronDown } from 'lucide-react';
 import type { Chat, ChatMessage } from '@/types/chat.types';
@@ -114,6 +119,13 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
     scrollToMessage
   } = controller;
 
+  const {isOwner} = useOrgQueryScope();
+  const masked = useHubPrivacy();
+  const agents = React.useContext(AgentsContext);
+  const recipient = agents.find(item => item.id === chat?.agentId);
+  const davinci = isOwner && chat?.type === 'direct' && !!chat.agentId &&
+    (recipient?.name || chat.name).replace(/[^a-z]/gi, '').toLowerCase() === 'davinci';
+  const [movieTitle, reviewMovie] = React.useState('');
   const mediaPanelRef = useRef<HTMLDivElement>(null);
   useOutsideDismiss(isMediaOpen, () => setIsMediaOpen(false), mediaPanelRef);
 
@@ -140,6 +152,13 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
     if (!chat) return;
     if (!text.trim() && attachments.length === 0 && type === 'text') return;
     
+    const requestedMovie = davinci && type === 'text' && !scheduledAt && !parentMessageId && !attachments.length && isMovieRequest(text);
+    const intent = requestedMovie ? parseMediaIntent(text) : null;
+    if (requestedMovie && !intent) {
+      toast.error('Informe apenas o título do filme, sem endereços, credenciais ou outros comandos.');
+      return;
+    }
+
     if (type === 'bot_response') {
       await sendBotMessage('HubBot', text, 'bot_response', parentMessageId);
     } else {
@@ -160,7 +179,13 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
         transcription
       );
       if (savedMessageId && chat.agentId && !scheduledAt && (type === 'text' || !type)) {
-        await agentDispatch.dispatch({agentId:chat.agentId,chatId:chat.id,messageId:savedMessageId,text,transcription,attachments});
+        if (intent?.action === 'download_movie' && intent.query) {
+          // Keep the saved chat message, but never dispatch an executable download to the agent.
+          reviewMovie(intent.query);
+        } else {
+          reviewMovie('');
+          await agentDispatch.dispatch({agentId:chat.agentId,chatId:chat.id,messageId:savedMessageId,text,transcription,attachments});
+        }
       }
     }
     
@@ -357,7 +382,17 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
           </div>
         </div>
       ) : (
-        <>{chat.agentId && <AgentDispatchStatus key={chatId} state={agentDispatch}
+        <>
+        {davinci && movieTitle && !masked && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-text-muted/15 px-4 py-3 text-sm" role="status">
+            <span className="min-w-0 break-words">Hub Media · {movieTitle} · Aguardando escolha da fonte</span>
+            <Link className="text-primary-400 hover:underline" to="/media/processing" state={{movieTitle}}>
+              Revisar download →
+            </Link>
+            <button type="button" aria-label="Dispensar proposta" onClick={()=>reviewMovie('')}><X size={16}/></button>
+          </div>
+        )}
+        {chat.agentId && <AgentDispatchStatus key={chatId} state={agentDispatch}
           scope={`hub:chat-voice:${effectiveOrgId}:${userProfile?.uid}:${chat.agentId}`}
           reply={[...messages].reverse().find(message=>message.isBot && !message.isDeleted && message.senderId==='agent:'+chat.agentId)?.text || ''} />}<MessageInput
           onSend={(text, mentions, att, reply, membersList, type, poll, approval, richPreview, parentMessageId, scheduledAt, priority, checklist, transcription) => 

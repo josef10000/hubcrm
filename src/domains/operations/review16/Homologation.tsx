@@ -100,8 +100,8 @@ function Panel({ data, stale }: { data?: Overview | null; stale: boolean }) {
         <section className="hub-panel space-y-3 p-4">
           <h3>DaVinci · ensaio do Hub Media</h3>
           <p className="ops-note">
-            Interpretação local, sem IA ou envio de dados. Experimente “continue a série” ou “sugira um filme de
-            90 minutos”.
+            Interpretação local, sem IA. Experimente “DaVinci, baixe o filme Metrópolis e coloque no acervo”.
+            Este ensaio não inicia transferências.
           </p>
           <label className="ops-field">
             Pedido de teste

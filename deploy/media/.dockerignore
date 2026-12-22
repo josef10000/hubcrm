@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!server.mjs
+!adapter.mjs
+!ingest.mjs
+!monitor.mjs
+!diagnostics.mjs

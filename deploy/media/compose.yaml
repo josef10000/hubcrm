@@ -1,15 +1,15 @@
 name: hub-media
 services:
   gateway:
-    image: node:22-alpine
+    build: .
     command: ["node", "/app/server.mjs"]
     user: "${MEDIA_UID:-1000}:${MEDIA_GID:-1000}"
     environment:
+      MEDIA_MAX_BYTES: ${MEDIA_MAX_BYTES:-53687091200}
       HUB_ORIGIN: ${HUB_ORIGIN:?Defina a origem HTTPS do Hub}
     volumes:
-      - ./server.mjs:/app/server.mjs:ro
-      - ./adapter.mjs:/app/adapter.mjs:ro
-      - ${MEDIA_PATH:?Defina a pasta do acervo}:/library:ro
+      - ${MEDIA_STATE:?Defina o estado local da fila}:/state:rw
+      - ${MEDIA_PATH:?Defina a pasta do acervo}:/library:rw
     secrets: [servers]
     ports: ["127.0.0.1:18080:8080"]
     read_only: true

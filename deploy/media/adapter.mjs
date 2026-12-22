@@ -101,5 +101,21 @@ export function adapter(env, load = fetch) {
     if (k === 'book') return call(k, '/api/items/' + id + '/file/' + safe(track), {}, request);
     throw Error('unknown');
   }
-  return { list, stream, parts, configured };
+  async function refresh(kind) {
+    if (kind === 'music') return call('music', '/rest/startScan.view');
+    const film = kind === 'film';
+    const token = film ? env.JELLY_ADMIN_TOKEN : env.BOOKS_TOKEN;
+    if (!token || (!film && kind !== 'book')) throw Error('Scan indisponível');
+    const url = film
+      ? upstream.film + '/Library/Refresh'
+      : upstream.book + '/api/libraries/' + safe(env.BOOKS_LIBRARY) + '/scan';
+    const response = await load(url, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+      headers: film ? { 'X-Emby-Token': token } : { Authorization: 'Bearer ' + token },
+    });
+    if (!response.ok) throw Error('Scan indisponível');
+  }
+  return { list, stream, parts, configured, refresh };
 }

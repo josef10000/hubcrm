@@ -105,8 +105,8 @@ export function AppRouter() {
         <Route path="/checkout/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout-pay/:orgId/:clientId/:paymentId" element={<CheckoutPayView />} />
 
-        <Route path="/music" element={<AuthGuard><AccountAccessGuard><MediaView standalone="music"/></AccountAccessGuard></AuthGuard>}/>
-        <Route path="/cinema" element={<AuthGuard><AccountAccessGuard><MediaView standalone="cinema"/></AccountAccessGuard></AuthGuard>}/>
+        <Route path="/music" element={<Navigate to="/media" replace/>}/>
+        <Route path="/cinema" element={<Navigate to="/media" replace/>}/>
         {/* Dedicated Standalone Multi-Screen / War Room Routes */}
         <Route path="/screen/financial" element={<AuthGuard><FinancialScreenView /></AuthGuard>} />
         <Route path="/screen/clients" element={<AuthGuard><ClientsScreenView /></AuthGuard>} />

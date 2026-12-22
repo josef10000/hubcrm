@@ -4,12 +4,13 @@ import { validMediaIntent, type MediaIntent } from '@/shared/mediaIntent';
 import type { Execution } from '@/shared/operations/contracts';
 
 const actions = {
-  play_music: ['Ouvir música', 'music'],
-  playlist: ['Revisar playlist', 'music'],
-  resume_video: ['Continuar assistindo', 'cinema'],
-  recommend: ['Escolher título', 'cinema'],
-  storage: ['Ver armazenamento', 'files'],
-  duplicates: ['Revisar duplicatas', 'files'],
+  download_movie: ['Revisar aquisição de filme', 'processing'],
+  play_music: ['Consultar música', 'library'],
+  playlist: ['Revisar playlist', 'library'],
+  resume_video: ['Consultar vídeo', 'library'],
+  recommend: ['Consultar título', 'library'],
+  storage: ['Ver armazenamento', 'storage'],
+  duplicates: ['Revisar duplicatas', 'library'],
 } as const;
 export function Preview({ intent }: { intent: MediaIntent }) {
   const [title, slug] = actions[intent.action];
@@ -21,10 +22,16 @@ export function Preview({ intent }: { intent: MediaIntent }) {
       </h4>
       <p className="break-words">{intent.query}</p>
       <p className="ops-note">
-        A proposta abre apenas a seção. Escolha o item e confirme qualquer ação no Hub Media.
+        {intent.action === 'download_movie'
+          ? 'Confira o título, o ano e a fonte antes de confirmar o download no Hub Media.'
+          : 'Consulte os dados no painel administrativo do Hub Media.'}
       </p>
-      <Link className="text-primary-400 hover:underline" to={'/media/' + slug}>
-        Abrir {slug === 'music' ? 'Hub Music' : slug === 'cinema' ? 'Hub Cinema' : 'Central de arquivos'} →
+      <Link
+        className="text-primary-400 hover:underline"
+        to={'/media/' + slug}
+        state={intent.action === 'download_movie' ? { movieTitle: intent.query } : undefined}
+      >
+        Abrir {slug === 'processing' ? 'Processamento' : slug === 'storage' ? 'Armazenamento' : 'Acervo'} →
       </Link>
     </div>
   );

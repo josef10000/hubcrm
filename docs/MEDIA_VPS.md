@@ -1,33 +1,50 @@
-# Hub Media na VPS
+# Hub Media 2.0 · administração
 
-O catálogo local funciona sem servidor. A ponte opcional é para uso pessoal pelo proprietário, com uma sessão ativa por instalação. Ela não transfere o IndexedDB nem cria contas nos provedores.
+O proprietário acessa /media no Hub Central. A VPS pode ser de qualquer provedor que ofereça Linux, Docker, volume persistente, saída HTTPS e acesso SMB 3 ao Storage Box da Hetzner. As aplicações de consumo serão sites independentes. Os endereços antigos /music e /cinema agora voltam à administração. O menu Acervo permite recuperar cópias do navegador da versão 16.0. Não há migração automática. A integração de reprodução com o Office e a TV dependerá dos futuros sites.
 
-## Instalar em ambiente isolado
+## Preparar o plano no Hub
 
-Em uma máquina com Docker Compose v2, crie o acervo e um arquivo privado de configuração. Use IDs do usuário que vai ler o segredo montado. Não inclua credenciais no Vite.
+Em Infraestrutura, preencha os valores conhecidos. O plano é local por conta e organização. Armazenamento exporta um modelo sem senhas após informar os dois nomes de host. O custo exibido é a soma dos valores em reais informados, sem consulta à fatura. Escolher o provedor no formulário não provisiona recursos.
+
+## Montar o Storage Box
+
+Use uma subconta dedicada com SMB ativado e diretório isolado. Verifique a liberação da porta 445 e a compatibilidade com criptografia antes de escolher a VPS. Em Linux com cifs-utils, crie /srv/hub-media, um arquivo /etc/hub-storage de acesso root 0600 com username e password em linhas separadas e um diretório privado /var/lib/hub-media para o estado local. Use o nome do servidor fornecido pela Hetzner. Exemplo de linha do fstab, ajustando IDs e credenciais no host.
+
+```text
+//u123456.your-storagebox.de/backup /srv/hub-media cifs credentials=/etc/hub-storage,vers=3.0,seal,_netdev,uid=1000,gid=1000,file_mode=0640,dir_mode=0750 0 0
+```
+
+Confirme o servidor remoto com findmnt e teste criação, renomeação e leitura com o usuário de serviço. Verifique a cota informada pelo volume. Configure a unidade de serviço para aguardar a montagem e reinicie os contêineres após qualquer remontagem. Só crie o marcador na montagem confirmada.
 
 ```sh
+set -eu
 cd deploy/media
 export HUB_ORIGIN=https://hubcrm.hubsymples.com.br
-export MEDIA_PATH=/srv/hub-media
+export MEDIA_PATH=/srv/hub-media MEDIA_STATE=/var/lib/hub-media
 export MEDIA_UID=$(id -u) MEDIA_GID=$(id -g)
-mkdir -p "$MEDIA_PATH"/{video,audio,books,podcasts}
+findmnt -M "$MEDIA_PATH" -t cifs
+mkdir -p "$MEDIA_PATH"/video "$MEDIA_PATH"/audio "$MEDIA_PATH"/books "$MEDIA_PATH"/podcasts
+printf 'hub-media\n' > "$MEDIA_PATH/.hub-storage"
 umask 077
 cp -n servers.example servers.env
 docker compose --profile '*' config --quiet
 docker compose --profile '*' up -d jellyfin navidrome books
 ```
 
-Use uma conta sem privilégios de root. Guarde as variáveis de inicialização em um arquivo .env privado na VPS. O Compose fornece imagens de referência. Fixe os digests validados antes de colocar em produção. Use apenas os perfis necessários (cinema, music, books). Os painéis de administração escutam em loopback. Acesse por túnel SSH, nas portas 18096, 14533 e 18081, respectivamente.
+Execute como usuário de serviço que possa gravar MEDIA_STATE e ler servers.env. Persista as variáveis exportadas em .env privado e ajuste os IDs das aplicações para acesso de leitura à montagem. A fila SQLite fica no disco local da VPS. O gateway confere o marcador no início e durante o processamento. Não use o volume de mídia como diretório de estado.
 
-1. Cadastre as bibliotecas nos provedores. No Jellyfin selecione /media, no Navidrome /music e no Audiobookshelf /audiobooks ou /podcasts. As pastas do acervo são somente leitura. Importação e download para elas ficam a cargo do administrador.
-2. Crie usuários de leitura com o menor acesso possível. Em servers.env informe ID de usuário e token do Jellyfin, usuário e senha do Navidrome e ID da biblioteca e token do Audiobookshelf. Deixe provedores ausentes em branco. Use aspas para valores com espaços ou #. Reinicie a ponte ao trocar segredos.
-3. Execute `docker compose up -d --force-recreate gateway`. Publique exclusivamente 127.0.0.1:18080 atrás de HTTPS em um subdomínio irmão, por exemplo media.hubsymples.com.br. Preserve Origin, Cookie, Range e respostas 206. Desative cache, log de query strings e de cabeçalhos e aplique limite de requisições a /pair. Deixe CORS a cargo da ponte. Não exponha a porta Docker à internet.
-4. Defina VITE_MEDIA_ORIGIN=https://media.hubsymples.com.br no build do Hub, sem barra final, e publique. Em Hub Media → Servidores, use o código gerado por `docker compose exec gateway node /app/server.mjs pair`. Ele vale por cinco minutos e uma utilização. A sessão de seis horas exige cookie seguro e chave da guia. Para mídia, o navegador usa cookie e autorização por faixa. Um novo pareamento substitui a sessão anterior.
-5. Confira o espaço livre e o estado individual dos serviços. Teste um filme, um áudio e um livro com várias faixas. Avance para o meio do arquivo e confira a resposta 206. Encerre a sessão e confirme a recusa de novas requisições. O streaming usa os codecs nativos do navegador. Converta cópias incompatíveis antes da importação.
+## Conectar os serviços
 
-## Recuperação
+1. Configure os painéis por túnel SSH. Jellyfin em 127.0.0.1:18096 lê /media, Navidrome em 14533 lê /music e Audiobookshelf em 18081 lê /audiobooks e /podcasts. Ative apenas os perfis de Compose desejados (cinema, music, books). Valide e fixe as versões das imagens antes de operar o acervo definitivo.
+2. Preencha servers.env com ID e token de leitura Jellyfin, usuário e senha do Navidrome, biblioteca e token do Audiobookshelf. O token administrativo separado JELLY_ADMIN_TOKEN habilita a gestão de usuários e o pedido de atualização no Jellyfin. Deixe integrações ausentes vazias. Ative a identificação de metadados, capas e legendas nos respectivos servidores. Confira [o monitor e os limites](MONITOR.md).
+3. Execute `docker compose up -d --build --force-recreate gateway`. Use um subdomínio HTTPS dedicado irmão do Hub para encaminhar a 127.0.0.1:18080. Preserve Origin, Cookie e os cabeçalhos X-Hub-Session e X-Hub-Pair. Desabilite cache, gravação de query strings, logs de corpo e cabeçalhos. Configure limites de taxa no pareamento, tamanho do corpo e tempo de leitura de arquivos. Desabilite buffering do corpo no proxy. Não exponha portas Docker à internet.
+4. Configure VITE_MEDIA_ORIGIN na publicação do Hub, por exemplo https://media.hubsymples.com.br sem barra final. Somente a origem pública vai para o build. Não use o domínio de preview com a ponte de produção. Obtenha o código com `docker compose exec gateway node /app/server.mjs pair`. Cole em Infraestrutura. Vale por cinco minutos e um uso. A ponte aceita um pareamento por vez, por até seis horas, com cookie seguro e chave temporária da guia. Sair do painel encerra a conexão. Mudar de aba interna mantém a sessão.
+5. Configure [fontes, pedidos do DaVinci e transferências](INGEST.md). Valide com um curta de teste. Confira a fila, o catálogo do Jellyfin e a reprodução no serviço externo. Teste repetição, indisponibilidade de um serviço e recuperação. A transferência sai diretamente do navegador para a VPS. Depois de recebida, o processamento prossegue mesmo com a guia fechada. Um pedido de download confirmado é executado inteiramente na VPS.
 
-Mantenha cópias independentes do acervo original, dos volumes de configuração e dos segredos cifrados. Pare os serviços ao copiar bancos locais. Teste a restauração numa máquina isolada. O diagnóstico da VPS de operações não cobre a biblioteca. Para desativar a ponte, remova VITE_MEDIA_ORIGIN, publique de novo, remova a rota do proxy e execute `docker compose --profile '*' down` sem remover volumes.
+## Certificado e recuperação
 
-Os testes locais com `node --test deploy/media/server.test.mjs` validam os contratos com respostas simuladas. A validação das versões instaladas e do proxy depende da VPS.
+Configure MEDIA_HOST em servers.env e copie somente a parte pública do certificado da ponte para MEDIA_STATE/public.pem após cada renovação. O painel verifica datas e domínio da cópia local. Valide também a cadeia publicada externamente.
+
+Para a cópia opcional, instale restic e sqlite3 no host. Configure RESTIC_REPOSITORY e RESTIC_PASSWORD_FILE para um repositório cifrado independente já inicializado. Execute deploy/media/backup.sh com MEDIA_STATE e MEDIA_PATH exportados. Agende em horário de pouco uso. O script inclui mídia publicada, base da fila e arquivos auxiliares, executa restic check e grava backup-verified. A data indica verificação do repositório. Faça também cópias separadas de configurações, volumes dos provedores e segredos. Teste a restauração em pasta e máquina isoladas. O diretório de temporários não é incluído.
+
+Para desligar, remova a rota do proxy e VITE_MEDIA_ORIGIN, publique novamente e use `docker compose --profile '*' down` preservando os volumes. Refaça as credenciais ao mudar de operador. Testes locais com `node --test deploy/media/*.test.mjs`. A validação com a VPS, proxy, provedores, certificados e volume reais permanece pendente.

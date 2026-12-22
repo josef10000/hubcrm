@@ -1,5 +1,7 @@
 # Hub Central 16.0
 
+> Registro histórico. O [Hub Media 2.0](MEDIA_VPS.md) substituiu as telas de reprodução pela administração da VPS e do Storage Box.
+
 Ponto de retorno anterior ao trabalho: `retorno-pre-hub-central-16.0`. Para comparar versões, use `git diff retorno-pre-hub-central-16.0 HEAD`. Uma reversão de código não exporta ou recupera mídias locais.
 
 ## Vinte frentes e como conferir

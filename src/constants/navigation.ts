@@ -1,5 +1,5 @@
 import {
-  Clapperboard, Music, FolderOpen,
+  Clapperboard, Server, FolderOpen,
   LayoutDashboard,
   DollarSign,
   Target,
@@ -17,7 +17,7 @@ import {
   LayoutGrid,
   FlaskConical,
   GitFork,
-  Tv,
+  ListChecks,
   Bot,
   Cpu,
   FolderGit2,
@@ -59,9 +59,9 @@ export const navGroups: NavigationGroup[] = [
     icon: Clapperboard,
     items: [
       {icon: Clapperboard, label:'Hub Media', path:'/media'},
-      {icon: Music, label:'Hub Music',path:'/media/music'},
-      {icon: Tv,label:'Hub Cinema',path:'/media/cinema'},
-      {icon: FolderOpen,label:'Central de arquivos',path:'/media/files'},
+      {icon: Server,label:'Infraestrutura',path:'/media/infra'},
+      {icon: FolderOpen,label:'Acervo',path:'/media/library'},
+      {icon: ListChecks,label:'Processamento',path:'/media/processing'},
     ]
   },
   {

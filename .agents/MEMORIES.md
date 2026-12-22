@@ -1422,3 +1422,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Retorno em `retorno-pre-hub-central-16.0`. Escopo e limites em docs/HUB_16.md. Acervo IndexedDB por usuário, organização e perfil. Rotas /media, /music e /cinema autenticadas. Nunca enviar arquivos, títulos ou dados de perfil ao Office ou à TV. Apenas sinal de reprodução opcional e temporário.
 - Serviços de mídia independentes da VPS de operações. Configuração em docs/MEDIA_VPS.md. Preservar revisão de propostas do DaVinci e publicação manual de memórias aprovadas no AI Memory do Akita conforme deploy/operations-gateway/HUB_16.md.
 - Manter Modo Vida, limites das histórias e simulação local sem tokens. Oito horas simuladas não comprovam estabilidade gráfica de um turno real.
+
+## Hub Media 2.0
+- Tag retorno-pre-hub-media-2.0. Painel administrativo exclusivo do proprietário em /media. Sites de consumo separados no futuro. /music e /cinema agora redirecionam. Cópias IndexedDB antigas continuam recuperáveis em Acervo.
+- VPS de fornecedor livre, apenas armazenamento em Hetzner Storage Box. Plano e custos locais. Gateway autenticado, fila SQLite local, acervo em volume remoto, envio direto sem Firebase ou Vercel. Ver docs/MEDIA_VPS.md, docs/INGEST.md, docs/MONITOR.md.
+- DaVinci propõe download_movie pelo título. A pessoa revisa na tela Processamento e confirma um ID de fonte privada cadastrada no servidor. Não aceitar URLs fornecidas pelo chat. Não colocar tokens no build.

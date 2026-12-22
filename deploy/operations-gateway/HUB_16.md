@@ -30,4 +30,12 @@ Teste localmente um pedido na Homologação. Com gateway e IA disponíveis, crie
 {"version":1,"action":"recommend","minutes":90,"query":"comédia"}
 ```
 
-Ações reconhecidas incluem play_music, resume_video, recommend, storage, duplicates e playlist. O gateway envolve respostas válidas em uma proposta para revisão. Abra Execuções, confira o resultado e use o link para escolher o conteúdo manualmente. O link tem destino interno fixo. Nenhum comando é enviado para o player por este recurso.
+No Hub Media 2.0, o proprietário pode escrever “DaVinci, baixe o filme Metrópolis e coloque no acervo” diretamente no chat privado do DaVinci. O texto fica no histórico normal da conversa. O reconhecimento local abre uma proposta sem enviar a tarefa à IA. Use **Revisar download** e confira a fonte em Processamento.
+
+Para a integração futura, o gateway aceita uma proposta com o título:
+
+```json
+{"version":1,"action":"download_movie","query":"Metrópolis"}
+```
+
+A proposta não inclui URL, credencial nem confirmação. Abra Execuções e revise o título na seção Processamento. Somente a confirmação humana no painel pareado pode solicitar a transferência a partir do catálogo da VPS. Os demais pedidos (play_music, resume_video, recommend, storage, duplicates e playlist) direcionam para consulta administrativa do acervo ou do armazenamento.
