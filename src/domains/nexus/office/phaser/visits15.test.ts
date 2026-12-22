@@ -4,6 +4,7 @@ import { RoomVisits } from '../roomVisits';
 import { starterAgents } from '../officeModel';
 import { officeRoute, officeSpot } from '../officeNavigation';
 import { servicePosts } from './serviceTeam';
+import { placeKeys17 } from '../world12/places17';
 import { campus14Keys } from '../world12/campus14';
 
 const visitors = Array.from({ length: 12 }, (_, i) => ({
@@ -13,7 +14,7 @@ const visitors = Array.from({ length: 12 }, (_, i) => ({
   walking: false,
   status: 'idle' as const,
 }));
-for (const key of campus14Keys)
+for (const key of [...campus14Keys,...placeKeys17])
   it('reserves clear staff and visitor routes in ' + key, () => {
     const { walls, stations } = kits[key];
     const obstacles = [...walls];

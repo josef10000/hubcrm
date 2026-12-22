@@ -1,3 +1,4 @@
+import {Library17,Scene17} from './Library17';
 import { useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -412,6 +413,8 @@ function Admin({ base }: { base: string }) {
           }}
         />
       )}
+      {b.connected&&<Scene17 {...b}/>}
+      {tab === 'storage' && <Library17 key={String(b.connected)} {...b}/>}
       {tab === 'storage' && (
         <section className="hub-panel p-5">
           <Disk b={b} plan={plan} />

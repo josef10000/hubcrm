@@ -397,7 +397,7 @@ const greenhouse = venue(
 const rows = [126, 222],
   desks = [90, 195, 305, 410];
 const arena = venue(
-  'Arena de eSports',
+  'Arena de eSports · Liga de arcade',
   '#493568',
   rows.flatMap((y) => desks.map((x) => wall(x, y, 78, 38))),
   rows.flatMap((y) => desks.map((x) => ({ ...post(x, y + 34, 'Disputando a partida'), seated: true }))),
@@ -415,18 +415,42 @@ const arena = venue(
         r(x - 35, y + 12, 70, 2, x < 250 ? mint : pink);
       }
   },
-  (g, t, active) => {
-    // The big screen and all active desks share the same rally.
+  (g, tick, active, _online, elapsed) => {
+    // Each side's longest seated player anchors the round. A spectator joining
+    // mid-rally must not reset the players' clock.
+    const ages=[-1,-1]
+    active.forEach(i=>{
+      const side=i%4<2?0:1;
+      ages[side]=Math.max(ages[side],elapsed?.get(i)??0)
+    })
+    if(ages.includes(-1)){
+      for(let i=0;i<2;i++){
+        const on=ages[i]>=0;
+        const x=178+i*143;
+        light(g,x-15,28,30,17,on?0x4ee8be:0x575677)
+        light(g,x-9,33,9,3,0x181832)
+        light(g,x-6,30,3,9,0x181832)
+        light(g,x+5,34,3,3,0xffdda0)
+        light(g,x+10,31,3,3,0xffdda0)
+      }
+      return;
+    }
+    const t=Math.min(...ages)
     const travel = (t / 1750) % 2;
     const u = 1 - Math.abs(travel - 1);
     const v = 1 - Math.abs(((t / 810) % 2) - 1);
-    const score = Math.floor(t / 7000) % 8;
+    const score=Math.min(7,Math.floor(t/3500))
+    const winner=Math.floor(Math.max(0,tick-t)/3500)%2
+    if(score===7)for(let j=0;j<16;j++){
+      const x=120+((j*51+Math.round(Math.sin(t/310+j)*6))%254)
+      light(g,x,10+(j*23+t/80)%54,2,3,winner?0xff6b99:0x79ffe4)
+    }
     light(g, 132 + 232 * u, 14 + 43 * v, 5, 5, 0xfff7da);
     for (let j = 0; j < 2; j++) {
       const color = j ? 0xff6b99 : 0x79ffe4;
       const target = v + Math.sin(t / 360) * (j ? 1 - u : u) * 0.26;
       light(g, 126 + j * 242, 10 + Math.max(0, Math.min(1, target)) * 42, 5, 13, color);
-      for (let k = 0; k < (j ? Math.floor(score * 0.7) : score); k++)
+      for (let k = 0; k < (j !== winner ? Math.floor(score * 0.7) : score); k++)
         light(g, 64 + j * 354, 60 - k * 7, 18, 3, color);
     }
     for (let i = 0; i < 8; i++)

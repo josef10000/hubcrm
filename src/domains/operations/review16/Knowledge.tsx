@@ -1,3 +1,4 @@
+import {TitleSearch} from './TitleSearch';
 import { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FileDown, BookOpen } from 'lucide-react';
@@ -36,6 +37,7 @@ function Desk({
   const [agentId, pick] = useState(agents[0]?.id || '');
   const selected = agents.find((a) => a.id === agentId);
   const [tab, filter] = useState('Em análise');
+  const [category, selectCategory]=useState('');
   const [query, search] = useState('');
   const [max, count] = useState(25);
   const [now, update] = useState(Date.now);
@@ -47,6 +49,7 @@ function Desk({
   const summary = useMemo(() => review(rows, scope, selected?.id || '', now), [rows, scope, selected, now]);
   const { all, payload, bytes, memories, valid } = summary;
   const visible = all.filter(({ record, conflicts, available, stale }) => {
+    if (category && !(category==='Empresa' ? !['Pessoal','Produto','Decisão','Erro e aprendizado'].includes(record.category) : category===record.category))return false;
     if (
       !normalize([record.title, record.source, record.subject, record.body].join(' ')).includes(
         normalize(query),
@@ -118,6 +121,7 @@ function Desk({
           <BookOpen size={16} className="inline" /> Editar biblioteca
         </Link>
       </div>
+      <TitleSearch orgId={scope.orgId}/>
       <div className="grid items-end gap-4 md:grid-cols-2">
         <label className="ops-field">
           Agente da prévia
@@ -147,7 +151,17 @@ function Desk({
           Cadastrar um agente para gerar a prévia →
         </Link>
       )}
-      <div className="flex flex-wrap gap-1">
+      <label className="ops-field">Acervo de memória
+<HubSelect value={category} onChange={e=>{selectCategory(e.target.value);count(25)}}>
+<option value="">Todos os acervos</option>
+<option value="Empresa">Empresa, agentes e projetos</option>
+<option value="Pessoal">Pessoal · somente local</option>
+<option value="Produto">Produtos</option>
+<option value="Decisão">Decisões</option>
+<option value="Erro e aprendizado">Erros e aprendizados</option>
+</HubSelect>
+</label><p className="ops-note">Filtros afetam a lista. A prévia do Akita continua incluindo todas as memórias autorizadas do agente.</p>
+<div className="flex flex-wrap gap-1">
         {tabs.map((value) => (
           <button
             key={value}

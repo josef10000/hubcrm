@@ -51,7 +51,7 @@ export default function GrowthView() {
     [params, setParams] = useSearchParams();
   const orgId = userProfile?.orgId || "",
     allowed = hasPermission("MANAGE_SETTINGS");
-  const [view, setView] = useState<View>("overview"),
+  const [view, setView] = useState<View>(params.get("view")==="journeys"?"journeys":"overview"),
     [from, setFrom] = useState(initialFrom),
     [to, setTo] = useState(() => dateKey(new Date())),
     [snapshot, setSnapshot] = useState<{

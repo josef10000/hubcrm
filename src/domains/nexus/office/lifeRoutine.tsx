@@ -1,4 +1,5 @@
-import { circles,lifeProfile } from './lifeProfile';
+import { nextStamp, disposeCredits, restorePocket, stampCount, outings } from './world12/pocket17';
+import { circles,lifeProfile,lifeSeed } from './lifeProfile';
 import { wardrobeOptions } from '../officeArt/wardrobe';
 import {outdoorKey} from './outside45';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
           const habits=Array.isArray(record.habits)?record.habits.filter((d:NonNullable<Routine['habits']>[number])=>
             Number.isInteger(d?.day)&&Array.isArray(d.choices)&&d.choices.every(k=>Object.hasOwn(titles,k))).slice(-28):[];
           const value=(v:number)=>Number.isFinite(v)?Math.min(100,Math.max(0,v)):65;
-          lives[agent.id]={...record,hydration:value(record.hydration),social:value(record.social),
+          lives[agent.id]={...record,pocket:restorePocket(record.pocket,Date.now()),hydration:value(record.hydration),social:value(record.social),
             memories:readMemories(record.memories,Date.now()),habits,recent:Array.isArray(record.recent)?record.recent.slice(0,3):[]};
         }
       }
@@ -48,7 +49,13 @@ export function useLifeRoutine(scope:string,agents:OfficeAgent[],floors:OfficeFl
       }
       gather(agents,lives,next,floors,now);
       for(const a of agents){
-        if(free(a))next[a.id]=noteVisit(next[a.id],now);
+        const r=next[a.id];
+        // Preserve personal collections through reassignments and long absences.
+        r.pocket=lives[a.id]?.pocket;
+        if(free(a)){
+          r.pocket=disposeCredits(r.pocket,now,r.since,r.stop);
+          next[a.id]=noteVisit(r,now);
+        }
       }
       if(++ticks%6===0){
         const visitors=projectTeam(agents,next,floors,live);
@@ -100,6 +107,14 @@ export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAg
       {Object.entries({'Energia':life.energy,'Saciedade':100-life.hunger,'Diversão':life.fun,'Higiene':life.hygiene,'Hidratação':life.hydration,'Convívio':life.social}).map(([label,n])=>
         <label key={label} className="flex items-center justify-between gap-2 text-xs">{label}<progress className="h-2 w-24 accent-primary-400" max={100} value={n}/></label>)}
       <p>Humor · {mood(life)}</p>
+      {life.pocket&&<details className="mt-2">
+        <summary>Passaporte · {life.pocket.balance} créditos virtuais</summary>
+        <p>Próximo carimbo · {nextStamp(lifeSeed(agent.id),life.pocket)?.[2]??'Passaporte completo'}</p>
+        <p>{stampCount(life.pocket.stamps)} de {outings.length} carimbos · +5 créditos a cada quatro lugares diferentes.</p>
+        <progress className="w-full accent-primary-400" max={outings.length} value={stampCount(life.pocket.stamps)}/>
+        <p>Simulação local · +14 créditos a cada 15 minutos ao voltar ao lazer, até 99. Sem valor financeiro.</p>
+        {life.pocket.log.length>0&&<ol>{life.pocket.log.map((id,i)=><li className="flex justify-between text-xs" key={i}><span>{outings[id][2]}</span><span>−{outings[id][1]}</span></li>)}</ol>}
+      </details>}
       <details className="mt-2">
         <summary>Preferências e estilo</summary>
         <p>{profile.food} · {titles[profile.sport]} · Leitura de {profile.reading.toLowerCase()}</p>

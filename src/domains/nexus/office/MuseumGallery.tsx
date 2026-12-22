@@ -6,6 +6,8 @@ import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { brDay, currency, type Intelligence } from '@/shared/intelligence';
 import type { HubLink } from '@/shared/hubLinks';
+import { HubSelect } from "@/shared/components/HubSelect";
+import { declared17,personalEvents,type Declaration,badges17,thresholds, type Museum17, type Heritage } from './heritage17';
 import './MuseumGallery.css';
 
 type Sale = { at:number; estimated:boolean; status:string; product:string; origin:string; channel:string; cents:number };
@@ -18,7 +20,7 @@ const cabinets = [
   { label:'Agentes', icon:Users, index:6 }, { label:'Campanhas', icon:Megaphone, index:7 },
   { label:'História', icon:History, index:8 },
 ];
-const targets = [1,100_000,1_000_000,10_000_000,100_000_000];
+const targets = thresholds;
 const captions = ['1ª venda','R$ 1 mil','R$ 10 mil','R$ 100 mil','R$ 1 milhão'];
 const tones = [
   ['#f29761','#ffcf96','#a05041'], ['#62cfbf','#c0f8de','#288685'],
@@ -45,11 +47,11 @@ function Cup({index,locked}:{index:number; locked:boolean}) {
   </svg>;
 }
 
-function Honors({report,index,onSelect}:{report:SalesReport;index:number;onSelect:(i:number)=>void}){
+function Honors({report,index,onSelect,record}:{report:SalesReport;index:number;onSelect:(i:number)=>void;record:Museum17['record']}){
   const { wins,total,orders,estimated }=useMemo(()=>{
     let sum=0;
     const wins:Sale[]=[];
-    const paid=report.sales.filter(s=>Number.isSafeInteger(s.cents)&&s.cents>0&&!['refunded','returned','chargeback'].includes(s.status));
+    const paid=report.sales.filter(s=>Number.isFinite(s.at)&&Number.isSafeInteger(s.cents)&&s.cents>0&&!['refunded','returned','chargeback'].includes(s.status));
     const rows=paid.filter(s=>!s.estimated).sort((a,b)=>a.at-b.at);
     for(const row of rows){
       sum+=row.cents;
@@ -58,6 +60,11 @@ function Honors({report,index,onSelect}:{report:SalesReport;index:number;onSelec
     return {wins,total:sum,orders:rows.length,estimated:paid.length-rows.length};
   },[report]);
   const limited=report.partial||report.invalid>0;
+  useEffect(()=>{
+    if(limited||!wins.length)return;
+    const keys=['sale','thousand','ten','hundred','million'];
+    record(Object.fromEntries(wins.map((sale,i)=>[keys[i],brDay(sale.at)])));
+  },[wins,limited,record]);
   const reached=wins[index];
   const goal=targets[index];
   return <>
@@ -108,7 +115,51 @@ function Exhibit({rows,partial,note,empty}:{rows:ShelfRow[];partial:boolean;note
 }
 
 const queryOptions={staleTime:180_000,refetchOnWindowFocus:false,retry:false};
-function MuseumData({org,uid,index,onSelect}:{org:string;uid:string;index:number;onSelect:(i:number)=>void}){
+function PersonalEvents({org,uid}:{org:string;uid:string}){
+ const key='hub.museum.dates.17:'+JSON.stringify([org,uid])
+ const today=brDay(Date.now())
+ const [event,choose]=useState<Declaration>('founding')
+ const [when,date]=useState(today)
+ const [notice,tell]=useState('')
+ const [rows,set]=useState(()=>{
+ try{return personalEvents(JSON.parse(localStorage.getItem(key)||'{}'),today)}
+ catch{return {}}
+ })
+ function save(next:typeof rows){
+ try{
+ const confirmed=personalEvents(next,today)
+ localStorage.setItem(key,JSON.stringify(confirmed))
+ set(confirmed)
+ tell('Datas atualizadas neste navegador.')
+ }catch{tell('Não foi possível salvar nesta instalação.')}
+ }
+ return <details className="museum-heritage">
+ <summary>Datas informadas pelo proprietário · {Object.keys(rows).length}</summary>
+ <p>Registre marcos sem integração automática. Essas datas ficam separadas dos resultados confirmados e podem ser corrigidas.</p>
+ <ol>{(Object.keys(rows) as Declaration[]).map(k=><li key={k}><span>{declared17[k]}<small>{rows[k]?.split('-').reverse().join('/')}</small></span>
+ <button type="button" aria-label={'Remover data de '+declared17[k]} onClick={()=>save({...rows,[k]:undefined})}><X size={15}/></button></li>)}</ol>
+ <form className="flex flex-wrap items-center gap-2 mt-3" onSubmit={e=>{e.preventDefault();save({...rows,[event]:when})}}>
+ <HubSelect value={event} aria-label="Marco declarado" onChange={e=>{const k=e.target.value as Declaration;choose(k);date(rows[k]??today)}}>
+ {Object.entries(declared17).map(([k,label])=><option key={k} value={k}>{label}</option>)}</HubSelect>
+ <input aria-label="Data do marco" type="date" required max={today} value={when} onChange={e=>date(e.target.value)}/>
+ <button type="submit">{rows[event]?'Corrigir data':'Registrar data'}</button></form>
+ <p role="status">{notice}</p>
+ </details>
+}
+function HeritageDisplay({heritage}:{heritage:Museum17}){
+  const entries=Object.keys(badges17) as (keyof Heritage)[];
+  const confirmed=entries.filter(k=>heritage.history[k]).sort((a,b)=>heritage.history[a]!.localeCompare(heritage.history[b]!))
+  return <details className="museum-heritage">
+    <summary>Memória da Hub Symples · {confirmed.length} de {entries.length} marcos</summary>
+    <p>Primeira data observada pelo Office ou encontrada nas consultas do museu. As vitrines preservam marcos de períodos já consultados neste navegador. Não representam o faturamento acumulado.</p>
+    {heritage.transient&&<p>O navegador não permitiu gravar. Os novos registros duram apenas nesta sessão.</p>}
+    <ol>{[...confirmed,...entries.filter(k=>!heritage.history[k])].map(k=><li key={k}>
+      {heritage.history[k]?<Trophy size={15}/>:<LockKeyhole size={15}/>}
+      <span>{badges17[k]}<small>{heritage.history[k]?.split('-').reverse().join('/')||'Ainda não registrado'}</small></span>
+    </li>)}</ol>
+  </details>
+}
+function MuseumData({org,uid,index,onSelect,heritage}:{heritage:Museum17;org:string;uid:string;index:number;onSelect:(i:number)=>void}){
   const [month,choose]=useState(()=>brDay(Date.now()).slice(0,7));
   const [wide,broaden]=useState(false);
   const monthly=index===6||index===8;
@@ -139,8 +190,18 @@ function MuseumData({org,uid,index,onSelect}:{org:string;uid:string;index:number
     ...queryOptions,queryKey:['museum-links',org,uid],enabled:index===7,
     queryFn:({signal})=>growthRequest<Campaigns>(org,'links-list',undefined,{},signal)
   });
+  const record=heritage.record;
+  useEffect(()=>{
+    const completion=reports.data?.activity.filter(a=>a.module==='Agentes'&&a.status==='completed'&&Number.isFinite(a.at)).sort((a,b)=>a.at-b.at)[0];
+    if(completion)record({team:brDay(completion.at)});
+  },[reports.data,record]);
+  useEffect(()=>{
+    if(campaigns.data?.links.some(l=>l.campaign?.trim()&&l.clicks>0))record({campaign:today});
+  },[campaigns.data,record,today]);
   const current=index<5?sales:index===5?products:index===7?campaigns:reports;
   return <>
+    <HeritageDisplay heritage={heritage}/>
+    {index===8&&<PersonalEvents key={JSON.stringify([org,uid])} org={org} uid={uid}/>}
     {(monthly||index<5)&&<div className="museum-period">
       <button type="button" aria-label="Mês anterior" onClick={()=>choose(shift(-1))}><ChevronLeft size={16}/></button>
       <span>{rolling?[from,to].map(d=>d.split('-').reverse().join('/')).join(' – '):monthLabel.format(first)}</span>
@@ -151,7 +212,7 @@ function MuseumData({org,uid,index,onSelect}:{org:string;uid:string;index:number
       current.isError?<div className="museum-empty" role="alert"><p>Não foi possível consultar esta coleção.</p>
         <button type="button" className="hub-button" onClick={()=>void current.refetch()}>Tentar novamente</button></div>:
         <>
-          {index<5&&sales.data&&<Honors report={sales.data} index={index} onSelect={onSelect}/>}
+          {index<5&&sales.data&&<Honors record={record} report={sales.data} index={index} onSelect={onSelect}/>}
           {index===5&&products.data&&<Exhibit key="products" partial={products.data.partial}
             note="Produtos cadastrados nos catálogos digital e físico da empresa." empty="Nenhum produto disponível no acervo."
             rows={(products.data.products??[]).map(p=>({title:p.name,note:'',value:''}))}/>}
@@ -171,7 +232,7 @@ function MuseumData({org,uid,index,onSelect}:{org:string;uid:string;index:number
   </>;
 }
 
-export function MuseumGallery({initialIndex,onClose}:{initialIndex:number;onClose:()=>void}){
+export function MuseumGallery({initialIndex,onClose,heritage}:{heritage:Museum17;initialIndex:number;onClose:()=>void}){
   const [index,select]=useState(initialIndex);
   const {orgId,uid,isOwner}=useOrgQueryScope();
   const masked=useHubPrivacy();
@@ -197,7 +258,7 @@ export function MuseumGallery({initialIndex,onClose}:{initialIndex:number;onClos
       <div className="museum-body" ref={shelf}>
         {masked?<p className="museum-empty">**** · Acervo oculto pelo modo privacidade.</p>:
           !orgId||!uid||!isOwner?<p className="museum-empty">O acervo empresarial está disponível para o proprietário.</p>:
-          <MuseumData org={orgId} uid={uid} index={index} onSelect={select}/>}
+          <MuseumData heritage={heritage} org={orgId} uid={uid} index={index} onSelect={select}/>}
       </div>
     </div>
   </dialog>;

@@ -19,12 +19,13 @@ import type { Mission } from '../missions/model';
 import { ModelSpend } from '../ModelSpend';
 import '../operations.css';
 
+const Observer17=lazy(()=>import('../observer17/Observer'));
 const Knowledge=lazy(()=>import('../review16/Knowledge'));
 const Homologation=lazy(()=>import('../review16/Homologation'));
 const Lab15=lazy(()=>import("../AgentLab15"));
 const tabs=[
   {id:'overview',label:'Visão geral',icon:Activity}, {id:'health',label:'Saúde e custos',icon:HeartPulse}, {id:'connections',label:'Conexões',icon:Cable},
-  {id:'council',label:'Conselho e metas',icon:Target},{id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
+  {id:'observer',label:'Oportunidades',icon:ChartColumn},{id:'council',label:'Conselho e metas',icon:Target},{id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
   {id:'knowledge',label:'Conhecimento',icon:BookOpen},{id:'homologation',label:'Homologação',icon:ListChecks},
   {id:"lab",label:"Laboratório de agentes",icon:Bot},
   {id:'models',label:'Modelos e custos',icon:ChartColumn},
@@ -81,6 +82,7 @@ export default function OperationsCenterView() {
           {tab==='health'&&<HealthPanel data={data} stale={Boolean(error)}/>}
           {tab==='overview'&&<OverviewPanel data={data} onTab={navigateTab}/>}
           {tab==='council'&&orgId&&user&&<CouncilPanel key={orgId+user.uid} data={data} orgId={orgId} uid={user.uid} onPlan={mission=>{setProposal({key:JSON.stringify([orgId,user.uid]),mission});navigateTab('missions');}}/>}
+          {tab==='observer'&&orgId&&user&&<Suspense fallback={<p>Carregando oportunidades…</p>}><Observer17 key={JSON.stringify([orgId,user.uid])} data={data} stale={Boolean(error)} scope={{orgId,userId:user.uid}} onPlan={mission=>{setProposal({key:JSON.stringify([orgId,user.uid]),mission});navigateTab('missions');}}/></Suspense>}
           {tab==='missions'&&orgId&&user&&<MissionsPanel proposal={proposal?.key===JSON.stringify([orgId,user.uid])?proposal.mission:undefined} key={orgId+user.uid} data={data} controller={controller} orgId={orgId}/>}
           {tab==='team'&&orgId&&user&&<TeamPanel key={orgId+user.uid} agents={data.agents} controller={controller} executions={data.executions} orgId={orgId}/>}
           {tab==='models'&&orgId&&user&&<ModelSpend key={orgId+user.uid} data={data} storageKey={JSON.stringify(['hub.costs.v1',orgId,user.uid])}/>}

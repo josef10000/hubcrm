@@ -46,22 +46,30 @@ export const seats = [
   ['Comercial', /vendas|comercial|sales/i, 'Localizar perdas de conversão e oportunidades de venda'],
   ['Marketing', /marketing|tráfego|mídia|growth/i, 'Comparar canais e propor um teste de baixo risco'],
   ['Dados', /dados|analista|analytics/i, 'Verificar a qualidade das fontes e as lacunas de atribuição'],
+  ['Tecnologia', /tecnolog|engenh|desenvolv|infraestrutur|cto/i, 'Enumerar dependências, riscos técnicos e custo de reversão'],
+  ['Operações', /operaç|logíst|atendimento/i, 'Estimar a capacidade de entrega, prazo e gargalos'],
+  ['Crítica independente', /crític|critic|audito|contraponto/i, 'Desafiar a hipótese, buscar evidência contrária e definir critérios de parada'],
   ['DaVinci', /da\s*vinci|orquestra/i, 'Consolidar pareceres e recomendar o plano semanal'],
 ] as const;
 export function seatAssignments(agents: Overview['agents']) {
-  return seats.map(([label,pattern,title])=>({
-    label,title,agent:agents.find(a=>a.enabled && a.provider !== 'opencode-go' && pattern.test(a.name+' '+a.role)),
-  }));
+  // Keep the chair and the independent reviewer distinct even for multi-role agents.
+ const used=new Set<string>()
+ const roster=new Map<string, Overview['agents'][number]>()
+ for(const [label,pattern] of [...seats].reverse()){
+ const agent=agents.find(a=>a.enabled && a.provider !== 'opencode-go' && !used.has(a.id) && pattern.test(a.name+' '+a.role))
+ if(agent){roster.set(label,agent);used.add(agent.id)}
+ }
+ return seats.map(([label,,title])=>({label,title,agent:roster.get(label)}))
 }
 export function buildCouncil(agents: Overview['agents'], question: string, objective: string) {
   const steps = seatAssignments(agents).map(({agent,title},i) => ({
     ...newStep(title),
     agentId: agent?.id ?? '',
     instructions: [
-      question.trim(), objective,
+      question.trim(), objective, title,
       'Apenas análise. Cite fontes, incertezas e riscos. Sem dados suficientes, solicite evidências.',
       i === seats.length-1
-        ? 'Use apenas os pareceres aprovados anexados pelo responsável. Explique divergências, responsáveis, prazos e indicadores. Compare com o resultado na próxima revisão.'
+        ? 'Use apenas os pareceres aprovados anexados pelo responsável. Registre a tese e a objeção mais forte, evidências, alternativas, grau de confiança, condições de parada e reversão, responsáveis, prazos e indicadores. Compare com o resultado na próxima revisão.'
         : 'Registre uma hipótese verificável e o impacto esperado. Não execute ações externas.',
     ].filter(Boolean).join('\n'),
   }));

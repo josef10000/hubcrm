@@ -25,9 +25,9 @@ describe('Conselho e metas',()=>{
   it('gera uma missão humana sem envios e exige todos os pareceres antes da síntese',()=>{
     const [plan]=records.parse([buildCouncil([],'Investir?', 'Verificar despesas')]);
     expect(plan.steps.every(s=>!s.agentId && !s.submitted)).toBe(true);
-    const final=plan.steps[4];
+    expect(plan.steps).toHaveLength(8);const final=plan.steps.at(-1)!;
     expect(blocked(plan,final)).toBe(true);
-    for(const s of plan.steps.slice(0,4)) {
+    for(const s of plan.steps.slice(0,-1)) {
       s.acceptedAt=now;
       s.evidence='Parecer validado';
     }

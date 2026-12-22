@@ -1,3 +1,4 @@
+import {places17} from './world12/places17';
 import {campus14} from "./world12/campus14";
 import {viewerKits} from './world12/venueArt';
 import {cinema80} from './phaser/cinema80';
@@ -17,7 +18,7 @@ export type FloorKit={
   draw:(ctx:CanvasRenderingContext2D)=>void;
   animate:(g:Phaser.GameObjects.Graphics,t:number,occupied:Set<number>,online?:boolean,elapsed?:ReadonlyMap<number,number>,sky?:{daylight:number;rain:boolean;fog:boolean})=>void;
 };
-export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery,...districts,...nature45,...urban45,...campus14};
+export const kits:Record<string,FloorKit>={...clubs,...amenities,...discovery,...districts,...nature45,...urban45,...campus14,...places17};
 export const kitKeys=Object.keys(kits);
 // The auditorium replaces an existing life venue. Never auto-install a second copy.
 kits.cinema=cinema80;

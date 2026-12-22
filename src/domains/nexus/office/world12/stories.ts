@@ -1,8 +1,18 @@
+import type { Pocket } from './pocket17';
 import { lifeSeed } from '../lifeProfile';
 import type { calendar } from './calendar';
 type Day = ReturnType<typeof calendar>;
 type Room = { key: string; level: number; outside: boolean };
-type Person = { room: number; next: number; remaining: number; friends: { peer: number; strength: number }[] };
+type Person = {
+  pocket?: Pocket;
+  hunger?: number;
+  fatigue?: number;
+  company?: number;
+  room: number;
+  next: number;
+  remaining: number;
+  friends: { peer: number; strength: number }[];
+};
 type Beat = [string, string];
 type Script = { title: string; beats: Beat[]; bands?: string[]; festive?: boolean; wet?: boolean };
 // Serial indices follow the standalone catalog to preserve old saves.
@@ -381,7 +391,77 @@ const wetFinales: Script[] = [
     ],
   },
 ];
-const scripts = [...standalone, ...serials.flat(), ...wetFinales];
+// Only record a script index; its trigger is evaluated once, so weather and mood
+// can change without rewriting an ongoing encounter or its saved continuation.
+type Outcome = Script & { when: (lead: Person, peer: Person, bond: number, rain: boolean) => boolean };
+const encounters: Outcome[] = [
+  {
+    title: 'Um convite por conta da casa',
+    when: (a, b, bond) => (a.pocket?.balance ?? 0) >= 7 && (b.pocket?.balance ?? 99) < 3 && bond >= 6,
+    beats: [
+      ['konbini', 'gift'],
+      ['sushi', 'meal'],
+      ['sushi', 'toast'],
+    ],
+  },
+  {
+    title: 'A revanche prometida',
+    when: (a, b, bond) => bond >= 10 && !!a.pocket?.log.some((i) => i === 6 || i === 7),
+    beats: [
+      ['bowling', 'greet'],
+      ['bowling', 'play'],
+      ['bowling', 'cheer'],
+    ],
+  },
+  {
+    title: 'Do quintal para o balcão',
+    when: (a, b) => (a.hunger ?? 0) + (b.hunger ?? 0) > 95,
+    beats: [
+      ['greenhouse', 'work'],
+      ['sushi', 'deliver'],
+      ['sushi', 'meal'],
+    ],
+  },
+  {
+    title: 'Estrelas em dia de chuva',
+    when: (a, b, bond, rain) => rain && bond >= 2,
+    beats: [
+      ['reception', 'rain'],
+      ['planetarium', 'rest'],
+      ['planetarium', 'chat'],
+    ],
+  },
+  {
+    title: 'Uma pausa para a dupla',
+    when: (a, b) => (a.fatigue ?? 0) + (b.fatigue ?? 0) > 110,
+    beats: [
+      ['sauna', 'rest'],
+      ['cafe', 'coffee'],
+      ['cafe', 'toast'],
+    ],
+  },
+  {
+    title: 'Uma peça para o robô',
+    when: (a, b, bond) => bond >= 4 && (a.company ?? 0) > 25,
+    beats: [
+      ['workshop', 'search'],
+      ['robotics', 'gift'],
+      ['robotics', 'work'],
+      ['robotics', 'cheer'],
+    ],
+  },
+  {
+    title: 'O último retrato',
+    when: (a, b, bond) => bond >= 15,
+    beats: [
+      ['photo', 'greet'],
+      ['photo', 'work'],
+      ['atelier', 'gift'],
+    ],
+  },
+];
+const legacy = [...standalone, ...serials.flat(), ...wetFinales];
+const scripts: Script[] = [...legacy, ...encounters];
 export type Series = { lead: number; peer: number; serial: number; chapter: number; day: number };
 export function dayNumber(t: number) {
   return Math.floor((t * 5000 - 10800000) / 86400000);
@@ -443,9 +523,20 @@ export function stories(rooms: Room[]) {
     const lead = free.splice((seed >>> 5) % free.length, 1)[0];
     const peer =
       cast[lead].friends.find((b) => free.includes(b.peer))?.peer ?? free[(seed >>> 9) % free.length];
-    return { script: script.i, lead, peer, start: step };
+    const bond = cast[lead].friends.find((b) => b.peer === peer)?.strength ?? 0;
+    const alternatives = available.filter(
+      (s) =>
+        s.i >= legacy.length &&
+        !last.includes(s.i) &&
+        s.route.every((j) => !rooms[j].outside) &&
+        encounters[s.i - legacy.length].when(cast[lead], cast[peer], bond, rain),
+    );
+    const match = alternatives[(seed >>> 6) % alternatives.length];
+    return { script: match && seed % 3 !== 0 ? match.i : script.i, lead, peer, start: step };
   }
   function play(ep: Episode, step: number) {
+    if (!Number.isSafeInteger(ep.start) || ep.start > step || !Number.isSafeInteger(ep.script) || ep.script < 0)
+      return;
     const script = available.find((s) => s.i === ep.script);
     if (!script) return;
     let from = ep.start;

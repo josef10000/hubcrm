@@ -419,8 +419,9 @@ export class OfficeScene extends Phaser.Scene {
     if(gallery){
       this.obstacles.push(...museumWalls);
       exhibits.forEach(([x,y],index)=>{
-        const key='museum-case-'+index;
-        if(!this.textures.exists(key))this.textures.addCanvas(key,showcase(index));
+        const achieved=this.state.unlocked?.[index];
+        const key='museum-case-'+index+'-'+String(achieved);
+        if(!this.textures.exists(key))this.textures.addCanvas(key,showcase(index,achieved));
         const display=this.add.image(x*stretch,y+24,key).setOrigin(.5,1).setDepth(y+18)
           .setData('officeProp',true).setScale(Math.min(1.16,Math.sqrt(stretch)),1);
         if(!this.state.watchOnly && this.state.onExhibit && !this.state.editing){
@@ -738,7 +739,7 @@ export class OfficeScene extends Phaser.Scene {
         this.state.props,
         this.state.stationAgents?.map((agent) => [agent.id, agent.role]),
         this.state.areas,
-        this.state.floorColor, this.state.floorStyle, this.state.floorId,
+        this.state.floorColor, this.state.floorStyle, this.state.floorId,this.state.unlocked,
         this.state.lighting,
         this.state.nightBrightness,
         this.state.editing,

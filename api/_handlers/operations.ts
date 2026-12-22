@@ -1,3 +1,5 @@
+import {marketSignals} from '../_operations/market17.js';
+import {searchTitles} from '../_operations/search17.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { verifyHubOwner } from '../_utils/authMiddleware.js';
@@ -60,6 +62,8 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     const profileOrg = typeof profile?.orgId === 'string' && profile.orgId !== 'pending' ? profile.orgId : undefined;
     const orgId = safeId(providedOrg || profileOrg || uid, 'Organização');
     if (orgId !== uid && orgId !== profileOrg) throw new OperationsError(403, 'organization_forbidden', 'A organização não pertence à sessão atual.');
+    if(op==='market-signals')return res.status(200).json(await marketSignals(orgId));
+    if(op==='search-titles')return res.status(200).json(await searchTitles(orgId,body));
     if (op === 'pulse') return res.status(200).json(await operationsPulse(orgId, req.query.since));
     return res.status(200).json(await ownerOperation(orgId, uid, op, body));
   } catch (error) {

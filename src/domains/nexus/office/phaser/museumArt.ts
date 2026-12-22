@@ -57,7 +57,7 @@ export function drawMuseum(c:Canvas){
 }
 
 // Separate sprites allow visitors to walk behind the glazing.
-export function showcase(index:number){
+export function showcase(index:number,achieved?:boolean){
   const canvas=document.createElement('canvas');canvas.width=132;canvas.height=126;
   const c=canvas.getContext('2d')!,r=paint(c);
   const tint=['#ffd775','#c08a64','#bed7e6','#e4a95e','#92decf','#ac97ce','#75b594','#e68664','#a3c8ef'][index];
@@ -67,7 +67,10 @@ export function showcase(index:number){
   for(let i=0;i<15;i++)r(28-i,20+4*i,76+2*i,3,'#eaf9ff09');
   r(14,9,104,9,ink);r(17,11,98,4,light);r(23,74,86,6,'#af7a58');
   r(39,70,54,7,ink);r(43,71,46,3,gold);
-  if(index<5){
+  if(achieved===false){
+    r(52,37,28,24,ink);r(56,41,20,16,'#53676d');r(47,47,38,21,ink);
+    r(49,49,34,17,'#738490');r(63,52,6,6,ink);r(65,57,2,6,ink);
+  }else if(index<5){
     for(const dx of [36,77]){
       r(dx,30,19,18,gold);r(dx+3,33,13,12,'#53676d');r(dx+5,47,11,4,gold);
     }
@@ -86,5 +89,11 @@ export function showcase(index:number){
   for(let i=0;i<17;i++){r(84-i,19+i*2,9,2,'#f2ffff38');r(98-i,19+i*2,3,2,'#ffffff54');}
   r(21,19,2,54,'#b6eaff88');r(108,19,2,54,'#ffffff8c');
   c.font='bold 11px system-ui';c.fillStyle=light;c.textAlign='center';c.fillText(exhibits[index][2],66,101,80);
+  if(achieved){
+    for(const [x,y] of [[32,34],[99,60],[87,23]]){
+      r(x-4,y,9,2,light);r(x,y-4,2,10,light);
+    }
+    r(19,82,94,2,'#fff8ac');r(18,108,96,3,tint)
+  }
   return canvas;
 }

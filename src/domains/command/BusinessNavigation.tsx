@@ -20,7 +20,7 @@ export const businessSections = [
   'Dependências',
   'Visão geral',
   'Árvore de negócios', 'Central de riscos', 'Portfólio',
-  'DNA do produto', 'Qualidade dos dados', 'Ambiente de testes', 'Meu dia',
+  'DNA do produto', 'Qualidade dos dados', 'Ambiente de testes', 'Meu dia', 'Estratégia 17',
 ] as const;
 export const businessTabs = [
   'vendas',
@@ -40,11 +40,11 @@ export const businessTabs = [
   'dependencias',
   'inicio',
   'arvore', 'riscos', 'portfolio',
-  'dna', 'qualidade', 'testes', 'dia',
+  'dna', 'qualidade', 'testes', 'dia', 'studio',
 ] as const;
 const groups = [
   ['Acompanhar', 15, 22, 0, 5, 6, 7, 16, 17],
-  ['Planejar', 1, 4, 10, 18, 21],
+  ['Planejar', 23, 1, 4, 10, 18, 21],
   ['Gerenciar', 19, 20, 11, 12, 13, 14, 8, 9, 2, 3],
 ] as const;
 const defaults = [15, 0, 3, 2, 11];

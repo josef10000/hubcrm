@@ -36,6 +36,8 @@ export function finishFloor(c: CanvasRenderingContext2D, key: string, kit?: Floo
 export function venuePose(key: string, label: string, time: number): Pose | undefined {
   if (key === 'auditorium' && label === 'Apresentando projeto')
     return time % 7600 < 5400 ? 'talk' : 'raise_hand';
+  if (key === 'robotics') return time % 5000 < 3300 ? 'use' : 'type';
+  if (key === 'konbini' || label === 'Escolhendo sushi' || label === 'Pegando toalha') return 'use';
   if (key === 'workshop' && label === 'Montando computador') return time % 6400 < 4200 ? 'type' : 'use';
   if (key === 'foodcourt' && label !== 'Lanche') return time < 1900 ? 'talk' : 'use';
   if (key === 'aquarium' && label === 'Observando o cardume')
@@ -47,6 +49,8 @@ export function venuePose(key: string, label: string, time: number): Pose | unde
 }
 
 export function handoff(key: string, label: string, ms: number): HeldItem | undefined {
+  if (label === 'Escolhendo sushi' && ms > 3900) return 'tray';
+  if (label === 'Pagando no caixa') return ms > 3500 ? 'box' : 'phone';
   if (key === 'foodcourt' && label !== 'Lanche') {
     if (ms >= 750 && ms < 2300) return 'phone';
     if (ms >= 4100) return 'tray';

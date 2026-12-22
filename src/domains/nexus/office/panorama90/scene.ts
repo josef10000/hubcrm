@@ -200,6 +200,16 @@ export function createScene() {
   skyline.width = 960;
   skyline.height = 60;
   const sky = skyline.getContext('2d')!;
+  // Soft cloud penumbra painted once, then drifted with the wind over roofs.
+  const shade=document.createElement('canvas');
+  shade.width=256;shade.height=112;
+  const brush=shade.getContext('2d')!;
+  for(const [x,y,r] of [[57,62,48],[107,55,55],[155,54,54],[202,61,46]]){
+    const gradient=brush.createRadialGradient(x,y,0,x,y,r);
+    gradient.addColorStop(0,'#142848ae');gradient.addColorStop(1,'#14284800');
+    brush.fillStyle=gradient;brush.fillRect(x-r,y-r,r*2,r*2);
+  }
+  let moisture=0,lastFrame=0;
   const panes = new Map<number, Pane>();
   const sprites = new Map<number, HTMLCanvasElement>();
   logo.src = '/hub-central.svg';
@@ -275,7 +285,12 @@ export function createScene() {
       c.drawImage(skyline, -960, -558, 1920, 78);
     }
     c.drawImage(base.canvas, -960, -558);
-    const {wetness, drift, showers} = weatherDynamics(w,now);
+    const {wetness:surface,drift,showers}=weatherDynamics(w,now);
+    // A storm onset spreads puddles over 45 seconds. On a fresh page the rain
+    // may already have lasted hours, so show the observed state immediately.
+    moisture=lastFrame&&!still?Math.min(surface,moisture+Math.max(0,now-lastFrame)/45000):surface;
+    lastFrame=now;
+    const wetness=moisture;
     if (wetness) {
       c.save();
       c.globalAlpha = wetness;
@@ -285,7 +300,7 @@ export function createScene() {
         const py = y + 49 - Math.abs(px-x)*0.51;
         c.fillStyle = night > 0.4 ? '#142241ab' : '#9dd4ef73';
         c.beginPath();
-        c.ellipse(px,py,10+seed%6,3,0,0,Math.PI*2);
+        c.ellipse(px,py,(10+seed%6)*(.45+.55*wetness),1+2*wetness,0,0,Math.PI*2);
         c.fill();
         c.fillStyle = night > 0.4 ? '#ffd08880' : '#e2f6ff99';
         for (let i = 0; i < 3; i++)
@@ -387,8 +402,9 @@ export function createScene() {
         },
       });
     }
-    const shadowLength = (hour - 12.25) * 5;
-    const shadow = 'rgba(12,30,52,' + (0.16 * (1 - night)) + ')';
+    const light=sunlight(now,'auto',w&&Math.abs(w.updated-now)<1800000?w:undefined);
+    const shadowLength=-light.shadow*34;
+    const shadow = 'rgba(12,30,52,' + (0.16 * (1 - night) * (1-.75*(w?.clouds??0))) + ')';
     const buses = transit(c, t, night, hour, wetness > 0,program.weekend,!!w?.rain,{left,right,top,bottom})
       .concat(traffic)
       .sort((a, b) => b.y - a.y);
@@ -508,6 +524,16 @@ export function createScene() {
         c.fillStyle = '#ff6381';
         c.fillRect(-28, -17, 56, 2);
       }
+      if(wetness>0 && night>0.22){
+        c.save();
+        c.globalAlpha=wetness*night;
+        for(let j=0;j<6;j++){
+          const width=3+Math.round(2*Math.cos(t*3+j*4+seed));
+          c.fillStyle=j<3?'#ffcd8077':'#ffa85155';
+          c.fillRect(-width,42+j*2,width*2,1);
+        }
+        c.restore()
+      }
       if (night > 0.22) {
         const g = c.createRadialGradient(0, 39, 1, 0, 39, 18);
         g.addColorStop(0, '#ffd37eac');
@@ -520,6 +546,15 @@ export function createScene() {
       c.restore();
     }
     while (buses.length) buses.pop()!.draw();
+    if(w&&w.clouds>.08&&light.daylight>.1&&!w.fog){
+      c.save();c.globalAlpha=w.clouds*light.daylight*.23;
+      for(let i=0;i<8;i++){
+        const x=((i*647+(still?0:t)*(drift*16+Math.sign(drift||1)*2))%2700+2700)%2700-1660;
+        const y=(i*183)%950-500;
+        if(x<right&&x+650>left&&y<bottom&&y+210>top)c.drawImage(shade,x,y,650,210);
+      }
+      c.restore()
+    }
     for (let i = 0; i < Math.min(6, s.niches); i++) {
       const { x, y } = lots.find((lot) => lot.seed === [41, 49, 37, 31, 29, 39][i])!;
       c.fillStyle = '#141d36';

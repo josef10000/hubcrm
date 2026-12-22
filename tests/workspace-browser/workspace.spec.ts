@@ -1721,3 +1721,36 @@ test('Hub Media 2 administra infraestrutura sem abrir players', async ({ page, r
   }
   expect(errors).toEqual([]);
 });
+
+test('Hub 17 alterna cenários, modelos e medições sem abrir o acervo de consumo',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true)
+ const errors:string[]=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.route('**/api/**',route=>route.fulfill({json:{sales:[],sites:[],assets:[]}}))
+ await page.goto('/business?tab=studio')
+ await page.getByPlaceholder('seu@email.com').fill(email)
+ await page.locator('input[type=password]').fill(password)
+ await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await expect(page.getByPlaceholder('seu@email.com')).toBeHidden()
+ await page.goto('/business?tab=studio')
+ const studio=page.locator('.li17')
+ await expect(studio.getByRole('heading',{name:'Gêmeo digital'})).toBeVisible()
+ await studio.getByLabel('Pedidos',{exact:true}).fill('500')
+ await studio.getByText('Salvar cenário').click()
+ await expect(studio.getByText('Cenário salvo neste navegador.')).toBeVisible()
+ await page.screenshot({path:'test-results/studio17.png'})
+ await studio.getByRole('button',{name:'Hub Blueprint'}).click()
+ await studio.getByLabel('Nome do modelo').fill('Curso experimental')
+ await studio.getByText('Salvar modelo').click()
+ await page.reload()
+ await expect(studio.getByText(/Curso experimental ·/)).toBeVisible()
+ await page.setViewportSize({width:390,height:780})
+ for(const name of ['DNA empresarial','Radar de perdas','Hub Vault','Pesquisa de mercado','Espaços','Gêmeo digital']){
+ await studio.getByRole('button',{name,exact:true}).click()
+ await expect(studio.getByRole('heading',{name,exact:true})).toBeVisible()
+ await expect.poll(()=>page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(390)
+ }
+ await studio.getByText('Restaurar cenário').click()
+ await expect(studio.getByLabel('Pedidos',{exact:true})).toHaveValue('500')
+ expect(errors).toEqual([])
+})

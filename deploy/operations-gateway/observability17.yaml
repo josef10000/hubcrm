@@ -1,0 +1,10 @@
+# Opt in only after starting infrastructure / telemetry17.
+services:
+  gateway:
+    environment:
+      HUB_OTEL_ENABLED: "true"
+    networks: [default, telemetry17]
+networks:
+  telemetry17:
+    external: true
+    name: hub-telemetry17

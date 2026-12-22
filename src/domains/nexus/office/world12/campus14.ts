@@ -194,14 +194,26 @@ const aquarium = venue(
     }
     for (const x of sides) bench(p, x, 228);
   },
-  (g, t, o) => {
+  (g, t, o, _online, ages) => {
+    // A timed feeder releases pellets only when a visitor reaches a panel.
+    const feed=[...o].find(i=>i<4&&(ages?.get(i)??0)>2500&&(ages?.get(i)??0)<9500);
+    const age=feed===undefined?0:(ages?.get(feed)??0)-2500;
+    const pull=feed===undefined?0:Math.sin(Math.PI*age/7000)**2;
+    if(feed!==undefined)for(let j=0;j<12;j++){
+      const y=(age-j*220)/85
+      if(y>0)light(g,row[feed]+Math.sin(j*8+y/11)*9,17+y,2,2,0xffb44b,Math.min(1,(7000-age)/850))
+    }
     for (let i = 0; i < 18; i++) {
       const phase = t / (4100 + i * 133) + i * 9;
-      const x = 250 + Math.sin(phase) * 195,
-        y = 44 + (i % 5) * 13 + Math.sin(phase * 3) * 8;
+      const original=250+Math.sin(phase)*195;
+      const target=feed===undefined?original:row[feed]+Math.sin(i+phase)*22;
+      const blend=i%3===0?pull:0;
+      const x=original+(target-original)*blend,
+        y = 44 + (i % 5) * 13 + Math.sin(phase * 3) * 8-22*blend;
       const color = [0xffac37, 0x91e8fa, 0xf86990][i % 3];
       oval(g, x, y, 15, 7, color);
-      const d = Math.cos(phase) > 0 ? 1 : -1;
+      const drift=195*Math.cos(phase)/(4100+i*133)*(1-blend)+(i%3===0?(target-original)*Math.PI/7000*Math.sin(2*Math.PI*age/7000):0);
+      const d = drift>0 ? 1 : -1;
       light(g, x - d * 10, y - 3, 4, 7, color);
       light(g, x + 3 * d, y - 1, 2, 2, 0x182546);
       light(g, 42 + i * 24, 108 - ((t / 69 + i * 31) % 95), 2, 2, 0xb4faff, 0.65);

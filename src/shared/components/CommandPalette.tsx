@@ -86,6 +86,7 @@ export function CommandPalette() {
     {ownerOnly:true,id:'media',name:'Hub Media',description:'Administração de mídia, VPS e Storage Box',path:'/media',icon:Tv,shortcut:'hm'},
     {ownerOnly:true,id:'media-infra',name:'Infraestrutura de mídia',description:'VPS e serviços',path:'/media/infra',icon:Tv,shortcut:'hmi'},
     {ownerOnly:true,id:'media-jobs',name:'Processamento de mídia',description:'DaVinci e fila de importação',path:'/media/processing',icon:LayoutGrid,shortcut:'hmp'},
+    {id:'studio17',name:'Estratégia 17',description:'Gêmeo digital, DNA empresarial, Hub Blueprint, radar e Hub Vault',path:'/business?tab=studio',icon:LayoutGrid,shortcut:'e17',ownerOnly:true},
     {id:'day', name:'Meu dia',description:'Ver vendas de ontem e agenda',path:'/business?tab=dia',icon:Calendar,shortcut:'dia',ownerOnly:true},
     {id:'test',name:'Ambiente de testes',description:'Ensaiar lançamento fictício',path:'/business?tab=testes',icon:FlaskConical,shortcut:'lab',ownerOnly:true},
     {id:'dna',name:'DNA do produto',description:'Visão consolidada',path:'/business?tab=dna',icon:Package,shortcut:'dna',ownerOnly:true},

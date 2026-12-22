@@ -1,3 +1,4 @@
+import { nextStamp, disposeCredits, restorePocket, price, type Pocket } from './pocket17';
 import { stories, dayNumber, validSeries, type Series, type Episode } from './stories';
 import { calendar } from './calendar';
 import type { OfficeAgent, OfficeFloor } from '../officeModel';
@@ -21,14 +22,23 @@ type Resident = {
   fatigue: number;
   company: number;
   friends: Bond[];
+  pocket?: Pocket;
+  arrived?: number;
 };
 
 function roomsOf(floor: OfficeFloor, level: number) {
   return floor.areas.map((area) => {
     const key = area.id.match(/^(?:club|campus|life)-([^-]+)-/)?.[1] ?? area.kind ?? 'bay';
-    const food = ['cafe', 'foodcourt', 'trucks', 'dining', 'kitchen', 'market'].includes(key);
-    const quiet = ['nap', 'library', 'zen', 'garden', 'lounge', 'spa'].includes(key);
+    const food = ['cafe', 'foodcourt', 'trucks', 'dining', 'kitchen', 'market', 'sushi', 'konbini'].includes(
+      key,
+    );
+    const quiet = ['nap', 'library', 'zen', 'garden', 'lounge', 'spa', 'sauna', 'planetarium'].includes(key);
     const titles: Record<string, string> = {
+      sushi: 'Menu de degustação',
+      sauna: 'Sessão de relaxamento',
+      planetarium: 'Noite de constelações',
+      robotics: 'Mostra de robótica',
+      konbini: 'Festival de sabores',
       cinema: 'Sessão de estreia',
       music: 'Ensaio aberto',
       library: 'Clube de leitura',
@@ -136,12 +146,17 @@ export function createSimulation(floors: OfficeFloor[]) {
       const expanded = data.layout !== layout;
       if (expanded) {
         const old = JSON.parse(data.layout);
-        const ids = new Set(rooms.map((r) => JSON.stringify([r.floor.id, r.area.id])));
+        // The atelier, arena and greenhouse were promoted from TV-only rooms into Office.
+        const identity = (pair: [string, string]) => {
+          const promoted = /^club-(atelier|arena|greenhouse)-/.exec(pair[1]);
+          return promoted ? promoted[1] : JSON.stringify(pair);
+        };
+        const ids = new Set(rooms.map((r) => identity([r.floor.id, r.area.id])));
         if (
           !Array.isArray(old) ||
           !old.length ||
           old.length >= rooms.length ||
-          old.some((pair) => !ids.delete(JSON.stringify(pair)))
+          old.some((pair) => !ids.delete(identity(pair)))
         )
           return;
       }
@@ -164,6 +179,10 @@ export function createSimulation(floors: OfficeFloor[]) {
               remaining: seat.remaining,
             }))
           : data.residents;
+        for (const p of residents) {
+          p.pocket = restorePocket(p.pocket, data.step * stepMs);
+          p.arrived = !expanded && inRange(p.arrived ?? -1, data.step) ? p.arrived : data.step;
+        }
         step = data.step;
         if (!expanded && validSeries(data.series, count, data.step)) series = data.series;
         const e = !expanded && data.episode;
@@ -233,6 +252,7 @@ export function createSimulation(floors: OfficeFloor[]) {
     if (scene && episode) {
       for (const i of [episode.lead, episode.peer]) {
         const p = residents[i];
+        if (p.room !== scene.room) p.arrived = t;
         p.room = scene.room;
         p.remaining = 2;
         p.next = -1;
@@ -264,6 +284,8 @@ export function createSimulation(floors: OfficeFloor[]) {
       const { seed, agent, home, profile } = people[i];
       const here = rooms[p.room];
       const together = groups[p.room];
+      p.arrived ??= t;
+      p.pocket = disposeCredits(p.pocket, t * stepMs, p.arrived * stepMs, here.key);
       const peer = together[(together.indexOf(i) + 1) % together.length];
       p.hunger = Math.max(0, Math.min(100, p.hunger + (here.food ? -8 : lunch ? 4 : 2)));
       p.fatigue = Math.max(0, Math.min(100, p.fatigue + (here.quiet ? -8 : night ? 3 : 1)));
@@ -291,6 +313,8 @@ export function createSimulation(floors: OfficeFloor[]) {
       p.next = -1;
       if (target === -1) {
         let best = -Infinity;
+        const credits = p.pocket.balance;
+        const goal = nextStamp(seed, p.pocket);
         rooms.forEach((room, j) => {
           // Leave a host on quiet floors until a visitor can take over.
           if (wasHost && room.level !== here.level && hosts[here.level] <= 1) return;
@@ -301,6 +325,9 @@ export function createSimulation(floors: OfficeFloor[]) {
           const score =
             (lifeSeed(seed + '/' + t + '/' + j) % 37) +
             (room.food ? p.hunger : 0) +
+            // Free venues attract residents while they save for a paid outing.
+            (price(room.key) > credits && !room.food ? -95 : 0) +
+            (room.key === goal?.[0] && goal[1] <= credits ? 24 : 0) +
             (room.quiet ? p.fatigue : 0) +
             (groups[j].length && p.room !== j ? p.company / 2 : 0) +
             (friend ? 10 + friend.strength / 3 : 0) +
@@ -343,6 +370,7 @@ export function createSimulation(floors: OfficeFloor[]) {
       if (p.next === -1 && !guest) hosts[rooms[target].level]++;
       occupancy[here.level]--;
       occupancy[rooms[target].level]++;
+      if (p.room !== target) p.arrived = t;
       p.room = target;
       p.remaining = p.next >= 0 ? 5 : 10 + ((seed + t) % 13);
     });
@@ -391,6 +419,22 @@ export function createSimulation(floors: OfficeFloor[]) {
       };
   }
 
+  // Let the director establish a location shortly before guests arrive.
+  function feature() {
+    const current = event();
+    if (current || step === undefined) return current;
+    const remaining = 144 - (step % 144);
+    if (remaining > 3) return;
+    const room = gathering(step + remaining);
+    if (room)
+      return {
+        title: room.title,
+        floorId: room.floor.id,
+        areaId: room.area.id,
+        starts: (step + remaining) * stepMs,
+        until: (step + remaining + 24) * stepMs,
+      };
+  }
   function story() {
     if (!episode || step === undefined) return;
     const part = theatre.play(episode, step);
@@ -413,7 +457,20 @@ export function createSimulation(floors: OfficeFloor[]) {
     tick,
     save,
     event,
+    feature,
     story,
+    spotlight(id: string) {
+      const i = people.findIndex((p) => p.agent.id === id);
+      const person = residents[i];
+      if (!person) return;
+      return {
+        name: people[i].agent.name,
+        profile: people[i].profile,
+        goal: person.pocket && nextStamp(people[i].seed, person.pocket)?.[2],
+        friend: people[person.friends[0]?.peer]?.agent.name,
+        pocket: person.pocket,
+      };
+    },
     weather(wet: boolean) {
       rain = wet;
     },

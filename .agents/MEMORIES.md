@@ -1427,3 +1427,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Tag retorno-pre-hub-media-2.0. Painel administrativo exclusivo do proprietário em /media. Sites de consumo separados no futuro. /music e /cinema agora redirecionam. Cópias IndexedDB antigas continuam recuperáveis em Acervo.
 - VPS de fornecedor livre, apenas armazenamento em Hetzner Storage Box. Plano e custos locais. Gateway autenticado, fila SQLite local, acervo em volume remoto, envio direto sem Firebase ou Vercel. Ver docs/MEDIA_VPS.md, docs/INGEST.md, docs/MONITOR.md.
 - DaVinci propõe download_movie pelo título. A pessoa revisa na tela Processamento e confirma um ID de fonte privada cadastrada no servidor. Não aceitar URLs fornecidas pelo chat. Não colocar tokens no build.
+
+## Hub Central 17.0
+- Ponto de retorno retorno-pre-hub-central-17.0 (128063b). Guia em docs/HUB_17.md. Estratégia 17 na Central de negócios, modelos e cenários locais por usuário e empresa. Ações de criação de oferta ou ideia são explícitas. Projeções são hipóteses, não métricas de produção.
+- Preservar Phaser 2.5D, Modo Vida e precedência de tarefas reais. Passaportes e marcos são locais, créditos fictícios e TV sem dados financeiros. Ver docs/LIFE17.md, PLACES17.md e QA17.md.
+- Infraestrutura futura em docs/OPS17.md. Memória aprovada no AI Memory do Akita, observabilidade, pesquisa por títulos e captura de mercado desligadas até habilitação. Nenhum segredo no cliente. Mapa e análise do Storage Box dependem da ponte recompilada. A TV recebe somente sinais opcionais genéricos.

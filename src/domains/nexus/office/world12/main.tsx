@@ -1,4 +1,6 @@
-import {useMediaScene} from './media16';
+import { stampCount } from './pocket17';
+import { circles } from '../lifeProfile';
+import { useMediaScene } from './media16';
 import type { OfficeSceneState } from '../phaser/sceneTypes';
 import { furnish, shifts } from './stations';
 import { calendar } from './calendar';
@@ -78,7 +80,7 @@ function Viewer() {
   const quality = useRenderQuality();
   const [mode, setMode] = useState(loadMode);
   const [agents, setAgents] = useState(() => simulation.tick(Date.now()));
-  const [shot, setShot] = useState(() => choose(mode, 0, floors, agents, [], simulation.event()));
+  const [shot, setShot] = useState(() => choose(mode, 0, floors, agents, [], simulation.feature()));
   const [show, setShow] = useState(true);
   const [notice, notify] = useState('');
   const index = useRef(0);
@@ -111,7 +113,7 @@ function Viewer() {
     if (floor)
       recent.current = [visible, ...recent.current.filter((id) => id !== visible)].slice(0, floors.length - 1);
     const i = next === mode ? ++index.current : (index.current = 0);
-    setShot(choose(next, i, floors, current, recent.current, simulation.event(), climate.conditions));
+    setShot(choose(next, i, floors, current, recent.current, simulation.feature(), climate.conditions));
     setAgents(current);
     setMode(next);
     try {
@@ -129,12 +131,12 @@ function Viewer() {
     const change = () => setMotion(reduced.matches);
     // Align to the resident clock. Do not wake a hidden TV between clock ticks.
     let beat = 0;
-    const scheduleTick=()=>{
+    const scheduleTick = () => {
       window.clearTimeout(beat);
-      if(!document.hidden){
+      if (!document.hidden) {
         refresh();
-        beat=window.setTimeout(scheduleTick,5000-Date.now()%5000+20);
-      }else simulation.save();
+        beat = window.setTimeout(scheduleTick, 5000 - (Date.now() % 5000) + 20);
+      } else simulation.save();
     };
     scheduleTick();
     window.addEventListener('pagehide', simulation.save);
@@ -156,18 +158,27 @@ function Viewer() {
     !day.off && ['arrival', 'morning', 'afternoon'].includes(day.band),
     story,
   );
+  const focus = locals.find((a) => a.id === (playing?.lead ?? shot.follow));
+  const portrait = focus && show ? simulation.spotlight(focus.id) : undefined;
   const automatic = mode !== 'city';
+  // All locations in a sequence count as recent, not only its establishing shot.
+  const wasPlaying = useRef(false);
+  useEffect(() => {
+    if (playing) {
+      wasPlaying.current = true;
+      recent.current = [visible, ...recent.current.filter((id) => id !== visible)].slice(0, floors.length - 1);
+    } else if (wasPlaying.current) {
+      wasPlaying.current = false;
+      if (mode === 'cinema' && !motion && !story) advance();
+    }
+  }, [visible, playing?.start, mode, motion]);
   useEffect(() => {
     if (!automatic || playing) return;
     const ms = motion
       ? 55000
       : floor
         ? locals.length
-          ? shot.title
-            ? 32000
-            : shot.follow
-              ? 27000
-              : 21000
+          ? (shot.hold ?? (shot.title ? 32000 : shot.follow ? 27000 : 21000))
           : 3000
         : 16000;
     let id = 0;
@@ -195,7 +206,7 @@ function Viewer() {
       ? 'Capítulo ' + playing.chapter + ' · ' + playing.title + ' · ' + playing.names
       : playing?.title) ??
     (shot.title && (shot.id === 'city' || locals.some((a) => a.id === shot.follow))
-      ? shot.title
+      ? (shot.starts && Date.now() < shot.starts ? 'Em breve · ' : '') + shot.title
       : (floor?.name ?? 'Carapicuíba'));
   const [premiere, showPremiere] = useState(false);
   useEffect(() => {
@@ -291,6 +302,21 @@ function Viewer() {
                 </strong>
                 <br />
                 {playing.names}
+              </div>
+            )}
+            {portrait && (
+              <div className="tv-resident">
+                <strong>{portrait.name}</strong>
+                <span>
+                  {circles[portrait.profile.circle]} · {portrait.profile.food}
+                </span>
+                {portrait.goal && <span>Próximo carimbo · {portrait.goal}</span>}
+                {portrait.friend && <span>Amizade · {portrait.friend}</span>}
+                {portrait.pocket && (
+                  <span>
+                    {stampCount(portrait.pocket.stamps)} carimbos · {portrait.pocket.balance} créditos virtuais
+                  </span>
+                )}
               </div>
             )}
             <aside>

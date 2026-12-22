@@ -1,3 +1,4 @@
+import {HubSelect} from '@/shared/components/HubSelect';
 import { HistoryReplay } from './components/HistoryReplay';
 import { useState } from 'react';
 import { currency, type Intelligence } from '@/shared/intelligence';
@@ -12,10 +13,12 @@ export function HistoryChart({
   select: (day: string) => void;
 }) {
   const [metric, setMetric] = useState<'cents' | 'orders' | 'sessions'>('cents');
+  const [compare,change]=useState('')
   const days = data.daily;
   if (!days?.length) return null;
   const peak = Math.max(1, ...days.map((row) => row[metric]));
   const current = days.find((row) => row.day === selected);
+  const prior=days.find(d=>d.day===compare)
   const date = (day: string) => day.slice(5).split('-').reverse().join('/');
   return (
     <section className="hub-panel space-y-4 p-5" aria-label="Máquina do tempo">
@@ -79,6 +82,12 @@ export function HistoryChart({
           })}
         </div>
       </div>
+      {current&&<div className="flex flex-wrap items-center gap-3 text-sm">
+        <label>Comparar com <HubSelect value={compare} onChange={e=>change(e.target.value)}><option value="">Escolha outro dia</option>{days.filter(d=>d.day!==current.day).map(d=><option key={d.day} value={d.day}>{d.day}</option>)}</HubSelect></label>
+        {prior&&prior!==current&&<><span>Receita · {currency(current.cents-prior.cents)}</span><span>Pedidos · {current.orders-prior.orders}</span>
+        <span>Sessões · {current.trafficRecorded&&prior.trafficRecorded?current.sessions-prior.sessions:'sem cobertura'}</span>
+        <span>Estornos · {current.refunds-prior.refunds}</span></>}
+      </div>}
       {current ? (
         <div aria-live="polite" className="space-y-2 text-sm">
           <strong>

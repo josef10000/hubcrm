@@ -1,3 +1,4 @@
+import { library } from './library17.mjs';
 import { diagnostics } from './diagnostics.mjs';
 import { createServer } from 'node:http';
 import { parseEnv } from 'node:util';
@@ -77,6 +78,15 @@ export function gateway(origin, backend, authorize = consume, storage = () => st
         return send(200, { ok: true, session: access });
       }
       if (admin) {
+        if (url.pathname === '/cue' && req.method === 'GET') {
+          const [video, audio] = await Promise.all([
+            admin.monitor.watching().catch(() => false),
+            backend.playing().catch(() => false),
+          ]);
+          return send(200, { kind: video ? 'video' : audio ? 'audio' : 'off' });
+        }
+        if (['/library/check', '/library/map'].includes(url.pathname))
+          return await admin.library.handle(req, res, url, send);
         if (url.pathname.startsWith('/monitor')) return await admin.monitor.handle(req, res, url, send);
         if (url.pathname === '/jobs' && req.method === 'GET')
           return send(200, { jobs: admin.ingest.snapshot() });
@@ -179,6 +189,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const monitor = createMonitor({ root, state, env });
     const ingest = createIngest({ root, state, refresh: backend.refresh });
     const server = gateway(process.env.HUB_ORIGIN, backend, consume, undefined, {
+      library: library(root),
       monitor,
       ingest,
       state,

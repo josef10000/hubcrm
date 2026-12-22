@@ -8,6 +8,7 @@ import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { growthRequest } from '@/shared/growth/growthApi';
 import { HubSelect } from '@/shared/components/HubSelect';
 const ProductHealth = lazy(() => import('./dna15/ProductHealth'));
+const Studio=lazy(()=>import('./living17/Studio'));
 const Sandbox = lazy(() => import('./lab15/Sandbox'));
 const Briefing = lazy(() => import('./lab15/Briefing'));
 const Strategy = lazy(() => import('./strategy14/Strategy'));
@@ -133,7 +134,7 @@ export default function BusinessView() {
       <div className="my-5 border-t border-current/10"/>
       {active === 15 ? (
         <section className="space-y-6" aria-label="Visão geral da Central">
-          <nav aria-label="Estratégia" className="flex flex-wrap gap-5 text-sm text-primary-400">{[22,19,20,21,16,17,18].map(i=><Link key={i} to={'/business?tab='+tabs[i]}>{sections[i]} →</Link>)}</nav>
+          <nav aria-label="Estratégia" className="flex flex-wrap gap-5 text-sm text-primary-400">{[23,22,19,20,21,16,17,18].map(i=><Link key={i} to={'/business?tab='+tabs[i]}>{sections[i]} →</Link>)}</nav>
           <div><p className="text-xs font-semibold uppercase tracking-widest text-primary-400">Seu centro de operação</p><h2 className="mt-1 text-2xl font-semibold">O que merece atenção</h2><p className="mt-1 text-sm text-text-muted">Pendências e caminhos para continuar o trabalho.</p></div>
           <div className="grid gap-3 md:grid-cols-3">
             <button type="button" onClick={()=>setParams({tab:'decisoes'})} className="hub-panel min-h-36 p-5 text-left"><span className="text-xs text-text-muted">DECISÕES</span><strong className="mt-3 block text-lg">Revisar pendências →</strong><span className="mt-2 block text-sm text-text-muted">Aprovações, lançamentos e cadastros.</span></button>
@@ -153,7 +154,7 @@ export default function BusinessView() {
         <Suspense fallback={<p role="status">Abrindo decisões…</p>}><DecisionCenter orgId={orgId} products={checks.map(c=>({id:c.id,name:c.name,missing:c.tasks.filter(t=>!t[1]).map(t=>t[0])}))} sales={rows} quality={data?{invalid:data.invalid,duplicates:data.duplicates,partial:data.partial}:undefined} masked={privateMode}/></Suspense>
       ) : active >= 19 ? (
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
-          {privateMode ? <p>**** · Modo privacidade</p> : active===21 ? <Sandbox/> : active===22 ?
+          {privateMode ? <p>**** · Modo privacidade</p> : active===23 ? <Studio key={orgId+uid} orgId={orgId} uid={uid||''} offers={offers}/> : active===21 ? <Sandbox/> : active===22 ?
             <Briefing key={orgId+uid+params.toString()} orgId={orgId} uid={uid||''}/> :
             <ProductHealth key={orgId+uid} orgId={orgId} uid={uid||''} mode={active===19?'dna':'qualidade'}/>}
         </Suspense>

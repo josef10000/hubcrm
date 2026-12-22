@@ -1,3 +1,4 @@
+import {price,nextStamp} from './world12/pocket17';
 import {affinity,lifeProfile,lifeSeed} from './lifeProfile';
 import {trucksOpen as truckHours} from './urban45';
 import {isShopOpen,shopFor} from './urbanHours';
@@ -6,10 +7,11 @@ import {campusOf,type CampusKey} from './campus';
 import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
-type Stop = keyof typeof import('./world12/campus14').campus14 | typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
+type Stop = keyof typeof import('./world12/places17').places17 | keyof typeof import('./world12/campus14').campus14 | typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
 export const visitLabels={cafe:'Pausa para café',books:'Leitura na livraria',restaurant:'Refeição no restaurante',grocery:'Compras no mercado',store:'Compras na loja'};
 type Memory = {stop:Stop;at:number;withId?:string;shop?:keyof typeof visitLabels};
 export type Routine = {
+  pocket?:import('./world12/pocket17').Pocket;
   hydration:number; social:number; servedSince?:number; memories?:Memory[];
   energy:number; hunger:number; fun:number; hygiene:number;
   habits?: {day:number; choices:Stop[]}[];
@@ -18,6 +20,7 @@ export type Routine = {
 };
 export type Lives = Record<string,Routine>;
 export const titles:Record<Stop,string> = {
+  arena:'Campeonato de arcade',sushi:'Na casa de sushi',sauna:'Na sauna',konbini:'Na loja de conveniência',planetarium:'No planetário',robotics:'Montando robôs',atelier:'No ateliê',greenhouse:'Na estufa botânica',
   photo:'Sessão fotográfica', workshop:'Na oficina', foodcourt:'Na praça de alimentação', aquarium:'No aquário', fair:'No parque de diversões', courts:'Treino em quadra', railway:'Na estação ferroviária', auditorium:'No auditório', hotel:'No hotel', hospital:'Em consulta',
   zen:'Jardim japonês',lookout:'No mirante',beach:'No clube',petpark:'Passeando com os pets',
   openCinema:'Cinema urbano',trucks:'No food truck',track:'Corrida',metro:'Na estação',
@@ -137,8 +140,8 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   let next:Routine={...prev,updatedAt:now,
     hydration:clamp(prev.hydration+(['cafe','terrace','shop'].includes(stop)?8:(stop==='gym'||stop==='sport'||stop==='track')?-3:-.65)),
     social:clamp(prev.social-(agent.personality==='social'?1:agent.personality==='calm'?0.35:0.6)),
-    energy:clamp(prev.energy+(['garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza','zen','beach','lookout'].includes(stop)?6:(stop==='gym'||stop==='sport'||stop==='track')?-3:-1)),
-    hunger:clamp(prev.hunger+(stop==='shop'||stop==='foodcourt'||stop==='trucks'?-7:stop==='gym'?3:1)),
+    energy:clamp(prev.energy+(['sauna','planetarium','greenhouse','garden','cinema','library','terrace','atrium','pool','nap','pets','observatory','lake','plaza','zen','beach','lookout'].includes(stop)?6:(stop==='gym'||stop==='sport'||stop==='track')?-3:-1)),
+    hunger:clamp(prev.hunger+(stop==='shop'||stop==='foodcourt'||stop==='sushi'||stop==='konbini'||stop==='trucks'?-7:stop==='gym'?3:1)),
     hygiene:clamp(prev.hygiene+(stop==='spa'?9:(stop==='gym'||stop==='sport'||stop==='track')?-6:-0.5)),
     fun:clamp(prev.fun+(stop==='base'?-2:3)),
   };
@@ -174,6 +177,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   rotation.push(agent.personality==='active'?'museum':'pool','cafe','pets','sport','servers','observatory','nap','lake','market','plaza');
   rotation.splice(4,0,agent.personality==='active'?'track':agent.personality==='calm'?'zen':'trucks');
   rotation.push('petpark','lookout','openCinema','metro','track','beach','zen','trucks');
+  rotation.push('arena','sushi','sauna','konbini','planetarium','robotics','atelier','greenhouse');
   rotation.push('photo','workshop','foodcourt','aquarium','fair','courts','railway','auditorium','hotel','hospital');
   const habits=remember(prev,now);
   const candidates:Stop[]=[];
@@ -208,6 +212,10 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
       agent.personality==='calm'?['museum','lake','library','pets']:['market','plaza','music','cinema'];
     if(minutes>=360 && minutes<1380)candidates.push(...outings.filter(k=>!recent.includes(k)));
   }
+  if(prev.pocket && !working && prev.round%3===2){
+    const goal=nextStamp(lifeSeed(agent.id),prev.pocket);
+    if(goal&&goal[1]<=prev.pocket.balance&&!recent.includes(goal[0]))candidates.push(goal[0]);
+  }
   const preferences=[...rotation.slice(index),...rotation.slice(0,index)];
   if(prev.round%4===3)candidates.push(...favorites({...prev,habits}).filter(k=>!recent.includes(k)));
   // Leave the first outing to the configured personality. Later breaks
@@ -218,7 +226,7 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
     if(!recent.includes(preferred))candidates.push(preferred);
   }
   candidates.push(...preferences.filter(item=>!recent.includes(item)),...preferences,'base');
-  const choice=candidates.find(item=>item!==stop && options.has(item) && (item!=='market'||marketOpen)&&(item!=='trucks'||truckHours(now))) ?? 'base';
+  const choice=candidates.find(item=>item!==stop && options.has(item) && (item==='shop'||item==='foodcourt'||price(item)<=(prev.pocket?.balance??99)) && (item!=='market'||marketOpen)&&(item!=='trucks'||truckHours(now))) ?? 'base';
   return {...next,habits,stop:choice,since:now,
     recent:choice==='base'?recent:[choice,...recent].slice(0,3),
     lunch:choice==='shop' && lunch?day:prev.lunch, round:prev.round+Number(rotation.includes(choice))};
@@ -242,7 +250,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
 
 // Join a nearby friend's activity only at a natural decision boundary.
 export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:OfficeFloor[],now:number){
-  const groups:Partial<Record<Stop,number>>={photo:2,workshop:2,foodcourt:4,aquarium:3,fair:3,courts:4,auditorium:4,zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
+  const groups:Partial<Record<Stop,number>>={arena:6,sushi:4,sauna:2,konbini:2,planetarium:4,robotics:3,atelier:3,greenhouse:2,photo:2,workshop:2,foodcourt:4,aquarium:3,fair:3,courts:4,auditorium:4,zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
   const operations=new Map(floors.map(f=>[f.id,f.operationId]));
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
   const profiles=new Map(available.map(a=>[a.id,lifeProfile(a)]));

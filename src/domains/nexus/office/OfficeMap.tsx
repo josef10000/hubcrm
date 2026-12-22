@@ -66,7 +66,7 @@ export function OfficeRoom({
   stationAgents,
   areas: rawAreas,
   props = [],
-  floors, onRide, floorId, registry, onExhibit,
+  floors, onRide, floorId, registry, onExhibit, unlocked,
   floorStyle,
   floorColor,
   meeting,
@@ -104,6 +104,7 @@ export function OfficeRoom({
   registry?: LiftRegistry;
   floors?: OfficeFloor[];
   onRide?: (id:string)=>void;
+  unlocked?:boolean[];
   onExhibit?: (index:number)=>void;
   floorId: string;
   floorStyle: OfficeFloorStyle;
@@ -201,7 +202,7 @@ export function OfficeRoom({
         state={{
           stationAgents:crew.length?[...stationAgents,...crew]:stationAgents,
           crew, leaderIds:teamSize?new Set(managers.map(a=>a.id)):undefined,
-          floorId, registry, onExhibit,
+          floorId, registry, onExhibit, unlocked,
           cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,
           areas,

@@ -77,3 +77,11 @@
   .museum-case {padding:6px;gap:1px;}
   .museum-case::before {bottom:29px;}
 }
+
+.museum-heritage {border-bottom:1px solid var(--hub-panel-line);margin-bottom:12px;padding:0 0 12px}
+.museum-heritage summary{font-size:14px;font-weight:620;cursor:pointer;color:var(--museum-gold)}
+.museum-heritage p{color:var(--text-muted);font-size:12px;margin-block:10px}
+.museum-heritage ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.museum-heritage li{display:flex;align-items:center;gap:10px;font-size:13px}
+.museum-heritage li svg{color:var(--museum-gold);flex-shrink:0}
+.museum-heritage small{display:block;color:var(--text-muted)}

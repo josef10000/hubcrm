@@ -24,6 +24,8 @@ export function readConfig(env = process.env) {
   if (!safeId(workerId)) throw new Error('Invalid HUB_WORKER_ID.');
   return {
     cityToken, hubUrl: hub.origin, orgId: env.HUB_ORG_ID, token: env.HUB_GATEWAY_TOKEN, workerId, port,
+    limitsFile:env.HUB_AGENT_LIMITS_FILE||'',
+    emitTelemetry:env.HUB_OTEL_ENABLED==='true',
     dataDir: resolve(env.HUB_DATA_DIR || './data'),
     pollMs: Math.min(120_000, Math.max(15_000, Number(env.HUB_POLL_MS) || 15_000)),
     hermesBin: env.HERMES_BIN || 'hermes',

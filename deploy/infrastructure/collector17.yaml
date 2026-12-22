@@ -1,0 +1,43 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+  httpcheck:
+    collection_interval: 60s
+    targets:
+      - endpoint: http://api:8092/health
+        method: GET
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 160
+    spike_limit_mib: 32
+  batch:
+    timeout: 5s
+    send_batch_size: 128
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:9464
+  otlphttp/loki:
+    endpoint: http://logs:3100/otlp
+    sending_queue:
+      queue_size: 64
+  otlphttp/tempo:
+    endpoint: http://traces:4318
+    sending_queue:
+      queue_size: 64
+service:
+  pipelines:
+    metrics:
+      receivers: [httpcheck, otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/tempo]

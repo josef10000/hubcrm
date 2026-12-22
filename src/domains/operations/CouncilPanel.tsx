@@ -87,7 +87,7 @@ function MonthlyCouncil({data,orgId,uid,onPlan,now}:Props & {now:number}) {
           {agent&&<RequestSimulation data={data} agent={agent} kind="general"/>}
         </div>;
       })}
-      <p className="ops-note">Revise responsáveis e periodicidade em Missões. A síntese exige os quatro pareceres aprovados. Anexe as evidências revisadas ao contexto antes de enviar. Nenhuma chamada é feita ao preparar o plano.</p>
+      <p className="ops-note">Revise responsáveis e periodicidade em Missões. A síntese exige todos os sete pareceres aprovados, incluindo a crítica independente. Anexe as evidências revisadas ao contexto antes de enviar. Nenhuma chamada é feita ao preparar o plano.</p>
       <Button size="sm" disabled={!question.trim()} onClick={()=>onPlan(buildCouncil(data.agents,question,report?.action ?? ''))}>Revisar plano em Missões</Button>
     </>}
   </section>;

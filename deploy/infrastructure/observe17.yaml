@@ -1,0 +1,64 @@
+# Layer on compose.yaml + observe14.yaml. All ingestion stays on private networks.
+x-observe: &observe
+  restart: unless-stopped
+  networks: [private]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 512m
+  pids_limit: 160
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+services:
+  collector:
+    networks: [private, telemetry17]
+    volumes: ["./collector17.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+  dashboards:
+    volumes:
+      - ./sources17.yaml:/etc/grafana/provisioning/datasources/hub.yaml:ro
+  logs:
+    <<: *observe
+    image: grafana/loki:3.5.7
+    command: ["-config.file=/etc/loki/hub.yaml"]
+    volumes: ["log_data:/loki","./loki17.yaml:/etc/loki/hub.yaml:ro"]
+  traces:
+    <<: *observe
+    image: grafana/tempo:2.9.0
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: ["trace_data:/var/tempo","./tempo17.yaml:/etc/tempo.yaml:ro"]
+  search:
+    <<: *observe
+    image: getmeili/meilisearch:v1.16.0
+    profiles: [search]
+    mem_limit: 1g
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MAX_INDEXING_MEMORY: "256 MB"
+      MEILI_MAX_INDEXING_THREADS: "1"
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        export MEILI_MASTER_KEY="$$(cat /run/secrets/meili)"
+        exec meilisearch
+    volumes: ["search_data:/meili_data"]
+    secrets: [meili]
+  search-client:
+    <<: *observe
+    image: node:22-alpine
+    profiles: [search]
+    restart: "no"
+    read_only: true
+    command: ["node","/app/search.mjs","health"]
+    volumes: ["./search17.mjs:/app/search.mjs:ro"]
+    secrets: [meili]
+    depends_on: [search]
+secrets:
+  meili: {file: ./secrets/meili}
+volumes:
+  log_data:
+  trace_data:
+  search_data:
+networks:
+  telemetry17:
+    internal: true
+    name: hub-telemetry17

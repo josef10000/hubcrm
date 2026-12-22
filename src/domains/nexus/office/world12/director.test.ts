@@ -2,7 +2,8 @@ import { it, expect } from 'vitest';
 import { choose } from './director';
 import { extraFloors } from './venues';
 import { starterAgents } from '../officeModel';
-const floors = extraFloors();
+import { kitFloor } from '../floorKit';
+const floors = [...extraFloors(), kitFloor('arena', 'world12', 'world12-arena')];
 const people = floors.map((f, i) => ({
   ...starterAgents[0],
   id: 'visitor' + i,

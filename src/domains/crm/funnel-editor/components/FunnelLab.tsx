@@ -1,3 +1,4 @@
+import {Sensitivity17} from './Sensitivity17';
 import { useMemo, useState } from 'react';
 import type { FunnelBlueprint } from '@/types';
 import { modelPaths, compareVariants } from '../scenario';
@@ -15,6 +16,7 @@ export function FunnelLab({ funnel, reach }: { funnel: FunnelBlueprint; reach: n
   return (
     <details className="mt-3 border-t border-white/10 pt-2 text-xs text-slate-300">
       <summary className="cursor-pointer font-bold text-teal-200">Orçamento, caminhos e teste A/B</summary>
+      <details><summary className="my-2 cursor-pointer">Simulador de tráfego e impacto</summary><Sensitivity17 funnel={funnel} reach={reach}/></details>
       <label className="mt-3 block">
         Alcance e verba · {scale}% da base
         <input

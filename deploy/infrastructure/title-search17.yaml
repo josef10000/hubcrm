@@ -1,0 +1,7 @@
+# Expose solely to the local reverse proxy. Never bind to a public interface.
+services:
+  search:
+    networks: [private, search_edge]
+    ports: ["127.0.0.1:17700:7700"]
+networks:
+  search_edge:

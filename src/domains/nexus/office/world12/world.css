@@ -94,3 +94,27 @@ svg {
     }
   }
 }
+.tv-resident {
+  position: absolute;
+  inset: max(env(safe-area-inset-top), 3vh) auto auto 3vw;
+  display: grid;
+  gap: 4px;
+  pointer-events: none;
+  padding: 13px 18px;
+  border-radius: 16px;
+  border: 1px solid #ffffff20;
+  background: #081523cc;
+  color: #cdd9e4;
+  font-size: 12px;
+  line-height: 1.4;
+  backdrop-filter: blur(12px);
+}
+.tv-resident strong {
+  color: #79f5dd;
+  font-size: 14px;
+}
+@media (max-height: 420px) {
+  .tv-resident {
+    display: none;
+  }
+}

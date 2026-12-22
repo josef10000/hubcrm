@@ -1,3 +1,5 @@
+import {readLimits,seats} from './controls17.mjs';
+import {observe} from './telemetry17.mjs';
 import { backupHealth } from './backup-health.mjs';
 import { normalizeMediaResult } from './media-intents.mjs';
 import { probeAkita } from './ai-memory.mjs';
@@ -32,6 +34,8 @@ export async function readJsonBody(req, limit = 1_000_000) {
 }
 
 export function createGateway(config, dependencies = {}) {
+  const limits=readLimits(config.limitsFile,config.orgId);
+  const enter=seats();
   const hub = dependencies.hub || createHubClient(config);
   let telegramHealth = {status:'unknown',note:'Aguardando a primeira consulta ao bot.'};
   const receiveTelegram = createTelegramReceiver(config, hub, dependencies);
@@ -84,14 +88,20 @@ export function createGateway(config, dependencies = {}) {
 
   async function performClaim(claim) {
     const { execution, leaseToken } = claim;
-    const taskRuntime = runtime;
+    const agentId=claim.agent?.id
+    const limit=limits.get(agentId)
+    const taskRuntime = limit ? {...runtime,policy:{...runtime.policy,maxTaskMinutes:Math.min(runtime.policy.maxTaskMinutes,limit.minutes)}} : runtime;
     if (!safeId(execution?.id) || !Number.isInteger(execution.attempt) || typeof leaseToken !== 'string') throw new Error('INVALID_CLAIM');
     const controller = new AbortController();
     const mcpToken = randomBytes(32).toString('hex');
-    active.set(execution.id, { claim, controller, mcpToken });
-    city?.mission(execution,claim.agent?.id,'mission_start');
-    let result;
+    const started=Date.now()
+    const entry={claim,controller,mcpToken,remaining:limit?.tools??Infinity}
+    active.set(execution.id, entry);
+    let result,leave;
     try {
+      if(limit)leave=await enter(agentId,limit.parallel,controller.signal)
+      controller.signal.throwIfAborted()
+      city?.mission(execution,agentId,'mission_start')
       let effectiveClaim = claim;
       if (execution.sourceAudio) {
         if (!config.stt.baseUrl || !config.stt.key || !config.stt.model) throw new Error('STT_NOT_CONFIGURED');
@@ -106,6 +116,8 @@ export function createGateway(config, dependencies = {}) {
       result = { status: 'failed', resultText: '', errorCode: code, ...(code === 'STT_NOT_CONFIGURED' ? { costCents: 0 } : {}) };
       if (code.startsWith('STT_')) await reportRuntimeEvent(code, { agentId: claim.agent?.id });
     }
+    leave?.()
+    observe(config.emitTelemetry,'run',started,result.status==='completed'?200:500)
     active.delete(execution.id);
     city?.mission(execution,claim.agent?.id,result.status==='completed'?'mission_done':'mission_error');
     result.resultText = redactSecrets(result.resultText, { ...taskRuntime?.credentials, ...runtime?.credentials, stt: config.stt.key, mcp: mcpToken }, config.token);
@@ -169,6 +181,7 @@ export function createGateway(config, dependencies = {}) {
       while (!stopped && active.size < maxConcurrent) {
         const claim = await hub('claim', { workerId: config.workerId });
         if (!claim.execution) break;
+        if(active.has(claim.execution.id)) break
         performClaim(claim).catch(error => safeLog('execution_unconfirmed', { code: error.code || 'GATEWAY_EXECUTION_FAILED', executionId: claim.execution.id }));
       }
     } catch (error) {
@@ -224,6 +237,9 @@ export function createGateway(config, dependencies = {}) {
         if (!record || record.controller.signal.aborted) { reply(res, 403, { error: 'TOOL_CONTEXT_EXPIRED' }); return; }
         const body = await readJsonBody(req, 70_000);
         if (!record.claim.agent.tools.includes(body.toolName) || typeof body.args !== 'object' || typeof body.idempotencyKey !== 'string') { reply(res, 403, { error: 'TOOL_NOT_ALLOWED' }); return; }
+        if(record.remaining<=0){reply(res,429,{error:'AGENT_TOOL_LIMIT'});return}
+        if(record.controller.signal.aborted||!active.has(record.claim.execution.id)){reply(res,403,{error:'TOOL_CONTEXT_EXPIRED'});return}
+        record.remaining--
         const result = await hub('tool', { executionId: record.claim.execution.id, leaseToken: record.claim.leaseToken, toolName: body.toolName, args: body.args, idempotencyKey: body.idempotencyKey });
         reply(res, 200, result); return;
       }

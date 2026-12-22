@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import { kits } from '../floorKit';
 import { serviceRound } from './rounds16';
 it.each([
+  'sushi','konbini','sauna','planetarium','robotics',
   'foodcourt',
   'cafe',
   'trucks',

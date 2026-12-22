@@ -1,0 +1,8 @@
+services:
+  gateway:
+    environment:
+      HUB_AGENT_LIMITS_FILE: /run/secrets/limits
+    secrets: [limits]
+secrets:
+  limits:
+    file: ./data/agent-limits.json

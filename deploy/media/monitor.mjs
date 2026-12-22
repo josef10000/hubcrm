@@ -261,6 +261,11 @@ export function createMonitor({ root, state, env, load = fetch }) {
     return send(404, {});
   }
   return {
+    async watching(){
+      if(!env.JELLY_ADMIN_TOKEN)return false
+      const list=await admin('/Sessions?ActiveWithinSeconds=90')
+      return list.some(s=>s.NowPlayingItem?.MediaType==='Video'&&!s.PlayState?.IsPaused)
+    },
     handle,
     close() {
       clearInterval(timer);

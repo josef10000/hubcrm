@@ -8,6 +8,7 @@ export interface OfficeSceneState {
   leaderIds?:Set<string>;
   cue?: ReturnType<typeof soundscape>['cue'];
   listen?: ReturnType<typeof soundscape>['listen'];
+  unlocked?:boolean[];
   onExhibit?:(index:number)=>void;
   openLift?: () => void;
   furnitureArt?: Record<string, HTMLImageElement>;

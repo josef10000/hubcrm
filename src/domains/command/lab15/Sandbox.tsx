@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom'
 import { useState } from 'react';
 import { brl, quantity } from '../laboratory';
 import { sampleShop, trial } from './model';
@@ -108,6 +109,7 @@ export default function Sandbox() {
           Informe o produto, contagens inteiras positivas ou zero e percentuais inteiros entre 0 e 100.
         </p>
       )}
+      {valid&&<Link className="block text-primary-400" to="/business?tab=studio&tool=blueprint" state={{experiment:{title:shop.name,price:shop.price}}}>Usar nome e preço no Hub Blueprint →</Link>}
       {history.map((h, i) => (
         <button key={i} className="block text-primary-400" onClick={() => set(h)}>
           Reabrir {h.name} · {quantity(h.visits)} visitas · {brl(trial(h).net)}

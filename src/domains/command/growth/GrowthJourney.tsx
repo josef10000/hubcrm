@@ -144,6 +144,7 @@ export function GrowthJourney({
           </div>
           {steps.length > 0 && <div className="growth-replay hub-panel" aria-label="Reprodução da jornada">
             <div className="growth-replay-heading"><div><strong>Reproduzir jornada</strong><small>{steps.length} etapas observadas · {new Date(steps[step]?.at ?? 0).toLocaleString('pt-BR')}</small></div><span>{step + 1} / {steps.length}</span></div>
+            <div className="flex flex-wrap gap-2">{steps.map((item,index)=>item.kind==='sale'?<button key={item.id} type="button" className="rounded-lg border border-current/20 px-3 py-2 text-sm aria-pressed:text-primary-400" aria-pressed={index===step} onClick={()=>{setReplay(false);setStep(index)}}>Ir à venda · {item.order.productName} · {new Date(item.at).toLocaleDateString('pt-BR')}</button>:null)}</div>
             <div className="growth-replay-controls">
               <button type="button" onClick={() => { if(step >= steps.length - 1) setStep(0); setReplay(value => !value); }} aria-label={replay ? 'Pausar reprodução' : 'Iniciar reprodução'}>{replay ? <Pause size={16}/> : <Play size={16}/>} {replay ? 'Pausar' : 'Reproduzir'}</button>
               <button type="button" onClick={() => {setReplay(false);setStep(0);}} aria-label="Recomeçar reprodução"><RotateCcw size={16}/> Início</button>

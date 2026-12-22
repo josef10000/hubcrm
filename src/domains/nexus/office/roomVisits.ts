@@ -150,6 +150,11 @@ function propCandidates(props: OfficeProp[], key: string) {
   return options;
 }
 const walks: Record<string, number[][]> = {
+  sushi: [[0,4],[1,5],[2,6],[3,7]],
+  konbini: [[0,1,4],[1,3,5],[2,0,4],[3,2,5]],
+  robotics: [[0,4],[1,4],[2,5],[3,5]],
+  sauna: [[4,0],[4,1],[5,2],[5,3]],
+  greenhouse: [[0,1],[2,3],[4,5],[6,7]],
   pool: [[2, 3, 0, 1]],
   // Sequences keep preparation, interaction and recovery in physical order.
   photo: [
@@ -287,6 +292,11 @@ const walks: Record<string, number[][]> = {
   ],
 };
 function seconds(key: string, index: number) {
+  if (key === 'sushi') return index<4?6:15;
+  if (key === 'konbini') return 6;
+  if (key === 'sauna') return index>=4?5:20;
+  if (key === 'arena') return 32;
+  if (key === 'planetarium') return 32;
   if (key === 'cinema') return reelSeconds;
   if (key === 'foodcourt') return index < 4 ? 6 : 18;
   if (key === 'fair') return index < 2 ? 22 : 5;
@@ -422,7 +432,7 @@ export class RoomVisits {
     for (const id of this.waiting) if (!eligible.has(id)) this.waiting.delete(id);
     for (const a of guests) if (!this.bookings.has(a.id)) this.waiting.add(a.id);
     const order = [...this.waiting, ...this.bookings.keys()];
-    if (key === 'foodcourt') {
+    if (key === 'foodcourt'||key==='sushi') {
       // A prepared tray must move to a free seat or retain its counter
       // before any new customer can reserve that same counter.
       const ready = (id: string) => {
@@ -459,7 +469,7 @@ export class RoomVisits {
         // A counter reservation is required before eating. If all tables
         // are full keep the prepared order at the counter and yield to
         // seated guests when their own service ends.
-        if (key === 'foodcourt') {
+        if (key === 'foodcourt'||key==='sushi') {
           const served = last && last.step < 4 && last.since !== undefined;
           const eligible = available.filter((o) => (served ? o.step >= 4 : o.step < 4));
           if (!eligible.length && served && !taken.has(last.slot)) {

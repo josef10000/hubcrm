@@ -14,6 +14,19 @@ export function servicePosts(key: string, props: OfficeProp[]): Post[] {
   }
   const prop = (kind: string) => props.find((p) => !p.hidden && p.kind === kind);
   switch (key) {
+    case 'sushi':
+      at(250,292,'Sushiman','#f8edcf','use','left','tray');
+      break;
+    case 'konbini':
+      at(166,364,'Operador de caixa','#42afa4','use','down');
+      at(834,364,'Atendente da loja','#42afa4','talk','down');
+      break;
+    case 'planetarium':
+      at(488,351,'Astrônoma','#8583af','talk','right','papers');
+      break;
+    case 'robotics':
+      at(502,237,'Instrutor de robótica','#5489af','talk','right','papers');
+      break;
     case 'hotel':
       at(688, 253, 'Concierge', '#723552', 'talk', 'left', 'papers');
       break;
@@ -97,7 +110,7 @@ export function serviceTeam(
     const { x, y } = pos;
     walls.push({ x, y, w: 19, h: 18 });
     const look = officeAppearance(key.length + index * 3, p.color);
-    const chef = p.role === 'Cozinheiro';
+    const chef = p.role === 'Cozinheiro'||p.role==='Sushiman';
     const uniform = chef || key === 'garden' || key === 'museum' || key === 'market';
     Object.assign(look, {
       top: p.color,

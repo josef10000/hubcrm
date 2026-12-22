@@ -40,7 +40,7 @@ describe('Hub City TV 16', () => {
         titles.add(part.title);
         expect(part.until).toBeGreaterThan(start + i * 5000);
         expect(cast.length).toBe(84);
-        expect(new Set(cast.map((a) => a.floorId)).size).toBe(52);
+        expect(new Set(cast.map((a) => a.floorId)).size).toBe(floors.length);
         expect(part.lead).not.toBe(part.peer);
         if (part.episode === prev?.episode) expect([part.lead, part.peer]).toEqual([prev.lead, prev.peer]);
         for (const id of [part.lead, part.peer]) {
@@ -70,7 +70,7 @@ describe('Hub City TV 16', () => {
       save.residents[0].friends = [{ peer: 8, strength: 92 }];
       value = JSON.stringify(save);
       const expanded = createSimulation(floors);
-      expect(new Set(expanded.tick(start).map((a) => a.floorId)).size).toBe(52);
+      expect(new Set(expanded.tick(start).map((a) => a.floorId)).size).toBe(floors.length);
       expanded.save();
       expect(JSON.parse(value).residents[0].friends).toEqual(save.residents[0].friends);
     } finally {
@@ -150,7 +150,7 @@ it('continues each serial on distinct local days after closing the TV and preser
       let seen = false;
       for (let i = 0; i < 120; i++) {
         const cast = sim.tick(today + i * 5000);
-        expect(new Set(cast.map((a) => a.floorId)).size).toBe(52);
+        expect(new Set(cast.map((a) => a.floorId)).size).toBe(floors.length);
         const scene = sim.story();
         if (!scene?.chapter) continue;
         expect(scene.chapter).toBe((day % 3) + 1);
@@ -184,7 +184,7 @@ it('keeps the population and friendships bounded through eight hours of continuo
       const cast = sim.tick(start + tick * 5000);
       if (tick % 60 !== 0) continue;
       expect(cast).toHaveLength(population);
-      expect(new Set(cast.map((a) => a.floorId)).size).toBe(52);
+      expect(new Set(cast.map((a) => a.floorId)).size).toBe(floors.length);
       expect(value.length).toBeLessThan(64000);
       expect(JSON.parse(value).residents.every((p: { friends: unknown[] }) => p.friends.length <= 4)).toBe(
         true,

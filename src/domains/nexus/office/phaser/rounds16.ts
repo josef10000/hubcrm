@@ -7,6 +7,11 @@ import { POSE_DURATION, POSE_FRAMES } from '../../officeArt/art/character/render
 
 type Task = 'clean' | 'stock' | 'parcel' | 'water' | 'linen' | 'repair';
 const shifts: Record<string, [Task, number[]]> = {
+  sushi: ['clean',[4,5,6,7]],
+  konbini: ['stock',[0,1,2,3]],
+  sauna: ['linen',[4,5]],
+  planetarium: ['clean',[4,5,6,7]],
+  robotics: ['repair',[0,1,2,3]],
   foodcourt: ['clean', [4, 5, 6, 7]],
   cafe: ['clean', [3, 4]],
   trucks: ['clean', [3, 4, 5]],
@@ -55,7 +60,9 @@ export function serviceRound(key: string, seats: Point[], walls: Obstacle[]) {
   let target = home,
     dir: Facing = 'right',
     step = 0;
+  // Each anchor owns at most one pending effect, regardless of visitor count.
   const busy = stops.map(() => false);
+  const traces = stops.map((point) => ({ point, since: 0, cleared: 0, waiting: false }));
   function go(to: Point, people: Point[]) {
     if (distance(pos, to) < 8) {
       route = [];
@@ -78,7 +85,12 @@ export function serviceRound(key: string, seats: Point[], walls: Obstacle[]) {
       next = now + 420;
       for (const [i, p] of stops.entries()) {
         const occupied = people.some((a) => distance(p, a) < 43);
-        if (busy[i] && !occupied && task === 'clean') dirty = i;
+        const trace = traces[i];
+        if (occupied && !busy[i]) trace.since = now;
+        if (!occupied && busy[i] && now - trace.since >= 4000) {
+          trace.waiting = true;
+          if (task === 'clean') dirty = i;
+        }
         busy[i] = occupied;
       }
       if (mode === 'idle' && now >= wait) {
@@ -98,6 +110,13 @@ export function serviceRound(key: string, seats: Point[], walls: Obstacle[]) {
         (mode === 'approach' && (now - started > 33000 || people.some((p) => distance(p, target) < 42))) ||
         (mode === 'use' && (now >= wait || people.some((p) => distance(p, pos) < 40)))
       ) {
+        if (mode === 'use' && now >= wait) {
+          const trace = traces[stops.indexOf(target)];
+          if (trace) {
+            trace.waiting = false;
+            trace.cleared = now;
+          }
+        }
         mode = 'return';
         target = home;
         route = [];
@@ -142,6 +161,8 @@ export function serviceRound(key: string, seats: Point[], walls: Obstacle[]) {
     pos,
     task,
     update,
+    traces,
+    busy,
     frame(now: number) {
       const working = mode === 'use',
         moving = !!route.length;
@@ -194,12 +215,58 @@ export function renderRound(
     .setDepth(-1)
     .setData('officeProp', true);
   const tools = scene.add.graphics().setScale(scale).setData('officeProp', true);
+  const residue = scene.add.graphics().setScale(stretch, 1).setDepth(-1.5).setData('officeProp', true);
+  let painted = -1;
   let stamp = '',
     last = -1;
   function update(time: number, people: Point[]) {
     if (time && last > 0 && time - last < 32) return;
     last = time;
     run!.update(time, people);
+    if (painted !== Math.floor(time / 160)) {
+      painted = Math.floor(time / 160);
+      residue.clear();
+      if (time)
+        run!.traces.forEach(({ point, waiting, cleared }, i) => {
+          if (run!.busy[i]) return;
+          const x = point.x,
+            y = point.y - (key === 'cafe' ? 48 : key === 'foodcourt' ? 62 : key === 'trucks' ? 68 : 69);
+          const elapsed = time - cleared;
+          if (task === 'clean' && ['cafe', 'foodcourt', 'trucks'].includes(key)) {
+            if (waiting) {
+              // Ring and crumbs at the former setting, never an extra full cup.
+              residue.lineStyle(2, 0x693720, 0.47).strokeEllipse(x, y, 14, 7);
+              residue
+                .fillStyle(0x9d552c, 0.85)
+                .fillRect(x - 9, y - 6, 3, 2)
+                .fillRect(x + 10, y + 3, 2, 2);
+              residue.fillStyle(0xffdc8b).fillRect(x + 8, y, 3, 2);
+            } else if (cleared && elapsed < 2100) {
+              const u = Math.round(elapsed / 120) - 9;
+              residue
+                .fillStyle(0xfff5d6, 1 - elapsed / 2100)
+                .fillRect(x + u, y - 4, 2, 9)
+                .fillRect(x + u - 3, y, 8, 2);
+            }
+          } else if (task === 'water' && cleared && elapsed < 90000) {
+            const height = Math.min(35, Math.floor(elapsed / 600));
+            residue.fillStyle(0x275132).fillRect(x - 16, y - height, 3, height);
+            if (height > 9) residue.fillStyle(0x8ec453).fillEllipse(x - 10, y - height + 6, 10, 6);
+            if (height > 26)
+              residue
+                .fillStyle(0xfb96b9)
+                .fillEllipse(x - 15, y - height, 13, 10)
+                .fillStyle(0xffcf66)
+                .fillRect(x - 17, y - height - 2, 5, 4);
+          } else if (task === 'repair' && waiting) {
+            residue
+              .fillStyle(0x684019, 0.7)
+              .fillRect(x - 5, y, 10, 6)
+              .fillStyle(0xffb846, 0.75 + 0.25 * Math.cos(time / 250))
+              .fillRect(x - 3, y + 1, 6, 3);
+          }
+        });
+    }
     const { pose, dir, frame, held, working } = run!.frame(time);
     const x = Math.round(pos.x * stretch),
       y = Math.round(pos.y);

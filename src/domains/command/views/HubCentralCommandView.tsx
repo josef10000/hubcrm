@@ -1,3 +1,4 @@
+import {Ambient17} from '../living17/Ambient17';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, History, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -101,7 +102,7 @@ function Dashboard({ storage, org, uid, finance, owner }: {
     </section>;
   };
   return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient} data-replay={replay}>
-    {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual">{masked ? '****' : clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
+    {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual"><Ambient17 masked={masked}/>{masked ? '****' : clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
     <div className="orbit-tools">
       {finance && !masked && !ambient && !replay && org && uid && <ExecutivePulse storage={storage} since={since}
         open={pulse} toggle={setPulse} totals={cash?.totals} message={cash?.message}/>}

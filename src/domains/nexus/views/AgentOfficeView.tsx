@@ -1,4 +1,6 @@
 import {useMediaScene} from '../office/world12/media16';
+import {useHeritage17} from '../office/heritage17';
+import {placeKeys17} from '../office/world12/places17';
 import {campus14Keys} from "../office/world12/campus14";
 import {Tv} from "lucide-react";
 import "../office/world12/link.css";
@@ -108,15 +110,15 @@ export default function AgentOfficeView() {
   }, [followingId, displayAgents, floors, setActiveOperationId, setActiveFloorId]);
   const activeOperation = operations.find(operation => operation.id === activeOperationId) ?? operations[0];
   useEffect(() => {
-    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded && activeOperation.expanded14)) return;
+    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded && activeOperation.expanded14 && activeOperation.expanded17)) return;
     const id = activeOperation.id;
     setFloors(current => {
       const rooms=activeOperation.lifeAdded?current:installLifeFloors(current,id);
       const campus=activeOperation.campusAdded?rooms:installCampus(rooms,id);
-      const keys=activeOperation.clubsAdded?[...(activeOperation.cityAdded?[]:Object.keys(districts)),...(activeOperation.outsideAdded?[]:newPlaces),...campus14Keys]:undefined;
+      const keys=activeOperation.clubsAdded?[...(activeOperation.cityAdded?[]:Object.keys(districts)),...(activeOperation.outsideAdded?[]:newPlaces),...(activeOperation.expanded14?[]:campus14Keys),...(activeOperation.expanded17?[]:placeKeys17)]:undefined;
       return openSpaces(installClubs(campus,id,keys),id);
     });
-    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true,expanded14:true} : op));
+    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true,expanded14:true,expanded17:true} : op));
   }, [loaded, activeOperation, setFloors, setOperations]);
   const operationFloors = useMemo(() => floors.filter(floor => floor.operationId === activeOperation?.id), [floors, activeOperation?.id]);
   const {
@@ -148,6 +150,7 @@ export default function AgentOfficeView() {
     try {return localStorage.getItem('office.tour.route')==='city'?'city':'inside';} catch {return 'inside';}
   });
   const progress=useProgression60(orgId,todayKey,saleUntil,Object.values(eventSettings.triggeredMilestones??{}).filter(date=>date===todayKey).length,loaded);
+  const heritage=useHeritage17(progress.enabled?scope:"",progress.data);
   const teamSize=2+progress.visual.level;
   const leaders=useMemo(()=>{
     const configured=new Map(agents.map(a=>[a.id,a]));
@@ -480,7 +483,7 @@ export default function AgentOfficeView() {
 
     {progress.inspecting!==null&&<CityLedger60 progress={progress}/>}
     <Suspense fallback={<div role="status" className="hub-panel absolute z-50 p-3">Abrindo o Office…</div>}>
-      {gallery!==null&&<MuseumGallery initialIndex={gallery} onClose={()=>setGallery(null)}/>}
+      {gallery!==null&&<MuseumGallery heritage={heritage} initialIndex={gallery} onClose={()=>setGallery(null)}/>}
     </Suspense>
     {!fullscreen && <header className="office-studio-bar">
       <div className="office-studio-title">
@@ -562,7 +565,7 @@ export default function AgentOfficeView() {
           saleUntil={saleUntil} celebration={activeCelebration?.title} season={seasonalActive?eventSettings.season.name:undefined} floors={operationFloors} agents={displayAgents} lives={lives} floor={viewFloor}
           animated={simulation||!!runtime} lighting="auto" subject={tourTarget?.id} paused={paused||progress.inspecting!==null} seconds={rotationSeconds}
           hold={holdCity} enter={()=>changeRoute('inside')} fallback={()=>void toggleFullscreen()}/> :
-        <OfficeRoom teamSize={teamSize} leaders={leaders} realWork={!!runtime&&!runtimeState.error&&Date.now()-runtime.updatedAt<120000} onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} lighting="auto" activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>}
+        <OfficeRoom unlocked={viewFloor&&isMuseum(viewFloor.areas)?heritage.unlocked:undefined} teamSize={teamSize} leaders={leaders} realWork={!!runtime&&!runtimeState.error&&Date.now()-runtime.updatedAt<120000} onExhibit={setGallery} floors={operationFloors} onRide={focusFloor} presenting={presenting} lighting="auto" activityCamera={activityCamera && (!fullscreen || fullscreenMode === 'floor')} cameraAgentId={presenting ? tourTarget?.id : followingId || activityAgent?.id} onAgentAction={fullscreen ? agentAction : undefined} agents={visibleAgents} stationAgents={agents} areas={viewFloor?.areas ?? []} props={viewFloor?.props ?? []} floorId={viewFloor?.id ?? MAIN_FLOOR_ID} floorStyle={viewFloor?.floorStyle ?? 'oak'} floorColor={viewFloor?.floorColor ?? '#d9ae72'} meeting={meeting} selectedId={panel==='agents' || followingId ? selected?.id ?? '' : ''} simulation={simulation} liveAgents={Boolean(runtime)} fullscreen={fullscreen} editingLayout={editingLayout && !fullscreen} onDuplicateProp={prop => duplicateProp(viewFloor?.id ?? MAIN_FLOOR_ID, prop)} onMoveProps={moveProps} onDeleteProp={propId => deleteProp(viewFloor?.id ?? MAIN_FLOOR_ID, propId)} onExitFullscreen={toggleFullscreen} reviewIds={reviewIds} celebration={activeCelebration} season={seasonalActive && !activeCelebration ? eventSettings.season.name : undefined} onSelect={inspectAgent}/>}
         {presenting && route!=='city' && viewFloor && <FloorArrival floor={viewFloor} relaxed={rotationOrder==='relax'}/>}
         {presenting && <span className="sr-only" role="status" data-tour-location={viewFloor?.id}>{viewFloor?.name}</span>}
         {!fixed&&<div className="agent-office-map-footer"><span><i className="office-dot office-dot-working"/> {workingCount} trabalhando</span><span><i className="office-dot office-dot-review"/> {reviewAgents.length} para revisar</span><span className="office-map-credit">{viewFloor?.name}</span></div>}

@@ -117,5 +117,10 @@ export function adapter(env, load = fetch) {
     });
     if (!response.ok) throw Error('Scan indisponível');
   }
-  return { list, stream, parts, configured, refresh };
+  async function playing() {
+    if (!configured('music')) return false;
+    const data = await call('music', '/rest/getNowPlaying.view');
+    return !!data.nowPlaying?.entry?.some((e) => e.username === env.NAV_USER);
+  }
+  return { list, stream, parts, configured, refresh, playing };
 }
