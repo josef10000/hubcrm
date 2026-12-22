@@ -95,7 +95,7 @@ type StoryBeat = {
   gesture?: Gesture;
 };
 
-const meetings = new Set(['greet','chat','deliver','gift','cheer','cat','lost','find','search','rain']);
+const meetings = new Set(['brief','interview','toast','greet','chat','deliver','gift','cheer','cat','lost','find','search','rain']);
 export const meetInPerson = (action: string) => meetings.has(action);
 
 // Partners alternate speaking and listening on the same clock. Neither reacts
@@ -106,6 +106,19 @@ export function storyBeat(action:string, lead:boolean, together:boolean, ms:numb
   const dialog:StoryBeat = turn ? {pose:'talk',expression:'happy'} :
     {pose:'stand',expression:'curious',gesture:beat<3900?'breathe':'fold'};
   switch(action){
+    case 'brief':
+      if(!together)return {};
+      if(turn)return {pose:'read',item:'papers',expression:'focused'};
+      return beat>4350?{pose:'raise_hand',expression:'curious'}:{pose:'stand',gesture:'fold',expression:'curious'};
+    case 'interview':
+      if(!together)return {};
+      if(lead)return turn?{pose:'talk',expression:'happy'}:{pose:'stand',gesture:'breathe',expression:'focused'};
+      return turn?{pose:'talk',item:'phone',expression:'curious'}:{pose:'read',item:'phone',expression:'focused'};
+    case 'toast':
+      if(!together)return {};
+      if(ms<1700)return {pose:'stand',item:'coffee',expression:'happy'};
+      if(ms<3400)return {pose:'drink',item:'coffee',expression:'happy'};
+      return dialog;
     case 'phone': return lead ? {pose:'read',item:'phone',expression:beat<1000?'surprised':'focused'} : {};
     case 'read': return {pose:'read',item:'book',expression:beat<1500?'happy':'curious'};
     case 'gift': case 'deliver': {

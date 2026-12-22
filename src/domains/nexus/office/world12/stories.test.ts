@@ -17,7 +17,7 @@ const floors = [
   ...extraFloors(op),
 ];
 const start = Date.UTC(2027, 6, 7, 12);
-describe('Hub City TV 14', () => {
+describe('Hub City TV 16', () => {
   it('keeps the civil clock and Brazilian calendar independent of the computer timezone', () => {
     expect(calendar(Date.UTC(2027, 0, 1, 2, 59)).season).toBe('Réveillon');
     expect(calendar(Date.UTC(2027, 0, 1, 3))).toMatchObject({ hour: 0, season: 'Ano-Novo', off: true });
@@ -144,7 +144,7 @@ it('continues each serial on distinct local days after closing the TV and preser
   try {
     let protagonists: string[] = [];
     const titles = new Set<string>();
-    for (let day = 0; day < 9; day++) {
+    for (let day = 0; day < 18; day++) {
       const sim = createSimulation(floors);
       const today = start + day * 86400000;
       let seen = false;
@@ -162,8 +162,48 @@ it('continues each serial on distinct local days after closing the TV and preser
       expect(seen).toBe(true);
       sim.save();
     }
-    expect(titles.size).toBe(9);
+    expect(titles.size).toBe(18);
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('keeps the population and friendships bounded through eight hours of continuous TV', () => {
+  let value = '';
+  vi.stubGlobal('localStorage', {
+    getItem: () => value,
+    setItem: (_key: string, v: string) => {
+      value = v;
+    },
+  });
+  try {
+    const sim = createSimulation(floors);
+    const population = sim.tick(start).length;
+    for (let tick = 1; tick <= 5760; tick++) {
+      if (tick % 360 === 0) sim.weather(tick % 720 === 0);
+      const cast = sim.tick(start + tick * 5000);
+      if (tick % 60 !== 0) continue;
+      expect(cast).toHaveLength(population);
+      expect(new Set(cast.map((a) => a.floorId)).size).toBe(52);
+      expect(value.length).toBeLessThan(64000);
+      expect(JSON.parse(value).residents.every((p: { friends: unknown[] }) => p.friends.length <= 4)).toBe(
+        true,
+      );
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}, 30000);
+
+it('saves a rain-specific finale without switching the returning pair', () => {
+  const keys = ['reception', 'warehouse', 'atelier', 'innovation', 'auditorium'];
+  const director = stories(keys.map((key, level) => ({ key, level, outside: false })));
+  const yesterday = { serial: 3, chapter: 1, day: 1, lead: 2, peer: 8 };
+  const step = Math.floor(start / 5000);
+  const pair = { lead: 3, peer: 5 };
+  const wet = director.chapter(step, pair, yesterday, true)!;
+  const dry = director.chapter(step, pair, yesterday, false)!;
+  expect(wet.episode).toMatchObject({ lead: 2, peer: 8 });
+  expect(director.play(wet.episode, step)?.title).toBe('Demonstração no laboratório');
+  expect(director.play(dry.episode, step)?.title).toBe('O protótipo ganha o palco');
 });

@@ -1,3 +1,4 @@
+import {useMediaScene} from './media16';
 import type { OfficeSceneState } from '../phaser/sceneTypes';
 import { furnish, shifts } from './stations';
 import { calendar } from './calendar';
@@ -71,6 +72,7 @@ function Interior({ state }: { state?: OfficeSceneState }) {
   return frame ? <PhaserOffice state={frame} suspended={!state} /> : null;
 }
 function Viewer() {
+  useMediaScene();
   const climate = useOfficeWeather(true);
   const audio = useTourAudio();
   const quality = useRenderQuality();
@@ -125,17 +127,24 @@ function Viewer() {
       else simulation.save();
     };
     const change = () => setMotion(reduced.matches);
-    const interval = setInterval(() => {
-      if (!document.hidden) setAgents(simulation.tick(Date.now()));
-    }, 1500);
+    // Align to the resident clock. Do not wake a hidden TV between clock ticks.
+    let beat = 0;
+    const scheduleTick=()=>{
+      window.clearTimeout(beat);
+      if(!document.hidden){
+        refresh();
+        beat=window.setTimeout(scheduleTick,5000-Date.now()%5000+20);
+      }else simulation.save();
+    };
+    scheduleTick();
     window.addEventListener('pagehide', simulation.save);
-    document.addEventListener('visibilitychange', refresh);
+    document.addEventListener('visibilitychange', scheduleTick);
     reduced.addEventListener('change', change);
     return () => {
-      clearInterval(interval);
+      window.clearTimeout(beat);
       clearTimeout(timer.current);
       window.removeEventListener('pagehide', simulation.save);
-      document.removeEventListener('visibilitychange', refresh);
+      document.removeEventListener('visibilitychange', scheduleTick);
       reduced.removeEventListener('change', change);
     };
   }, []);

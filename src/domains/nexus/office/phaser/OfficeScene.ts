@@ -1,8 +1,10 @@
+import {currentCue,venueCue} from '../world12/media16';
 import {finishFloor,venuePose,handoff} from './craft15';
 import {tableService} from "./tableService";
 import {Matches} from './matches';
 import {paintPetWalk} from './petMotion';
 import {swimFrame,swimWake} from './swimming';
+import {renderRound} from './rounds16';
 import {serviceTeam} from './serviceTeam';
 import {addWallShadows} from './wallShadows';
 import { receptionTeam } from './receptionTeam';
@@ -114,6 +116,7 @@ export class OfficeScene extends Phaser.Scene {
   }
   private get exterior(){ return !!outdoorKey(this.state.areas); }
   private sceneryObjects:Array<{image:Phaser.GameObjects.Image; w:number; h:number}>=[];
+  private lastCue='off';
   private lastAnimation=-1;
   private campus?: CampusKey;
   private lobby: ReturnType<typeof receptionTeam> = [];
@@ -636,6 +639,7 @@ export class OfficeScene extends Phaser.Scene {
       const venue=this.activityKey??campus??(gallery?'museum':commons?(isGym(this.state.areas)?'gym':'dining'):venueOf(this.state.areas[0])??'');
       this.lobby.push(...serviceTeam(this,stretch,request=>this.texture(request),venue,
         this.state.props,this.obstacles,this.kit?.stations??[]));
+      if(this.kit)this.lobby.push(...renderRound(this,stretch,request=>this.texture(request),venue,this.kit.stations,this.obstacles));
       if(venue==="dining"&&this.state.watchOnly)this.lobby.push(...tableService(this,stretch,request=>this.texture(request),this.state.props,this.obstacles));
     }
     this.entrance = landing(this.state.props, this.obstacles, this.state.areas);
@@ -1480,11 +1484,14 @@ export class OfficeScene extends Phaser.Scene {
     const instant = this.state.reducedMotion || !this.state.animated;
     if(this.kit && this.overlay){
       const frame=instant?0:Math.floor(time/66);
-      if(frame!==this.lastAnimation){
+      const cue=this.state.editing?'off':currentCue();
+      if(frame!==this.lastAnimation||this.lastCue!==cue){
+        this.lastCue=cue;
         this.lastAnimation=frame;
         this.kit.animate(this.overlay.clear(),instant?0:time,occupied,this.state.signal?.online,elapsed,{
           daylight:this.sun.daylight,rain:!!this.state.weather?.rain,fog:!!this.state.weather?.fog,
         });
+        venueCue(this.overlay,this.activityKey,cue,instant?0:time);
       }
     }
     const visibleActors=Array.from(this.actors.values()).filter(a=>a.sprite.visible&&a.sprite.alpha>0);

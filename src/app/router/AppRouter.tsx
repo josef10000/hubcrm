@@ -6,6 +6,7 @@ import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 
+const MediaView = lazy(() => import('@/domains/media/MediaView'));
 const RecoveryCenter = lazy(() => import('../RecoveryCenter'));
 // Layouts & Shell
 const AppLayout = lazy(() => import('../layouts/AppLayout').then(m => ({default:m.AppLayout})));
@@ -104,6 +105,8 @@ export function AppRouter() {
         <Route path="/checkout/:orgId" element={<PublicCheckoutPage />} />
         <Route path="/checkout-pay/:orgId/:clientId/:paymentId" element={<CheckoutPayView />} />
 
+        <Route path="/music" element={<AuthGuard><AccountAccessGuard><MediaView standalone="music"/></AccountAccessGuard></AuthGuard>}/>
+        <Route path="/cinema" element={<AuthGuard><AccountAccessGuard><MediaView standalone="cinema"/></AccountAccessGuard></AuthGuard>}/>
         {/* Dedicated Standalone Multi-Screen / War Room Routes */}
         <Route path="/screen/financial" element={<AuthGuard><FinancialScreenView /></AuthGuard>} />
         <Route path="/screen/clients" element={<AuthGuard><ClientsScreenView /></AuthGuard>} />
@@ -117,7 +120,8 @@ export function AppRouter() {
                   <AppLayout>
                     <Routes>
                       <Route path="/" element={<HubCentralCommandView />} />
-                      <Route path="/support" element={<SupportView />} />
+                      <Route path="/media/*" element={<MediaView/>}/>
+                      <Route path="/support"  element={<SupportView />} />
                       <Route path="/chat" element={<ChatView />} />
                       <Route path="/notifications" element={<NotificationsView />} />
                       <Route path="/calendar" element={

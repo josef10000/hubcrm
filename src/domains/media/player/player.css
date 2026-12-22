@@ -1,0 +1,163 @@
+.hm-player {
+  padding: 1.15rem;
+  border-radius: 1.5rem;
+  min-width: 0;
+  accent-color: var(--hm-ink);
+}
+.hm-player:fullscreen {
+  background: #060910 !important;
+  color: #f8fafc;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+.hm-screen {
+  display: block;
+  background: #000;
+  width: 100%;
+  height: min(56vw, 58vh);
+  border-radius: 1rem;
+  object-fit: contain;
+}
+.hm-player:fullscreen .hm-screen {
+  flex: 1;
+  min-height: 30vh;
+}
+.hm-heading {
+  margin-bottom: 1rem;
+}
+.hm-disc {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(#1b2233, #151826 3px, #232b42 4px);
+  display: grid;
+  place-items: center;
+  color: #baa4fe;
+}
+.hm-disc img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.hm-title {
+  flex: 1;
+  overflow: hidden;
+}
+.hm-title > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-player .hm-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.hm-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.hm-player .hm-play {
+  background: var(--hm-ink);
+  color: #091019;
+  width: 44px;
+  height: 44px;
+}
+.hm-player .hm-row {
+  gap: 0.32rem;
+}
+.hm-player .hm-wrap {
+  justify-content: space-between;
+}
+.hm-player .hm-timeline {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  margin: 0.9rem 0;
+  gap: 0.8rem;
+}
+.hm-timeline input {
+  flex: 1;
+  min-width: 60px;
+  cursor: pointer;
+}
+.hm-volume input {
+  max-width: 90px;
+}
+.hm-settings,
+.hm-list {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  max-height: 45vh;
+  overflow: auto;
+  position: relative;
+}
+.hm-list button {
+  padding: 0.55rem;
+  text-align: left;
+  border-radius: 0.8rem;
+}
+.hm-list [aria-current='true'] {
+  color: var(--hm-ink);
+}
+.hm-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.hm-bands label {
+  display: grid;
+  gap: 0.5rem;
+}
+.hm-pulse {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 20px;
+}
+.hm-pulse i {
+  width: 3px;
+  height: 12px;
+  background: currentColor;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hm-pulse i {
+    animation: hm-wave 0.65s infinite alternate;
+  }
+  .hm-pulse i:nth-child(even) {
+    animation-delay: -0.5s;
+  }
+  .hm-pulse i:nth-child(3) {
+    animation-delay: -0.32s;
+  }
+}
+@keyframes hm-wave {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1.6);
+  }
+}
+@media (max-width: 650px) {
+  .hm-player {
+    padding: 0.72rem;
+  }
+  .hm-player .hm-wrap {
+    justify-content: center;
+  }
+  .hm-player .hm-row {
+    justify-content: center;
+  }
+  .hm-player .hm-icon {
+    width: 34px;
+    height: 34px;
+  }
+}

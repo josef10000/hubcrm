@@ -45,7 +45,7 @@ export default async function growthHandler(
       const { resolveLink } = await import("../_growth/links.js");
       return resolveLink(req,res);
     }
-    const isRead = ["product-audit","city-overview", "archive-day", "assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    const isRead = ["finance-insight","product-audit","city-overview", "archive-day", "assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
@@ -85,6 +85,10 @@ export default async function growthHandler(
           "org_forbidden",
           "Organização não autorizada.",
         );
+      if (op === "finance-insight") {
+        const { financeInsight } = await import("../_growth/financeInsight.js");
+        return res.status(200).json(await financeInsight(orgId, req.query.from, req.query.to));
+      }
       if (op === "product-audit") {
         const { productAudit } = await import("../_growth/productAudit.js");
         return res.status(200).json(await productAudit(orgId));

@@ -1,3 +1,4 @@
+import {MediaProposal} from '../review16/MediaProposal';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { routes } from '../modelAccounting';
 import { simulateRequest } from '../requestSimulation';
@@ -103,6 +104,7 @@ function ExecutionDetails({execution,data,controller,onSelect}: {execution:Execu
       <ul className="list-disc pl-5">{preflight.blockers.map(blocker => <li key={blocker}>{blocker}</li>)}</ul>
     </div>}
     <section className="ops-divider"><h4>Instruções</h4><p className="ops-prewrap">{execution.instructions}</p></section>
+    <MediaProposal execution={execution}/>
     {execution.resultText && <section className="ops-divider"><div className="ops-section-heading"><h4>Resultado</h4><Button type="button" variant="ghost" size="sm" aria-label="Copiar resultado" onClick={async()=>{try{await navigator.clipboard.writeText(execution.resultText || '');setCopied('Resultado copiado.');}catch{setCopied('Não foi possível copiar automaticamente. Selecione o texto para copiar.');}}}><Copy size={15}/></Button></div><div className="ops-prewrap ops-result">{execution.resultText}</div>{copied&&<p role="status" className="ops-note">{copied}</p>}</section>}
     {execution.errorCode && <p className="ops-error ops-divider" role="status">Motivo registrado: {execution.errorCode}</p>}
     {execution.artifactLinks.length > 0 && <section className="ops-divider"><h4>Entregas e vínculos</h4><ul className="ops-artifacts">{execution.artifactLinks.map((link,index)=>{const url=safeLink(link.url);return url?<li key={`${url}-${index}`}><a href={url} target={url.startsWith('/')?undefined:'_blank'} rel="noopener noreferrer">{link.label}<ExternalLink size={14}/></a></li>:null;})}</ul></section>}

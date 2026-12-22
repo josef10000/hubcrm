@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 // Mapeador de Ícones Premium (Phosphor Duotone)
 export const PremiumIcon = ({ iconName, size = 22, className = "" }: { iconName: string, size?: number, className?: string }) => {
   const mapping: Record<string, string> = {
+    'Clapperboard':'ph-film-slate', 'Music':'ph-music-notes', 'FolderOpen':'ph-folder-open',
     'Target': 'ph-target',
     'LayoutDashboard': 'ph-house',
     'Package': 'ph-package',

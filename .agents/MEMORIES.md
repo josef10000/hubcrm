@@ -1417,3 +1417,8 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Central de negócios mantém os índices anteriores e acrescenta dna, qualidade, testes e dia. Ensaios locais não escrevem dados de negócio. O worker de Monte Carlo usa amostras reproduzíveis.
 - Office tem 45 ambientes acessíveis no seletor e a TV mais 7. As séries preservam as duplas entre dias. Não conectar a TV independente às credenciais de agentes.
 - A memória de referência escolhida é AI Memory do Akita v3.7.5. Usar o pareamento em Instalação e a leitura limitada por proprietário e agente. Importar somente conteúdo aprovado. Nenhum segredo no repositório.
+
+## Hub Central 16.0
+- Retorno em `retorno-pre-hub-central-16.0`. Escopo e limites em docs/HUB_16.md. Acervo IndexedDB por usuário, organização e perfil. Rotas /media, /music e /cinema autenticadas. Nunca enviar arquivos, títulos ou dados de perfil ao Office ou à TV. Apenas sinal de reprodução opcional e temporário.
+- Serviços de mídia independentes da VPS de operações. Configuração em docs/MEDIA_VPS.md. Preservar revisão de propostas do DaVinci e publicação manual de memórias aprovadas no AI Memory do Akita conforme deploy/operations-gateway/HUB_16.md.
+- Manter Modo Vida, limites das histórias e simulação local sem tokens. Oito horas simuladas não comprovam estabilidade gráfica de um turno real.

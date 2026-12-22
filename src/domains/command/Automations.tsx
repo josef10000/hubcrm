@@ -1,3 +1,4 @@
+import { AutomationMap } from './AutomationMap';
 import { useEditHistory } from './recovery15/useEditHistory';
 import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useRef, useState } from 'react';
@@ -7,10 +8,20 @@ import { Link } from 'react-router-dom';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { growthRequest } from '@/shared/growth/growthApi';
-import { actions, triggers, statuses, flowSchema, type Flow, type Step, type Run } from '@/shared/automation';
+import {
+  actions,
+  isRequest,
+  triggers,
+  statuses,
+  flowSchema,
+  type Flow,
+  type Step,
+  type Run,
+} from '@/shared/automation';
 
 type List = { flows: Flow[]; runs: Run[]; agents: { id: string; name: string }[] };
-const button = 'rounded-xl px-3 py-2 text-sm border border-current/15 hover:text-primary-400 disabled:opacity-40';
+const button =
+  'rounded-xl px-3 py-2 text-sm border border-current/15 hover:text-primary-400 disabled:opacity-40';
 const field = 'block w-full rounded-xl border border-text-muted/25 p-2 mt-1';
 const step = (kind: Step['kind'] = 'task'): Step => ({ kind, text: kind === 'wait' ? '1' : '', agentId: '' });
 const blank = (): Flow => ({
@@ -39,7 +50,11 @@ function Builder({ orgId }: { orgId: string }) {
     staleTime: 30000,
   });
   const privacy = useHubPrivacy();
-  const history=useEditHistory(flow,value=>{setFlow(value);setDirty(true);setMessage('');});
+  const history = useEditHistory(flow, (value) => {
+    setFlow(value);
+    setDirty(true);
+    setMessage('');
+  });
   const open = (value: Flow) => {
     history.reset();
     setFlow(value);
@@ -66,13 +81,16 @@ function Builder({ orgId }: { orgId: string }) {
     setBusy(true);
     try {
       if (action === 'trash') {
-        await moveToTrash(orgId,'enterpriseAutomations',flow.id,flow.revision);
+        await moveToTrash(orgId, 'enterpriseAutomations', flow.id, flow.revision);
         open(blank());
         setMessage('Fluxo enviado à lixeira. Execuções já iniciadas continuam.');
       } else if (action === 'save') {
         const parsed = flowSchema.safeParse(flow);
         if (!parsed.success) {
-          setMessage('Informe um nome e preencha todas as etapas. Escolha o agente e use prazos de 1 a 90 dias.');
+          setMessage(
+            parsed.error.issues.find((issue) => issue.code === 'custom' && !issue.path.length)?.message ||
+              'Informe um nome e preencha todas as etapas. Escolha o agente e use prazos de 1 a 90 dias.',
+          );
           return;
         }
         open(await request<Flow>({ action, flow: parsed.data }));
@@ -129,7 +147,9 @@ function Builder({ orgId }: { orgId: string }) {
               onClick={() => open(item)}
             >
               {item.name}
-              <small className="block text-text-muted">{item.enabled ? triggers[item.trigger] : 'Pausado'}</small>
+              <small className="block text-text-muted">
+                {item.enabled ? triggers[item.trigger] : 'Pausado'}
+              </small>
             </button>
           ))}
           {!flows.length && <p className="text-text-muted">Crie seu primeiro fluxo. Ele começa pausado.</p>}
@@ -151,7 +171,14 @@ function Builder({ orgId }: { orgId: string }) {
               <HubSelect
                 className={field}
                 value={flow.trigger}
-                onChange={(e) => edit({ trigger: e.target.value as Flow['trigger'] })}
+                onChange={(e) =>
+                  edit({
+                    trigger: e.target.value as Flow['trigger'],
+                    enabled: false,
+                    thresholdCents: undefined,
+                    steps: flow.steps.map((s) => ({ ...s, branch: undefined })),
+                  })
+                }
               >
                 {Object.entries(triggers).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -162,11 +189,17 @@ function Builder({ orgId }: { orgId: string }) {
             </label>
           </div>
           <p className="text-text-muted">
-            Use <code>{'{{evento}}'}</code> para inserir a referência do pedido, data ou execução manual. Alertas
-            internos podem ser lidos pela organização. Evite dados sensíveis.
+            Use <code>{'{{evento}}'}</code> para inserir a referência do pedido, data ou execução manual.
+            Alertas internos podem ser lidos pela organização. Evite dados sensíveis.
           </p>
+          <AutomationMap key={flow.id} flow={flow} edit={edit} move={move} />
           {flow.steps.map((s, i) => (
-            <div key={i} className="relative border-l border-primary-400/40 pl-4 space-y-2">
+            <div
+              key={i}
+              id={'automation-step-' + i}
+              tabIndex={-1}
+              className="relative border-l border-primary-400/40 pl-4 space-y-2 scroll-mt-20 focus:ring-1 focus:ring-primary-400"
+            >
               <div className="flex flex-wrap items-center gap-1">
                 <span className="text-primary-400 mr-auto font-medium">Etapa {i + 1}</span>
                 <button
@@ -198,7 +231,7 @@ function Builder({ orgId }: { orgId: string }) {
                 aria-label="Ação"
                 className={field}
                 value={s.kind}
-                onChange={(e) => change(i, step(e.target.value as Step['kind']))}
+                onChange={(e) => change(i, { ...step(e.target.value as Step['kind']), branch: s.branch })}
               >
                 {Object.entries(actions).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -206,6 +239,28 @@ function Builder({ orgId }: { orgId: string }) {
                   </option>
                 ))}
               </HubSelect>
+              {flow.thresholdCents !== undefined && (
+                <HubSelect
+                  aria-label="Caminho"
+                  className={field}
+                  value={s.branch || 'all'}
+                  onChange={(e) =>
+                    change(i, {
+                      branch: e.target.value === 'all' ? undefined : (e.target.value as Step['branch']),
+                    })
+                  }
+                >
+                  <option value="all">Ambos os caminhos</option>
+                  <option value="above">Sim · atingiu o limite</option>
+                  <option value="below">Não · abaixo do limite</option>
+                </HubSelect>
+              )}
+              {isRequest(s.kind) && (
+                <p className="text-xs text-amber-400">
+                  Requer aprovação. Cria um pedido de revisão no Meu Espaço. A alteração de saldo, estoque ou o
+                  envio externo continuam manuais. Use referências, sem chaves nem URLs privadas.
+                </p>
+              )}
               {s.kind === 'agent' && (
                 <>
                   <HubSelect
@@ -251,7 +306,11 @@ function Builder({ orgId }: { orgId: string }) {
             <Plus size={16} className="inline" /> Adicionar etapa
           </button>
           <label className="flex gap-2">
-            <input type="checkbox" checked={flow.enabled} onChange={(e) => edit({ enabled: e.target.checked })} />{' '}
+            <input
+              type="checkbox"
+              checked={flow.enabled}
+              onChange={(e) => edit({ enabled: e.target.checked })}
+            />{' '}
             Ativo após salvar
           </label>
           <p className="text-text-muted">
@@ -259,18 +318,38 @@ function Builder({ orgId }: { orgId: string }) {
             verificação. Execuções manuais fazem ações reais.
           </p>
           <div className="flex flex-wrap gap-2">
-        <button type="button" className={button} disabled={!history.canUndo} onClick={history.undo}>Desfazer</button>
-        <button type="button" className={button} disabled={!history.canRedo} onClick={history.redo}>Refazer</button>
+            <button type="button" className={button} disabled={!history.canUndo} onClick={history.undo}>
+              Desfazer
+            </button>
+            <button type="button" className={button} disabled={!history.canRedo} onClick={history.redo}>
+              Refazer
+            </button>
             <button className={button + ' text-primary-400'} onClick={() => void send('save')}>
               Salvar fluxo
             </button>
-            {!dirty && flow.revision>0 && !flow.enabled && <button type="button" className={button} disabled={busy} onClick={()=>{if(window.confirm('Mover o fluxo pausado à lixeira? Execuções iniciadas continuam.'))void send('trash')}}>Mover à lixeira</button>}
+            {!dirty && flow.revision > 0 && !flow.enabled && (
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => {
+                  if (window.confirm('Mover o fluxo pausado à lixeira? Execuções iniciadas continuam.'))
+                    void send('trash');
+                }}
+              >
+                Mover à lixeira
+              </button>
+            )}
             {dirty && (
               <button className={button} onClick={() => open(flows.find((f) => f.id === flow.id) ?? blank())}>
                 Descartar edição
               </button>
             )}
-            <button disabled={!unlocked} className={button} onClick={() => void send('start')}>
+            <button
+              disabled={!unlocked || flow.thresholdCents !== undefined}
+              className={button}
+              onClick={() => void send('start')}
+            >
               <Zap size={15} className="inline" /> Executar manualmente
             </button>
             {flow.trigger !== 'manual' && (
@@ -298,8 +377,8 @@ function Builder({ orgId }: { orgId: string }) {
               {r.flow.name} · {statuses[r.status]}
             </strong>
             <p className="text-text-muted">
-              {new Date(r.createdAt).toLocaleString('pt-BR')} · {r.event} · {r.index}/{r.flow.steps.length} etapas
-              · Tentativa {r.attempts}
+              {new Date(r.createdAt).toLocaleString('pt-BR')} · {r.event} · {r.index}/{r.flow.steps.length}{' '}
+              etapas · Tentativa {r.attempts}
             </p>
             <p>{r.log.join(' → ')}</p>
             {r.flow.steps[r.index] && (
@@ -313,7 +392,7 @@ function Builder({ orgId }: { orgId: string }) {
             <div className="flex flex-wrap gap-2">
               {r.status === 'approval' && (
                 <button className={button} onClick={() => void send('approve', r)}>
-                  Aprovar etapa
+                  {isRequest(r.flow.steps[r.index].kind) ? 'Aprovar pedido para revisão' : 'Aprovar etapa'}
                 </button>
               )}
               {r.status === 'failed' && (

@@ -83,6 +83,10 @@ export function CommandPalette() {
 
   // Lista de destinos completa e detalhada baseada nas rotas internas
   const allDestinations: CommandItem[] = useMemo(() => [
+    {id:'media',name:'Hub Media',description:'Acervo pessoal e servidores',path:'/media',icon:Tv,shortcut:'hm'},
+    {id:'music',name:'Hub Music',description:'Álbuns, músicas e playlists',path:'/media/music',icon:Tv,shortcut:'mu'},
+    {id:'cinema',name:'Hub Cinema',description:'Filmes, séries e vídeos',path:'/media/cinema',icon:Tv,shortcut:'ci'},
+    {id:'files',name:'Central de arquivos',description:'Pastas e versões',path:'/media/files',icon:LayoutGrid,shortcut:'ar'},
     {id:'day', name:'Meu dia',description:'Ver vendas de ontem e agenda',path:'/business?tab=dia',icon:Calendar,shortcut:'dia',ownerOnly:true},
     {id:'test',name:'Ambiente de testes',description:'Ensaiar lançamento fictício',path:'/business?tab=testes',icon:FlaskConical,shortcut:'lab',ownerOnly:true},
     {id:'dna',name:'DNA do produto',description:'Visão consolidada',path:'/business?tab=dna',icon:Package,shortcut:'dna',ownerOnly:true},

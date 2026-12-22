@@ -1,0 +1,55 @@
+name: hub-media
+services:
+  gateway:
+    image: node:22-alpine
+    command: ["node", "/app/server.mjs"]
+    user: "${MEDIA_UID:-1000}:${MEDIA_GID:-1000}"
+    environment:
+      HUB_ORIGIN: ${HUB_ORIGIN:?Defina a origem HTTPS do Hub}
+    volumes:
+      - ./server.mjs:/app/server.mjs:ro
+      - ./adapter.mjs:/app/adapter.mjs:ro
+      - ${MEDIA_PATH:?Defina a pasta do acervo}:/library:ro
+    secrets: [servers]
+    ports: ["127.0.0.1:18080:8080"]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=1m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    profiles: [cinema]
+    ports: ["127.0.0.1:18096:8096"]
+    volumes:
+      - jellyconfig:/config
+      - jellycache:/cache
+      - ${MEDIA_PATH}/video:/media:ro
+    restart: unless-stopped
+  navidrome:
+    image: deluan/navidrome:latest
+    profiles: [music]
+    ports: ["127.0.0.1:14533:4533"]
+    volumes:
+      - navdata:/data
+      - ${MEDIA_PATH}/audio:/music:ro
+    restart: unless-stopped
+  books:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    profiles: [books]
+    ports: ["127.0.0.1:18081:80"]
+    volumes:
+      - booksconfig:/config
+      - booksmeta:/metadata
+      - ${MEDIA_PATH}/books:/audiobooks:ro
+      - ${MEDIA_PATH}/podcasts:/podcasts:ro
+    restart: unless-stopped
+volumes:
+  jellyconfig:
+  jellycache:
+  navdata:
+  booksconfig:
+  booksmeta:
+secrets:
+  servers:
+    file: ./servers.env

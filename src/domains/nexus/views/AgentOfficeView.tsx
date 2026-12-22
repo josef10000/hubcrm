@@ -1,3 +1,4 @@
+import {useMediaScene} from '../office/world12/media16';
 import {campus14Keys} from "../office/world12/campus14";
 import {Tv} from "lucide-react";
 import "../office/world12/link.css";
@@ -60,6 +61,7 @@ import { HubSelect } from '@/shared/components/HubSelect';
 const MuseumGallery=lazy(()=>import('../office/MuseumGallery').then(m=>({default:m.MuseumGallery})));
 
 export default function AgentOfficeView() {
+  useMediaScene();
   const navigate = useNavigate();
   const { user } = useAuth();
   const climate=useOfficeWeather();

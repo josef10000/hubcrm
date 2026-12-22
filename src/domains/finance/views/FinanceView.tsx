@@ -22,6 +22,7 @@ import ConciliationPanel from '../components/ConciliationPanel';
 import { usePermissions } from '@auth';
 import { HubSelect } from '@/shared/components/HubSelect';
 
+const Intelligence16 = React.lazy(()=>import('../components/Intelligence16'));
 export default function FinanceView() {
   const { user } = useAuth();
   const { 
@@ -202,7 +203,7 @@ export default function FinanceView() {
             className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'roi' ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
           >
             <PieChart size={18} />
-            ROI por Oferta
+            ROI e inteligência
           </button>
           <button
             onClick={() => setActiveTab('conciliation')}
@@ -304,7 +305,7 @@ export default function FinanceView() {
                 {<div className="grid sm:grid-cols-2 gap-4">
                   <div className="rounded-2xl bg-emerald-500/5 border border-emerald-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Receitas registradas</p><p className="text-xl font-bold text-emerald-400"><PrivateMoney value={totalIncome} /></p><p className="mt-2 text-[11px] text-gray-500">Baseado nas entradas registradas como pagas no financeiro.</p></div>
                   <div className="rounded-2xl bg-rose-500/5 border border-rose-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Despesas registradas</p><p className="text-xl font-bold text-rose-400"><PrivateMoney value={totalExpenses} /></p><p className="mt-2 text-[11px] text-gray-500">Inclui despesas lançadas no caixa..</p></div>
-                  <div className="sm:col-span-2 rounded-2xl bg-white/5 border border-white/10 p-5"><p className="text-sm font-medium text-gray-200">Acompanhe o resultado por produto e campanha</p><p className="text-xs text-gray-500 mt-1">Use ROI por Oferta e Analytics de Vendas para comparar as vendas e os canais da operação.</p></div>
+                  <div className="sm:col-span-2 rounded-2xl bg-white/5 border border-white/10 p-5"><p className="text-sm font-medium text-gray-200">Acompanhe o resultado por produto e campanha</p><p className="text-xs text-gray-500 mt-1">Use ROI e inteligência e Analytics de Vendas para comparar as vendas e os canais da operação.</p></div>
                 </div>}
               </div>
             </div>
@@ -327,6 +328,7 @@ export default function FinanceView() {
           </div>
         ) : activeTab === 'roi' ? (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <React.Suspense fallback={<p role="status">Abrindo inteligência…</p>}><Intelligence16 offers={offers} transactions={transactions}/></React.Suspense>
             <PrivateChart><ROIAnalysis /></PrivateChart>
           </div>
         ) : activeTab === 'conciliation' ? (

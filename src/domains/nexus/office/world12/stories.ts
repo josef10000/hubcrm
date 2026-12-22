@@ -85,6 +85,84 @@ const serials: Script[][] = [
       ],
     },
   ],
+  [
+    {
+      title: 'A encomenda sem etiqueta',
+      beats: [
+        ['warehouse', 'search'],
+        ['warehouse', 'phone'],
+        ['atelier', 'brief'],
+      ],
+    },
+    {
+      title: 'O desenho na embalagem',
+      beats: [
+        ['atelier', 'work'],
+        ['innovation', 'work'],
+        ['innovation', 'gift'],
+      ],
+    },
+    {
+      title: 'O protótipo ganha o palco',
+      beats: [
+        ['innovation', 'work'],
+        ['auditorium', 'greet'],
+        ['auditorium', 'cheer'],
+      ],
+    },
+  ],
+  [
+    {
+      title: 'Conexão na estação',
+      beats: [
+        ['railway', 'search'],
+        ['railway', 'greet'],
+        ['hotel', 'chat'],
+      ],
+    },
+    {
+      title: 'A entrevista da dupla',
+      beats: [
+        ['hotel', 'phone'],
+        ['newsroom', 'interview'],
+        ['newsroom', 'work'],
+      ],
+    },
+    {
+      title: 'Um pedido no bis',
+      beats: [
+        ['music', 'play'],
+        ['auditorium', 'play'],
+        ['auditorium', 'cheer'],
+      ],
+    },
+  ],
+  [
+    {
+      title: 'Uma receita de família',
+      beats: [
+        ['cafe', 'coffee'],
+        ['cafe', 'brief'],
+        ['foodcourt', 'meal'],
+      ],
+    },
+    {
+      title: 'O teste de sabores',
+      beats: [
+        ['foodcourt', 'work'],
+        ['foodcourt', 'meal'],
+        ['cafe', 'gift'],
+      ],
+    },
+    {
+      title: 'Pré-estreia com sobremesa',
+      beats: [
+        ['cafe', 'gift'],
+        ['cinema', 'rest'],
+        ['cinema', 'cheer'],
+      ],
+    },
+  ],
 ];
 const standalone: Script[] = [
   {
@@ -276,7 +354,34 @@ const standalone: Script[] = [
     ],
   },
 ];
-const scripts = [...standalone, ...serials.flat()];
+// Append alternatives after the original episodes so a saved story resumes unchanged.
+const wetFinales: Script[] = [
+  {
+    title: 'Demonstração no laboratório',
+    beats: [
+      ['innovation', 'greet'],
+      ['innovation', 'work'],
+      ['innovation', 'cheer'],
+    ],
+  },
+  {
+    title: 'Acústico debaixo de chuva',
+    beats: [
+      ['hotel', 'phone'],
+      ['music', 'play'],
+      ['music', 'cheer'],
+    ],
+  },
+  {
+    title: 'Sessão de chocolate quente',
+    beats: [
+      ['cafe', 'toast'],
+      ['cafe', 'gift'],
+      ['cinema', 'rest'],
+    ],
+  },
+];
+const scripts = [...standalone, ...serials.flat(), ...wetFinales];
 export type Series = { lead: number; peer: number; serial: number; chapter: number; day: number };
 export function dayNumber(t: number) {
   return Math.floor((t * 5000 - 10800000) / 86400000);
@@ -358,7 +463,7 @@ export function stories(rooms: Room[]) {
       from = until;
     }
   }
-  function chapter(step: number, pair: Pick<Episode, 'lead' | 'peer'>, previous?: Series) {
+  function chapter(step: number, pair: Pick<Episode, 'lead' | 'peer'>, previous?: Series, rain = false) {
     const day = dayNumber(step);
     if (previous && previous.day >= day) return;
     const next = previous && previous.chapter + 1 < serials[previous.serial].length;
@@ -366,6 +471,14 @@ export function stories(rooms: Room[]) {
     const index = next ? previous.chapter + 1 : 0;
     const route = serials[serial].map((script) => scripts.indexOf(script));
     if (!route.every((id) => available.some((s) => s.i === id))) return;
+    const alternate = wetFinales[serial - 3];
+    if (
+      rain &&
+      alternate &&
+      index === route.length - 1 &&
+      available.some((s) => s.i === scripts.indexOf(alternate))
+    )
+      route[index] = scripts.indexOf(alternate);
     const { lead, peer } = next ? previous : pair;
     const series = { lead, peer, chapter: index, serial, day };
     return { series, episode: { lead, peer, start: step, script: route[index] } };

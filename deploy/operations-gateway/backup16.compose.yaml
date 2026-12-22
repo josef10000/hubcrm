@@ -1,0 +1,4 @@
+services:
+  gateway:
+    volumes:
+      - ./.backup-health:/run/hub-backup:ro

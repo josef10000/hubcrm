@@ -219,7 +219,7 @@ export function createSimulation(floors: OfficeFloor[]) {
       episode = theatre.begin(t, day, rain, residents, last, series);
       // Never consume tomorrow's chapter while catching up a hidden tab.
       if (live && episode && (!series || series.day < dayNumber(t))) {
-        const part = theatre.chapter(t, episode, series);
+        const part = theatre.chapter(t, episode, series, rain);
         if (part) {
           series = part.series;
           episode = part.episode;

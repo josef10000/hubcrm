@@ -1,3 +1,4 @@
+import {currentCue,matchesCue} from './media16';
 import type { Conditions } from '../phaser/sky';
 import type { OfficeAgent, OfficeFloor } from '../officeModel';
 import { outdoorKey } from '../outside45';
@@ -40,6 +41,7 @@ export function choose(
     if (list) list.push(person);
     else cast.set(person.floorId, [person]);
   }
+  const cue=currentCue();
   const candidates = floors.flatMap((f) => {
     const visitors = cast.get(f.id) ?? [];
     if (!visitors.length) return [];
@@ -63,6 +65,7 @@ export function choose(
       // Visit even quiet rooms before cycling back to a busy one.
       (past >= 0 ? past - floors.length - 20 : 0) +
       (index % 7 === 1 && f.id.startsWith('world12-') ? 6 : 0) +
+      (mode==='cinema' && matchesCue(cue,key.split('-')[1]) ? 8 : 0)+
       (featured ? 14 : reunion ? 4 : 0) +
       Math.min(3, visitors.length) * 0.7 +
       Math.random() * 4;

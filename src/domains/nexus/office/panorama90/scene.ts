@@ -1,3 +1,4 @@
+import {currentCue,cityCue} from '../world12/media16';
 import { neighborhood, schedule, fireworks } from './neighborhood15';
 import { siteStage, bird, pennant, windowActivity, shopTrip, shopVisitor, type Pane } from './dayLife';
 import { commerceLot, stations } from './commerce';
@@ -208,6 +209,7 @@ export function createScene() {
   const signals = commerceSignals();
   return (c: Pen, s: Scene, now: number, t: number, still: boolean) => {
     const { visual: v, working, weather: w } = s;
+    const cue=currentCue();
     const transform = c.getTransform();
     const detail = transform.a / Math.min(c.canvas.width / 1920, c.canvas.height / 1080) > 2;
     const left = -transform.e / transform.a,
@@ -387,7 +389,7 @@ export function createScene() {
     }
     const shadowLength = (hour - 12.25) * 5;
     const shadow = 'rgba(12,30,52,' + (0.16 * (1 - night)) + ')';
-    const buses = transit(c, t, night, hour, wetness > 0,program.weekend,!!w?.rain)
+    const buses = transit(c, t, night, hour, wetness > 0,program.weekend,!!w?.rain,{left,right,top,bottom})
       .concat(traffic)
       .sort((a, b) => b.y - a.y);
     for (const { x, y, kind, seed } of lots) {
@@ -460,6 +462,7 @@ export function createScene() {
         c.restore();
       }
       if (stage < 0) {
+        if(cue!=='off')cityCue(c,kind,cue,t);
         if (kind === 'plaza'||kind==='school') neighborhood(c,program,kind,t,seed);
         if (kind === 'plaza') pennant(c, t, -17, 20, drift, seed);
         if (!w?.rain && night < 0.5) {

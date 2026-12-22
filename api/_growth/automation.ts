@@ -8,6 +8,8 @@ import {
   actions,
   flowSchema,
   nextState,
+  selectPath,
+  isRequest,
   dailyEvent,
   isPaidEvent,
   type Flow,
@@ -15,14 +17,20 @@ import {
 } from '../../src/shared/automation.js';
 
 type StoredFlow = Flow & { uid: string; since: number; cursorId: string };
-type StoredRun = Run & { uid: string };
+type StoredRun = Run & { uid: string; needsAmount?: boolean };
+const amountError =
+  'Não há valor válido para avaliar a condição. Revise o pagamento antes de tentar novamente.';
+function paidValue(source: Flow['trigger'], order: Record<string, unknown>) {
+  const value = source === 'orders' ? order.amount : order.totalCents;
+  return typeof value === 'number' ? (source === 'orders' ? Math.round(value * 100) : value) : undefined;
+}
 const flows = (org: string) => orgRef(org).collection('enterpriseAutomations');
 const runs = (org: string) => orgRef(org).collection('enterpriseAutomationRuns');
 const day = 86400000;
 const conflict = () =>
   new OperationsError(409, 'automation_conflict', 'O fluxo mudou. Atualize antes de continuar.');
 
-async function start(org: string, flow: StoredFlow, event: string) {
+async function start(org: string, flow: StoredFlow, event: string, paidCents?: number) {
   const id = digest(JSON.stringify([flow.id, flow.trigger, event]));
   const ref = runs(org).doc(id);
   const fresh = await db.runTransaction(async (tx) => {
@@ -30,21 +38,26 @@ async function start(org: string, flow: StoredFlow, event: string) {
     if (existing.exists) return false;
     if (current.data()?.revision !== flow.revision || !current.data()?.enabled) throw conflict();
     const now = Date.now();
+    const selected = selectPath(flow, paidCents);
     const run: StoredRun = {
       id,
-      flow,
+      flow: { ...flow, steps: selected?.steps ?? flow.steps },
       uid: flow.uid,
       event,
-      status: 'running',
+      status: selected ? 'running' : 'failed',
+      needsAmount: !selected,
       index: 0,
       createdAt: now,
-      nextAt: now,
+      nextAt: selected ? now : 0,
       attempts: 1,
-      error: '',
-      log: [],
+      error: selected ? '' : amountError,
+      log:
+        !selected || selected.branch === 'all'
+          ? []
+          : [selected.branch === 'above' ? 'Pagamento igual ou acima do limite' : 'Pagamento abaixo do limite'],
     };
     tx.create(ref, run);
-    return true;
+    return !!selected;
   });
   if (fresh) await advance(org, id);
   return { id };
@@ -73,14 +86,18 @@ async function advance(org: string, id: string) {
           : null;
       const again = await db.runTransaction(async (tx) => {
         const run = (await tx.get(ref)).data() as StoredRun;
-        if (run.index !== original.index || run.status !== original.status || run.attempts !== original.attempts)
+        if (
+          run.index !== original.index ||
+          run.status !== original.status ||
+          run.attempts !== original.attempts
+        )
           return false;
         const now = Date.now();
         if (step.kind === 'wait' && run.status !== 'waiting') {
           tx.update(ref, { status: 'waiting', nextAt: now + Number(step.text) * day });
           return false;
         }
-        if (step.kind === 'approval') {
+        if (step.kind === 'approval' || isRequest(step.kind)) {
           tx.update(ref, { status: 'approval', nextAt: 0 });
           return false;
         }
@@ -123,7 +140,11 @@ async function advance(org: string, id: string) {
     } catch (error) {
       await db.runTransaction(async (tx) => {
         const run = (await tx.get(ref)).data() as StoredRun;
-        if (run.index !== original.index || run.status !== original.status || run.attempts !== original.attempts)
+        if (
+          run.index !== original.index ||
+          run.status !== original.status ||
+          run.attempts !== original.attempts
+        )
           return;
         tx.update(ref, {
           status: 'failed',
@@ -150,7 +171,9 @@ async function trigger(org: string, flow: StoredFlow) {
   if (flow.cursorId) q = q.startAfter(flow.since, flow.cursorId);
   const page = await q.limit(25).get();
   for (const row of page.docs) {
-    if (isPaidEvent(flow.trigger, row.data().status)) await start(org, flow, row.id);
+    if (isPaidEvent(flow.trigger, row.data().status)) {
+      await start(org, flow, row.id, paidValue(flow.trigger, row.data()));
+    }
   }
   const last = page.docs.at(-1);
   if (last)
@@ -226,6 +249,12 @@ export async function automation(org: string, input: unknown, uid: string) {
       await trigger(org, flow);
       return { id };
     }
+    if (flow.thresholdCents !== undefined)
+      throw new OperationsError(
+        400,
+        'payment_required',
+        'Fluxo condicional requer pagamento real. Use o ensaio para testar.',
+      );
     return start(org, flow, 'manual-' + safeId(body.key));
   }
   if (!['retry', 'approve', 'cancel', 'refresh'].includes(String(body.action))) throw conflict();
@@ -238,11 +267,50 @@ export async function automation(org: string, input: unknown, uid: string) {
       return;
     }
     if (body.action === 'approve' && run.status === 'approval') {
-      tx.set(ref, nextState(run, Date.now(), 'Aprovado'));
+      const step = run.flow.steps[run.index];
+      if (isRequest(step.kind)) {
+        const key = run.id + '-' + run.index;
+        const message = step.text.replaceAll('{{evento}}', () => run.event);
+        tx.create(orgRef(org).collection('automationRequests16').doc(key), {
+          version: 1,
+          requestId: key,
+          run: run.id,
+          kind: step.kind,
+          event: run.event,
+          instruction: message,
+          status: 'manual_review',
+          approvedBy: uid,
+          createdAt: Date.now(),
+        });
+        tx.update(db.collection('profiles').doc(uid), {
+          'nexusData.tasks': FieldValue.arrayUnion({
+            id: key,
+            label: 'Revisar · ' + actions[step.kind] + ' · ' + message,
+            completed: false,
+            createdAt: Date.now(),
+          }),
+        });
+      }
+      tx.set(
+        ref,
+        nextState(run, Date.now(), isRequest(step.kind) ? 'Solicitação registrada para revisão' : 'Aprovado'),
+      );
       return;
     }
     if (body.action === 'retry' && run.status === 'failed') {
+      let steps = run.flow.steps;
+      if (run.needsAmount) {
+        const source = run.flow.trigger;
+        if (source !== 'orders' && source !== 'ecommerce_orders') throw conflict();
+        const order = (await tx.get(orgRef(org).collection(source).doc(run.event))).data();
+        const path =
+          order && isPaidEvent(source, order.status) && selectPath(run.flow, paidValue(source, order));
+        if (!path) throw new OperationsError(400, 'automation_missing_amount', amountError);
+        steps = path.steps;
+      }
       tx.update(ref, {
+        'flow.steps': steps,
+        needsAmount: false,
         status: 'running',
         nextAt: Date.now(),
         attempts: run.attempts + 1,

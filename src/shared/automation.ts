@@ -12,6 +12,9 @@ export const actions = {
   wait: 'Aguardar dias',
   approval: 'Pedir aprovação',
   agent: 'Delegar a agente',
+  webhook: 'Solicitar webhook',
+  finance: 'Solicitar lançamento financeiro',
+  inventory: 'Solicitar ajuste de estoque',
 };
 export const statuses = {
   running: 'Em andamento',
@@ -23,11 +26,12 @@ export const statuses = {
   cancelled: 'Cancelada',
 };
 export type Trigger = keyof typeof triggers;
-export type Step = { kind: keyof typeof actions; text: string; agentId: string };
+export type Step = { kind: keyof typeof actions; text: string; agentId: string; branch?: 'above' | 'below' };
 export type Flow = {
   id: string;
   name: string;
   trigger: Trigger;
+  thresholdCents?: number;
   enabled: boolean;
   steps: Step[];
   revision: number;
@@ -44,27 +48,72 @@ export type Run = {
   error: string;
   log: string[];
 };
-export const flowSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string().trim().min(1).max(96),
-  enabled: z.boolean(),
-  revision: z.number().int().min(0),
-  trigger: z.enum(['manual', 'daily', 'orders', 'ecommerce_orders']),
-  steps: z
-    .array(
-      z
-        .object({
-          kind: z.enum(['task', 'alert', 'wait', 'approval', 'agent']),
-          text: z.string().trim().min(1).max(400),
-          agentId: z.string().regex(/^[a-zA-Z0-9_-]{0,80}$/),
-        })
-        .refine((s) =>
-          s.kind === 'wait' ? /^(?:[1-9]|[1-8][0-9]|90)$/.test(s.text) : s.kind !== 'agent' || !!s.agentId,
-        ),
-    )
-    .min(1)
-    .max(10),
-});
+export const flowSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(1).max(96),
+    enabled: z.boolean(),
+    revision: z.number().int().min(0),
+    trigger: z.enum(['manual', 'daily', 'orders', 'ecommerce_orders']),
+    thresholdCents: z.number().int().min(1).max(100000000000).optional(),
+    steps: z
+      .array(
+        z
+          .object({
+            kind: z.enum(['task', 'alert', 'wait', 'approval', 'agent', 'finance', 'inventory', 'webhook']),
+            branch: z.enum(['above', 'below']).optional(),
+            text: z.string().trim().min(1).max(400),
+            agentId: z.string().regex(/^[a-zA-Z0-9_-]{0,80}$/),
+          })
+          .refine((s) =>
+            s.kind === 'wait' ? /^(?:[1-9]|[1-8][0-9]|90)$/.test(s.text) : s.kind !== 'agent' || !!s.agentId,
+          ),
+      )
+      .min(1)
+      .max(10),
+  })
+  .refine(
+    (flow) =>
+      flow.thresholdCents === undefined
+        ? flow.steps.every((step) => !step.branch)
+        : (flow.trigger === 'orders' || flow.trigger === 'ecommerce_orders') &&
+          flow.steps.some((s) => s.branch) &&
+          ['above', 'below'].every((side) => flow.steps.some((s) => !s.branch || s.branch === side)),
+    'A condição precisa de pagamento, uma etapa condicional e pelo menos uma ação em cada caminho.',
+  );
+
+export function isRequest(kind: Step['kind']) {
+  return ['finance', 'inventory', 'webhook'].includes(kind);
+}
+export function selectPath(flow: Flow, paidCents?: number) {
+  if (flow.thresholdCents === undefined) return { branch: 'all', steps: flow.steps };
+  if (paidCents === undefined || !Number.isSafeInteger(paidCents) || paidCents < 0) return null;
+  const branch = paidCents >= flow.thresholdCents ? 'above' : 'below';
+  return { branch, steps: flow.steps.filter((step) => !step.branch || step.branch === branch) };
+}
+export function rehearse(flow: Flow, paidCents: number, approved: boolean, failure: number) {
+  const path = selectPath(flow, paidCents);
+  let days = 0;
+  const rows: { index: number; days: number; text: string; state: string }[] = [];
+  for (const [i, step] of flow.steps.entries()) {
+    if (!path?.steps.includes(step)) continue;
+    if (step.kind === 'wait') days += Number(step.text);
+    const gate = step.kind === 'approval' || isRequest(step.kind);
+    const state =
+      i === failure
+        ? 'Falha simulada · revisar e tentar novamente'
+        : gate && !approved
+          ? 'Interrompida na aprovação'
+          : isRequest(step.kind)
+            ? 'Pedido para revisão humana'
+            : step.kind === 'agent'
+              ? 'Depende da fila de agentes'
+              : actions[step.kind];
+    rows.push({ index: i, days, state, text: step.text.replaceAll('{{evento}}', 'ensaio-16') });
+    if (i === failure || (gate && !approved)) break;
+  }
+  return rows;
+}
 
 export function nextState(run: Run, now: number, detail: string) {
   const index = run.index + 1;

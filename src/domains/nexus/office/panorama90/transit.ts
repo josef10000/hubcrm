@@ -28,7 +28,14 @@ function line(color: string, stops: number[][]) {
     const duration = turn ? half + cycle : cycle;
     return { ...leg, prev, swap, duration };
   });
-  return { color, segments, duration: segments.reduce((n, s) => n + s.duration, 0) };
+  let duration = 0;
+  const stations = segments.flatMap(({ p, prev, duration: seconds }, index) => {
+    duration += seconds;
+    return p.station
+      ? [{ index, departure: duration - travel, x: p.x - setback * prev.dx, y: p.y - setback * prev.dy + 10 }]
+      : [];
+  });
+  return { color, segments, duration, stations };
 }
 export const routes = [
   line('#ff7827', [
@@ -59,6 +66,27 @@ export const routes = [
     [1.5, -0.5],
   ]),
 ];
+// Same clock and fleet spacing as the vehicles, including the longer stop before turns.
+export function departures(route: (typeof routes)[number], i: number, count: number, t: number) {
+  const first = route.segments[0];
+  const offset = first.duration - (first.swap ? half : 0) - travel;
+  const times = Array.from(
+    { length: count },
+    (_, j) => t + cycle * (i + Math.round((j * route.duration) / (cycle * count))),
+  );
+  return {
+    times,
+    secondsUntil(departure: number) {
+      let seconds = route.duration;
+      for (const time of times)
+        seconds = Math.min(
+          seconds,
+          (((departure - time - offset) % route.duration) + route.duration) % route.duration,
+        );
+      return seconds;
+    },
+  };
+}
 export function position(route: (typeof routes)[number], time: number) {
   const first = route.segments[0];
   // Start the route just after the previous block's traversal.
@@ -161,6 +189,23 @@ function bus(
   c.fillStyle = '#fff6bb';
   c.font = 'bold 9px monospace';
   c.fillText('0' + (id + 1), x - 5, y - 9);
+  if (rain && !waiting) {
+    for (let j = 0; j < 5; j++) {
+      const k = (phase * 3 + j / 5) % 1;
+      r((-w / 2 - 10 * k) * dx, (-w / 2 - 10 * k) * dy - Math.sin(k * Math.PI) * 3, 2, 1, '#b6e7ffaf');
+    }
+  }
+  if (p.boarding) {
+    // Sliding gates tuck into the body, with independent arrival and departure warnings.
+    const shut = 1 - Math.min(1, phase * 4, (2.8 - phase) * 4);
+    const door = w / 2 - 10;
+    face(door, door + 3 * shut, 2, 12, '#6f97ae');
+    face(door + 6 - 3 * shut, door + 6, 2, 12, '#6f97ae');
+    face(door - 1, door + 7, 14, 2, phase > 2.2 ? '#ff6a38' : '#60ffd1');
+    if (night > 0.35) {
+      face(door - 1, door + 7, -3, 4, '#ffe69499');
+    }
+  }
   if (p.boarding) {
     // Alight through the rear door while the queue enters through the front.
     const rear = -w / 2 + 5;
@@ -180,7 +225,7 @@ function bus(
   }
   if (p.queue)
     for (let i = 0; i < 3; i++) {
-      const k = Math.min(1, Math.max(0, (phase - i * 0.5) / 1.55));
+      const k = Math.min(1, Math.max(0, (phase - 0.22 - i * 0.5) / 1.3));
       if (k === 1) continue;
       const u = (w / 2 - 7) * dx + dir * (1 - k) * (5 + i * 4),
         v = (w / 2 - 7) * dy + (1 - k) * 10;
@@ -204,15 +249,17 @@ export function transit(
   wet: boolean,
   weekend = false,
   rain = wet,
+  viewport?: { left: number; right: number; top: number; bottom: number },
 ) {
   const count = weekend && hour >= 6 && hour < 23 ? 2 : activity(hour).buses;
   const draws: { y: number; draw: () => void }[] = [];
   routes.forEach((route, i) => {
-    for (const [index, { p }] of route.segments.entries()) {
-      if (!p.station) continue;
-      const { dx, dy } = route.segments[(index + route.segments.length - 1) % route.segments.length];
-      const x = p.x - setback * dx,
-        y = p.y - setback * dy + 10;
+    const service = departures(route, i, count, t);
+    const clipped = (x: number, y: number) =>
+      viewport &&
+      (x + 56 < viewport.left || x - 56 > viewport.right || y + 45 < viewport.top || y - 52 > viewport.bottom);
+    for (const { index, departure, x, y } of route.stations) {
+      if (clipped(x, y)) continue;
       draws.push({
         y,
         draw: () => {
@@ -227,6 +274,21 @@ export function transit(
             c.fillRect(x - 19, y - 15, 18, 3);
             c.fillStyle = '#c18e58';
             c.fillRect(x - 16, y - 4, 11, 3);
+            const eta = service.secondsUntil(departure);
+            c.fillStyle = night > 0.4 ? '#ffeaa155' : '#12394a';
+            c.fillRect(x - 15, y - 12, 10, 4);
+            c.fillStyle = eta <= 2.8 ? '#69ffc7' : '#ffd062';
+            for (let led = 0; led < Math.max(1, Math.min(4, Math.ceil((20 - eta) / 5))); led++)
+              c.fillRect(x - 14 + led * 2, y - 11, 1, 2);
+            if (eta > 6 && eta < 23) {
+              // A commuter waiting under cover before joining the front queue.
+              c.fillStyle = '#e6b383';
+              c.fillRect(x - 11, y - 9, 3, 3);
+              c.fillStyle = route.color;
+              c.fillRect(x - 12, y - 6, 5, 4);
+              c.fillStyle = '#1a2742';
+              c.fillRect(x - 10, y - 2, 4, 2);
+            }
           }
           c.fillStyle = '#243444';
           c.fillRect(x, y - 15, 2, 15);
@@ -238,8 +300,9 @@ export function transit(
         },
       });
     }
-    for (let j = 0; j < count; j++) {
-      const p = position(route, t + cycle * (i + Math.round((j * route.duration) / (cycle * count))));
+    for (const time of service.times) {
+      const p = position(route, time);
+      if (clipped(p.x, p.y)) continue;
       draws.push({ y: p.y, draw: () => bus(c, p, route.color, i, night, wet, rain) });
     }
   });

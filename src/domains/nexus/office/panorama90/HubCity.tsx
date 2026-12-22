@@ -149,8 +149,17 @@ export default function HubCity(props: Props) {
       drag = undefined;
     };
     el.addEventListener('wheel', wheel, { passive: false });
-    raf = requestAnimationFrame(frame);
+    function visibility() {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) {
+        dirty = true;
+        raf = requestAnimationFrame(frame);
+      }
+    }
+    document.addEventListener('visibilitychange',visibility);
+    visibility();
     return () => {
+      document.removeEventListener('visibilitychange',visibility);
       window.clearTimeout(save);
       if (!state.current.watchOnly) persist(view.current);
       el.ondblclick = null;

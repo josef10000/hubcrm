@@ -1,4 +1,5 @@
 import {
+  Clapperboard, Music, FolderOpen,
   LayoutDashboard,
   DollarSign,
   Target,
@@ -50,6 +51,17 @@ export const navGroups: NavigationGroup[] = [
       { icon: FolderKanban, label: 'Hub Office', path: '/workspace' },
       { icon: Bot, label: 'Escritório de Agentes', path: '/workspace/office' },
       { icon: Calendar, label: 'Agenda & Prazos', path: '/calendar' }
+    ]
+  },
+  {
+    id: 'media',
+    label: 'Hub Media',
+    icon: Clapperboard,
+    items: [
+      {icon: Clapperboard, label:'Hub Media', path:'/media'},
+      {icon: Music, label:'Hub Music',path:'/media/music'},
+      {icon: Tv,label:'Hub Cinema',path:'/media/cinema'},
+      {icon: FolderOpen,label:'Central de arquivos',path:'/media/files'},
     ]
   },
   {

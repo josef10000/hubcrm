@@ -1,3 +1,5 @@
+import { backupHealth } from './backup-health.mjs';
+import { normalizeMediaResult } from './media-intents.mjs';
 import { probeAkita } from './ai-memory.mjs';
 import { createTelegramReceiver } from './telegram.mjs';
 import { createServer } from 'node:http';
@@ -107,6 +109,7 @@ export function createGateway(config, dependencies = {}) {
     active.delete(execution.id);
     city?.mission(execution,claim.agent?.id,result.status==='completed'?'mission_done':'mission_error');
     result.resultText = redactSecrets(result.resultText, { ...taskRuntime?.credentials, ...runtime?.credentials, stt: config.stt.key, mcp: mcpToken }, config.token);
+    if (result.status === 'completed') result.resultText = normalizeMediaResult(execution, result.resultText);
     const pending = { executionId: execution.id, leaseToken, ...result, artifactLinks: [] };
     await writeFile(join(paths.results, `${execution.id}-${execution.attempt}.json`), JSON.stringify(pending), { mode: 0o600 });
     await flushResults();
@@ -136,7 +139,7 @@ export function createGateway(config, dependencies = {}) {
       await hub('heartbeat', {
         workerId: config.workerId, version: GATEWAY_VERSION,
         ...(hermesHealth.version ? { hermesVersion: hermesHealth.version } : {}),
-        services: { akita: memoryHealth, hermes: hermesHealth, telegram: telegramHealth, stt: config.stt.baseUrl && config.stt.key && config.stt.model
+        services: { backup: await backupHealth(), akita: memoryHealth, hermes: hermesHealth, telegram: telegramHealth, stt: config.stt.baseUrl && config.stt.key && config.stt.model
           ? { status: 'unknown', note: 'STT configured; availability is checked on transcription.' }
           : { status: 'unavailable', note: 'STT is not configured.' } }, host: await hostFacts(),
       });

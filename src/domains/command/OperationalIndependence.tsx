@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { growthRequest } from '@/shared/growth/growthApi';
-import type { Run } from '@/shared/automation';
+import { isRequest, type Run } from '@/shared/automation';
 
 export function autonomySample(runs: Run[]) {
   const recent = runs.filter(run => run.flow && run.flow.trigger !== 'manual' && ['completed', 'failed', 'cancelled'].includes(run.status));
   const completed = recent.filter(run => run.status === 'completed');
-  const withoutApproval = completed.filter(run => !run.flow?.steps?.some(step => step.kind === 'approval'));
+  const withoutApproval = completed.filter(run => !run.flow?.steps?.some(step => step.kind === 'approval' || isRequest(step.kind)));
   return { total: recent.length, completed: completed.length, withoutApproval: withoutApproval.length, share: recent.length ? withoutApproval.length / recent.length : null };
 }
 

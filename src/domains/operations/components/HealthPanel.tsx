@@ -17,15 +17,15 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
   const { usage, policy, runtime, connections, executions, agents } = data;
   const masked = useHubPrivacy();
   const show = (value: string | number) => masked ? '****' : value;
-  const fresh = gatewayIsFresh(runtime);
+  const fresh = !stale && Boolean(runtime && runtime.lastSeenAtMs <= Date.now()) && gatewayIsFresh(runtime);
   const host = runtime?.host;
   const enabled = connections.filter(item => item.enabled);
   const connectionErrors = enabled.filter(item => item.status === 'error');
   const waiting = executions.filter(item => item.status === 'queued' || item.status === 'awaiting_connection');
   const running = executions.filter(item => item.status === 'running');
   const services = Object.entries(runtime?.services || {});
-  const pendingServices = ['hermes','postgres','ai-memory','backup','evolution','telegram','stt'].filter(name=>!runtime?.services?.[name]);
-  const backup = services.find(([name]) => /^(backup|backups)$/i.test(name))?.[1];
+  const pendingServices = ['hermes','postgres','akita','backup','evolution','telegram','stt'].filter(name=>!runtime?.services?.[name]);
+  const backup = (fresh ? services : []).find(([name]) => /^(backup|backups)$/i.test(name))?.[1];
   const healthSummary = [
     { label: 'Gateway da VPS', value: fresh ? 'Sinal recente' : runtime ? 'Sinal antigo' : 'Aguardando conexão', note: 'Último sinal · ' + show(formatDate(runtime?.lastSeenAtMs)), icon: Server, tone: fresh ? 'success' : 'warning' },
     { label: 'Conexões habilitadas', value: show(enabled.length), note: connectionErrors.length ? show(connectionErrors.length) + ' com erro informado' : 'Consulte a verificação de cada provedor abaixo', icon: Cable, tone: connectionErrors.length ? 'critical' : 'neutral' },

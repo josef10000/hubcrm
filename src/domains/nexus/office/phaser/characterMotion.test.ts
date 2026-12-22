@@ -60,3 +60,12 @@ it("does not hand over a second parcel or deliver through a wall",()=>{
     expect(storyBeat(action,false,true,3100).item).toBe("box");
   }
 });
+it("synchronizes the interview, sketches and coffee after both actors arrive", () => {
+  for (const action of ["interview", "brief", "toast"]) {
+    expect(storyBeat(action, true, false, 1500)).toEqual({});
+  }
+  expect(storyBeat("interview", false, true, 600)).toMatchObject({ item: "phone", pose: "read" });
+  expect(storyBeat("brief", true, true, 600).item).toBe("papers");
+  expect(storyBeat("brief", false, true, 3300).item).toBe("papers");
+  for (const lead of [true, false]) expect(storyBeat("toast", lead, true, 2500).pose).toBe("drink");
+});
