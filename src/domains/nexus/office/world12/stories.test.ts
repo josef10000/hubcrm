@@ -56,7 +56,12 @@ describe('Hub City TV 14', () => {
   });
   it('retains social bonds when expanding the TV map and seats visitors in all new venues', () => {
     let value = '';
-    vi.stubGlobal('localStorage', { getItem: () => value, setItem: (_k: string, v: string) => { value = v; } });
+    vi.stubGlobal('localStorage', {
+      getItem: () => value,
+      setItem: (_k: string, v: string) => {
+        value = v;
+      },
+    });
     try {
       const previous = createSimulation(floors.slice(0, 42));
       previous.tick(start);
@@ -125,5 +130,40 @@ it('keeps the night shift out of daytime and picnic scenes out of rain', () => {
   for (let j = 0; j < 720; j++) {
     sim.tick(start + j * 5000);
     expect(sim.story()?.title ?? '').not.toMatch(/madrugada|Piquenique|Sessão da noite|amanhecer/);
+  }
+});
+
+it('continues each serial on distinct local days after closing the TV and preserves every host', () => {
+  let value = '';
+  vi.stubGlobal('localStorage', {
+    getItem: () => value,
+    setItem: (_key: string, v: string) => {
+      value = v;
+    },
+  });
+  try {
+    let protagonists: string[] = [];
+    const titles = new Set<string>();
+    for (let day = 0; day < 9; day++) {
+      const sim = createSimulation(floors);
+      const today = start + day * 86400000;
+      let seen = false;
+      for (let i = 0; i < 120; i++) {
+        const cast = sim.tick(today + i * 5000);
+        expect(new Set(cast.map((a) => a.floorId)).size).toBe(52);
+        const scene = sim.story();
+        if (!scene?.chapter) continue;
+        expect(scene.chapter).toBe((day % 3) + 1);
+        if (day % 3 === 0) protagonists = [scene.lead, scene.peer];
+        expect([scene.lead, scene.peer]).toEqual(protagonists);
+        titles.add(scene.title);
+        seen = true;
+      }
+      expect(seen).toBe(true);
+      sim.save();
+    }
+    expect(titles.size).toBe(9);
+  } finally {
+    vi.unstubAllGlobals();
   }
 });

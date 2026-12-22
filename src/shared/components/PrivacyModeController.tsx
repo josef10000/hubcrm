@@ -1,3 +1,4 @@
+import {challengeFor,finishChallenge,TotpInput,type Challenge} from '@/shared/components/TotpChallenge';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -38,6 +39,7 @@ export function PrivacyModeController() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [challenge,setChallenge]=useState<Challenge|null>(null);
   const [busy, setBusy] = useState(false);
   const [maskRects, setMaskRects] = useState<Array<{ left: number; top: number; width: number; height: number }>>([]);
   const active = user ? (savedState.uid === user.uid ? savedState.active : readPrivacyMode(user.uid)) : false;
@@ -53,6 +55,16 @@ export function PrivacyModeController() {
     setPassword('');
     setError('');
   }, [user?.uid]);
+
+  useEffect(() => {
+    // Lock all open monitors. Unlock still requires reauthentication in this tab.
+    if(!user)return;
+    const lock=(e:StorageEvent)=>{
+      if(e.key===storageKey(user.uid)&&e.newValue==='enabled')setSavedState({uid:user.uid,active:true});
+    };
+    window.addEventListener('storage',lock);
+    return ()=>window.removeEventListener('storage',lock);
+  },[user]);
 
   useEffect(() => {
     const openDialog = () => {
@@ -130,7 +142,7 @@ export function PrivacyModeController() {
   }, [active]);
 
   useEffect(() => {
-    if (!dialogOpen) return;
+    if (!dialogOpen){setChallenge(null);setPassword('');return;}
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !busy) setDialogOpen(false);
     };
@@ -156,7 +168,10 @@ export function PrivacyModeController() {
     setBusy(true);
     setError('');
     try {
-      if (hasPasswordProvider) {
+      if(challenge){
+        const result=await finishChallenge(challenge,event.currentTarget as HTMLFormElement);
+        if(result.user.uid!==user.uid)throw new Error();
+      }else if (hasPasswordProvider) {
         if (!currentUser.email || !password) {
           setError('Digite a senha da sua conta para continuar.');
           return;
@@ -173,6 +188,8 @@ export function PrivacyModeController() {
         return;
       }
 
+      if(auth.currentUser?.uid!==user.uid)throw new Error();
+      setChallenge(null);
       const next = !active;
       try {
         localStorage.setItem(storageKey(user.uid), next ? 'enabled' : 'disabled');
@@ -184,6 +201,8 @@ export function PrivacyModeController() {
       setDialogOpen(false);
       setPassword('');
     } catch (cause) {
+      const pending=challengeFor(cause);
+      if(pending){setChallenge(pending);setPassword('');return;}
       const code = typeof cause === 'object' && cause && 'code' in cause ? String(cause.code) : '';
       setError(code === 'auth/wrong-password' || code === 'auth/invalid-credential'
         ? 'A senha não confere. Tente novamente.'
@@ -221,7 +240,7 @@ export function PrivacyModeController() {
               </div>
               <button type="button" onClick={closeDialog} disabled={busy} aria-label="Fechar" className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white disabled:opacity-40"><X size={17}/></button>
             </div>
-            {hasPasswordProvider ? <>
+            {challenge?<TotpInput/>:hasPasswordProvider ? <>
               <label htmlFor="privacy-confirm-password" className="mb-2 block text-xs font-medium text-slate-300">Senha da sua conta</label>
               <div className="relative">
                 <KeyRound size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true"/>

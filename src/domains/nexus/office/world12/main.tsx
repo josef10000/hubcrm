@@ -109,7 +109,7 @@ function Viewer() {
     if (floor)
       recent.current = [visible, ...recent.current.filter((id) => id !== visible)].slice(0, floors.length - 1);
     const i = next === mode ? ++index.current : (index.current = 0);
-    setShot(choose(next, i, floors, current, recent.current, simulation.event()));
+    setShot(choose(next, i, floors, current, recent.current, simulation.event(), climate.conditions));
     setAgents(current);
     setMode(next);
     try {
@@ -182,8 +182,22 @@ function Viewer() {
     }
   }
   const caption =
-    playing?.title ??
-    (shot.title && locals.some((a) => a.id === shot.follow) ? shot.title : (floor?.name ?? 'Carapicuíba'));
+    (playing?.chapter
+      ? 'Capítulo ' + playing.chapter + ' · ' + playing.title + ' · ' + playing.names
+      : playing?.title) ??
+    (shot.title && (shot.id === 'city' || locals.some((a) => a.id === shot.follow))
+      ? shot.title
+      : (floor?.name ?? 'Carapicuíba'));
+  const [premiere, showPremiere] = useState(false);
+  useEffect(() => {
+    if (!playing?.chapter) {
+      showPremiere(false);
+      return;
+    }
+    showPremiere(true);
+    const id = window.setTimeout(() => showPremiere(false), 5200);
+    return () => window.clearTimeout(id);
+  }, [playing?.episode, playing?.chapter]);
   const levels = { economy: 'Econômico', balanced: 'Equilibrado', high: 'Alto' };
   return (
     <OfficeWeather.Provider value={climate}>
@@ -249,6 +263,27 @@ function Viewer() {
               )}
             </section>
             <div key={visible} className="fade" />
+            {premiere && playing?.chapter && !show && (
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '6vh',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  background: '#061220bc',
+                  padding: '.65rem 1.15rem',
+                  borderRadius: '1rem',
+                  textAlign: 'center',
+                  pointerEvents: 'none',
+                }}
+              >
+                <strong>
+                  {playing.title} · {playing.chapter}/3
+                </strong>
+                <br />
+                {playing.names}
+              </div>
+            )}
             <aside>
               <p>{notice || (audio.failed ? 'Áudio indisponível' : caption + ' · ' + modes[mode])}</p>
               <nav aria-label="Exibição da Hub City">

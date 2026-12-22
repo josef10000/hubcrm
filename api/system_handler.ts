@@ -15,6 +15,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'my-access': {
+        const {default:myAccess}=await import('./_handlers/myAccess.js');
+        return await myAccess(req,res);
+      }
       case 'revoke-my-sessions': {
         res.setHeader('Cache-Control', 'no-store');
         if (req.method !== 'POST') return res.status(405).json({error: 'Método não permitido.'});

@@ -1,3 +1,4 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import {
   collection,
   doc,
@@ -5,7 +6,6 @@ import {
   getDoc,
   addDoc,
   updateDoc,
-  deleteDoc,
   query,
   orderBy,
   serverTimestamp,
@@ -107,8 +107,7 @@ export const offerService = {
   async deleteOffer(orgId: string, offerId: string): Promise<void> {
     if (!orgId) throw new Error("orgId is required");
     try {
-      const docRef = doc(db, 'organizations', orgId, 'offer_blueprints', offerId);
-      await deleteDoc(docRef);
+      await moveToTrash(orgId, 'offer_blueprints', offerId);
     } catch (error) {
       console.error('Error deleting offer:', error);
       throw error;

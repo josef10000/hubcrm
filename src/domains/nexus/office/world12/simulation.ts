@@ -1,4 +1,4 @@
-import { stories, type Episode } from './stories';
+import { stories, dayNumber, validSeries, type Series, type Episode } from './stories';
 import { calendar } from './calendar';
 import type { OfficeAgent, OfficeFloor } from '../officeModel';
 import { affinity, lifeProfile, lifeSeed } from '../lifeProfile';
@@ -40,6 +40,12 @@ function roomsOf(floor: OfficeFloor, level: number) {
       atelier: 'Exposição coletiva',
       cafe: 'Degustação de cafés',
       sport: 'Jogo amistoso',
+      aquarium: 'Hora de alimentar os peixes',
+      workshop: 'Oficina aberta',
+      photo: 'Retratos da equipe',
+      auditorium: 'Encontro de criadores',
+      courts: 'Treino em duplas',
+      fair: 'Festival de bairro',
       plaza: 'Feira da praça',
     };
     return {
@@ -76,6 +82,7 @@ export function createSimulation(floors: OfficeFloor[]) {
   const rooms = floors.flatMap(roomsOf);
   const reception = rooms.findIndex((r) => r.key === 'reception');
   const theatre = stories(rooms);
+  let series: Series | undefined;
   let episode: Episode | undefined,
     nextStory = 0,
     last: number[] = [],
@@ -123,20 +130,20 @@ export function createSimulation(floors: OfficeFloor[]) {
       const raw = localStorage.getItem(storageKey);
       if (!raw || raw.length > 64000) return;
       const data = JSON.parse(raw);
-      if (
-        !inRange(data.step, now) ||
-        !Array.isArray(data.residents) ||
-        data.residents.length !== count
-      )
-        return;
+      if (!inRange(data.step, now) || !Array.isArray(data.residents) || data.residents.length !== count) return;
       // A larger campus changes room indices. Keep personal history but reseed
       // seats so new places also have visitors from the first frame.
       const expanded = data.layout !== layout;
       if (expanded) {
         const old = JSON.parse(data.layout);
         const ids = new Set(rooms.map((r) => JSON.stringify([r.floor.id, r.area.id])));
-        if (!Array.isArray(old) || !old.length || old.length >= rooms.length ||
-          old.some((pair) => !ids.delete(JSON.stringify(pair)))) return;
+        if (
+          !Array.isArray(old) ||
+          !old.length ||
+          old.length >= rooms.length ||
+          old.some((pair) => !ids.delete(JSON.stringify(pair)))
+        )
+          return;
       }
       const valid = data.residents.every(
         (p: Resident, i: number) =>
@@ -150,9 +157,15 @@ export function createSimulation(floors: OfficeFloor[]) {
       );
       if (valid) {
         residents = expanded
-          ? residents.map((seat, i) => ({ ...data.residents[i], room: seat.room, next: -1, remaining: seat.remaining }))
+          ? residents.map((seat, i) => ({
+              ...data.residents[i],
+              room: seat.room,
+              next: -1,
+              remaining: seat.remaining,
+            }))
           : data.residents;
         step = data.step;
+        if (!expanded && validSeries(data.series, count, data.step)) series = data.series;
         const e = !expanded && data.episode;
         if (
           e &&
@@ -179,7 +192,10 @@ export function createSimulation(floors: OfficeFloor[]) {
   function save() {
     if (step === undefined) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ layout, step, residents, episode, nextStory, last }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ layout, step, residents, episode, nextStory, last, series }),
+      );
     } catch {
       /* Continue in memory if the browser disallows storage. */
     }
@@ -189,14 +205,26 @@ export function createSimulation(floors: OfficeFloor[]) {
   // Two-minute gatherings every twelve minutes, rotating through real venues.
   function gathering(t: number) {
     if (!venues.length || t % 144 >= 24) return;
-    return venues[Math.floor(t / 144) % venues.length];
+    const slot = Math.floor(t / 144);
+    for (let i = 0; i < venues.length; i++) {
+      const venue = venues[(slot + i) % venues.length];
+      if (!rain || !venue.outside) return venue;
+    }
   }
 
-  function advance(t: number) {
+  function advance(t: number, live: boolean) {
     const day = calendar(t * stepMs);
     const { hour } = day;
     if (t >= nextStory) {
-      episode = theatre.begin(t, day, rain, residents, last);
+      episode = theatre.begin(t, day, rain, residents, last, series);
+      // Never consume tomorrow's chapter while catching up a hidden tab.
+      if (live && episode && (!series || series.day < dayNumber(t))) {
+        const part = theatre.chapter(t, episode, series);
+        if (part) {
+          series = part.series;
+          episode = part.episode;
+        }
+      }
       if (episode) last = [episode.script, ...last.filter((i) => i !== episode?.script)].slice(0, 5);
       nextStory = t + 44 + (t % 9);
     }
@@ -223,7 +251,14 @@ export function createSimulation(floors: OfficeFloor[]) {
     residents.forEach((p, i) => {
       groups[p.room].push(i);
       occupancy[rooms[p.room].level]++;
-      if (p.next === -1 && i !== episode?.lead && i !== episode?.peer) hosts[rooms[p.room].level]++;
+      if (
+        p.next === -1 &&
+        i !== episode?.lead &&
+        i !== episode?.peer &&
+        i !== series?.lead &&
+        i !== series?.peer
+      )
+        hosts[rooms[p.room].level]++;
     });
     residents.forEach((p, i) => {
       const { seed, agent, home, profile } = people[i];
@@ -243,14 +278,23 @@ export function createSimulation(floors: OfficeFloor[]) {
         remember(residents[peer], i, gain);
       }
       if (--p.remaining > 0) return;
-      const wasHost = p.next === -1;
+      // Recurring protagonists remain visitors, so a sequel never empties a floor.
+      const guest = i === series?.lead || i === series?.peer;
+      const wasHost = p.next === -1 && !guest;
+      const active =
+        profile.rhythm === 'early'
+          ? hour >= 6 && hour < 11
+          : profile.rhythm === 'day'
+            ? hour >= 11 && hour < 18
+            : hour >= 18 && hour < 23;
       let target = p.next;
       p.next = -1;
       if (target === -1) {
         let best = -Infinity;
         rooms.forEach((room, j) => {
           // Leave a host on quiet floors until a visitor can take over.
-          if (room.level !== here.level && hosts[here.level] <= 1) return;
+          if (wasHost && room.level !== here.level && hosts[here.level] <= 1) return;
+          if (guest && room.outside) return;
           const crowd = occupancy[room.level];
           const friend = p.friends.find((b) => residents[b.peer].room === j);
           const favorite = [profile.favorite, profile.circle, profile.sport].some((key) => key === room.key);
@@ -261,6 +305,13 @@ export function createSimulation(floors: OfficeFloor[]) {
             (groups[j].length && p.room !== j ? p.company / 2 : 0) +
             (friend ? 10 + friend.strength / 3 : 0) +
             (favorite ? 24 : 0) +
+            (room.key === profile.interest ? (active ? 48 : 18) : 0) +
+            (profile.temperament === 'curious' && !crowd ? 20 : 0) +
+            (profile.temperament === 'reserved' && room.quiet ? 14 : 0) +
+            (profile.temperament === 'competitive' && ['game', 'bowling', 'courts', 'arena'].includes(room.key)
+              ? 23
+              : 0) +
+            (profile.temperament === 'methodical' && j === home ? 17 : 0) +
             (j === home && !day.off && hour >= 8 && hour < 18 ? 18 : 0) +
             (day.popular.includes(room.key) ? 43 : 0) -
             (room.outside && (rain || night) ? 50 : 0) +
@@ -289,7 +340,7 @@ export function createSimulation(floors: OfficeFloor[]) {
       }
       // Phaser owns physical departure, lift queue and arrival for each change of floor.
       if (wasHost) hosts[here.level]--;
-      if (p.next === -1) hosts[rooms[target].level]++;
+      if (p.next === -1 && !guest) hosts[rooms[target].level]++;
       occupancy[here.level]--;
       occupancy[rooms[target].level]++;
       p.room = target;
@@ -303,7 +354,8 @@ export function createSimulation(floors: OfficeFloor[]) {
     if (!nextStory) nextStory = current + 3;
     if (step === current && snapshot.length) return snapshot;
     step = Math.max(Math.min(current, step ?? current), current - catchUpSteps);
-    while (step < current) advance(++step);
+    while (step < current) advance(++step, step === current);
+    if (series && series.day < dayNumber(current) && !episode) nextStory = Math.min(nextStory, current + 2);
     const special = gathering(current);
     snapshot = residents.map((p, i) => {
       const { agent, profile } = people[i];
@@ -352,6 +404,9 @@ export function createSimulation(floors: OfficeFloor[]) {
       episode: episode.start,
       until: part.until * stepMs,
       title: part.title,
+      chapter:
+        series && series.lead === episode.lead && series.peer === episode.peer ? series.chapter + 1 : undefined,
+      names: people[episode.lead].agent.name + ' e ' + people[episode.peer].agent.name,
     };
   }
   return {

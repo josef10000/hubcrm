@@ -1,3 +1,4 @@
+import MonteCarlo from './lab15/MonteCarlo';
 import Future from './strategy14/Future';
 import { useQuery } from '@tanstack/react-query';
 import { ScenarioSummary, HorizonPicker } from './ScenarioSummary';
@@ -140,6 +141,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
                       note="Após devoluções, antes dos custos"
                     />
                   </div>
+                  {effective && <MonteCarlo plan={effective}/>}
                   {effective && <Future plan={effective}/>}
                   <HorizonPicker value={horizon} onChange={setHorizon} days={p.days} />
                   {period ? <ProjectionTable period={period} /> : (

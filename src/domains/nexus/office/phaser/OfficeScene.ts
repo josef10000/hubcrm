@@ -1,3 +1,4 @@
+import {finishFloor,venuePose,handoff} from './craft15';
 import {tableService} from "./tableService";
 import {Matches} from './matches';
 import {paintPetWalk} from './petMotion';
@@ -366,7 +367,9 @@ export class OfficeScene extends Phaser.Scene {
     if(campus)drawCampus(ctx,campus);
     if(gallery)drawMuseum(ctx);
     const scenery=this.activityKey==="cinema"?[]:drawVenueScenery(ctx,this.state.areas,this.state.props);
-    floorDetails(ctx,this.activityKey??campus??venueOf(this.state.areas[0])??'');
+    const roomKey=this.activityKey??campus??venueOf(this.state.areas[0])??'';
+    floorDetails(ctx,roomKey);
+    finishFloor(ctx,roomKey,this.kit);
     ctx.restore();
     this.overlay=(campus||this.kit)?this.add.graphics().setScale(stretch,1).setDepth(-2).setData('officeProp',true):undefined;
     this.cutaways=[];
@@ -1183,7 +1186,7 @@ export class OfficeScene extends Phaser.Scene {
         cafe&&usingKit ? cafePose : social?.pose ?? (
         briefing&&stationary&&arrived&&!still&&Math.floor(time/3200)%2===(employee?.briefingSeat===1?0:1)?'talk':
         actor.lap?'run':
-        usingKit ? outdoorPose(plan.label)??(this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
+        usingKit ? venuePose(this.activityKey??'',plan.label,useTime)??outdoorPose(plan.label)??(this.activityKey==='nap'?'sleep':this.activityKey==='sport'?'use':
           this.activityKey==='music'&&plan.stationIndex===3?'talk':
           plan.label==='Lendo'?'read':
           this.activityKey==='bowling' && useTime%4500>=850?'stand':
@@ -1244,15 +1247,15 @@ export class OfficeScene extends Phaser.Scene {
         const previous=this.carried.get(agent.id);
         item=plan?.tray?'tray':previous && previous.until>time?previous.item:undefined;
       }else if(plan && !departing){
-        const pickup:HeldItem|undefined=['Pegando água','Hidratação','Água de coco'].includes(plan.label)?'water':
+        const pickup:HeldItem|undefined=(usingKit?handoff(this.activityKey??'',plan.label,useTime):undefined)??(['Pegando água','Hidratação','Água de coco'].includes(plan.label)?'water':
           this.activityKey==='trucks' && useTime>1900 && ['Pedindo lanche','Lanche'].includes(plan.label)?'tray':
           plan.label==='Lendo'||plan.label==='Folheando revistas'||plan.label==='Escolhendo livro'&&useTime>1700||plan.label==='Devolvendo livro'&&useTime<1500?'book':
           plan.label==='Consultando rotas'||plan.label==='Bilhete'||plan.label==='Recarga'?'phone':
           plan.label==='Desenhando'?'papers':
           usingKit && this.activityKey==='market' && (plan.stationIndex??9)<6 && useTime>1800?'shopping':
           furnishing?.kind==='weights'?'dumbbell':
-          pose==='drink'||(usingKit&&(this.activityKey==='cafe'||plan.label.includes('café'))&&useTime>=1800)?'coffee':undefined;
-        if(pickup && !['phone','papers','sticks','dumbbell'].includes(pickup))this.carried.set(agent.id,{item:pickup,until:time+(pickup==='book'?28000:12000)});
+          pose==='drink'||(usingKit&&(this.activityKey==='cafe'||plan.label.includes('café'))&&useTime>=1800)?'coffee':undefined);
+        if(pickup && !['phone','papers','sticks','dumbbell','controller','paddle'].includes(pickup))this.carried.set(agent.id,{item:pickup,until:time+(pickup==='book'||pickup==='tray'?28000:12000)});
         else if(useTime>3000||plan.label==="Devolvendo livro")this.carried.delete(agent.id);
         if(pickup!=='dumbbell')item=pickup;
         if(usingKit && this.activityKey==='music' && plan.stationIndex===1)item='sticks';

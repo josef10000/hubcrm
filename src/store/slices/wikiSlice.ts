@@ -1,6 +1,7 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { StateCreator } from 'zustand';
 import { 
-  collection, doc, setDoc, deleteDoc, 
+  collection, doc, setDoc,
   updateDoc, arrayUnion
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -51,7 +52,7 @@ export const createWikiSlice: StateCreator<
     const orgId = get().effectiveOrgId;
     if (!orgId) return;
     try {
-      await deleteDoc(doc(db, 'organizations', orgId, 'wikiArticles', articleId));
+      await moveToTrash(orgId, 'wikiArticles', articleId);
       toast.success('Artigo removido.');
     } catch (err) {
       console.error("[WikiSlice] Error deleting wiki:", err);

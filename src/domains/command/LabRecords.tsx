@@ -1,3 +1,5 @@
+import { useEditHistory } from './recovery15/useEditHistory';
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useEffect, useState, type ReactNode } from 'react';
 import { collection, doc, limit, onSnapshot, orderBy, query, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -59,9 +61,11 @@ export function LabRecords<T>({ orgId, bucket, create, valid, children }: Props<
       ),
     [orgId, bucket, count, valid],
   );
+  const history=useEditHistory(current,value=>{setCurrent(value);setDirty(true);setConfirm(false);setStatus('');});
   function open(id: string) {
     const next = rows.find((row) => row.id === id);
     if (id && !next) return;
+    history.reset();
     setCurrent(next ?? { id: '', name: '', value: create(), version: 0, updatedAt: 0 });
     setConfirm(false);
     setStatus('');
@@ -69,6 +73,7 @@ export function LabRecords<T>({ orgId, bucket, create, valid, children }: Props<
     setPending(null);
   }
   function edit(change: Partial<RecordData<T>>) {
+    history.remember();
     setCurrent({ ...current, ...change });
     setDirty(true);
     setStatus('');
@@ -87,17 +92,18 @@ export function LabRecords<T>({ orgId, bucket, create, valid, children }: Props<
       updatedAt: Date.now(),
     };
     try {
-      await runTransaction(db, async (tx) => {
+      if (mode === 'remove') await moveToTrash(orgId,bucket,current.id,current.version);
+      else await runTransaction(db, async (tx) => {
         if (existing && (await tx.get(ref)).data()?.version !== current.version) throw new Error('stale');
-        if (mode === 'remove') tx.delete(ref);
-        else tx.set(ref, next);
+        tx.set(ref, next);
       });
       if (mode === 'remove') open('');
       else {
+        history.reset();
         setCurrent({ ...next, id: ref.id });
         setDirty(false);
       }
-      setStatus(mode === 'remove' ? 'Registro excluído.' : 'Registro salvo.');
+      setStatus(mode === 'remove' ? 'Registro enviado à lixeira.' : 'Registro salvo.');
     } catch (e) {
       setStatus(
         e instanceof Error && e.message === 'stale'
@@ -142,6 +148,8 @@ export function LabRecords<T>({ orgId, bucket, create, valid, children }: Props<
             onChange={(e) => edit({ name: e.target.value })}
           />
         </label>
+        <button type="button" className={action} disabled={!history.canUndo} onClick={history.undo}>Desfazer</button>
+        <button type="button" className={action} disabled={!history.canRedo} onClick={history.redo}>Refazer</button>
         <button className={action} disabled={!canSave} onClick={() => void save('write')}>
           {saving ? 'Aguarde…' : 'Salvar'}
         </button>

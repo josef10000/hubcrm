@@ -144,13 +144,35 @@ const foodcourt = venue(
     });
     for (const x of sides) {
       bench(p, x, 208);
-      for (const d of [-18, 18]) p.oval(x + d, 203, 10, 6, ivory);
+      for (const d of [-20, 20]) {
+        p.block(x + d - 12, 221, 24, 13, '#60373a', '#984f43');
+        p.r(x + d - 11, 224, 22, 2, amber);
+      }
     }
   },
-  (g, t, o) =>
+  (g, t, o, _online, elapsed) =>
     o.forEach((i) => {
-      if (i < 4) light(g, row[i] - 16, 109, Math.floor((t / 120) % 33), 3, 0xffffbc);
-      else oval(g, sides[Math.floor((i - 4) / 2)] + (i % 2 ? 18 : -18), 203, 13 - ((t / 680) % 9), 6, 0xea7848);
+      const age = elapsed?.get(i) ?? 0;
+      if (i < 4) {
+        const x = row[i];
+        light(g, x - 16, 109, 32, 3, 0x332438);
+        light(g, x - 16, 109, Math.min(32, Math.round(age / 125)), 3, age < 4000 ? 0xffd976 : 0x72fdae);
+        if (age > 2300 && age < 4100) {
+          light(g, x - 10, 116, 20, 3, 0xebdabb);
+          oval(g, x, 115, 12, 5, 0xff8b50);
+        }
+      } else {
+        const x = sides[Math.floor((i - 4) / 2)] + (i % 2 ? 20 : -20);
+        light(g, x - 13, 205, 26, 11, 0x6c4035);
+        oval(g, x - 2, 210, 16, 9, 0xfff6de);
+        if (age < 16200) oval(g, x - 2, 210, 12 - Math.floor(age / 1900), 6, 0xea7848);
+        light(g, x + 8, 205, 4, 6, 0xbde6ec);
+        if (age < 6500)
+          for (let j = 0; j < 3; j++) {
+            const v = (age / 180 + j * 4) % 12;
+            light(g, x - 5 + j * 3 + Math.sin(v), 205 - v, 1, 2, 0xffffff, 0.5 - v * 0.035);
+          }
+      }
     }),
 );
 const aquarium = venue(

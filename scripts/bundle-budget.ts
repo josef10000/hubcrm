@@ -39,12 +39,16 @@ export function bundleBudget(): Plugin {
         }
 
         const entry = chunks.find(chunk => chunk.isEntry && chunk.facadeModuleId?.endsWith('/index.html'));
+        const workspace = chunks.find(chunk => chunk.moduleIds.some(id => id.endsWith('/src/App.tsx')));
         const canvas = chunks.find(chunk => chunk.facadeModuleId?.endsWith('/CanvasEditorView.tsx'));
-        if (!entry || !canvas) {
+        if (!entry || !canvas || !workspace) {
           return this.error('Os pontos de entrada da aplicação e do Canvas são necessários para medir os bundles.');
         }
 
-        const startupFiles = staticFiles(entry.fileName);
+        const login = staticFiles(entry.fileName);
+        // The Canvas is only mounted after authentication. Keep its marginal
+        // budget independent of the shared application and keep both limits.
+        const startupFiles = new Set([...login, ...staticFiles(workspace.fileName)]);
         const startupBytes = gzipBytes(startupFiles);
         const canvasBytes = gzipBytes([...staticFiles(canvas.fileName)].filter(name => !startupFiles.has(name)));
         const officeEngine = chunks.filter(chunk => chunk.fileName.includes('office-phaser-engine'));
@@ -55,10 +59,11 @@ export function bundleBudget(): Plugin {
           ...(gzipSync(chunk.code).byteLength > 400_000 ? ['Motor do Office ultrapassou 400000 B gzip.'] : []),
         ]);
 
-        this.info(`Inicialização: ${startupBytes} B gzip. Entrada do Canvas: ${canvasBytes} B gzip além da inicialização.`);
+        this.info(`Acesso: ${gzipBytes(login)} B gzip. Inicialização autenticada: ${startupBytes} B gzip. Entrada do Canvas: ${canvasBytes} B gzip além da inicialização.`);
 
         const failures = [
           ...officeFailures,
+          ...(gzipBytes(login) > 350000 ? ['Acesso ultrapassou 350000 B gzip.'] : []),
           ...oversized.map(chunk => `${chunk.fileName} ultrapassou ${MAX_JAVASCRIPT_CHUNK_BYTES} B de JavaScript.`),
           ...(startupBytes > MAX_STARTUP_GZIP_BYTES ? [`Inicialização ultrapassou ${MAX_STARTUP_GZIP_BYTES} B gzip.`] : []),
           ...(canvasBytes > MAX_CANVAS_ENTRY_GZIP_BYTES ? [`Entrada do Canvas ultrapassou ${MAX_CANVAS_ENTRY_GZIP_BYTES} B gzip.`] : []),

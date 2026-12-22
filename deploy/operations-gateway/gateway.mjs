@@ -1,3 +1,4 @@
+import { probeAkita } from './ai-memory.mjs';
 import { createTelegramReceiver } from './telegram.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
@@ -40,6 +41,7 @@ export function createGateway(config, dependencies = {}) {
   const observations=createHubClient(config,dependencies.fetch||fetch,'growth');
   let runtime;
   let hermesHealth = { status: 'unknown', note: 'Version probe has not run.' };
+  let memoryHealth = {status:'unknown'};
   let lastProbe = 0;
   let stopped = false;
   let ticking = false;
@@ -130,11 +132,11 @@ export function createGateway(config, dependencies = {}) {
       const received = await hub('runtime-config');
       if (received.contractVersion !== CONTRACT_VERSION || !Array.isArray(received.agents) || !Array.isArray(received.connections)) throw new Error('CONTRACT_VERSION_UNSUPPORTED');
       runtime = received;
-      if (Date.now() - lastProbe > 60_000) { hermesHealth = await probe(config.hermesBin); lastProbe = Date.now(); }
+      if (Date.now() - lastProbe > 60_000) { hermesHealth = await probe(config.hermesBin); memoryHealth = await probeAkita(config); lastProbe = Date.now(); }
       await hub('heartbeat', {
         workerId: config.workerId, version: GATEWAY_VERSION,
         ...(hermesHealth.version ? { hermesVersion: hermesHealth.version } : {}),
-        services: { hermes: hermesHealth, telegram: telegramHealth, stt: config.stt.baseUrl && config.stt.key && config.stt.model
+        services: { akita: memoryHealth, hermes: hermesHealth, telegram: telegramHealth, stt: config.stt.baseUrl && config.stt.key && config.stt.model
           ? { status: 'unknown', note: 'STT configured; availability is checked on transcription.' }
           : { status: 'unavailable', note: 'STT is not configured.' } }, host: await hostFacts(),
       });
@@ -211,7 +213,7 @@ export function createGateway(config, dependencies = {}) {
       const url = new URL(req.url, 'http://localhost');
       const path = url.pathname;
       if(city && (path==='/city'||path==='/city/ticket')) { await city.route(req,res,url); return; }
-      if (req.method === 'GET' && path === '/health') { reply(res, 200, { service: 'hub-operations-gateway', contractVersion: CONTRACT_VERSION, version: GATEWAY_VERSION, services: { hermes: hermesHealth } }); return; }
+      if (req.method === 'GET' && path === '/health') { reply(res, 200, { service: 'hub-operations-gateway', contractVersion: CONTRACT_VERSION, version: GATEWAY_VERSION, services: { akita: memoryHealth, hermes: hermesHealth } }); return; }
       if (req.method === 'POST' && path === '/webhooks/evolution') { await receiveEvolution(req, res); return; }
       if (req.method === 'POST' && path === '/internal/tool') {
         const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];

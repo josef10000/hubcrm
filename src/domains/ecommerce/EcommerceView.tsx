@@ -1,3 +1,4 @@
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { Warehouse, Dispatch, StockAnalysis } from './WarehousePanels';
 import { expired } from './warehouse';
 import { Replenishment } from './Replenishment';
@@ -5,7 +6,7 @@ import { CommerceHealth, OrderExport } from './CommerceHealth';
 import { PricingPanel, priceForChannel, channelOptions } from './PricingPanel';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Activity, AlertTriangle, ArrowDownToLine, ArrowUpRight, Boxes, Check, ChevronRight, CircleDollarSign, ClipboardList, ImagePlus, Package, Pencil, Plus, Search, ShoppingBag, Truck, X, Cable, ExternalLink, Store } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useCRM } from '@crm';
 import type { CommerceData, CommerceOrder, CommerceProduct, CommerceProductType, CommerceStoreLink, CommerceSupplier, InventoryItem, PurchaseOrder, VariantStock } from './contracts';
 import { brl, cents, productTypeLabel, storedCents, tracksInventory } from './contracts';
@@ -45,7 +46,8 @@ function CommerceWorkspace({ effectiveOrgId, allowed }: { effectiveOrgId: string
   const [params, setParams] = useSearchParams();
   const [storeLinks, setStoreLinks] = useState<CommerceStoreLink[] | null>();
   const linksRequest = useRef(0);
-  const [tab, changeTab] = useState<Tab>('today');
+  const [tab, changeTab] = useState<Tab>(()=>params.get('tab')==='inventory'?'inventory':'today');
+  useEffect(()=>{if(params.get('tab')==='inventory'){changeTab('inventory');const next=new URLSearchParams(params);next.delete('tab');setParams(next,{replace:true});}},[params,setParams]);
   const [forecast,setForecast]=useState(false);
   const feed = useCommerceData(allowed ? effectiveOrgId : '', tab, forecast);
   const { data } = feed;
@@ -167,10 +169,11 @@ function CommerceWorkspace({ effectiveOrgId, allowed }: { effectiveOrgId: string
 
 function SearchBar({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) { return <label className="ecom-search"><Search size={17}/><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder}/>{value && <button onClick={() => onChange('')} aria-label="Limpar busca"><X size={15}/></button>}</label>; }
 function ProductCard({ product, inventory, onEdit, onArchive, onPreview }: { product: CommerceProduct; inventory: InventoryItem[]; onEdit: () => void; onArchive?: () => void; onPreview: () => void }) {
+  const {isOwner}=useOrgQueryScope();
   const qty = product.variants.reduce((sum, variant) => sum + (inventory.find(item => item.productId === product.id && item.variantId === variant.id)?.onHand || 0), 0);
   const range = product.variants.map(variant => variant.priceCents).filter(Boolean);
   const priceLabel = range.length ? (range.length > 1 ? brl(Math.min(...range)) + ' – ' + brl(Math.max(...range)) : brl(range[0])) : 'Preço não definido';
-  return <article className="ecom-product-card"><div className="ecom-product-photo">{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.name} loading="lazy"/> : <div className="ecom-photo-placeholder"><Package size={25}/></div>}<StatusPill value={product.status}/></div><div className="ecom-product-info"><div className="ecom-product-meta">{productTypeLabel(product.productType)}{product.category && ' · ' + product.category}</div><h3>{product.name}</h3><div className="ecom-product-price">{priceLabel}</div><small>{tracksInventory(product) ? qty + ' unidades · ' + product.variants.length + ' SKU(s)' : product.productType === 'bundle' ? 'Kit físico · estoque dos componentes' : 'Afiliado físico · estoque do parceiro'}</small><div className="ecom-product-actions"><button type="button" className="ecom-button ecom-button-small ecom-button-secondary" onClick={onPreview}><ImagePlus size={13}/> Prévia</button><button type="button" className="ecom-button ecom-button-small ecom-button-secondary" onClick={onEdit}><Pencil size={13}/> Editar</button>{onArchive && <button type="button" className="ecom-button ecom-button-small ecom-button-danger" onClick={onArchive}>Arquivar</button>}</div></div></article>;
+  return <article className="ecom-product-card"><div className="ecom-product-photo">{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.name} loading="lazy"/> : <div className="ecom-photo-placeholder"><Package size={25}/></div>}<StatusPill value={product.status}/></div><div className="ecom-product-info"><div className="ecom-product-meta">{productTypeLabel(product.productType)}{product.category && ' · ' + product.category}</div><h3>{product.name}</h3><div className="ecom-product-price">{priceLabel}</div><small>{tracksInventory(product) ? qty + ' unidades · ' + product.variants.length + ' SKU(s)' : product.productType === 'bundle' ? 'Kit físico · estoque dos componentes' : 'Afiliado físico · estoque do parceiro'}</small><div className="ecom-product-actions">{isOwner&&<Link className="ecom-button ecom-button-small ecom-button-secondary" to={'/business?tab=dna&physicalId='+encodeURIComponent(product.id)}>DNA</Link>}<button type="button" className="ecom-button ecom-button-small ecom-button-secondary" onClick={onPreview}><ImagePlus size={13}/> Prévia</button><button type="button" className="ecom-button ecom-button-small ecom-button-secondary" onClick={onEdit}><Pencil size={13}/> Editar</button>{onArchive && <button type="button" className="ecom-button ecom-button-small ecom-button-danger" onClick={onArchive}>Arquivar</button>}</div></div></article>;
 }
 
 function StorefrontPanel({ products, onPreview, onEdit }: { products: CommerceProduct[]; onPreview: (product: CommerceProduct) => void; onEdit: (product: CommerceProduct) => void }) {

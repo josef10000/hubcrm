@@ -27,9 +27,12 @@ async function seedWorkspace(api: APIRequestContext, owner = false) {
   const orgId = `org-${randomUUID()}`;
   const email = owner ? 'jfs102019@hotmail.com' : `canvas-${orgId}@example.test`;
   const password = 'local-test-password';
-  const account = await api.post(`${authEmulator.origin}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
+  let account = await api.post(`${authEmulator.origin}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
     data: { email, password, returnSecureToken: true },
   });
+  if(owner && account.status()===400 && (await account.json()).error?.message==='EMAIL_EXISTS'){
+    account=await api.post(`${authEmulator.origin}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`,{data:{email,password,returnSecureToken:true}});
+  }
   await expect(account).toBeOK();
   const body = await account.json() as { localId: string };
   const uid = body.localId;
@@ -1617,6 +1620,64 @@ test('Office 14 abre individualmente os dez novos ambientes', async({page,reques
     await expect(canvas).toBeVisible();
     await page.waitForTimeout(650);
     await canvas.screenshot({path:'test-results/office14-'+key+'.png'});
+    expect(errors).toEqual([]);
+  }
+});
+
+test('Hub 15 simula em isolamento e executa Monte Carlo na thread de trabalho',async({page,request})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const {email,password}=await seedWorkspace(request,true);
+  await page.route('**/api/**',route=>route.fulfill({json:{runs:[],sales:[],assets:[],sites:[],partial:false,invalid:0,duplicates:0,tracking:{backend:'test',dailyLimit:1},readAt:Date.now()}}));
+  await page.goto('/business?tab=testes');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/business?tab=testes');
+  await page.getByRole('button',{name:'Derrubar integração'}).click();
+  await expect(page.getByText(/pausar envios e revisar/)).toBeVisible();
+  await page.goto('/business?tab=simulador');
+  await page.locator('summary').filter({hasText:'Monte Carlo'}).click({timeout:9000});
+  await page.getByRole('button',{name:'Simular estratégias'}).click();
+  await expect(page.getByText(/Caixa final entre os percentis/)).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.locator('input:focus').fill('Mostrar despesas acima de R$ 500');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/Despesas desde/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Office 15 percorre o catálogo completo com movimento reduzido', async({page,request})=>{
+  test.setTimeout(210000);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const {email,password}=await seedWorkspace(request);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.route('https://api.open-meteo.com/**',route=>route.abort());
+  await page.goto('/workspace/office');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/workspace/office');
+  const control=page.getByRole('combobox',{name:'Selecionar andar'});
+  const canvas=page.locator('.office-phaser-host canvas');
+  await expect(canvas).toBeVisible();
+  await control.click();
+  const popupId=await control.getAttribute('aria-controls');
+  const options=page.locator(`[role="listbox"][id="${popupId}"] [role="option"]`);
+  await expect(options.first()).toBeVisible();
+  const values=await options.evaluateAll(elements=>elements.map(e=>e.getAttribute('data-option-value')!));
+  await page.keyboard.press('Escape');
+  // Seven additional venues are exclusive to the standalone TV.
+  expect(new Set(values).size).toBeGreaterThanOrEqual(45);
+  for(const [index,value] of values.entries()){
+    await selectHubOption(control,value);
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(450);
+    await canvas.screenshot({path:'test-results/tour15-'+index+'.png'});
     expect(errors).toEqual([]);
   }
 });

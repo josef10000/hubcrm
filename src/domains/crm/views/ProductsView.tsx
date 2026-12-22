@@ -130,7 +130,7 @@ export default function ProductsView() {
                   return (
                 <div key={offer.id} className="bg-white dark:bg-black/40 border border-gray-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between hover:border-primary-500/50 transition-colors">
                   <div className="flex flex-wrap justify-between gap-3">
-                  <Link className="mb-3 text-sm font-semibold text-primary-400" to={'/products?context='+encodeURIComponent(offer.id)}>Ver contexto →</Link>
+                  {isOwner ? <Link className="mb-3 text-sm font-semibold text-primary-400" to={'/business?tab=dna&offerId='+encodeURIComponent(offer.id)}>DNA do produto →</Link> : <Link className="mb-3 text-sm font-semibold text-primary-400" to={'/products?context='+encodeURIComponent(offer.id)}>Ver contexto →</Link>}
                   <Link className="mb-3 text-sm text-teal-300" to={'/growth?product='+encodeURIComponent(offer.id)}>Desempenho</Link>
                   </div>
                   <div>

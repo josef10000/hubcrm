@@ -5,7 +5,88 @@ type Room = { key: string; level: number; outside: boolean };
 type Person = { room: number; next: number; remaining: number; friends: { peer: number; strength: number }[] };
 type Beat = [string, string];
 type Script = { title: string; beats: Beat[]; bands?: string[]; festive?: boolean; wet?: boolean };
-const scripts: Script[] = [
+// Serial indices follow the standalone catalog to preserve old saves.
+const serials: Script[][] = [
+  [
+    {
+      title: 'Dois cafés',
+      beats: [
+        ['cafe', 'greet'],
+        ['cafe', 'coffee'],
+        ['cafe', 'chat'],
+      ],
+    },
+    {
+      title: 'A revanche',
+      beats: [
+        ['bowling', 'play'],
+        ['bowling', 'cheer'],
+        ['cafe', 'chat'],
+      ],
+    },
+    {
+      title: 'Sessão entre amigos',
+      beats: [
+        ['foodcourt', 'meal'],
+        ['cinema', 'greet'],
+        ['cinema', 'rest'],
+      ],
+    },
+  ],
+  [
+    {
+      title: 'O primeiro ensaio',
+      beats: [
+        ['music', 'greet'],
+        ['music', 'play'],
+        ['cafe', 'chat'],
+      ],
+    },
+    {
+      title: 'Retrato da dupla',
+      beats: [
+        ['photo', 'greet'],
+        ['photo', 'work'],
+        ['music', 'play'],
+      ],
+    },
+    {
+      title: 'A grande estreia',
+      beats: [
+        ['auditorium', 'greet'],
+        ['auditorium', 'play'],
+        ['auditorium', 'cheer'],
+      ],
+    },
+  ],
+  [
+    {
+      title: 'Um peixe raro',
+      beats: [
+        ['aquarium', 'search'],
+        ['aquarium', 'chat'],
+        ['photo', 'work'],
+      ],
+    },
+    {
+      title: 'Álbum de viagem',
+      beats: [
+        ['photo', 'work'],
+        ['workshop', 'work'],
+        ['workshop', 'gift'],
+      ],
+    },
+    {
+      title: 'Exposição de fotos',
+      beats: [
+        ['auditorium', 'work'],
+        ['auditorium', 'cheer'],
+        ['foodcourt', 'meal'],
+      ],
+    },
+  ],
+];
+const standalone: Script[] = [
   {
     title: 'Pausa entre colegas',
     beats: [
@@ -154,35 +235,77 @@ const scripts: Script[] = [
   },
   {
     title: 'Uma foto de lembrança',
-    beats: [['aquarium', 'chat'], ['photo', 'greet'], ['photo', 'cheer'], ['foodcourt', 'meal']],
+    beats: [
+      ['aquarium', 'chat'],
+      ['photo', 'greet'],
+      ['photo', 'cheer'],
+      ['foodcourt', 'meal'],
+    ],
   },
   {
     title: 'Chegada para o congresso',
-    beats: [['railway', 'phone'], ['hotel', 'greet'], ['auditorium', 'chat'], ['auditorium', 'cheer']],
+    beats: [
+      ['railway', 'phone'],
+      ['hotel', 'greet'],
+      ['auditorium', 'chat'],
+      ['auditorium', 'cheer'],
+    ],
   },
   {
     title: 'Estreia do protótipo',
-    beats: [['workshop', 'work'], ['auditorium', 'greet'], ['fair', 'play']],
+    beats: [
+      ['workshop', 'work'],
+      ['auditorium', 'greet'],
+      ['fair', 'play'],
+    ],
   },
   {
     title: 'Dupla de treino',
-    beats: [['courts', 'exercise'], ['courts', 'cheer'], ['foodcourt', 'meal']],
+    beats: [
+      ['courts', 'exercise'],
+      ['courts', 'cheer'],
+      ['foodcourt', 'meal'],
+    ],
   },
   {
     title: 'Visita após o plantão',
-    beats: [['hospital', 'greet'], ['hospital', 'chat'], ['cafe', 'coffee']],
+    beats: [
+      ['hospital', 'greet'],
+      ['hospital', 'chat'],
+      ['cafe', 'coffee'],
+    ],
   },
 ];
+const scripts = [...standalone, ...serials.flat()];
+export type Series = { lead: number; peer: number; serial: number; chapter: number; day: number };
+export function dayNumber(t: number) {
+  return Math.floor((t * 5000 - 10800000) / 86400000);
+}
+export function validSeries(value: Series | undefined, count: number, t: number): value is Series {
+  return (
+    !!value &&
+    [value.lead, value.peer, value.serial, value.chapter, value.day].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ) &&
+    value.lead < count &&
+    value.peer < count &&
+    value.lead !== value.peer &&
+    value.serial < serials.length &&
+    value.chapter < serials[value.serial].length &&
+    value.day <= dayNumber(t)
+  );
+}
 export type Episode = { lead: number; peer: number; script: number; start: number };
 export function stories(rooms: Room[]) {
   const available = scripts
     .map((s, i) => ({ ...s, i, route: s.beats.map(([k]) => rooms.findIndex((r) => r.key === k)) }))
     .filter((s) => !s.route.includes(-1));
   const lobby = rooms.findIndex((r) => r.key === 'reception');
-  function begin(step: number, day: Day, rain: boolean, cast: Person[], last: number[]) {
+  function begin(step: number, day: Day, rain: boolean, cast: Person[], last: number[], reserve?: Series) {
     if (lobby < 0 || cast.length < 12) return;
     const candidates = available.filter(
       (s) =>
+        s.i < standalone.length &&
         (!s.bands || s.bands.includes(day.band)) &&
         (!s.wet || rain) &&
         (!(rain || day.band === 'night' || day.band === 'late') || s.route.every((j) => !rooms[j].outside)),
@@ -204,7 +327,7 @@ export function stories(rooms: Room[]) {
     const hosts = new Set<number>();
     const free = cast.flatMap((p, i) => {
       const room = rooms[p.room];
-      if (p.next >= 0) return [];
+      if (p.next >= 0 || reserve?.lead === i || reserve?.peer === i) return [];
       if (!hosts.has(room.level)) {
         hosts.add(room.level);
         return [];
@@ -235,5 +358,17 @@ export function stories(rooms: Room[]) {
       from = until;
     }
   }
-  return { begin, play };
+  function chapter(step: number, pair: Pick<Episode, 'lead' | 'peer'>, previous?: Series) {
+    const day = dayNumber(step);
+    if (previous && previous.day >= day) return;
+    const next = previous && previous.chapter + 1 < serials[previous.serial].length;
+    const serial = next ? previous.serial : previous ? (previous.serial + 1) % serials.length : 0;
+    const index = next ? previous.chapter + 1 : 0;
+    const route = serials[serial].map((script) => scripts.indexOf(script));
+    if (!route.every((id) => available.some((s) => s.i === id))) return;
+    const { lead, peer } = next ? previous : pair;
+    const series = { lead, peer, chapter: index, serial, day };
+    return { series, episode: { lead, peer, start: step, script: route[index] } };
+  }
+  return { begin, play, chapter };
 }

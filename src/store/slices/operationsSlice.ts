@@ -1,6 +1,7 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { StateCreator } from 'zustand';
 import { 
-  collection, doc, setDoc, deleteDoc, 
+  collection, doc, setDoc,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
@@ -52,7 +53,7 @@ export const createOperationsSlice: StateCreator<
     const orgId = get().effectiveOrgId;
     if (!orgId) return;
     try {
-      await deleteDoc(doc(db, 'organizations', orgId, 'okrs', id));
+      await moveToTrash(orgId, 'okrs', id);
       toast.success('OKR removido.');
     } catch (err) {
       console.error("[OperationsSlice] Error deleting OKR:", err);

@@ -1,6 +1,7 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { StateCreator } from 'zustand';
 import { 
-  collection, doc, setDoc, deleteDoc, 
+  collection, doc, setDoc,
   query, where, onSnapshot
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -40,7 +41,7 @@ export const createFinanceSlice: StateCreator<
     const orgId = get().effectiveOrgId;
     if (!orgId) return;
     try {
-      await deleteDoc(doc(db, 'organizations', orgId, 'transactions', id));
+      await moveToTrash(orgId, 'transactions', id);
       toast.success('Transação removida.');
     } catch (err) {
       console.error("[FinanceSlice] Error deleting transaction:", err);

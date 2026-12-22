@@ -35,6 +35,66 @@ export function floorDetails(c: CanvasRenderingContext2D, key: string) {
     }
   }
   switch (key) {
+    case 'courts':
+      for (const x of [106, 394, 250])
+        for (let i = 0; i < 96; i++) {
+          const a = (i * Math.PI) / 48;
+          r(x + Math.cos(a) * 26, 153 + Math.sin(a) * 23, 2, 1, '#fceaca98');
+        }
+      for (const y of [187, 249]) r(86, y, 328, 1, '#ffeddeab');
+      for (const x of [86, 414]) r(x, 187, 1, 63, '#ffeddeab');
+      for (let y = 191; y < 250; y += 5) r(246, y, 9, 2, '#f4e9d6');
+      break;
+    case 'hotel':
+      rug(191, 163, 118, 98, '#7d394f');
+      for (let i = 0; i < 9; i++)
+        for (const d of [-1, 1]) for (const u of [-1, 1]) r(249 + d * i * 3, 211 + u * (8 - i) * 2, 3, 2, gold);
+      break;
+    case 'hospital':
+      for (const x of [202, 298]) for (let y = 158; y < 211; y += 5) r(x, y, 3, 4, '#36929c');
+      for (let i = 0; i < 6; i++) for (const d of [-1, 1]) r(250 + d * i * 2, 245 + i, 3, 2, '#edf9ed');
+      break;
+    case 'auditorium':
+      for (const x of [136, 250, 365]) for (let y = 161; y < 284; y += 15) stud(x, y);
+      for (let x = 80; x <= 422; x += 22) r(x, 121, 15, 1, '#ffcf85');
+      break;
+    case 'railway':
+      for (let x = 0; x < 500; x += 8) for (const y of [128, 132]) r(x, y, 3, 2, gold);
+      for (const x of [76, 192, 308, 424])
+        for (let i = 0; i < 6; i++) for (const d of [-1, 1]) r(x + d * i, 152 + i, 2, 2, '#fff7d1');
+      break;
+    case 'workshop':
+      for (const x of [76, 192, 308, 424])
+        for (let j = 0; j < 12; j++)
+          r(x - 35 + j * 6, [76, 308].includes(x) ? 155 : 225, 4, 2, j % 2 ? ink : gold);
+      break;
+    case 'aquarium':
+      for (let i = 0; i < 85; i++) {
+        const x = 31 + ((i * 67) % 430);
+        r(x, 140 + ((i * 11) % 41), 3 + (i % 7), 1, '#99ffff38');
+      }
+      break;
+    case 'photo':
+      for (const x of [164, 336])
+        for (const y of [104, 177]) {
+          r(x - (x > 250 ? 10 : 0), y, 11, 2, gold);
+          r(x, y - (y > 110 ? 10 : 0), 2, 12, gold);
+        }
+      break;
+    case 'foodcourt':
+      for (const x of [76, 192, 308, 424]) for (let j = -2; j <= 2; j++) r(x + j * 6, 146, 4, 2, '#f8d4ac');
+      for (const x of [92, 408]) {
+        r(x - 3, 196, 7, 10, ink);
+        r(x - 2, 197, 5, 6, '#f4a642');
+        r(x - 3, 191, 7, 5, mint);
+      }
+      break;
+    case 'fair':
+      for (let i = 0; i < 22; i++) {
+        const x = 166 + 8 * i;
+        r(x, 180 + Math.round(Math.sin(i * 0.36) * 8), 3, 3, i % 2 ? gold : mint);
+      }
+      break;
     case 'library':
       rug(207, 198, 86, 72, '#844537');
       rug(217, 212, 66, 44, '#364e54');
@@ -183,7 +243,25 @@ export function stationGesture(g: Phaser.GameObjects.Graphics, label: string, x:
   const r = (dx: number, dy: number, w: number, h: number, c: number) =>
     g.fillStyle(c).fillRect(Math.round(x + dx), Math.round(y + dy), w, h);
   const lift = Math.sin(t / 280) * 2;
-  if (label === 'Na galeria') {
+  if (label === 'Soldando circuito') {
+    r(5, -19 + lift, 9, 3, 0x19243a);
+    r(12, -21 + lift, 5, 2, 0x89dbe8);
+    if (t % 1750 > 1220)
+      for (let j = 0; j < 4; j++) r(14 + Math.sin(t / 72 + j) * 6, -24 + j * 2 + lift, 2, 2, 0xffd05a);
+  } else if (label === 'Retirando chave' && t > 2400) {
+    r(6, -19 + lift, 8, 6, 0xffdd93);
+    r(6, -17 + lift, 8, 1, 0x4e5159);
+  } else if (label === 'Apresentando projeto') {
+    r(6, -21 + lift, 4, 8, 0x1e1833);
+    r(7, -22 + lift, 2, 2, 0xff5f72);
+  } else if (label === 'Pintando' || label === 'Misturando tintas') {
+    r(6 + lift, -27, 2, 10, 0xffcb73);
+    r(5 + lift, -30, 4, 4, 0xd95c69);
+  } else if (label === 'Lanche' && t > 800 && t % 3300 < 1300) {
+    const bite = Math.sin(((t % 3300) / 1300) * Math.PI);
+    r(10 - bite * 6, -15 - bite * 9, 2, 8, 0xadb9c9);
+    r(9 - bite * 6, -18 - bite * 9, 4, 3, 0xf8bc52);
+  } else if (label === 'Na galeria') {
     r(6, -24, 9, 12, 0x302740);
     r(7, -23, 7, 9, 0xffe3af);
     for (let i = 0; i < 3; i++) r(8, -22 + i * 2, 5, 1, 0x8f5636);
@@ -198,11 +276,11 @@ export function stationGesture(g: Phaser.GameObjects.Graphics, label: string, x:
       r(d * 7, -21 + lift * d, 4, 3, 0xffdcab);
       r(d * 7, -23 + lift * d, 4, 1, 0x84ecd6);
     }
-  } else if (/Alimentando|Cuidando do cão|Carinho/.test(label) && (t>6500 || label==="Carinho")) {
-    r(-3+lift*2,-19,6,4,0xffdcab);
-    r(-4,-34+lift,3,3,0xff7792);
-    r(0,-34+lift,3,3,0xff7792);
-    r(-2,-32+lift,4,3,0xff7792);
+  } else if (/Alimentando|Cuidando do cão|Carinho/.test(label) && (t > 6500 || label === 'Carinho')) {
+    r(-3 + lift * 2, -19, 6, 4, 0xffdcab);
+    r(-4, -34 + lift, 3, 3, 0xff7792);
+    r(0, -34 + lift, 3, 3, 0xff7792);
+    r(-2, -32 + lift, 4, 3, 0xff7792);
   } else if (/Alimentando|Adestramento|Cuidando do cão/.test(label)) {
     r(6, -16, 7, 9, 0xb26c43);
     r(6, -14, 7, 3, 0xffd17c);

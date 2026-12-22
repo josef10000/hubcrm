@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Offer } from '@/types';
 import type { GrowthOverview } from '@/shared/growth/contracts';
-import { productPerformance, productRelation, weeklySignals } from './productContextModel';
+import { productPerformance, productRelation, weeklySignals } from '@/shared/products/productContextModel';
 
 const offer: Offer = { id:'p', name:'Teste', active:true, type:'SINGLE', price:10, createdAt:1 };
 const overview: GrowthOverview = {

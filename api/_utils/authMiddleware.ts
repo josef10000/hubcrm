@@ -48,6 +48,7 @@ export async function checkRateLimit(ip: string): Promise<boolean> {
 // ── Auth Middleware ─────────────────────────────────────────────────────────
 export interface AuthenticatedRequest extends VercelRequest {
   uid?: string;
+  verifiedLogin?: {time:number; provider:string};
 }
 
 type AuthOptions = { requireOwner?: boolean; requireRecentPassword?: boolean };
@@ -111,6 +112,7 @@ export async function verifyAuth(
     }
 
     req.uid = decoded.uid;
+    req.verifiedLogin = {time:decoded.auth_time,provider:decoded.firebase?.sign_in_provider || ""};
     return decoded.uid;
   } catch (error) {
     const message = error instanceof Error ? error.message : '';

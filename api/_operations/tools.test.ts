@@ -50,6 +50,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('operation domain tools', () => {
+  it('bloqueia ferramentas em avaliações isoladas',async()=>{
+    memory.rows.set(currentPath,{...memory.rows.get(currentPath),requestKey:'lab15:abc'});
+    await expect(executeOperationTool(context())).rejects.toMatchObject({code:'TOOL_NOT_ALLOWED'});
+    expect(memory.writes).toBe(0);
+  });
   it('creates an inactive internal product with the amount converted once and records its result', async () => {
     const result = await executeOperationTool(context());
     expect(result).toMatchObject({ replayed: false, artifact: { kind: 'product', label: 'Produto de teste' } });

@@ -4,7 +4,7 @@ import { auth, db } from '@/lib/firebase';
 import { useCRM } from '@crm';
 import { ICP } from '@/types';
 import { toast } from 'sonner';
-import { queueOfficeRoomSync } from '@nexus';
+import { queueOfficeRoomSync } from '@/shared/officeRoomSync';
 
 export function useICPs() {
   const { effectiveOrgId } = useCRM();

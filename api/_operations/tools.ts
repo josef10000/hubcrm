@@ -69,7 +69,7 @@ export async function executeOperationTool(ctx: OperationToolContext): Promise<O
         !leaseMatches(execution.leaseTokenHash, ctx.leaseToken) || !Number.isFinite(execution.leaseExpiresAtMs) || execution.leaseExpiresAtMs <= now) {
       throw new OperationToolError(409, 'STALE_EXECUTION_LEASE', 'A execução foi encerrada, cancelada ou perdeu a autorização do worker.');
     }
-    if (!agentSnapshot.exists || agent?.enabled !== true || !Array.isArray(agent.tools) || !agent.tools.includes(toolName)) {
+    if (String(execution.requestKey).startsWith('lab15:') || !agentSnapshot.exists || agent?.enabled !== true || !Array.isArray(agent.tools) || !agent.tools.includes(toolName)) {
       throw new OperationToolError(403, 'TOOL_NOT_ALLOWED', 'Este agente não tem permissão para usar a ferramenta.');
     }
     const currentAgent = agent as Agent;

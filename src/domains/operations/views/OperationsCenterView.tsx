@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy,Suspense,useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Target, Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
 import { useAuth } from '@auth';
@@ -19,9 +19,11 @@ import type { Mission } from '../missions/model';
 import { ModelSpend } from '../ModelSpend';
 import '../operations.css';
 
+const Lab15=lazy(()=>import("../AgentLab15"));
 const tabs=[
   {id:'overview',label:'Visão geral',icon:Activity}, {id:'health',label:'Saúde e custos',icon:HeartPulse}, {id:'connections',label:'Conexões',icon:Cable},
   {id:'council',label:'Conselho e metas',icon:Target},{id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
+  {id:"lab",label:"Laboratório de agentes",icon:Bot},
   {id:'models',label:'Modelos e custos',icon:ChartColumn},
   {id:'agents',label:'Agentes',icon:Bot}, {id:'executions',label:'Execuções',icon:Server},
   {id:'policies',label:'Consumo e políticas',icon:CircleDollarSign}, {id:'installation',label:'Instalação',icon:Rocket},
@@ -70,6 +72,7 @@ export default function OperationsCenterView() {
       <nav className="ops-nav" aria-label="Central de integrações">{tabs.map(({id,label,icon:Icon})=><button type="button" key={id} aria-current={tab===id?'page':undefined} onClick={()=>navigateTab(id)}><Icon size={18} aria-hidden="true"/><span>{label}</span>{id==='executions'&&Boolean(data?.executions.filter(item=>item.status==='awaiting_review').length)&&<small>{data?.executions.filter(item=>item.status==='awaiting_review').length}</small>}</button>)}<p>Hermes · OpenCode Go<br/>Evolution · VPS</p></nav>
       <main key={tab} className="ops-content" aria-busy={loading}>
         {loading&&!data?<div className="ops-loading" role="status"><span/><span/><span/><p>Carregando configurações da operação…</p></div>:!data?<div className="ops-empty"><h2>Não foi possível abrir a central</h2><p>{error?'Confira a mensagem acima e tente novamente.':'Aguardando sua organização e as configurações do servidor.'}</p></div>:<>
+          {tab==="lab"&&orgId&&user&&<Suspense fallback={<p>Carregando laboratório…</p>}><Lab15 key={orgId+user.uid} data={data} controller={controller} stale={!!error}/></Suspense>}
           {tab==='health'&&<HealthPanel data={data} stale={Boolean(error)}/>}
           {tab==='overview'&&<OverviewPanel data={data} onTab={navigateTab}/>}
           {tab==='council'&&orgId&&user&&<CouncilPanel key={orgId+user.uid} data={data} orgId={orgId} uid={user.uid} onPlan={mission=>{setProposal({key:JSON.stringify([orgId,user.uid]),mission});navigateTab('missions');}}/>}
@@ -80,7 +83,7 @@ export default function OperationsCenterView() {
           {tab==='agents'&&orgId&&user&&<AgentsPanel data={data} controller={controller} orgId={orgId} uid={user.uid}/>}
           {tab==='executions'&&<ExecutionsPanel data={data} controller={controller} requestSignal={requestSignal} selectedExecutionId={executionId}/>}
           {tab==='policies'&&<PolicyPanel key={String(data.policy.paused)} data={data} controller={controller}/>}
-          {tab==='installation'&&<InstallationPanel data={data} controller={controller}/>}
+          {tab==='installation'&&<InstallationPanel orgId={orgId} uid={user?.uid} data={data} controller={controller}/>}
         </>}
       </main>
     </div>

@@ -14,6 +14,8 @@ export function movement(
   delivery: boolean,
   working: number,
   wetness = Number(rain),
+  viewport?: { left: number; right: number; top: number; bottom: number },
+  weekend = false,
 ) {
   const layers: { y: number; draw: () => void }[] = [];
   const r = (x: number, y: number, w: number, h: number, color: string) => {
@@ -23,6 +25,12 @@ export function movement(
   function at(i: number, j: number, swap: boolean, draw: () => void) {
     const x = Math.round((i - j) * 100) * (swap ? -1 : 1),
       y = Math.round((i + j) * 51);
+    // Cull movers before the land and depth passes when the camera zooms in.
+    if (
+      viewport &&
+      (x < viewport.left - 42 || x > viewport.right + 42 || y < viewport.top - 28 || y > viewport.bottom + 42)
+    )
+      return;
     if (!land.some((l) => Math.abs(x - l.x) + Math.abs(y - l.y) * 1.96 < 102)) return;
     if (Math.abs((swap ? j : i) - 2) < 0.37 && Math.abs((swap ? i : j) % 1) < 0.36) return;
     if (Math.abs((swap ? j : i) + 2.5) < 0.13 && Math.abs((swap ? i : j) % 1) < 0.38) return;
@@ -36,7 +44,8 @@ export function movement(
       },
     });
   }
-  const { quiet, peak } = activity(hour);
+  const { quiet, peak: commute } = activity(hour);
+  const peak = weekend ? hour >= 11 && hour < 17 : commute;
   for (let k = 0; k < 20; k++) {
     if (k % 10 === 0 || k % 10 === 9) continue;
     const road = (k % 10) - 4.5,
@@ -49,6 +58,12 @@ export function movement(
         dir = (n + k) % 2 ? 1 : -1;
       const truck = id % 7 === 0 || (delivery && n === 0 && k === 13);
       const bike = id % 5 === 3 && !truck;
+      const school =
+        !weekend &&
+        id % 8 === 2 &&
+        !truck &&
+        !bike &&
+        ((hour >= 6.5 && hour < 8) || (hour >= 12 && hour < 13.5) || (hour >= 17 && hour < 18.5));
       const taxi = !truck && !bike && id % 6 === 1;
       const collection = truck && collectionShift(hour) && !(delivery && n === 0 && k === 13);
       const x = (((blocks + id + 0.72) % 9) - 4.5) * dir;
@@ -91,6 +106,15 @@ export function movement(
         r(-w / 2, -6, w, 6, color);
         r(-w / 2 + 1, -8, w - 3, 4, '#24394c');
         r(-w / 2, -9, w - 2, 2, truck ? '#e2dbc8' : '#eeeef4');
+        if (school) {
+          r(-8, -6, 16, 5, '#feba2b');
+          r(-8, -11, 16, 5, '#fff6d4');
+          for (const u of [-6, -1, 4]) {
+            r(u, -10, 4, 4, '#1c4056');
+            r(u + 1, -9, 2, 2, '#ffca96');
+          }
+          r(-7, -4, 14, 1, '#412c35');
+        }
         if (taxi) {
           r(-2, -11, 5, 3, '#fff9bd');
           for (const k of [-3, 0, 3]) r(k, -4, 2, 2, '#20263a');
@@ -170,6 +194,24 @@ export function movement(
       r(-1, -6, 3, 4, colors[i % 7]);
       r(-1, -8, 3, 3, '#efb683');
       r(-1, -9, 3, 2, '#322741');
+      if (wetness && i % 4 === 1) {
+        c.globalAlpha = wetness * 0.38;
+        r(-3, 2, 7, 2, '#8ac7da');
+        r(-1, 4, 3, 2, colors[i % 7]);
+        c.globalAlpha = 1;
+      }
+      if (!rain && !quiet && i % 11 === 4) {
+        // Friends stroll in pairs. At shop windows they turn to talk.
+        const side = (i % 3 === 0 ? -1 : 1) * dir;
+        c.save();
+        c.translate(-side * 6, -dir * 3);
+        for (const d of [-1, 1]) r(d, -2, 1, 2 - step * d, '#132b4d');
+        r(-1, -6, 3, 4, colors[(i + 3) % 7]);
+        r(-1, -8, 3, 3, '#d89067');
+        r(-1, -10, 3, 2, '#392b39');
+        if (p === 1) r(side * 2, -6 + Math.sin(t * 5), 2, 2, '#efab7c');
+        c.restore();
+      }
       if (rain) {
         r(-4, -10, 9, 3, colors[(i + 2) % 7]);
         r(-2, -11, 5, 1, '#fff4cd');

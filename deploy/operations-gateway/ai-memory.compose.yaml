@@ -4,6 +4,7 @@ services:
     environment:
       HUB_MEMORY_ENABLED: ${HUB_MEMORY_ENABLED:-false}
       HUB_MEMORY_AGENTS: ${HUB_MEMORY_AGENTS:-}
+      HUB_MEMORY_OWNER_UID: ${HUB_MEMORY_OWNER_UID:-}
       HUB_MEMORY_URL: http://ai-memory:49374
       HUB_MEMORY_READ_TOKEN: ${HUB_MEMORY_READ_TOKEN:?Configure a scoped reader}
     networks: [default, memory]

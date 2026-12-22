@@ -89,7 +89,15 @@ export function position(route: (typeof routes)[number], time: number) {
   }
   throw Error('Invalid route time');
 }
-function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, night: number, wet: boolean) {
+function bus(
+  c: Pen,
+  p: ReturnType<typeof position>,
+  color: string,
+  id: number,
+  night: number,
+  wet: boolean,
+  rain: boolean,
+) {
   const { angle, waiting, phase } = p;
   const w = id === 1 ? 52 : 43;
   const dx = Math.cos(angle),
@@ -132,6 +140,11 @@ function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, 
   face(-w / 2, w / 2, 2, 15, color);
   face(-w / 2, w / 2, 6, 9, '#172f46');
   for (let x = -w / 2 + 2; x < w / 2 - 6; x += 6) face(x, x + 4, 7, 6, night > 0.45 ? '#ffe6a5' : '#7ab8d5');
+  for (let u = -w / 2 + 3; u < w / 2 - 8; u += 6) {
+    if (u === -w / 2 + 9) continue;
+    face(u, u + 2, 8, 3, '#364455');
+    face(u, u + 2, 11, 1, '#efbc83');
+  }
   face(-w / 2, w / 2, 15, 3, '#fff5dd');
   face(-w / 2 + 6, 1, 18, 2, '#adc3cb');
   if (id === 1) face(-3, 3, 2, 16, '#48586b');
@@ -176,11 +189,23 @@ function bus(c: Pen, p: ReturnType<typeof position>, color: string, id: number, 
       r(u, v - 5, 3, 5, ['#ffcc53', '#86ccf2', '#ea6867'][i]);
       r(u, v - 8, 3, 3, '#df9f67');
       r(u - 1, v - 9, 4, 2, '#43354a');
+      if (rain && k < 0.45) {
+        r(u - 3, v - 11, 9, 2, color);
+        r(u - 1, v - 12, 5, 1, '#ffe5bd');
+      }
     }
   c.restore();
 }
-export function transit(c: Pen, t: number, night: number, hour: number, wet: boolean) {
-  const { buses: count } = activity(hour);
+export function transit(
+  c: Pen,
+  t: number,
+  night: number,
+  hour: number,
+  wet: boolean,
+  weekend = false,
+  rain = wet,
+) {
+  const count = weekend && hour >= 6 && hour < 23 ? 2 : activity(hour).buses;
   const draws: { y: number; draw: () => void }[] = [];
   routes.forEach((route, i) => {
     for (const [index, { p }] of route.segments.entries()) {
@@ -215,7 +240,7 @@ export function transit(c: Pen, t: number, night: number, hour: number, wet: boo
     }
     for (let j = 0; j < count; j++) {
       const p = position(route, t + cycle * (i + Math.round((j * route.duration) / (cycle * count))));
-      draws.push({ y: p.y, draw: () => bus(c, p, route.color, i, night, wet) });
+      draws.push({ y: p.y, draw: () => bus(c, p, route.color, i, night, wet, rain) });
     }
   });
   return draws;

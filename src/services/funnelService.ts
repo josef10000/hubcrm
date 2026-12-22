@@ -1,3 +1,4 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import {
   collection,
   doc,
@@ -5,7 +6,7 @@ import {
   getDoc,
   addDoc,
   setDoc,
-  deleteDoc,
+
   query,
   orderBy,
   limit,
@@ -169,8 +170,7 @@ export const funnelService = {
   async deleteFunnel(orgId: string, funnelId: string): Promise<void> {
     if (!orgId || !funnelId) throw new Error('orgId and funnelId are required');
     try {
-      const docRef = doc(db, 'organizations', orgId, 'funnels', funnelId);
-      await deleteDoc(docRef);
+      await moveToTrash(orgId, 'funnels', funnelId);
     } catch (error) {
       console.error('Error deleting funnel:', error);
       throw error;

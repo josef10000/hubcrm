@@ -1,5 +1,6 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useEffect, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, onSnapshot } from 'firebase/firestore';
+import { addDoc, collection, onSnapshot } from 'firebase/firestore';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '@auth';
 import { db } from '@/lib/firebase';
@@ -8,7 +9,7 @@ import { parseAppearance } from '@/contexts/useAppearance';
 
 type Profile = {id:string;name:string;style:string};
 export function AppearanceProfiles({ colors }: {colors: string[]}) {
-  const { user } = useAuth();
+  const { user,userProfile } = useAuth();
   const uid = user?.uid;
   const { themeColor, atmosphere, glassLevel, density, style, setStyle, setThemeColor, setAtmosphere, setGlassLevel, setDensity } = useUI();
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -75,7 +76,7 @@ export function AppearanceProfiles({ colors }: {colors: string[]}) {
     </div>)}
     {profiles.map(p=><div key={p.id} className="flex items-center gap-2"><button className="text-left break-all flex-1 text-text-main text-sm" onClick={()=>apply(p)}>{p.name}</button>
       <button aria-label={'Excluir perfil '+p.name} onClick={async()=>{if(uid && window.confirm('Excluir o perfil “'+p.name+'”?')) {
-        try {await deleteDoc(doc(db,'appearanceProfiles',uid,'profiles',p.id)); setFeedback('Perfil excluído.');}catch {setFeedback('Não foi possível excluir o perfil.');}
+        try {await moveToTrash(userProfile?.orgId||uid,'appearance',p.id); setFeedback('Perfil enviado à lixeira.');}catch {setFeedback('Não foi possível excluir o perfil.');}
       }}}><Trash2 size={16}/></button></div>)}
     <p role="status" className="text-xs text-text-muted">{feedback}</p>
   </section>;

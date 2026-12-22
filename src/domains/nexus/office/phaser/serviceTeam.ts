@@ -14,6 +14,37 @@ export function servicePosts(key: string, props: OfficeProp[]): Post[] {
   }
   const prop = (kind: string) => props.find((p) => !p.hidden && p.kind === kind);
   switch (key) {
+    case 'hotel':
+      at(688, 253, 'Concierge', '#723552', 'talk', 'left', 'papers');
+      break;
+    case 'hospital':
+      at(308, 249, 'Enfermagem', '#5dabb3', 'read', 'right', 'papers');
+      break;
+    case 'foodcourt':
+      at(268, 216, 'Cozinheiro', '#f7c875', 'use', 'left', 'tray');
+      at(730, 216, 'Atendente', '#7cad83', 'talk', 'right', 'shopping');
+      break;
+    case 'aquarium':
+      at(500, 315, 'Guia do aquário', '#188a9b', 'talk', 'down');
+      break;
+    case 'railway':
+      at(490, 275, 'Agente de plataforma', '#465487', 'use', 'left', 'phone');
+      break;
+    case 'photo':
+      at(735, 234, 'Assistente de luz', '#8f6785', 'use', 'right');
+      break;
+    case 'fair':
+      at(280, 466, 'Bilheteria', '#dc7545', 'talk', 'left', 'papers');
+      break;
+    case 'courts':
+      at(860, 445, 'Treinadora', '#ef9949', 'stretch', 'left');
+      break;
+    case 'auditorium':
+      at(897, 240, 'Mediação', '#905382', 'talk', 'left', 'papers');
+      break;
+    case 'workshop':
+      at(256, 269, 'Suporte técnico', '#52bdb9', 'read', 'left', 'laptop');
+      break;
     case 'gym':
       at(492, 231, 'Instrutora', '#dc6048', 'stretch', 'left');
       break;

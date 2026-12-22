@@ -194,6 +194,12 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if(!working && (minutes<360 || minutes>=1380)) candidates.push('observatory','garden','library','cinema');
   if(next.energy<25) candidates.push('garden','library');
   if(next.fun<20) candidates.push('game','cinema');
+  // Stable interests and chronotypes guide only discretionary time.
+  if (!working && stop==='base' && prev.round%5===2 && !prev.recent?.includes(profile.interest)) {
+    const active = profile.rhythm==='early' ? minutes>=360 && minutes<660 : profile.rhythm==='day' ?
+      minutes>=660 && minutes<1080 : minutes>=1080 && minutes<1380;
+    if(active)candidates.push(profile.interest);
+  }
   const index=(prev.round+(agent.personality?0:lifeSeed(agent.id)))%rotation.length;
   const recent=prev.recent??[];
   if(next.social<25)candidates.push(...(['cafe','game','bowling','music','plaza'] as Stop[]).filter(k=>!recent.includes(k)));
@@ -236,7 +242,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
 
 // Join a nearby friend's activity only at a natural decision boundary.
 export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:OfficeFloor[],now:number){
-  const groups:Partial<Record<Stop,number>>={zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
+  const groups:Partial<Record<Stop,number>>={photo:2,workshop:2,foodcourt:4,aquarium:3,fair:3,courts:4,auditorium:4,zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
   const operations=new Map(floors.map(f=>[f.id,f.operationId]));
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
   const profiles=new Map(available.map(a=>[a.id,lifeProfile(a)]));

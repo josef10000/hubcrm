@@ -1,3 +1,4 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { Link } from 'react-router-dom';
 import { PrivateChart, PrivateMoney, PrivateNumber, PrivateText } from '@/shared/components/PrivateValues';
 import React, { useState, useEffect } from 'react';
@@ -9,7 +10,7 @@ import { useTransactions, useTransactionCategories, useBudgets, useCommissions }
 import { useClients } from '@/hooks/queries/useClients';
 import { getPlanPrice } from '@/helpers';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { Transaction } from '@/types';
 import DREWidget from '@finance/components/DREWidget';
@@ -155,7 +156,7 @@ export default function FinanceView() {
     }
 
     try {
-      await deleteDoc(doc(db, 'organizations', effectiveOrgId, 'transactions', id));
+      await moveToTrash(effectiveOrgId, 'transactions', id);
       toast.success('Lançamento removido!');
     } catch (error) {
       console.error("Error deleting transaction:", error);

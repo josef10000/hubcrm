@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {publishMemory,recallMemory} from '../ai-memory.mjs';
+import {publishMemory,recallMemory,probeAkita} from '../ai-memory.mjs';
 import {parseHermesResult} from '../hermes.mjs';
 
 const who={orgId:'org',userId:'jose',agentId:'davinci'};
@@ -29,12 +29,19 @@ test('MCP operator replacement and owner-specific HTTP recall with expiry and re
   t.after(()=>server.close());
   const env={HUB_MEMORY_URL:'http://127.0.0.1:'+server.address().port,HUB_MEMORY_WRITE_TOKEN:'w'.repeat(32),
     HUB_MEMORY_READ_TOKEN:'r'.repeat(32),HUB_MEMORY_ENABLED:'true',HUB_MEMORY_AGENTS:'davinci'};
+  const reader={...env,HUB_MEMORY_WRITE_TOKEN:undefined};
   await publishMemory({...input,memories:[note,{...note,expires:'2020-01-01'}]},who,env);
-  assert.deepEqual(await recallMemory(who,claim,env),[{...note,expires:''}]);
-  await assert.rejects(recallMemory(who,{...claim,memoryOwnerUid:'other'},env));
-  await assert.rejects(recallMemory({...who,orgId:'other'},claim,env));
-  await publishMemory({...input,memories:[]},who,env);
+  assert.deepEqual(await recallMemory(who,claim,reader),[{...note,expires:''}]);
+  const active={...reader,HUB_MEMORY_OWNER_UID:who.userId};
+  assert.equal((await probeAkita(who,active)).status,'ready');
+  assert.equal((await probeAkita({...who,orgId:'wrong'},active)).status,'unavailable');
+  assert.equal((await probeAkita(who,env)).status,'error');
+  assert.deepEqual(await recallMemory(who,{...claim,execution:{...claim.execution,requestKey:'lab15:01'}},active),[]);
   assert.deepEqual(await recallMemory(who,claim,env),[]);
+  await assert.rejects(recallMemory(who,{...claim,memoryOwnerUid:'other'},reader));
+  await assert.rejects(recallMemory({...who,orgId:'other'},claim,reader));
+  await publishMemory({...input,memories:[]},who,env);
+  assert.deepEqual(await recallMemory(who,claim,reader),[]);
 });
 test('deny personal notes, sensitive material, wrong scope and external prompts', async()=>{
   for(const change of [{category:'Pessoal'},{body:'senha secreta'},{body:'financeiro pessoal'}])

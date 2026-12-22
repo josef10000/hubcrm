@@ -1,3 +1,5 @@
+import {intent} from './commandIntent';
+import {useHubPrivacy} from '@/shared/hooks/useHubPrivacy';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@auth';
@@ -65,6 +67,7 @@ export function CommandPalette() {
   const { hasPermission } = usePermissions();
   const { themeColor, setIsModalOpen, focusMode, setFocusMode } = useUI();
   const { setEditingClient, offers, setEditingOffer, setIsOfferModalOpen } = useCRM();
+  const masked=useHubPrivacy();
   const { isOwner } = useOrgQueryScope();
   const [preview, setPreview] = useState<RecordPreviewData | null>(null);
   const { data: clients = [] } = useClients();
@@ -80,13 +83,19 @@ export function CommandPalette() {
 
   // Lista de destinos completa e detalhada baseada nas rotas internas
   const allDestinations: CommandItem[] = useMemo(() => [
+    {id:'day', name:'Meu dia',description:'Ver vendas de ontem e agenda',path:'/business?tab=dia',icon:Calendar,shortcut:'dia',ownerOnly:true},
+    {id:'test',name:'Ambiente de testes',description:'Ensaiar lançamento fictício',path:'/business?tab=testes',icon:FlaskConical,shortcut:'lab',ownerOnly:true},
+    {id:'dna',name:'DNA do produto',description:'Visão consolidada',path:'/business?tab=dna',icon:Package,shortcut:'dna',ownerOnly:true},
+    {id:'quality',name:'Qualidade dos dados',description:'Verificar vínculos e cadastros',path:'/business?tab=qualidade',icon:ShieldAlert,shortcut:'qa',ownerOnly:true},
+    {id:'stock',name:'Estoque',description:'Abrir estoque de produtos físicos',path:'/ecommerce?tab=inventory',icon:Store,shortcut:'est',permission:'MANAGE_SETTINGS'},
+    {id:'city',name:'Hub City TV',description:'Abrir em outra guia',path:'/world/',newTab:true,icon:Tv,shortcut:'tv'},
     { id: 'cmd-recovery', name: 'Lixeira e recuperação', description: 'Restaurar ideias, lançamentos e backups', path: '/recovery', icon: LayoutGrid, shortcut: 'li' },
     { id: 'cmd-opportunities', name: 'Central de oportunidades', description: 'Revisar produtos e campanhas', path: '/products?opportunities=1', icon: Target, shortcut: 'op' },
     { id: 'cmd-new-product', name: 'Criar produto', description: 'Abrir um novo cadastro no catálogo', shortcut: 'np', icon: Package, permission: 'MANAGE_CLIENTS', onSelect: () => { setEditingOffer(null); setIsOfferModalOpen(true); } },
     { id: 'cmd-focus', name: focusMode ? 'Sair do modo foco' : 'Ativar modo foco', description: 'Alternar cabeçalho e dock', shortcut: 'fo', icon: LayoutDashboard, onSelect: () => setFocusMode(!focusMode) },
     { id: 'cmd-office', name: 'Escritório de Agentes', description: 'Hub Office · acompanhar os agentes', path: '/workspace/office', shortcut: 'ea', icon: Bot },
     { id: 'cmd-business', name: 'Central de negócios', description: 'Visão geral e pendências comerciais', path: '/business', shortcut: 'cn', icon: LineChart, ownerOnly: true },
-    { id: 'cmd-scenario', name: 'Simulador de cenários', description: 'Planejar vendas e custos de produtos', path: '/business?tab=simulador', shortcut: 'si', icon: FlaskConical, ownerOnly: true },
+    { id: 'cmd-scenario', name: 'Simulador de cenários', description: 'Simular faturamento e custos de produtos', path: '/business?tab=simulador', shortcut: 'si', icon: FlaskConical, ownerOnly: true },
     { id: 'cmd-timeline', name: 'Linha do tempo', description: 'Máquina do tempo e comparação da operação', path: '/business?tab=historico', shortcut: 'lt', icon: Calendar, ownerOnly: true },
     { id: 'cmd-decisions', name: 'Decisões', description: 'Revisar pendências e resultados', path: '/business?tab=decisoes', shortcut: 'de', icon: Target, ownerOnly: true },
     { id: 'cmd-distribution', name: 'Canais e sites', description: 'Contas sociais, publicações e métricas observadas', path: '/business?tab=distribuicao', shortcut: 'cs', icon: Compass, ownerOnly: true },
@@ -124,7 +133,9 @@ export function CommandPalette() {
   // Filtra comandos e clientes reais baseado no termo pesquisado e nas permissões do usuário
   const filteredCommands = useMemo(() => {
     const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const searchLower = normalize(search.trim());
+    const {query:searchLower,expenses,funnel}=intent(search);
+    if(isOwner && expenses!==null && !masked)return [{id:'expenses',name:'Despesas acima de R$ '+expenses.toLocaleString('pt-BR'),description:'Últimos 7 dias e hoje',path:'/business?tab=dia&min='+expenses,icon:DollarSign,shortcut:'R$'}] as CommandItem[];
+    if(funnel && !masked && isOwner)return offers.filter(o=>o.productConfig?.linkedFunnelId && normalize(o.name).includes(funnel)).slice(0,8).map(o=>({id:'flow'+o.id,name:'Funil de '+o.name,description:'Vínculo do produto',shortcut:'FUNIL',icon:GitFork,path:'/funnels/'+encodeURIComponent(o.productConfig!.linkedFunnelId!)} as CommandItem));
 
     const matchingRoutes = allDestinations.filter(cmd => {
       if (cmd.ownerOnly && !isOwner) return false;
@@ -139,7 +150,7 @@ export function CommandPalette() {
       );
     });
 
-    if (!searchLower) return matchingRoutes;
+    if (!searchLower || masked || !isOpen) return matchingRoutes;
 
     const matchingClients: CommandItem[] = (clients || [])
       .filter(c =>
@@ -164,7 +175,7 @@ export function CommandPalette() {
       onSelect: () => setPreview({ title: offer.name || 'Produto sem nome', kind: 'Produto', fields: [{ label: 'Origem', value: 'Catálogo de produtos' }], discuss: () => navigate('/chat?' + new URLSearchParams({ assistant: 'davinci', brief: `Quero conversar sobre o produto ${offer.name}. Referência no Hub: /products?offerId=${encodeURIComponent(offer.id)}` }).toString()), open: () => navigate('/products?offerId=' + encodeURIComponent(offer.id)) }),
     }));
     return [...matchingClients, ...matchingProducts, ...matchingRoutes];
-  }, [search, allDestinations, clients, hasPermission, setEditingClient, setIsModalOpen, offers, isOwner, navigate]);
+  }, [isOpen,masked, search, allDestinations, clients, hasPermission, setEditingClient, setIsModalOpen, offers, isOwner, navigate]);
 
   // Encontra a melhor sugestão para auto-complete
   const autocompleteSuggestion = useMemo(() => {

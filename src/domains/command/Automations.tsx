@@ -1,3 +1,5 @@
+import { useEditHistory } from './recovery15/useEditHistory';
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Plus, Trash2, Zap } from 'lucide-react';
@@ -37,13 +39,16 @@ function Builder({ orgId }: { orgId: string }) {
     staleTime: 30000,
   });
   const privacy = useHubPrivacy();
+  const history=useEditHistory(flow,value=>{setFlow(value);setDirty(true);setMessage('');});
   const open = (value: Flow) => {
+    history.reset();
     setFlow(value);
     setDirty(false);
     setMessage('');
     key.current = '';
   };
   const edit = (patch: Partial<Flow>) => {
+    history.remember();
     setFlow({ ...flow, ...patch });
     setDirty(true);
     setMessage('');
@@ -60,7 +65,11 @@ function Builder({ orgId }: { orgId: string }) {
     setMessage('');
     setBusy(true);
     try {
-      if (action === 'save') {
+      if (action === 'trash') {
+        await moveToTrash(orgId,'enterpriseAutomations',flow.id,flow.revision);
+        open(blank());
+        setMessage('Fluxo enviado à lixeira. Execuções já iniciadas continuam.');
+      } else if (action === 'save') {
         const parsed = flowSchema.safeParse(flow);
         if (!parsed.success) {
           setMessage('Informe um nome e preencha todas as etapas. Escolha o agente e use prazos de 1 a 90 dias.');
@@ -250,9 +259,12 @@ function Builder({ orgId }: { orgId: string }) {
             verificação. Execuções manuais fazem ações reais.
           </p>
           <div className="flex flex-wrap gap-2">
+        <button type="button" className={button} disabled={!history.canUndo} onClick={history.undo}>Desfazer</button>
+        <button type="button" className={button} disabled={!history.canRedo} onClick={history.redo}>Refazer</button>
             <button className={button + ' text-primary-400'} onClick={() => void send('save')}>
               Salvar fluxo
             </button>
+            {!dirty && flow.revision>0 && !flow.enabled && <button type="button" className={button} disabled={busy} onClick={()=>{if(window.confirm('Mover o fluxo pausado à lixeira? Execuções iniciadas continuam.'))void send('trash')}}>Mover à lixeira</button>}
             {dirty && (
               <button className={button} onClick={() => open(flows.find((f) => f.id === flow.id) ?? blank())}>
                 Descartar edição

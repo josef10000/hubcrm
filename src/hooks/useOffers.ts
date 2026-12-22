@@ -1,17 +1,17 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useState } from 'react';
-import { collection, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { Offer } from '@/types';
 import { toast } from 'sonner';
 import { normalizeProductConfiguration } from '@/shared/products/productConfiguration';
-import { queueOfficeRoomSync } from '@nexus';
+import { queueOfficeRoomSync } from '@/shared/officeRoomSync';
 
 export function useOffers(userId: string, offers: Offer[], setOffers: React.Dispatch<React.SetStateAction<Offer[]>>) {
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<Partial<Offer> | null>(null);
   const [isDeleteOfferConfirmOpen, setIsDeleteOfferConfirmOpen] = useState(false);
   const [offerToDelete, setOfferToDelete] = useState<string | null>(null);
-  const [lastDeletedOffer, setLastDeletedOffer] = useState<Offer | null>(null);
 
   const handleSaveOffer = async (offerData: Partial<Offer>) => {
     if (!auth.currentUser || !userId) return;
@@ -71,30 +71,13 @@ export function useOffers(userId: string, offers: Offer[], setOffers: React.Disp
 
   const handleDeleteOffer = async (offerId: string) => {
     if (!auth.currentUser || !userId) return;
-    const offerToBackup = offers.find((o) => o.id === offerId);
     try {
-      await deleteDoc(doc(db, 'organizations', userId, 'offers', offerId));
-      if (offerToBackup) setLastDeletedOffer(offerToBackup);
-      toast.success('Oferta excluída com sucesso!', {
-        action: { label: 'Desfazer', onClick: () => offerToBackup && undoDeleteOffer(offerToBackup) },
-      });
+      await moveToTrash(userId, 'offers', offerId);
       setIsDeleteOfferConfirmOpen(false);
       setOfferToDelete(null);
     } catch (error) {
       console.error('Error deleting offer:', error);
       toast.error('Erro ao excluir oferta');
-    }
-  };
-
-  const undoDeleteOffer = async (offer: Offer) => {
-    if (!auth.currentUser || !userId || !offer) return;
-    try {
-      await setDoc(doc(db, 'organizations', userId, 'offers', offer.id), offer);
-      setLastDeletedOffer(null);
-      toast.success('Oferta restaurada!');
-    } catch (error) {
-      console.error('Error undoing delete:', error);
-      toast.error('Erro ao restaurar oferta');
     }
   };
 

@@ -1,5 +1,6 @@
+import {challengeFor,finishChallenge,TotpInput,type Challenge} from '@/shared/components/TotpChallenge';
 import React, { useState } from 'react';
-import { auth, googleProvider } from '@/lib/firebase';
+import { auth, googleProvider } from '@/lib/authClient';
 import {
   signInWithPopup,
   signInWithEmailAndPassword,
@@ -13,6 +14,7 @@ import HubCentralLogo from '@shared/components/HubCentralLogo';
 export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [challenge,setChallenge]=useState<Challenge|null>(null);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [email, setEmail] = useState('');
@@ -25,7 +27,8 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: any) {
-      console.error("Google Auth Error:", err);
+      const next=challengeFor(err);
+      if(next){setChallenge(next);setLoading(false);return;}
       if (err.code === 'auth/unauthorized-domain') {
         setError('Domínio não autorizado. Adicione a URL atual nos "Domínios Autorizados" do Firebase.');
       } else if (err.code === 'auth/operation-not-allowed') {
@@ -35,31 +38,38 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
       } else if (err.code === 'auth/popup-blocked') {
         setError('O pop-up foi bloqueado pelo navegador. Permita pop-ups para este site.');
       } else {
-        setError(`Erro: ${err.message || 'Falha ao fazer login com o Google.'}`);
+        setError('Não foi possível entrar. Verifique a conta e a conexão.');
       }
       setLoading(false);
     }
   };
 
-  const handleEmailAuth = async (e: React.FormEvent) => {
+  const handleEmailAuth = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setMessage('');
     setLoading(true);
 
     try {
+      if(challenge){
+        await finishChallenge(challenge,e.currentTarget);
+        return;
+      }
       if (mode === 'login') {
         await signInWithEmailAndPassword(auth, email, password);
       } else if (mode === 'register') {
         await createUserWithEmailAndPassword(auth, email, password);
       }
     } catch (err: any) {
-      console.error("Email Auth Error:", err);
-      if (err.code === 'auth/email-already-in-use') setError('Este e-mail já está em uso.');
+      setPassword('');
+      const next=challengeFor(err);
+      if(next){setChallenge(next);return;}
+      if(challenge)setError('Código inválido ou expirado. Tente novamente ou volte ao login.');
+      else if (err.code === 'auth/email-already-in-use') setError('Este e-mail já está em uso.');
       else if (err.code === 'auth/invalid-email') setError('E-mail inválido.');
       else if (err.code === 'auth/weak-password') setError('A senha deve ter pelo menos 6 caracteres.');
       else if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') setError('E-mail ou senha incorretos.');
-      else setError(`Erro: ${err.message}`);
+      else setError('Não foi possível concluir. Verifique os dados e a conexão.');
     } finally {
       setLoading(false);
     }
@@ -76,12 +86,11 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
     setLoading(true);
     try {
       await sendPasswordResetEmail(auth, email);
-      setMessage('E-mail de redefinição de senha enviado! Verifique sua caixa de entrada.');
+      setMessage('Se houver uma conta compatível, você receberá as instruções por e-mail.');
       setMode('login');
     } catch (err: any) {
-      console.error("Reset Password Error:", err);
-      if (err.code === 'auth/user-not-found') setError('Usuário não encontrado.');
-      else setError(`Erro: ${err.message}`);
+      if (err.code === 'auth/user-not-found') {setMessage('Se houver uma conta compatível, você receberá as instruções por e-mail.');setMode('login');}
+      else setError('Não foi possível concluir. Verifique os dados e a conexão.');
     } finally {
       setLoading(false);
     }
@@ -133,7 +142,11 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
           {error && <div className="mb-6 bg-rose-500/10 border border-rose-500/30 text-rose-400 p-4 rounded-2xl text-sm font-medium text-center animate-shake">{error}</div>}
           {message && <div className="mb-6 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-4 rounded-2xl text-sm font-medium text-center">{message}</div>}
 
-          {mode === 'forgot' ? (
+          {challenge ? <form className="space-y-5" onSubmit={handleEmailAuth}>
+            <TotpInput/>
+            <button type="submit" disabled={loading} className="rounded-xl bg-primary-500/20 p-3">Confirmar acesso</button>
+            <button type="button" disabled={loading} className="ml-4" onClick={()=>{setChallenge(null);setError('');}}>Voltar ao login</button>
+          </form> : mode === 'forgot' ? (
             <form onSubmit={handleResetPassword} className="space-y-6">
               <div>
                 <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-primary-500/80 mb-2 ml-1">E-mail</label>
@@ -238,7 +251,7 @@ export default function Auth({ brand = 'Hub Central' }: { brand?: string }) {
             </form>
           )}
 
-          <div className="mt-8">
+          <div hidden={!!challenge} className="mt-8">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-white/5" />

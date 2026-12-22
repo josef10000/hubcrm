@@ -1,3 +1,4 @@
+import Recovery from "@/domains/command/recovery15/Recovery";
 import {Link} from 'react-router-dom';
 import {ArchiveRestore, Wallet, Lightbulb} from 'lucide-react';
 
@@ -6,8 +7,9 @@ export default function RecoveryCenter(){
     <header className="space-y-2">
       <ArchiveRestore className="text-primary-400"/>
       <h1 className="text-2xl font-semibold">Lixeira e recuperação</h1>
-      <p className="text-sm text-text-muted">Abra a área de origem para revisar os itens e escolher o que recuperar.</p>
+      <p className="text-sm text-text-muted">Recupere os registros disponíveis. Ideias e finanças pessoais continuam nas lixeiras próprias.</p>
     </header>
+    <Recovery/>
     <div className="grid gap-4 sm:grid-cols-2">
       <section className="hub-panel space-y-4 p-5">
         <Wallet className="text-primary-400"/>

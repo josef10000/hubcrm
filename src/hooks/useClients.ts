@@ -1,7 +1,8 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { isComboNearRenewal } from '@/shared/renewal';
 import { reconcilePayments } from '@/services/paymentSync';
 import { useState, useMemo, useCallback } from 'react';
-import { collection, doc, setDoc, deleteDoc, updateDoc, query, where, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc,  updateDoc, query, where, getDocs } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { auth, db } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
@@ -495,7 +496,7 @@ export function useClients(opts: UseClientsOptions) {
 
     setEditingClient(null);
     try {
-      await deleteDoc(doc(db, 'organizations', userId, 'clients', clientId));
+      await moveToTrash(userId, 'clients', clientId);
     } catch (error: any) {
       console.error(error);
       toast.error(`Erro ao excluir: ${error.message}`);

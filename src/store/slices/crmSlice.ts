@@ -1,8 +1,9 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { isComboNearRenewal } from '@/shared/renewal';
 import { reconcilePayments, type SyncReport } from '@/services/paymentSync';
 import { StateCreator } from 'zustand';
 import { 
-  collection, doc, setDoc, deleteDoc, 
+  collection, doc, setDoc,
   serverTimestamp, arrayUnion 
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -14,7 +15,7 @@ import { eventBus, HUB_EVENTS } from '@core/events/eventBus';
 import { auditService } from '@/services/auditService';
 import { normalizeProductConfiguration } from '@/shared/products/productConfiguration';
 import { authFetch } from '@/lib/authFetch';
-import { queueOfficeRoomSync } from '@nexus';
+import { queueOfficeRoomSync } from '@/shared/officeRoomSync';
 
 export interface CRMSlice {
   clients: Client[];
@@ -177,7 +178,6 @@ export const createCRMSlice: StateCreator<
                 logger.warn('[Asaas] Erro ao buscar link da primeira fatura', { domain: 'CRM', data: e });
               }
 
-
             }
             
             logger.info('[Asaas] Integração concluída com sucesso', { domain: 'CRM', data: { invoiceUrl: client.invoiceUrl } });
@@ -211,7 +211,7 @@ export const createCRMSlice: StateCreator<
     const orgId = get().effectiveOrgId;
     if (!orgId) return;
     try {
-      await deleteDoc(doc(db, 'organizations', orgId, 'clients', clientId));
+      await moveToTrash(orgId, 'clients', clientId);
       
       const { userProfile } = get();
       auditService.logActivity(orgId, {
@@ -220,7 +220,7 @@ export const createCRMSlice: StateCreator<
         action: 'CLIENT_DELETED',
         targetId: clientId,
         targetType: 'client',
-        details: `Cliente removido permanentemente do CRM.`
+        details: `Cliente enviado à lixeira do CRM.`
       });
 
       toast.success('Cliente removido.');
@@ -286,7 +286,7 @@ export const createCRMSlice: StateCreator<
     const orgId = get().effectiveOrgId;
     if (!orgId) return;
     try {
-      await deleteDoc(doc(db, 'organizations', orgId, 'offers', offerId));
+      await moveToTrash(orgId, 'offers', offerId);
       
       const { userProfile } = get();
       auditService.logActivity(orgId, {

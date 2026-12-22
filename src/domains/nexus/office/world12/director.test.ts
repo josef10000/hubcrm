@@ -17,7 +17,7 @@ it('frames the gathering once, then finds a different occupied location', () => 
     follow: 'visitor0',
   });
   expect(choose('cinema', 2, floors, people, [event.floorId], event).id).not.toBe(event.floorId);
-  expect(floors.map(f => f.id)).toContain(choose('cinema', 3, floors, people, [], event).id);
+  expect(floors.map((f) => f.id)).toContain(choose('cinema', 3, floors, people, [], event).id);
   expect(choose('cinema', 4, floors, people.slice(1), [], event).id).not.toBe(event.floorId);
 });
 it('keeps panoramic shots fixed and distinguishes open studios from leisure areas', () => {
@@ -32,4 +32,14 @@ it('visits quiet venues even when other destinations stay crowded', () => {
   const crowd = people.concat(people.slice(1), people.slice(1));
   for (let i = 0; i < floors.length; i++) history.unshift(choose('office', i, floors, crowd, history).id);
   expect(new Set(history).size).toEqual(floors.length);
+});
+
+it('frames local sunset at a cut only with fresh weather and preserves the chosen view', () => {
+  const now = Date.UTC(2027, 0, 1, 21);
+  const sky = { sunrise: now - 43200000, sunset: now, rain: false, clouds: 0.1, updated: now };
+  expect(choose('cinema', 3, floors, people, [], undefined, sky, now).title).toMatch(/Pôr do sol/);
+  expect(choose('office', 3, floors, people, [], undefined, sky, now).id).not.toBe('city');
+  expect(
+    choose('cinema', 3, floors, people, [], undefined, { ...sky, updated: now - 3600000 }, now).id,
+  ).not.toBe('city');
 });

@@ -153,8 +153,9 @@ export async function claimExecution(orgId: string, workerId: string) {
       transaction.set(usageRef(orgId, bucket), { ...(bucket === buckets.month ? { agents: usage.agents } : {}), spentCents: count(snapshot.data()?.spentCents), reservedCents: count(snapshot.data()?.reservedCents) + reserve, updatedAtMs: now }, { merge: true });
     }
     const sourceAudio = candidate.data()?.sourceAudio;
-    const owner = updated.source === "hub" && !updated.parentExecutionId && typeof updated.createdByUid === "string" ? { memoryOwnerUid: updated.createdByUid } : {};
-    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
+    const lab = String(updated.requestKey).startsWith("lab15:");
+    const owner = !lab && updated.source === "hub" && !updated.parentExecutionId && typeof updated.createdByUid === "string" ? { memoryOwnerUid: updated.createdByUid } : {};
+    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: lab ? [] : agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
       policy: { ...policy, perTaskBudgetCents: reserve } };
   });
 }

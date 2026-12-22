@@ -24,6 +24,9 @@ export function lifeProfile(agent: OfficeAgent) {
   const circle = pick(['library', 'music', 'game', 'garden', 'cinema'] as const, 10);
   return {
     truck, circle,
+    rhythm: pick(['early','day','evening'] as const, 23),
+    interest: pick(['aquarium','photo','workshop','courts','auditorium','railway'] as const, 5),
+    temperament: pick(['curious','methodical','competitive','reserved'] as const, 18),
     food: snacks[truck],
     sport: pick(['gym', 'sport', 'track', 'bowling', 'pool'] as const, 14),
     reading: pick(['Ficção', 'Biografias', 'Ciência', 'Poesia', 'História'] as const, 26),

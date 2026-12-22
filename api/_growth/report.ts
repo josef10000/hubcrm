@@ -182,7 +182,7 @@ export async function growthOverview(
   }
   const cleanOrders: GrowthOrder[] = orders.docs.slice(0, 10000).map((doc) => ({
     id: doc.id,
-    offerId: String(doc.get("offerId") || ""),
+    offerId: String(doc.get("offerId") || doc.get("productId") || ""),
     productName: String(doc.get("productName") || ""),
     amount: Number(doc.get("amount")) || 0,
     status: String(doc.get("status") || ""),

@@ -1,3 +1,4 @@
+import { neighborhood, schedule, fireworks } from './neighborhood15';
 import { siteStage, bird, pennant, windowActivity, shopTrip, shopVisitor, type Pane } from './dayLife';
 import { commerceLot, stations } from './commerce';
 import { commerceSignals } from './signals';
@@ -346,6 +347,7 @@ export function createScene() {
       c.fillRect(-29, 1, 16, 2);
       c.restore();
     }
+    const program=schedule(now,hour,!!(w?.rain||w?.storm),s.season);
     const traffic = movement(
       c,
       t,
@@ -356,6 +358,8 @@ export function createScene() {
       recent(v.events.shipped) || recent(v.events.received),
       working,
       wetness,
+      {left,right,top,bottom},
+      program.weekend,
     );
     if (pulse.dispatch > 0) {
       // Depart the warehouse on its south avenue, holding at the same red as local traffic.
@@ -383,7 +387,7 @@ export function createScene() {
     }
     const shadowLength = (hour - 12.25) * 5;
     const shadow = 'rgba(12,30,52,' + (0.16 * (1 - night)) + ')';
-    const buses = transit(c, t, night, hour, wetness > 0)
+    const buses = transit(c, t, night, hour, wetness > 0,program.weekend,!!w?.rain)
       .concat(traffic)
       .sort((a, b) => b.y - a.y);
     for (const { x, y, kind, seed } of lots) {
@@ -456,6 +460,7 @@ export function createScene() {
         c.restore();
       }
       if (stage < 0) {
+        if (kind === 'plaza'||kind==='school') neighborhood(c,program,kind,t,seed);
         if (kind === 'plaza') pennant(c, t, -17, 20, drift, seed);
         if (!w?.rain && night < 0.5) {
           if (kind === 'park' || kind === 'garden') bird(c, t, seed, 37, -34);
@@ -524,6 +529,7 @@ export function createScene() {
         c.fillRect(x + 1 + direction * part * width, y - 46 + wave, direction * (width + 0.5), 7);
       }
     }
+    if(program.fireworks && !still) fireworks(c,t);
     if (now < arrival) {
       c.fillStyle = '#ffb238';
       c.fillRect(1, 21 + (arrival - now) / 500, 4, 7);

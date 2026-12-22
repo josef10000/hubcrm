@@ -1410,3 +1410,10 @@ Este arquivo armazena o histórico consolidado de decisões, integrações de AP
 - Preservar os índices de businessTabs e businessSections ao estender a Central. A análise usa duas janelas completas com até 90 dias somados. Coortes são agregadas na memória do servidor depois da deduplicação, sem divulgar IDs de compradores. Cestas físicas não são atribuídas ao primeiro SKU.
 - No Office, expanded14 e installClubs acrescentam os ambientes ausentes. A TV mantém os vínculos anteriores e simula os encontros sem depender da sessão do Hub ou de tokens.
 - Conselho usa o fluxo de Missões com aprovação. O provisionamento de Valkey é opcional. A fila em PostgreSQL continua autoritativa. Não incluir credenciais em arquivos versionados.
+
+## Hub Central 15.0
+- O retorno é retorno-pre-hub-central-15.0 em 6279cd4. Ver docs/HUB_15.md, docs/SECURITY_15.md e docs/VPS_15.md.
+- src/lib/authClient.ts é a inicialização mínima do Firebase. O login de rotas privadas antecede a importação do App e do Firestore. Manter as rotas públicas, os guards e os dois orçamentos de scripts/bundle-budget.ts. O adaptador leve de sincronização de salas está em src/shared/officeRoomSync.ts.
+- Central de negócios mantém os índices anteriores e acrescenta dna, qualidade, testes e dia. Ensaios locais não escrevem dados de negócio. O worker de Monte Carlo usa amostras reproduzíveis.
+- Office tem 45 ambientes acessíveis no seletor e a TV mais 7. As séries preservam as duplas entre dias. Não conectar a TV independente às credenciais de agentes.
+- A memória de referência escolhida é AI Memory do Akita v3.7.5. Usar o pareamento em Instalação e a leitura limitada por proprietário e agente. Importar somente conteúdo aprovado. Nenhum segredo no repositório.

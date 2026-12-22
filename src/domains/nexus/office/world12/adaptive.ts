@@ -10,16 +10,24 @@ export function useAdaptive(mode: Quality, still: boolean) {
     let raf = 0,
       since = 0,
       frames = 0,
-      slow = 0;
+      slow = 0,
+      smooth = 0,
+      saving = false;
     function measure(now: number) {
       if (!since) since = now;
       frames++;
       if (now - since >= 3000) {
         const fps = (frames * 1000) / (now - since);
         slow = fps < 24 ? slow + 1 : 0;
-        if (slow >= 3) {
+        smooth = fps >= 48 ? smooth + 1 : 0;
+        if (!saving && slow >= 3) {
+          saving = true;
           setLow(true);
-          return;
+        } else if (saving && smooth >= 20) {
+          // Require a full uninterrupted minute of headroom before raising resolution.
+          saving = false;
+          smooth = 0;
+          setLow(false);
         }
         since = now;
         frames = 0;
@@ -28,7 +36,7 @@ export function useAdaptive(mode: Quality, still: boolean) {
     }
     function resume() {
       cancelAnimationFrame(raf);
-      since = frames = slow = 0;
+      since = frames = slow = smooth = 0;
       if (!document.hidden) raf = requestAnimationFrame(measure);
     }
     resume();

@@ -7,8 +7,8 @@ import type { GrowthOverview } from '@/shared/growth/contracts';
 import { growthRequest } from '@/shared/growth/growthApi';
 import type { Offer } from '@/types';
 import { ProductLinks } from './ProductLinks';
-import { ProductRelations } from './ProductRelations';
-import { productPerformance, weeklySignals } from './productContextModel';
+import { ProductRelations } from '@/shared/products/ProductRelations';
+import { productPerformance, weeklySignals } from '@/shared/products/productContextModel';
 
 const date = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'});
 const action = 'inline-flex items-center gap-2 text-sm font-medium text-primary-400 hover:underline';

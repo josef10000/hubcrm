@@ -1,3 +1,4 @@
+import {MonitorTools} from './MonitorTools';
 import {DockSettings} from './DockSettings';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -75,6 +76,7 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
       <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">{state.favorites.map(value => <button key={value} type="button" className="max-w-48 shrink-0 truncate rounded-lg px-2 py-1.5 text-primary-400 hover:bg-white/5" onClick={() => navigate(value)} title={label(value)}>★ {label(value)}</button>)}</div>
       <button type="button" className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" onClick={() => onFocus(true)}><Focus size={14} />Foco</button></>}
     </div>
+    <MonitorTools href={href} expanded={!focused && state.expanded}/>
     {!focused && state.expanded && <div className="space-y-2 py-2">
       <div role="group" aria-label="Espaços de trabalho" className="flex flex-wrap gap-1">
         {(Object.keys(workspaceProfiles) as WorkspaceProfile[]).map(id =>

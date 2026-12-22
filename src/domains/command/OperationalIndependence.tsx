@@ -19,12 +19,12 @@ export function OperationalIndependence({ orgId, masked }: { orgId: string; mask
     retry: 1,
   });
   if (masked) return null;
-  const sample = query.data ? autonomySample(query.data.runs) : null;
+  const sample = Array.isArray(query.data?.runs) ? autonomySample(query.data.runs) : null;
   return <section className="mt-5 border-t border-text-muted/15 pt-5" aria-label="Autonomia observada das automações">
     <h2 className="text-lg font-semibold">Autonomia observada</h2>
     <p className="mt-1 text-sm text-text-muted">Execuções automáticas concluídas sem uma etapa de aprovação entre as execuções automáticas encerradas na amostra carregada.</p>
     {query.isPending && <p role="status" className="mt-3 text-sm">Consultando execuções…</p>}
-    {query.isError && <p role="alert" className="mt-3 text-sm">Não foi possível consultar as execuções. <button className="text-primary-400 underline" onClick={() => void query.refetch()}>Tentar novamente</button></p>}
+    {(query.isError || (query.data && !sample)) && <p role="alert" className="mt-3 text-sm">Não foi possível consultar as execuções. <button className="text-primary-400 underline" onClick={() => void query.refetch()}>Tentar novamente</button></p>}
     {sample && <div className="mt-4 flex flex-wrap items-end gap-5">
       <strong className="text-4xl tabular-nums">{sample.share === null ? '—' : (sample.share * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'}</strong>
       <p className="text-sm text-text-muted">{sample.share === null ? 'Ainda não há execuções encerradas para calcular.' : `${sample.withoutApproval} de ${sample.total} execuções da amostra`}</p>

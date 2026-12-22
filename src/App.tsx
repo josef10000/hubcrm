@@ -1,7 +1,10 @@
+import {initGlobalEventHandlers} from '@core/events/handlers';
 import React from 'react';
 import { AppProviders } from './app/providers/AppProviders';
 import { AppRouter } from './app/router/AppRouter';
 import ErrorBoundary from './shared/components/ErrorBoundary';
+
+initGlobalEventHandlers();
 
 /**
  * 🚀 Hub Central — Bootstrapper

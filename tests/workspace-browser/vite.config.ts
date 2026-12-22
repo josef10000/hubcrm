@@ -12,6 +12,7 @@ export default defineConfig(env => {
         name: 'workspace-local-firebase',
         enforce: 'pre',
         transform(_source, id) {
+          if (id.endsWith('/src/lib/authClient.ts')) return "export {app,auth,googleProvider,isFirebaseConfigured} from './firebase';";
           if (!id.endsWith('/src/lib/firebase.ts')) return;
 
           return `

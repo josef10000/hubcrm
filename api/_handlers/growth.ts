@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "../_utils/firebase.js";
-import { verifyHubOwner, checkRateLimit } from "../_utils/authMiddleware.js";
+import { verifyAuth, verifyHubOwner, checkRateLimit } from "../_utils/authMiddleware.js";
 import { verifyGateway } from "../_operations/runtime.js";
 import {
   orgRef,
@@ -45,13 +45,19 @@ export default async function growthHandler(
       const { resolveLink } = await import("../_growth/links.js");
       return resolveLink(req,res);
     }
-    const isRead = ["city-overview", "archive-day", "assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
+    const isRead = ["product-audit","city-overview", "archive-day", "assets-list", "distribution-list", "links-list","research", "intelligence", "intelligence-range", "pulse-config", "business", "overview", "journey", "funnel-report", "funnel-products"].includes(op);
     if (req.method !== (isRead ? "GET" : "POST"))
       throw new OperationsError(
         405,
         "method",
         "Método não permitido para esta operação.",
       );
+    if(op==='recovery-member'){
+      const uid=await verifyAuth(req,res);
+      if(!uid)return;
+      const {recovery15}=await import('../_growth/recovery15.js');
+      return res.status(200).json(await recovery15(safeId(body.orgId),uid,body.input,false));
+    }
     const machine = op.startsWith("worker-");
     let orgId: string;
     if (machine) {
@@ -79,6 +85,14 @@ export default async function growthHandler(
           "org_forbidden",
           "Organização não autorizada.",
         );
+      if (op === "product-audit") {
+        const { productAudit } = await import("../_growth/productAudit.js");
+        return res.status(200).json(await productAudit(orgId));
+      }
+      if(op==='recovery'){
+        const {recovery15}=await import('../_growth/recovery15.js');
+        return res.status(200).json(await recovery15(orgId,uid,body.input,true));
+      }
       if (op === "city-ticket") {
         const {cityTicket}=await import("../_growth/cityBridge70.js");
         return res.status(200).json(await cityTicket(orgId));

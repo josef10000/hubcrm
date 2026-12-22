@@ -8,6 +8,7 @@ export interface Relation {
   name: string;
   href: string;
   at?: number;
+  stages?: string[];
 }
 
 const destinations = {
@@ -25,11 +26,14 @@ export function productRelation(offer: Offer, kind: RelationKind, id: string, da
         ? Array.isArray(data.relations) && data.relations.some(r => r?.id === 'studio:product:' + offer.id)
         : data.productId === offer.id && (kind !== 'hubads_creatives' || data.origin === 'own');
   if (!linked) return null;
+  const stages = kind==='funnels' && Array.isArray(data.nodes) ? data.nodes
+    .filter(n=>n?.offerId===offer.id && n.production)
+    .map(n=>[n.label,n.production.owner,n.production.agentId && 'Agente vinculado',n.production.due].filter(v=>typeof v==='string'&&v.trim()).join(' · ')).filter(Boolean) : [];
   const label = [data.title, data.name, data.catchyName].find(v => typeof v === 'string' && v.trim());
   const at = data.decidedAt ?? data.updatedAt ?? data.createdAt;
   const status = kind === 'operation_approvals' ?
     ({ approved: 'Aprovada', rejected: 'Rejeitada', pending: 'Pendente' } as Record<string,string>)[String(data.status)] : '';
-  return { id, kind, name: [label || 'Sem título', status].filter(Boolean).join(' · '),
+  return { id, kind, ...(stages.length ? {stages} : {}), name: [label || 'Sem título', status].filter(Boolean).join(' · '),
     href: destinations[kind] + (kind === 'launch_plans' ? '' : encodeURIComponent(id)),
     at: typeof at === 'number' && Number.isFinite(at) ? at : undefined };
 }

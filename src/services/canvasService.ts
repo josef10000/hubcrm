@@ -1,3 +1,4 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import {
   collection,
   doc,
@@ -5,7 +6,6 @@ import {
   getDoc,
   addDoc,
   updateDoc,
-  deleteDoc,
   query,
   writeBatch,
   Bytes,
@@ -37,7 +37,6 @@ const history = (orgId: string, canvasId: string, userId: string) =>
   collection(db, 'organizations', orgId, 'canvases', `history:${canvasId.length}:${canvasId}:${userId}`, 'records');
 const chunks = (orgId: string, versionId: string) =>
   collection(db, 'organizations', orgId, 'canvases', 'checkpoint:' + versionId, 'records');
-
 
 export const canvasService = {
   async listCheckpoints(orgId: string, canvasId: string, userId: string): Promise<CanvasCheckpoint[]> {
@@ -196,8 +195,7 @@ export const canvasService = {
   async deleteCanvas(orgId: string, canvasId: string): Promise<void> {
     if (!orgId) throw new Error("orgId is required");
     try {
-      const docRef = doc(db, 'organizations', orgId, 'canvases', canvasId);
-      await deleteDoc(docRef);
+      await moveToTrash(orgId, 'canvases', canvasId);
     } catch (error) {
       console.error('Error deleting canvas:', error);
       throw error;

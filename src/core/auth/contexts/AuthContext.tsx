@@ -1,3 +1,4 @@
+import {useSessionGuard} from '../hooks/useSessionGuard';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, limit, onSnapshot, or, and, writeBatch } from 'firebase/firestore';
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isBirthday, setIsBirthday] = useState(false);
   const [businessAlerts, setBusinessAlerts] = useState<BusinessAlert[]>([]);
   const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  useSessionGuard(user,!!userProfile && !loading && !errorMsg);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;

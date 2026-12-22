@@ -72,6 +72,7 @@ export async function publishMemory(input, who, env=process.env) {
 
 export async function recallMemory(config, claim, env=process.env) {
   const {execution,agent,memoryOwnerUid:userId}=claim;
+  if (execution.requestKey?.startsWith('lab15:') || (env.HUB_MEMORY_OWNER_UID && userId!==env.HUB_MEMORY_OWNER_UID) || env.HUB_MEMORY_ADMIN_TOKEN || env.HUB_MEMORY_WRITE_TOKEN) return [];
   if (env.HUB_MEMORY_ENABLED!=='true' || execution.source!=='hub' || execution.parentExecutionId ||
       execution.agentId!==agent.id || config.enableCodingTools || !env.HUB_MEMORY_AGENTS?.split(',').includes(agent.id)) return [];
   const who={orgId:config.orgId,userId,agentId:agent.id};
@@ -94,5 +95,25 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   } catch {
     console.error('Importação recusada. Confira autorização, escopo, tamanho e conteúdo.');
     process.exitCode=1;
+  }
+}
+
+// Read a real scoped page. Never report contents, user identifiers, or upstream errors.
+export async function probeAkita(config, env=process.env) {
+  const version='Akita · Hub v1';
+  if(env.HUB_MEMORY_ENABLED!=='true') return {version,status:'unknown',note:'Ativação pendente.'};
+  const list=env.HUB_MEMORY_AGENTS?.split(',')||[];
+  const owner=env.HUB_MEMORY_OWNER_UID;
+  if(config.enableCodingTools||!owner||!list.length||list.length>20||!list.every(safeId) ||
+    env.HUB_MEMORY_ADMIN_TOKEN||env.HUB_MEMORY_WRITE_TOKEN) return {version,status:'error',note:'Confira proprietário, agentes, isolamento de chaves e terminal.'};
+  try {
+    const outcomes=await Promise.allSettled([...new Set(list)].map(id=>recallMemory(config,{
+      agent:{id},execution:{source:'hub',agentId:id},memoryOwnerUid:owner,
+    },env)));
+    const verified=outcomes.filter(row=>row.status==='fulfilled').length;
+    if(verified!==outcomes.length) throw new Error();
+    return {version,status:'ready',note:'Leitura autenticada nas páginas de referência verificadas.'};
+  } catch {
+    return {version,status:'unavailable',note:'Confira serviço, escopo e publicação das páginas aprovadas.'};
   }
 }

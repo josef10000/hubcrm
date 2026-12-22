@@ -18,3 +18,11 @@ test('validates exports of raw D1 journey events',async()=>{
   await assert.rejects(checkExport([line],'journey_events','other'));
   await assert.rejects(checkExport([line,line],'journey_events','o'));
 });
+
+test('double read rejects mismatched contents even when counts match',async()=>{
+ const {compareSnapshots}=await import('./compare15.mjs')
+ const line=n=>JSON.stringify({path:'organizations/o/products/x',data:encode({n})})
+ const compare=b=>compareSnapshots('firestore','o','products',[line(1)],[line(b)])
+ assert.equal((await compare(1)).records,1)
+ await assert.rejects(compare(2))
+})
