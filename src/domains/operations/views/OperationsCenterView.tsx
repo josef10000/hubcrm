@@ -1,6 +1,6 @@
 import { lazy,Suspense,useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, ListChecks, Target, Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
+import { Vault, BookOpen, ListChecks, Target, Compass, Network, ChartColumn, HeartPulse, Activity, Bot, Cable, CircleDollarSign, Plus, RefreshCw, Rocket, Server, X } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { Button } from '@shared/design-system';
@@ -19,12 +19,14 @@ import type { Mission } from '../missions/model';
 import { ModelSpend } from '../ModelSpend';
 import '../operations.css';
 
+const Secrets=lazy(()=>import('../secrets18/Secrets'));
+const Passkey=lazy(()=>import('../secrets18/Passkey'));
 const Observer17=lazy(()=>import('../observer17/Observer'));
 const Knowledge=lazy(()=>import('../review16/Knowledge'));
 const Homologation=lazy(()=>import('../review16/Homologation'));
 const Lab15=lazy(()=>import("../AgentLab15"));
 const tabs=[
-  {id:'overview',label:'Visão geral',icon:Activity}, {id:'health',label:'Saúde e custos',icon:HeartPulse}, {id:'connections',label:'Conexões',icon:Cable},
+  {id:'overview',label:'Visão geral',icon:Activity}, {id:'health',label:'Saúde e custos',icon:HeartPulse}, {id:'connections',label:'Conexões',icon:Cable}, {id:'secrets',label:'Hub Secrets',icon:Vault},
   {id:'observer',label:'Oportunidades',icon:ChartColumn},{id:'council',label:'Conselho e metas',icon:Target},{id:'missions',label:'Missões',icon:Compass},{id:'team',label:'Equipe e habilidades',icon:Network},
   {id:'knowledge',label:'Conhecimento',icon:BookOpen},{id:'homologation',label:'Homologação',icon:ListChecks},
   {id:"lab",label:"Laboratório de agentes",icon:Bot},
@@ -86,6 +88,7 @@ export default function OperationsCenterView() {
           {tab==='missions'&&orgId&&user&&<MissionsPanel proposal={proposal?.key===JSON.stringify([orgId,user.uid])?proposal.mission:undefined} key={orgId+user.uid} data={data} controller={controller} orgId={orgId}/>}
           {tab==='team'&&orgId&&user&&<TeamPanel key={orgId+user.uid} agents={data.agents} controller={controller} executions={data.executions} orgId={orgId}/>}
           {tab==='models'&&orgId&&user&&<ModelSpend key={orgId+user.uid} data={data} storageKey={JSON.stringify(['hub.costs.v1',orgId,user.uid])}/>}
+          {tab==='secrets'&&orgId&&user&&<Suspense fallback={<p>Carregando cofre…</p>}><Secrets key={orgId+user.uid} orgId={orgId} agents={data.agents.filter(a=>a.enabled)} passkeys={<Passkey orgId={orgId}/>}/></Suspense>}
           {tab==='connections'&&<ConnectionsPanel data={data} controller={controller}/>}
           {tab==='agents'&&orgId&&user&&<AgentsPanel data={data} controller={controller} orgId={orgId} uid={user.uid}/>}
           {tab==='executions'&&<ExecutionsPanel data={data} controller={controller} requestSignal={requestSignal} selectedExecutionId={executionId}/>}

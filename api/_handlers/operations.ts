@@ -2,7 +2,7 @@ import {marketSignals} from '../_operations/market17.js';
 import {searchTitles} from '../_operations/search17.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { verifyHubOwner } from '../_utils/authMiddleware.js';
+import { verifyHubOwner,type AuthenticatedRequest } from '../_utils/authMiddleware.js';
 import { db } from '../_utils/firebase.js';
 import { executionResultSchema, heartbeatSchema, runtimeToolCallSchema } from '../../src/shared/operations/contracts.js';
 import { OperationsError, parseInput, record, safeId } from '../_operations/errors.js';
@@ -31,6 +31,10 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
       throw new OperationsError(405, 'method_not_allowed', 'Método não permitido para essa operação.');
     }
     const providedOrg = req.method === 'GET' ? req.query.orgId : body.orgId;
+    if(op==='secret-use'){
+      const {executeVirtual}=await import('../_operations/vault18.js')
+      return res.status(200).json(await executeVirtual(safeId(providedOrg),req.headers.authorization||'',body))
+    }
     if (machineOps.has(op)) {
       const orgId = safeId(providedOrg, 'Organização');
       await verifyGateway(orgId, req.headers.authorization);
@@ -62,6 +66,16 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     const profileOrg = typeof profile?.orgId === 'string' && profile.orgId !== 'pending' ? profile.orgId : undefined;
     const orgId = safeId(providedOrg || profileOrg || uid, 'Organização');
     if (orgId !== uid && orgId !== profileOrg) throw new OperationsError(403, 'organization_forbidden', 'A organização não pertence à sessão atual.');
+    if(op==='secrets'||op==='secret-auth'){
+      const time=(req as AuthenticatedRequest).verifiedLogin?.time||0
+      const proof=String(req.headers['x-hub-proof']||'')
+      if(op==='secret-auth'){
+        const {passkey}=await import('../_operations/access18.js')
+        return res.status(200).json(await passkey(orgId,uid,time,body,proof))
+      }
+      const {manage}=await import('../_operations/vault18.js')
+      return res.status(200).json(await manage(orgId,uid,time,proof,body))
+    }
     if(op==='market-signals')return res.status(200).json(await marketSignals(orgId));
     if(op==='search-titles')return res.status(200).json(await searchTitles(orgId,body));
     if (op === 'pulse') return res.status(200).json(await operationsPulse(orgId, req.query.since));

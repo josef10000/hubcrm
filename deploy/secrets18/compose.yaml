@@ -1,0 +1,15 @@
+services:
+  hub-bridge:
+    build: .
+    restart: unless-stopped
+    environment:
+      HUB_URL: ${HUB_URL:?Informe a origem HTTPS do Hub sem barra final}
+      HUB_ORG_ID: ${HUB_ORG_ID:?Informe o ID da organização}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8188:8188"
+    pids_limit: 64
+    mem_limit: 192m

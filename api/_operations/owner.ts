@@ -111,13 +111,16 @@ export async function ownerOperation(orgId: string, uid: string, op: string, bod
   }
   if (op === 'pause-operations' || op === 'resume-operations') {
     const paused = op === 'pause-operations';
-    const batch = db.batch();
-    const now = Date.now();
-    batch.set(configRef(orgId), { policy: { paused }, updatedAtMs: now, ...(paused ? { stoppedAtMs: now } : {}) }, { merge: true });
-    batch.create(orgRef(orgId).collection('operationEvents').doc(), {
-      action: paused ? 'operations_paused' : 'operations_resumed', entityId: 'policy', atMs: now, actor: uid,
+    await db.runTransaction(async batch => {
+      if (!paused && (await batch.get(configRef(orgId))).data()?.secretsEmergency) {
+        throw new OperationsError(409, 'vault_locked', 'Libere a pausa no Hub Secrets antes de retomar.');
+      }
+      const now = Date.now();
+      batch.set(configRef(orgId), { policy: { paused }, updatedAtMs: now, ...(paused ? { stoppedAtMs: now } : {}) }, { merge: true });
+      batch.create(orgRef(orgId).collection('operationEvents').doc(), {
+        action: paused ? 'operations_paused' : 'operations_resumed', entityId: 'policy', atMs: now, actor: uid,
+      });
     });
-    await batch.commit();
     return { paused };
   }
   if (op === 'authorize-execution') {

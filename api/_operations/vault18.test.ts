@@ -1,0 +1,116 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { manage, executeVirtual } from './vault18';
+import { root18 } from './access18';
+import { invoke } from './providers18';
+const rows = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('../_utils/firebase.js', () => {
+  const pathRef = (path: string) => ({
+    path,
+    collection: (sub: string) => ({
+      doc: (key: string = randomUUID()): ReturnType<typeof pathRef> => pathRef(path + '/' + sub + '/' + key),
+    }),
+  });
+  const set = ({ path }: { path: string }, data: object, options?: { merge: boolean }) =>
+    rows.set(path, structuredClone(options?.merge ? { ...Object(rows.get(path)), ...data } : data));
+  return {
+    db: {
+      ...pathRef(''),
+      runTransaction: (run: (tx: unknown) => Promise<unknown>) =>
+        run({
+          get: ({ path }: { path: string }) => ({ data: () => structuredClone(rows.get(path)) }),
+          set,
+          create: set,
+          delete: ({ path }: { path: string }) => rows.delete(path),
+        }),
+    },
+  };
+});
+vi.mock('./providers18', () => ({ reservation: () => 100, invoke: vi.fn(), testCredential: async () => true }));
+const config = {
+  name: 'Teste',
+  project: '',
+  kind: 'API Key',
+  provider: 'openai',
+  environment: 'test',
+  budgetMicros: 150,
+  expiresAt: 0,
+  grants: [{ agentId: 'davinci', capabilities: ['chat'], budgetMicros: 150 }],
+};
+const secret = 'only-for-unit-tests';
+const agent = '/organizations/hub/operationAgents/davinci';
+const owner = (action: string, body: object = {}) =>
+  manage('hub', 'owner', Math.floor(Date.now() / 1000), '', { action, ...body });
+const call = (token: string, capability = 'chat') =>
+  executeVirtual('hub', 'Bearer ' + token, { capability, input: {} });
+async function setup() {
+  const { id, version } = (await owner('create', { config, secret })).items[0];
+  const ref = { id, version };
+  const state = await owner('issue', {
+    ...ref,
+    name: 'API',
+    agentId: 'davinci',
+    capabilities: ['chat'],
+    expiresAt: Date.now() + 3600000,
+  });
+  return { token: state.token!, ref };
+}
+beforeEach(() => {
+  vi.stubEnv('HUB_OPERATIONS_ENCRYPTION_KEY', randomBytes(32).toString('base64'));
+  rows.clear();
+  rows.set(agent, { enabled: true });
+  vi.mocked(invoke).mockReset().mockResolvedValue({ result: 'ok', costMicros: 40 });
+});
+afterEach(() => vi.unstubAllEnvs());
+it('keeps originals and client tokens out of storage, list, audit and backups', async () => {
+  const { token, ref } = await setup();
+  const { backup } = await owner('backup', ref);
+  const snapshot = JSON.stringify([[...rows], await owner('list'), backup]);
+  expect(snapshot).not.toContain(secret);
+  expect(snapshot).not.toContain(token);
+  expect((await owner('restore', { backup })).items[0]).toMatchObject({ enabled: false, grants: [] });
+  await expect(
+    manage('other', 'owner', Math.floor(Date.now() / 1000), '', { action: 'restore', backup }),
+  ).rejects.toThrow();
+});
+it('rejects stale sessions and missing passkey proofs', async () => {
+  await expect(manage('hub', 'owner', 1, '', { action: 'list' })).rejects.toThrow();
+  rows.set(root18('hub').path + '/access/owner', { id: 'registered' });
+  await expect(owner('list')).rejects.toThrow();
+});
+it('rechecks identity, scope, signature, enabled agent and revocation', async () => {
+  const { token } = await setup();
+  await expect(call(token, 'models')).rejects.toThrow();
+  await expect(call(token.slice(0, -2) + 'xx' + token.slice(-1))).rejects.toThrow();
+  rows.set(agent, { enabled: false });
+  await expect(call(token)).rejects.toThrow();
+  rows.set(agent, { enabled: true });
+  await owner('revoke', { id: token.split('.')[1] });
+  await expect(call(token)).rejects.toThrow();
+  expect(invoke).not.toHaveBeenCalled();
+});
+it('settles reservations and holds ambiguous costs', async () => {
+  const { token } = await setup();
+  await call(token);
+  expect((await owner('list')).items[0].usedMicros).toBe(40);
+  vi.mocked(invoke).mockRejectedValueOnce(new Error(secret));
+  await expect(call(token)).rejects.toMatchObject({ status: 502 });
+  await expect(call(token)).rejects.toMatchObject({ status: 429 });
+  expect((await owner('list')).items[0].usedMicros).toBe(140);
+});
+it('blocks parallel overcommit while a provider is running', async () => {
+  const { token } = await setup();
+  vi.mocked(invoke).mockImplementationOnce(async () => {
+    await expect(call(token)).rejects.toMatchObject({ status: 429 });
+    return { result: 'ok', costMicros: 40 };
+  });
+  await call(token);
+  expect(invoke).toHaveBeenCalledTimes(1);
+});
+it.each(['rotate', 'disable', 'delete', 'update', 'lock'])('invalidates clients after %s', async (action) => {
+  const { token, ref } = await setup();
+  await owner(action, { ...ref, secret: 'new-test-value', config });
+  if (action === 'lock') await owner('unlock');
+  await expect(call(token)).rejects.toThrow();
+  expect((await owner('list')).keys[0].revoked).toBe(true);
+});

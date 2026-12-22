@@ -1754,3 +1754,35 @@ test('Hub 17 alterna cenários, modelos e medições sem abrir o acervo de consu
  await expect(studio.getByLabel('Pedidos',{exact:true})).toHaveValue('500')
  expect(errors).toEqual([])
 })
+
+test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page, request }) => {
+  const {email,password}=await seedWorkspace(request,true);
+  const connections=['vps','hermes','opencode-go','evolution','auxiliary','github','vercel','n8n','telegram'].map(id=>({
+    id,label:id,url:'',enabled:false,model:'',instance:'',allowedNumbers:[],autoReply:false,status:'not_configured',
+    note:'Aguardando configuração.',credentialConfigured:false,
+  }));
+  const overview={connections,agents:[],executions:[],policy:{monthlyBudgetCents:2000,dailyBudgetCents:500,perTaskBudgetCents:100,maxConcurrent:1,maxTaskMinutes:15,requireReview:true,paused:false},
+    usage:{month:'2026-12',day:'2026-12-02',monthlySpentCents:0,monthlyReservedCents:0,dailySpentCents:0,dailyReservedCents:0},
+    server:{encryptionReady:false,allowedHostsConfigured:false,contractVersion:'1'},officeAgents:[],runtime:null,events:[]};
+  await page.route('**/api/system_handler**', async route=>{
+    const url=new URL(route.request().url());
+    if(url.searchParams.get('action')==='operations'&&url.searchParams.get('op')==='overview') return route.fulfill({json:overview});
+    if(url.searchParams.get('op')==='secrets')return route.fulfill({json:{ready:true,locked:false,items:[],events:[],keys:[],month:'2026-12'}})
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+  await page.goto('/operations?tab=secrets');
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole('button',{name:'Abrir cofre'}).click();
+  const create=page.getByRole('button',{name:'Nova credencial'}).first()
+  await expect(create).toBeVisible();
+  await page.screenshot({path:'test-results/secrets18.png'})
+  await page.setViewportSize({width:390,height:844});
+  await create.click()
+  await expect(page.locator('.ops-content')).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+});
