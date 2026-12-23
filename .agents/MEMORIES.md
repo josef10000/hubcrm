@@ -1438,3 +1438,6 @@ Retorno prévio em retorno-pre-hub-central-18.0 (b500e213). /operations?tab=secr
 
 ## Hub Central 18.1 · Migração e infraestrutura
 Tag retorno-pre-hub-central-18.1 sobre 046b214. Resolver por instalação em api/_operations/resolver181.ts, painel op=infrastructure com owner, organização principal e prova recente. Primeira rotina diária ou lote antecipado testa cópias idênticas de Asaas, Resend, R2, BRAPI e YouTube antes de usar o Hub com reserva. Não excluir variáveis. Clima agora só pelo servidor e D1 exigem substituição individual das credenciais expostas. Bloqueio geral também interrompe os serviços resolvidos. Falha de leitura da política fecha o acesso. Acompanhar leituras e escritas do Firestore. Backup portátil só para credenciais individuais. Ver docs/MIGRACAO181.md e docs/RECUPERACAO181.md.
+
+## Correção de acesso ao Hub Secrets após 18.1
+A abertura usa o token atual do Firebase após reautenticação e pede a lista diretamente. O servidor verifica proprietário, organização, auth_time e prova em transação. Só o código 428 passkey_required inicia WebAuthn. Mensagens separam senha, segundo fator, chave do dispositivo, limite e falha do servidor. O teste de navegador usa Firebase Auth e Firestore emulados e o handler real para abertura. Não registrar senhas, provas ou ID tokens.

@@ -1764,6 +1764,8 @@ test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page,
   const overview={connections,agents:[],executions:[],policy:{monthlyBudgetCents:2000,dailyBudgetCents:500,perTaskBudgetCents:100,maxConcurrent:1,maxTaskMinutes:15,requireReview:true,paused:false},
     usage:{month:'2026-12',day:'2026-12-02',monthlySpentCents:0,monthlyReservedCents:0,dailySpentCents:0,dailyReservedCents:0},
     server:{encryptionReady:false,allowedHostsConfigured:false,contractVersion:'1'},officeAgents:[],runtime:null,events:[]};
+  let failOnce=true
+  let preflights=0
   await page.route('**/api/system_handler**', async route=>{
     const url=new URL(route.request().url());
     if(url.searchParams.get('action')==='operations'&&url.searchParams.get('op')==='overview') return route.fulfill({json:overview});
@@ -1771,7 +1773,15 @@ test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page,
       rows:['asaas','brapi','r2','resend','d1','hubcrm','youtube'].map(id=>({id,mode:'environment',version:1,present:true,candidate:id!=='d1',lastUse:0,uses:0})),
       history:[],protected:['CRON_SECRET'],publicNames:[],unused:[],config:[],locked:false
     }})
-    if(url.searchParams.get('op')==='secrets')return route.fulfill({json:{ready:true,locked:false,items:[],events:[],keys:[],month:'2026-12'}})
+    if(url.searchParams.get('op')==='secret-auth'){
+      preflights++
+      return route.fulfill({status:503,json:{}})
+    }
+    if(url.searchParams.get('op')==='secrets'&&failOnce){
+      failOnce=false
+      return route.fulfill({status:429,json:{}})
+    }
+    if(url.searchParams.get('op')==='secrets')return (await import('./vaultAuth')).vaultAuth(route)
     return route.fulfill({json:{}});
   });
   await page.goto('/');
@@ -1780,10 +1790,19 @@ test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page,
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/operations?tab=secrets');
-  await page.locator('input[name="password"]').fill(password);
+  const vaultPassword=page.locator('input[name="password"]')
+  await vaultPassword.fill('incorrect-local-password')
+  await page.getByRole('button',{name:'Abrir cofre'}).click()
+  await expect(page.getByText(/Firebase recusou a senha/)).toBeVisible()
+  expect(failOnce).toBe(true)
+  await vaultPassword.fill(password)
+  await vaultPassword.press('Enter')
+  await expect(page.getByText(/Limite atingido/)).toBeVisible()
+  await vaultPassword.fill(password);
   await page.getByRole('button',{name:'Abrir cofre'}).click();
   const create=page.getByRole('button',{name:'Nova credencial'}).first()
   await expect(create).toBeVisible();
+  expect(preflights).toBe(0)
   await page.screenshot({path:'test-results/secrets18.png'})
   await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'Migração e infraestrutura'}).click();

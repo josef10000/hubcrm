@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Fingerprint } from 'lucide-react';
-import { authFetch } from '@/lib/authFetch';
+import { vaultRequest } from './vaultRequest';
 async function request(orgId: string, action: string, response?: unknown, proof = '') {
-  const r = await authFetch('/api/system_handler?action=operations&op=secret-auth', {
-    method: 'POST',
-    cache: 'no-store',
-    redirect: 'error',
-    headers: { 'X-Hub-Proof': proof },
-    body: JSON.stringify({ orgId, action, response }),
-  });
+  const r = await vaultRequest('secret-auth', { orgId, action, response }, proof);
   if (!r.ok) throw new Error('Não foi possível confirmar a chave de acesso.');
   return r.json();
 }
 export async function confirmPasskey(orgId: string): Promise<string> {
-  if (!(await request(orgId, 'status')).active) return '';
   const web = await import('@simplewebauthn/browser');
   const { options } = await request(orgId, 'begin-auth');
   const response = await web.startAuthentication({ optionsJSON: options });

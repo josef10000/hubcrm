@@ -14,6 +14,8 @@ const authRef = (org: string) => root18(org).collection('access').doc('owner');
 export async function checkProof(tx: Transaction, org: string, uid: string, time: number, proof: string) {
   recent(time);
   const d = (await tx.get(authRef(org))).data();
+  if (d?.id && d.uid === uid && !proof)
+    throw new OperationsError(428, 'passkey_required', 'Confirme a chave de acesso do dispositivo.');
   if (
     d?.id &&
     (d.uid !== uid ||

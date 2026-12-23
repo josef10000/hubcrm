@@ -11,7 +11,7 @@ import {
   RefreshCw,
   ChevronRight,
 } from 'lucide-react';
-import { authFetch } from '@/lib/authFetch';
+import { vaultRequest } from './vaultRequest';
 import { Button } from '@shared/design-system';
 import { Modal, Field } from '../components/OperationsElements';
 import { services181, type Overview181, type Row181, type Service181 } from '@/shared/operations/migration181';
@@ -73,13 +73,9 @@ export function Infrastructure({ orgId, proof, locked }: { orgId: string; proof:
     wait(true);
     say('');
     try {
-      const response = await authFetch('/api/system_handler?action=operations&op=infrastructure', {
-        method: 'POST',
-        signal: ctrl.signal,
-        redirect: 'error',
-        cache: 'no-store',
-        headers: { 'X-Hub-Proof': proof },
-        body: JSON.stringify({
+      const response = await vaultRequest(
+        'infrastructure',
+        {
           orgId,
           action,
           id: r?.id,
@@ -87,8 +83,10 @@ export function Infrastructure({ orgId, proof, locked }: { orgId: string; proof:
           value: fields?.get('value'),
           second: fields?.get('second'),
           expires: fields?.get('expires') ? Date.parse(String(fields.get('expires'))) : 0,
-        }),
-      });
+        },
+        proof,
+        ctrl.signal,
+      );
       const json = await response.json();
       if (ctrl.signal.aborted) return;
       if (!response.ok || !Array.isArray(json.rows)) {

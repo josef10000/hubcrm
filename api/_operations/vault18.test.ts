@@ -152,3 +152,24 @@ it('rejects weak passwords, unknown formats, modified files, wrong passwords and
   await owner('lock');
   await expect(owner('portable-export', { ...ref, passphrase })).rejects.toMatchObject({ status: 403 });
 });
+
+it('requests a passkey only for its registered owner after fresh login and never accepts an invalid proof', async () => {
+  const time = Math.floor(Date.now() / 1000);
+  rows.set(root18('hub').path + '/access/owner', {
+    uid: 'owner',
+    id: 'registered',
+    until: Date.now() + 120000,
+    login: time,
+    hash: 'invalid',
+  });
+  await expect(manage('hub', 'owner', time, '', { action: 'list' })).rejects.toMatchObject({
+    status: 428,
+    code: 'passkey_required',
+  });
+  await expect(manage('hub', 'owner', time, 'wrong', { action: 'list' })).rejects.toMatchObject({
+    status: 403,
+  });
+  await expect(manage('hub', 'owner', time - 360, '', { action: 'list' })).rejects.toMatchObject({
+    status: 403,
+  });
+});

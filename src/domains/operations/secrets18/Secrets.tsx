@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 import { LockKeyhole, Vault, ShieldCheck } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { authFetch } from '@/lib/authFetch';
+import { vaultRequest, confirmationMessage } from './vaultRequest';
 import { useAuth } from '@auth';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { challengeFor, finishChallenge, TotpInput, type Challenge } from '@/shared/components/TotpChallenge';
@@ -85,7 +85,7 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
       window.removeEventListener('pagehide', hide);
     };
   }, [deadline, uid]);
-  async function run(command: Command18, form?: HTMLFormElement) {
+  async function run(command: Command18, form?: HTMLFormElement, viaGoogle = false) {
     if (request.current || !user || user.uid !== uid) return;
     if (!form && (!deadline || deadline <= Date.now())) {
       close();
@@ -96,39 +96,52 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
     const { signal } = controller;
     setBusy(true);
     setError('');
-    let verifying = !!form;
+    let stage: 'login' | 'server' | 'device' = form ? 'login' : 'server';
     try {
       if (form) {
         if (challenge) await finishChallenge(challenge, form);
-        else if (password && user.email) {
+        else if (password && user.email && !viaGoogle) {
           const credential = EmailAuthProvider.credential(
             user.email,
-            String(new FormData(form).get('password')),
+            String(new FormData(form).get('password') ?? ''),
           );
           form.reset();
           await reauthenticateWithCredential(user, credential);
-        } else if (google) await reauthenticateWithPopup(user, new GoogleAuthProvider());
-        else throw new Error();
+        } else if (google) {
+          form.reset();
+          const provider = new GoogleAuthProvider();
+          provider.setCustomParameters({ login_hint: user.email || '' });
+          await reauthenticateWithPopup(user, provider);
+        } else throw new Error();
         if (signal.aborted || auth.currentUser?.uid !== uid) return;
         setChallenge(null);
-        const until = Date.now() + 285000;
-        const result = await confirmPasskey(orgId);
-        if (signal.aborted || auth.currentUser?.uid !== uid || document.hidden) return;
-        proof.current = result;
-        setDeadline(until);
-        verifying = false;
+        proof.current = '';
       }
-      const response = await authFetch('/api/system_handler?action=operations&op=secrets', {
-        method: 'POST',
-        body: JSON.stringify({ orgId, ...command }),
-        headers: proof.current ? { 'X-Hub-Proof': proof.current } : {},
-        cache: 'no-store',
-        redirect: 'error',
-        signal,
-      });
+      stage = 'server';
+      const until = Date.now() + 285000;
+      const send = () => vaultRequest('secrets', { orgId, ...command }, proof.current, signal);
+      let response = await send();
+      if (signal.aborted || auth.currentUser?.uid !== uid) return;
+      if (form && response.status === 428 && (await response.json()).code === 'passkey_required') {
+        stage = 'device';
+        const result = await confirmPasskey(orgId);
+        if (signal.aborted || auth.currentUser?.uid !== uid) return;
+        proof.current = result;
+        stage = 'server';
+        response = await send();
+      }
       if (signal.aborted || auth.currentUser?.uid !== uid) return;
       if ([401, 403, 428].includes(response.status)) {
-        close('Acesso negado. Confirme a conta e sua autorização para administrar este cofre.');
+        const code = (await response.json().catch(() => ({}))).code;
+        close(
+          code === 'organization_forbidden'
+            ? 'O cofre está vinculado à organização principal da conta. Reabra o Hub nessa organização.'
+            : code === 'reauth_required' || response.status === 428
+              ? 'A confirmação do cofre expirou. Abra o cofre novamente.'
+              : response.status === 401
+                ? 'A sessão do Hub expirou. Entre novamente no Hub.'
+                : 'O cofre exige a conta verificada do proprietário e autorização para esta operação.',
+        );
         return;
       }
       if (!response.ok) {
@@ -155,18 +168,30 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
       }
       if (!Array.isArray(data.items)) throw new Error();
       const { token, backup, ...meta } = data;
+      if (form) {
+        if (document.hidden || Date.now() >= until) {
+          close('A confirmação foi interrompida. Mantenha esta aba aberta e tente novamente.');
+          return;
+        }
+        setDeadline(until);
+      }
       setVault(meta);
       return { token, backup, meta };
     } catch (cause) {
       if (signal.aborted) return;
-      if (verifying) {
+      if (stage === 'login') {
         const pending = challengeFor(cause);
         if (pending) setChallenge(pending);
-        else
-          setError(
-            'Não foi possível confirmar sua identidade. Confira a senha ou a autenticação do dispositivo.',
-          );
-      } else setError('Não foi possível confirmar a operação. Atualize o cofre antes de tentar novamente.');
+        else setError(confirmationMessage(cause, !!challenge));
+      } else if (stage === 'device')
+        close(
+          'A conta foi confirmada. Não foi possível validar a chave de acesso do dispositivo. Tente novamente com a chave cadastrada.',
+        );
+      else if (form)
+        close(
+          'A conta foi confirmada, mas não foi possível acessar o servidor do cofre. Confira a conexão e tente novamente.',
+        );
+      else setError('Não foi possível confirmar a operação. Atualize o cofre antes de tentar novamente.');
     } finally {
       if (!signal.aborted) {
         setBusy(false);
@@ -196,12 +221,24 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
           ) : null}
           {error && <p role="alert">{error}</p>}
           {password || google || challenge ? (
-            <Button isLoading={busy}>
+            <Button type="submit" isLoading={busy}>
               <LockKeyhole size={16} />{' '}
               {challenge ? 'Confirmar código' : password ? 'Abrir cofre' : 'Confirmar com Google'}
             </Button>
           ) : (
             <p>Use uma conta com senha ou Google.</p>
+          )}
+          {password && google && !challenge && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={(e) => {
+                if (e.currentTarget.form) void run({ action: 'list' }, e.currentTarget.form, true);
+              }}
+            >
+              Confirmar com Google
+            </Button>
           )}
           {challenge && (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => close()}>
