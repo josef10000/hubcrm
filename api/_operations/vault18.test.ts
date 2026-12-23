@@ -114,3 +114,41 @@ it.each(['rotate', 'disable', 'delete', 'update', 'lock'])('invalidates clients 
   await expect(call(token)).rejects.toThrow();
   expect((await owner('list')).keys[0].revoked).toBe(true);
 });
+it('restores a portable backup under another master and organization without granting access', async () => {
+  const { ref, token } = await setup();
+  const passphrase = randomBytes(24).toString('hex');
+  const { backup } = await owner('portable-export', { ...ref, passphrase });
+  expect(backup).toMatch(/^hub-portable-v1\./);
+  const snapshot = JSON.stringify([[...rows], backup, await owner('list')]);
+  for (const value of [secret, token, passphrase]) expect(snapshot).not.toContain(value);
+  vi.stubEnv('HUB_OPERATIONS_ENCRYPTION_KEY', randomBytes(32).toString('base64'));
+  const result = await manage('new-org', 'owner', Math.floor(Date.now() / 1000), '', {
+    action: 'portable-restore',
+    passphrase,
+    backup,
+  });
+  expect(result.items[0]).toMatchObject({ enabled: false, grants: [], provider: 'openai', version: 1 });
+  expect(result.items[0].id).not.toBe(ref.id);
+  expect(result.keys).toEqual([]);
+  expect(JSON.stringify([result, [...rows]])).not.toContain(secret);
+});
+it('rejects weak passwords, unknown formats, modified files, wrong passwords and emergency exports', async () => {
+  const { ref } = await setup();
+  const passphrase = randomBytes(24).toString('hex');
+  await expect(owner('portable-export', { ...ref, passphrase: 'x'.repeat(24) })).rejects.toMatchObject({
+    status: 400,
+  });
+  const { backup } = await owner('portable-export', { ...ref, passphrase });
+  const changed =
+    backup!.slice(0, -6) + (backup!.charAt(backup!.length - 6) === 'A' ? 'B' : 'A') + backup!.slice(-5);
+  for (const file of [changed, backup!.replace('v1', 'v2'), 'bad'])
+    await expect(owner('portable-restore', { backup: file, passphrase })).rejects.toMatchObject({
+      status: 400,
+    });
+  await expect(owner('portable-restore', { backup, passphrase: passphrase + 'x' })).rejects.toMatchObject({
+    status: 400,
+  });
+  expect((await owner('list')).items).toHaveLength(1);
+  await owner('lock');
+  await expect(owner('portable-export', { ...ref, passphrase })).rejects.toMatchObject({ status: 403 });
+});

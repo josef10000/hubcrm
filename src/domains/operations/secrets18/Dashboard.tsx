@@ -1,3 +1,4 @@
+import { Network } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowRight,
@@ -23,12 +24,13 @@ import {
 } from '@/shared/operations/secrets18';
 import { Field, Modal, Empty } from '../components/OperationsElements';
 import { Editor, Issue, SecretInput } from './Forms';
-import { agentName, dateTime, money, status, type Agent } from './helpers';
+import { agentName, dateTime, money, expiration181, status, type Agent } from './helpers';
 
 type Props = {
   vault: Vault18;
   agents: Agent[];
   passkeys?: ReactNode;
+  infrastructure?: ReactNode;
   error: string;
   busy: boolean;
   seconds: number;
@@ -41,6 +43,7 @@ const views = [
   ['Chaves virtuais', KeyRound],
   ['Atividade', History],
   ['Segurança', ShieldCheck],
+  ['Migração e infraestrutura', Network],
 ] as const;
 const actions: Record<string, string> = {
   ...caps18,
@@ -52,6 +55,8 @@ const actions: Record<string, string> = {
   disable: 'Pausa',
   test: 'Teste',
   backup: 'Backup',
+  'portable-export': 'Backup portátil',
+  'portable-restore': 'Restauração portátil',
   restore: 'Restauração',
   issue: 'Emissão',
   revoke: 'Revogação',
@@ -70,7 +75,7 @@ const prompts = {
   revoke: ['Revogar chave', 'O acesso desta chave será encerrado permanentemente.'],
   lock: [
     'Bloquear tudo',
-    'Revoga todas as chaves virtuais e pausa as operações. Chamadas já enviadas podem terminar.',
+    'Revoga todas as chaves virtuais e pausa as operações, inclusive pagamentos, e-mail, R2 e D1. Chamadas já enviadas podem terminar.',
   ],
   unlock: [
     'Desbloquear cofre',
@@ -84,10 +89,22 @@ const titles: Record<string, string> = {
   issue: 'Nova chave virtual',
   rotate: 'Trocar valor secreto',
   restore: 'Restaurar credencial',
+  'portable-export': 'Criar backup portátil',
+  'portable-restore': 'Restaurar backup portátil',
   token: 'Chave virtual emitida',
 };
 type Dialog = {
-  type: keyof typeof prompts | 'create' | 'detail' | 'update' | 'issue' | 'rotate' | 'restore' | 'token';
+  type:
+    | keyof typeof prompts
+    | 'create'
+    | 'detail'
+    | 'update'
+    | 'issue'
+    | 'rotate'
+    | 'restore'
+    | 'token'
+    | 'portable-export'
+    | 'portable-restore';
   id?: string;
   token?: string;
 };
@@ -96,7 +113,7 @@ function download(backup: string) {
   const url = URL.createObjectURL(new Blob([backup], { type: 'text/plain' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'hub-secrets-' + Date.now() + '.txt';
+  link.download = (backup.startsWith('hub-portable-') ? 'hub-portatil-' : 'hub-secrets-') + Date.now() + '.txt';
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -127,7 +144,18 @@ function Once({ token }: { token: string }) {
     </div>
   );
 }
-export function Dashboard({ vault, agents, passkeys, error, busy, seconds, close, clear, run }: Props) {
+export function Dashboard({
+  vault,
+  agents,
+  passkeys,
+  infrastructure,
+  error,
+  busy,
+  seconds,
+  close,
+  clear,
+  run,
+}: Props) {
   const [view, setView] = useState(0);
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState<Dialog>();
@@ -160,18 +188,23 @@ export function Dashboard({ vault, agents, passkeys, error, busy, seconds, close
     }
     if (result.backup) {
       download(result.backup);
-      setNotice('Download solicitado. Guarde o backup e a chave mestra em locais separados.');
+      if (cmd.action === 'portable-export') show();
+      setNotice(
+        cmd.action === 'portable-export'
+          ? 'Download solicitado. Guarde a senha separada do arquivo portátil.'
+          : 'Download solicitado. Guarde o backup e a chave mestra em locais separados.',
+      );
       return;
     }
     if (cmd.action === 'test') return;
     setDialog(undefined);
     if (cmd.action === 'issue' || cmd.action === 'revoke') setView(1);
-    if (cmd.action === 'create' || cmd.action === 'restore') {
+    if (cmd.action === 'create' || cmd.action === 'restore' || cmd.action === 'portable-restore') {
       setView(0);
       setSearch('');
     }
     setNotice(
-      cmd.action === 'restore'
+      cmd.action === 'restore' || cmd.action === 'portable-restore'
         ? 'Restaurada em pausa e sem permissões.'
         : cmd.action === 'list'
           ? 'Cofre atualizado.'
@@ -321,7 +354,9 @@ export function Dashboard({ vault, agents, passkeys, error, busy, seconds, close
                   'Expirada'
                 ) : (
                   <>
-                    <small>Vence em {dateTime(k.expiresAt)}</small>
+                    <small>
+                      {expiration181(k.expiresAt, now) || 'Vencimento'} · {dateTime(k.expiresAt)}
+                    </small>
                     <Button variant="ghost" disabled={busy} onClick={() => show({ type: 'revoke', id: k.id })}>
                       Revogar
                     </Button>
@@ -358,17 +393,25 @@ export function Dashboard({ vault, agents, passkeys, error, busy, seconds, close
           )}
         </div>
       )}
+      {view === 4 && infrastructure}
       {view === 3 && (
         <>
           {passkeys}
           <div className="hs-line">
             <h3>Recuperação</h3>
             <p>
-              Baixe o backup cifrado pelos detalhes de cada credencial. A restauração exige a mesma organização
-              e chave mestra.
+              Crie o backup nos detalhes da credencial. O backup local exige a mesma organização e chave mestra.
+              O portátil usa uma senha independente e pode ser restaurado em outro Hub.
             </p>
             <Button variant="outline" disabled={locked || busy} onClick={() => show({ type: 'restore' })}>
-              Restaurar credencial
+              Restaurar backup local
+            </Button>
+            <Button
+              variant="outline"
+              disabled={locked || busy}
+              onClick={() => show({ type: 'portable-restore' })}
+            >
+              Restaurar backup portátil
             </Button>
           </div>
         </>
@@ -397,6 +440,98 @@ export function Dashboard({ vault, agents, passkeys, error, busy, seconds, close
             {type === 'create' && <Editor {...form} />}
             {type === 'update' && item && <Editor {...form} item={item} />}
             {type === 'issue' && item && <Issue {...form} item={item} />}
+            {(type === 'portable-restore' || (type === 'portable-export' && ref)) && (
+              <form
+                className="ops-form"
+                autoComplete="off"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  clear();
+                  const form = e.currentTarget;
+                  const fields = new FormData(form);
+                  const passphrase = String(fields.get('passphrase'));
+                  if (passphrase.trim().length < 20 || new Set(passphrase).size < 8) {
+                    setNotice('Use pelo menos 20 caracteres e 8 caracteres distintos.');
+                    return;
+                  }
+                  if (type === 'portable-export' && ref) {
+                    if (passphrase !== fields.get('confirm')) {
+                      setNotice('As senhas não coincidem.');
+                      return;
+                    }
+                    form.reset();
+                    void send({ action: 'portable-export', ...ref, passphrase });
+                  } else if (type === 'portable-restore') {
+                    const file = fields.get('backup');
+                    if (!(file instanceof File) || file.size > 95000) {
+                      setNotice('Escolha um backup portátil de até 95 KB.');
+                      return;
+                    }
+                    try {
+                      const backup = (await file.text()).trim();
+                      if (!form.isConnected) return;
+                      if (!backup.startsWith('hub-portable-v1.')) {
+                        setNotice(
+                          'Escolha um backup portátil. Para arquivos locais, use Restaurar backup local.',
+                        );
+                        return;
+                      }
+                      form.reset();
+                      void send({ action: 'portable-restore', backup, passphrase });
+                    } catch {
+                      setNotice('Não foi possível ler o arquivo.');
+                    }
+                  }
+                }}
+              >
+                {type === 'portable-restore' ? (
+                  <>
+                    <p>
+                      A credencial será criada em pausa e sem permissões. Use a senha escolhida na exportação.
+                    </p>
+                    <Field label="Arquivo portátil">
+                      <input type="file" accept=".txt" required name="backup" />
+                    </Field>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Quem tiver o arquivo e a senha poderá recuperar o segredo de <strong>{item?.name}</strong>
+                      . Guarde-os separadamente.
+                    </p>
+                    <p>
+                      Gere uma senha exclusiva com 20 a 256 caracteres, incluindo pelo menos 8 distintos. O Hub
+                      não recupera essa senha.
+                    </p>
+                  </>
+                )}
+                <Field label="Senha do backup">
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    name="passphrase"
+                    required
+                    minLength={20}
+                    maxLength={256}
+                  />
+                </Field>
+                {type === 'portable-export' && (
+                  <Field label="Repita a senha">
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      name="confirm"
+                      required
+                      minLength={20}
+                      maxLength={256}
+                    />
+                  </Field>
+                )}
+                <Button isLoading={busy}>
+                  {type === 'portable-export' ? 'Baixar backup portátil' : 'Restaurar em pausa'}
+                </Button>
+              </form>
+            )}
             {type === 'restore' && (
               <form
                 className="ops-form"
@@ -495,7 +630,15 @@ export function Dashboard({ vault, agents, passkeys, error, busy, seconds, close
                         onClick={() => send({ action: 'backup', ...ref })}
                       >
                         <Download size={16} />
-                        Backup
+                        Backup local
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => show({ type: 'portable-export', id: item.id })}
+                      >
+                        <Download size={16} />
+                        Backup portátil
                       </Button>
                       <Button
                         variant="ghost"

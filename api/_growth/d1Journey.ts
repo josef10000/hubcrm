@@ -1,3 +1,4 @@
+import { serviceSecret } from '../_operations/resolver181.js';
 import { OperationsError } from "../_operations/errors.js";
 import type { DailyMetric, GrowthSession, JourneyEvent } from "../../src/shared/growth/contracts.js";
 import { keyOf, reportDay } from "./journeyKeys.js";
@@ -16,11 +17,11 @@ function configuration() {
   if (!account && !database && !token && !from) return null;
   if (!account || !/^[a-f0-9]{32}$/i.test(account) ||
       !database || !/^[a-f0-9-]{36}$/i.test(database) ||
-      !token || !from || !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+      (!token && process.env.VERCEL_ENV !== "production") || !from || !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
       !Number.isFinite(Date.parse(from)) || new Date(from).toISOString().slice(0, 10) !== from) {
     throw new OperationsError(503, "journey_configuration", "A configuração do armazenamento de jornadas está incompleta.");
   }
-  return { account, database, token, from };
+  return { account, database, token:token||"", from };
 }
 
 const schemaStatements = [
@@ -138,6 +139,10 @@ async function ensureSchema(config: NonNullable<ReturnType<typeof configuration>
 
 async function query<T>(sql: string, params: Parameter[] = []) {
   const config = configuration();
+  if (config) {
+    config.token = await serviceSecret('d1');
+    if (!config.token) throw new OperationsError(503, 'journey_configuration', 'Configure a credencial do D1.');
+  }
   if (!config) throw new Error("D1 journey is disabled");
   await ensureSchema(config);
   return execute<T>(config, sql, params);

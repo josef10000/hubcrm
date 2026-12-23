@@ -1,3 +1,4 @@
+import { serviceSecret } from '../_operations/resolver181.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fetch from 'node-fetch';
 import { db } from '../_utils/firebase.js';
@@ -34,7 +35,7 @@ async function reserveRequest(now: number) {
 
 async function requestProvider(path: string, res: VercelResponse, now: number): Promise<Row | undefined> {
   // The user-facing contract is BRAPI_TOKEN. Legacy deployments can migrate without downtime.
-  const key = process.env.BRAPI_TOKEN || process.env.BRAPI_API_KEY;
+  const key = await serviceSecret('brapi');
   if (!key) { res.status(503).json({ error: 'Configure BRAPI_TOKEN nas variáveis de ambiente do servidor.' }); return; }
   const cooldown = db.collection('marketProviderState').doc('brapi');
   const blockedUntil = Number((await cooldown.get()).data()?.blockedUntilMs ?? 0);

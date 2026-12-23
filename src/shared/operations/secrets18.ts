@@ -121,5 +121,7 @@ export type Command18 =
   | ({ action: 'rotate'; secret: string } & Ref)
   | ({ action: 'enable' | 'disable' | 'test' | 'backup' | 'delete' } & Ref)
   | { action: 'restore'; backup: string }
+  | ({ action: 'portable-export'; passphrase: string } & Ref)
+  | { action: 'portable-restore'; backup: string; passphrase: string }
   | ({ action: 'issue'; name: string; agentId: string; capabilities: Cap18[]; expiresAt: number } & Ref)
   | { action: 'revoke'; id: string };

@@ -1767,6 +1767,10 @@ test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page,
   await page.route('**/api/system_handler**', async route=>{
     const url=new URL(route.request().url());
     if(url.searchParams.get('action')==='operations'&&url.searchParams.get('op')==='overview') return route.fulfill({json:overview});
+    if(url.searchParams.get('op')==='infrastructure') return route.fulfill({json:{
+      rows:['asaas','brapi','r2','resend','d1','hubcrm','youtube'].map(id=>({id,mode:'environment',version:1,present:true,candidate:id!=='d1',lastUse:0,uses:0})),
+      history:[],protected:['CRON_SECRET'],publicNames:[],unused:[],config:[],locked:false
+    }})
     if(url.searchParams.get('op')==='secrets')return route.fulfill({json:{ready:true,locked:false,items:[],events:[],keys:[],month:'2026-12'}})
     return route.fulfill({json:{}});
   });
@@ -1782,6 +1786,15 @@ test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page,
   await expect(create).toBeVisible();
   await page.screenshot({path:'test-results/secrets18.png'})
   await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Migração e infraestrutura'}).click();
+  await page.locator('.hs-infra summary').filter({hasText:'Asaas'}).click()
+  await expect(page.getByRole('button',{name:'Testar acesso'})).toBeVisible()
+  await page.getByRole('button',{name:'Trocar chave'}).click()
+  await expect(page.getByLabel('Nova chave')).toHaveAttribute('type','password')
+  await page.keyboard.press('Escape')
+  await page.screenshot({path:'test-results/migration181.png'})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.getByRole('button',{name:'Credenciais',exact:true}).click()
   await create.click()
   await expect(page.locator('.ops-content')).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)

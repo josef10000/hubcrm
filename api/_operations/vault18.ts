@@ -1,3 +1,5 @@
+import {infrastructureRef} from './resolver181.js';
+import { exportPortable, importPortable } from './portable181.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Transaction } from 'firebase-admin/firestore';
@@ -143,6 +145,8 @@ export async function manage(
       'unlock',
       'create',
       'restore',
+      'portable-export',
+      'portable-restore',
       'issue',
       'update',
       'enable',
@@ -164,6 +168,7 @@ export async function manage(
     let itemId = '';
     if (action === 'lock' || action === 'unlock') {
       s.locked = action === 'lock';
+      tx.set(infrastructureRef(),{locked:s.locked},{merge:true});
       if (s.locked) for (const key of s.keys) key.revoked = true;
       tx.set(
         configRef(org),
@@ -177,12 +182,15 @@ export async function manage(
       itemId = k.itemId;
     } else {
       if (s.locked) fail('O cofre está em pausa de emergência.');
-      if (action === 'create' || action === 'restore') {
+      const restoring = action === 'restore' || action === 'portable-restore';
+      if (action === 'create' || restoring) {
         if (s.items.length >= 80) fail('Limite de 80 credenciais atingido.', 409);
-        const restoring = action === 'restore';
-        const data = restoring
-          ? JSON.parse(openSecret(parseInput(z.string().max(95000), b.backup), 'backup18:' + org))
-          : b;
+        const data =
+          action === 'portable-restore'
+            ? await importPortable(b.backup, b.passphrase)
+            : restoring
+              ? JSON.parse(openSecret(parseInput(z.string().max(95000), b.backup), 'backup18:' + org))
+              : b;
         const c = parseInput(config, data.config);
         if (restoring) c.grants = [];
         await validate(tx, org, c);
@@ -238,11 +246,15 @@ export async function manage(
           usable(i);
           if (!supported(i).length) fail();
           return { test: await decrypt(tx, org, i), provider: i.provider };
-        } else if (action === 'backup') {
-          out.backup = sealSecret(
-            JSON.stringify({ config: { ...config.parse(i), grants: [] }, secret: await decrypt(tx, org, i) }),
-            'backup18:' + org,
-          );
+        } else if (action === 'backup' || action === 'portable-export') {
+          const payload = JSON.stringify({
+            config: { ...config.parse(i), grants: [] },
+            secret: await decrypt(tx, org, i),
+          });
+          out.backup =
+            action === 'backup'
+              ? sealSecret(payload, 'backup18:' + org)
+              : await exportPortable(payload, b.passphrase);
         } else {
           if (action === 'delete') {
             tx.delete(ref(org, i));

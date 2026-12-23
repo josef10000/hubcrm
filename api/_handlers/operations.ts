@@ -62,13 +62,19 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     }
     const uid = await verifyHubOwner(req, res);
     if (!uid) return;
-    const profile = providedOrg === uid ? undefined : (await db.collection('profiles').doc(uid).get()).data();
+    const isVault=['secrets','secret-auth','infrastructure'].includes(op)
+    const profile = providedOrg === uid && !isVault ? undefined : (await db.collection('profiles').doc(uid).get()).data();
     const profileOrg = typeof profile?.orgId === 'string' && profile.orgId !== 'pending' ? profile.orgId : undefined;
     const orgId = safeId(providedOrg || profileOrg || uid, 'Organização');
     if (orgId !== uid && orgId !== profileOrg) throw new OperationsError(403, 'organization_forbidden', 'A organização não pertence à sessão atual.');
-    if(op==='secrets'||op==='secret-auth'){
+    if(isVault){
+      if(orgId!==(profileOrg||uid))throw new OperationsError(403,'organization_forbidden','Use a organização principal do proprietário.')
       const time=(req as AuthenticatedRequest).verifiedLogin?.time||0
       const proof=String(req.headers['x-hub-proof']||'')
+      if(op==='infrastructure'){
+        const {migration181}=await import('../_operations/resolver181.js')
+        return res.status(200).json(await migration181(orgId,uid,time,proof,body))
+      }
       if(op==='secret-auth'){
         const {passkey}=await import('../_operations/access18.js')
         return res.status(200).json(await passkey(orgId,uid,time,body,proof))

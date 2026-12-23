@@ -1,3 +1,4 @@
+import { serviceSecret } from './_operations/resolver181.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -66,8 +67,7 @@ async function handleUploadUrl(req: VercelRequest, res: VercelResponse) {
 
   // 1. Validar e buscar credenciais do Cloudflare R2
   const accountId = process.env.R2_ACCOUNT_ID;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const [accessKeyId, secretAccessKey] = JSON.parse(await serviceSecret('r2') || '[]') as string[];
   const bucketName = process.env.R2_BUCKET_NAME;
   const publicDomain = process.env.R2_PUBLIC_DOMAIN || 'https://storage.hubsymples.com.br';
 

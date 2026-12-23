@@ -1,28 +1,15 @@
 import { Resend } from 'resend';
+import { serviceSecret } from '../../api/_operations/resolver181.js';
 
-// Verifica se a chave existe (no Vercel existirá e ficará em process.env.RESEND_API_KEY)
-const apiKey = process.env.RESEND_API_KEY || (process.env.NODE_ENV === 'test' ? 're_test_123' : '');
-export const resend = new Resend(apiKey);
-
-const FROM_EMAIL = 'Hub Symples <contato@contato.hubsymples.com.br>';
-const REPLY_TO_EMAIL = 'contato@hubsymples.com.br';
-
-/**
- * IDS DOS TEMPLATES NO RESEND
- * TODO: Substitua os IDs abaixo pelos IDs reais obtidos no painel do Resend (Ex: tpl_V6X2...)
-import { Resend } from 'resend';
-
-// Verifica se a chave existe (no Vercel existirá e ficará em process.env.RESEND_API_KEY)
-const apiKey = process.env.RESEND_API_KEY || '';
-export const resend = new Resend(apiKey);
+async function mailer(){
+  const key=await serviceSecret('resend')
+  if(!key)throw new Error('Envio de e-mail indisponível')
+  return new Resend(key)
+}
 
 const FROM_EMAIL = 'Hub Symples <contato@contato.hubsymples.com.br>';
 const REPLY_TO_EMAIL = 'contato@hubsymples.com.br';
 
-/**
- * IDS DOS TEMPLATES NO RESEND
- * TODO: Substitua os IDs abaixo pelos IDs reais obtidos no painel do Resend (Ex: tpl_V6X2...)
- */
 const TEMPLATE_IDS = {
   BOAS_VINDAS_SUBSCRIPTION: 'first-invoice-payment', 
   BOAS_VINDAS_LINK: 'invoice-payment',
@@ -46,7 +33,7 @@ export async function sendBoasVindasSubscriptionEmail(
     const subject = customSubject || `Bem-vindo ao Hub Symples - Seu plano está pronto!`;
 
     // @ts-ignore
-    const data = await (resend.emails.send as any)({
+    const data = await ((await mailer()).emails.send as any)({
       from: FROM_EMAIL,
       to: [clientEmail],
       reply_to: REPLY_TO_EMAIL,
@@ -84,7 +71,7 @@ export async function sendBoasVindasLinkEmail(
     const subject = customSubject || `Sua Fatura - Hub Symples`;
 
     // @ts-ignore
-    const data = await (resend.emails.send as any)({
+    const data = await ((await mailer()).emails.send as any)({
       from: FROM_EMAIL,
       to: [clientEmail],
       reply_to: REPLY_TO_EMAIL,
@@ -124,7 +111,7 @@ export async function sendFaturaEmitidaEmail(
     const subject = customSubject || 'Nova Fatura Emitida - Hub Symples';
 
     // @ts-ignore
-    const data = await (resend.emails.send as any)({
+    const data = await ((await mailer()).emails.send as any)({
       from: FROM_EMAIL,
       to: [clientEmail],
       reply_to: REPLY_TO_EMAIL,
@@ -164,7 +151,7 @@ export async function sendPagamentoRecebidoEmail(
     const subject = customSubject || 'Pagamento Confirmado - Hub Symples';
 
     // @ts-ignore
-    const data = await (resend.emails.send as any)({
+    const data = await ((await mailer()).emails.send as any)({
       from: FROM_EMAIL,
       to: [clientEmail],
       reply_to: REPLY_TO_EMAIL,
@@ -204,7 +191,7 @@ export async function sendFaturaVencimentoEmail(
     const subject = customSubject || 'Aviso de Vencimento - Hub Symples';
 
     // @ts-ignore
-    const data = await (resend.emails.send as any)({
+    const data = await ((await mailer()).emails.send as any)({
       from: FROM_EMAIL,
       to: [clientEmail],
       reply_to: REPLY_TO_EMAIL,

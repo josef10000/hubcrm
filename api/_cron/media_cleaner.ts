@@ -1,3 +1,4 @@
+import { serviceSecret } from '../_operations/resolver181.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { S3Client, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 
@@ -23,8 +24,7 @@ export async function runMediaCleaner(req: VercelRequest, res: VercelResponse) {
 
   // 2. Buscar Credenciais do Cloudflare R2 do ambiente
   const accountId = process.env.R2_ACCOUNT_ID;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const [accessKeyId, secretAccessKey] = JSON.parse(await serviceSecret('r2') || '[]') as string[];
   const bucketName = process.env.R2_BUCKET_NAME;
 
   if (!accountId || !accessKeyId || !secretAccessKey || !bucketName) {

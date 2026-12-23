@@ -15,6 +15,23 @@ export function status(item: Item18, now: number) {
   if (!item.enabled) return 'Pausada';
   if (item.expiresAt && item.expiresAt <= now) return 'Expirada';
   if (item.testedAt && !item.valid) return 'Revisar teste';
-  if (item.expiresAt && item.expiresAt - now < 604800000) return 'Vence em breve';
+  const warning = expiration181(item.expiresAt, now);
+  if (warning) return warning;
+  if (now - (item.lastUsed || item.createdAt) >= 30 * 86400000) return 'Sem uso há 30 dias';
   return 'Ativa';
+}
+
+export function expiration181(expiresAt: number, now: number) {
+  if (!expiresAt) return '';
+  const remaining = Math.ceil((expiresAt - now) / 86400000);
+  if (remaining <= 0) return 'Expirada';
+  return remaining <= 1
+    ? 'Vence em até 24h'
+    : remaining <= 7
+      ? 'Vence em até 7 dias'
+      : remaining <= 15
+        ? 'Vence em até 15 dias'
+        : remaining <= 30
+          ? 'Vence em até 30 dias'
+          : '';
 }

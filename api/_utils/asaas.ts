@@ -1,3 +1,4 @@
+import { serviceSecret } from '../_operations/resolver181.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 // Asaas API Key from environment variable
@@ -16,7 +17,7 @@ export class AsaasApiError extends Error {
 }
 
 export async function asaasRequest(endpoint: string, method: string, body?: any, customApiKey?: string) {
-  const apiKeyToUse = customApiKey || process.env.ASAAS_API_KEY;
+  const apiKeyToUse = customApiKey || await serviceSecret('asaas');
   
   if (!apiKeyToUse) {
     throw new AsaasApiError(500, "ASAAS_API_KEY is not defined (global or custom)", "Serviço de pagamentos indisponível");

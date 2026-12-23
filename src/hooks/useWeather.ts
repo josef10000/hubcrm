@@ -1,3 +1,4 @@
+import {authFetch} from '@/lib/authFetch';
 import { useState, useEffect } from 'react';
 
 interface WeatherData {
@@ -12,21 +13,11 @@ export function useWeather() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // A chave da API deve estar configurada no Vercel/Ambiente
-  // @ts-ignore
-  const API_KEY = process.env.HubCrm || import.meta.env.VITE_HUBCRM || import.meta.env.VITE_OPENWEATHER_KEY;
-
   useEffect(() => {
-    if (!API_KEY) {
-      console.warn('[useWeather] OpenWeather API Key (HubCrm) não encontrada no ambiente.');
-      setLoading(false);
-      return;
-    }
-
     const fetchWeather = async (lat: number, lon: number) => {
       try {
-        const response = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=pt_br`
+        const response = await authFetch(
+          `/api/system_handler?action=weather&lat=${lat}&lon=${lon}`
         );
         const data = await response.json();
 
@@ -75,7 +66,7 @@ export function useWeather() {
 
     // Limpa o intervalo ao desmontar o componente
     return () => clearInterval(interval);
-  }, [API_KEY]);
+  }, []);
 
   return { weather, loading, error };
 }

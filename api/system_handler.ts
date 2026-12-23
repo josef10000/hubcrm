@@ -1,3 +1,4 @@
+import { serviceSecret } from './_operations/resolver181.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fetch from 'node-fetch';
 import monitorsHandler from './_logic/uptimerobot/monitors.js';
@@ -60,6 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Ação do sistema inválida ou não especificada' });
     }
   } catch (error: any) {
+    if(action==='weather')return res.status(503).json({message:'Clima indisponível.'})
     console.error(`[SYSTEM_HANDLER] Error in action ${action}:`, error);
     return res.status(500).json({ 
       error: 'Erro interno no processador do sistema', 
@@ -122,20 +124,24 @@ async function handleForceTask(req: VercelRequest, res: VercelResponse) {
 }
 
 async function handleWeather(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'private, no-store')
   const { city = 'São Paulo' } = req.query;
-  const apiKey = process.env.HubCrm;
+  if (!await verifyAuth(req,res)) return;
+  const apiKey = await serviceSecret('hubcrm');
+  const lat=Number(req.query.lat),lon=Number(req.query.lon)
+  const location=Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180
+    ? 'lat='+lat+'&lon='+lon : 'q='+encodeURIComponent(String(city).slice(0,100));
 
   if (!apiKey) {
     return res.status(500).json({ error: 'Weather API key not configured' });
   }
 
   const response = await fetch(
-    `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city as string)}&appid=${apiKey}&units=metric&lang=pt_br`
+    `https://api.openweathermap.org/data/2.5/weather?${location}&appid=${encodeURIComponent(apiKey)}&units=metric&lang=pt_br`
   );
   
   if (!response.ok) {
-    const errorData = await response.json();
-    return res.status(response.status).json(errorData);
+    return res.status(response.status).json({message:'Clima indisponível.'});
   }
 
   const data = await response.json();
@@ -179,21 +185,19 @@ async function handleYoutubeSearch(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    const apiKey = process.env.youtube;
+    const apiKey = await serviceSecret('youtube');
     if (!apiKey) {
       console.error('[YouTube Search] Variável de ambiente "youtube" não configurada.');
       return res.status(500).json({ error: 'YouTube API Key não configurada no servidor' });
     }
 
     console.log(`[YouTube Search] Cache miss. Buscando na API do YouTube para: "${queryTerm}"`);
-    const youtubeUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(queryTerm)}&type=video&maxResults=8&key=${apiKey}`;
+    const youtubeUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(queryTerm)}&type=video&maxResults=8&key=${encodeURIComponent(apiKey)}`;
     
     const ytRes = await fetch(youtubeUrl);
     
     if (!ytRes.ok) {
-      const errorText = await ytRes.text();
-      console.error('[YouTube Search] Erro na API do YouTube:', errorText);
-      return res.status(500).json({ error: 'Erro ao buscar dados na API do YouTube', details: errorText });
+      return res.status(502).json({ error: 'Erro ao buscar dados na API do YouTube' });
     }
 
     const ytData = await ytRes.json() as any;
@@ -222,9 +226,8 @@ async function handleYoutubeSearch(req: VercelRequest, res: VercelResponse) {
     });
 
     return res.status(200).json({ results, cached: false });
-  } catch (err: any) {
-    console.error('[YouTube Search] Falha ao processar busca:', err);
-    return res.status(500).json({ error: 'Falha interna ao processar busca do YouTube', details: err.message });
+  } catch {
+    return res.status(500).json({ error: 'Falha interna ao processar busca do YouTube' });
   }
 }
 

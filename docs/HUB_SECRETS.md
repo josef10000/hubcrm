@@ -34,3 +34,7 @@ Exemplo com GitHub e um sistema de inventário.
 - Ao editar, trocar ou pausar, as chaves virtuais anteriores são revogadas. Na rotação, crie o novo segredo no provedor, troque no painel, teste, emita chaves virtuais novas, atualize os consumidores e revogue o segredo antigo na origem. Em incidente, revogue a chave exposta imediatamente na origem.
 - O bloqueio geral revoga as chaves virtuais e pausa os agentes. Chamadas já enviadas podem terminar. Sistemas com chaves diretas continuam independentes. Libere o cofre, retome os agentes separadamente e reemita somente os acessos necessários.
 - Baixe um backup cifrado pelos detalhes de cada credencial. Guarde separado da chave mestra. Para recuperar, abra **Segurança → Restaurar** na mesma organização com a mesma chave mestra. O novo registro vem pausado, sem permissões nem chaves virtuais. Revise, ative e valide antes de conceder acessos. O arquivo não inclui o histórico. A troca da chave mestra exige migração controlada e nova cifragem de todos os registros, inclusive os de Conexões.
+
+## Atualização 18.1
+
+Consulte [Migração e infraestrutura](./MIGRACAO181.md) antes de usar a pausa geral ou alterar variáveis. A rotina diária agora testa cópias das cinco integrações elegíveis e ativa apenas as aprovadas com reserva idêntica. Para credenciais individuais, consulte [Recuperação com senha independente](./RECUPERACAO181.md).

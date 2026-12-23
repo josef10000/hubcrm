@@ -30,5 +30,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const scheduledToken = action === 'daily' ? req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1] : undefined;
   const credential = scheduledToken ?? req.query.secret;
   if (!matchesSecret(credential, secret)) return res.status(401).json({ error: 'Unauthorized' });
+  if (action==='daily' && process.env.VERCEL_ENV==='production') {
+    try {
+      const {initialMigration181}=await import('./_operations/resolver181.js')
+      await initialMigration181()
+    } catch {
+      console.warn('[Hub Secrets] Migração inicial pendente. A rotina diária continuará.')
+    }
+  }
   return run(req, res);
 }

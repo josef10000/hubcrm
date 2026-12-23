@@ -1,3 +1,4 @@
+import { Infrastructure } from './Infrastructure';
 import { useEffect, useState, useRef, type ReactNode, type FormEvent } from 'react';
 import {
   EmailAuthProvider,
@@ -137,7 +138,9 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
             : response.status === 429
               ? 'Limite atingido. Aguarde antes de tentar novamente.'
               : response.status === 400
-                ? 'Confira os campos, permissões e limites da operação.'
+                ? command.action === 'portable-restore'
+                  ? 'Confira o arquivo e a senha do backup portátil.'
+                  : 'Confira os campos, permissões e limites da operação.'
                 : 'Serviço do cofre indisponível. Verifique a configuração do servidor.',
         );
         return;
@@ -213,6 +216,7 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
     );
   return (
     <Dashboard
+      infrastructure={<Infrastructure orgId={orgId} proof={proof.current} locked={vault.locked} />}
       {...{ vault, agents, passkeys, error, busy, seconds }}
       close={() => close()}
       clear={() => setError('')}
