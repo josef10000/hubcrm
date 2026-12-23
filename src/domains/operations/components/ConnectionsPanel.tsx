@@ -1,11 +1,12 @@
+import { ConnectionGallery, ConnectionDrawer, ConnectionHistory } from './ConnectionGallery';
 import { ServiceMap } from './ServiceMap';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Check, KeyRound, Link2, QrCode, Save, ShieldCheck } from 'lucide-react';
 import { Button } from '@shared/design-system';
 import { connectionInputSchema, type Connection, type ConnectionInput, type Overview, type ProviderId } from '@/shared/operations/contracts';
 import { providerMeta, formatDate } from '../operationsMeta';
 import type { OperationsController } from '../useOperationsCenter';
-import { Field, Modal, Status } from './OperationsElements';
+import { Field, Modal } from './OperationsElements';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 function publicFields(connection: Connection): ConnectionInput {
@@ -13,20 +14,19 @@ function publicFields(connection: Connection): ConnectionInput {
     instance:connection.instance,...(connection.id==='telegram'?{telegramUsers:connection.telegramUsers??[]}:{}),allowedNumbers:connection.allowedNumbers,agentId:connection.agentId || '',autoReply:connection.autoReply};
 }
 
-export default function ConnectionsPanel({data,controller}: {data:Overview;controller:OperationsController}) {
-  const [selected,setSelected] = useState<ProviderId>('vps');
-  const connection = data.connections.find(item => item.id === selected) || data.connections[0];
-  return <div className="ops-split ops-connections">
-    <div className="ops-record-list" role="region" aria-label="Conexões disponíveis">
-      {data.connections.map(item => {
-        const meta = providerMeta[item.id]; const Icon = meta.icon;
-        return <button key={item.id} className="ops-record" aria-pressed={connection?.id === item.id} onClick={() => setSelected(item.id)}>
-          <Icon size={20} aria-hidden="true"/><span><strong>{meta.name}</strong><Status value={item.status}/></span>
-        </button>;
-      })}
-    </div>
-    {connection && <ConnectionEditor key={connection.id} configure={setSelected} connection={connection} data={data} controller={controller}/>}
-  </div>;
+export default function ConnectionsPanel({data,controller,openId,onDismiss}: {data:Overview;controller:OperationsController;openId?:string;onDismiss?:()=>void}) {
+  const [selected,setSelected] = useState<ProviderId>()
+  const requested=data.connections.find(c=>c.id===openId)?.id;
+  useEffect(()=>{
+    if(requested)setSelected(requested)
+  },[requested])
+  const connection = data.connections.find(item => item.id === selected)
+  return <>
+    <ConnectionGallery items={data.connections} select={setSelected}/>
+    {connection && <ConnectionDrawer key={connection.id} item={connection} busy={Boolean(controller.busy)} onClose={()=>{setSelected(undefined);onDismiss?.()}}>
+      <ConnectionEditor configure={setSelected} connection={connection} data={data} controller={controller}/>
+    </ConnectionDrawer>}
+  </>;
 }
 
 function ConnectionEditor({connection,data,controller,configure}: {configure:(id:ProviderId)=>void;connection:Connection;data:Overview;controller:OperationsController}) {
@@ -45,8 +45,10 @@ function ConnectionEditor({connection,data,controller,configure}: {configure:(id
     if (await controller.mutate('save-connection',{connection:parsed.data})) setDraft(parsed.data);
   }
   const canConnectEvolution = connection.id === 'evolution' && connection.enabled && connection.credentialConfigured && data.server.allowedHostsConfigured;
-  return <div className="ops-detail">
-    <div className="ops-section-heading"><div><h2>{meta.name}</h2><p>{meta.description}</p><ServiceMap active={connection.id} data={data} configure={configure}/></div><Status value={connection.status}/></div>
+  return <div className="ops-detail" tabIndex={0} aria-label="Detalhes da conexão" role="region">
+    <div className="ops-section-heading"><div><p>{meta.description}</p><ServiceMap active={connection.id} data={data} configure={configure}/></div></div>
+    {controller.error&&<p role="alert" className="ops-error">{controller.error}</p>}
+    {controller.notice&&<p role="status" className="ops-note">{controller.notice}</p>}
     {connection.note && <p className="ops-callout">{connection.note}</p>}
     {meta.preparationOnly && <p className="ops-note">Configuração reservada. O adaptador desta integração será ativado em uma etapa posterior.</p>}
     <form onSubmit={save} className="ops-form">
@@ -105,8 +107,10 @@ function ConnectionEditor({connection,data,controller,configure}: {configure:(id
       <Button type="button" variant="ghost" disabled={busy || !canConnectEvolution} onClick={() => void controller.mutate('evolution-webhook')}>Configurar webhook</Button>
     </div>}
     <p className="ops-note ops-divider">Último teste: {formatDate(connection.lastCheckedAtMs)}{connection.version ? ` · Versão ${connection.version}` : ''}</p>
+    <ConnectionHistory id={connection.id} data={data}/>
     {secretOpen && <Modal title={`Credencial · ${meta.name}`} busy={busy} onClose={() => {setSecretOpen(false);setSecret('');}}>
       <form className="ops-form" onSubmit={async event => {event.preventDefault();const result=await controller.mutate('store-secret',{connectionId:connection.id,secret});if(result){setSecret('');setSecretOpen(false);}}}>
+        {controller.error&&<p className="ops-error" role="alert">{controller.error}</p>}
         <p className="ops-note">A chave será enviada ao servidor por conexão autenticada e não será exibida novamente nesta tela.</p>
         <Field label="Chave da conexão"><input aria-label="Chave da conexão" type="password" autoComplete="new-password" required maxLength={8000} value={secret} onChange={event => setSecret(event.target.value)}/></Field>
         <Button type="submit" disabled={busy || !secret.trim()} className="gap-2"><Check size={16}/> Proteger credencial</Button>

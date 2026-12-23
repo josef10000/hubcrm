@@ -1,0 +1,318 @@
+.ops-center .on182-head,
+.on182-tools,
+.on182-nav,
+.on182-current,
+.on182-focus,
+.on182-shortcuts,
+.on182-caption,
+.on182-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ops-center .on182-head,
+.on182-focus {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+.ops-center .on182-head h1 {
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: -0.04em;
+}
+.on182-head button,
+.on182-nav button,
+.on182-focus button,
+.ops-pop182 button,
+.ops-pop182 summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 38px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 6px 12px;
+}
+.on182-head .on182-icon,
+.on182-nav .on182-icon,
+.ops-pop182 .on182-caption button {
+  padding: 0;
+  width: 38px;
+  flex: none;
+}
+.on182-tools .on182-icon,
+.on182-search,
+.on182-focus button {
+  border: 1px solid var(--ops-line);
+  color: var(--text-muted);
+}
+.on182-search kbd {
+  border: 1px solid var(--ops-line);
+  border-radius: 5px;
+  line-height: 18px;
+  min-width: 19px;
+  font-size: 11px;
+  margin-left: 10px;
+}
+.on182-nav {
+  padding: 5px 0;
+  margin-bottom: 14px;
+  gap: 5px;
+  border-block: 1px solid var(--ops-line);
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.on182-nav button:hover,
+.on182-tools .on182-icon:hover,
+.on182-search:hover,
+.ops-pop182 button:hover,
+.ops-pop182 summary:hover,
+.on182-focus button:hover {
+  background: var(--ops-accent-soft);
+  color: var(--text-main);
+}
+.on182-nav [data-active='true'],
+.ops-pop182 button[aria-current='page'],
+.ops-pop182 button[aria-pressed='true'] {
+  color: var(--primary-400);
+  background: var(--ops-accent-soft);
+}
+.on182-current {
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: auto;
+  color: var(--text-main);
+  padding: 0 8px;
+}
+.on182-nav .on182-mobile {
+  display: none;
+}
+.on182-nav b,
+.ops-pop182 b {
+  border-radius: 20px;
+  font-size: 11px;
+  min-width: 20px;
+  line-height: 20px;
+  background: var(--primary-400);
+  color: var(--surface-bg);
+}
+.on182-focus {
+  font-size: 14px;
+}
+.ops-center dialog.ops-pop182 {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  max-width: calc(100vw - 20px);
+  width: 326px;
+  color: var(--text-main);
+  background: var(--surface-bg);
+  background: linear-gradient(135deg, var(--ops-accent-soft), transparent 55%), var(--surface-elevated);
+  border: 1px solid var(--ops-line);
+  border-radius: 18px;
+  box-shadow: 0 20px 64px rgb(0 0 0 / 32%);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ops-center dialog.ops-pop182.is-wide {
+  width: 540px;
+}
+.ops-pop182::backdrop {
+  background: rgb(0 0 0 / 16%);
+  backdrop-filter: blur(3px);
+}
+.ops-pop182 > div {
+  padding: 10px;
+}
+.ops-pop182 .on182-caption,
+.ops-pop182 h4 {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 650;
+  justify-content: space-between;
+  padding: 0 4px 4px 10px;
+}
+.ops-pop182 h4 {
+  margin-top: 15px;
+}
+.ops-pop182 :is(button, summary) {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ops-pop182 svg,
+.on182-nav svg {
+  flex: none;
+}
+.ops-pop182 summary {
+  min-height: 46px;
+  justify-content: flex-start;
+}
+.ops-pop182 summary svg:last-child {
+  margin-left: auto;
+}
+.ops-pop182 details[open] summary {
+  color: var(--primary-400);
+}
+.ops-pop182 details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.on182-item {
+  gap: 2px;
+}
+.on182-item > button:first-child {
+  padding: 10px 9px;
+  gap: 12px;
+}
+.on182-item > button svg {
+  color: var(--text-muted);
+}
+.on182-item small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-size: 12px;
+}
+.ops-pop182 button.on182-pin,
+.ops-pop182 .on182-caption button {
+  width: 38px;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+}
+.on182-item button.on182-pin[aria-pressed='true'] svg {
+  color: var(--primary-400);
+}
+.ops-pop182 button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ops-pop182 input {
+  width: 100%;
+  min-height: 46px;
+  background: transparent;
+  border: 1px solid var(--ops-line);
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 16px;
+}
+.ops-pop182 p {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 12px;
+}
+.on182-shortcuts {
+  flex-wrap: wrap;
+  padding: 6px;
+}
+.on182-shortcuts button {
+  width: auto;
+  border: 1px solid var(--ops-line);
+}
+@media (min-width: 721px) and (max-width: 980px) {
+  .on182-nav {
+    gap: 2px;
+  }
+  .on182-nav .on182-group {
+    padding: 6px 7px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .on182-current {
+    display: none;
+  }
+  .on182-nav .on182-icon {
+    margin-left: auto;
+  }
+}
+@media (max-width: 720px) {
+  .ops-center .on182-head {
+    margin-bottom: 6px;
+    flex-wrap: nowrap;
+  }
+  .on182-tools {
+    gap: 4px;
+  }
+  .on182-tools .on182-icon,
+  .on182-tools .on182-search,
+  .on182-tools .hub-button {
+    width: 38px;
+    height: 40px;
+    min-width: 0;
+    padding: 0;
+    flex: none;
+  }
+  .on182-tools span,
+  .on182-tools kbd,
+  .on182-nav .on182-group,
+  .on182-current {
+    display: none;
+  }
+  .on182-nav {
+    flex-wrap: nowrap;
+    margin-bottom: 8px;
+    padding-block: 3px;
+  }
+  .on182-nav .on182-mobile {
+    display: flex;
+    flex: 1;
+    justify-content: start;
+    min-width: 0;
+    white-space: normal;
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .on182-mobile strong {
+    color: var(--text-main);
+    text-align: left;
+  }
+  .on182-mobile svg:last-child {
+    margin-left: auto;
+  }
+  .ops-pop182 button {
+    min-height: 44px;
+  }
+  .ops-center .ops-content {
+    padding: 14px 12px;
+  }
+}
+@media (max-width: 365px) {
+  .on182-nav .on182-mobile {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .on182-mobile svg:first-child {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .ops-center .on182-head,
+  .on182-nav {
+    margin-bottom: 3px;
+  }
+  .on182-nav {
+    padding: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ops-pop182[open] {
+    animation: opsEnter182 0.14s ease-out;
+  }
+  @keyframes opsEnter182 {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}

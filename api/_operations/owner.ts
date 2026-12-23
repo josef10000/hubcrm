@@ -47,17 +47,43 @@ async function readUsage(orgId: string, buckets: ReturnType<typeof budgetBuckets
     dailySpentCents: number(day.data()?.spentCents), dailyReservedCents: number(day.data()?.reservedCents) };
 }
 
+async function expirySummary(orgId: string, now: number) {
+  if (!encryptionReady()) return undefined;
+  try {
+    const { root18 } = await import('./access18.js');
+    const { infrastructureRef } = await import('./resolver181.js');
+    const [vault, infra] = await db.getAll(root18(orgId), infrastructureRef(), {
+      fieldMask: ['items', 'keys', 'entries'],
+    });
+    const due = (expires: number) => expires > now && expires <= now + 30 * 86400000;
+    const state = vault.data();
+    const services = Object.values(infra.data()?.entries || {}) as {
+      blocked: boolean;
+      active?: { expires: number };
+    }[];
+    return (
+      (state?.items || []).filter((i: { enabled: boolean; expiresAt: number }) => i.enabled && due(i.expiresAt))
+        .length +
+      (state?.keys || []).filter((k: { revoked: boolean; expiresAt: number }) => !k.revoked && due(k.expiresAt))
+        .length +
+      services.filter((e) => !e.blocked && e.active && due(e.active.expires)).length
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 export async function overview(orgId: string): Promise<OperationsSnapshot> {
   const now = Date.now();
-  const [connections, agents, executions, config, runtime, office, usage, events] = await Promise.all([
+  const [connections, agents, executions, config, runtime, office, usage, events, expiresSoon] = await Promise.all([
     readConnections(orgId), readAgents(orgId), executionDocuments(orgId).orderBy('createdAtMs', 'desc').limit(EXECUTION_LIMIT).get(),
     configRef(orgId).get(), runtimeRef(orgId).get(), orgRef(orgId).collection('agent_office').doc('config').get(),
-    readUsage(orgId, budgetBuckets(now)), eventDocuments(orgId).orderBy('atMs', 'desc').limit(EVENT_LIMIT).get(),
+    readUsage(orgId, budgetBuckets(now)), eventDocuments(orgId).orderBy('atMs', 'desc').limit(EVENT_LIMIT).get(), expirySummary(orgId,now),
   ]);
   return { readAtMs: now, connections, agents, executions: executions.docs.map(snapshot => publicExecution(snapshot.data(), snapshot.id)),
   policy: { ...defaultPolicy, ...record(config.data()?.policy) },
   usage,
-  server: { encryptionReady: encryptionReady(), allowedHostsConfigured: allowedHosts().length > 0, contractVersion: OPERATIONS_CONTRACT_VERSION },
+  server: { expiresSoon, encryptionReady: encryptionReady(), allowedHostsConfigured: allowedHosts().length > 0, contractVersion: OPERATIONS_CONTRACT_VERSION },
   officeAgents: officeReferences(office.data()), runtime: runtime.exists ? runtime.data() as Overview['runtime'] : null,
   events: publicEvents(events.docs),
   };

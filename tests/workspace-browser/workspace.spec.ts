@@ -311,86 +311,198 @@ test('loads protected workspace routes and opens only authorized Canvas document
   expect(pageErrors, `${failedRequests.join('\n')}\n${pageErrors.map(error => error.stack).join('\n\n')}`).toEqual([]);
 });
 
-test('shows truthful VPS setup and protects credential entry in the operations center', async ({ page, request, baseURL }) => {
-  const {email,password}=await seedWorkspace(request);
-  const connections=['vps','hermes','opencode-go','evolution','auxiliary','github','vercel','n8n','telegram'].map(id=>({
-    id,label:id,url:'',enabled:false,model:'',instance:'',allowedNumbers:[],autoReply:false,status:'not_configured',
-    note:'Aguardando configuração.',credentialConfigured:false,
+test('shows truthful VPS setup and protects credential entry in the operations center', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const { email, password } = await seedWorkspace(request);
+  const connections = [
+    'vps',
+    'hermes',
+    'opencode-go',
+    'evolution',
+    'auxiliary',
+    'github',
+    'vercel',
+    'n8n',
+    'telegram',
+  ].map((id) => ({
+    id,
+    label: id,
+    url: '',
+    enabled: false,
+    model: '',
+    instance: '',
+    allowedNumbers: [],
+    autoReply: false,
+    status: 'not_configured',
+    note: 'Aguardando configuração.',
+    credentialConfigured: false,
   }));
-  const overview={connections,agents:[],executions:[],policy:{monthlyBudgetCents:2000,dailyBudgetCents:500,perTaskBudgetCents:100,maxConcurrent:1,maxTaskMinutes:15,requireReview:true,paused:false},
-    usage:{month:'2026-12',day:'2026-12-02',monthlySpentCents:0,monthlyReservedCents:0,dailySpentCents:0,dailyReservedCents:0},
-    server:{encryptionReady:false,allowedHostsConfigured:false,contractVersion:'1'},officeAgents:[],runtime:null,events:[]};
-  await page.route('**/api/system_handler**', async route=>{
-    const url=new URL(route.request().url());
-    if(url.searchParams.get('action')==='operations'&&url.searchParams.get('op')==='overview') return route.fulfill({json:overview});
-    return route.fulfill({json:{}});
+  const overview = {
+    connections,
+    agents: [],
+    executions: [],
+    policy: {
+      monthlyBudgetCents: 2000,
+      dailyBudgetCents: 500,
+      perTaskBudgetCents: 100,
+      maxConcurrent: 1,
+      maxTaskMinutes: 15,
+      requireReview: true,
+      paused: false,
+    },
+    usage: {
+      month: '2026-12',
+      day: '2026-12-02',
+      monthlySpentCents: 0,
+      monthlyReservedCents: 0,
+      dailySpentCents: 0,
+      dailyReservedCents: 0,
+    },
+    server: { encryptionReady: false, allowedHostsConfigured: false, contractVersion: '1' },
+    officeAgents: [],
+    runtime: null,
+    events: [],
+  };
+  await page.route('**/api/system_handler**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('action') === 'operations' && url.searchParams.get('op') === 'overview')
+      return route.fulfill({ json: overview });
+    return route.fulfill({ json: {} });
   });
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button', { name: 'Entrar Agora' }).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/operations');
-  await expect(page.getByRole('heading',{name:'Integrações e agentes',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Integrações e agentes', exact: true })).toBeVisible();
   await expect(page.getByText('Prepare sua operação para conectar')).toBeVisible();
-  await expect(page.getByText('Aguardando servidor',{exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'Conexões',exact:true}).click();
-  await page.getByRole('button',{name:/VPS e gateway/}).click();
-  await expect(page.locator('.ops-detail .ops-section-heading .ops-status')).toHaveAttribute('data-state','not_configured');
-  const addKey=page.getByRole('button',{name:'Cadastrar chave'});
-  await expect(addKey).toBeDisabled();
-  await expect(page.getByText('A proteção de credenciais precisa ser configurada no servidor antes de cadastrar chaves.')).toBeVisible();
-  await page.setViewportSize({width:1200,height:620});
-  await page.goto('/operations?tab=connections');
-  const editor=page.locator('.ops-detail');
+  await expect(page.getByText('Aguardando servidor', { exact: true })).toHaveCount(0);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const popup = page.locator('.ops-pop182');
+  const mobileTab = async (group: string, name: string) => {
+    await button('Navegar pelas áreas').click();
+    const area = popup.locator('details').filter({ has: page.locator('summary', { hasText: group }) });
+    if (!(await area.evaluate((e) => e.hasAttribute('open')))) await area.locator('summary').click();
+    await area.getByRole('button', { name, exact: true }).click();
+    await expect(popup).toHaveCount(0);
+  };
+  const fits = async () => {
+    for (const loc of [page.locator('.ops-center'), page.locator('.on182-nav'), page.locator('.ops-content')]) {
+      expect(await loc.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  };
+  await fits();
+  await page.screenshot({ path: 'test-results/overview182-mobile.png' });
+  await mobileTab('Infraestrutura', 'Conexões');
+  const gallery = page.getByRole('region', { name: 'Conexões disponíveis' });
+  const gateway = gallery.getByRole('button', { name: 'VPS e gateway', exact: true });
+  await expect(gateway).toBeVisible();
+  await fits();
+  await page.screenshot({ path: 'test-results/connections182-mobile.png' });
+  await gateway.click();
+  const editor = page.locator('.oc-drawer .ops-detail');
   await expect(editor).toBeVisible();
-  const workspace=page.locator('[data-hub-scroll-area]');
-  const header=page.locator('.ops-header');
-  const headerTop=await header.evaluate(el=>el.getBoundingClientRect().top);
-  const panes=[page.locator('.ops-nav'),page.getByRole('region',{name:'Conexões disponíveis'}),editor];
-  for(const column of panes){
-    const others=panes.filter(pane=>pane!==column);
-    const offsets=()=>Promise.all(others.map(pane=>pane.evaluate(el=>el.scrollTop)));
-    const before=await offsets();
-    await expect.poll(()=>column.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(550);
-    const top=await editor.evaluate(el=>el.getBoundingClientRect().top);
-    await column.hover();
-    await page.mouse.wheel(0,1200);
-    await expect.poll(()=>column.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
-    await page.mouse.wheel(0,500);
-    await expect(column.locator('button').last()).toBeInViewport({ratio:0.95});
-    expect(await offsets()).toEqual(before);
-    expect(await header.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(headerTop,0);
-    expect(await workspace.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
-    expect(await editor.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(top,0);
+  await expect(page.locator('.oc-drawer header .ops-status').first()).toHaveAttribute(
+    'data-state',
+    'not_configured',
+  );
+  await expect(button('Cadastrar chave')).toBeDisabled();
+  await expect(
+    page.getByText('A proteção de credenciais precisa ser configurada no servidor antes de cadastrar chaves.'),
+  ).toBeVisible();
+  expect(await editor.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 820, height: 820 });
+  await fits();
+  await button('Infraestrutura').click();
+  await button('Fixar Conexões').click();
+  await page.keyboard.press('Escape');
+  await button('Favoritos e recentes').click();
+  await expect(popup.getByRole('button', { name: 'Conexões', exact: true })).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(popup).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 740 });
+  await page.goto('/operations?tab=connections');
+  await expect(gateway).toBeVisible();
+  await page.screenshot({ path: 'test-results/connections182.png' });
+  await button('Buscar na central').click();
+  await popup.locator('input').fill('vps e gateway');
+  await popup.getByRole('button', { name: 'VPS e gateway', exact: true }).click();
+  await expect(editor).toBeVisible();
+  await page.screenshot({ path: 'test-results/drawer182.png' });
+  const workspace = page.locator('[data-hub-scroll-area]');
+  const before = await page.locator('.ops-content').evaluate((el) => el.scrollTop);
+  await editor.hover();
+  await page.mouse.wheel(0, 1600);
+  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.locator('.ops-content').evaluate((el) => el.scrollTop)).toBe(before);
+  expect(await workspace.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await button('Fechar conexão').click();
+  await button('Operação').click();
+  await popup.getByRole('button', { name: 'Visão geral', exact: true }).click();
+  await page.screenshot({ path: 'test-results/overview182.png' });
+  await button('Mais ações').click();
+  await button('Pausar todos os agentes').click();
+  await expect(button('Confirmar pausa')).toBeVisible();
+  await button('Cancelar').click();
+  await button('Mais ações').click();
+  await popup.getByRole('button', { name: 'Modo foco' }).click();
+  await expect(page.locator('.on182-nav')).toHaveCount(0);
+  await button('Sair do foco').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [group, names] of Object.entries({
+    Operação: ['Oportunidades', 'Execuções', 'Conselho e metas'],
+    Agentes: ['Agentes', 'Conhecimento', 'Laboratório de agentes'],
+    Governança: ['Saúde e custos', 'Consumo e políticas'],
+    Infraestrutura: ['Homologação', 'Hub Secrets', 'Instalação'],
+  })) {
+    for (const name of names) {
+      await test.step(name, async () => {
+        await mobileTab(group, name);
+        await expect(page.locator('.ops-content')).not.toBeEmpty();
+        await fits();
+      });
+    }
   }
-  await page.setViewportSize({width:390,height:844});
-  await page.getByRole('button',{name:'Instalação'}).click();
-  await expect(page.getByRole('heading',{name:'Instalação e ativação'})).toBeVisible();
-  await expect(page.getByText('Aguardando servidor',{exact:true})).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  expect(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
-  for(const [name,title] of [['Modelos e custos','Modelos e custos'],['Equipe e habilidades','Coordenação e habilidades'],['Missões','Missões e rotinas']]){
-    await page.getByRole('button',{name,exact:true}).click();
-    await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Instalação e ativação' })).toBeVisible();
+  await expect(page.getByText('Aguardando servidor', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  for (const [name, title] of [
+    ['Modelos e custos', 'Modelos e custos'],
+    ['Equipe e habilidades', 'Coordenação e habilidades'],
+    ['Missões', 'Missões e rotinas'],
+  ]) {
+    await mobileTab(
+      name === 'Missões' ? 'Operação' : name === 'Modelos e custos' ? 'Governança' : 'Agentes',
+      name,
+    );
+    await fits();
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await page.getByRole('button',{name:'Nova missão'}).click();
+  await page.getByRole('button', { name: 'Nova missão' }).click();
   await page.getByPlaceholder('Lançar um produto digital').fill('Revisar campanha de teste');
-  await page.getByRole('button',{name:'Salvar missão local'}).click();
+  await page.getByRole('button', { name: 'Salvar missão local' }).click();
   await page.reload();
-  await expect(page.getByText('Revisar campanha de teste',{exact:true}).first()).toBeVisible();
-  await page.screenshot({path:'test-results/mission-mobile.png'});
-  await page.setViewportSize({width:1366,height:820});
+  await expect(page.getByText('Revisar campanha de teste', { exact: true }).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/mission-mobile.png' });
+  await page.setViewportSize({ width: 1366, height: 820 });
   await page.goto('/wiki?view=memory');
-  await page.getByRole('button',{name:'Nova memória'}).click();
-  await page.getByLabel('Título',{exact:true}).fill('Campanha de teste');
-  await page.getByLabel('Observação, decisão ou hipótese').fill('Conferir as vendas por origem antes da próxima campanha.');
-  await page.getByRole('button',{name:'Salvar para análise'}).click();
+  await page.getByRole('button', { name: 'Nova memória' }).click();
+  await page.getByLabel('Título', { exact: true }).fill('Campanha de teste');
+  await page
+    .getByLabel('Observação, decisão ou hipótese')
+    .fill('Conferir as vendas por origem antes da próxima campanha.');
+  await page.getByRole('button', { name: 'Salvar para análise' }).click();
   await page.reload();
-  await expect(page.getByText('Campanha de teste',{exact:true}).first()).toBeVisible();
-  await page.screenshot({path:'test-results/knowledge-desktop.png'});
+  await expect(page.getByText('Campanha de teste', { exact: true }).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/knowledge-desktop.png' });
 });
 
 test('opens and saves investments from the personal finance patrimony action', async ({ page, request, baseURL }) => {

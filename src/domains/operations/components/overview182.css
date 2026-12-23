@@ -1,0 +1,340 @@
+.ov182 {
+  container: overview182 / inline-size;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  --ov-active: var(--primary-400);
+  --ov-soft: color-mix(in srgb, var(--ov-active) 8%, transparent);
+}
+.ov182 :is(section, li, button, div, header, dl, dt, dd, small) {
+  min-width: 0;
+}
+.ov182
+  :is(
+    h3,
+    header,
+    button,
+    summary,
+    .ov182-intro,
+    .ov182-metrics span,
+    .ov182-team li,
+    .ov182-list li,
+    .ov182-selected > div,
+    .ov182-budget dl div,
+    .ov182-intro small
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ov182 :is(header, .ov182-intro, .ov182-list li, .ov182-budget dl div) {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ov182 svg {
+  flex-shrink: 0;
+}
+.ov182 :is(h3 svg, button) {
+  color: var(--ov-active);
+}
+.ov182 button {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  max-width: 100%;
+  min-height: 34px;
+}
+.ov182 button:hover {
+  color: var(--text-main);
+}
+.ov182 :is(p, small, dt) {
+  color: var(--text-muted);
+  margin: 0;
+  font-size: 12px;
+}
+.ov182 small {
+  display: block;
+}
+.ov182 header {
+  margin-bottom: 12px;
+}
+.ov182-intro {
+  padding-bottom: 18px;
+}
+.ov182-intro small {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.ov182-intro h2 {
+  margin: 5px 0 3px;
+  font-size: clamp(18px, 2.35cqi, 24px);
+}
+.ov182-intro button {
+  border-radius: 10px;
+  padding: 4px 12px;
+  min-height: 40px;
+  background: var(--ov-soft);
+  border: 1px solid color-mix(in srgb, var(--ov-active) 24%, transparent);
+}
+.ov182-intro small i,
+.ov182-map i {
+  border-radius: 100%;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 10%, transparent);
+}
+.ov182 [data-live='true'],
+.ov182-map i[data-status='connected'] {
+  color: var(--color-success);
+}
+.ov182-map i[data-status='error'] {
+  color: var(--color-error);
+}
+.ov182-metrics,
+.ov182-grid,
+.ov182-team,
+.ov182-map,
+.ov182-budget,
+.ov182-missions li {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ov182-metrics {
+  padding: 18px 0;
+  border-top: 1px solid var(--ops-line);
+  gap: 16px;
+}
+.ov182-metrics button {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: 6px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.ov182-metrics strong {
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--text-main);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.ov182-metrics button:hover strong,
+.ov182-metrics svg {
+  color: var(--ov-active);
+}
+.ov182-grid {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  column-gap: 4%;
+}
+.ov182 section,
+.ov182 .ov182-foot {
+  border-top: 1px solid var(--ops-line);
+  padding-block: 16px;
+}
+.ov182-map {
+  border-radius: 12px;
+  padding-block: 12px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--ov-soft), transparent 75%),
+    radial-gradient(var(--ops-line) 0.65px, transparent 0.8px) center/13px 13px;
+}
+.ov182-map button {
+  position: relative;
+  flex-direction: column;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-radius: 10px;
+  gap: 7px;
+}
+.ov182-map button:not(:last-child):after {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: calc(50% + 26px);
+  width: calc(100% - 52px);
+  border-bottom: 1px dashed var(--ops-line);
+}
+.ov182-map button span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ops-line);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.ov182-map button[aria-pressed='true'] {
+  color: var(--ov-active);
+}
+.ov182-map button[aria-pressed='true'] span {
+  border-color: currentColor;
+  box-shadow: 0 0 0 4px var(--ov-soft);
+}
+.ov182-map i {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  color: var(--text-muted);
+}
+.ov182-selected {
+  margin-top: 10px;
+}
+.ov182-selected > div {
+  flex-wrap: wrap;
+}
+.ov182-selected p {
+  margin-top: 5px;
+}
+.ov182-budget {
+  align-items: center;
+  grid-template-columns: minmax(85px, 34%) minmax(0, 1fr);
+  gap: 6%;
+  margin-block: 20px;
+}
+.ov182-gauge {
+  position: relative;
+  max-width: 124px;
+  aspect-ratio: 1;
+}
+.ov182-gauge svg {
+  width: 100%;
+  transform: rotate(-90deg);
+}
+.ov182-gauge div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+.ov182-gauge strong {
+  font-size: clamp(16px, 2cqi, 22px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+.ov182-gauge small {
+  font-size: 10px;
+}
+.ov182-budget dl {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+.ov182-budget dd {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.ov182 ul {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.ov182-team {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+  gap: 16px;
+}
+.ov182-face {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: var(--ov-soft);
+  color: var(--ov-active);
+  border: 1px solid var(--ops-line);
+  border-radius: 14px;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 16px;
+}
+.ov182-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform: scale(1.35);
+  transform-origin: 50% 18%;
+}
+.ov182-missions li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 12px;
+  padding-bottom: 13px;
+}
+.ov182-missions progress {
+  width: 100%;
+  height: 6px;
+  grid-column: 1/-1;
+  border-radius: 10px;
+  accent-color: var(--ov-active);
+}
+.ov182-list li {
+  padding: 10px 0;
+}
+.ov182-list li + li {
+  border-top: 1px solid var(--ops-line);
+}
+.ov182-ready {
+  margin-top: 12px;
+}
+.ov182-ready summary {
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  min-height: 40px;
+  list-style: none;
+}
+.ov182-ready summary::-webkit-details-marker {
+  display: none;
+}
+.ov182-ready[open] summary svg {
+  transform: rotate(180deg);
+}
+@container overview182 (max-width:780px) {
+  .ov182-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov182-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ov182-budget {
+    grid-template-columns: minmax(80px, 100px) minmax(0, 1fr);
+  }
+}
+@container overview182 (max-width:410px) {
+  .ov182-map button {
+    font-size: 10px;
+  }
+  .ov182-map button span {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .ov182-map button:not(:last-child):after {
+    top: 18px;
+    left: calc(50% + 22px);
+    width: calc(100% - 44px);
+  }
+  .ov182-metrics span {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .ov182-metrics strong {
+    font-size: 24px;
+  }
+  .ov182 button {
+    min-height: 42px;
+  }
+  .ov182 header {
+    gap: 2px 10px;
+    margin-bottom: 8px;
+  }
+}

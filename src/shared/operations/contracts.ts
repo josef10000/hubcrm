@@ -257,6 +257,7 @@ export interface OperationsUsage {
   dailyReservedCents: number;
 }
 export interface OperationsServerState {
+  expiresSoon?:number;
   encryptionReady: boolean;
   allowedHostsConfigured: boolean;
   contractVersion: typeof OPERATIONS_CONTRACT_VERSION;

@@ -15,8 +15,8 @@ import { HubSelect } from '@/shared/components/HubSelect';
 const emptyAgent = (): AgentInput => ({id:crypto.randomUUID(),name:'',role:'',instructions:'',enabled:false,provider:'opencode-go',model:'',tools:[],pilot:{...pilotFor({}),level:0},officeAgentId:'',floorId:'',areaId:''});
 function publicAgent(agent:Agent):AgentInput {return {id:agent.id,name:agent.name,role:agent.role,instructions:agent.instructions,enabled:agent.enabled,provider:agent.provider,model:agent.model,tools:agent.tools,pilot:pilotFor(agent),officeAgentId:agent.officeAgentId || '',floorId:agent.floorId || '',areaId:agent.areaId || ''};}
 
-export default function AgentsPanel({data,controller,orgId,uid}: {data:Overview;controller:OperationsController;orgId:string;uid:string}) {
-  const [selected,setSelected] = useState(data.agents[0]?.id || '');
+export default function AgentsPanel({data,controller,orgId,uid,initialId}: {initialId?:string;data:Overview;controller:OperationsController;orgId:string;uid:string}) {
+  const [selected,setSelected] = useState(data.agents.find(a=>a.id===initialId)?.id||data.agents[0]?.id || '');
   const [newAgent,setNewAgent] = useState(emptyAgent);
   const agent = data.agents.find(item => item.id === selected);
   const navigate = useNavigate();

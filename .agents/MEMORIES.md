@@ -1441,3 +1441,6 @@ Tag retorno-pre-hub-central-18.1 sobre 046b214. Resolver por instalação em api
 
 ## Correção de acesso ao Hub Secrets após 18.1
 A abertura usa o token atual do Firebase após reautenticação e pede a lista diretamente. O servidor verifica proprietário, organização, auth_time e prova em transação. Só o código 428 passkey_required inicia WebAuthn. Mensagens separam senha, segundo fator, chave do dispositivo, limite e falha do servidor. O teste de navegador usa Firebase Auth e Firestore emulados e o handler real para abertura. Não registrar senhas, provas ou ID tokens.
+
+## Hub Central 18.2 — Integrações e agentes
+Retorno em retorno-pre-hub-central-18.2. A rota /operations mantém os IDs de tab. Em views/sections182.ts ficam as 16 telas de Operação, Agentes, Infraestrutura e Governança. Usar a navegação compacta e o seletor único em telas estreitas. Manter a rolagem vertical interna, sem trilho horizontal. A tecla / abre a busca fora de campos e diálogos. Favoritos e recentes guardam só IDs de telas no navegador por conta e organização. ConnectionGallery abre a edição em diálogo com rolagem própria. O resumo de vencimentos é opcional e agregado em 30 dias, sem retornar segredos ao navegador. Manter a confirmação para pausa global e o estado de preparação quando não há servidor.
