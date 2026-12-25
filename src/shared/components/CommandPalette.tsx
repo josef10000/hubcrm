@@ -83,6 +83,11 @@ export function CommandPalette() {
 
   // Lista de destinos completa e detalhada baseada nas rotas internas
   const allDestinations: CommandItem[] = useMemo(() => [
+    {id:'vault19',ownerOnly:true,name:'Hub Secrets',description:'Abrir cofre de credenciais',path:'/operations?tab=secrets',icon:ShieldAlert,shortcut:'hs'},
+    {id:'agent19',ownerOnly:true,name:'Abrir agentes',description:'Equipe, funções e ferramentas',path:'/operations?tab=agents',icon:Bot,shortcut:'ag'},
+    {id:'commerce19',permission:'MANAGE_SETTINGS',name:'Cadastrar produto físico',description:'Novo produto no Hub Commerce',path:'/ecommerce?action=new-product',icon:Store,shortcut:'pf'},
+    {id:'expense19',name:'Registrar despesa',description:'Novo lançamento pessoal',path:'/personal-finance?action=expense',icon:Wallet,shortcut:'de'},
+    {id:'funnel19',name:'Criar funil',description:'Novo projeto no Arquiteto',path:'/funnels?action=create',icon:GitFork,shortcut:'nf'},
     {ownerOnly:true,id:'media',name:'Hub Media',description:'Administração de mídia, VPS e Storage Box',path:'/media',icon:Tv,shortcut:'hm'},
     {ownerOnly:true,id:'media-infra',name:'Infraestrutura de mídia',description:'VPS e serviços',path:'/media/infra',icon:Tv,shortcut:'hmi'},
     {ownerOnly:true,id:'media-jobs',name:'Processamento de mídia',description:'DaVinci e fila de importação',path:'/media/processing',icon:LayoutGrid,shortcut:'hmp'},
@@ -204,6 +209,7 @@ export function CommandPalette() {
   // Escuta Ctrl+K / Cmd+K e tecla / global
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
       const activeEl = document.activeElement;
       const isInput = activeEl && (
         activeEl.tagName === 'INPUT' ||
@@ -217,7 +223,7 @@ export function CommandPalette() {
         return;
       }
 
-      if (e.key === '/' && !isInput) {
+      if (e.key === '/' && !isInput && !document.querySelector('.on182-nav')) {
         e.preventDefault();
         openPalette('');
         return;

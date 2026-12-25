@@ -45,6 +45,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
   const byChannel = new Map(settings?.docs.map((d) => [d.id, d.data()]));
   const sales: {
     contribution?: number;
+    campaign?: string;
     niche: string;
     id: string;
     at: number;
@@ -113,6 +114,8 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
           : NaN;
       if (!refund) customers.add(origin, commerce ? row.customerId : row.clientId, at, cents);
       sales.push({
+        ...(row.attribution?.utmCampaign || row.attribution?.campaign || row.utmCampaign || row.campaign ?
+          {campaign:String(row.attribution?.utmCampaign || row.attribution?.campaign || row.utmCampaign || row.campaign).slice(0,160)}:{}),
         niche: String(row.niche || row.productConfig?.businessNiche || '').slice(0, 80),
         ...(Number.isSafeInteger(contribution) ? { contribution } : {}),
         id: origin + ':' + doc.id,

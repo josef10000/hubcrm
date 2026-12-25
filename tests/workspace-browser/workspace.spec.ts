@@ -3,6 +3,17 @@ import { expect, test, type APIRequestContext, type Locator } from '@playwright/
 import { authEmulator, firestoreEmulator, workspaceProjectId } from './environment';
 
 
+async function visit19(page:import('@playwright/test').Page,area:string,screen:string){
+  const nav=page.getByRole('navigation',{name:area,exact:true})
+  await nav.getByRole('button',{name:'Navegar em '+area,exact:true}).click()
+  const popup=nav.getByRole('dialog')
+  await expect(popup).toBeVisible()
+  expect(await popup.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  await popup.getByRole('button',{name:screen,exact:true}).click()
+  await expect(popup).toHaveCount(0)
+  await expect(nav.locator('.x19-page')).toContainText(screen)
+}
+
 async function selectHubOption(control: Locator, choice: string | { label: string }) {
   await control.click();
   await expect(control).toHaveAttribute('aria-expanded', 'true');
@@ -521,7 +532,7 @@ test('opens and saves investments from the personal finance patrimony action', a
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
-  await page.getByRole('button', { name: 'Investimentos', exact: true }).click();
+  await visit19(page,'Finanças pessoais','Investimentos');
   await expect(page.getByRole('heading', { name: 'Patrimônio e investimentos', exact: true })).toBeVisible();
   await page.screenshot({path:'test-results/finance-investments.png'});
   await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
@@ -548,8 +559,8 @@ test('opens and saves investments from the personal finance patrimony action', a
   await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Atualizar cotações', exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Relatórios', exact: true }).click();
-  await page.getByRole('button', { name: 'Patrimônio', exact: true }).click();
+  await visit19(page,'Finanças pessoais','Relatórios');
+  await page.getByRole('navigation', {name:'Relatórios de finanças pessoais'}).getByRole('button', {name:'Patrimônio',exact:true}).click();
   await expect(page.getByText('Petrobras de teste', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
   const editDialog = page.getByRole('dialog', { name: 'Editar bem ou investimento', exact: true });
@@ -602,7 +613,7 @@ test('removes all personal entry kinds and reopens paid invoices atomically', as
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
-  await page.getByRole('button', { name: 'Extrato', exact: true }).click();
+  await visit19(page,'Finanças pessoais','Extrato');
   for (const description of ['Teste income', 'Teste expense', 'Teste transfer', 'Teste adjustment', 'Compra c', 'Teste crédito', 'Pagamento a', 'Compra a', 'Compra b']) {
     await page.getByRole('button', { name: `Enviar ${description} à lixeira`, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Mover para a lixeira', exact: true });
@@ -634,7 +645,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', {name:'Entrar Agora'}).click();
-  await page.getByRole('button', {name:'Carteira',exact:true}).click();
+  await visit19(page,'Finanças pessoais','Carteira');
   await page.getByRole('button', {name:'Nova conta',exact:true}).click();
   const accountDialog = page.getByRole('dialog', {name:'Nova conta',exact:true});
   await selectHubOption(accountDialog.getByRole('combobox', { name: 'Banco da conta', exact: true }), 'nubank');
@@ -754,7 +765,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
       return url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname) ? route.continue() : route.abort();
     });
     await mobile.goto('/personal-finance');
-    await mobile.getByRole('button', { name: 'Carteira', exact: true }).tap();
+    await visit19(mobile,'Finanças pessoais','Carteira');
     const mobileCard = mobile.getByRole('button', { name: 'Ver fatura de Cartão principal' });
     await mobileCard.tap();
     await expect(mobile.locator('.personal-wallet-invoice')).toBeFocused();
@@ -1807,22 +1818,22 @@ test('Hub Media 2 administra infraestrutura sem abrir players', async ({ page, r
   await page.goto('/media');
   await expect(page.getByRole('heading', { name: 'Hub Media' })).toBeVisible();
   const nav=page.getByRole('navigation',{name:'Hub Media'});
-  await expect(nav.getByRole('button')).toHaveCount(7);
+  await expect(nav.locator('.x19-page')).toContainText('Visão geral');
   await page.screenshot({path:'test-results/media-admin.png'});
-  await nav.getByText('Infraestrutura').click();
+  await visit19(page,'Hub Media','Infraestrutura');
   await page.getByLabel('Provedor da VPS').fill('Servidor privado');
   await page.getByLabel('Servidor do Storage Box').fill('u123456.your-storagebox.de');
   await page.getByLabel('VPS por mês (R$)').fill('50');
   await page.getByText('Salvar plano').click();
   await expect(page.getByText('Plano salvo neste navegador.')).toBeVisible();
-  await nav.getByText('Armazenamento').click();
+  await visit19(page,'Hub Media','Armazenamento');
   await expect(page.getByText(/u123456.your-storagebox.de/)).toBeVisible();
-  await nav.getByText('Acervo').click();
+  await visit19(page,'Hub Media','Acervo');
   await expect(page.getByText('Enviar pasta')).toBeDisabled();
-  await nav.getByText('Processamento').click();
+  await visit19(page,'Hub Media','Processamento');
   await page.getByLabel('Título do filme').fill('Meu curta');
   await expect(page.getByText('Buscar filme')).toBeDisabled();
-  for(const tab of ['Usuários','Inteligência','Visão geral'])await nav.getByText(tab).click();
+  for(const tab of ['Usuários','Inteligência','Visão geral'])await visit19(page,'Hub Media',tab);
   await page.setViewportSize({width:390,height:780});
   await expect.poll(()=>page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({path:'test-results/media-admin-mobile.png'});
@@ -1930,3 +1941,29 @@ test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page,
   await expect(page.locator('.ops-content')).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 });
+
+test('Experience 19 navigation and shortcuts adapt to narrow windows',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true)
+ await page.route('**/api/**',route=>route.fulfill({json:{}}))
+ await page.goto('/media')
+ await page.getByPlaceholder('seu@email.com').fill(email)
+ await page.locator('input[type=password]').fill(password)
+ await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await expect(page.getByPlaceholder('seu@email.com')).toBeHidden()
+ for(const [url,name,destination] of [['/ecommerce','Hub Commerce','Catálogo'],['/media','Hub Media','Armazenamento'],['/personal-finance','Finanças pessoais','Carteira'],['/finance','Financeiro empresarial','DRE Gerencial']]){
+  await page.goto(url)
+  const nav=page.getByRole('navigation',{name,exact:true})
+  await expect(nav).toBeVisible()
+  for(const width of [1366,820,390]){
+   await page.setViewportSize({width,height:820})
+   expect(await nav.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+  }
+  await visit19(page,name,destination)
+  await nav.getByRole('button',{name:'Favoritos e recentes'}).click()
+  await nav.getByRole('button',{name:'Fixar '+destination,exact:true}).click()
+  await page.keyboard.press('Escape')
+  await expect(nav.getByRole('dialog')).toHaveCount(0)
+  await page.screenshot({path:'test-results/experience19-'+url.slice(1)+'.png'})
+ }
+})

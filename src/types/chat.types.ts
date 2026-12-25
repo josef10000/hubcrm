@@ -47,6 +47,7 @@ export interface Chat {
 }
 
 export interface ChatMessage {
+  tokenUsage?: { input?: number; output?: number };
   id: string;
   text: string;
   senderId: string;

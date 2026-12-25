@@ -1,0 +1,58 @@
+.ld19 {
+  container-type: inline-size;
+  font-size: 14px;
+}
+.ld19-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 4px;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  overflow-wrap: anywhere;
+}
+.ld19-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ld19-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 10px;
+  font-size: 13px;
+}
+.ld19-tools button,
+.ld19-row button {
+  min-height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+}
+.ld19 button:hover,
+.ld19 button[aria-pressed='true'],
+.ld19 button[aria-expanded='true'] {
+  color: var(--primary-400);
+}
+.ld19-detail {
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border-left: 2px solid var(--primary-400);
+  overflow-wrap: anywhere;
+}
+@container (max-width:640px) {
+  .ld19-row {
+    grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ld19-row > button {
+    grid-column: 2/-1;
+  }
+  .ld19-row > div:first-of-type {
+    grid-column: 2;
+  }
+  .ld19-row > div:last-of-type.flex {
+    grid-column: 2/-1;
+  }
+}

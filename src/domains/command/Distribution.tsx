@@ -1,3 +1,4 @@
+import {inSegment, type Segment} from './context19'
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Globe, Film, Layers, Plus, RefreshCw, ArrowUpRight } from 'lucide-react';
@@ -139,10 +140,10 @@ export function PlatformLogo({ platform, size = 28 }: { platform: string; size?:
 }
 const date = (n: unknown) =>
   typeof n === 'number' && n > 0 ? new Date(n).toLocaleString('pt-BR') : 'Ainda não recebido';
-export default function Distribution({ orgId }: { orgId: string }) {
-  return <Workspace key={orgId} orgId={orgId} />;
+export default function Distribution({ orgId,segment,niches }: { orgId: string;segment:Segment;niches:Map<string,string> }) {
+  return <Workspace key={orgId} orgId={orgId} segment={segment} niches={niches} />;
 }
-function Workspace({ orgId }: { orgId: string }) {
+function Workspace({ orgId,segment,niches }: { orgId: string;segment:Segment;niches:Map<string,string> }) {
   const storageKey = 'hub-distribution-filters:' + orgId;
   const [preferences] = useState(() => {
     try {
@@ -182,6 +183,11 @@ function Workspace({ orgId }: { orgId: string }) {
   const rows = (data?.[groups[kind]] || []) as Row[];
   const shown = rows.filter(
     (row) =>
+      (kind==='account'||kind==='site'||inSegment({
+        productId:String(row.productId||data?.contents.find(c=>c.id===row.contentId)?.productId||''),
+        channel:String(row.platform||data?.accounts.find(a=>a.id===row.accountId)?.platform||''),
+        campaign:String(row.campaign||row.utmCampaign||'')
+      },kind==='content'?{...segment,channel:'',campaign:''}:segment,niches)) &&
       (!platform ||
         (row.platform || data?.accounts.find((a) => a.id === row.accountId)?.platform) === platform) &&
       row.name.toLowerCase().includes(search.toLowerCase()) &&

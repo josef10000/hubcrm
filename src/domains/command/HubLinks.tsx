@@ -1,3 +1,4 @@
+import {inSegment, type Segment} from './context19'
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { growthRequest } from '@/shared/growth/growthApi';
@@ -24,7 +25,7 @@ const labels = {
   publicationId: 'ID da publicação / utm_content',
   productId: 'ID do produto',
 };
-export default function HubLinks({ orgId }: { orgId: string }) {
+export default function HubLinks({ orgId,segment,niches }: { orgId: string;segment:Segment;niches:Map<string,string> }) {
   const masked = useHubPrivacy();
   const list = useQuery({
     queryKey: ['hub-links', orgId],
@@ -45,6 +46,7 @@ export default function HubLinks({ orgId }: { orgId: string }) {
     setMessage('');
     save.reset();
   };
+  const visible=list.data?.links.filter(link=>inSegment({...link,channel:link.source},segment,niches))||[]
   return (
     <section className="space-y-5">
       <header>
@@ -119,9 +121,9 @@ export default function HubLinks({ orgId }: { orgId: string }) {
           <p className="text-xs text-text-muted">
             {list.data.partial
               ? 'Exibindo os 100 links atualizados mais recentemente.'
-              : list.data.links.length + ' links cadastrados.'}
+              : visible.length + ' links cadastrados.'}
           </p>
-          {list.data.links.map((link) => (
+          {visible.map((link) => (
             <article key={link.id} className="hub-panel space-y-3 p-4">
               <div className="flex flex-wrap justify-between gap-2">
                 <h3>{link.title}</h3>

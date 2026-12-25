@@ -1,3 +1,5 @@
+import { BusinessReview } from '../components/BusinessReview';
+import { SectionNav } from '@/shared/experience/SectionNav';
 import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { Link } from 'react-router-dom';
 import { PrivateChart, PrivateMoney, PrivateNumber, PrivateText } from '@/shared/components/PrivateValues';
@@ -169,59 +171,24 @@ export default function FinanceView() {
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
       <div className="max-w-7xl mx-auto">
         
-        <div className="flex items-center gap-4 mb-8 overflow-x-auto pb-2 custom-scrollbar">
-          <button
-            onClick={() => setActiveTab('resumo')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'resumo' ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <Activity size={18} />
-            Resumo Corporativo
-          </button>
-          <button
-            onClick={() => setActiveTab('dre')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'dre' ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <PieChart size={18} />
-            DRE Gerencial
-          </button>
-          <button
-            onClick={() => setActiveTab('fluxo')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'fluxo' ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <TrendingUp size={18} />
-            Fluxo de Caixa
-          </button>
-          <button
-            onClick={() => setActiveTab('orcamento')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'orcamento' ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <Target size={18} />
-            Orçamento (Budget)
-          </button>
-          <button
-            onClick={() => setActiveTab('roi')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'roi' ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <PieChart size={18} />
-            ROI e inteligência
-          </button>
-          <button
-            onClick={() => setActiveTab('conciliation')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'conciliation' ? 'bg-primary-500 text-gray-900 shadow-lg shadow-primary-500/20' : 'bg-black/40 text-gray-500 dark:text-gray-400 hover:bg-black/20'}`}
-          >
-            <Receipt size={18} />
-            Asaas · Categorizar
-            {pendingConciliationCount > 0 && (
-              <span className="ml-1 px-2 py-0.5 text-[10px] font-bold bg-red-500 text-white rounded-full animate-pulse">
-                <PrivateNumber value={pendingConciliationCount} />
-              </span>
-            )}
-          </button>
-          {hasPermission('MANAGE_SETTINGS') && <Link to="/operations?tab=models" className="px-4 py-2 text-primary-400 whitespace-nowrap">Custos de IA ↗</Link>}
+        <div className="mb-5">
+          <SectionNav name="Financeiro empresarial" value={activeTab} onChange={id => setActiveTab(id as typeof activeTab)} items={[
+            { id: 'resumo', group: 'Operação financeira', label: 'Resumo Corporativo', icon: Activity },
+            { id: 'conciliation', group: 'Operação financeira', label: 'Asaas · Categorizar', icon: Receipt },
+            { id: 'dre', group: 'Resultados', label: 'DRE Gerencial', icon: PieChart },
+            { id: 'roi', group: 'Resultados', label: 'ROI e inteligência', icon: PieChart },
+            { id: 'fluxo', group: 'Planejamento', label: 'Fluxo de Caixa', icon: TrendingUp },
+            { id: 'orcamento', group: 'Planejamento', label: 'Orçamento', icon: Target },
+          ]} />
+          <div className="flex flex-wrap items-center justify-end gap-4 text-sm text-primary-400">
+            {pendingConciliationCount > 0 && <button onClick={() => setActiveTab('conciliation')}><PrivateNumber value={pendingConciliationCount} /> a categorizar →</button>}
+            {hasPermission('MANAGE_SETTINGS') && <Link to="/operations?tab=models">Custos de IA ↗</Link>}
+          </div>
         </div>
 
         {activeTab === 'resumo' ? (
           <>
+          <BusinessReview transactions={transactions} offers={offers} />
           <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-3 mb-8">
             <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">

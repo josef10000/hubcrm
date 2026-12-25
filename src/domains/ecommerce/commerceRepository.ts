@@ -1,3 +1,4 @@
+import {logPrices} from './catalog19';
 import {consumeLots,expired,validateLayout} from './warehouse';
 import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -28,14 +29,14 @@ export async function saveProduct(orgId: string, product: Omit<CommerceProduct, 
       if (removedSnapshots.some(snapshot => snapshot.exists() && ((Number(snapshot.data().onHand) || 0) > 0 || (Number(snapshot.data().reserved) || 0) > 0))) {
         throw new Error('Esta variante ainda tem unidades físicas ou reservadas. Zere o saldo antes de removê-la.');
       }
-      tx.update(productRef, { ...product, updatedAt: stamp() });
+      tx.update(productRef, { ...product, priceHistory: logPrices(oldProduct.data() as CommerceProduct,product.variants,stamp()), updatedAt: stamp() });
       if (inventoryTracked) snapshots.forEach((snapshot, index) => { if (!snapshot.exists()) tx.set(refs[index], { productId: existingId, variantId: product.variants[index].id, onHand: 0, reserved: 0, location: '', createdAt: stamp(), updatedAt: stamp() }); });
     });
     return existingId;
   }
   const ref = newId ? doc(root(orgId, 'ecommerce_products'), newId) : doc(root(orgId, 'ecommerce_products'));
   const batch = writeBatch(db);
-  batch.set(ref, { ...product, createdAt: stamp(), updatedAt: stamp() });
+  batch.set(ref, { ...product, priceHistory: logPrices(undefined,product.variants,stamp()), createdAt: stamp(), updatedAt: stamp() });
   if (inventoryTracked) for (const variant of product.variants) batch.set(doc(root(orgId, 'ecommerce_inventory'), inventoryId(ref.id, variant.id)), { productId: ref.id, variantId: variant.id, onHand: 0, reserved: 0, location: '', createdAt: stamp(), updatedAt: stamp() });
   await batch.commit();
   return ref.id;

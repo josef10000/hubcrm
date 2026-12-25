@@ -9,13 +9,26 @@ export type GraphBackdrop = 'deep' | 'black' | 'paper';
 const MIN_GRAPH_ZOOM = 0.12;
 const MAX_GRAPH_ZOOM = 2.5;
 
-export function IdeaConstellation({ ideas, selectedId, onSelect, backdrop = 'deep', clustered = false }: { ideas: StudioGraphNode[]; selectedId: string; onSelect: (id: string) => void; backdrop?: GraphBackdrop; clustered?: boolean }) {
+export function IdeaConstellation({ scope,ideas, selectedId, onSelect, backdrop = 'deep', clustered = false }: { scope:string;ideas: StudioGraphNode[]; selectedId: string; onSelect: (id: string) => void; backdrop?: GraphBackdrop; clustered?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const key='ideas-viewport-'+scope
+  const [camera]=useState(()=>{
+    try{
+      const v=JSON.parse(sessionStorage.getItem(key)||'null')
+      if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Number.isFinite(v.scale)&&v.scale>=MIN_GRAPH_ZOOM&&v.scale<=MAX_GRAPH_ZOOM)return {x:Number(v.x),y:Number(v.y),scale:Number(v.scale)}
+    }catch{/* session storage disabled */}
+    return {scale:1,x:0,y:0}
+  })
+  const [zoomLevel, setZoomLevel] = useState(camera.scale);
   const ideasRef = useRef(ideas); const selectedRef = useRef(selectedId); const callbackRef = useRef(onSelect);
   const backdropRef = useRef(backdrop);
   const clusteredRef = useRef(clustered);
-  const nodesRef = useRef<Node[]>([]); const viewRef = useRef({ scale: 1, x: 0, y: 0 });
+  const nodesRef = useRef<Node[]>([]); const viewRef = useRef(camera);
+  useEffect(()=>{
+    const remember=()=>{try{sessionStorage.setItem(key,JSON.stringify(viewRef.current))}catch{/* session storage disabled */}}
+    window.addEventListener('pagehide',remember)
+    return ()=>{remember();window.removeEventListener('pagehide',remember)}
+  },[key]);
   useEffect(() => { ideasRef.current = ideas; }, [ideas]); useEffect(() => { selectedRef.current = selectedId; }, [selectedId]); useEffect(() => { callbackRef.current = onSelect; }, [onSelect]); useEffect(() => { backdropRef.current = backdrop; }, [backdrop]); useEffect(() => { clusteredRef.current = clustered; }, [clustered]);
   useEffect(() => {
     const canvas = canvasRef.current; const ctx = canvas?.getContext('2d'); if (!canvas || !ctx) return;

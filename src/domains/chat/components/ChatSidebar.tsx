@@ -1,3 +1,4 @@
+import {HubSelect} from '@/shared/components/HubSelect'
 import {OfficeAvatar} from '../workspace/OfficeAvatar';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, MessageCircle, User, Users, Star, Bookmark, Calendar, BellOff, Bell, ShieldOff, Hash, Compass } from 'lucide-react';
@@ -475,21 +476,7 @@ export default function ChatSidebar({ chats, loading, selectedId, onSelect }: Ch
               <div className="space-y-3">
                 {/* Filtro de Categorias */}
                 {categories.length > 1 && (
-                  <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar-hide">
-                    {categories.map(cat => (
-                      <button
-                        key={cat}
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap border ${
-                          selectedCategory === cat 
-                            ? 'bg-primary-500 text-white border-primary-500 shadow-lg shadow-primary-500/20' 
-                            : 'bg-white dark:bg-white/5 text-gray-400 border-gray-100 dark:border-white/10 hover:border-primary-500/30'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
+                  <HubSelect className="w-full" aria-label="Categoria de mensagens salvas" value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}>{categories.map(cat=><option key={cat} value={cat}>{cat==='todos'?'Todas as categorias':cat}</option>)}</HubSelect>
                 )}
 
                 {bookmarks

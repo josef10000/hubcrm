@@ -129,12 +129,12 @@ export function Replenishment({ data, days }: { data: CommerceData; days: number
           <tbody>
             {rows.map(({ key, product, variant, available, target, units, lead, quantity, deadline }) => (
               <tr key={key}>
-                <td>
+                <td data-label="Produto · SKU">
                   {product.name}
                   <small>{variant.sku}</small>
                 </td>
-                <td>{units}</td>
-                <td>
+                <td data-label="Vendidas">{units}</td>
+                <td data-label="Disponível / meta">
                   {available ?? 'Sem saldo cadastrado'} / {target}
                   {available !== null && target > 0 && (
                     <progress
@@ -144,12 +144,12 @@ export function Replenishment({ data, days }: { data: CommerceData; days: number
                     />
                   )}
                 </td>
-                <td>{lead} dias</td>
-                <td className={deadline !== null && deadline <= 0 ? 'ecom-danger-text' : ''}>
+                <td data-label="Entrega">{lead} dias</td>
+                <td data-label="Quando pedir" className={deadline !== null && deadline <= 0 ? 'ecom-danger-text' : ''}>
                   {deadline === null ? 'Sem base' : deadline <= 0 ? 'Agora' : 'Em ' + deadline + ' dias'}
                 </td>
-                <td>{quantity ?? '—'}</td>
-                <td>{quantity === null ? '—' : brl(quantity * variant.costCents)}</td>
+                <td data-label="Repor">{quantity ?? '—'}</td>
+                <td data-label="Custo">{quantity === null ? '—' : brl(quantity * variant.costCents)}</td>
               </tr>
             ))}
           </tbody>

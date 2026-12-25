@@ -1,3 +1,4 @@
+import { chatUsage } from '../../src/shared/operations/chatUsage.js';
 import { moveBudget, reservation, type AgentLedger } from '../../src/shared/operations/agentBudget.js';
 import { allowsTool, pilotFor, pilotGate } from '../../src/shared/operations/pilot.js';
 import { db } from '../_utils/firebase.js';
@@ -219,7 +220,7 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
     transaction.set(configRef(orgId), { activeExecutionIds: activeIds(configSnapshot.data()).filter(id => id !== ref.id) }, { merge: true });
     if (!blocked && chat && chatData && chatData.agentId === data.agentId && chatData.routingMode === 'agent' && Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
       const text = status === 'awaiting_review' ? 'O resultado está aguardando sua revisão na Central de Integrações.' : input.resultText || (status === 'failed' ? 'Não consegui concluir este pedido. Consulte a execução na Central de Integrações.' : 'A execução foi concluída.');
-      const message = { text, senderId: `agent:${data.agentId}`, senderName: String(agent?.name || 'Agente'), attachments: [], mentions: [],
+      const message = { ...(status === 'completed' ? chatUsage(input) : {}), text, senderId: `agent:${data.agentId}`, senderName: String(agent?.name || 'Agente'), attachments: [], mentions: [],
         type: 'bot_response', isBot: true, botName: String(agent?.name || 'Agente'), createdAt: new Date(now), status: 'sent', executionId: ref.id };
       transaction.set(chat.collection('messages').doc(`execution_${ref.id}_${data.attempt}`), message);
       transaction.update(chat, { lastMessage: { text: text.slice(0, 300), senderId: message.senderId, senderName: message.senderName, createdAt: message.createdAt }, updatedAt: message.createdAt });
@@ -307,7 +308,7 @@ export async function changeExecution(orgId: string, id: string, action: string)
       const chatData = (await transaction.get(chat)).data();
       if (chatData?.agentId === data.agentId && chatData?.routingMode === 'agent' &&
         Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
-        const message = { text: String(data.resultText), senderId: 'agent:' + data.agentId,
+        const message = { ...chatUsage(data), text: String(data.resultText), senderId: 'agent:' + data.agentId,
           senderName: 'Agente', type: 'bot_response', isBot: true, botName: 'Agente', status: 'sent',
           attachments: [], mentions: [], executionId: id, createdAt: new Date(now) };
         transaction.set(chat.collection('messages').doc('approved_' + id + '_' + data.attempt), message);

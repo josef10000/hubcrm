@@ -1,3 +1,4 @@
+import {frameProjection} from '../funnel-editor/frameProjection';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { FunnelLab } from '../funnel-editor/components/FunnelLab';
 import { ProductionPlan } from '../funnel-editor/components/ProductionPlan';
@@ -86,6 +87,8 @@ export default function FunnelArchitectEditorView() {
 
   // Modo Foco & Destaque de Trilha Inteligente
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [folded, setFolded] = useState(new Set<string>());
+  const projection = useMemo(()=>funnel ? frameProjection(funnel,folded) : null,[funnel,folded]);
   const [focusMode, setFocusMode] = useState(false);
 
   // Simulador de Tráfego
@@ -217,7 +220,7 @@ export default function FunnelArchitectEditorView() {
   };
 
   // ── 📍 CONVERSÃO DE COORDENADAS DE TELA PARA MUNDO DO CANVAS ────────────
-  const { draggingFrameId, selectedNodeIds, setSelectedNodeIds, selectedConnectionId, setSelectedConnectionId, canvasTool, setCanvasTool, isSelectingArea, setIsSelectingArea, selectionBox, setSelectionBox, connectingFromNodeId, setConnectingFromNodeId, zoom, setZoom, pan, setPan, isDraggingCanvas, setIsDraggingCanvas, canvasRef, funnelRef, getCanvasCoordinates, handleWheel, handleMouseDown, handleCanvasDoubleClick, handleFrameMouseDown, handleFrameResizeMouseDown, handleStartConnection, handleNodeMouseDown } = useFunnelGestures({ funnel, setFunnel, isHandMode, isSpacePressed, isInspectorOpen, nodeEditDraft, setIsInspectorOpen, handleFitToScreen });
+  const { draggingFrameId, selectedNodeIds, setSelectedNodeIds, selectedConnectionId, setSelectedConnectionId, canvasTool, setCanvasTool, isSelectingArea, setIsSelectingArea, selectionBox, setSelectionBox, connectingFromNodeId, setConnectingFromNodeId, zoom, setZoom, pan, setPan, isDraggingCanvas, setIsDraggingCanvas, canvasRef, funnelRef, getCanvasCoordinates, handleWheel, handleMouseDown, handleCanvasDoubleClick, handleFrameMouseDown, handleFrameResizeMouseDown, handleStartConnection, handleNodeMouseDown } = useFunnelGestures({ hiddenNodes:projection?.owners, funnel, setFunnel, isHandMode, isSpacePressed, isInspectorOpen, nodeEditDraft, setIsInspectorOpen, handleFitToScreen });
   // O nó selecionado principal (para o inspetor lateral)
   const selectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
 
@@ -297,6 +300,7 @@ export default function FunnelArchitectEditorView() {
     if (isFullscreen) setFullscreenPanel('search');
   };
   const handleSearchResult = (node: FunnelNode) => {
+    if (projection?.owners.has(node.id)) setFolded(new Set());
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     const size = getNodeDimensions(node.subType);
@@ -538,7 +542,7 @@ export default function FunnelArchitectEditorView() {
       } else if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
         if (funnel && funnel.nodes.length > 0) {
-          setSelectedNodeIds(funnel.nodes.map(n => n.id));
+          setFolded(new Set()); setSelectedNodeIds(funnel.nodes.map(n => n.id));
           toast.info(`${funnel.nodes.length} blocos selecionados.`);
         }
       } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
@@ -570,7 +574,7 @@ export default function FunnelArchitectEditorView() {
     };
   }, [selectedNodeIds, selectedConnectionId, funnel, isFullscreen, fullscreenPanelsVisible, isContextOpen, isObservedMetricsOpen, isLiveMetricsOpen, isDiagnosticsOpen, isAssistantBriefOpen, versionsOpen, previewSubFunnel, focusMode, copiedNodesBuffer, handleCopySelection, handlePasteSelection, handleDuplicateSelection, handleDeleteSelectedNodes, handleDeleteSelectedConnection, handleFitToScreen, handleToggleFullscreen, handleToggleFullscreenPanels, handleUndo, handleRedo, handleSearch, isSearchOpen, isConnectionOpen]);
 
-  if (loading || !funnel) {
+  if (loading || !funnel || !projection) {
     return <FunnelEditorLoadingState />;
   }
 
@@ -658,7 +662,7 @@ export default function FunnelArchitectEditorView() {
         {isContextOpen && <FunnelContextDialog orgId={orgId || ''} funnel={funnel} icps={icps} onClose={() => setIsContextOpen(false)} onSave={context => setFunnel(previous => previous ? { ...previous, ...context } : null)}/>}
         {!masked && isObservedMetricsOpen && <FunnelObservedMetricsDialog funnel={funnel} onClose={() => setIsObservedMetricsOpen(false)} onSave={saveObservedPeriod}/>}
         {!masked && isLiveMetricsOpen && funnel.linkedProductId && orgId && <FunnelLiveMetricsDialog orgId={orgId} productId={funnel.linkedProductId} funnelTitle={funnel.title} onClose={() => setIsLiveMetricsOpen(false)}/>}
-        <FunnelDiagnosticsDialog open={isDiagnosticsOpen} findings={diagnostics} onClose={() => setIsDiagnosticsOpen(false)} onSelectNode={nodeId => { setSelectedNodeIds([nodeId]); setIsInspectorOpen(true); setInspectorTab('config'); if (isFullscreen) setFullscreenPanel('inspector'); setIsDiagnosticsOpen(false); }}/>
+        <FunnelDiagnosticsDialog open={isDiagnosticsOpen} findings={diagnostics} onClose={() => setIsDiagnosticsOpen(false)} onSelectNode={nodeId => { setFolded(new Set()); setSelectedNodeIds([nodeId]); setIsInspectorOpen(true); setInspectorTab('config'); if (isFullscreen) setFullscreenPanel('inspector'); setIsDiagnosticsOpen(false); }}/>
         {isAssistantBriefOpen && <FunnelAssistantBriefDialog funnel={resolvedFunnel || funnel} onClose={() => setIsAssistantBriefOpen(false)}/>}
 
         {(!isFullscreen || fullscreenPanel === 'library') && <div className={isFullscreen ? 'absolute inset-x-0 bottom-0 top-16 z-20 pointer-events-none [&>*]:pointer-events-auto' : 'contents'}><FunnelBlockLibrary
@@ -732,6 +736,17 @@ export default function FunnelArchitectEditorView() {
 
             <FunnelFramesLayer
               frames={funnel.frames || []}
+              folded={folded}
+              counts={projection.counts}
+              onToggle={id=>{
+                setSelectedNodeIds([]);
+                setSelectedConnectionId(null);
+                setFolded(previous=>{
+                  const next=new Set(previous);
+                  if(next.has(id))next.delete(id);else next.add(id);
+                  return next;
+                });
+              }}
               draggingFrameId={draggingFrameId}
               onFrameMouseDown={handleFrameMouseDown}
               onFrameResizeMouseDown={handleFrameResizeMouseDown}
@@ -741,7 +756,7 @@ export default function FunnelArchitectEditorView() {
 
             <FunnelConnectionLayer
               animate={animateFlow} flow={isSimulationActive ? simulationResults.edgeTraffic : undefined}
-              funnel={funnel}
+              funnel={projection.graph}
               routingStyle={routingStyle}
               selectedConnectionId={selectedConnectionId}
               highlightedConnections={connectedConnectionIds}
@@ -757,7 +772,7 @@ export default function FunnelArchitectEditorView() {
             />
 
             {/* ── 🧱 RENDERIZAÇÃO DOS NÓS (CARDS) ──────────────────────────────── */}
-            {funnel.nodes.map(node => (
+            {funnel.nodes.map(node => !projection.owners.has(node.id) && (
               <FunnelCanvasNode
                 key={node.id}
                 node={projections.get(node.id)?.node || node}

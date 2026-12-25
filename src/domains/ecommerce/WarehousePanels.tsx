@@ -283,11 +283,11 @@ export function StockAnalysis({ data }: { data: CommerceData }) {
             <tbody>
               {history.map(({ po, l }, i) => (
                 <tr key={i}>
-                  <td>{new Date(po.createdAt).toLocaleDateString('pt-BR')}</td>
-                  <td>{po.supplierName}</td>
-                  <td>{data.suppliers.find((s) => s.id === po.supplierId)?.leadDays ?? '—'} dias</td>
-                  <td>{brl(l.unitCostCents)}</td>
-                  <td>
+                  <td data-label="Compra">{new Date(po.createdAt).toLocaleDateString('pt-BR')}</td>
+                  <td data-label="Fornecedor">{po.supplierName}</td>
+                  <td data-label="Prazo atual">{data.suppliers.find((s) => s.id === po.supplierId)?.leadDays ?? '—'} dias</td>
+                  <td data-label="Custo unitário sem frete">{brl(l.unitCostCents)}</td>
+                  <td data-label="Recebido / pedido">
                     {l.qtyReceived} / {l.qtyOrdered}
                   </td>
                 </tr>

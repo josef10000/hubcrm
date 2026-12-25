@@ -1,3 +1,4 @@
+import {LocationDirectory} from '../office/LocationDirectory';
 import {useMediaScene} from '../office/world12/media16';
 import {useHeritage17} from '../office/heritage17';
 import {placeKeys17} from '../office/world12/places17';
@@ -89,6 +90,7 @@ export default function AgentOfficeView() {
   const [gallery,setGallery]=useState<number|null>(null);
   const [selectedId, setSelectedId] = useState('ops');
   const [editingAgent, setEditingAgent] = useState<OfficeAgent | null | undefined>(undefined);
+  const [directory,setDirectory] = useState(false);
   const [editingSpaces, setEditingSpaces] = useState(false);
   const [editingEvents, setEditingEvents] = useState(false);
   const [editingLayout, setEditingLayout] = useState(false);
@@ -485,6 +487,11 @@ export default function AgentOfficeView() {
     <Suspense fallback={<div role="status" className="hub-panel absolute z-50 p-3">Abrindo o Office…</div>}>
       {gallery!==null&&<MuseumGallery heritage={heritage} initialIndex={gallery} onClose={()=>setGallery(null)}/>}
     </Suspense>
+    {directory && createPortal(<LocationDirectory key={scope} scope={scope} floors={operationFloors} agents={displayAgents} current={viewFloor?.id} onClose={()=>setDirectory(false)} onVisit={(floorId,agent)=>{
+      setDirectory(false);
+      selectFloor(floorId);
+      if(agent)inspectAgent(agent);
+    }}/>,document.body)}
     {!fullscreen && <header className="office-studio-bar">
       <div className="office-studio-title">
         <button type="button" className="office-icon-button" onClick={() => navigate('/workspace')} aria-label="Voltar ao espaço de trabalho"><ArrowLeft size={17}/></button>
@@ -492,7 +499,7 @@ export default function AgentOfficeView() {
         <span className="office-studio-status" data-live={liveLabel === 'Ao vivo'}><i/>{liveLabel}</span>
       </div>
       <div className="office-studio-floor">
-        <Layers size={15}/>
+        <button type="button" className="directory19-open" title="Explorar ambientes e agentes" aria-label="Explorar ambientes" onClick={()=>setDirectory(true)}><Layers size={16}/></button>
         <HubSelect value={viewFloor?.id ?? ''} onChange={event => selectFloor(event.target.value)} aria-label="Selecionar andar">
           {operationFloors.map(floor => <option key={floor.id} value={floor.id}>{floor.name}</option>)}
         </HubSelect>
@@ -514,12 +521,14 @@ export default function AgentOfficeView() {
             <div className="office-side-heading"><h2>Configurar escritório</h2>
               <button type="button" aria-label="Fechar configurações" onClick={()=>setPanel(null)}><X size={16}/></button>
             </div>
+            <button type="button" onClick={()=>{setPanel(null);setDirectory(true)}}><Layers size={16}/>Explorar ambientes e agentes</button>
             <label>Operação<HubSelect value={activeOperation?.id ?? ''} onChange={event=>selectOperation(event.target.value)} aria-label="Selecionar operação">
               {operations.map(operation=><option key={operation.id} value={operation.id}>{operation.name}</option>)}
             </HubSelect></label>
             <label className="office-compact-floor">Andar<HubSelect value={viewFloor?.id ?? ''} onChange={event=>selectFloor(event.target.value)} aria-label="Andar do escritório">
               {operationFloors.map(floor=><option key={floor.id} value={floor.id}>{floor.name}</option>)}
             </HubSelect></label>
+            <hr/><strong>Imagem e ambiente</strong>
             <label>Qualidade gráfica<HubSelect aria-label="Qualidade gráfica" value={rendering.mode} onChange={event=>rendering.select(event.target.value)}>
               <option value="economy">Econômica · 20 fps</option>
               <option value="balanced">Equilibrada · 30 fps</option>
@@ -530,7 +539,7 @@ export default function AgentOfficeView() {
             <small>Modo Vida automático · Ajuste personalidade, horários e ritmo ao editar cada agente. Tarefas reais têm prioridade.</small>
             {!runtime && <button type="button" onClick={toggleSimulation}>{simulation?<Pause size={16}/>:<Play size={16}/>} {simulation?'Pausar demonstração':'Iniciar demonstração'}</button>}
 
-            <hr/>
+            <hr/><strong>Equipe e espaços</strong>
             <button type="button" onClick={()=>{setPanel(null);setEditingAgent(null)}}><Plus size={16}/>Novo agente</button>
             <button type="button" onClick={()=>{setPanel(null);setEditingLayout(value=>!value)}}><Move size={16}/>{editingLayout?'Concluir edição':'Mover móveis'}</button>
             <button type="button" onClick={()=>{setPanel(null);setEditingSpaces(true)}}><Pencil size={16}/>Operações e andares</button>

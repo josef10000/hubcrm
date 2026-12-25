@@ -1,3 +1,4 @@
+import { SectionNav } from '@/shared/experience/SectionNav';
 import { PrivateChart, PrivateMoney, PrivateNumber } from '@/shared/components/PrivateValues';
 import React, { useState } from 'react';
 import { CreditCard, AlertTriangle, UserCheck, Activity, CheckCircle, Trash2, TrendingDown } from 'lucide-react';
@@ -53,35 +54,13 @@ export default function BillingView() {
     <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
       <div className="max-w-7xl mx-auto">
         
-        <div className="flex items-center gap-4 mb-8 overflow-x-auto pb-2 custom-scrollbar">
-          <button
-            onClick={() => setActiveTab('inadimplencia')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'inadimplencia' ? 'bg-emerald-500 text-gray-900 shadow-lg shadow-emerald-500/20' : 'bg-black/40 text-gray-400 hover:bg-black/20'}`}
-          >
-            <AlertTriangle size={18} />
-            Inadimplência
-          </button>
-          <button
-            onClick={() => setActiveTab('comissoes')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'comissoes' ? 'bg-emerald-500 text-gray-900 shadow-lg shadow-emerald-500/20' : 'bg-black/40 text-gray-400 hover:bg-black/20'}`}
-          >
-            <UserCheck size={18} />
-            Comissões
-          </button>
-          <button
-            onClick={() => setActiveTab('conciliacao')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'conciliacao' ? 'bg-emerald-500 text-gray-900 shadow-lg shadow-emerald-500/20' : 'bg-black/40 text-gray-400 hover:bg-black/20'}`}
-          >
-            <Activity size={18} />
-            Importar OFX
-          </button>
-          <button
-            onClick={() => setActiveTab('categorias')}
-            className={`px-6 py-2 rounded-full font-medium transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'categorias' ? 'bg-emerald-500 text-gray-900 shadow-lg shadow-emerald-500/20' : 'bg-black/40 text-gray-400 hover:bg-black/20'}`}
-          >
-            <Activity size={18} />
-            Categorias
-          </button>
+        <div className="mb-5">
+          <SectionNav name="Cobranças" value={activeTab} onChange={id => setActiveTab(id as typeof activeTab)} items={[
+            { id: 'inadimplencia', group: 'Recebimentos', label: 'Inadimplência', icon: AlertTriangle },
+            { id: 'comissoes', group: 'Recebimentos', label: 'Comissões', icon: UserCheck },
+            { id: 'conciliacao', group: 'Gestão', label: 'Importar OFX', icon: Activity },
+            { id: 'categorias', group: 'Gestão', label: 'Categorias', icon: Activity },
+          ]} />
         </div>
 
         {activeTab === 'inadimplencia' ? (

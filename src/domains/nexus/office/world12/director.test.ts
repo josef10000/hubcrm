@@ -44,3 +44,21 @@ it('frames local sunset at a cut only with fresh weather and preserves the chose
     choose('cinema', 3, floors, people, [], undefined, { ...sky, updated: now - 3600000 }, now).id,
   ).not.toBe('city');
 });
+
+it('follows lunch partners in the same room without interrupting fixed camera views', () => {
+  const cast = [
+    { ...people[0], id: 'a', name: 'Luz', activity: 'meal' as const, status: 'break' as const, walking: false },
+    {
+      ...people[0],
+      id: 'b',
+      name: 'José',
+      activity: 'meal' as const,
+      status: 'break' as const,
+      walking: false,
+    },
+  ];
+  expect(choose('cinema', 2, floors, cast, [])).toMatchObject({ title: 'À mesa · Luz e José', follow: 'a' });
+  expect(choose('city', 2, floors, cast, [])).toEqual({ id: 'city' });
+  cast[1].areaId = 'other';
+  expect(choose('cinema', 2, floors, cast, []).title).toBeUndefined();
+});

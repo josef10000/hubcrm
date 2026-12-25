@@ -1,3 +1,4 @@
+import { HubSelect } from '@/shared/components/HubSelect';
 import { ProductionPromptGenerator } from '../components/ProductionPromptGenerator';
 import { useProductionTemplatesController } from '../hooks/useProductionTemplatesController';
 import { ProductionTemplateEditor } from '../components/ProductionTemplateEditor';
@@ -161,7 +162,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
               Mapeie templates personalizados, teste visualizações dinâmicas locais e associe prompts da biblioteca direto no cliente.
             </p>
 
-            <div className="flex gap-4 mt-6 border-b border-white/5 pb-1 font-bold">
+            <div className="flex flex-wrap gap-4 mt-6 border-b border-white/5 pb-1 font-bold">
               <button
                 onClick={() => setLocalActiveTab('templates')}
                 className={`pb-2 text-sm uppercase tracking-wider transition-all border-b-2 ${
@@ -224,21 +225,10 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
               />
             </div>
 
-            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 scrollbar-none items-center">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2.5 rounded-xl font-semibold text-xs transition-all whitespace-nowrap border ${
-                    selectedCategory === cat
-                      ? 'bg-primary-500 text-white border-primary-500 shadow-sm'
-                      : 'bg-black/40 dark:bg-black/20 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-white/10 hover:bg-white/5'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-
+            <div className="flex flex-wrap gap-2 w-full md:w-auto items-center">
+              <HubSelect aria-label="Categoria do template" value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}>
+                {categories.map(cat=><option key={cat} value={cat}>{cat}</option>)}
+              </HubSelect>
               {viewMode && canManage && (
                 <button 
                   onClick={handleOpenCreateTemplate}
@@ -298,7 +288,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
             />
             {/* Paginação de Templates */}
             {filteredTemplates.length > itemsPerPage && (
-              <div className="flex justify-center items-center gap-2 mt-8">
+              <div className="flex flex-wrap justify-center items-center gap-2 mt-8">
                 <button
                   type="button"
                   disabled={templatePage === 1}
@@ -307,20 +297,9 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
                 >
                   Anterior
                 </button>
-                {Array.from({ length: Math.ceil(filteredTemplates.length / itemsPerPage) }).map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setTemplatePage(idx + 1)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-                      templatePage === idx + 1
-                        ? 'bg-primary-500 border-primary-500 text-white shadow-lg'
-                        : 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
+                <HubSelect aria-label="Página de templates" value={String(templatePage)} onChange={e=>setTemplatePage(Number(e.target.value))}>
+                  {Array.from({length: Math.ceil(filteredTemplates.length / itemsPerPage)}, (_,idx)=><option key={idx} value={String(idx+1)}>{idx+1} de {Math.ceil(filteredTemplates.length / itemsPerPage)}</option>)}
+                </HubSelect>
                 <button
                   type="button"
                   disabled={templatePage === Math.ceil(filteredTemplates.length / itemsPerPage)}
@@ -388,7 +367,7 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
             />
             {/* Paginação de Prompts */}
             {prompts.length > itemsPerPage && (
-              <div className="flex justify-center items-center gap-2 mt-8">
+              <div className="flex flex-wrap justify-center items-center gap-2 mt-8">
                 <button
                   type="button"
                   disabled={promptPage === 1}
@@ -397,20 +376,9 @@ export default function ProductionTemplatesView({ viewMode }: { viewMode?: 'temp
                 >
                   Anterior
                 </button>
-                {Array.from({ length: Math.ceil(prompts.length / itemsPerPage) }).map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setPromptPage(idx + 1)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-                      promptPage === idx + 1
-                        ? 'bg-primary-500 border-primary-500 text-white shadow-lg'
-                        : 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
+                <HubSelect aria-label="Página de prompts" value={String(promptPage)} onChange={e=>setPromptPage(Number(e.target.value))}>
+                  {Array.from({length: Math.ceil(prompts.length / itemsPerPage)}, (_,idx)=><option key={idx} value={String(idx+1)}>{idx+1} de {Math.ceil(prompts.length / itemsPerPage)}</option>)}
+                </HubSelect>
                 <button
                   type="button"
                   disabled={promptPage === Math.ceil(prompts.length / itemsPerPage)}

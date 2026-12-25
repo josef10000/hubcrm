@@ -70,3 +70,12 @@
 .hub-chat-channel-selected { background: color-mix(in srgb, #8b5cf6 12%, transparent); }
 .hub-chat-conversation-title { color: var(--hub-text, var(--text-main, #111827)); }
 .hub-chat-conversation-preview { color: var(--hub-text-muted, var(--text-muted, #6b7280)); }
+
+.hub-chat:has([data-chat-focus='true']) .hub-chat-sidebar { display:none; }
+.hub-chat:has([data-chat-focus='true']) .hub-chat-window { width:100%;max-width:64rem;margin-inline:auto; }
+.hub-chat:has([data-chat-focus='true']) .hub-chat-actions > button:not([data-chat-focus],[aria-label='Mais opções da conversa']) { display:none; }
+.hub-chat-tools { flex-wrap:wrap; overflow-x:visible; }
+@media(max-width:960px) {
+  .hub-chat-header {flex-wrap:wrap;}
+  .hub-chat-actions {flex-wrap:wrap;gap:1px;}
+}

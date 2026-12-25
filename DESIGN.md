@@ -65,3 +65,12 @@ Usar a versão 4.12.1, Apache-2.0, para contexto, detector e revisão. Instalaç
 Menus de preferências e catálogos extensos usam seções recolhíveis. Estados vazios explicam a próxima ação. Carregamento de rotas usa estrutura visual translúcida com anúncio acessível, sem indicar sincronização de dados quando apenas o código da tela está carregando.
 
 A busca oferece prévias laterais para registros autorizados. Meu espaço guarda atalhos recentes e favoritos no dispositivo. Foco tem saída visível e Escape, preservando o fechamento prioritário de diálogos. Movimento reduzido do dispositivo prevalece sobre as animações CSS.
+
+## Experiência 19 — navegação e continuidade
+
+- Para áreas com muitas seções, usar `SectionNav` de `src/shared/experience`. Agrupar por tarefa, manter texto e ícone, identificar a seleção com `aria-current` e deixar a ação primária em um único lugar. Em espaços estreitos, oferecer um seletor pesquisável com todas as opções. Manter os destinos acessíveis por URL quando a rota já oferece esse recurso.
+- Favoritos e recentes dependem da conta e da organização. Salvar identificadores de telas e preferências de apresentação. Nunca incluir chaves, mensagens, saldos ou respostas do agente nesses registros.
+- Usar `Drawer` para detalhes com rolagem vertical independente. Garantir Escape, clique externo, retorno do foco e proteção de rascunhos. Respeitar o modo privacidade inclusive em cópias, painéis abertos e exportações.
+- Para relatórios agregados, usar `ReportTable` com identificação única na primeira coluna. Abaixo de 490 px úteis, cada registro traz os rótulos junto aos valores. Em Kanban, mapas e editores, manter o deslocamento da área de trabalho separado do menu.
+- Navegação e ações devem caber sem rolagem lateral. Validar em 390, 820 e 1366 px e com teclado. Respeitar `prefers-reduced-motion`, superfícies translúcidas do tema e as três densidades existentes.
+- Informar o escopo das métricas. Ausência de telemetria requer indicação explícita. Não mostrar uma estimativa como saldo, tarefa real ou confirmação de execução.

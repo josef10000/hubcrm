@@ -1,10 +1,13 @@
 import React from 'react';
 import type { FunnelFrame } from '@/types';
-import { ArrowDownRight, Trash2 } from 'lucide-react';
+import { ArrowDownRight, Trash2, ChevronsUp, ChevronsDown } from 'lucide-react';
 import { FRAME_COLORS } from './appearance';
 
 interface FunnelFramesLayerProps {
   frames: FunnelFrame[];
+  folded: ReadonlySet<string>;
+  counts: ReadonlyMap<string, number>;
+  onToggle(id:string): void;
   draggingFrameId: string | null;
   onFrameMouseDown: (event: React.MouseEvent, frame: FunnelFrame) => void;
   onFrameResizeMouseDown: (event: React.MouseEvent, frame: FunnelFrame) => void;
@@ -12,12 +15,20 @@ interface FunnelFramesLayerProps {
   onDeleteFrame: (frameId: string) => void;
 }
 
-export function FunnelFramesLayer({ frames, draggingFrameId, onFrameMouseDown, onFrameResizeMouseDown, onUpdateFrame, onDeleteFrame }: FunnelFramesLayerProps) {
+export function FunnelFramesLayer({ frames, folded, counts, onToggle, draggingFrameId, onFrameMouseDown, onFrameResizeMouseDown, onUpdateFrame, onDeleteFrame }: FunnelFramesLayerProps) {
   return (
     <>
             {/* ── 🔲 RENDERIZAÇÃO DE MOLDURAS (FRAMES) LIVRES ──────────────────── */}
             {frames.map(frame => {
               const theme = FRAME_COLORS[frame.color] || FRAME_COLORS.indigo;
+              if (folded.has(frame.id)) return <button key={frame.id} type="button"
+                onMouseDown={e=>e.stopPropagation()} onClick={()=>onToggle(frame.id)}
+                style={{left:frame.x,top:frame.y,width:248,height:64}}
+                className={`absolute z-30 pointer-events-auto rounded-2xl border flex items-center gap-3 px-4 text-left backdrop-blur-md ${theme.bg} ${theme.border} ${theme.text}`}
+                aria-expanded={false} aria-label={`Expandir ${frame.title}`}>
+                <ChevronsDown size={18}/><span className="min-w-0"><strong className="block text-sm truncate">{frame.title}</strong>
+                <span className="text-xs">{counts.get(frame.id)??0} etapas</span></span>
+              </button>
               return (
                 <div
                   key={frame.id}
@@ -34,7 +45,8 @@ export function FunnelFramesLayer({ frames, draggingFrameId, onFrameMouseDown, o
                 >
                   {/* Cabeçalho da Moldura */}
                   <div className={`px-4 py-2 rounded-t-[22px] border-b flex items-center justify-between cursor-move select-none ${theme.header}`}>
-                    <div className="flex items-center gap-2 flex-1 mr-3">
+                    <button type="button" aria-expanded aria-label={`Recolher ${frame.title}`} title="Recolher etapas" className="mr-2 rounded p-1 hover:bg-white/10" onMouseDown={e=>e.stopPropagation()} onClick={()=>onToggle(frame.id)}><ChevronsUp size={16}/></button>
+                    <div className="flex min-w-0 items-center gap-2 flex-1 mr-3">
                       <span className={`w-2.5 h-2.5 rounded-full ${theme.activeDot} shrink-0`}></span>
                       <input
                         type="text"

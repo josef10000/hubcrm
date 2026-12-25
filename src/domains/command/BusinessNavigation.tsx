@@ -43,9 +43,11 @@ export const businessTabs = [
   'dna', 'qualidade', 'testes', 'dia', 'studio',
 ] as const;
 const groups = [
-  ['Acompanhar', 15, 22, 0, 5, 6, 7, 16, 17],
-  ['Planejar', 23, 1, 4, 10, 18, 21],
-  ['Gerenciar', 19, 20, 11, 12, 13, 14, 8, 9, 2, 3],
+  ['Hoje',15,22,0],
+  ['Crescimento',5,7,1,11],
+  ['Estratégia',23,18,4,10,3,19,21],
+  ['Estrutura',16,12,13,14,8,9],
+  ['Monitoramento',2,20,17,6],
 ] as const;
 const defaults = [15, 0, 3, 2, 11];
 function readFavorites(key: string) {

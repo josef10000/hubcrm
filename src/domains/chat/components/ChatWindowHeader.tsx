@@ -1,6 +1,7 @@
+import {Context19} from '../workspace/Context19';
 import { useChatStore } from '@/store/useChatStore';
 import React from 'react';
-import { Phone, Video, Search, Folder, CheckSquare, Info, ExternalLink, MoreVertical } from 'lucide-react';
+import { Phone, Video, Search, Folder, CheckSquare } from 'lucide-react';
 import { ChatIdentityHeader } from './ChatIdentityHeader';
 import type { ChatWindowProps } from './chatWindowTypes';
 import type { useChatWindowController } from '../hooks/useChatWindowController';
@@ -8,12 +9,13 @@ import type { useChatWindowController } from '../hooks/useChatWindowController';
 type Controller = ReturnType<typeof useChatWindowController>;
 interface ChatWindowHeaderProps {
   chat: ChatWindowProps['chat'];
+  openChat?: (id:string)=>void;
   onBack?: () => void;
   controller: Controller;
   onExportConversation: () => void;
 }
 
-export function ChatWindowHeader({ chat, onBack, controller, onExportConversation }: ChatWindowHeaderProps) {
+export function ChatWindowHeader({ chat, onBack, openChat, controller, onExportConversation }: ChatWindowHeaderProps) {
   const otherUserId = controller.otherUserId;
   const older = useChatStore(state => state.loadOlder);
   const loadingOlder = useChatStore(state => state.loadingOlder);
@@ -84,50 +86,7 @@ export function ChatWindowHeader({ chat, onBack, controller, onExportConversatio
           >
             <CheckSquare size={24} />
           </button>
-          <button
-            onClick={() => controller.setIsSettingsOpen(true)}
-            className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
-            title="Dados do Grupo"
-          >
-            <Info size={24} />
-          </button>
-          <button
-            onClick={() => window.open('/chat?standalone=true', '_blank')}
-            className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
-            title="Abrir em Nova Aba"
-          >
-            <ExternalLink size={24} />
-          </button>
-          <div className="relative">
-            <button
-              aria-label="Mais opções da conversa" aria-expanded={controller.isMenuOpen}
-              onClick={() => controller.setIsMenuOpen(!controller.isMenuOpen)}
-              className="p-2.5 text-gray-400 hover:text-primary-500 hover:bg-primary-500/5 rounded-xl transition-all"
-            >
-              <MoreVertical size={24} />
-            </button>
-
-            {controller.isMenuOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => controller.setIsMenuOpen(false)} />
-                <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-white/10 rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-200">
-                  <button onClick={() => { controller.setIsSettingsOpen(true); controller.setIsMenuOpen(false); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors">
-                    Dados do Grupo
-                  </button>
-                  <button onClick={() => controller.setIsMenuOpen(false)} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors">
-                    Ver Membros
-                  </button>
-                  <button onClick={() => { onExportConversation(); controller.setIsMenuOpen(false); }} className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-primary-500 hover:text-white transition-colors">
-                    Exportar Conversa (.txt)
-                  </button>
-                  <div className="h-px bg-gray-100 dark:bg-white/5 my-1" />
-                  <button onClick={() => controller.setIsMenuOpen(false)} className="w-full text-left px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-500 hover:text-white transition-colors">
-                    Sair da Conversa
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          {chat && <Context19 chat={chat} controller={controller} openChat={openChat} onExportConversation={onExportConversation} />}
         </div>
       </div>
       {controller.isSearchOpen && controller.searchTerm.trim() && (

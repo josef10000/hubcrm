@@ -1,12 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
+import { useCRM } from '@crm';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { LeadDirectory19 } from './LeadDirectory19';
 import { useAuth } from '@auth';
 import { Lead, LeadStatus } from '@/types';
 import { Plus, DollarSign, Target, UserPlus, Search, TrendingUp, Users, Kanban, List } from 'lucide-react';
 import { useLeads } from '@/hooks/useLeads';
 import { LeadCard } from '@crm/components/leads/LeadCard';
 import { LeadFormModal } from '@crm/components/leads/LeadFormModal';
-import { Table, Avatar, Chip } from '@heroui/react';
-import { Pencil, TrashBin } from '@gravity-ui/icons';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 const LEAD_COLUMNS: { status: LeadStatus; label: string; color: string; bgColor: string }[] = [
@@ -54,34 +55,31 @@ export default function LeadsView() {
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [draggedLead, setDraggedLead] = useState<Lead | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<LeadStatus | null>(null);
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const {effectiveOrgId}=useCRM();
+  const scope=JSON.stringify(['crm.list19',effectiveOrgId,user?.uid]);
+  const masked=useHubPrivacy();
+  const [preferredView,setViewMode]=useState<'kanban'|'list'>(()=>window.matchMedia('(max-width: 760px)').matches?'list':'kanban');
+  const viewMode=masked?'list':preferredView;
+  const [saveState,setSaveState]=useState('');
+  function saveFilters(){
+    try{
+      localStorage.setItem(scope,JSON.stringify({filterSource,filterTag,leadFilter,preferredView}));
+      setSaveState('Filtros salvos neste navegador');
+    }catch{setSaveState('Armazenamento indisponível')}
+  }
+  function restoreFilters(){
+    try{
+      const data=JSON.parse(localStorage.getItem(scope)||'null');
+      if(!data){setSaveState('Nenhum filtro salvo');return}
+      setSearchTerm('');
+      setFilterSource(LEAD_SOURCES.includes(data.filterSource)?data.filterSource:'all');
+      setFilterTag(tags.some(t=>t.id===data.filterTag)?data.filterTag:'all');
+      setLeadFilter(data.leadFilter==='mine'?'mine':'all');
+      setViewMode(data.preferredView==='kanban'?'kanban':'list');
+      setSaveState('Filtros restaurados');
+    }catch{setSaveState('Não foi possível recuperar os filtros')}
+  }
 
-  const [sortDescriptor, setSortDescriptor] = useState<{column: string, direction: 'ascending' | 'descending'}>({
-    column: 'name',
-    direction: 'ascending'
-  });
-
-  const sortedLeads = useMemo(() => {
-    const list = [...leads];
-    list.sort((a, b) => {
-      const col = sortDescriptor.column;
-      let first = a[col as keyof typeof a];
-      let second = b[col as keyof typeof b];
-
-      if (first === undefined || first === null) return 1;
-      if (second === undefined || second === null) return -1;
-
-      let cmp = 0;
-      if (typeof first === 'string' && typeof second === 'string') {
-        cmp = first.localeCompare(second);
-      } else {
-        cmp = (first as any) < (second as any) ? -1 : (first as any) > (second as any) ? 1 : 0;
-      }
-      return sortDescriptor.direction === 'descending' ? -cmp : cmp;
-    });
-    return list;
-  }, [leads, sortDescriptor]);
-  
   const openEditModal = (lead: Lead) => {
     setEditingLead(lead);
     setFormData({
@@ -113,9 +111,9 @@ export default function LeadsView() {
   };
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full min-w-0 flex flex-col overflow-y-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
             <div className="p-2 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-xl">
@@ -125,19 +123,19 @@ export default function LeadsView() {
           </h1>
           <p className="text-gray-400 text-sm mt-1">Gerencie seus leads e oportunidades de negócio</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
             <button 
               onClick={() => setViewMode('kanban')}
               className={`p-2 rounded-lg transition-all ${viewMode === 'kanban' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-gray-300'}`}
-              title="Quadro Kanban"
+              disabled={masked} aria-pressed={viewMode==='kanban'} title="Quadro Kanban"
             >
               <Kanban size={18} />
             </button>
             <button 
               onClick={() => setViewMode('list')}
               className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-gray-300'}`}
-              title="Lista Detalhada"
+              aria-pressed={viewMode==='list'} title="Lista Detalhada"
             >
               <List size={18} />
             </button>
@@ -187,7 +185,7 @@ export default function LeadsView() {
             <span data-hub-metric-icon="true"><DollarSign className="w-4 h-4" /></span>
             <span data-hub-metric-label="true">Valor Pipeline</span>
           </div>
-          <p data-hub-metric-value="true">R$ {stats.totalPipelineValue.toLocaleString('pt-BR')}</p>
+          <p data-hub-metric-value="true">{masked?'••••':'R$ '+stats.totalPipelineValue.toLocaleString('pt-BR')}</p>
         </div>
         <div className="hub-metric-tile">
           <div className="flex items-center gap-2 mb-2">
@@ -199,8 +197,8 @@ export default function LeadsView() {
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6 items-center">
-        <div className="flex-1 w-full">
+      <div className="flex flex-wrap gap-3 mb-2 items-center">
+        <div className="grow basis-56 min-w-0">
           <div className="w-full">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10" />
@@ -216,7 +214,7 @@ export default function LeadsView() {
         </div>
 
         <HubSelect
-          value={filterSource} 
+          aria-label="Origem do lead" value={filterSource}
           onChange={(e) => setFilterSource(e.target.value || 'all')} 
           className="min-w-[180px] px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-sm outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
         >
@@ -227,7 +225,7 @@ export default function LeadsView() {
         </HubSelect>
 
         <HubSelect
-          value={filterTag} 
+          aria-label="Etiqueta do lead" value={filterTag}
           onChange={(e) => setFilterTag(e.target.value || 'all')} 
           className="min-w-[180px] px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white text-sm outline-none focus:ring-2 focus:ring-blue-500/50 appearance-none cursor-pointer"
         >
@@ -238,9 +236,15 @@ export default function LeadsView() {
         </HubSelect>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
+        <button onClick={saveFilters} className="py-2 text-primary-400">Salvar filtros</button>
+        <button onClick={restoreFilters} className="py-2">Restaurar filtros</button>
+        <button onClick={()=>{setSearchTerm('');setLeadFilter('all');setFilterSource('all');setFilterTag('all');setSaveState('')}} className="py-2">Limpar</button>
+        <span role="status">{saveState}</span>
+      </div>
       {/* Kanban Board or List Table */}
       {viewMode === 'kanban' ? (
-        <div className="flex-1 overflow-x-auto pb-4">
+        <div className="flex-1 min-h-72 overflow-x-auto pb-4">
           <div className="flex gap-4 min-w-max h-full">
             {LEAD_COLUMNS.map((col) => {
               const columnLeads = leads.filter(l => l.status?.toLowerCase() === col.status.toLowerCase());
@@ -257,7 +261,7 @@ export default function LeadsView() {
                     <h3 className={`font-semibold text-sm ${col.color}`}>{col.label}</h3>
                     <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${col.bgColor} ${col.color}`}>{columnLeads.length}</span>
                   </div>
-                  <div className="flex-1 p-3 space-y-3 overflow-y-auto max-h-[calc(100vh-420px)] custom-scrollbar">
+                  <div className="flex-1 p-3 space-y-3 overflow-y-auto max-h-[max(14rem,calc(100dvh-420px))] custom-scrollbar">
                     {columnLeads.map((lead) => (
                       <LeadCard 
                         key={lead.id} 
@@ -277,80 +281,13 @@ export default function LeadsView() {
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto pb-4">
-          {sortedLeads.length > 0 ? (
-            <Table>
-              <Table.Content 
-                aria-label="Tabela de Leads"
-                sortDescriptor={sortDescriptor}
-                onSortChange={(desc) => setSortDescriptor(desc as any)}
-                className="bg-black/40 border border-white/10 rounded-2xl p-4 backdrop-blur-xl w-full"
-              >
-                <Table.Header>
-                  <Table.Column id="name" allowsSorting>NOME DO LEAD</Table.Column>
-                  <Table.Column id="whatsapp">WHATSAPP</Table.Column>
-                  <Table.Column id="leadSource" allowsSorting>ORIGEM</Table.Column>
-                  <Table.Column id="estimatedValue" allowsSorting>VALOR ESTIMADO</Table.Column>
-                  <Table.Column id="assignedTo" allowsSorting>RESPONSÁVEL</Table.Column>
-                  <Table.Column id="status" allowsSorting>STATUS</Table.Column>
-                  <Table.Column id="actions">AÇÕES</Table.Column>
-                </Table.Header>
-                <Table.Body>
-                  {sortedLeads.map((lead) => {
-                    const assigned = teamProfiles.find(p => p.uid === lead.assignedTo);
-                    const colConfig = LEAD_COLUMNS.find(c => c.status.toLowerCase() === lead.status?.toLowerCase());
-                    
-                    return (
-                      <Table.Row key={lead.id}>
-                        <Table.Cell className="font-bold text-white py-3">{lead.name}</Table.Cell>
-                        <Table.Cell className="text-gray-300 text-xs font-semibold">{lead.whatsapp}</Table.Cell>
-                        <Table.Cell>
-                          <Chip size="sm" variant="bordered" className="text-xs text-gray-400 border-white/15">
-                            {lead.leadSource || 'Não informada'}
-                          </Chip>
-                        </Table.Cell>
-                        <Table.Cell className="text-sm font-semibold text-amber-400">
-                          R$ {lead.estimatedValue?.toLocaleString('pt-BR') || '0'}
-                        </Table.Cell>
-                        <Table.Cell>
-                          <div className="flex items-center gap-2">
-                            <Avatar size="sm" className="w-6 h-6 text-[10px]">
-                              <Avatar.Fallback className="bg-primary-500 text-white font-bold uppercase text-[9px] flex items-center justify-center w-full h-full">
-                                {assigned?.displayName ? assigned.displayName.substring(0, 2) : 'S'}
-                              </Avatar.Fallback>
-                            </Avatar>
-                            <span className="text-xs text-gray-300 font-semibold">{assigned?.displayName || 'Sem atribuição'}</span>
-                          </div>
-                        </Table.Cell>
-                        <Table.Cell>
-                          <Chip size="sm" variant="flat" className={`${colConfig?.color} ${colConfig?.bgColor} border border-white/5`}>
-                            {lead.status || 'Novo'}
-                          </Chip>
-                        </Table.Cell>
-                        <Table.Cell>
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => openEditModal(lead)}
-                              className="p-1.5 bg-white/5 hover:bg-white/10 text-white rounded-lg border border-white/5 text-xs font-bold transition-all"
-                              title="Editar Lead"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteLead(lead.id)}
-                              className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg border border-red-500/10 text-xs font-bold transition-all"
-                              title="Excluir Lead"
-                            >
-                              <TrashBin className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </Table.Cell>
-                      </Table.Row>
-                    );
-                  })}
-                </Table.Body>
-              </Table.Content>
-            </Table>
+        <div className="pb-4">
+          {leads.length > 0 ? (
+            <LeadDirectory19 key={JSON.stringify([scope,filterTag,filterSource,leadFilter,searchTerm])}
+              masked={masked} leads={leads} onEdit={openEditModal} onDelete={handleDeleteLead}
+              owner={lead=>teamProfiles.find(profile=>profile.uid===lead.assignedTo)?.displayName||'Sem atribuição'}
+              color={lead=>LEAD_COLUMNS.find(c=>c.status.toLowerCase()===lead.status?.toLowerCase())?.color}
+            />
           ) : (
             <div className="py-20 flex flex-col items-center justify-center text-center opacity-65">
               <div className="p-6 bg-black/20 rounded-full mb-4 border border-white/5">

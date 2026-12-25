@@ -1,3 +1,4 @@
+import {company,inSegment,type Segment} from './context19'
 import { lazy, Suspense, useState } from 'react';
 import { BusinessNavigation, businessSections as sections, businessTabs as tabs } from './BusinessNavigation';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -27,6 +28,8 @@ import InvestmentRadar from './InvestmentRadar';
 
 export type Sale = {
   productId?: string;
+  campaign?: string;
+  niche?: string;
   id: string;
   at: number;
   origin: string;
@@ -49,7 +52,14 @@ const sources = ['Digital', 'Físico', 'Afiliado'];
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const target = (origin: string) =>
   origin === 'Físico' ? '/ecommerce' : origin === 'Digital' ? '/finance' : '/growth';
+// Keep attribution filters only for the current signed-in page lifetime.
+const segments = new Map<string, Segment>();
 export default function BusinessView() {
+  const {orgId,uid}=useOrgQueryScope();
+  const scope=JSON.stringify([orgId,uid]);
+  return <BusinessWorkspace key={scope} scope={scope}/>;
+}
+function BusinessWorkspace({scope}:{scope:string}) {
   const { orgId, uid, isOwner } = useOrgQueryScope();
   const privateMode = useHubPrivacy();
   const { data: offers, isPending, isError } = useOffers();
@@ -59,7 +69,12 @@ export default function BusinessView() {
   const [days, setDays] = useState(1);
   const [filter, setFilter] = useState('');
   const [shown, setShown] = useState(30);
-  const [product, setProduct] = useState('');
+  const [segment, setSegment] = useState<Segment>(()=>segments.get(scope)||company);
+  const [expanded, expand] = useState(false);
+  const product=segment.productId
+  const update=(next:Segment)=>{segments.set(scope,next);setSegment(next);setFilter('');setShown(30)}
+  const setProduct=(productId:string)=>update({...segment,productId})
+  const scoped=Object.values(segment).some(Boolean)
   const now = Date.now();
   const from = day(now - (days - 1) * 86400000),
     to = day(now);
@@ -74,12 +89,27 @@ export default function BusinessView() {
   if (!isOwner || !orgId)
     return <p className="p-6">Consolidação disponível para o proprietário da organização.</p>;
   const data = report.data;
-  const rows = data?.sales || [];
+  const all = data?.sales || [];
+  const names=new Map(offers.map(o=>[o.id,o.name]))
+  const niches=new Map(offers.map(o=>[o.id,o.productConfig?.businessNiche||'']))
+  for(const sale of all)if(sale.productId){
+    if(!names.has(sale.productId))names.set(sale.productId,sale.product)
+    if(sale.niche&&!niches.get(sale.productId))niches.set(sale.productId,sale.niche)
+  }
+  const rows=all.filter(item=>inSegment(item,segment,niches))
+  const contextFields=[
+    ['niche','Nicho',[...niches.values(),...all.map(s=>s.niche)]],
+    ['productId','Produto',[...names.keys()]],
+    ['campaign','Campanha',all.map(s=>s.campaign)],
+    ['channel','Canal',all.map(s=>s.channel)]
+  ] as const
+  const matchingOffers=offers.filter(o=>(!segment.niche||niches.get(o.id)===segment.niche)&&(!product||product===o.id))
+
   const filtered = rows.filter((s) => !filter || s.origin === filter);
   const amount = (items: Sale[]) =>
     privateMode ? '****' : money.format(items.reduce((sum, s) => sum + s.cents, 0) / 100);
-  const selected = offers.find((o) => o.id === product) || offers[0];
-  const checks = offers.map((o) => {
+  const selected = matchingOffers[0];
+  const checks = matchingOffers.map((o) => {
     const c = o.productConfig;
     return {
       id: o.id,
@@ -130,8 +160,28 @@ export default function BusinessView() {
           Operações e agentes →
         </Link>
       </header>
-      <BusinessNavigation key={uid+":"+orgId} scope={`${uid}:${orgId}`} active={active} onChange={index=>setParams({tab:tabs[index]})}/>
-      <div className="my-5 border-t border-current/10"/>
+      <BusinessNavigation key={uid+":"+orgId} scope={`${uid}:${orgId}`} active={active} onChange={index=>setParams(index===19&&product?{tab:tabs[index],[offers.some(o=>o.id===product)?'offerId':'physicalId']:product}:{tab:tabs[index]})}/>
+      <div className="my-4 border-t border-current/10 pt-3">
+        {!privateMode&&<><div className="flex flex-wrap items-center gap-3 text-sm">
+          <button type="button" className="rounded-xl border border-current/15 px-3 py-2 text-primary-400 [overflow-wrap:anywhere]" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
+            {scoped?[segment.niche,names.get(product)||product,segment.campaign,segment.channel].filter(Boolean).join(' · '):'Empresa inteira'} ⌄
+          </button>
+          {product&&<>
+            <Link className="text-primary-400" to={'/funnels?productId='+encodeURIComponent(product)}>Funis do produto ↗</Link>
+            {offers.some(o=>o.id===product)&&<Link className="text-primary-400" to={'/products?context='+encodeURIComponent(product)}>Oportunidades ↗</Link>}
+          </>}
+          {scoped&&<><button type="button" onClick={()=>update(company)}>Limpar filtros</button>
+          <small className="text-text-muted">{[0,2,3,15].includes(active)?'Vendas filtradas · auditoria global':active===12?'Links filtrados':active===11?'Filtro em conteúdos e publicações, conforme a atribuição disponível':active===1?'Filtro por produto e nicho':'Visão geral da empresa · filtros preservados'}</small></>}
+        </div>
+        {expanded&&<div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {contextFields.map(([key,label,options])=><label key={key} className="min-w-0 text-xs text-text-muted">{label}
+          <HubSelect className="mt-1 w-full" value={segment[key]} onChange={e=>update({...segment,[key]:e.target.value})}>
+          <option value="">Todos</option>
+          {[...new Set([...options,segment[key]])].filter(Boolean).map(v=><option key={v} value={v}>{key==='productId'?names.get(v!)||v:v}</option>)}
+          </HubSelect></label>)}
+          <p className="col-span-full text-xs text-text-muted">Campanhas e canais vêm das vendas identificadas no período. Para carregar ou ampliar a lista, abra Vendas.</p>
+        </div>}</>}
+      </div>
       {active === 15 ? (
         <section className="space-y-6" aria-label="Visão geral da Central">
           <nav aria-label="Estratégia" className="flex flex-wrap gap-5 text-sm text-primary-400">{[23,22,19,20,21,16,17,18].map(i=><Link key={i} to={'/business?tab='+tabs[i]}>{sections[i]} →</Link>)}</nav>
@@ -162,7 +212,7 @@ export default function BusinessView() {
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>{privateMode ? <p>**** · Modo privacidade</p> : <Strategy key={orgId+uid} orgId={orgId} uid={uid || ''} mode={tabs[active]} offers={offers}/>}</Suspense>
       ) : active >= 4 ? (
         <Suspense fallback={<p role="status">Abrindo {section}…</p>}>
-          {active === 11 ? <Distribution orgId={orgId}/> : active === 12 ? <HubLinks orgId={orgId}/> : active === 13 ? <DigitalAssets orgId={orgId}/> : active === 14 ? <DependencyMap orgId={orgId}/> : active === 4 ? (
+          {active === 11 ? <Distribution orgId={orgId} segment={segment} niches={niches}/> : active === 12 ? <HubLinks orgId={orgId} segment={segment} niches={niches}/> : active === 13 ? <DigitalAssets orgId={orgId}/> : active === 14 ? <DependencyMap orgId={orgId}/> : active === 4 ? (
             <Scenario masked={privateMode} />
           ) : active === 8 ? (
             <Automations orgId={orgId} />
@@ -193,7 +243,7 @@ export default function BusinessView() {
           ) : isPending ? (
             'Carregando ofertas…'
           ) : !selected ? (
-            <Link to="/offers">Cadastrar primeira oferta →</Link>
+            scoped?<button onClick={()=>update(company)}>Nenhuma oferta neste recorte · Limpar filtros</button>:<Link to="/offers">Cadastrar primeira oferta →</Link>
           ) : (
             <>
               <HubSelect aria-label="Oferta" value={selected.id} onChange={(e) => setProduct(e.target.value)}>

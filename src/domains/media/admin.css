@@ -43,7 +43,7 @@
 .ma-row,
 .ma-disk,
 .ma button:not([role]),
-.ma nav {
+.ma nav:not(.x19-nav) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -86,7 +86,7 @@
   height: 16px;
 }
 .ma button:not([role]):hover,
-.ma nav button[aria-current='page'] {
+.ma nav:not(.x19-nav) button[aria-current='page'] {
   background: color-mix(in srgb, var(--ma) 13%, transparent);
   color: var(--ma);
 }
@@ -94,12 +94,12 @@
   background: var(--ma);
   color: #10141c;
 }
-.ma nav {
+.ma nav:not(.x19-nav) {
   border-bottom: 1px solid var(--hub-panel-line);
   gap: 4px;
   padding-bottom: 14px;
 }
-.ma nav button:not([role]) {
+.ma nav:not(.x19-nav) button:not([role]) {
   border: 0;
   background: none;
   padding: 9px 12px;
@@ -248,11 +248,11 @@
     height: 85px;
     width: 85px;
   }
-  .ma nav {
+  .ma nav:not(.x19-nav) {
     flex-wrap: nowrap;
     overflow-x: auto;
   }
-  .ma nav button:not([role]) {
+  .ma nav:not(.x19-nav) button:not([role]) {
     flex-wrap: nowrap;
     flex-shrink: 0;
     white-space: nowrap;

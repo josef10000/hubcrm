@@ -268,7 +268,12 @@ export function Processing({ b, initial }: { b: Bridge; initial: string }) {
                 {j.detail} {j.bytes ? bytes(j.bytes) : ''}
               </p>
             </div>
-            <span>{status[j.status] || j.status}</span>
+            <div className="grid gap-1 text-sm">
+              <span>{status[j.status] || j.status}</span>
+              {['receiving','queued','downloading','processing','indexing','done'].includes(j.status)&&(
+                <progress aria-label={'Etapa de '+j.title} max={4} value={j.status==='done'?4:j.status==='indexing'?3:j.status==='processing'?2:j.status==='queued'?0:1}/>
+              )}
+            </div>
             {j.status === 'failed' && (
               <button disabled={busy} onClick={() => void run('/retry?id=' + encodeURIComponent(j.id))}>
                 Tentar novamente

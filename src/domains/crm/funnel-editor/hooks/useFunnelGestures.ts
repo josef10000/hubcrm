@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback, type Dispatch, type SetStateAction } from 'react';
 import { toast } from 'sonner';
 import type { FunnelBlueprint, FunnelNode, FunnelFrame, FunnelConnection } from '@/types';
-interface Options { funnel: FunnelBlueprint | null; setFunnel: Dispatch<SetStateAction<FunnelBlueprint | null>>; isHandMode: boolean; isSpacePressed: boolean; isInspectorOpen: boolean; nodeEditDraft: FunnelNode | null; setIsInspectorOpen: (open: boolean) => void; handleFitToScreen: () => void }
-export function useFunnelGestures({ funnel, setFunnel, isHandMode, isSpacePressed, isInspectorOpen, nodeEditDraft, setIsInspectorOpen, handleFitToScreen }: Options) {
+interface Options { hiddenNodes?:ReadonlyMap<string,FunnelFrame>; funnel: FunnelBlueprint | null; setFunnel: Dispatch<SetStateAction<FunnelBlueprint | null>>; isHandMode: boolean; isSpacePressed: boolean; isInspectorOpen: boolean; nodeEditDraft: FunnelNode | null; setIsInspectorOpen: (open: boolean) => void; handleFitToScreen: () => void }
+export function useFunnelGestures({ hiddenNodes, funnel, setFunnel, isHandMode, isSpacePressed, isInspectorOpen, nodeEditDraft, setIsInspectorOpen, handleFitToScreen }: Options) {
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   // Ferramenta de Canvas (Pan vs Seleção por Área)
@@ -137,6 +137,7 @@ export function useFunnelGestures({ funnel, setFunnel, isHandMode, isSpacePresse
           const currentFunnel = funnelRef.current;
           if (currentFunnel) {
             const boxedIds = currentFunnel.nodes.filter(n => {
+              if(hiddenNodes?.has(n.id))return false;
               const w = n.subType === 'sticky_note' ? 256 : (n.subType === 'icp_persona' ? 240 : 224);
               const h = n.subType === 'sticky_note' ? 200 : (n.subType === 'icp_persona' ? 140 : 100);
               return n.x + w >= minX && n.x <= maxX && n.y + h >= minY && n.y <= maxY;
@@ -211,7 +212,7 @@ export function useFunnelGestures({ funnel, setFunnel, isHandMode, isSpacePresse
       window.removeEventListener('mousemove', handleWindowMouseMove);
       window.removeEventListener('mouseup', handleWindowMouseUp);
     };
-  }, [isDraggingGroup, isDraggingCanvas, draggingFrameId, resizingFrameId, isSelectingArea, selectionBox, dragStart, pan, zoom, draggingGroupOffsets, frameDragOffset, frameResizeStart, getCanvasCoordinates]);
+  }, [isDraggingGroup, isDraggingCanvas, draggingFrameId, resizingFrameId, isSelectingArea, selectionBox, dragStart, pan, zoom, draggingGroupOffsets, frameDragOffset, frameResizeStart, getCanvasCoordinates, hiddenNodes]);
 
   const handleFrameMouseDown = (e: React.MouseEvent, frame: FunnelFrame) => {
     e.stopPropagation();

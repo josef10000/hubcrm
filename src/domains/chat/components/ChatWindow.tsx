@@ -1,3 +1,4 @@
+import {Capture19} from '../workspace/Capture19';
 import {BranchConversation, BranchOrigin} from '../workspace/BranchConversation';
 import { AgentDeliveries } from './AgentDeliveries';
 import { ChatQuickTasksPanel } from './ChatQuickTasksPanel';
@@ -249,7 +250,7 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
   return (
     <>
       <div className="hub-chat-window flex-1 flex flex-col bg-white dark:bg-black/40 min-w-0 min-h-0 relative">
-      <ChatWindowHeader chat={chat} onBack={onBack} controller={controller} onExportConversation={handleExportConversation} />
+      <ChatWindowHeader openChat={onOpenChat} chat={chat} onBack={onBack} controller={controller} onExportConversation={handleExportConversation} />
 
       {/* Banner de Mensagens Fixadas */}
       {pinnedMessagesData.length > 0 && (
@@ -334,7 +335,7 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
 
       {/* Input de Mensagem / Barra de Seleção em Lote */}
       {isSelectionMode ? (
-        <div className="bg-primary-500/10 border-t border-primary-500/20 p-4 flex flex-wrap gap-2 items-center justify-between animate-in slide-in-from-bottom duration-300 z-10">
+        <div className="max-h-[34dvh] overflow-y-auto overscroll-contain bg-primary-500/10 border-t border-primary-500/20 p-4 flex flex-wrap gap-2 items-center justify-between animate-in slide-in-from-bottom duration-300 z-10">
           <div className="flex items-center gap-3">
             <button 
               onClick={clearSelection}
@@ -348,6 +349,7 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Capture19 chat={chat} messages={messages.filter(m=>selectedMessageIds.includes(m.id))} done={clearSelection}/>
             {onOpenChat && effectiveOrgId && userProfile?.uid && <BranchConversation chat={chat} org={effectiveOrgId} uid={userProfile.uid}
               messages={messages.filter(m=>selectedMessageIds.includes(m.id))} open={id=>{clearSelection();onOpenChat(id);}}/>}
             <button

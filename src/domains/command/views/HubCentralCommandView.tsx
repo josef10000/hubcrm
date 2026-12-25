@@ -1,3 +1,4 @@
+import {useUI} from '@/contexts/UIContext';
 import {Ambient17} from '../living17/Ambient17';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, History, Maximize2, Minimize2, RotateCcw, SlidersHorizontal } from 'lucide-react';
@@ -23,6 +24,7 @@ export default function HubCentralCommandView() {
 function Dashboard({ storage, org, uid, finance, owner }: {
   storage: string; org?: string; uid?: string; finance: boolean; owner: boolean;
 }) {
+  const {density,setDensity}=useUI();
   const [editing, setEditing] = useState(false);
   const [replayOpen, setReplayOpen] = useState(false);
   const [ambient, setAmbient] = useState(false);
@@ -137,6 +139,13 @@ function Dashboard({ storage, org, uid, finance, owner }: {
                 <button key={n} type="button" aria-pressed={n === left} onClick={() => setLeft(n)}>{n || 'Automática'}</button>)}
             </div>
           </>}
+          <p>Densidade do Hub</p>
+          <div className="orbit-row flex-wrap" role="group" aria-label="Densidade do Hub">
+            {(['compact','comfortable','spacious'] as const).map(value=>
+              <button key={value} type="button" aria-pressed={density===value} onClick={()=>setDensity(value)}>
+                {{compact:'Compacta',comfortable:'Equilibrada',spacious:'Confortável'}[value]}
+              </button>)}
+          </div>
           <p>Qualidade do globo</p>
           <div className="orbit-row" role="group" aria-label="Qualidade do globo">
             {(['auto', 'economy', 'high'] as const).map(value =>

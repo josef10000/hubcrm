@@ -1,3 +1,4 @@
+import {ReportTable} from '@/shared/experience/ReportTable'
 import React from 'react';
 import { 
   AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, 
@@ -429,69 +430,13 @@ export default function AnalyticsView() {
           {/* Cohorts */}
           <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] overflow-hidden">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Análise de Cohort (Turmas)</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-gray-300 dark:border-white/10">
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Mês de Entrada</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Total</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Retenção</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">MRR Gerado</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Melhor Canal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cohortsData.map((cohort, idx) => (
-                    <tr key={idx} className="border-b border-gray-300/50 dark:border-white/5 last:border-0">
-                      <td className="py-3 text-sm text-gray-900 dark:text-white font-medium">{cohort.mes}</td>
-                      <td className="py-3 text-sm text-gray-600 dark:text-gray-300">{cohort.total}</td>
-                      <td className="py-3 text-sm text-gray-600 dark:text-gray-300">{cohort.retencao}%</td>
-                      <td className="py-3 text-sm text-emerald-600 dark:text-emerald-400">R$ {cohort.mrr.toLocaleString('pt-BR')}</td>
-                      <td className="py-3 text-sm text-gray-600 dark:text-gray-300">{cohort.melhorCanal}</td>
-                    </tr>
-                  ))}
-                  {cohortsData.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="py-4 text-center text-sm text-gray-500">Nenhum dado de cohort disponível.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <ReportTable name="Turmas" columns={['Mês de entrada','Total','Retenção','MRR gerado','Melhor canal']} rows={cohortsData.map(c=>[c.mes,c.total,Number(c.retencao),c.mrr,c.melhorCanal])}/>
           </div>
 
           {/* Origem do Lead */}
           <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] overflow-hidden">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Origem do Lead / Canais</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-gray-300 dark:border-white/10">
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Canal</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Clientes</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">MRR</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Inadimplência</th>
-                    <th className="pb-3 text-sm font-medium text-gray-500 dark:text-gray-400">Cancelamento</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leadSourcesData.map((source, idx) => (
-                    <tr key={idx} className="border-b border-gray-300/50 dark:border-white/5 last:border-0">
-                      <td className="py-3 text-sm text-gray-900 dark:text-white font-medium">{source.source}</td>
-                      <td className="py-3 text-sm text-gray-600 dark:text-gray-300">{source.total}</td>
-                      <td className="py-3 text-sm text-emerald-600 dark:text-emerald-400">R$ {source.mrr.toLocaleString('pt-BR')}</td>
-                      <td className="py-3 text-sm text-red-600 dark:text-red-400">{source.inadimplencia}%</td>
-                      <td className="py-3 text-sm text-red-600 dark:text-red-400">{source.cancelamento}%</td>
-                    </tr>
-                  ))}
-                  {leadSourcesData.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="py-4 text-center text-sm text-gray-500">Nenhum dado de origem disponível.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <ReportTable name="Origem dos clientes" columns={['Canal','Clientes','MRR','Inadimplência','Cancelamento']} rows={leadSourcesData.map(c=>[c.source,c.total,c.mrr,Number(c.inadimplencia),Number(c.cancelamento)])}/>
           </div>
         </div>
 

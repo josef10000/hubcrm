@@ -1,3 +1,6 @@
+import { useSearchParams } from 'react-router-dom';
+import { SectionNav } from '@/shared/experience/SectionNav';
+import { MonthlyReview, EntryDetailsPanel } from './Review19';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, Check, ChevronLeft,
@@ -29,15 +32,15 @@ const SpacesView = lazy(() => import('./spaces/SpacesView'));
 
 type Section = 'overview' | 'statement' | 'wallet' | 'calendar' | 'planning' | 'reports' | 'investments' | 'tools' | 'spaces';
 const sections = [
-  { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
-  { id: 'statement', label: 'Extrato', icon: ReceiptText },
-  { id: 'wallet', label: 'Carteira', icon: Wallet },
-  { id: 'investments', label: 'Investimentos', icon: TrendingUp },
-  { id: 'calendar', label: 'Agenda', icon: CalendarDays },
-  { id: 'planning', label: 'Planejamento', icon: PiggyBank },
-  { id: 'reports', label: 'Relatórios', icon: LineChart },
-  { id: 'tools', label: 'Ferramentas', icon: SlidersHorizontal },
-  { id: 'spaces', label: 'Espaços', icon: Users },
+  { id: 'overview', group: 'Meu dinheiro', label: 'Visão geral', icon: LayoutDashboard },
+  { id: 'statement', group: 'Meu dinheiro', label: 'Extrato', icon: ReceiptText },
+  { id: 'wallet', group: 'Meu dinheiro', label: 'Carteira', icon: Wallet },
+  { id: 'investments', group: 'Patrimônio', label: 'Investimentos', icon: TrendingUp },
+  { id: 'calendar', group: 'Organização', label: 'Agenda', icon: CalendarDays },
+  { id: 'planning', group: 'Patrimônio', label: 'Planejamento', icon: PiggyBank },
+  { id: 'reports', group: 'Inteligência', label: 'Relatórios', icon: LineChart },
+  { id: 'tools', group: 'Inteligência', label: 'Ferramentas', icon: SlidersHorizontal },
+  { id: 'spaces', group: 'Organização', label: 'Espaços', icon: Users },
 ] as const;
 
 const labels: Record<LedgerEntry['kind'], string> = {
@@ -90,6 +93,8 @@ function EntryList({ entries, nameFor, onStatus, onEdit, onTrash }: {
   onEdit?: (entry: LedgerEntry) => void;
   onTrash?: (entry: LedgerEntry) => void;
 }) {
+  const [viewId, view] = useState('');
+  const current = viewId && entries.find(item => item.id === viewId);
   const [saving, setSaving] = useState<string | null>(null);
   async function changeStatus(entry: LedgerEntry, status: 'paid' | 'pending') {
     if (!onStatus || saving) return;
@@ -110,6 +115,8 @@ function EntryList({ entries, nameFor, onStatus, onEdit, onTrash }: {
     </div>
   );
   return (
+    <>
+    {current && <EntryDetailsPanel key={current.id} entry={current} source={nameFor(current)} close={() => view('')} />}
     <ul className="divide-y divide-text-muted/15">
       {entries.map(entry => {
         const Icon = icons[entry.kind];
@@ -131,7 +138,9 @@ function EntryList({ entries, nameFor, onStatus, onEdit, onTrash }: {
               <Icon size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="break-words text-sm font-semibold leading-tight text-text-main">{entry.description}</p>
+              <button type="button" onClick={() => view(entry.id)} className="text-left break-words text-sm font-semibold leading-tight text-text-main hover:underline">
+                {entry.description} <ChevronRight className="inline text-text-muted" size={13} />
+              </button>
               <p className="mt-1 break-words text-xs text-text-muted">{labels[entry.kind]} · {details.join(' · ')}</p>
               {onStatus && isCash && (
                 <button type="button" disabled={saving !== null} onClick={() => void changeStatus(entry, pending ? 'paid' : 'pending')}
@@ -166,7 +175,7 @@ function EntryList({ entries, nameFor, onStatus, onEdit, onTrash }: {
           </li>
         );
       })}
-    </ul>
+    </ul></>
   );
 }
 
@@ -184,6 +193,7 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('');
+  const [group, setGroup] = useState('date');
   const [allMonths, setAllMonths] = useState(Boolean(focusSignal));
   const normalize = (value: string) => value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
   const search = normalize(query.trim());
@@ -193,6 +203,13 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
     normalize([`${entry.description} ${entry.category ?? ''}`, nameFor(entry), ...(entry.tags ?? [])].join(' ')).includes(search)
   ));
 
+  const grouped = new Map<string, LedgerEntry[]>();
+  for (const entry of filtered) {
+    const title = group === 'date' ? formatDate(entry.date) : entry.description.trim();
+    const rows = grouped.get(title) || [];
+    rows.push(entry);
+    grouped.set(title, rows);
+  }
   useEffect(() => {
     if (focusSignal) {
       setAllMonths(true);
@@ -215,6 +232,10 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
             <option value="">Todos os tipos</option>
             {Object.entries(labels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </HubSelect>
+          <HubSelect aria-label="Agrupar extrato" value={group} onChange={e => setGroup(e.target.value)} className="rounded-xl border border-text-muted/20 px-3 py-2 text-sm">
+            <option value="date">Por dia</option>
+            <option value="description">Por descrição</option>
+          </HubSelect>
           <label className="flex min-h-9 items-center gap-2 px-1 text-sm text-text-main">
             <input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> Todos os meses
           </label>
@@ -224,7 +245,11 @@ function Statement({ entries, allEntries, nameFor, onStatus, onEdit, onTrash, fo
         <span>Gastos · {category || 'Sem categoria'}</span>
         <Button variant="ghost" size="sm" onClick={clearCategory}>Limpar categoria</Button>
       </div>}
-      <EntryList entries={filtered} nameFor={nameFor} onStatus={onStatus} onEdit={onEdit} onTrash={onTrash} />
+      {!filtered.length && <EntryList entries={[]} nameFor={nameFor} />}
+      {Array.from(grouped, ([title, rows]) => <div key={title}>
+        <h3 className="bg-primary-500/5 px-4 py-2 text-xs font-medium text-text-muted break-words">{title} · {rows.length}</h3>
+        <EntryList entries={rows} nameFor={nameFor} onStatus={onStatus} onEdit={onEdit} onTrash={onTrash} />
+      </div>)}
     </section>
   );
 }
@@ -304,6 +329,15 @@ function PersonalFinance({ uid }: { uid: string }) {
     setFocusSignal(value => value + 1);
   }, []);
   const ready = !loading && !error && !device.locked;
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (ready && params.get('action') === 'expense') {
+      const next = new URLSearchParams(params);
+      next.delete('action');
+      setParams(next, { replace:true });
+      openEntry();
+    }
+  }, [ready, params, setParams, openEntry]);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -361,6 +395,7 @@ function PersonalFinance({ uid }: { uid: string }) {
           <h2 className="text-lg font-semibold tracking-tight">{sections.find(item => item.id === section)?.label}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <MonthControl month={month} change={setMonth} />
+            {month !== monthOf(currentDate) && <Button size="sm" variant="ghost" onClick={() => setMonth(monthOf(currentDate))}>Mês atual</Button>}
             <Button type="button" variant="ghost" size="sm" className="min-h-10" onClick={openSearch} disabled={!ready} aria-label="Buscar em Finanças Pessoais" title="Buscar (/)" >
               <Search size={17} aria-hidden="true" />
             </Button>
@@ -376,19 +411,13 @@ function PersonalFinance({ uid }: { uid: string }) {
             </Button>
           </div>
         </div>
-        <nav aria-label="Finanças pessoais" className="finance-navigation flex gap-1 overflow-x-auto border-t border-text-muted/15 px-2 py-2 sm:px-4">
-          {sections.map(({ id, label, icon: Icon }) => (
-            <Button key={id} variant="ghost" size="sm" aria-current={section === id ? 'page' : undefined}
-              onClick={() => {
-                if (id === 'statement') openSpending(null);
-                else if (id === 'wallet') openWallet();
-                else setSection(id);
-              }}
-              className="min-h-10 shrink-0 gap-1.5 whitespace-nowrap rounded-xl">
-              <Icon size={16} aria-hidden="true" />{label}
-            </Button>
-          ))}
-        </nav>
+        <div className="px-2 pb-2 sm:px-4">
+          <SectionNav name="Finanças pessoais" value={section} items={sections} onChange={id => {
+            if (id === 'statement') openSpending(null);
+            else if (id === 'wallet') openWallet();
+            else setSection(id as Section);
+          }} />
+        </div>
       </div>
       {error && <p role="alert" className="rounded-xl border border-accent-error/25 bg-accent-error/10 p-4 text-sm text-accent-error">{error}</p>}
       {!online && <p className="personal-finance-panel px-4 py-2.5 text-sm text-accent-warning" role="status">
@@ -397,6 +426,9 @@ function PersonalFinance({ uid }: { uid: string }) {
       {loading && !error && <FinanceLoading />}
       {!loading && !error && (
         <>
+          {section === 'overview' && <MonthlyReview key={month} month={month} entries={entries} discreet={device.discreet}
+            statement={openSpending} investments={() => setSection('investments')}
+            recurrences={() => { setCalendarPage('recurrences'); setSection('calendar'); }} />}
           {section === 'overview' && <OverviewWidgets uid={uid} date={currentDate} month={month} balance={total}
             accounts={currentAccounts} entries={entries} invoices={invoices} cards={cards} compact={device.compact} discreet={device.discreet}
             canPay={online && currentAccounts.length > 0} openWallet={openWallet} openSpending={openSpending}

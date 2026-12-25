@@ -1,3 +1,4 @@
+import {localMoment} from './moments19';
 import {direct70} from './director70';
 import { useEffect, useRef, useState } from 'react';
 import type { OfficeAgent, OfficeFloor, OfficeViewMode } from './officeModel';
@@ -166,7 +167,8 @@ export function useOfficeFullscreen(floors: OfficeFloor[], activeFloorId?: strin
       const cast=feed?.agents.filter(a=>a.floorId===next.id&&a.status!=='offline')??[];
       const busy=cast.filter(a=>feed?.live&&['working','review','blocked'].includes(a.status));
       const pool=busy.length?busy:cast;
-      const shot={floor:next.id,agent:pool.length?pool[turn.current++%pool.length].id:undefined};
+      const moment=!busy.length && ['life','cinematic','smart'].includes(rotationOrder) ? localMoment(cast) : undefined;
+      const shot={floor:next.id,agent:moment?.follow ?? (pool.length?pool[turn.current++%pool.length].id:undefined)};
       currentId=shot.floor;
       setTourAgentId(shot.agent??'');
       setFocusedFloorId(shot.floor);

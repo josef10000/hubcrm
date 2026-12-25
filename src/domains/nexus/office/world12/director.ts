@@ -1,3 +1,4 @@
+import { localMoment } from '../moments19';
 import { currentCue, matchesCue } from './media16';
 import type { Conditions } from '../phaser/sky';
 import type { OfficeAgent, OfficeFloor } from '../officeModel';
@@ -76,7 +77,8 @@ export function choose(
       );
     const past = recent.indexOf(f.id);
     const stage = key.split('-')[1] ?? '';
-    const attention = interest(stage, visitors);
+    const moment = mode === 'cinema' || mode === 'relax' ? localMoment(visitors) : undefined;
+    const attention = interest(stage, visitors) + (moment?.weight ?? 0);
     const arriving = !!event?.starts && event.starts > now;
     const hold =
       featured && event?.until
@@ -99,14 +101,16 @@ export function choose(
         id: f.id,
         hold,
         starts: featured ? event?.starts : undefined,
-        title: featured ? event?.title : reunion ? reunion.name + ' · ' + reunion.update : undefined,
+        title: featured ? event?.title : reunion ? reunion.name + ' · ' + reunion.update : moment?.title,
         follow: featured
           ? featured.id
           : reunion
             ? reunion.id
-            : attention >= 5 || index % 3 === 2
-              ? (visitors.find((v) => v.activity === 'pool') ?? visitors[0]).id
-              : undefined,
+            : moment
+              ? moment.follow
+              : attention >= 5 || index % 3 === 2
+                ? (visitors.find((v) => v.activity === 'pool') ?? visitors[0]).id
+                : undefined,
       },
     ];
   });

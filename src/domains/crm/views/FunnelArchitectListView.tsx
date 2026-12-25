@@ -1,3 +1,5 @@
+import {useSearchParams} from 'react-router-dom';
+import { HubSelect } from '@/shared/components/HubSelect';
 import { ProductPipelineStart } from '../funnel-editor/components/ProductPipelineStart';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
 import React, { useRef } from 'react';
@@ -44,13 +46,26 @@ export default function FunnelArchitectListView() {
     handleUseTemplate,
     handleCreateVariant,
     handleDeleteFunnel,
-    filteredFunnels
+    filteredFunnels: matchingFunnels
   } = useFunnelArchitectListController();
+  const [params,setParams]=useSearchParams();
+  const productId=params.get('productId');
+  const filteredFunnels=productId ? matchingFunnels.filter(funnel=>funnel.nodes?.some(node=>
+    node.dataBinding ? ['offers','commerce'].includes(node.dataBinding.source) && node.dataBinding.id===productId
+      : node.offerId===productId
+  )) : matchingFunnels;
+  React.useEffect(()=>{
+    if(params.get('action')!=='create')return;
+    setIsCreateMenuOpen(true);
+    const clean=new URLSearchParams(params);
+    clean.delete('action');
+    setParams(clean,{replace:true});
+  },[params,setParams,setIsCreateMenuOpen]);
   const createMenuRef = useRef<HTMLDivElement>(null);
   useOutsideDismiss(isCreateMenuOpen, () => setIsCreateMenuOpen(false), createMenuRef);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#050914] overflow-y-auto custom-scrollbar p-6 lg:p-10">
+    <div className="flex-1 min-w-0 flex flex-col h-full overflow-y-auto custom-scrollbar p-6 lg:p-10">
       <div className="max-w-7xl mx-auto w-full space-y-8">
         
         {/* Cabeçalho */}
@@ -69,7 +84,7 @@ export default function FunnelArchitectListView() {
             </p>
           </div>
 
-          <div ref={createMenuRef} className="flex items-center gap-3 relative">
+          <div ref={createMenuRef} className="flex flex-wrap items-center gap-3 relative">
             <button
               onClick={() => { setIsCreateMenuOpen(false); setIsTemplateModalOpen(true); }}
               className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold rounded-xl border border-white/10 transition-all flex items-center gap-2 hover:border-indigo-500/50 shadow-sm"
@@ -79,6 +94,7 @@ export default function FunnelArchitectListView() {
             </button>
 
             <button
+              aria-expanded={isCreateMenuOpen}
               onClick={() => setIsCreateMenuOpen(prev => !prev)}
               disabled={creating}
               className="px-5 py-2.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-600 hover:to-pink-600 text-white text-sm font-bold rounded-xl shadow-lg shadow-indigo-500/25 transition-all flex items-center gap-2 disabled:opacity-50"
@@ -92,7 +108,7 @@ export default function FunnelArchitectListView() {
             {isCreateMenuOpen && (
               <div 
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 top-12 z-50 w-72 bg-[#090f24] border border-white/10 rounded-2xl shadow-2xl p-2 space-y-1 animate-in fade-in zoom-in-95 backdrop-blur-xl"
+                data-hub-popup className="absolute right-0 top-full mt-2 z-50 max-h-[50dvh] overflow-y-auto w-72 max-w-full bg-[var(--surface-elevated)] backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-2 space-y-1 animate-in fade-in zoom-in-95 backdrop-blur-xl"
               >
                 <button
                   onClick={handleCreateBlankFunnel}
@@ -165,7 +181,8 @@ export default function FunnelArchitectListView() {
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 custom-scrollbar">
+          <div className="w-full sm:w-56">
+            <HubSelect aria-label="Categoria do funil" value={selectedCategory} onChange={e=>setSelectedCategory(e.target.value)}>
             {[
               { id: 'all', label: 'Todos os Fluxos' },
               { id: 'journey', label: '🧭 Jornada de venda' },
@@ -177,22 +194,17 @@ export default function FunnelArchitectListView() {
               { id: 'organic', label: 'Orgânico' },
               { id: 'launch', label: 'Lançamento' },
               { id: 'high_ticket', label: 'High-Ticket' }
-            ].map(cat => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                  selectedCategory === cat.id
-                    ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 shadow-sm'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
+            ].map(cat => <option key={cat.id} value={cat.id}>{cat.label}</option>)}
+            </HubSelect>
           </div>
         </div>
 
+        {productId&&<div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>Funis vinculados ao produto selecionado · {filteredFunnels.length}</span>
+          <button type="button" className="text-primary-400" onClick={()=>{
+            const next=new URLSearchParams(params);next.delete('productId');setParams(next)
+          }}>Ver todos os produtos</button>
+        </div>}
         {/* Grid de Funis */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -1,3 +1,5 @@
+import {SectionNav} from '@/shared/experience/SectionNav'
+import {ServiceMap} from './ServiceMap'
 import {Library17,Scene17} from './Library17';
 import { useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -350,14 +352,8 @@ function Admin({ base }: { base: string }) {
           )}
         </div>
       </header>
-      <nav aria-label="Hub Media">
-        {tabs.map(([k, label, Icon]) => (
-          <button key={k} aria-current={k === tab ? 'page' : undefined} onClick={() => go(k)}>
-            <Icon />
-            {label}
-          </button>
-        ))}
-      </nav>
+      <SectionNav name="Hub Media" value={tab} onChange={go} items={tabs.map(([id,label,icon],i)=>({id,label,icon,group:['Monitoramento','Infraestrutura','Infraestrutura','Biblioteca','Biblioteca','Administração','Monitoramento'][i]}))}/>
+      <div hidden={tab!==''&&tab!=='infra'}><ServiceMap connected={b.connected} health={b.health} go={go}/></div>
       {b.error && <p role="alert">{b.error}</p>}
       {progress && <p role="status">{progress}</p>}
       {tab === '' && (

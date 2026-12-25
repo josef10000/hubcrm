@@ -1,3 +1,4 @@
+import { ideaSteps, stages } from '../milestones';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
@@ -13,9 +14,17 @@ type Report = {
   partial: boolean;
   invalid: number;
 };
-type Props = { idea: IdeaRecord; nodes: StudioGraphNode[]; onLink: (id: string) => Promise<void> };
+type Props = {
+  idea: IdeaRecord;
+  nodes: StudioGraphNode[];
+  onMark: (note: string) => Promise<void>;
+  onLink: (id: string) => Promise<void>;
+};
 const field = 'w-full rounded-lg border border-current/15 bg-transparent p-2';
-export function IdeaJourney({ idea, nodes, onLink }: Props) {
+export function IdeaJourney({ idea, nodes, onLink, onMark }: Props) {
+  const [mark, setMark] = useState<string>(stages[0]);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   const { orgId, uid, isOwner } = useOrgQueryScope();
   const masked = useHubPrivacy();
@@ -78,8 +87,13 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
         s.cents > 0 &&
         s.at >= (idea.createdAt?.getTime() ?? 0),
     ) ?? [];
+  const complete = Boolean(
+    lifetime && sales.data && !sales.data.partial && !sales.data.invalid && !paid.some((s) => s.estimated),
+  );
+  const steps = ideaSteps(idea.research ?? [], linked.length > 0, paid.length > 0, complete);
   const revenue = paid.reduce((total, s) => total + s.cents, 0);
   const costs = /^\d{1,10}([.,]\d{1,2})?$/.test(cost) ? Math.round(Number(cost.replace(',', '.')) * 100) : null;
+  const first = complete && paid.length ? paid.reduce((a, b) => (a.at <= b.at ? a : b)) : null;
   const events = [
     ...(idea.createdAt ? [{ at: idea.createdAt.getTime(), label: 'Ideia registrada' }] : []),
     ...(idea.research ?? []).map((item) => ({ at: item.at, label: item.source + ' · ' + item.note })),
@@ -89,12 +103,62 @@ export function IdeaJourney({ idea, nodes, onLink }: Props) {
     ...(idea.updatedAt ? [{ at: idea.updatedAt.getTime(), label: 'Última edição da ideia' }] : []),
     ...paid.map((s) => ({
       at: s.at,
-      label: (s.estimated ? 'Venda com data estimada' : 'Venda') + ' · ' + currency(s.cents),
+      label:
+        (s.estimated ? 'Venda com data estimada' : complete && s === first ? 'Primeira venda' : 'Venda') +
+        ' · ' +
+        currency(s.cents),
     })),
   ].sort((a, b) => a.at - b.at);
   return (
     <details className="my-3 space-y-3 text-xs" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="cursor-pointer font-semibold text-primary-400">Da ideia ao resultado</summary>
+      <ol className="studio19-steps" aria-label="Etapas com registros">
+        {steps.map((s) => (
+          <li key={s.name} data-done={s.done}>
+            {s.done ? '✓ ' : '○ '}
+            {s.name}
+          </li>
+        ))}
+      </ol>
+      <details className="space-y-2">
+        <summary className="cursor-pointer">Registrar marco</summary>
+        <HubSelect aria-label="Marco da ideia" value={mark} onChange={(e) => setMark(e.target.value)}>
+          {stages.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </HubSelect>
+        <textarea
+          className={field}
+          aria-label="Evidência do marco"
+          placeholder="O que aconteceu?"
+          maxLength={650}
+          value={note}
+          disabled={busy}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <button
+          type="button"
+          className="text-primary-400"
+          disabled={busy || !note.trim()}
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              await onMark('Marco · ' + mark + ' · ' + note.trim());
+              setNote('');
+            } catch {
+              setError('Falha ao registrar. Confira sua conexão e o limite de 100 registros por ideia.');
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Registrar na linha do tempo
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </details>
       <ol className="space-y-3 border-l border-current/15 pl-3 max-h-56 overflow-auto">
         {events.map((e, i) => (
           <li className="break-words" key={e.at + '-' + i}>

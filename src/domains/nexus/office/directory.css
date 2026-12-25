@@ -1,0 +1,73 @@
+.directory19.office-space-editor {
+  width: min(820px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.directory19 input {
+  width: 100%;
+  flex: none;
+}
+.directory19-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.directory19 article {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border-subtle, #8885);
+  border-radius: 16px;
+  padding: 8px;
+}
+.directory19 article[data-active='true'] {
+  border-color: var(--primary-400);
+}
+.directory19 article > button:first-child {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.directory19 article > button:first-child svg {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.directory19-star {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  background: var(--surface-elevated);
+  backdrop-filter: blur(14px);
+  padding: 10px;
+  border-radius: 50%;
+}
+.directory19 article > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.directory19 article > div button {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  padding: 6px 3px;
+}
+.directory19 button:is(:hover, [aria-pressed='true']),
+.directory19-open:hover {
+  color: var(--primary-400);
+}
+.office-space-editor .office-floor-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.office-space-editor .office-floor-tabs label {
+  max-width: 100%;
+  min-width: 0;
+}
+.directory19-open {
+  padding: 7px;
+}
