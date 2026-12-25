@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 umask 077
 mkdir -p secrets backups
 chmod 700 secrets backups
-for role in admin app worker signing; do
+for role in admin app worker signing events; do
   file=secrets/$role
   if [ ! -e "$file" ]; then
     (set -C; openssl rand -hex 32 > "$file")

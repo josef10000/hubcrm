@@ -1,0 +1,26 @@
+# Optional overlay for the existing private PostgreSQL stack.
+services:
+  events:
+    build:
+      context: ../data-service
+      dockerfile: ../infrastructure/Dockerfile
+    command: ["node","--experimental-strip-types","events20.mjs"]
+    restart: unless-stopped
+    environment:
+      HUB_EVENTS_ORG: ${HUB_EVENTS_ORG:?Informe a organização autorizada}
+    volumes:
+      - ./events20.mjs:/app/events20.mjs:ro
+      - ./postgres.mjs:/app/postgres.mjs:ro
+      - ../../src/shared/operations/eventCatalog.ts:/app/eventCatalog.ts:ro
+    secrets: [worker,events]
+    networks: [private,edge]
+    ports: ["127.0.0.1:18093:8093"]
+    depends_on:
+      db: {condition: service_healthy}
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 192m
+    pids_limit: 64
+secrets:
+  events: {file: ./secrets/events}

@@ -81,6 +81,7 @@ export type ChannelConnection = Omit<
   z.infer<typeof connectionSchema>,
   "secret"
 > & {
+  shield?: Pick<import('../operations/shield.js').Guard, 'phase'>;
   credentialConfigured: boolean;
   status: "prepared" | "verified" | "disabled" | "error";
   verifiedAt?: number;
@@ -182,6 +183,11 @@ export interface ChannelObservation {
   updatedAt: number;
 }
 export interface GrowthOverview {
+  cohorts?: {
+    orders: number;
+    identified: number;
+    months: { month: string; people: number; repeat: number; cents: number }[];
+  };
   observations?: ChannelObservation[];
   trackingBudget?: { backend: "firestore" | "d1"; dailyLimit: number; cutover?: string };
   products: GrowthProduct[];

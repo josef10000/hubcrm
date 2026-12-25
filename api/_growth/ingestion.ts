@@ -1,3 +1,4 @@
+import {journey20} from '../_operations/events20.js';
 import { db } from "../_utils/firebase.js";
 import { orgRef } from "../_operations/store.js";
 import { OperationsError } from "../_operations/errors.js";
@@ -110,7 +111,11 @@ export async function storeEvent(
   const event = { ...input, path: safePath(input.path), referrer: safeReferrer(input.referrer) };
   const day = reportDay(event.occurredAt);
   const cutover = d1FromDay();
-  if (cutover && day >= cutover) return storeD1Event(orgId, event, dailyLimit, day);
+  if (cutover && day >= cutover) {
+    const result=await storeD1Event(orgId,event,dailyLimit,day);
+    if(!result.duplicate)await journey20(orgId,event);
+    return result;
+  }
 
   const budgetDay = firebaseQuotaDay(Date.now());
   const budgetRef = db.collection("growthTrackerBudgets").doc(budgetDay);
@@ -129,7 +134,7 @@ export async function storeEvent(
   const quotaRef = root
     .collection("growth_quotas")
     .doc(keyOf(event.siteId, day));
-  return db.runTransaction(async (tx) => {
+  const result=await db.runTransaction(async (tx) => {
     const [existing, budget] = await Promise.all([
       tx.get(eventRef),
       tx.get(budgetRef),
@@ -220,4 +225,6 @@ export async function storeEvent(
     tx.set(budgetRef, { count: budgetCount + 1, expiresAt: new Date(Date.now() + 3 * 86400000) });
     return { accepted: true, duplicate: false };
   });
+  if(!result.duplicate)await journey20(orgId,event);
+  return result;
 }

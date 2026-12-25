@@ -379,6 +379,7 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   };
   await page.route('**/api/system_handler**', async (route) => {
     const url = new URL(route.request().url());
+    if (url.searchParams.get('op') === 'events-status') return route.fulfill({ json: {state:'disabled'} });
     if (url.searchParams.get('action') === 'operations' && url.searchParams.get('op') === 'overview')
       return route.fulfill({ json: overview });
     return route.fulfill({ json: {} });
@@ -409,6 +410,12 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   };
   await fits();
   await page.screenshot({ path: 'test-results/overview182-mobile.png' });
+  await mobileTab('Infraestrutura', 'Homologação');
+  await page.locator('summary', {hasText:'Hub Events e Hub Data'}).click();
+  await button('Verificar fila').click();
+  await expect(page.getByText(/A ponte ainda não foi configurada/)).toBeVisible();
+  await expect(button('Reprocessar falhas')).toHaveCount(0);
+  await fits();
   await mobileTab('Infraestrutura', 'Conexões');
   const gallery = page.getByRole('region', { name: 'Conexões disponíveis' });
   const gateway = gallery.getByRole('button', { name: 'VPS e gateway', exact: true });
@@ -1536,7 +1543,7 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
       id:stringValue(id),name:stringValue(name),status:stringValue(state),areaId:stringValue(id),
       floorId:stringValue('floor-main'),task:stringValue(state==='working'?'Tarefa real':'Disponível'),
     }}}));
-    await expect(await request.patch(url,{headers:adminHeaders,data:{fields:{mode:stringValue('live'),agents:{arrayValue:{values}}}}})).toBeOK();
+    await expect(await request.patch(url,{headers:adminHeaders,data:{fields:{mode:stringValue('live'),updatedAt:{integerValue:String(Date.now())},agents:{arrayValue:{values}}}}})).toBeOK();
   };
   await publish('idle');
   await page.route('**/api/**',route=>route.fulfill({json:{}}));

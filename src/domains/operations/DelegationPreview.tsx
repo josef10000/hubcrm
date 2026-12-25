@@ -6,6 +6,8 @@ import type { ExecutionInput, Overview } from '@/shared/operations/contracts';
 import { Field } from './components/OperationsElements';
 import { simulateRequest } from './requestSimulation';
 import { formatMoney } from './operationsMeta';
+import { reservation } from '@/shared/operations/agentBudget';
+import { pilotFor } from '@/shared/operations/pilot';
 import { canAssign, latest, missingTools, type Plan } from './teamPlan';
 import { kindNames } from './AgentRetrospective';
 
@@ -43,8 +45,6 @@ export function DelegationPreview({ data, plan }: { data: Overview; plan: Plan }
       const matches = terms.filter((t) => words.includes(t));
       const preview = simulateRequest(data, agent, kind, now);
       const blockers = [...preview.blockers];
-      if (data.connections.find((c) => c.id === agent.provider)?.status === 'error')
-        blockers.push('O provedor informou erro.');
       const direct = Boolean(origin && member?.manager === origin);
       const score =
         matches.length * 4 + Number(direct) + Number(kind === 'coding' && agent.provider === 'opencode-go') * 2;
@@ -60,8 +60,12 @@ export function DelegationPreview({ data, plan }: { data: Overview; plan: Plan }
   const warnings = first ? [...first.blockers] : [];
   if (first && !first.tools.includes('agent.delegate'))
     warnings.push('A coordenação exige piloto de nível 4 e a ferramenta de delegação.');
-  if (lead && data.connections.find((c) => c.id === lead.provider)?.status === 'error')
-    warnings.push('O provedor da coordenação informou erro.');
+  if (
+    lead &&
+    first &&
+    reservation(data.policy, data.usage, pilotFor(lead), lead.id).remaining.agent < first.reserve * 2
+  )
+    warnings.push('Saldo da coordenação insuficiente para iniciar e consolidar a tarefa.');
   const reserve = first && target ? first.reserve * 2 + target.preview.reserve : 0;
   if (
     reserve >
@@ -75,8 +79,8 @@ export function DelegationPreview({ data, plan }: { data: Overview; plan: Plan }
     <section className="ops-form">
       <h3>Simular delegação</h3>
       <p className="ops-note">
-        Prévia local por palavras do pedido, responsabilidades, habilidades aprovadas e disponibilidade. O Hermes
-        poderá escolher outro agente. Nada será enviado ou reservado.
+        Prévia local por palavras do pedido, responsabilidades, habilidades aprovadas e disponibilidade. O
+        Hermes poderá escolher outro agente. Nada será enviado ou reservado.
       </p>
       <Field label="Objetivo">
         <textarea
@@ -183,8 +187,8 @@ export function DelegationPreview({ data, plan }: { data: Overview; plan: Plan }
               </li>
             </ol>
             <p className="ops-note">
-              Soma de reservas para uma tentativa por etapa · {formatMoney(reserve)}. Cada tentativa passa por nova
-              validação no servidor.
+              Soma de reservas para uma tentativa por etapa · {formatMoney(reserve)}. Cada tentativa passa por
+              nova validação no servidor.
             </p>
             {warnings.length + target.blockers.length ? (
               <ul className="ops-callout">

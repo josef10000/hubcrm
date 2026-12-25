@@ -1,3 +1,4 @@
+import { Shield } from '../shield/Shield';
 import { SessionHealth } from './SessionHealth';
 import { Link } from 'react-router-dom';
 import { Activity, Cable, DatabaseBackup, Download, ListChecks, Server } from 'lucide-react';
@@ -13,7 +14,7 @@ function budgetLine(spent: number, reserved: number, limit: number) {
   return { spent, reserved, limit, available, warning: available <= limit * .2 };
 }
 
-export default function HealthPanel({ data, stale }: { data: Overview; stale: boolean }) {
+export default function HealthPanel({ data, stale, orgId }: { data: Overview; stale: boolean; orgId?: string }) {
   const { usage, policy, runtime, connections, executions, agents } = data;
   const masked = useHubPrivacy();
   const show = (value: string | number) => masked ? '****' : value;
@@ -96,6 +97,7 @@ export default function HealthPanel({ data, stale }: { data: Overview; stale: bo
       </div>)}
     </div>
     <SessionHealth masked={masked}/>
+    {orgId && !masked && <Shield runtime={fresh ? runtime : null} orgId={orgId} events={data.events || []} expires={data.server?.expiresSoon} stale={stale}/>}
     <div className="ops-actions flex-wrap" aria-label="Atalhos de diagnóstico">
       <a className="ops-text-button" href="#health-connections">Ver conexões</a>
       <a className="ops-text-button" href="#health-failures">Revisar falhas</a>

@@ -1,3 +1,4 @@
+import {emit20,eventsStatus} from '../_operations/events20.js';
 import {marketSignals} from '../_operations/market17.js';
 import {searchTitles} from '../_operations/search17.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -16,7 +17,7 @@ import { executeOperationTool, OperationToolError } from '../_operations/tools.j
 const machineOps = new Set(['telegram-incoming', 'runtime-config', 'heartbeat', 'claim', 'result', 'tool', 'webhook-event', 'lease-state', 'runtime-event', 'delivery-result', 'pending-deliveries']);
 const leaseStateSchema = z.object({ executionId: z.string().max(200), leaseToken: z.string().min(16).max(256) }).strict();
 const workerSchema = z.object({ workerId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/) }).strict();
-const ownerReadOps = new Set(['overview', 'pulse']);
+const ownerReadOps = new Set(['overview', 'pulse','events-status']);
 
 /** Single multiplexed endpoint preserves the Hobby function budget; every operation has explicit owner or gateway authentication. */
 export async function handleOperations(req: VercelRequest, res: VercelResponse) {
@@ -41,8 +42,20 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
       const { orgId: _org, ...input } = body;
       if (op === 'runtime-config') return res.status(200).json(await runtimeConfiguration(orgId));
       if (op === 'heartbeat') return res.status(200).json(await recordHeartbeat(orgId, parseInput(heartbeatSchema, input)));
-      if (op === 'claim') return res.status(200).json(await claimExecution(orgId, parseInput(workerSchema, input).workerId));
-      if (op === 'result') return res.status(200).json(await finishExecution(orgId, parseInput(executionResultSchema, input)));
+      if(op==='claim'){
+        const result=await claimExecution(orgId,parseInput(workerSchema,input).workerId);
+        const task=result.execution;
+        if(task) await emit20(orgId,{source:'operations',type:'task_started',id:task.id+':'+task.attempt+':start',
+          correlation:task.parentExecutionId||task.id,occurredAt:task.startedAtMs||task.updatedAtMs});
+        return res.status(200).json(result);
+      }
+      if(op==='result'){
+        const result=await finishExecution(orgId,parseInput(executionResultSchema,input));
+        const task=result.execution;
+        await emit20(orgId,{source:'operations',type:task.status==='completed'?'task_completed':task.status==='awaiting_review'?'task_review':'task_failed',
+          id:task.id+':'+task.attempt+':finish',correlation:task.parentExecutionId||task.id,occurredAt:task.finishedAtMs||task.updatedAtMs});
+        return res.status(200).json(result);
+      }
       if (op === 'lease-state') {
         const parsed = parseInput(leaseStateSchema, input);
         return res.status(200).json({ active: await isLeaseActive(orgId, safeId(parsed.executionId), parsed.leaseToken) });
@@ -67,6 +80,9 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     const profileOrg = typeof profile?.orgId === 'string' && profile.orgId !== 'pending' ? profile.orgId : undefined;
     const orgId = safeId(providedOrg || profileOrg || uid, 'Organização');
     if (orgId !== uid && orgId !== profileOrg) throw new OperationsError(403, 'organization_forbidden', 'A organização não pertence à sessão atual.');
+    if(op==='events-status'||op==='events-retry'){
+      return res.status(200).json(await eventsStatus(orgId,op==='events-retry'));
+    }
     if(isVault){
       if(orgId!==(profileOrg||uid))throw new OperationsError(403,'organization_forbidden','Use a organização principal do proprietário.')
       const time=(req as AuthenticatedRequest).verifiedLogin?.time||0

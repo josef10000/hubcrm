@@ -1,14 +1,8 @@
 import { ArrowDown, ArrowUpRight, Focus } from "lucide-react";
-import type { GrowthOverview } from "@/shared/growth/contracts";
-import {
-  number,
-  pct,
-  selectGrowth,
-  type FunnelStage,
-  type GrowthFilters,
-} from "./growthModel";
+
+import { number, pct, selectGrowth, type FunnelStage } from "./growthModel";
 const stageList = [
-  ["impressions", "Alcance registrado"],
+  ["impressions", "Impressões medidas"],
   ["session_started", "Visitas"],
   ["product_view", "Página do produto"],
   ["lead_created", "Cadastro registrado"],
@@ -16,31 +10,36 @@ const stageList = [
   ["paid", "Venda paga"],
 ] as const;
 export function GrowthFunnel({
-  data,
-  filters,
+  result,
   selected,
   onSelect,
   includeLeads,
   onIncludeLeads,
 }: {
-  data: GrowthOverview;
-  filters: GrowthFilters;
+  result: ReturnType<typeof selectGrowth>;
   selected: FunnelStage;
   onSelect: (stage: FunnelStage) => void;
   includeLeads: boolean;
   onIncludeLeads: (value: boolean) => void;
 }) {
-  const result = selectGrowth(data, filters);
   const counts: Record<string, number | null> = {
     impressions: result.observations.length
       ? result.observations.reduce((sum, o) => sum + o.impressions, 0)
       : null,
-    session_started: result.daily.length
+    session_started: result.daily.some(
+      (d) => d.steps.session_started !== undefined,
+    )
       ? result.count("session_started")
       : null,
-    product_view: result.daily.length ? result.count("product_view") : null,
-    lead_created: result.daily.length ? result.count("lead_created") : null,
-    checkout_started: result.daily.length
+    product_view: result.daily.some((d) => d.steps.product_view !== undefined)
+      ? result.count("product_view")
+      : null,
+    lead_created: result.daily.some((d) => d.steps.lead_created !== undefined)
+      ? result.count("lead_created")
+      : null,
+    checkout_started: result.daily.some(
+      (d) => d.steps.checkout_started !== undefined,
+    )
       ? result.count("checkout_started")
       : null,
     paid: result.paid.length,
@@ -101,7 +100,11 @@ export function GrowthFunnel({
                   {previous !== null && count !== null
                     ? pct(count, previous)
                     : "—"}
-                  <small>entre etapas</small>
+                  <small>
+                    {previous !== null && count !== null
+                      ? number(count) + " / " + number(previous)
+                      : "sem base"}
+                  </small>
                 </span>
               )}
             </div>

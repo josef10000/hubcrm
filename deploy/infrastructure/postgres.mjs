@@ -16,6 +16,7 @@ export function postgresStore(pool, org) {
   }
   const one = (sql, params) => scoped(async client => (await client.query(sql, [org,...params])).rows[0] ?? null);
   return {
+    scoped,
     enqueue(kind, dedupe, payload, at = new Date()) {
       // Conflicting key with different content is not a successful replay.
       return one(`INSERT INTO hub_jobs(org_id,kind,dedupe,payload,available_at) VALUES($1,$2,$3,$4,$5)
@@ -23,17 +24,17 @@ export function postgresStore(pool, org) {
         WHERE hub_jobs.kind=excluded.kind AND hub_jobs.payload=excluded.payload
         RETURNING job_id,state`, [kind, dedupe, payload, at]);
     },
-    claim() {
+    claim(kind = null) {
       return scoped(async client => {
         await client.query(`UPDATE hub_jobs SET state='failed',lease_id=NULL,lease_end=NULL,updated_at=now()
-          WHERE org_id=$1 AND state='leased' AND lease_end<=now() AND attempts>=5`, [org]);
+          WHERE org_id=$1 AND ($2::text IS NULL AND kind<>'event.v1' OR kind=$2) AND state='leased' AND lease_end<=now() AND attempts>=5`, [org, kind]);
         const { rows } = await client.query(`WITH candidate AS (
-          SELECT job_id FROM hub_jobs WHERE org_id=$1 AND attempts<5 AND
+          SELECT job_id FROM hub_jobs WHERE org_id=$1 AND ($2::text IS NULL AND kind<>'event.v1' OR kind=$2) AND attempts<5 AND
             ((state='waiting' AND available_at<=now()) OR (state='leased' AND lease_end<=now()))
           ORDER BY available_at,job_id LIMIT 1 FOR UPDATE SKIP LOCKED
         ) UPDATE hub_jobs SET state='leased',lease_id=gen_random_uuid(),lease_end=now()+interval '2 minutes',
           attempts=attempts+1,updated_at=now() WHERE org_id=$1 AND job_id IN (SELECT job_id FROM candidate)
-          RETURNING job_id,lease_id,lease_end,kind,payload,attempts,dedupe`, [org]);
+          RETURNING job_id,lease_id,lease_end,kind,payload,attempts,dedupe`, [org,kind]);
         return rows[0] ?? null;
       });
     },

@@ -1514,8 +1514,8 @@ export class OfficeScene extends Phaser.Scene {
       if(!instant&&previous===0&&door.open>0)this.state.cue?.('door',door);
       if (previous !== door.open) paintDoor(door.graphic, door.open, this.viewport.stretch);
     }
-    const published = this.state.signal?.events?.some(event =>
-      event.id.startsWith('publication-') && Math.abs(Date.now()-event.occurredAt)<120000);
+    const published = this.state.signal?.online && this.state.signal.events?.some(event =>
+      event.id.startsWith('publication-') && event.occurredAt <= Date.now() && Date.now()-event.occurredAt<120000);
     for (const station of this.stations) {
       const { prop, image, graphic } = station;
       graphic.setAlpha(image.alpha);
@@ -1523,9 +1523,11 @@ export class OfficeScene extends Phaser.Scene {
       const active = seatedIds.has(id);
       const step = instant ? 1 : delta / 350;
       station.amount = Phaser.Math.Clamp(station.amount + (active ? step : -step), 0, 1);
-      const working = active && this.actors.get(id)?.agent.status === "working";
+      const status = this.actors.get(id)?.agent.status;
+      const working = active && status === "working";
+      const notice = this.state.signal?.online && (status === "review" || status === "blocked") ? status : undefined;
       const frame = working && !instant ? Math.floor(time / 185) : 0;
-      const key = [id, station.role, image.x, image.y, image.depth, station.amount, working, published, frame].join(":");
+      const key = [id, station.role, image.x, image.y, image.depth, station.amount, working, published, notice, frame].join(":");
       if (station.lastPaint === key) continue;
       station.lastPaint = key;
       paintStation(
@@ -1538,7 +1540,7 @@ export class OfficeScene extends Phaser.Scene {
         station.amount,
         instant ? 0 : time,
         image.angle,
-        station.role, published, id,
+        station.role, published, id, notice,
       );
     }
     if (this.sun.daylight < 1 && !this.exterior && !this.dedicatedSky) {

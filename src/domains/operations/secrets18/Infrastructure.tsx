@@ -175,6 +175,13 @@ export function Infrastructure({ orgId, proof, locked }: { orgId: string; proof:
             <small>
               {r.uses} solicitações da chave · Último uso {dateTime(r.lastUse)} {r.source && '· ' + r.source}
             </small>
+            {r.active && (
+              <p>
+                {r.matches
+                  ? "A chave ativa coincide com a variável de ambiente. A verificação de leitura testa o acesso ao serviço."
+                  : "Sem variável de ambiente idêntica à chave ativa. O retorno automático para esse valor está indisponível."}
+              </p>
+            )}
             {r.id === 'd1' && !r.active && (
               <p>Por segurança, cadastre um token novo em Trocar chave antes de migrar o D1.</p>
             )}

@@ -83,6 +83,7 @@ export function paintStation(
   role = "",
   published = false,
   owner = "",
+  notice?: "review" | "blocked",
 ) {
   const scale = width / 100;
   g.save().translateCanvas(x, y);
@@ -171,6 +172,20 @@ export function paintStation(
   if (working && published && /design|arte|criativ|conteúdo|marketing|social/.test(role)) {
     g.fillStyle(0x16454b).fillRect(38,9,23,10);
     g.lineStyle(2,0x73ffbd).lineBetween(45,13,48,16).lineBetween(48,16,54,10);
+  }
+  if (notice) {
+    // A sealed envelope for review, a stop bar for blocked work.
+    const top = model === "laptop" ? 14 : 7;
+    const ink = notice === "review" ? 0xffdd8a : 0xff877e;
+    g.fillStyle(ink, 0.14).fillCircle(50, top + 5, 12);
+    g.fillStyle(0x21263b).fillRoundedRect(40, top - 2, 20, 14, 3);
+    if (notice === "review") {
+      g.fillStyle(ink).fillRect(43, top + 1, 14, 9);
+      g.lineStyle(1.5, 0x67452a).lineBetween(43, top + 1, 50, top + 6).lineBetween(50, top + 6, 57, top + 1);
+    } else {
+      g.fillStyle(ink).fillCircle(50, top + 5, 6);
+      g.fillStyle(0x3a2333).fillRect(46, top + 4, 8, 2);
+    }
   }
   const amount = Math.max(0, Math.min(seated, 1));
   const pull = amount * amount * (3 - 2 * amount);

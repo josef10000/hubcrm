@@ -2,14 +2,6 @@ import { z } from 'zod';
 import { agentIdSchema, toolNameSchema, type Agent, type ToolName } from '@/shared/operations/contracts';
 import { allowsTool, pilotFor } from '@/shared/operations/pilot';
 
-export const autonomy = [
-  'Observar',
-  'Recomendar',
-  'Redigir rascunhos',
-  'Executar internamente',
-  'Ações externas autorizadas',
-  'Autonomia dentro da política',
-];
 const optionalId = z.union([z.literal(''), agentIdSchema]);
 const begin = '<hub-team-plan>';
 const end = '</hub-team-plan>';
@@ -39,6 +31,7 @@ export type Skill = z.infer<typeof skill>;
 const member = z.object({
   id: agentIdSchema,
   manager: optionalId,
+  // Retain the legacy local field on import. Only the server pilot grants access.
   level: z.number().int().min(0).max(5),
   limit: z.number().int().min(1).max(20),
   skills: z.array(agentIdSchema).max(100),

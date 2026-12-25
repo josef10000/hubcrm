@@ -1,3 +1,4 @@
+import {workspaceSchema} from './operations/workspace21.js';
 import { z } from 'zod';
 export const assetKinds = ['domain','subdomain','site','social','ads','server','integration','subscription','brand','other'] as const;
 export const assetInput = z.object({
@@ -12,6 +13,7 @@ export const assetInput = z.object({
   renewalAt:z.number().int().min(0).max(4102444800000).default(0),
   active:z.boolean().default(true),
   archived:z.boolean().default(false),
+  workspace:workspaceSchema.optional(),
   notes:z.string().trim().max(1000).default(''),
-});
+}).refine(value=>!value.workspace||value.kind==='brand',{message:'O perfil isolado exige uma marca.'});
 export type DigitalAsset = z.infer<typeof assetInput> & {id:string; createdAt:number;updatedAt:number};

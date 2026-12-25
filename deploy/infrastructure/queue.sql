@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS hub_jobs (
   CHECK ((state='leased' AND lease_id IS NOT NULL AND lease_end IS NOT NULL)
       OR (state<>'leased' AND lease_id IS NULL AND lease_end IS NULL))
 );
+ALTER TABLE hub_jobs ADD COLUMN IF NOT EXISTS received_at timestamptz NOT NULL DEFAULT now();
+CREATE INDEX IF NOT EXISTS hub_events_window ON hub_jobs(org_id,received_at) WHERE kind='event.v1';
 CREATE INDEX IF NOT EXISTS hub_jobs_ready ON hub_jobs(org_id,available_at,job_id) WHERE state='waiting';
 CREATE INDEX IF NOT EXISTS hub_jobs_expired ON hub_jobs(org_id,lease_end) WHERE state='leased';
 CREATE TABLE IF NOT EXISTS hub_cache (

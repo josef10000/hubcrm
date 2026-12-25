@@ -258,7 +258,7 @@ export default async function growthHandler(
         status: parsed.enabled ? "prepared" : "disabled",
         note: "Configuração salva. Aguarda autorização e verificação do canal pelo worker.",
         verifiedAt: 0,
-      });
+      }, { merge: true }); // Preserve the server-owned Shield state when editing the account.
       return res.status(200).json({ id });
     }
     if (op === "queue")

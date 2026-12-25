@@ -1,3 +1,5 @@
+import type { GrowthOverview } from '@/shared/growth/contracts';
+import { UnitEconomics } from '../growth/GrowthEconomics';
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,11 +16,7 @@ type Report = {
   sales: Deal[];
   partial: boolean;
   invalid: number;
-  cohorts?: {
-    orders: number;
-    identified: number;
-    months: { month: string; people: number; repeat: number; cents: number }[];
-  };
+  cohorts?: GrowthOverview['cohorts'];
 };
 export default function Strategy({
   orgId,
@@ -35,8 +33,6 @@ export default function Strategy({
   const [search, find] = useState('');
   const [limit, show] = useState(40);
   const [channelLimit, moreChannels] = useState(8);
-  const [cost, invest] = useState('');
-  const [clients, count] = useState('');
   const now = Date.now(),
     from = date(now - 2 * days * day),
     to = date(now - day),
@@ -290,35 +286,7 @@ export default function Strategy({
                   ) : (
                     <p>Sem histórico identificado suficiente.</p>
                   )}
-                  <div className="flex flex-wrap gap-4">
-                    <label>
-                      Investimento em aquisição (R$)
-                      <input
-                        className="block p-2"
-                        type="number"
-                        min="0"
-                        value={cost}
-                        onChange={(e) => invest(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Novos clientes confirmados
-                      <input
-                        className="block p-2"
-                        type="number"
-                        min="1"
-                        value={clients}
-                        onChange={(e) => count(e.target.value)}
-                      />
-                    </label>
-                  </div>
-                  <p>
-                    CAC informado ·{' '}
-                    {cost && +cost >= 0 && +clients > 0 && Number.isInteger(+clients)
-                      ? brl(+cost / +clients)
-                      : '—'}{' '}
-                    · receita na janela não representa LTV vitalício.
-                  </p>
+                  <UnitEconomics key={from + to} />
                 </section>
               )}
             </>

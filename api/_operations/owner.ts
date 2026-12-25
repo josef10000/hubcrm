@@ -112,6 +112,10 @@ export async function operationsPulse(orgId: string, cursor: string | string[] |
 
 export async function ownerOperation(orgId: string, uid: string, op: string, body: Record<string, unknown>) {
   if (op === 'overview') return overview(orgId);
+  if (op === 'shield') {
+    const { shield } = await import('./shield.js');
+    return shield(orgId,uid,body);
+  }
   if (op === 'save-connection') {
     const input = parseInput(connectionInputSchema, body.connection);
     const remote = input.id === 'auxiliary' || input.id === 'evolution';

@@ -1,3 +1,6 @@
+import {emit20} from '../_operations/events20.js';
+import { held } from "../../src/shared/operations/shield.js";
+import { recordReceipt } from "../_operations/shield.js";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db } from "../_utils/firebase.js";
@@ -44,6 +47,8 @@ export async function queuePublication(orgId: string, input: unknown) {
         "missing_connection",
         "Configure e habilite a conta do canal.",
       );
+    const guard = connection.get("shield");
+    if (held(guard)) throw new OperationsError(409, "shield_paused", "O Hub Shield suspendeu as publicações desta conta. Consulte Saúde e custos.");
     if (!product.exists && !metadata.exists)
       throw new OperationsError(
         400,
@@ -66,6 +71,7 @@ export async function queuePublication(orgId: string, input: unknown) {
     destination.searchParams.set("utm_content", ref.id);
     tx.create(ref, {
       ...publication,
+      shieldEpoch: guard?.epoch ?? 0,
       destination: destination.href,
       channel: connection.get("channel"),
       accountId: connection.get("accountId"),
@@ -113,6 +119,15 @@ export async function claimPublication(orgId: string, input: unknown) {
       const connection = await tx.get(
         root.collection("growth_connections").doc(job.connectionId),
       );
+      const guard = connection.get("shield");
+      if (held(guard) || (guard?.epoch ?? 0) !== (job.shieldEpoch ?? 0)) {
+        tx.update(candidate.ref, {
+          status: "failed",
+          error: "Publicação interrompida pelo Hub Shield. Confira o canal antes de criar novo agendamento.",
+          leaseToken: "", leaseUntil: 0, finishedAt: now,
+        });
+        return null;
+      }
       if (
         !connection.get("enabled") ||
         connection.get("status") !== "verified" ||
@@ -182,7 +197,7 @@ export async function publicationResult(orgId: string, input: unknown) {
       "missing_receipt",
       "O canal deve retornar o identificador da publicação.",
     );
-  return db.runTransaction(async (tx) => {
+  const receipt=await db.runTransaction(async (tx) => {
     const snapshot = await tx.get(ref),
       job = snapshot.data();
     if (job?.status === "published" && job.remoteId === result.remoteId)
@@ -198,6 +213,7 @@ export async function publicationResult(orgId: string, input: unknown) {
         "lease_expired",
         "A reserva expirou. Confirme o resultado com o canal antes de repetir.",
       );
+    const paused = await recordReceipt(tx, root, job, result.status);
     tx.update(ref, {
       status: result.status,
       remoteId: result.remoteId,
@@ -229,6 +245,15 @@ export async function publicationResult(orgId: string, input: unknown) {
         },
         { merge: true },
       );
-    return { accepted: true };
+    return { accepted: true, duplicate: false, paused };
   });
+  if (receipt.duplicate) return { accepted: true, duplicate: true };
+  if (result.status === 'failed') {
+    const event = {source:'operations', correlation:result.id, occurredAt:Date.now()} as const;
+    await Promise.all([
+      emit20(orgId,{...event, type:'integration_error', id:'publication:'+result.id}),
+      receipt.paused && emit20(orgId,{...event, type:'security_alert', id:'hold:'+result.id}),
+    ]);
+  }
+  return { accepted: true };
 }

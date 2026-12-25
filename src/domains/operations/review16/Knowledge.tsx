@@ -1,4 +1,4 @@
-import {TitleSearch} from './TitleSearch';
+import { TitleSearch } from './TitleSearch';
 import { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FileDown, BookOpen } from 'lucide-react';
@@ -37,7 +37,7 @@ function Desk({
   const [agentId, pick] = useState(agents[0]?.id || '');
   const selected = agents.find((a) => a.id === agentId);
   const [tab, filter] = useState('Em análise');
-  const [category, selectCategory]=useState('');
+  const [category, selectCategory] = useState('');
   const [query, search] = useState('');
   const [max, count] = useState(25);
   const [now, update] = useState(Date.now);
@@ -48,8 +48,21 @@ function Desk({
   }, []);
   const summary = useMemo(() => review(rows, scope, selected?.id || '', now), [rows, scope, selected, now]);
   const { all, payload, bytes, memories, valid } = summary;
+  const authorized = all.filter((item) => item.shared);
+  const expiring = authorized.filter(
+    (item) =>
+      item.available &&
+      item.record.expires &&
+      item.record.expires <= new Date(now + 30 * 86400000).toISOString().slice(0, 10),
+  );
   const visible = all.filter(({ record, conflicts, available, stale }) => {
-    if (category && !(category==='Empresa' ? !['Pessoal','Produto','Decisão','Erro e aprendizado'].includes(record.category) : category===record.category))return false;
+    if (
+      category &&
+      !(category === 'Empresa'
+        ? !['Pessoal', 'Produto', 'Decisão', 'Erro e aprendizado'].includes(record.category)
+        : category === record.category)
+    )
+      return false;
     if (
       !normalize([record.title, record.source, record.subject, record.body].join(' ')).includes(
         normalize(query),
@@ -121,7 +134,7 @@ function Desk({
           <BookOpen size={16} className="inline" /> Editar biblioteca
         </Link>
       </div>
-      <TitleSearch orgId={scope.orgId}/>
+      <TitleSearch orgId={scope.orgId} />
       <div className="grid items-end gap-4 md:grid-cols-2">
         <label className="ops-field">
           Agente da prévia
@@ -146,22 +159,62 @@ function Desk({
           <input type="search" value={query} onChange={(e) => search(e.target.value)} />
         </label>
       </div>
+      {selected && (
+        <details className="ops-divider text-sm">
+          <summary className="cursor-pointer">
+            Escopo de {selected.name} · {memories.length} liberadas · {authorized.length - memories.length}{' '}
+            retidas
+          </summary>
+          <p className="ops-note">
+            Acesso individual por autorização. A equipe e o cargo não liberam outras fontes. A leitura do Akita
+            requer habilitação na VPS e se limita a pedidos diretos do Hub, fora do chat, laboratório,
+            subtarefas e ambientes com ferramentas de código.
+          </p>
+          {expiring.length > 0 && (
+            <p className="text-amber-400">
+              Vencem em até 30 dias · {expiring.map((item) => item.record.title).join(' · ')}
+            </p>
+          )}
+          {!selected.enabled && <p>Agente desativado. A prévia não ativa a leitura no servidor.</p>}
+          <dl className="ops-facts">
+            {[...new Set(authorized.map((item) => item.record.category))].map((category) => (
+              <div key={category}>
+                <dt>{category}</dt>
+                <dd>
+                  {memories.filter((item) => item.category === category).length} de{' '}
+                  {authorized.filter((item) => item.record.category === category).length}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       {!agents.length && (
         <Link className={linkStyle} to="/operations?tab=agents">
           Cadastrar um agente para gerar a prévia →
         </Link>
       )}
-      <label className="ops-field">Acervo de memória
-<HubSelect value={category} onChange={e=>{selectCategory(e.target.value);count(25)}}>
-<option value="">Todos os acervos</option>
-<option value="Empresa">Empresa, agentes e projetos</option>
-<option value="Pessoal">Pessoal · somente local</option>
-<option value="Produto">Produtos</option>
-<option value="Decisão">Decisões</option>
-<option value="Erro e aprendizado">Erros e aprendizados</option>
-</HubSelect>
-</label><p className="ops-note">Filtros afetam a lista. A prévia do Akita continua incluindo todas as memórias autorizadas do agente.</p>
-<div className="flex flex-wrap gap-1">
+      <label className="ops-field">
+        Acervo de memória
+        <HubSelect
+          value={category}
+          onChange={(e) => {
+            selectCategory(e.target.value);
+            count(25);
+          }}
+        >
+          <option value="">Todos os acervos</option>
+          <option value="Empresa">Empresa, agentes e projetos</option>
+          <option value="Pessoal">Pessoal · somente local</option>
+          <option value="Produto">Produtos</option>
+          <option value="Decisão">Decisões</option>
+          <option value="Erro e aprendizado">Erros e aprendizados</option>
+        </HubSelect>
+      </label>
+      <p className="ops-note">
+        Filtros afetam a lista. A prévia do Akita continua incluindo todas as memórias autorizadas do agente.
+      </p>
+      <div className="flex flex-wrap gap-1">
         {tabs.map((value) => (
           <button
             key={value}

@@ -113,3 +113,30 @@ it('retains legacy alias precedence and requires complete R2 pairs', () => {
   vi.stubEnv('R2_SECRET_ACCESS_KEY', 'second');
   expect(JSON.parse(env181('r2'))).toEqual(['sample', 'second']);
 });
+
+it('sends the identical Asaas request through environment, dual and vault-only, then blocks access on pause', async () => {
+  const {asaasRequest} = await import('../_utils/asaas');
+  const network = vi.fn<typeof fetch>(async () => Response.json({data:[],totalCount:0}));
+  vi.stubGlobal('fetch',network);
+  try {
+    const read = () => asaasRequest('/customers?limit=1','GET');
+    const baseline = await read();
+    await call('inventory');
+    await call('verify',1);
+    await call('activate',2);
+    expect(state().asaas.mode).toBe('dual');
+    expect(await read()).toEqual(baseline);
+    await call('finish',3);
+    vi.stubEnv('ASAAS_API_KEY','');
+    expect(state().asaas.mode).toBe('vault');
+    expect(await read()).toEqual(baseline);
+    await call('pause',4);
+    await expect(read()).rejects.toThrow();
+    expect(network).toHaveBeenCalledTimes(3);
+    for (const [url,options] of network.mock.calls) {
+      expect(url).toBe('https://api.asaas.com/v3/customers?limit=1');
+      expect(options?.method).toBe('GET');
+      expect(new Headers(options?.headers).get('access_token')===fake).toBe(true);
+    }
+  } finally {vi.unstubAllGlobals()}
+});

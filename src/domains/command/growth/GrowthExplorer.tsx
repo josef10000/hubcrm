@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Search, Users, ArrowUpRight } from "lucide-react";
-import type { GrowthOverview } from "@/shared/growth/contracts";
+
 import { GrowthFunnel } from "./GrowthFunnel";
 import { GrowthJourney } from "./GrowthJourney";
 import {
@@ -8,23 +8,22 @@ import {
   sessionsAtStage,
   money,
   number,
-  type GrowthFilters,
   type FunnelStage,
 } from "./growthModel";
 export function GrowthExplorer({
   orgId,
-  data,
-  filters,
+  result,
 }: {
   orgId: string;
-  data: GrowthOverview;
-  filters: GrowthFilters;
+  result: ReturnType<typeof selectGrowth>;
 }) {
-  const [stage, setStage] = useState<FunnelStage>("session_started"),
+  const [stage, setStage] = useState<FunnelStage>(
+      result.orderOnly ? "paid" : "session_started",
+    ),
     [visitor, setVisitor] = useState(""),
     [search, setSearch] = useState(""),
     [includeLeads, setIncludeLeads] = useState(false);
-  const result = selectGrowth(data, filters);
+
   const stageSessions = result
     ? sessionsAtStage(result.sessions, stage).filter(
         (s) =>
@@ -38,8 +37,7 @@ export function GrowthExplorer({
   return (
     <div className="growth-funnel-layout">
       <GrowthFunnel
-        data={data}
-        filters={filters}
+        result={result}
         selected={stage}
         onSelect={(value) => {
           setStage(value);
@@ -69,7 +67,10 @@ export function GrowthExplorer({
           </p>
           {stage === "paid" ? (
             result.paid.slice(0, 50).map((order) => (
-              <article key={order.id} className="growth-record">
+              <article
+                key={order.kind + ":" + order.id}
+                className="growth-record"
+              >
                 <strong>{order.productName || order.offerId}</strong>
                 {order.visitorKey && (
                   <button
@@ -92,18 +93,26 @@ export function GrowthExplorer({
               </article>
             ))
           ) : stage === "impressions" ? (
-            result.publications
-              .filter((p) => p.views !== null)
-              .slice(0, 30)
-              .map((p) => (
-                <article className="growth-record" key={p.id}>
+            result.observations.length ? (
+              result.observations.slice(0, 30).map((o) => (
+                <article className="growth-record" key={o.id}>
                   <strong>
-                    {p.channel} · {p.profile}
+                    {o.channel} · {o.profile}
                   </strong>
-                  <span>{number(p.views || 0)} visualizações</span>
-                  <small>{p.creative || p.id}</small>
+                  <span>
+                    {number(o.impressions)} impressões · {number(o.clicks)}{" "}
+                    cliques
+                  </span>
+                  <small>
+                    {o.day} · {o.publicationId || "Sem publicação vinculada"}
+                  </small>
                 </article>
               ))
+            ) : (
+              <p className="growth-footnote">
+                Sem leitura de impressões neste recorte.
+              </p>
+            )
           ) : (
             <>
               <label className="growth-search">

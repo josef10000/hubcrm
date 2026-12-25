@@ -173,3 +173,30 @@ it('requests a passkey only for its registered owner after fresh login and never
     status: 403,
   });
 });
+
+it('routes a scoped virtual key through the actual provider adapter without forwarding that key', async () => {
+  const real = await vi.importActual<typeof import('./providers18')>('./providers18');
+  const request = { model: 'gpt-4.1-mini', messages: [{ role: 'user', content: 'Olá' }], max_tokens: 20 };
+  const network = vi.fn<typeof fetch>(async () => Response.json({
+    model: request.model + '-2025-04-14',
+    choices: [{ message: { role: 'assistant', content: 'Oi' }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 10, completion_tokens: 5 },
+  }));
+  vi.stubGlobal('fetch',network);
+  try {
+    const direct = await real.invoke(config.provider,'chat',secret,request);
+    const {token} = await setup();
+    vi.mocked(invoke).mockImplementationOnce(real.invoke);
+    const throughVault = await executeVirtual('hub','Bearer '+token,{capability:'chat',input:request});
+    expect(throughVault).toEqual(direct);
+    expect(network).toHaveBeenCalledTimes(2);
+    for (const [url,options] of network.mock.calls) {
+      expect(url).toBe('https://api.openai.com/v1/chat/completions');
+      expect(new Headers(options?.headers).get('authorization')==='Bearer '+secret).toBe(true);
+      expect(JSON.stringify(options).includes(token)).toBe(false);
+      expect(options?.body).toEqual(network.mock.calls[0][1]?.body);
+    }
+    await expect(executeVirtual('other','Bearer '+token,{capability:'chat',input:request})).rejects.toThrow();
+    expect(network).toHaveBeenCalledTimes(2);
+  } finally { vi.unstubAllGlobals(); }
+});

@@ -109,6 +109,6 @@ export function trial(shop: typeof sampleShop) {
     shortage,
     returned,
     remaining: shop.inventory - paid + returned,
-    net: (paid - returned) * shop.price,
+    net: ((paid - returned) * Math.round(shop.price * 100)) / 100,
   };
 }

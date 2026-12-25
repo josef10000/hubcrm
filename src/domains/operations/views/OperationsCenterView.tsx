@@ -103,7 +103,7 @@ export default function OperationsCenterView() {
         <main key={tab} className="ops-content" aria-busy={loading}>
           {tab === 'homologation' ? (
             <Suspense fallback={<p>Carregando diagnóstico…</p>}>
-              <Homologation data={data} stale={Boolean(error)} />
+              <Homologation orgId={orgId} data={data} stale={Boolean(error)} />
             </Suspense>
           ) : tab === 'knowledge' && orgId && user ? (
             <Suspense fallback={<p>Carregando biblioteca…</p>}>
@@ -136,7 +136,7 @@ export default function OperationsCenterView() {
                   <Lab15 key={orgId + user.uid} data={data} controller={controller} stale={!!error} />
                 </Suspense>
               )}
-              {tab === 'health' && <HealthPanel data={data} stale={Boolean(error)} />}
+              {tab === 'health' && <HealthPanel key={scope} orgId={orgId} data={data} stale={Boolean(error)} />}
               {tab === 'overview' && (
                 <OverviewPanel
                   data={data}

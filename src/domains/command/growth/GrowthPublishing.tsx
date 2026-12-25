@@ -76,7 +76,7 @@ export function GrowthPublishing({
           <HubSelect name="connectionId" required>
             <option value="">Selecione</option>
             {data.connections
-              .filter((c) => c.enabled)
+              .filter((c) => c.enabled && (!c.shield || c.shield.phase === "normal"))
               .map((c) => (
                 <option key={c.id} value={c.id}>
                   {channelNames[c.channel]} · {c.name} ·{" "}

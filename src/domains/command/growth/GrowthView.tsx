@@ -1,3 +1,4 @@
+import { SearchCoverage } from "./GrowthEconomics";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
@@ -15,7 +16,15 @@ import { useAuth, usePermissions } from "@auth";
 import type { GrowthOverview } from "@/shared/growth/contracts";
 import { channelNames } from "@/shared/growth/contracts";
 import { growthRequest } from "@/shared/growth/growthApi";
-import { number, selectGrowth } from "./growthModel";
+import { GrowthComparison } from "./GrowthComparison";
+import { useHubPrivacy } from "@/shared/hooks/useHubPrivacy";
+import {
+  number,
+  selectGrowth,
+  orderPartner,
+  orderCampaign,
+  source,
+} from "./growthModel";
 import { GrowthSummary } from "./GrowthSummary";
 import { GrowthExplorer } from "./GrowthExplorer";
 import { GrowthChannels } from "./GrowthChannels";
@@ -23,7 +32,7 @@ import { GrowthJourney } from "./GrowthJourney";
 import { GrowthConnections } from "./GrowthConnections";
 import { GrowthPublishing } from "./GrowthPublishing";
 import "./growth.css";
-import { HubSelect } from '@/shared/components/HubSelect';
+import { HubSelect } from "@/shared/components/HubSelect";
 const dateKey = (date: Date) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
@@ -46,12 +55,15 @@ const tabs = [
 ] as const;
 type View = (typeof tabs)[number][0];
 export default function GrowthView() {
+  const privateMode = useHubPrivacy();
   const { userProfile } = useAuth(),
     { hasPermission } = usePermissions(),
     [params, setParams] = useSearchParams();
   const orgId = userProfile?.orgId || "",
     allowed = hasPermission("MANAGE_SETTINGS");
-  const [view, setView] = useState<View>(params.get("view")==="journeys"?"journeys":"overview"),
+  const [view, setView] = useState<View>(
+      () => tabs.find(([id]) => id === params.get("view"))?.[0] ?? "overview",
+    ),
     [from, setFrom] = useState(initialFrom),
     [to, setTo] = useState(() => dateKey(new Date())),
     [snapshot, setSnapshot] = useState<{
@@ -63,6 +75,9 @@ export default function GrowthView() {
     [revision, setRevision] = useState(0);
   const [niche, setNiche] = useState(params.get("niche") || ""),
     [channel, setChannel] = useState(""),
+    [publication, setPublication] = useState(""),
+    [partner, setPartner] = useState(""),
+    [campaign, setCampaign] = useState(""),
     [profile, setProfile] = useState(""),
     [showFunnel, setShowFunnel] = useState(true),
     [visitor, setVisitor] = useState("");
@@ -76,7 +91,7 @@ export default function GrowthView() {
   const product = params.get("product") || "";
   useEffect(() => {
     setError("");
-    if (!orgId || !allowed) return;
+    if (!orgId || !allowed || privateMode) return;
     const abort = new AbortController();
     setLoading(true);
     void growthRequest<GrowthOverview>(
@@ -96,14 +111,46 @@ export default function GrowthView() {
         if (!abort.signal.aborted) setLoading(false);
       });
     return () => abort.abort();
-  }, [orgId, allowed, from, to, revision]);
-  const filters = { product, niche, channel, profile };
-  const result = useMemo(
-    () =>
-      data ? selectGrowth(data, { product, niche, channel, profile }) : null,
-    [data, product, niche, channel, profile],
+  }, [orgId, allowed, privateMode, from, to, revision]);
+  const filters = useMemo(
+    () => ({
+      product,
+      niche,
+      channel,
+      profile,
+      publication,
+      partner,
+      campaign,
+    }),
+    [product, niche, channel, profile, publication, partner, campaign],
   );
-  useEffect(() => setVisitor(""), [product, niche, channel, profile, from, to]);
+  const options = useMemo(
+    () => ({
+      campaigns: [
+        ...new Set(data?.orders.map(orderCampaign).filter(Boolean)),
+      ].sort(),
+      partners: [
+        ...new Set(data?.orders.map(orderPartner).filter(Boolean)),
+      ].sort(),
+      publications: [
+        ...new Set(
+          [
+            ...(data?.publications.map((p) => p.id) || []),
+            ...(data?.daily.map((d) => d.publicationId) || []),
+            ...(data?.observations?.map((o) => o.publicationId) || []),
+          ].filter(Boolean),
+        ),
+      ],
+      names: new Map(data?.publications.map((p) => [p.id, p.creative])),
+    }),
+    [data],
+  );
+
+  const result = useMemo(
+    () => (data ? selectGrowth(data, filters) : null),
+    [data, filters],
+  );
+  useEffect(() => setVisitor(""), [filters, from, to]);
   async function saveNiche(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -132,6 +179,16 @@ export default function GrowthView() {
     return (
       <main className="growth-page">
         <p>Acesso restrito à gestão da operação.</p>
+      </main>
+    );
+  if (privateMode)
+    return (
+      <main className="growth-page">
+        <h1>Inteligência de crescimento</h1>
+        <p role="status">
+          Modo privacidade ativo. Indicadores, jornadas e exportação estão
+          ocultos.
+        </p>
       </main>
     );
   const selectedProduct = data?.products.find((p) => p.id === product);
@@ -218,11 +275,19 @@ export default function GrowthView() {
             {[
               ...new Set([
                 ...Object.keys(channelNames),
-                ...(data?.daily.map((d) => d.source.toLowerCase()) || []),
+                ...(data?.daily.map((d) => source(d.source)) || []),
+                ...(data?.observations?.map((o) => source(o.channel)) || []),
+                ...(data?.orders.map((o) =>
+                  source(o.attribution?.utmSource || ""),
+                ) || []),
               ]),
             ].map((c) => (
               <option key={c} value={c}>
-                {channelNames[c as keyof typeof channelNames] || c}
+                {Object.hasOwn(channelNames, c)
+                  ? channelNames[c as keyof typeof channelNames]
+                  : c === "unknown"
+                    ? "Origem desconhecida"
+                    : c}
               </option>
             ))}
           </HubSelect>
@@ -263,6 +328,80 @@ export default function GrowthView() {
           />
         </label>
       </section>
+      <details className="mb-4 text-sm">
+        <summary className="cursor-pointer text-primary-400">
+          Publicação, campanha e parceiro ·{" "}
+          {[campaign, publication, partner].filter(Boolean).length} filtros
+          adicionais
+        </summary>
+        <div className="my-3 grid gap-3 sm:grid-cols-3">
+          <label className="grid min-w-0 gap-2">
+            Publicação ou Pin
+            <HubSelect
+              value={publication}
+              onChange={(e) => setPublication(e.target.value)}
+            >
+              <option value="">Todas as publicações</option>
+              {[...new Set([...options.publications, publication])]
+                .filter(Boolean)
+                .map((id) => (
+                  <option key={id} value={id}>
+                    {options.names.get(id) || "Conteúdo"} · {id}
+                  </option>
+                ))}
+            </HubSelect>
+          </label>
+          <label className="grid min-w-0 gap-2">
+            Campanha no pagamento
+            <HubSelect
+              value={campaign}
+              onChange={(e) => setCampaign(e.target.value)}
+            >
+              <option value="">Todas as campanhas</option>
+              {[...new Set([...options.campaigns, campaign])]
+                .filter(Boolean)
+                .map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+            </HubSelect>
+          </label>
+          <label className="grid min-w-0 gap-2">
+            Parceiro no pagamento
+            <HubSelect
+              value={partner}
+              onChange={(e) => setPartner(e.target.value)}
+            >
+              <option value="">Todos os parceiros</option>
+              {[...new Set([...options.partners, partner])]
+                .filter(Boolean)
+                .map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+            </HubSelect>
+          </label>
+        </div>
+        <button
+          className="text-primary-400"
+          onClick={() => {
+            setPublication("");
+            setPartner("");
+            setCampaign("");
+          }}
+        >
+          Limpar filtros adicionais
+        </button>
+      </details>
+      {result?.orderOnly && (
+        <p role="status" className="mb-3 text-sm text-text-muted">
+          Campanha ou parceiro selecionado. Apenas os pedidos têm esses
+          identificadores. Tráfego, jornadas e conversão ficam indisponíveis
+          neste recorte.
+        </p>
+      )}
       <nav className="growth-tabs" aria-label="Visualizações de crescimento">
         {tabs.map(([key, label, Icon]) => (
           <button
@@ -332,6 +471,18 @@ export default function GrowthView() {
                 }}
               />
               {view === "overview" && (
+                <GrowthComparison
+                  key={JSON.stringify([orgId, from, to, revision])}
+                  orgId={orgId}
+                  data={data}
+                  result={result}
+                  filters={filters}
+                />
+              )}
+              {view === "overview" && (
+                <SearchCoverage key={orgId} from={data.from} to={data.to} />
+              )}
+              {view === "overview" && (
                 <label className="growth-check growth-funnel-toggle">
                   <input
                     type="checkbox"
@@ -343,15 +494,15 @@ export default function GrowthView() {
               )}
               {(view === "funnel" || showFunnel) && (
                 <GrowthExplorer
-                  key={[product, niche, channel, profile, from, to].join("|")}
+                  key={JSON.stringify([filters, from, to])}
                   orgId={orgId}
-                  data={data}
-                  filters={filters}
+                  result={result}
                 />
               )}
             </>
           )}
           {view === "journeys" &&
+            !result.orderOnly &&
             (visitor ? (
               <GrowthJourney
                 orgId={orgId}
@@ -408,7 +559,11 @@ export default function GrowthView() {
               </section>
             ))}
           {(view === "channels" || view === "overview") && (
-            <GrowthChannels result={result} setChannel={setChannel} />
+            <GrowthChannels
+              data={data}
+              result={result}
+              setChannel={setChannel}
+            />
           )}
           {view === "connections" && (
             <GrowthConnections orgId={orgId} data={data} refresh={refresh} />

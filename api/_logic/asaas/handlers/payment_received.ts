@@ -1,3 +1,4 @@
+import {emit20} from '../../../_operations/events20.js';
 import { db } from '../../../_utils/firebase.js';
 import { sendPagamentoRecebidoEmail } from '../../../../src/services/emailService.js';
 import { logEmailHistory } from '../../../_utils/emailLogger.js';
@@ -87,6 +88,11 @@ export async function handlePaymentReceived(
       ...(region ? { regionName: region.name, regionLat: region.lat, regionLon: region.lon } : {}),
       attribution: clientData.attribution || {},
     }, { merge: true });
+    const attribution=clientData.attribution || {};
+    await emit20(orgId,{id:transactionId,type:'payment_confirmed',source:'asaas',occurredAt:paidAt,
+      correlation:attribution.journeySiteId && attribution.sessionId ? JSON.stringify([attribution.journeySiteId,attribution.sessionId]):transactionId,
+      product:clientData.offerId,channel:attribution.utmSource||attribution.source,campaign:attribution.utmCampaign||attribution.campaign,
+      amountCents:Math.round(amount*100),currency:'BRL'});
   }
 
   // --- ENVIO DE E-MAIL ---

@@ -1,3 +1,4 @@
+import { buyersInWindow } from "./cohorts14.js";
 import { FieldPath, Filter, type CollectionReference } from "firebase-admin/firestore";
 import { orgRef } from "../_operations/store.js";
 import { OperationsError } from "../_operations/errors.js";
@@ -147,7 +148,7 @@ export async function growthOverview(
   const products: GrowthProduct[] = offers.docs.slice(0, 1000).map((doc) => ({
     id: doc.id,
     name: String(doc.get("name") || doc.id),
-    niche: String(doc.get("niche") || ""),
+    niche: String(doc.get("niche") || doc.get("productConfig.businessNiche") || ""),
     kind: doc.get("productType") === "affiliate" ? "affiliate" : "own",
   }));
   for (const post of publications.docs.slice(0, 5000)) {
@@ -180,6 +181,13 @@ export async function growthOverview(
       existing.niche = String(doc.get("niche") || "");
     }
   }
+  const customers = buyersInWindow();
+  for (const doc of orders.docs.slice(0, 10000)) {
+    const cents = Math.round(Number(doc.get("amount")) * 100);
+    const at = Number(doc.get("paidAt"));
+    if (doc.get("status") === "paid" && Number.isSafeInteger(cents) && cents > 0 && at >= range.start && at <= range.end)
+      customers.add("Digital", doc.get("clientId"), at, cents);
+  }
   const cleanOrders: GrowthOrder[] = orders.docs.slice(0, 10000).map((doc) => ({
     id: doc.id,
     offerId: String(doc.get("offerId") || doc.get("productId") || ""),
@@ -207,6 +215,7 @@ export async function growthOverview(
     })),
   );
   return {
+    cohorts: customers.summary(),
     observations: observations.docs.slice(0, 15000).map((d) => ({
       id: d.id,
       ...d.data(),
@@ -263,7 +272,7 @@ async function loadFunnelProducts(orgId: string): Promise<GrowthProduct[]> {
   const products: GrowthProduct[] = offers.docs.slice(0, 1000).map((doc) => ({
     id: doc.id,
     name: String(doc.get("name") || doc.id),
-    niche: String(doc.get("niche") || ""),
+    niche: String(doc.get("niche") || doc.get("productConfig.businessNiche") || ""),
     kind: doc.get("productType") === "affiliate" ? "affiliate" : "own",
   }));
   for (const post of publications.docs.slice(0, 5000)) {

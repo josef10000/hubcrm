@@ -10,7 +10,6 @@ import type { OperationsController } from './useOperationsCenter';
 import {
   type Plan,
   type Member,
-  autonomy,
   latest,
   emptyMember,
   cyclic,
@@ -196,19 +195,10 @@ export function MemberEditor({
           A hierarquia não concede permissão para delegar.
         </p>
         <div className="ops-form-columns">
-          <Field label="Autonomia proposta">
-            <HubSelect
-              aria-label="Autonomia proposta"
-              value={draft.level}
-              onChange={(e) => set({ ...draft, level: Number(e.target.value) })}
-            >
-              {autonomy.map((label, i) => (
-                <option key={label} value={i}>
-                  {i} · {label}
-                </option>
-              ))}
-            </HubSelect>
-          </Field>
+          <div className="ops-field">Autonomia efetiva
+            <strong>{agent.enabled ? pilot.level + ' · ' + pilotLevels[pilot.level] : 'Agente desativado'}</strong>
+            <small>Altere a permissão apenas no cadastro do agente.</small>
+          </div>
           <Field label="Tarefas simultâneas previstas">
             <HubSelect
               aria-label="Tarefas simultâneas previstas"

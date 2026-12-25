@@ -1,3 +1,5 @@
+import {emit20} from './events20.js';
+import { FieldValue } from 'firebase-admin/firestore';
 import { chatUsage } from '../../src/shared/operations/chatUsage.js';
 import { moveBudget, reservation, type AgentLedger } from '../../src/shared/operations/agentBudget.js';
 import { allowsTool, pilotFor, pilotGate } from '../../src/shared/operations/pilot.js';
@@ -120,7 +122,7 @@ export async function claimExecution(orgId: string, workerId: string) {
       const data = snapshot.data();
       const agent = agents.get(data.agentId);
       const provider = agent ? providers.get(agent.provider) : undefined;
-      return agent?.enabled === true && pilotGate(agent, data, now) === 'open' && Boolean(agent.model) && provider?.enabled === true && provider.credentialConfigured === true &&
+      return agent?.enabled === true && pilotGate(agent, data, now) === 'open' && Boolean(agent.model) && provider?.enabled === true && provider.status !== 'error' && provider.credentialConfigured === true &&
         (agent.provider !== 'opencode-go' || data.kind === 'coding');
     });
     if (!eligible.length) return { execution: null };
@@ -334,7 +336,11 @@ export async function changeExecution(orgId: string, id: string, action: string)
     for (const [bucket, balance] of balances) transaction.set(usageRef(orgId, bucket), { ...balance, updatedAtMs: now }, { merge: true });
     const settlesPrimary = data.status === 'running' && data.settled !== true;
     transaction.update(ref, { status: target, updatedAtMs: now, leaseExpiresAtMs: 0, leaseTokenHash: '',
-      ...(action === 'retry' ? { errorCode: '', resultText: '', settled: false, authorizedAtMs: 0, authorizedVersion: 0 } : { finishedAtMs: now }),
+      // Keep settled spending in the usage ledger, never in the next attempt's counters.
+      ...(action === 'retry' ? { errorCode: '', resultText: '', settled: false, authorizedAtMs: 0, authorizedVersion: 0,
+        reservedCents: 0, inputTokens: FieldValue.delete(), outputTokens: FieldValue.delete(), actualCostCents: FieldValue.delete(),
+        costEstimated: FieldValue.delete(), startedAtMs: FieldValue.delete(), finishedAtMs: FieldValue.delete(),
+        runModel: FieldValue.delete(), runProvider: FieldValue.delete() } : { finishedAtMs: now }),
       ...(settlesPrimary ? { actualCostCents: count(data.reservedCents), costEstimated: true, settled: true } : {}) });
     const cancelledIds = new Set([id, ...descendants.filter(child => !['completed', 'failed', 'cancelled'].includes(String(child.data().status))).map(child => child.id)]);
     for (const child of descendants) if (cancelledIds.has(child.id)) {
@@ -348,6 +354,10 @@ export async function changeExecution(orgId: string, id: string, action: string)
   if (action === 'approve' || action === 'cancel') {
     const snapshot = await ref.get();
     const parentId = snapshot.data()?.parentExecutionId;
+    if (action === 'approve') await emit20(orgId, {
+      source: 'operations', type: 'task_completed', id: id + ':approved',
+      correlation: parentId || id, occurredAt: snapshot.data()?.updatedAtMs || Date.now(),
+    });
     if (typeof parentId === 'string') await queueParentConsolidation(orgId, parentId);
   }
   return result;

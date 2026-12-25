@@ -25,13 +25,13 @@ const fallbackColors = ['#45c5d8', '#54bb82', '#cc83d8', '#d7a44c', '#ec806e', '
 function safeDate(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (value && typeof value === 'object' && 'toMillis' in value && typeof value.toMillis === 'function') {
-    try { return value.toMillis(); } catch { return Date.now(); }
+    try { const time = value.toMillis(); return Number.isFinite(time) ? time : 0; } catch { return 0; }
   }
   if (typeof value === 'string') {
     const parsed = Date.parse(value);
     if (Number.isFinite(parsed)) return parsed;
   }
-  return Date.now();
+  return 0;
 }
 
 function boundedText(value: unknown, fallback: string, max = 120) {
@@ -71,13 +71,40 @@ export function parseOfficeRuntime(raw: Record<string, unknown>): OfficeRuntimeS
     if (!entry || typeof entry !== 'object') return [];
     const item = entry as Record<string, unknown>;
     const title = boundedText(item.title, '', 100);
-    if (!title) return [];
-    return [{ id: boundedText(item.id, `event-${index}-${safeDate(item.occurredAt)}`, 100), occurredAt: safeDate(item.occurredAt), title, detail: boundedText(item.detail, '', 180) || undefined, agentId: boundedText(item.agentId, '', 80) || undefined }];
+    const occurredAt = safeDate(item.occurredAt);
+    if (!title || occurredAt <= 0 || occurredAt > Date.now()) return [];
+    return [{ id: boundedText(item.id, `event-${index}-${occurredAt}`, 100), occurredAt, title, detail: boundedText(item.detail, '', 180) || undefined, agentId: boundedText(item.agentId, '', 80) || undefined }];
   }) : [];
   const publication = raw.lastPublicationAt;
   if (typeof publication === 'number' && Number.isSafeInteger(publication) && publication > 0)
     events.unshift({id:'publication-'+publication, occurredAt:publication, title:'Publicação confirmada'});
   return { mode: 'live', updatedAt: safeDate(raw.updatedAt), agents, events };
+}
+
+// Heartbeats report current work, not completion. Keep only transitions observed
+// between two consecutive, fresh snapshots in this session.
+export function withOfficeTransitions(previous: OfficeRuntimeSnapshot | null, next: OfficeRuntimeSnapshot, now: number) {
+  if (!previous || previous.updatedAt > next.updatedAt || previous.updatedAt <= 0
+    || next.updatedAt > now || now - previous.updatedAt >= 120_000) return next;
+  const prior = new Map(previous.agents.map(agent => [agent.id, agent]));
+  const changes: OfficeRuntimeEvent[] = [];
+  for (const agent of next.agents) {
+    const before = prior.get(agent.id);
+    if (!before || before.status === 'offline' || !agent.taskPath || next.updatedAt === previous.updatedAt) continue;
+    const switched = agent.taskPath !== before.taskPath;
+    const changed = switched || agent.status !== before.status;
+    const label = changed && agent.status === 'working' ? 'Em execução'
+      : changed && agent.status === 'review' ? 'Aguardando revisão'
+      : changed && agent.status === 'blocked' ? 'Tarefa bloqueada'
+      : agent.status !== 'offline' && agent.artifactPath && (switched || agent.artifactPath !== before.artifactPath)
+        ? 'Entrega vinculada' : '';
+    if (label && !next.events.some(event => event.agentId === agent.id && event.occurredAt > previous.updatedAt)) {
+      changes.push({ id: `observed-${agent.id}-${next.updatedAt}`, agentId: agent.id, occurredAt: next.updatedAt,
+        title: `${agent.name} · ${label}` });
+    }
+  }
+  const recent = previous.events.filter(event => event.id.startsWith('observed-') && now - event.occurredAt < 120_000);
+  return { ...next, events: [...changes, ...next.events, ...recent].sort((a,b) => b.occurredAt - a.occurredAt).slice(0,40) };
 }
 
 // Keep a lost live feed distinct from an office that has never been connected.
@@ -103,8 +130,9 @@ export function useOfficeRuntime(orgId: string | null | undefined) {
     setState({ loading: true, snapshot: null, error: false });
     return onSnapshot(doc(db, 'organizations', orgId, 'agent_office', 'runtime'), snapshot => {
       const data = snapshot.exists() ? parseOfficeRuntime(snapshot.data()) : null;
+      const now = Date.now();
       setState(previous => !data && previous.snapshot
-        ? lostFeed(previous) : { loading: false, snapshot: data, error: false });
+        ? lostFeed(previous) : { loading: false, snapshot: data && !previous.error ? withOfficeTransitions(previous.snapshot, data, now) : data, error: false });
     }, () => setState(lostFeed));
   }, [orgId]);
   useEffect(() => {

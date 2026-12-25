@@ -1,3 +1,4 @@
+import { Rehearsal } from './Rehearsal';
 import {Link} from 'react-router-dom'
 import { useState } from 'react';
 import { brl, quantity } from '../laboratory';
@@ -21,7 +22,7 @@ export default function Sandbox() {
       (k) =>
         shop[k] >= 0 &&
         shop[k] <= (fields[k].includes('%') ? 100 : 1e7) &&
-        (k === 'price' || Number.isInteger(shop[k])),
+        (k === 'price' ? Number(shop[k].toFixed(2)) === shop[k] : Number.isInteger(shop[k])),
     );
   const r = trial(shop);
   return (
@@ -51,6 +52,7 @@ export default function Sandbox() {
             {fields[k]}
             <input
               type="number"
+              step={k === "price" ? 0.01 : 1}
               min="0"
               max={fields[k].includes('%') ? 100 : 1e7}
               className="mt-2 block w-full rounded-xl p-2"
@@ -103,10 +105,11 @@ export default function Sandbox() {
               : 'Compras · estoque suficiente.'}
           </p>
           <p>Financeiro · conferir {brl(r.returned * shop.price)} em estornos.</p>
+          <Rehearsal key={JSON.stringify(shop)} shop={shop} />
         </div>
       ) : (
         <p role="alert">
-          Informe o produto, contagens inteiras positivas ou zero e percentuais inteiros entre 0 e 100.
+          Informe o produto, preço com até duas casas decimais, contagens inteiras positivas ou zero e percentuais inteiros entre 0 e 100.
         </p>
       )}
       {valid&&<Link className="block text-primary-400" to="/business?tab=studio&tool=blueprint" state={{experiment:{title:shop.name,price:shop.price}}}>Usar nome e preço no Hub Blueprint →</Link>}

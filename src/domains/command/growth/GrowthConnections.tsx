@@ -140,7 +140,7 @@ export function GrowthConnections({
                 >
                   <strong>{c.name}</strong>
                   <span className={"growth-status status-" + c.status}>
-                    {c.status === "verified"
+                    {c.shield && c.shield.phase !== "normal" ? "Suspensa · Hub Shield" : c.status === "verified"
                       ? "Verificada"
                       : c.status === "disabled"
                         ? "Desativada"

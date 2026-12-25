@@ -1,13 +1,12 @@
 import { Activity, ArrowUpRight } from "lucide-react";
 import type { GrowthOverview } from "@/shared/growth/contracts";
 import { money, number, pct, selectGrowth } from "./growthModel";
-const dateKey = (date: Date) =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
+const dateKey = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 export function GrowthSummary({
   data,
   result,
@@ -21,25 +20,21 @@ export function GrowthSummary({
   onConnections: () => void;
   onDay: (day: string) => void;
 }) {
-  const series = Array.from(
-    new Set(
-      result?.paid.map((order) => dateKey(new Date(order.paidAt!))) || [],
-    ),
-  )
-    .sort()
-    .map((day) => ({
-      day,
-      revenue: result!.paid
-        .filter((order) => dateKey(new Date(order.paidAt!)) === day)
-        .reduce(
-          (sum, order) =>
-            sum +
-            (order.kind === "affiliate"
-              ? (order.commissionCents || 0) / 100
-              : order.amount),
-          0,
-        ),
-    }));
+  const amounts = new Map<string, number>();
+  if (view === "overview")
+    for (const order of result.paid) {
+      if (!order.paidAt) continue;
+      const day = dateKey.format(order.paidAt);
+      const value =
+        order.kind === "affiliate"
+          ? (order.commissionCents || 0) / 100
+          : order.amount;
+      amounts.set(day, (amounts.get(day) || 0) + value);
+    }
+  const series = [...amounts]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, revenue]) => ({ day, revenue }));
+  const maximum = Math.max(1, ...amounts.values());
   return (
     <>
       {" "}
@@ -54,8 +49,12 @@ export function GrowthSummary({
         </article>
         <article className="hub-metric-tile">
           <span data-hub-metric-label="true">Comissões confirmadas</span>
-          <strong data-hub-metric-value="true">{money(result.commissions)}</strong>
-          <small data-hub-metric-note="true">Receita de produtos afiliados</small>
+          <strong data-hub-metric-value="true">
+            {money(result.commissions)}
+          </strong>
+          <small data-hub-metric-note="true">
+            Receita de produtos afiliados
+          </small>
         </article>
         <article className="hub-metric-tile">
           <span data-hub-metric-label="true">Conversão observada</span>
@@ -63,24 +62,36 @@ export function GrowthSummary({
             {pct(result.paid.length, result.count("session_started"))}
           </strong>
           <small data-hub-metric-note="true">
-            {number(result.count("session_started"))} sessões diárias/produto
+            {result.count("session_started")
+              ? number(result.paid.length) +
+                " vendas / " +
+                number(result.count("session_started")) +
+                " sessões diárias por produto"
+              : "Sem base de sessões"}
           </small>
         </article>
         <article className="hub-metric-tile">
-          <span data-hub-metric-label="true">Origem de conteúdo conhecida</span>
-          <strong data-hub-metric-value="true">{pct(result.known, result.paid.length)}</strong>
+          <span data-hub-metric-label="true">Canal identificado</span>
+          <strong data-hub-metric-value="true">
+            {pct(result.known, result.paid.length)}
+          </strong>
           <small data-hub-metric-note="true">
             {number(result.known)} de {number(result.paid.length)} vendas
           </small>
         </article>
       </div>
+      {result.duplicates > 0 && (
+        <p role="status" className="growth-footnote">
+          Registros duplicados ignorados no período · {result.duplicates}
+        </p>
+      )}
       {view === "overview" && (
         <div className="growth-overview-grid">
           <section className="growth-panel">
             <header className="growth-panel-heading">
               <div>
                 <span className="growth-eyebrow">RESULTADOS NO TEMPO</span>
-                <h2>Receita que encontrou seu caminho</h2>
+                <h2>Receita diária por pagamento</h2>
               </div>
               <ArrowUpRight />
             </header>
@@ -90,6 +101,7 @@ export function GrowthSummary({
                   <button
                     key={point.day}
                     title={point.day + " · " + money(point.revenue)}
+                    aria-label={point.day + " · " + money(point.revenue)}
                     onClick={() => {
                       onDay(point.day);
                     }}
@@ -97,12 +109,7 @@ export function GrowthSummary({
                     <span
                       style={{
                         height:
-                          Math.max(
-                            3,
-                            (point.revenue /
-                              Math.max(...series.map((s) => s.revenue))) *
-                              100,
-                          ) + "%",
+                          Math.max(3, (point.revenue / maximum) * 100) + "%",
                       }}
                     />
                     <small>{point.day.slice(8)}</small>
@@ -128,7 +135,7 @@ export function GrowthSummary({
             <h2>A qualidade do caminho</h2>
             <dl>
               <div>
-                <dt>Vendas sem origem de conteúdo</dt>
+                <dt>Vendas sem canal identificado</dt>
                 <dd>{number(result.paid.length - result.known)}</dd>
               </div>
               <div>

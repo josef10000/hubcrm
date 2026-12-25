@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDecisionFindings } from './DecisionCenter';
+import { buildDecisionFindings, decisionOutcome, decisionContext } from './DecisionCenter';
 import type { ApprovalRequest, LaunchPlan } from './operations/operationModel';
 
 describe('decision center', () => {
@@ -13,4 +13,16 @@ describe('decision center', () => {
     expect(result.map(item => item.id)).toEqual(['approval-a', 'launch-p', 'product-x', 'missing-source']);
     expect(result[0].href).toBe('/operation-desk?review=a');
   });
+});
+
+it('uses only confirmed post-decision payments for the linked offer', () => {
+  const request = { status: 'approved', productId: 'p', decidedAt: 100 } as ApprovalRequest;
+  const sale = { origin: 'Digital', productId: 'p', at: 101, cents: 230, estimated: false, channel: 'web', status: 'paid' };
+  expect(decisionOutcome(request, [sale, { ...sale, status: 'refunded' }, { ...sale, estimated: true },
+    { ...sale, productId: 'q' }, { ...sale, at: 100 }, { ...sale, origin: 'Físico' }]))
+    .toEqual({ paid: 1, cents: 230, refunds: 1 });
+  expect(decisionOutcome({ ...request, productId: undefined }, [sale])).toBeNull();
+  expect(decisionOutcome(request, [])).toBeNull();
+  const [finding] = buildDecisionFindings([], [], [], [{ ...sale, status: 'refunded' }]);
+  expect(decisionContext(finding).upside).toContain('devolução');
 });

@@ -1,3 +1,4 @@
+import {EventCheck} from './EventCheck';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
@@ -8,11 +9,11 @@ import { checks, compareCopies } from './diagnostics';
 import { Preview } from './MediaProposal';
 
 const link = 'text-sm text-primary-400 hover:underline disabled:opacity-40';
-export default function Homologation(props: { data?: Overview | null; stale: boolean }) {
+export default function Homologation(props: { orgId?:string;data?: Overview | null; stale: boolean }) {
   const privacy = useHubPrivacy();
   return privacy ? <p>Diagnóstico protegido · ****</p> : <Panel {...props} />;
 }
-function Panel({ data, stale }: { data?: Overview | null; stale: boolean }) {
+function Panel({ data, stale,orgId }: { orgId?:string;data?: Overview | null; stale: boolean }) {
   const [now, setNow] = useState(Date.now);
   const [text, setText] = useState('');
   const intent = parseMediaIntent(text);
@@ -62,6 +63,7 @@ function Panel({ data, stale }: { data?: Overview | null; stale: boolean }) {
           Baixar diagnóstico sem identificadores
         </button>
       </div>
+      {orgId&&<EventCheck key={orgId} orgId={orgId}/>}
       <div className="grid gap-x-8 md:grid-cols-2">
         {rows.map(({ name, state }) => (
           <div className="flex justify-between gap-2 border-b border-current/10 py-3 text-sm" key={name}>
