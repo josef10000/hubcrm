@@ -112,6 +112,11 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
     }
     const queueId = b.queueId === undefined ? undefined : z.string().uuid().parse(b.queueId);
     if (queueId && (b.queueUid !== uid || b.queueOrg !== org)) return res.status(403).end();
+    if (b.op === 'operations48') {
+      if (!owner) return res.status(403).end();
+      const { operations48 } = await import('./operations48.js');
+      return res.json(await operations48(org, uid, b));
+    }
     if (b.op === 'channelReport38') {
       if (!owner) return res.status(403).end();
       const product = z
@@ -120,7 +125,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         .parse(b.productId);
       const root = db.collection('organizations').doc(org);
       if (!(await root.collection('offers').doc(product).get()).exists) return res.status(404).end();
-      const orders = await root
+      let query = root
         .collection('orders')
         .where('offerId', '==', product)
         .select(
@@ -134,17 +139,11 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           'journey.identityConflict',
           'journey.lastTouch',
         )
-        .limit(5001)
-        .get();
-      if (orders.size > 5000)
-        return res
-          .status(422)
-          .json({
-            error:
-              'Histórico acima de 5.000 pedidos. A consolidação exige processamento no servidor de dados.',
-          });
+        .orderBy('__name__');
+      if(b.after) query=query.startAfter(z.string().regex(/^[^/]{1,512}$/).parse(b.after));
+      const orders=await query.limit(501).get();
       const { monthly38 } = await import('../../src/shared/channel38.js');
-      return res.json(monthly38(orders.docs.map((d) => d.data())));
+      return res.json({...monthly38(orders.docs.slice(0,500).map(d=>d.data())),after:orders.size>500?orders.docs[499].id:null});
     }
     if (b.op === 'economics38') {
       if (!owner) return res.status(403).end();

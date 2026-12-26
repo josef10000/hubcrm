@@ -63,7 +63,7 @@ export async function productAccess(req: VercelRequest, res: VercelResponse) {
       return res.status(403).json({ error: 'Este acesso expirou ou não está autorizado.' });
     }
     const order = (await org.collection('orders').doc(paymentId).get()).data();
-    if (!order || order.clientId !== clientId || order.paymentId !== paymentId ||
+    if (!order || ['chargeback','refunded','returned'].includes(order.status) || order.clientId !== clientId || order.paymentId !== paymentId ||
         typeof order.offerId !== 'string' || !documentId.test(order.offerId)) {
       return res.status(403).json({ error: 'Pedido não autorizado.' });
     }

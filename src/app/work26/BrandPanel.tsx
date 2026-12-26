@@ -1,3 +1,4 @@
+import Operations48 from './Operations48';
 import { Channels38, type Report38 } from './Channels38';
 import { useWrite38 } from '@/shared/offline38';
 import { useEffect, useState } from 'react';
@@ -105,6 +106,7 @@ function Passport({ id, close }: { id: string; close: () => void }) {
       {data && (
         <div className="space-y-2">
           {data.partial && <p>Amostra parcial · até 200 registros por fonte.</p>}
+          <Operations48 productId={id}/>
           <strong>
             {data.gross.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} · {data.paid} pedidos
             pagos

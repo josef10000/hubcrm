@@ -58,14 +58,15 @@ vi.mock('../_utils/firebase.js', () => {
     db: {
       runTransaction: (fn: Function) => {
         if (transactionImpl) return transactionImpl(fn);
-        const t = {
-          get: ({id}: {id: string}) => Promise.resolve({ data: () => webhookEventsStore[id] }),
+        const writes: Promise<unknown>[]=[]; const t = {
+          get: ({id}: {id: string}) => Promise.resolve({ get:(key:string)=>webhookEventsStore[id]?.[key], data: () => webhookEventsStore[id] }),
           set: ({id}: {id: string}, data: Record<string, unknown>) => { webhookEventsStore[id] = data; },
-          update: ({id}: {id: string}, data: Record<string, unknown>) => {
+          update: (ref: {id: string;update?:(data:unknown)=>Promise<unknown>}, data: Record<string, unknown>) => {
+            const {id}=ref; if(!id&&ref.update)writes.push(ref.update(data));
             webhookEventsStore[id] = { ...webhookEventsStore[id], ...data };
           },
         };
-        return fn(t);
+        return Promise.resolve(fn(t)).then(async result=>{await Promise.all(writes);return result;});
       },
       collectionGroup: () => collectionGroupResult,
       collection: (name: string) => ({

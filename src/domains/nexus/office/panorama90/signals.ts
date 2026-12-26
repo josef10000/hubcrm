@@ -6,6 +6,8 @@ export function commerceSignals() {
   let previous: CityData60 | undefined;
   let shops: CityData60['products'] = [];
   let lowStock = false;
+  let highlightUntil=0;
+  let featured='';
   let launchUntil = 0;
   let physicalUntil = 0,
     digitalUntil = 0,
@@ -27,17 +29,19 @@ export function commerceSignals() {
           for (const p of data.products) {
             const prior = before.get(p.id);
             if (prior === undefined || p.sales === undefined || p.sales <= prior) continue;
+            featured=p.id;
+            highlightUntil=now+12000;
             if (p.kind === 'physical') physicalUntil = now + 16000;
             if (['digital', 'saas', 'course'].includes(p.kind)) digitalUntil = now + 16000;
           }
         }
       } else {
-        launchUntil = physicalUntil = digitalUntil = connectedUntil = 0;
+        highlightUntil = launchUntil = physicalUntil = digitalUntil = connectedUntil = 0;
       }
       previous = data;
     }
     return {
-      shops, lowStock, launch: now < launchUntil,
+      featured:now<highlightUntil?featured:'', shops, lowStock, launch: now < launchUntil,
       dispatch: Math.max(0, physicalUntil - now),
       digital: now < digitalUntil,
       connected: now < connectedUntil,

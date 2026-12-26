@@ -1,3 +1,4 @@
+import { assessment48 } from '@/shared/operations48';
 import { authFetch } from '@/lib/authFetch';
 import { useState } from 'react';
 import { type Costs38, type Sales38, contribution38 } from '@/shared/channel38';
@@ -16,26 +17,37 @@ const input = 'w-full rounded-lg border border-current/20 p-2 bg-transparent';
 export function Channels38({ id, report }: { id: string; report: Report38 }) {
   const write = useWrite38();
   const [costs, set] = useState(report.costs);
-  const [extended, load] = useState<Pick<Report38, 'sales' | 'skipped'>>();
+  const [extended, load] = useState<Pick<Report38, 'sales' | 'skipped'> & { after: string | null }>();
   const { sales, skipped } = extended || report;
-  const partial = report.partial && !extended;
+  const partial = report.partial && (!extended || !!extended.after);
   async function complete() {
     wait(true);
     tell('');
     try {
       const r = await authFetch('/api/system_handler?action=mail28', {
         method: 'POST',
-        body: JSON.stringify({ op: 'channelReport38', productId: id }),
+        body: JSON.stringify({ op: 'channelReport38', productId: id, after: extended?.after }),
       });
       if (!r.ok) {
-        tell(
-          r.status === 422
-            ? 'Histórico acima de 5.000 pedidos. Consolidação indisponível.'
-            : 'Consulta indisponível.',
-        );
+        tell('Consulta indisponível.');
         return;
       }
-      load(await r.json());
+      const batch = await r.json();
+      const combined = new Map<string, Sales38>();
+      for (const row of [...(extended?.sales || []), ...batch.sales]) {
+        const key = JSON.stringify([row.month, row.source]);
+        const old = combined.get(key);
+        if (old) {
+          old.count += row.count;
+          old.gross += row.gross;
+          old.refund += row.refund;
+        } else combined.set(key, { ...row });
+      }
+      load({
+        sales: [...combined.values()],
+        skipped: (extended?.skipped || 0) + batch.skipped,
+        after: batch.after,
+      });
     } catch {
       tell('Confira sua conexão.');
     } finally {
@@ -70,6 +82,7 @@ export function Channels38({ id, report }: { id: string; report: Report38 }) {
   return (
     <details className="space-y-3 border-y border-current/10 py-3">
       <summary className="cursor-pointer font-semibold">Rentabilidade por canal</summary>
+      <p className="font-semibold">{assessment48(sales, costs, partial || !!skipped)}</p>
       <p className="text-xs">
         Checkout próprio · mês do pagamento em Brasília. Origem UTM ou último toque. Estimativa com custos
         informados. Estornos reduzem receita, mas mantêm taxa e custo do pedido.
@@ -89,9 +102,9 @@ export function Channels38({ id, report }: { id: string; report: Report38 }) {
       </label>
       {partial && (
         <p className="text-amber-400">
-          Amostra de 200 pedidos. A margem mensal fica oculta para evitar resultados incompletos.{' '}
+          Amostra parcial. A margem mensal fica oculta para evitar resultados incompletos.{' '}
           <button type="button" className="text-primary-400" disabled={busy} onClick={complete}>
-            Consultar histórico completo (até 5.000 pedidos)
+            {extended ? 'Continuar histórico' : 'Consultar histórico'} · até 500 pedidos por vez
           </button>
         </p>
       )}

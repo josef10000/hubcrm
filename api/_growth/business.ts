@@ -83,7 +83,7 @@ async function collect(orgId: string, range: ReturnType<typeof period>) {
         : refund
           ? 0
           : origin === 'Digital'
-            ? Math.round(Number(row.amount) * 100)
+            ? Math.round(Number(row.amount) * 100) - (row.refundCents ?? 0)
             : Number(row.commissionCents);
       if (!Number.isSafeInteger(cents) || cents < 0) {
         invalid++;

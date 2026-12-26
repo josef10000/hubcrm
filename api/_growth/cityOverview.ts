@@ -110,7 +110,7 @@ async function collect(org:string,day:string):Promise<CityData60>{
     });
   const [base,digital,affiliate,physical,movements,daily]=await Promise.all([
     catalogCache.get(org,()=>catalog(org)),
-    today('orders','paidAt',['status','paymentId','offerId','amount']),
+    today('orders','paidAt',['status','paymentId','offerId','amount','refundCents']),
     today('growth_affiliate_orders','paidAt',['status','productId','commissionCents']),
     today('ecommerce_orders','paidAt',['status','lines','totalCents','subtotalCents','discountCents','shippingCents','refundCents']),
     today('ecommerce_movements','createdAt',['kind','referenceId']),
@@ -146,7 +146,7 @@ async function collect(org:string,day:string):Promise<CityData60>{
     for(const [source,orders] of [['digital',digital],['affiliate',affiliate]] as const){
       for(const order of orders){
         if(order.status!=='paid')continue;
-        const cents=source==='digital'?Math.round(Number(order.amount)*100):Number(order.commissionCents);
+        const cents=source==='digital'?Math.round(Number(order.amount)*100)-Number(order.refundCents??0):Number(order.commissionCents);
         if(!Number.isSafeInteger(cents)||cents<=0)continue;
         const payment=String(order.paymentId??'');
         if(payment&&payments.has(payment))continue;

@@ -81,7 +81,7 @@ export async function passport(org: string, id: string) {
     (i) =>
       paid
         .filter((o) => o.paidAt > now - (i + 1) * week && o.paidAt <= now - i * week)
-        .reduce((sum, o) => sum + Math.round(o.amount * 100), 0) / 100,
+        .reduce((sum, o) => sum + (Math.round(o.amount * 100) - (o.refundCents ?? 0)), 0) / 100,
   );
   return {
     economics: {
@@ -96,7 +96,7 @@ export async function passport(org: string, id: string) {
           .trim()
           .toLowerCase()
           .slice(0, 64);
-        map.set(source, (map.get(source) || 0) + Math.round(o.amount * 100));
+        map.set(source, (map.get(source) || 0) + (Math.round(o.amount * 100) - (o.refundCents ?? 0)));
         return map;
       }, new Map<string, number>()),
     ],
@@ -104,7 +104,7 @@ export async function passport(org: string, id: string) {
     totals,
     events,
     paid: paid.length,
-    gross: paid.reduce((n, o) => n + Math.round(o.amount * 100), 0) / 100,
+    gross: paid.reduce((n, o) => n + (Math.round(o.amount * 100) - (o.refundCents ?? 0)), 0) / 100,
     creativeCount: ads.length,
     campaignCount: mails.length,
     partial: brands.size > 100 || [orders, pieces, ...campaigns].some((q) => q.size > 200),

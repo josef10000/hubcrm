@@ -2227,3 +2227,33 @@ test('Hub 38 sincroniza DNA ao reconectar após fechar o painel',async({page,req
  await expect.poll(()=>received).toBe(1)
  await expect(page.getByText(/Sincronização · 1 pendente/)).toHaveCount(0)
 })
+
+test('Hub 48 abre o registro de operação em tela estreita',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true);
+ await page.route('**/api/**',r=>r.fulfill({json:{}}));
+ await page.route('**/api/system_handler?action=mail28',r=>{
+ const b=r.request().postDataJSON();
+ if(b.op==='passport')return r.fulfill({json:{gross:0,paid:0,events:[],creativeCount:0,campaignCount:0}});
+ if(b.op==='operations48')return r.fulfill({json:b.entry?{saved:{...b.entry,version:1}}:{rows:[],more:false}});
+ return r.fulfill({json:{items:[]}});
+ });
+ await page.goto('/');
+ await page.getByPlaceholder('seu@email.com').fill(email);
+ await page.locator('input[type=password]').fill(password);
+ await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:'Contexto e detalhes'}).click();
+ await selectHubOption(page.getByRole('combobox',{name:'Escolher registro'}),'sample-product');
+ await page.getByText('Passaporte do produto',{exact:true}).click({timeout:10000});
+ await page.getByText('Operação do produto',{exact:true}).click({timeout:10000});
+ await page.setViewportSize({width:390,height:844});
+ await selectHubOption(page.getByRole('combobox',{name:'Área da operação'}),'infra');
+ await page.getByLabel('Fornecedor',{exact:true}).fill('Teste');
+ await page.getByLabel('Recurso',{exact:true}).fill('site.test');
+ await page.getByLabel('Custo mensal (R$)').fill('10,50');
+ await page.getByLabel('Renovação',{exact:true}).fill('2029-01-02');
+ await page.getByText('Revisei os dados e critérios').click();
+ await page.getByRole('button',{name:'Salvar registro'}).click();
+ await expect(page.getByText('Registro salvo.')).toBeVisible();
+ await expect(page.getByText(/Orçamento mensal/)).toContainText('10,50');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

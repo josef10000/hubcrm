@@ -100,6 +100,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // --- DISPATCHER DE EVENTOS ---
     switch (event) {
+      case 'PAYMENT_REFUNDED':
+      case 'PAYMENT_PARTIALLY_REFUNDED':
+      case 'PAYMENT_CHARGEBACK_REQUESTED':
+        if(paymentData) await (await import('./reversal.js')).reversePayment(doc,paymentData,event,eventID);
+        break;
       case 'PAYMENT_CREATED':
         if (paymentData) await handlePaymentCreated(doc, clientData, paymentData);
         break;

@@ -7,6 +7,7 @@ const paymentSchema = z.object({
   id: documentId,
   customer: customerId.optional(),
   subscription: documentId.nullish(),
+  refunds:z.array(z.object({status:z.string(),value:z.number().nonnegative()})).nullish(),
   value: z.number().nonnegative().nullish(),
   netValue: z.number().nullish(),
   dueDate: z.iso.date().nullish(),

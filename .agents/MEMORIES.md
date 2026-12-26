@@ -1477,3 +1477,5 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 
 ## 38
 - Retorno retorno-pre-38.0. Ver docs/HUB_38.md. Fila offline com escopo e versão para DNA, portfólio, lançamento e custos. Lixeiras privadas isoladas da empresarial. Custos mensais por origem no passaporte. Marcos urbanos pelo pico diário observado.
+
+- Ciclo 39–48, retorno-pre-39.0 em 19b4a9dc. Ver docs/HUB_39_48.md. Webhook Asaas agora grava pagamento em transação e trata estorno total, acumulado DONE e reserva por contestação. ledger40 diário/mensal na oferta é incremental, não substitui importação histórica. Rentabilidade pagina 500. Operação do produto no Passaporte reutiliza autenticação mail28 do proprietário e registros versionados por oferta. Licenças e consentimentos são controles internos. Gateway operations48 exige autorização, versão e adaptadores futuros. Não ativar publicação, emissão fiscal, memória ou recuperação automática com um simples registro revisado. Vitrine 2.5D realça produto com incremento observado de venda. Pendências de homologação, legado, automação e integrações no guia.

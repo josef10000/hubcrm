@@ -117,6 +117,17 @@ it.skipIf(!db)(
       launch: { checks: ['test'] },
       channels: [['sem origem', 1990]],
     });
+    const op48={op:'operations48',productId:'product30'};
+    const entry={area:'infra',id:'domain48',kind:'SSL',values:['Site','site.test','15','2028-01-01'],version:0,stage:'Revisado'};
+    expect(await call({...op48,entry})).toMatchObject({saved:{version:1}});
+    await call({...op48,entry},400);
+    expect(await call(op48)).toMatchObject({rows:[{kind:'SSL'}]});
+    await root.collection('clients').doc('client48').set({name:'Cliente teste'});
+    const license={...entry,area:'license',kind:'Mensal',values:['client48','Pro','10','2029-01-01']};
+    expect(await call({...op48,entry:license})).toMatchObject({saved:{opening:{paying:false}}});
+    await call({...op48,entry:{...entry,id:'stop48',area:'privacy',kind:'Revogação',values:['client48','marketing','2029-01-01']}});
+    await call({...op48,entry:{...entry,id:'recover48',area:'recovery',kind:'Pix pendente',values:['client48','pix','2029-01-01']}},400);
+    actor='staff028';await call(op48,403);actor='';
     const costs = {
       op: 'economics38',
       productId: 'product30',
@@ -197,3 +208,23 @@ it.skipIf(!db)(
   },
   20000,
 );
+
+it.skipIf(!db)('concilia estornos acumulados e ignora confirmação atrasada',async()=>{
+ const {reversePayment}=await import('../_logic/asaas/reversal');
+ const {handlePaymentReceived}=await import('../_logic/asaas/handlers/payment_received');
+ const root=db.collection('organizations').doc('reversal48');
+ await root.collection('clients').doc('c').set({asaasCustomerId:'cus'});
+ const c=(await root.collection('clients').get()).docs[0];
+ const base={paymentId:'p',clientId:'c',amount:20,offerId:'offer',paidAt:Date.parse('2026-10-01T16:00:00Z')};
+ const order=root.collection('orders').doc('p'),f=root.collection('transactions').doc('asaas_p');
+ await order.set({...base,status:'paid'});await f.set({...base,netAmount:19});
+ const p={id:'p',customer:'cus',refunds:[{status:'DONE',value:5}]};
+ await reversePayment(c,p,'PAYMENT_PARTIALLY_REFUNDED','a');
+ await reversePayment(c,p,'PAYMENT_PARTIALLY_REFUNDED','b');
+ expect((await f.get()).get('amount')).toBe(15);
+ await reversePayment(c,p,'PAYMENT_REFUNDED','c');
+ await handlePaymentReceived(c,c.data(),p);
+ expect((await order.get()).get('status')).toBe('refunded');
+ expect((await f.get()).get('amount')).toBe(0);
+ expect((await root.collection('offers').doc('offer').collection('ledger40').doc('2026-10').get()).data()).toMatchObject({gross:2000,refund:2000,orders:1});
+});

@@ -81,9 +81,10 @@ function storefront(c: Pen, p: CityProduct60, t: number, opening: boolean) {
 export function commerceLot(c: Pen, seed: number, pulse: Pulse, t: number, failed: boolean) {
   const slot = shopLots.indexOf(seed);
   if (slot >= 0 && pulse.shops.length) {
-    const page = pulse.launch ? 0 : Math.floor(t / 15) % Math.ceil(pulse.shops.length / shopLots.length);
+    const focus=pulse.shops.findIndex(p=>p.id===pulse.featured);
+    const page = focus>=0 ? Math.floor(focus/shopLots.length) : pulse.launch ? 0 : Math.floor(t / 15) % Math.ceil(pulse.shops.length / shopLots.length);
     const product = pulse.shops[page * shopLots.length + slot];
-    if (product) storefront(c, product, t, pulse.launch && slot === 0);
+    if (product) storefront(c, product, t, product.id===pulse.featured || (focus<0&&pulse.launch && slot === 0));
   }
   if (seed === 70) {
     if (pulse.lowStock) {
