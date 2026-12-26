@@ -144,7 +144,10 @@ export function staffSocial(person:TeamActor,time:number,s:Scene):Action {
     const turn=time%31000-side*3200;
     if(nearby&&turn>=0&&turn<2600)
       return {pose:'talk',held:'coffee',bubble:pairTopics[Math.floor(time/31000)%pairTopics.length][side]};
-    return {held:'coffee',pose:time%7800<1800?'drink':'stand'};
+    // Stagger a sip and a brief cup-down pause at the counter.
+    const cycle=(time+side*2900+person.id.length*173)%9700;
+    if(cycle>8100)return {pose:'stand'};
+    return {held:'coffee',pose:cycle<1800?'drink':'stand'};
   }
   if(person.errand==='returnCoffee'&&s.moving)return {held:'coffee'};
   if(s.moving&&nearby&&speaking)return {bubble:'Vamos juntos?'};

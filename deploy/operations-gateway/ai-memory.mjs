@@ -9,9 +9,10 @@ const categories = new Set(['DaVinci','Empresa','Agente','Produto','Nicho','Proj
 const sensitive = /(?:bearer\s+|hubrt_|sk-[\w-]{12}|cfut_|-----BEGIN|password|senha|credential|api.?key|\btoken\b|financeir|\bpix\b|\bcpf\b|\biban\b|conta banc|\b(?:\d[ -]?){13,19}\b)/i;
 const fail = () => { throw new Error('AI_MEMORY_REJECTED'); };
 
-function scope({orgId,userId,agentId}) {
+function scope({orgId,userId,agentId,brandId}) {
   if (!safeId(orgId) || !safeId(agentId) || typeof userId !== 'string' || !/^[\w-]{1,128}$/.test(userId)) fail();
-  const digest = createHash('sha256').update(JSON.stringify([orgId,userId,agentId])).digest('hex');
+  if(brandId!==undefined&&!safeId(brandId))fail();
+  const digest = createHash('sha256').update(JSON.stringify(brandId===undefined?[orgId,userId,agentId]:[orgId,userId,agentId,brandId])).digest('hex');
   return {workspace:'hub',project:'agent-'+digest.slice(0,40),path};
 }
 
@@ -41,7 +42,7 @@ async function request(env, route, token, body) {
 
 function normalize(input, who, now = new Date()) {
   if(input.version!==1 || !Array.isArray(input.memories) || input.memories.length>100 ||
-     ['agentId','orgId','userId'].some(k=>input[k]!==who[k])) fail();
+     ['agentId','orgId','userId','brandId'].some(k=>input[k]!==who[k])) fail();
   const today=now.toISOString().slice(0,10);
   const memories=[];
   for (const {category,title,body,confidence,type,expires=''} of input.memories) {
@@ -76,6 +77,10 @@ export async function recallMemory(config, claim, env=process.env) {
   if (env.HUB_MEMORY_ENABLED!=='true' || execution.source!=='hub' || execution.parentExecutionId ||
       execution.agentId!==agent.id || config.enableCodingTools || !env.HUB_MEMORY_AGENTS?.split(',').includes(agent.id)) return [];
   const who={orgId:config.orgId,userId,agentId:agent.id};
+  if(execution.brandId!==undefined){
+    if(!safeId(execution.brandId)||!env.HUB_MEMORY_BRANDS?.split(',').includes(execution.brandId))return [];
+    who.brandId=execution.brandId;
+  }
   const key=scope(who);
   const page=await request(env,'/api/v1/workspaces/hub/projects/'+key.project+'/pages/'+path,env.HUB_MEMORY_READ_TOKEN);
   if (page.workspace!==key.workspace || page.project!==key.project || page.path!==path) fail();
@@ -84,14 +89,14 @@ export async function recallMemory(config, claim, env=process.env) {
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
-    const [, ,orgId,userId,agentId]=process.argv;
+    const [, ,orgId,userId,agentId,brandId]=process.argv;
     let text='';
     process.stdin.setEncoding('utf8');
     for await (const chunk of process.stdin) {
       text+=chunk;
       if(text.length>512000) fail();
     }
-    console.log(await publishMemory(JSON.parse(text),{orgId,userId,agentId}));
+    console.log(await publishMemory(JSON.parse(text),{orgId,userId,agentId,brandId}));
   } catch {
     console.error('Importação recusada. Confira autorização, escopo, tamanho e conteúdo.');
     process.exitCode=1;

@@ -6,6 +6,8 @@ import { LiftRegistry, reserveLobby, isAccess } from "./phaser/liftTraffic";
 import { fitFurniture } from "./furnitureLayout";
 import {LocalFurniturePicker,useLocalFurniture} from './phaser/LocalFurniture';
 import { useOutsideDismiss } from '@/shared/hooks/useOutsideDismiss';
+import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope'
+import {useHubPrivacy} from '@/shared/hooks/useHubPrivacy'
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
 import { MapPin, ArrowUpDown, Minimize2, Trash2 } from "lucide-react";
@@ -128,6 +130,9 @@ export function OfficeRoom({
 }) {
   const reducedMotion = Boolean(useReducedMotion());
   const art=useLocalFurniture();
+  const {uid,orgId}=useOrgQueryScope()
+  const private35=useHubPrivacy()
+  const friendScope=uid&&orgId&&!private35?'office35:'+JSON.stringify([uid,orgId]):'';
   const [liftOpen,setLiftOpen]=useState(false);
   const liftRef=useRef<HTMLDivElement>(null);
   const outdoor=!!outdoorKey(rawAreas);
@@ -201,7 +206,7 @@ export function OfficeRoom({
       <PhaserOffice
         state={{
           stationAgents:crew.length?[...stationAgents,...crew]:stationAgents,
-          crew, leaderIds:teamSize?new Set(managers.map(a=>a.id)):undefined,
+          crew,friendScope, leaderIds:teamSize?new Set(managers.map(a=>a.id)):undefined,
           floorId, registry, onExhibit, unlocked,
           cameraKey: (presenting ? "tour:" : "floor:") + floorId,
           agents,

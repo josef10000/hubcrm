@@ -5,6 +5,7 @@ import type { OfficeAgent, OfficeArea, OfficeProp, OfficeMeeting } from "../offi
 export interface OfficeSceneState {
   stationAgents?: OfficeAgent[];
   crew?:import('../team60').TeamActor[];
+  friendScope?:string;
   leaderIds?:Set<string>;
   cue?: ReturnType<typeof soundscape>['cue'];
   listen?: ReturnType<typeof soundscape>['listen'];

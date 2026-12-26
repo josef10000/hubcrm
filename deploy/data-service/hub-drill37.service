@@ -1,0 +1,11 @@
+[Unit]
+Description=Hub Central PostgreSQL isolated restore check
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hub/deploy/data-service
+ExecStart=/opt/hub/deploy/data-service/drill37.sh
+UMask=0077
+TimeoutStartSec=2h

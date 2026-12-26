@@ -209,7 +209,7 @@ export default function BrandActions({ brand, close }: { brand?: Brand30; close?
             brand && (
               <>
                 <div className="flex flex-wrap gap-1">
-                  {['Editar marca', 'Produtos e meta', 'Desempenho', 'Arquivar'].map((k) => (
+                  {['Editar marca', 'DNA', 'Produtos e meta', 'Desempenho', 'Arquivar'].map((k) => (
                     <button
                       type="button"
                       key={k}
@@ -221,6 +221,41 @@ export default function BrandActions({ brand, close }: { brand?: Brand30; close?
                     </button>
                   ))}
                 </div>
+                {panel === 'DNA' && (
+                  <form
+                    key={brand.updatedAt}
+                    className="grid gap-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void run('dna31', brand, { dna: Object.fromEntries(new FormData(e.currentTarget)) });
+                    }}
+                  >
+                    <p>
+                      Diretrizes de {brand.name} · exclusivas do proprietário. Não inclua dados pessoais ou
+                      segredos.
+                    </p>
+                    {Object.entries({
+                      audience: 'Público e necessidades',
+                      position: 'Posicionamento e diferencial',
+                      voice: 'Tom de voz e exemplos',
+                      visual: 'Identidade visual',
+                      rivals: 'Concorrentes',
+                      objectives: 'Objetivos e prazos',
+                    }).map(([key, label]) => (
+                      <label key={key}>
+                        {label}
+                        <textarea
+                          className={field}
+                          name={key}
+                          defaultValue={brand.dna31?.[key]}
+                          rows={2}
+                          maxLength={700}
+                        />
+                      </label>
+                    ))}
+                    <button className="hub-button">Salvar DNA</button>
+                  </form>
+                )}
                 {panel === 'Editar marca' && (
                   <form
                     className="grid gap-2"
@@ -247,6 +282,7 @@ export default function BrandActions({ brand, close }: { brand?: Brand30; close?
                 {panel === 'Produtos e meta' && <Portfolio key={brand.revision30} brand={brand} />}
                 {panel === 'Desempenho' && (
                   <>
+                    <Balance33 id={brand.id} />
                     <dl className="grid grid-cols-2 gap-3">
                       {Object.entries(stats).map(([k, v]) => (
                         <div key={k}>
@@ -285,5 +321,63 @@ export default function BrandActions({ brand, close }: { brand?: Brand30; close?
       )}
       {message && <p role="status">{message}</p>}
     </section>
+  );
+}
+function Balance33({ id }: { id: string }) {
+  const { offers = [] } = useCRM();
+  const [result, set] = useState<{
+    partial: boolean;
+    rows: { id: string; income: number; expense: number }[];
+  }>();
+  const [notice, tell] = useState('');
+  const totals = result?.rows.reduce(
+    (a, b) => ({ income: a.income + b.income, expense: a.expense + b.expense }),
+    { income: 0, expense: 0 },
+  );
+  const money = (n: number) => (n / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        className="text-primary-400"
+        disabled={notice === 'Consultando…'}
+        onClick={async () => {
+          tell('Consultando…');
+          try {
+            set(await request({ op: 'balance33', brandId: id }));
+            tell('');
+          } catch {
+            tell('Saldo indisponível. Tente novamente.');
+          }
+        }}
+      >
+        Consultar financeiro · 30 dias
+      </button>
+      {notice && <p role="status">{notice}</p>}
+      {result && totals && (
+        <>
+          {result.partial && <p className="text-amber-400">Amostra incompleta. Não use para fechamento.</p>}
+          {result.rows.length ? (
+            <>
+              <strong>Saldo vinculado {money(totals.income - totals.expense)}</strong>
+              <p>
+                Entradas {money(totals.income)} · saídas {money(totals.expense)}
+              </p>
+              {result.rows.map((row) => (
+                <p key={row.id}>
+                  {offers.find((o) => o.id === row.id)?.name || row.id} · {money(row.income - row.expense)}
+                </p>
+              ))}
+            </>
+          ) : (
+            <p>Sem lançamentos pagos vinculados no período.</p>
+          )}
+          <p className="text-xs">
+            Somente lançamentos pagos ligados aos produtos. Despesas gerais ficam fora. Produtos
+            compartilhados aparecem em cada marca.
+          </p>
+        </>
+      )}
+    </div>
   );
 }

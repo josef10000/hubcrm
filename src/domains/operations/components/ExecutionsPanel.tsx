@@ -5,6 +5,7 @@ import { simulateRequest } from '../requestSimulation';
 import { RequestSimulation } from './RequestSimulation';
 import { pilotGate, allowsTool, pilotFor } from '@/shared/operations/pilot';
 import { toolLabels } from '../operationsMeta';
+import {useProductContext} from '@/shared/context26'
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronRight, Copy, ExternalLink, Plus, RotateCcw, Send, Square, X } from 'lucide-react';
 import { Button } from '@shared/design-system';
@@ -43,19 +44,21 @@ export default function ExecutionsPanel({data,controller,requestSignal=0,selecte
 }
 
 function RequestForm({data,controller,onClose,onSaved}: {data:Overview;controller:OperationsController;onClose:()=>void;onSaved:(id?:string)=>void}) {
+  const {brandId,brands}=useProductContext()
   const [draft,setDraft] = useState<ExecutionInput>({requestKey:crypto.randomUUID(),title:'',instructions:'',agentId:data.agents.find(agent => agent.enabled)?.id || data.agents[0]?.id || '',kind:'coding',source:'hub'});
   const [validation,setValidation] = useState('');
   const agent = data.agents.find(item => item.id === draft.agentId);
   const options = routes(data,draft.kind,Date.now());
   async function submit(event:FormEvent) {
     event.preventDefault();setValidation('');
-    const parsed = executionInputSchema.safeParse(draft);
+    const parsed = executionInputSchema.safeParse(brandId?{...draft,brandId}:draft);
     if (!parsed.success) {setValidation(parsed.error.issues[0]?.message || 'Confira os dados do pedido.');return;}
     const result=await controller.mutate<{execution?:Execution;id?:string}>('create-execution',{request:parsed.data});
     if (result) onSaved(result.execution?.id || result.id);
   }
   return <form className="ops-request-form ops-form" onSubmit={submit}>
     <div className="ops-section-heading"><h3>Novo pedido</h3><Button type="button" variant="ghost" size="sm" aria-label="Fechar novo pedido" onClick={onClose}><X size={16}/></Button></div>
+    {brandId&&<p className="ops-note">Marca de trabalho · {brands.find(b=>b.id===brandId)?.name||'Verificando marca'} · Memória restrita à marca quando habilitada. Altere no seletor global.</p>}
     <Field label="Título do pedido"><input aria-label="Título do pedido" required maxLength={160} value={draft.title} onChange={event => setDraft(current=>({...current,title:event.target.value}))} placeholder="Criar página de vendas do novo produto"/></Field>
     <div className="ops-form-columns"><Field label="Agente do pedido"><HubSelect aria-label="Agente do pedido" required value={draft.agentId} onChange={event => {
       const next=data.agents.find(item=>item.id===event.target.value);setDraft(current=>({...current,agentId:event.target.value,kind:next?.provider==='opencode-go'?'coding':current.kind}));

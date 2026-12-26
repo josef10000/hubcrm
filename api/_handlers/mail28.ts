@@ -103,8 +103,34 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         : null;
     }
     function expose(d: FirebaseFirestore.DocumentData) {
-      const { access, ...publicBrand } = d;
-      return { ...publicBrand, role: roleFor(d), ...(owner ? { access: access || {} } : {}) };
+      const { access, dna31, ...publicBrand } = d;
+      return {
+        ...publicBrand,
+        role: roleFor(d),
+        ...(owner ? { dna31: dna31 ?? null, access: access || {} } : {}),
+      };
+    }
+    if (b.op === 'launch32') {
+      if (!owner) return res.status(403).end();
+      const product = z
+        .string()
+        .regex(/^[^/]{1,180}$/)
+        .parse(b.productId);
+      const checks = z
+        .array(z.enum(['research', 'test', 'automation', 'metrics']))
+        .max(4)
+        .parse(b.checks);
+      const root = db.collection('organizations').doc(org);
+      const ref = root.collection('launch32').doc(product);
+      const version = await db.runTransaction(async (t) => {
+        const [offer, current] = await t.getAll(root.collection('offers').doc(product), ref);
+        if (!offer.exists || (current.get('version') || 0) !== b.version) throw Error();
+        const next = { checks, version: b.version + 1, at: Date.now(), uid };
+        t.set(ref, next);
+        t.create(ref.collection('history').doc(), next);
+        return next.version;
+      });
+      return res.json({ checks, version });
     }
     if (b.op === 'passport') {
       if (!owner) return res.status(403).end();
@@ -134,6 +160,9 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           return 'Cadastro alterado. Atualize a lista.';
         const at = Date.now();
         if (b.op === 'deleteBrand') {
+          const tasks = db.collection('organizations').doc(org).collection('operationExecutions')
+          if (!(await t.get(tasks.where('brandId','==',ref.id).limit(1))).empty)
+            return 'Há um histórico de pedidos de agentes vinculado. Mantenha a marca arquivada.';
           if (b.confirm !== row.name) return 'Digite o nome exato da marca.';
           if (row.productIds?.length || Object.keys(row.access || {}).length)
             return 'Restaure a marca e remova os produtos vinculados e as permissões.';
@@ -156,6 +185,23 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         items: (await brands.where('org', '==', org).get()).docs.flatMap((d) =>
           d.get('archivedAt') ? [{ id: d.id, name: d.get('name'), updatedAt: d.get('updatedAt') }] : [],
         ),
+      });
+    }
+    if (b.op === 'cityBrands') {
+      if (!owner) return res.status(403).end();
+      const docs = await brands
+        .where('org', '==', org)
+        .select('archivedAt', 'name', 'color', 'productIds')
+        .limit(100)
+        .get();
+      return res.json({
+        items: docs.docs
+          .filter((d) => !d.get('archivedAt'))
+          .map((d) => ({
+            name: d.get('name'),
+            color: d.get('color'),
+            productIds: d.get('productIds') || [],
+          })),
       });
     }
     if (b.op === 'brands')
@@ -198,6 +244,51 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
     const metadata = await brand.get();
     const role = roleFor(metadata.data());
     if (!role) return res.status(403).end();
+    if (b.op === 'balance33') {
+      if (!owner) return res.status(403).end();
+      const ids: string[] = metadata.get('productIds') || [];
+      const ledger = db.collection('organizations').doc(org).collection('transactions');
+      const now = Date.now(),
+        cutoff = now - 30 * 86400000;
+      const entries = new Map<string, { income: number; expense: number }>();
+      let partial = false;
+      for (let i = 0; i < ids.length; i += 30) {
+        const rows = await ledger
+          .where('offerId', 'in', ids.slice(i, i + 30))
+          .select('type', 'status', 'offerId', 'paymentDate', 'date', 'amount', 'gatewayFee', 'netAmount')
+          .limit(301)
+          .get();
+        if (rows.size > 300) partial = true;
+        for (const doc of rows.docs.slice(0, 300)) {
+          const r = doc.data(),
+            at = r.paymentDate ?? r.date;
+          if (r.status !== 'PAID' || !(at >= cutoff && at <= now) || !Number.isFinite(r.amount)) continue;
+          const sums = entries.get(r.offerId) || { income: 0, expense: 0 };
+          if (r.type === 'INCOME')
+            sums.income += Math.round(100 * (r.netAmount ?? r.amount - (r.gatewayFee ?? 0)));
+          else if (r.type === 'EXPENSE') sums.expense += Math.round(100 * r.amount);
+          else continue;
+          entries.set(r.offerId, sums);
+        }
+      }
+      return res.json({ partial, rows: [...entries].map(([id, v]) => ({ id, ...v })) });
+    }
+    if (b.op === 'dna31') {
+      if (!owner) return res.status(403).end();
+      const text = z.string().trim().max(700);
+      const dna31 = z
+        .object({ audience: text, position: text, voice: text, visual: text, rivals: text, objectives: text })
+        .strict()
+        .parse(b.dna);
+      await db.runTransaction(async (t) => {
+        const current = (await t.get(brand)).data();
+        if (!current || roleFor(current) !== 'owner' || current.updatedAt !== b.version) throw Error();
+        const at = Date.now();
+        t.update(brand, { dna31, updatedAt: at });
+        t.create(brand.collection('audit').doc(), { action: 'dna31', uid, at });
+      });
+      return res.json({ ok: true });
+    }
     if (b.op === 'portfolio') {
       if (!owner) return res.status(403).end();
       const products = z

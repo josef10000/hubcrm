@@ -2171,6 +2171,8 @@ test('Hub 30 mantém marca entre áreas e exibe estratégia em celular',async({p
  await context.click()
  await selectHubOption(page.getByRole('combobox',{name:'Marca de trabalho'}),'demo-pilot')
  await page.getByRole('button',{name:/Gerenciar marca/}).click()
+ await page.getByRole('button',{name:'DNA',exact:true}).click()
+ await expect(page.getByLabel('Público e necessidades')).toBeVisible()
  await page.getByRole('button',{name:'Editar marca',exact:true}).click()
  await expect(page.getByLabel('Nome',{exact:true}).first()).toHaveValue('Marca piloto')
  await page.getByRole('button',{name:'Produtos e meta'}).click()

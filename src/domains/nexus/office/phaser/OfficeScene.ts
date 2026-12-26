@@ -98,7 +98,9 @@ interface Actor {
 }
 const W = 1000,
   H = 640;
+import {Friends35} from './friends35'
 export class OfficeScene extends Phaser.Scene {
+  private friends35=new Friends35()
   viewport = officeViewport(W, H);
   state: OfficeSceneState;
   private reunion?: {key:string;left:Point;right:Point;metAt?:number};
@@ -1371,6 +1373,9 @@ export class OfficeScene extends Phaser.Scene {
             : time < actor.signalUntil && agent.status !== "review" && agent.status !== "blocked"
               ? " •"
               : "";
+        const meetings=partner&&plan?.partner&&plan.social&&stationary&&leisure&&!departing&&!held&&!this.state.editing?
+          this.friends35.meet(this.state.friendScope||'',agent.id,plan.partner,time,Date.now()):0
+        if(meetings>=2&&actor.hovered)stateBadge.label='Amizade · '+meetings+' dias de encontros'
         const bubble=!actor.hovered && (actor.profileUntil??0)<=time ? social?.bubble : undefined;
         const caption=bubble || (employee
           ? employee.support ? employee.name+" · Apoio local\n"+employee.role : employee.name+" · "+employee.role+"\nEquipe virtual de "+employee.supervisor+(employee.responding?" · Em apoio":briefing?" · Alinhamento":"")

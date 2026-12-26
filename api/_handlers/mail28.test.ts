@@ -74,18 +74,52 @@ it.skipIf(!db)(
     await dep.delete();
     await call({ ...del, confirm: 'Spare' });
     expect((await dep.parent.parent!.get()).exists).toBe(false);
+    const dna = {
+      op: 'dna31',
+      brandId,
+      version: (await call({ op: 'brands' })).items.find((x) => x.id === brandId)!.updatedAt,
+      dna: { audience: 'Teste', position: '', voice: '', visual: '', rivals: '', objectives: '' },
+    };
+    await call(dna);
+    expect((await call({ op: 'brands' })).items.find((x) => x.id === brandId)?.dna31.audience).toBe('Teste');
+    await call({ ...dna, version: -1 }, 400);
     const root = db.collection('organizations').doc('demo');
     await root.collection('offers').doc('product30').set({ name: 'Teste' });
     const portfolio = { op: 'portfolio', brandId, revision: 0, goal: 2000, productIds: ['product30'] };
     await call({ ...portfolio, productIds: ['unknown'] }, 400);
     await call(portfolio);
+    const launch = { op: 'launch32', productId: 'product30', checks: ['test'], version: 0 };
+    await call(launch);
+    await call(launch, 400);
+    await root
+      .collection('transactions')
+      .doc('linked')
+      .set({
+        type: 'INCOME',
+        status: 'PAID',
+        amount: 100,
+        gatewayFee: 3,
+        offerId: 'product30',
+        date: Date.now(),
+      });
+    expect(await call({ op: 'balance33', brandId })).toMatchObject({
+      rows: [{ id: 'product30', income: 9700, expense: 0 }],
+    });
+    expect(await call({ op: 'cityBrands' })).toMatchObject({
+      items: expect.arrayContaining([expect.objectContaining({ productIds: ['product30'] })]),
+    });
     await call(portfolio, 400);
     await root.collection('orders').doc('paid30').set({ offerId: 'product30', status: 'paid', amount: 19.9 });
     await root
       .collection('orders')
       .doc('unpaid30')
       .set({ offerId: 'product30', status: 'pending', amount: 39.9 });
-    expect(await call({ op: 'passport', productId: 'product30' })).toMatchObject({ paid: 1, gross: 19.9 });
+    expect(await call({ op: 'passport', productId: 'product30' })).toMatchObject({
+      paid: 1,
+      gross: 19.9,
+      launch: { checks: ['test'] },
+      channels: [['sem origem', 1990]],
+    });
     const save = (row: object, status = 200) => call({ brandId, rows: [row] }, status);
     const list = async () => (await call({ brandId, op: 'list' })).items;
     const row = { kind: 'contact', name: 'A', email: 'a@example.org', status: 'confirmed' };
@@ -121,6 +155,10 @@ it.skipIf(!db)(
       actor = 'staff028';
       await call({ op: 'passport', productId: 'product30' }, 403);
       await call(portfolio, 403);
+      await call(launch, 403);
+      await call({ op: 'balance33', brandId }, 403);
+      await call({ op: 'cityBrands' }, 403);
+      await call(dna, 403);
       expect(
         (await call({ op: 'brands' })).items.some((r) => r.id === brandId && r.role === role && !r.access),
       ).toBe(true);

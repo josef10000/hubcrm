@@ -2,12 +2,12 @@ import { db } from '../_utils/firebase.js';
 export async function passport(org: string, id: string) {
   const root = db.collection('organizations').doc(org);
   const brands = await db.collection('mail28Brands').where('org', '==', org).limit(101).get();
-  const [offer, orders, pieces, ...campaigns] = await Promise.all([
+  const [offer, orders, pieces, launch, ...campaigns] = await Promise.all([
     root.collection('offers').doc(id).get(),
     root
       .collection('orders')
       .where('offerId', '==', id)
-      .select('amount', 'currency', 'status', 'paidAt')
+      .select('amount', 'currency', 'status', 'paidAt', 'attribution.utmSource')
       .limit(201)
       .get(),
     root
@@ -16,6 +16,7 @@ export async function passport(org: string, id: string) {
       .select('title', 'createdAt')
       .limit(201)
       .get(),
+    root.collection('launch32').doc(id).get(),
     ...brands.docs
       .slice(0, 100)
       .map((b) =>
@@ -48,7 +49,42 @@ export async function passport(org: string, id: string) {
     .filter((e) => Number.isFinite(e.at))
     .sort((a, b) => b.at - a.at)
     .slice(0, 12);
+  const config = offer.get('productConfig') || {};
+  const link = (value: unknown) => typeof value === 'string' && /^https:\/\/[^/\s]+/i.test(value);
+  const steps: Record<string, boolean> = {
+    'Marca vinculada': brands.docs.some((b) => !b.get('archivedAt') && b.get('productIds')?.includes(id)),
+    Nicho: !!config.businessNiche?.trim(),
+    Preço: offer.get('price') > 0,
+    'Página de vendas': link(config.salesPageUrl),
+    'Checkout externo ou pagamento registrado': link(config.externalCheckoutUrl) || paid.length > 0,
+    'Funil vinculado': !!config.linkedFunnelId,
+    Criativos: ads.length > 0,
+    'Campanha de e-mail': mails.length > 0,
+    'Entrega ou instruções': link(config.deliveryUrl) || link(config.appUrl) || !!config.instructions?.trim(),
+    'Canal de suporte': link(config.supportUrl),
+  };
+  const now = Date.now(),
+    week = 7 * 86400000;
+  const totals = [0, 1].map(
+    (i) =>
+      paid
+        .filter((o) => o.paidAt > now - (i + 1) * week && o.paidAt <= now - i * week)
+        .reduce((sum, o) => sum + Math.round(o.amount * 100), 0) / 100,
+  );
   return {
+    launch: { checks: launch.get('checks') || [], version: launch.get('version') || 0 },
+    channels: [
+      ...paid.reduce<Map<string, number>>((map, o) => {
+        const source = String(o.attribution?.utmSource || 'Sem origem')
+          .trim()
+          .toLowerCase()
+          .slice(0, 64);
+        map.set(source, (map.get(source) || 0) + Math.round(o.amount * 100));
+        return map;
+      }, new Map<string, number>()),
+    ],
+    steps,
+    totals,
     events,
     paid: paid.length,
     gross: paid.reduce((n, o) => n + Math.round(o.amount * 100), 0) / 100,

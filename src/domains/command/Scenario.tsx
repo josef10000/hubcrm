@@ -76,7 +76,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
           return (
             <>
               <ScenarioSummary plan={p} />
-              <Expansion plan={p} />
+              <Expansion plan={p} actual={actual}/>
               <div className="mb-5 border-b border-text-muted/15 pb-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><h3 className="font-semibold">Composição por produto</h3><p className="text-sm text-text-muted">Opcional. Adicione até 50 produtos com preços e custos diferentes. As taxas gerais abaixo são hipóteses comuns a todos.</p></div>

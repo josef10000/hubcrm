@@ -46,10 +46,12 @@ export function park(c:Pen,kind:string,seed:number,night:number){
   const {r,oval,line,box}=pens(c,night);
   let state=seed|0;
   const rand=(limit:number)=>((state=(Math.imul(state,1664525)+1013904223)>>>0)%limit);
+  const month=(new Date(Date.now()-10800000).getUTCMonth()+1);
+  const foliage=month>=3&&month<=5?['#583539','#a95033','#d37a39','#f3ae4d']:month>=6&&month<=8?['#213f4d','#38605f','#629078','#98b393']:month>=9&&month<=11?['#154849','#25865e','#68bb66','#c1db66']:['#154649','#277156','#53a462','#96c761'];
   function tree(x:number,y:number,pink=false,size=10){
     oval(x+4,y,size+1,4,shade);
     r(x-2,y-15,5,16,'#523839');r(x-1,y-14,2,14,'#b4774f');
-    const p=pink?['#753453','#b75272','#e48199','#ffc1ae']:['#154649','#277156','#53a462','#96c761'];
+    const p=pink?['#753453','#b75272','#e48199','#ffc1ae']:foliage;
     for(const [dx,dy,k] of [[-5,-13,.69],[5,-14,.78],[0,-20,1]]){
       const w=round(size*k);
       oval(x+dx,y+dy,w,w,p[0]);oval(x+dx,y+dy-2,w-1,w-2,p[1]);

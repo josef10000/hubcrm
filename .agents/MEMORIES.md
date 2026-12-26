@@ -1471,3 +1471,6 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 ## 29–30
 - Retorno retorno-pre-29.0. Vínculos de marca com ofertas via mail28 portfolio por revisão, passaporte somente proprietário. Contexto é filtro, não autorização. Estratégia usa dados locais e biblioteca de memória. Consultar docs/HUB_30.md para limites e verificações.
 - Gestão de marcas no seletor global, Audiência e E-mail. Arquivar antes de excluir, com validação transacional de vínculos e nome. Retorno de código retorno-pre-gestao-marcas. Ver docs/HUB_30.md.
+
+## 31–37
+- Ver docs/HUB_31_37.md. DNA proprietário em uma única marca de Audiência, validação versionada em launch32, leitura financeira por oferta, integração de marca nas execuções e filtro do Akita. Estender o Estúdio e a expansão existentes. Restaurar em banco isolado com drill37.sh. Retorno retorno-pre-31.0.

@@ -1,8 +1,9 @@
+import { Twin37 } from '../CashStress37';
 import { useState } from 'react';
 import { brl, percentage, type Plan } from '../laboratory';
 import { reprice, expansion } from './model';
 
-export function Expansion({ plan }: { plan: Plan }) {
+export function Expansion({ plan, actual }: { plan: Plan; actual?: number }) {
   const [values, set] = useState(['5', '20', '300']);
   const [price, editPrice] = useState('');
   const [rate, editRate] = useState('');
@@ -71,6 +72,7 @@ export function Expansion({ plan }: { plan: Plan }) {
               Se a conversão cair {plan.variation}%, o resultado estimado será de{' '}
               {brl(result.changed.results[0].profit)}.
             </p>
+            <Twin37 plan={plan} actual={actual} more={+values[0]} traffic={+values[1]} server={+values[2]} />
           </div>
         ) : (
           <p role="alert">Confira os limites e valores do plano.</p>

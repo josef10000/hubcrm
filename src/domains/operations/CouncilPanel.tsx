@@ -47,6 +47,9 @@ function MonthlyCouncil({ data, orgId, uid, onPlan, now }: Props & { now: number
     data.policy.dailyBudgetCents - data.usage.dailySpentCents - data.usage.dailyReservedCents,
   );
   const [question, setQuestion] = useState('Como melhorar o resultado desta semana sem comprometer a margem?');
+  const [cap,setCap]=useState('')
+  const limit=cap===''?Infinity:Math.round(Number(cap)*100)
+  const blocked=!!cap&&(!Number.isFinite(limit)||limit<requested||limit<0)
   const [notice, setNotice] = useState('');
   const goal = goalSchema.safeParse({
     revenue: Number(revenue),
@@ -228,6 +231,9 @@ function MonthlyCouncil({ data, orgId, uid, onPlan, now }: Props & { now: number
               Reserva prevista {formatMoney(requested)} · {checks.filter((c) => c.approval).length} com
               autorização prévia · {checks.filter((c) => c.blockers.length).length} com bloqueios
             </p>
+            <label className="block">Teto para esta simulação (R$)<input type="number" min="0" step="0.01" className="block w-full rounded-lg border border-current/20 bg-transparent p-2" value={cap} onChange={e=>setCap(e.target.value)}/></label>
+            {blocked&&<p role="alert">Reserva acima do teto da simulação. Revise a composição do conselho.</p>}
+            <p>Saldo após a reserva {formatMoney(available-requested)} · {checks.filter(c=>c.blockers.length).length} etapas com bloqueios</p>
             {requested > available && (
               <p className="text-amber-400">As reservas juntas excedem o saldo diário ou mensal disponível.</p>
             )}
@@ -254,8 +260,8 @@ function MonthlyCouncil({ data, orgId, uid, onPlan, now }: Props & { now: number
           </p>
           <Button
             size="sm"
-            disabled={!question.trim()}
-            onClick={() => onPlan(buildCouncil(data.agents, question, report?.action ?? '', pilot))}
+            disabled={blocked||!question.trim()}
+            onClick={() => {if(!blocked)onPlan(buildCouncil(data.agents, question, report?.action ?? '', pilot))}}
           >
             Revisar plano em Missões
           </Button>

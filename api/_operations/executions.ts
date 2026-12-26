@@ -35,6 +35,11 @@ export async function createExecution(orgId: string, uid: string, input: Executi
       return publicExecution(existing.data()!, id);
     }
     if (!agentSnapshot.exists) throw new OperationsError(400, 'agent_not_found', 'Cadastre o agente antes de criar a tarefa.');
+    if(input.brandId){
+      if(input.source!=='hub'||input.requestKey.startsWith('lab15:'))throw new OperationsError(403,'brand_scope','Marca indisponível para esta origem.')
+      const selected=(await transaction.get(db.collection('mail28Brands').doc(input.brandId))).data()
+      if(!selected||selected.org!==orgId||selected.archivedAt)throw new OperationsError(403,'brand_scope','Escolha uma marca ativa da organização.')
+    }
     if(input.contextProductId && (input.source!=='chat'||input.kind!=='general'||input.instructions.length>19000||!canReadContext(agentSnapshot.data() as Agent))){
       throw new OperationsError(403,'product_context_forbidden','Para analisar o produto, selecione Operação geral e habilite provedor auxiliar, nível 2 ou superior e leitura de produto no agente.');
     }
@@ -149,6 +154,14 @@ export async function claimExecution(orgId: string, workerId: string) {
     const id = candidate.data().agentId;
     const agent = agents.get(id)!;
     const pilot = pilotFor(agent);
+    const brandId=candidate.data().brandId
+    if(brandId){
+      const selected=(await transaction.get(db.collection('mail28Brands').doc(brandId))).data()
+      if(!selected||selected.org!==orgId||selected.archivedAt){
+        transaction.update(candidate.ref,{status:'cancelled',updatedAtMs:now,finishedAtMs:now,errorCode:'context_unavailable'})
+        return {execution:null}
+      }
+    }
     const scoped=candidate.data().contextProductId;
     const instructions=scoped?await productInstructions(transaction,orgId,candidate.data(),agent,now):undefined;
     if(scoped&&!instructions){
@@ -171,7 +184,7 @@ export async function claimExecution(orgId: string, workerId: string) {
     const sourceAudio = candidate.data()?.sourceAudio;
     const lab = String(updated.requestKey).startsWith("lab15:");
     const owner = !lab && updated.source === "hub" && !updated.parentExecutionId && typeof updated.createdByUid === "string" ? { memoryOwnerUid: updated.createdByUid } : {};
-    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(instructions?{instructions}:{}), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: lab || scoped ? [] : agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
+    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(brandId?{brandId}:{}), ...(instructions?{instructions}:{}), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: lab || scoped ? [] : agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
       policy: { ...policy, perTaskBudgetCents: reserve } };
   });
 }

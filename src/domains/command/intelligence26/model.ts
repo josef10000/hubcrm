@@ -233,7 +233,7 @@ export function growthSignals(
   return list;
 }
 
-export function expansion(plan: Plan, extra: number, ads: number, hosting: number) {
+export function expansion(plan: Plan, extra: number, ads: number, hosting: number,lost=0,priceChange=0) {
   const p = effectivePlan(plan);
   const base = project(plan);
   if (
@@ -246,7 +246,7 @@ export function expansion(plan: Plan, extra: number, ads: number, hosting: numbe
     ads < 0 ||
     ads > 200 ||
     !Number.isFinite(hosting) ||
-    hosting < 0
+    !Number.isFinite(lost)||lost<0||lost>100||!Number.isFinite(priceChange)||priceChange<=-100||hosting < 0
   )
     return null;
   const count = plan.mix?.length || p.products;
@@ -254,19 +254,19 @@ export function expansion(plan: Plan, extra: number, ads: number, hosting: numbe
   const changed = project({
     ...p,
     products: count + extra,
-    daily: ((p.daily * p.products) / count) * (1 + ads / 100),
+    daily: ((p.daily * p.products) / count) * (1 + ads / 100)*(1-lost/100),
+    price:p.price*(1+priceChange/100),
     hosting: p.hosting + hosting,
   });
   if (!changed) return null;
   const sales = changed.results[1];
   const contribution =
-    p.price * (1 - p.returns / 100) * (1 - p.tax / 100) -
-    (p.price * p.fee) / 100 -
+    p.price*(1+priceChange/100)*((1 - p.returns / 100) * (1 - p.tax / 100) - p.fee/100) -
     p.unit -
     (p.cpc * 100) / p.conversion;
   return {
     base: base.results[1],
-    changed,
+    changed,contribution,
     sales,
     even: contribution > 0 ? Math.ceil(changed.fixedCosts / contribution) : null,
   };

@@ -86,6 +86,7 @@ function Logo({ name }: { name: string }) {
 }
 function Disk({ b, plan }: { b: Bridge; plan: Plan }) {
   const h = b.health;
+  const until=(ratio:number)=>h&&h.total>0&&h.available>=0&&h.available<=h.total&&+plan.growth>0?Math.max(0,Math.floor((h.available-h.total*(1-ratio))/(1e9*Number(plan.growth)))):null
   const percent = h && h.total > 0 ? Math.round((1 - h.available / h.total) * 100) : null;
   return (
     <div className="ma-disk">
@@ -108,6 +109,7 @@ function Disk({ b, plan }: { b: Bridge; plan: Plan }) {
               ? plan.capacity + ' TB contratados · uso indisponível'
               : 'Capacidade ainda não consultada'}
         </p>
+        {until(1)!==null?<p className={until(.85)!<3?'text-amber-400':''}>Com +{plan.growth} GB/mês · {until(.85)} meses completos até 85% · {until(1)} até esgotar. Estimativa pelo espaço livre informado.</p>:<p>Para prever a ocupação, conecte o armazenamento e informe a expansão mensal.</p>}
       </div>
     </div>
   );

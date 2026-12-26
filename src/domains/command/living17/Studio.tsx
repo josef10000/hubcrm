@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cash37 } from '../twin37';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { growthRequest } from '@/shared/growth/growthApi';
@@ -34,6 +35,8 @@ const labels = {
 };
 const date = (ago: number) => new Date(Date.now() - 10800000 - ago * 86400000).toISOString().slice(0, 10);
 function Twin({ rows, scope }: { rows: Sale[]; scope: string }) {
+  const [cash, setCash] = useState(0),
+    [draw, setDraw] = useState(0);
   const [s, set] = useState(assumptions);
   const [saved, save] = useState(() => {
     try {
@@ -146,6 +149,39 @@ function Twin({ rows, scope }: { rows: Sale[]; scope: string }) {
             Mil simulações com distribuição triangular de demanda. A mídia afeta o custo. Ajuste a demanda
             separadamente para estimar a resposta do público.
           </p>
+          <details className="my-3">
+            <summary>Retiradas e fôlego de caixa</summary>
+            <label>
+              Caixa disponível (R$)
+              <input
+                type="number"
+                value={cash}
+                min="0"
+                step="any"
+                onChange={(e) => setCash(Math.max(0, Number(e.target.value)))}
+              />
+            </label>
+            <label>
+              Retirada a cada 30 dias (R$)
+              <input
+                type="number"
+                value={draw}
+                min="0"
+                step="any"
+                onChange={(e) => setDraw(Math.max(0, Number(e.target.value)))}
+              />
+            </label>
+            {[low, projection.net, high].map((n, i) => {
+              const r = cash37(n, draw, cash);
+              return (
+                <p key={i}>
+                  {['Pessimista (P10)', 'Central', 'Otimista (P90)'][i]} · {brl(r.net)} após retirada ·{' '}
+                  {r.months === null ? 'sem consumo de caixa' : r.months + ' períodos completos de reserva'}
+                </p>
+              );
+            })}
+            <p>Teste temporário com resultado constante. Não inclui atrasos de recebimento.</p>
+          </details>
           <Link to="/business?tab=simulador">Simular caixa e reinvestimento →</Link>
         </div>
       </div>
@@ -388,7 +424,8 @@ export default function Studio({ orgId, uid, offers }: { orgId: string; uid: str
               .filter((a) => !a.archived && (!a.productIds?.length || a.active === false))
               .map((a) => (
                 <p key={a.id}>
-                  {a.name} · {a.active === false ? 'desativado' : 'sem produto vinculado'} · conferir cobranças
+                  {a.name} · {a.active === false ? 'desativado' : 'sem produto vinculado'} · conferir
+                  cobranças
                 </p>
               ))}
             <Link to="/business?tab=riscos">Conferir riscos e concentração →</Link>

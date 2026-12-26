@@ -40,6 +40,14 @@ test('MCP operator replacement and owner-specific HTTP recall with expiry and re
   assert.deepEqual(await recallMemory(who,claim,env),[]);
   await assert.rejects(recallMemory(who,{...claim,memoryOwnerUid:'other'},reader));
   await assert.rejects(recallMemory({...who,orgId:'other'},claim,reader));
+  const brand={...who,brandId:'brand_one'};
+  const scoped={...reader,HUB_MEMORY_BRANDS:'brand_one,brand_two'};
+  const run=brandId=>({...claim,execution:{...claim.execution,brandId}});
+  await publishMemory({...input,...brand},brand,env);
+  assert.deepEqual(await recallMemory(who,run('brand_one'),reader),[]);
+  assert.deepEqual(await recallMemory(who,run('brand_one'),scoped),[{...note,expires:''}]);
+  await assert.rejects(recallMemory(who,run('brand_two'),scoped));
+  await assert.rejects(recallMemory(who,claim,reader));
   await publishMemory({...input,memories:[]},who,env);
   assert.deepEqual(await recallMemory(who,claim,reader),[]);
 });

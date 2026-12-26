@@ -22,7 +22,7 @@ function storefront(c: Pen, p: CityProduct60, t: number, opening: boolean) {
   c.save();
   c.translate(-43, 12);
   c.transform(1, .51, 0, 1, 0, 0);
-  const accent = opening ? '#ffdf64' : p.campaign ? '#ff798d' : '#4de6cc';
+  const accent = opening ? '#ffdf64' : p.campaign ? '#ff798d' : p.brandColor || '#4de6cc';
   c.fillStyle = '#112e43';
   c.fillRect(0, -24, 39, 26);
   c.fillStyle = accent;
@@ -30,7 +30,8 @@ function storefront(c: Pen, p: CityProduct60, t: number, opening: boolean) {
   c.fillStyle = '#fff8d9';
   c.font = 'bold 7px sans-serif';
   c.textAlign = 'center';
-  c.fillText(p.name.length > 12 ? p.name.slice(0, 11) + '…' : p.name, 19, -15, 35);
+  const sign=p.brand&&Math.floor(t/8)%2===0?p.brand:p.name;
+  c.fillText(sign.length > 12 ? sign.slice(0, 11) + '…' : sign, 19, -15, 35);
   for (let i = 0; i < 8; i++) {
     c.fillStyle = i % 2 ? accent : '#ffedd5';
     c.fillRect(i * 5, -13, 5, 4);
