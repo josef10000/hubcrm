@@ -111,7 +111,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
       ),
     );
   add('Produtos e clientes', 'Catálogo, jornada, lançamentos e suporte', Layers, [
-    ...from('/products', '/icp', '/support'),
+    ...from('/products', '/icp', '/support','/audience','/mail'),
     { label: 'Oportunidades', href: '/products?opportunities=1', icon: Compass },
     ...(settings ? [{ label: 'Lançamentos e aprovações', href: '/operation-desk', icon: ListChecks }] : []),
     { label: 'Mapa de clientes', href: '/map', icon: MapPinned },

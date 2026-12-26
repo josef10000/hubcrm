@@ -57,6 +57,7 @@ const ClientsScreenView = lazy(() => import('@/domains/screens/views/ClientsScre
 const StatusScreenView = lazy(() => import('@/domains/screens/views/StatusScreenView'));
 const AuditDashboard = lazy(() => import('@domains/core/views/AuditDashboard'));
 const HubAdsView = lazy(() => import('@/domains/hubads/views/HubAdsView'));
+const Mail28=lazy(()=>import('@/domains/mail28'))
 const ICPView = lazy(() => import('@/domains/crm/views/ICPView'));
 const IdeaBankView = lazy(() => import('@/domains/ideas/views/IdeaBankView'));
 
@@ -136,6 +137,8 @@ export function AppRouter() {
                       <Route path="/operations" element={<OperationsCenterView />} />
                       <Route path="/products" element={<ProductsView />} />
                       <Route path="/ecommerce" element={<EcommerceView />} />
+                      <Route path="/audience" element={<Mail28 />} />
+                      <Route path="/mail" element={<Mail28 />} />
                       <Route path="/icp" element={<ICPView />} />
                       <Route path="/offers" element={<OfferLabListView />} />
                       <Route path="/offers/:id" element={<OfferLabEditorView />} />

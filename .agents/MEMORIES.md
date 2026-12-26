@@ -1461,3 +1461,6 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 - Retorno verificado no remoto em retorno-pre-hub-central-25.0 (663accf). Os rótulos E Commerce e Funis preservam /ecommerce e /funnels.
 - Favoritos, densidade, aparência e produto respeitam o escopo do espaço. Ao alterar a dock, validar também Explorar, permissões, navegação móvel, a Sala de Comando e atalhos existentes.
 - A análise agregada do DaVinci exige consentimento por pedido e validação no servidor. O painel de continuidade e a demonstração pública com dados fictícios não comprovam execução de backup, VPS ou IA. Consultar docs/HUB_26.md e docs/CONTINUIDADE_26.md.
+
+## Audiência e E-mail 27–28
+- Tag retorno-pre-hub-central-27.0 em 68434ca. Áreas /audience e /mail na dock de Negócios. Acesso verificado do proprietário, isolamento por marca e formulários pendentes. Sem transporte de marketing. Não habilitar envio sem checklist de docs/AUDIENCIA_28.md e piloto.

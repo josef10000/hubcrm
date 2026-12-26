@@ -2115,3 +2115,29 @@ test('Hub 26 demonstração usa apenas dados fictícios e funciona sem rede',asy
   await expect(page.locator('main.c')).toBeVisible();
   expect(remote).toEqual([]);
 });
+
+test('Hub 28 alterna Audiência, E-mail e jornadas em celular',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true);
+ await page.route('**/api/**',route=>route.fulfill({json:{}}));
+ await page.route('**/api/system_handler?action=mail28',async route=>{
+ const body=route.request().postDataJSON()
+ await route.fulfill({json:{items:body.op==='brands'?[{id:'marca1234',name:'Teste',sender:'test@example.org',color:'#ffbb00',domain:'example.org'}]:[]}})
+ })
+ await page.goto('/audience')
+ await page.getByPlaceholder('seu@email.com').fill(email)
+ await page.locator('input[type=password]').fill(password)
+ await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await expect(page.locator('[data-hub-scroll-area]')).toBeVisible()
+ await page.goto('/audience')
+ await page.setViewportSize({width:390,height:844})
+ const area=page.locator('.mail28')
+ await area.getByRole('button',{name:'Contatos',exact:true}).click()
+ await area.getByText('Adicionar contato').click()
+ await expect(area.locator('input[name=email]')).toBeVisible()
+ await area.getByRole('link',{name:'E-mail'}).click()
+ for(const tab of ['Campanhas','Editor','Jornadas','Desempenho']){
+ await area.getByRole('button',{name:tab,exact:true}).first().click()
+ await expect(area.locator('section,article,h2,h3').first()).toBeVisible()
+ await expect.poll(()=>area.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+ }
+})

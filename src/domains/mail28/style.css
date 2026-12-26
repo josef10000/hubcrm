@@ -1,0 +1,35 @@
+.mail28 {
+  overflow-wrap: anywhere;
+}
+.mail28 :where(h2, h3) {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.mail28 :where(button) {
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.mail28 button:is(:hover, [aria-pressed='true']),
+.mail28 a {
+  color: var(--color-primary-400, #45dfce);
+}
+.mail28 button[aria-pressed='true'] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.mail28 :where(input:not([type='checkbox'], [type='radio']), textarea) {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.55rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: transparent;
+}
+.mail28 :where(section, div, label, form) {
+  min-width: 0;
+}
+.mail28 button:disabled {
+  opacity: 0.5;
+}

@@ -1,4 +1,5 @@
 import {
+  Mail, Users,
   Tv,
   BriefcaseBusiness,
   ChartNoAxesCombined,
@@ -69,6 +70,8 @@ export const navGroups: NavigationGroup[] = [
       { icon: CreditCard, label: 'Cobrança & Asaas', path: '/billing', permission: 'MANAGE_FINANCE' },
       { icon: ChartNoAxesCombined, label: 'Resultados', path: '/analytics', permission: 'VIEW_REPORTS' },
       { icon: MessageCircle, label: 'Atendimento', path: '/support' },
+      {icon: Users,label:'Audiência',path:'/audience',owner:true},
+      {icon: Mail,label:'E-mail',path:'/mail',owner:true},
       { icon: Target, label: 'Públicos', path: '/icp' },
     ],
   },
