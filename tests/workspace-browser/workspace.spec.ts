@@ -168,16 +168,16 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.goto(`/profile/${uid}`);
   await expect(page).toHaveURL('/settings');
   await page.goto('/workspace');
-  await page.getByRole('button', {name:'Biblioteca',exact:true}).click();
-  await page.getByRole('button', {name:'Catalogar',exact:true}).click();
-  await page.getByRole('button', {name:'Livro Físico',exact:true}).click();
-  await page.getByLabel('Título do livro').fill('Livro modular');
-  await page.getByRole('button', {name:'Confirmar Catalogação',exact:true}).click();
-  await expect(page.getByRole('heading', {name:'Novo Livro',exact:true})).toHaveCount(0);
-  await page.getByRole('button', {name:'Abrir detalhes de Livro modular',exact:true}).click();
-  await expect(page.getByRole('heading', {name:'Livro modular',exact:true,level:2})).toBeVisible();
-  await page.getByRole('button', {name:'Ler no CRM',exact:true}).click();
-  await expect(page.getByText('Registro Físico', {exact:true})).toBeVisible();
+  await page.getByRole('navigation',{name:'Hub Space'}).getByRole('link',{name:'Biblioteca',exact:true}).click();
+  await page.getByRole('button', {name:'Adicionar livro',exact:true}).click();
+  await selectHubOption(page.getByRole('combobox',{name:'Formato',exact:true}),'physical');
+  await page.getByLabel('Título',{exact:true}).fill('Livro modular');
+  await page.getByRole('button', {name:'Salvar livro',exact:true}).click();
+  await expect(page.getByRole('button', {name:'Salvar livro',exact:true})).toHaveCount(0);
+  await page.getByRole('button', {name:'Detalhes de Livro modular',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Livro modular',exact:true,level:3})).toBeVisible();
+  await page.getByRole('button', {name:'Abrir leitura',exact:true}).click();
+  await expect(page.getByRole('button', {name: /Marcar página/})).toBeVisible();
   await page.getByRole('button', {name:'Voltar à biblioteca',exact:true}).click();
 
   await page.goto('/projects');
@@ -186,7 +186,8 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByPlaceholder('Ex: Clínicas, Advocacia, Varejo').fill('Template modular');
   await page.getByPlaceholder('Cole o código HTML/CSS/JS do site completo aqui (copiado do Gemini Canvas, por exemplo)...').fill('<main>Template de regressão</main>');
   await page.getByRole('button', {name:'Cadastrar Template',exact:true}).click();
-  // Confirma o resultado persistido em vez de depender do toast transitório.
+  // A lista recebe o snapshot otimista antes do servidor. O editor fecha após a gravação.
+  await expect(page.getByRole('button', {name:'Cadastrar Template',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
   await page.reload();
   await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
@@ -1104,6 +1105,13 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.getByRole('button',{name:'Entrar Agora'}).click();
   await page.getByRole('link',{name:'Central de negócios'}).click();
   await expect(page.getByRole('heading',{name:'O que merece atenção'})).toBeVisible();
+  const groups22=page.getByRole('navigation',{name:'Áreas da Central',exact:true});
+  await groups22.getByRole('button',{name:'Saúde',exact:true}).click();
+  await page.getByRole('navigation',{name:'Ferramentas de Saúde'}).getByRole('button',{name:'Dependências',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Mapa de dependências',exact:true})).toBeVisible();
+  await groups22.getByRole('button',{name:'Hoje',exact:true}).click();
+  await page.getByRole('navigation',{name:'Ferramentas de Hoje'}).getByRole('button',{name:'Visão geral',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'O que merece atenção'})).toBeVisible();
   const scrollBeforeMenu = await page.evaluate(() => document.scrollingElement?.scrollTop || 0);
   await page.getByRole('button',{name:'Escolher área da Central'}).click();
   const menu = page.locator('#business-areas-menu');
@@ -1974,3 +1982,54 @@ test('Experience 19 navigation and shortcuts adapt to narrow windows',async({pag
   await page.screenshot({path:'test-results/experience19-'+url.slice(1)+'.png'})
  }
 })
+
+test('Hub 22 navega sem busca, captura no lugar e preserva o conteúdo', async ({page, request})=>{
+ const {email,password}=await seedWorkspace(request);
+ await page.route('**/api/**',route=>route.fulfill({json:{}}));
+ await page.goto('/');
+ await page.getByPlaceholder('seu@email.com').fill(email);
+ await page.locator('input[type=password]').fill(password);
+ await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
+ const open=page.getByRole('button',{name:'Explorar o Hub',exact:true});
+ const panel=page.locator('dialog.hub-explore');
+ const fits=async()=>{for(const el of [page.locator('[data-workspace-navigation]'),page.locator('[data-hub-scroll-area]'),page.locator('[data-hub-dock-bar]'),panel].filter(Boolean)){
+ if(await el.count())expect(await el.evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThanOrEqual(1);
+ }};
+ for(const width of [390,820,1366]){
+ await page.setViewportSize({width,height:844});
+ await open.click();
+ await expect(panel.getByRole('button',{name:'Central de negócios'})).toHaveCount(0);
+ await panel.getByRole('button',{name:'Hub Space'}).click();
+ await expect(panel.getByRole('link')).toHaveCount(6);
+ await fits();
+ await page.keyboard.press('Escape');
+ await expect(panel).toHaveCount(0);
+ }
+ const start=page.url();
+ await page.getByRole('button',{name:'Captura rápida'}).click();
+ const form=page.getByRole('dialog',{name:'Captura rápida'});
+ await form.getByLabel('Título').fill('Nota capturada 22');
+ await form.getByLabel('Conteúdo').fill('Referência de teste');
+ await form.getByRole('button',{name:'Salvar no Hub Space'}).click();
+ await form.getByRole('button',{name:'Continuar aqui'}).click();
+ await expect(page).toHaveURL(start);
+ await open.click();
+ await panel.getByRole('button',{name:'Hub Space'}).click();
+ await panel.getByRole('link',{name:'Notas',exact:true}).click();
+ await expect(page.getByRole('textbox',{name:'Título',exact:true})).toHaveValue('Nota capturada 22');
+ await page.reload();
+ await expect(page.getByRole('textbox',{name:'Título',exact:true})).toHaveValue('Nota capturada 22');
+ const nav=page.getByRole('navigation',{name:'Hub Space',exact:true});
+ for(const width of [390,820,1366]){
+ await page.setViewportSize({width,height:844});
+ for(const name of ['Meu espaço','Tarefas','Metas','Favoritos','Notas','Biblioteca']){
+ const link=nav.getByRole('link',{name,exact:true});
+ await link.click();
+ await expect(link).toHaveAttribute('aria-current','page');
+ if(name==='Biblioteca')await expect(page.getByRole('button',{name:'Adicionar livro'})).toBeVisible();
+ await fits();
+ if(width!==820&&['Meu espaço','Biblioteca'].includes(name))await page.screenshot({path:'test-results/space22-'+width+'-'+name+'.png'});
+ }
+ }
+});

@@ -1,218 +1,328 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import type { RefObject } from 'react';
-import type { NexusBook } from '@store/useNexusStore';
+import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
+import { useNexusStore, type NexusBook } from '@store/useNexusStore';
 import { ReadingCompanion } from '../ReadingCompanion';
-interface Props { books: NexusBook[]; selectedBookId: string; setSelectedBookId: (id: string | null) => void; isCompanionOpen: boolean; setIsCompanionOpen: (open: boolean) => void; updateReadingProgress: (id: string, page: number) => Promise<void>; iframeUrl: string; isCustomViewerError: boolean; iframeRef: RefObject<HTMLIFrameElement | null> }
-export function WorkspaceReader({ books, selectedBookId, setSelectedBookId, isCompanionOpen, setIsCompanionOpen, updateReadingProgress, iframeUrl, isCustomViewerError, iframeRef }: Props) { return (
-                    <div className="h-[850px] flex bg-[#0a0c12]/80 backdrop-blur-3xl border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl transition-all">
-                      {/* Área do PDF */}
-                      <div className="flex-1 flex flex-col min-w-0">
-                        <div className="flex items-center justify-between px-8 py-4 border-b border-white/5 bg-white/5">
-                          <div className="flex items-center gap-4">
-                            <button aria-label="Voltar à biblioteca" onClick={() => setSelectedBookId(null)} className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-all">
-                              <i className="ph-bold ph-caret-left" />
-                            </button>
-                            <div>
-                              <h3 className="text-sm font-black text-white uppercase tracking-widest truncate max-w-[300px]">
-                                {books.find(b => b.id === selectedBookId)?.title}
-                              </h3>
-                              <p className="text-[9px] font-medium text-gray-500 uppercase tracking-[0.2em]">Nexus Intelligence Reader</p>
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center gap-3">
-                            <button 
-                              onClick={() => setIsCompanionOpen(!isCompanionOpen)} 
-                              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 ${isCompanionOpen ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' : 'bg-white/5 text-gray-400 hover:text-white'}`}
-                            >
-                              <i className="ph-bold ph-brain" />
-                              Companion {isCompanionOpen ? 'Ativo' : 'Oculto'}
-                            </button>
-                            {(() => {
-                              const activeBook = books.find(b => b.id === selectedBookId);
-                              if (activeBook && (activeBook.format === 'pdf' || !activeBook.format)) {
-                                return (
-                                  <button onClick={() => window.open(activeBook.pdfUrl)} className="px-4 py-2 bg-white/5 rounded-xl text-[10px] font-black text-gray-400 hover:text-white transition-all uppercase tracking-widest">
-                                    Baixar
-                                  </button>
-                                );
-                              }
-                              return null;
-                            })()}
-                          </div>
-                        </div>
-                        {(() => {
-                          const book = books.find(b => b.id === selectedBookId);
-                          if (!book) return null;
-
-                          const isExternal = book.format === 'kindle' || book.format === 'physical';
-                          if (isExternal) {
-                            const progressPercent = book.totalPages && book.totalPages > 0 
-                              ? Math.min(Math.round(((book.currentPage || 0) / book.totalPages) * 100), 100)
-                              : 0;
-                            return (
-                              <div className="flex-1 flex flex-col items-center justify-center p-8 md:p-12 relative overflow-hidden bg-gradient-to-br from-primary-950/20 via-black/40 to-[#0a0c12]">
-                                {/* Capa do livro estilizada no fundo */}
-                                {book.coverUrl && (
-                                  <div 
-                                    className="absolute inset-0 bg-cover bg-center opacity-10 blur-3xl pointer-events-none scale-150"
-                                    style={{ backgroundImage: `url(${book.coverUrl})` }}
-                                  />
-                                )}
-                                
-                                <div className="z-10 max-w-md w-full text-center space-y-8 flex flex-col items-center">
-                                  {/* Selo do Formato */}
-                                  <div className="flex gap-2">
-                                    {book.format === 'kindle' ? (
-                                      <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-[10px] font-black text-amber-400 uppercase tracking-widest flex items-center gap-1.5 shadow-lg shadow-amber-500/5">
-                                        <i className="ph-fill ph-device-mobile" /> Registro Kindle
-                                      </span>
-                                    ) : (
-                                      <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full text-[10px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-1.5 shadow-lg shadow-emerald-500/5">
-                                        <i className="ph-fill ph-book-open" /> Registro Físico
-                                      </span>
-                                    )}
-                                    <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                      Leitura Externa
-                                    </span>
-                                  </div>
-
-                                  {/* Capa do Livro em 3D Glassmorphism */}
-                                  <div className="relative group w-48 aspect-[3/4]">
-                                    <motion.div 
-                                      whileHover={{ scale: 1.05, rotateY: -10, rotateX: 5 }}
-                                      transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                                      className="w-full h-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative bg-[#1a1c23] transform-style-preserve-3d"
-                                    >
-                                      {book.coverUrl ? (
-                                        <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover" />
-                                      ) : (
-                                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-2">
-                                          <i className="ph-duotone ph-book-open text-6xl text-primary-500/30" />
-                                          <span className="text-[10px] font-black uppercase tracking-widest leading-none text-gray-500">{book.title}</span>
-                                        </div>
-                                      )}
-                                      <div className="absolute inset-y-0 left-[5px] w-[2px] bg-black/25 z-40" />
-                                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
-                                    </motion.div>
-                                  </div>
-
-                                  <div className="space-y-2">
-                                    <h2 className="text-xl font-black text-white uppercase tracking-tight">{book.title}</h2>
-                                    {book.author && <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Por {book.author}</p>}
-                                  </div>
-
-                                  {/* HUD de Progresso Glassmorphic */}
-                                  <div className="w-full bg-white/[0.02] border border-white/5 backdrop-blur-md rounded-3xl p-6 space-y-6 shadow-inner">
-                                    <div className="flex items-center justify-between text-left">
-                                      <div>
-                                        <p className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Progresso Manual</p>
-                                        <h4 className="text-2xl font-black text-white mt-1">Página {book.currentPage || 0} <span className="text-xs font-bold text-gray-500 uppercase">de {book.totalPages || 0}</span></h4>
-                                      </div>
-                                      <div className="text-right">
-                                        <p className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Percentual</p>
-                                        <h4 className="text-2xl font-black text-primary-400 mt-1">{progressPercent}%</h4>
-                                      </div>
-                                    </div>
-
-                                    {/* Barra de Progresso */}
-                                    <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                      <motion.div 
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${progressPercent}%` }}
-                                        className="h-full bg-gradient-to-r from-primary-500 to-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)]"
-                                      />
-                                    </div>
-
-                                    {/* Controles de Progresso */}
-                                    <div className="grid grid-cols-4 gap-2">
-                                      <button 
-                                        onClick={() => updateReadingProgress(book.id, Math.max(0, (book.currentPage || 0) - 5))}
-                                        className="py-3 bg-white/5 hover:bg-white/10 rounded-xl text-[10px] font-black text-gray-400 hover:text-white transition-all uppercase tracking-wider flex flex-col items-center justify-center"
-                                      >
-                                        <span>-5</span>
-                                      </button>
-                                      <button 
-                                        onClick={() => updateReadingProgress(book.id, Math.max(0, (book.currentPage || 0) - 1))}
-                                        className="py-3 bg-white/5 hover:bg-white/10 rounded-xl text-[10px] font-black text-gray-400 hover:text-white transition-all uppercase tracking-wider flex flex-col items-center justify-center"
-                                      >
-                                        <span>-1</span>
-                                      </button>
-                                      <button 
-                                        onClick={() => updateReadingProgress(book.id, Math.min(book.totalPages || 0, (book.currentPage || 0) + 1))}
-                                        className="py-3 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/20 rounded-xl text-[10px] font-black text-primary-400 hover:text-primary-300 transition-all uppercase tracking-wider flex flex-col items-center justify-center"
-                                      >
-                                        <span>+1</span>
-                                      </button>
-                                      <button 
-                                        onClick={() => updateReadingProgress(book.id, Math.min(book.totalPages || 0, (book.currentPage || 0) + 5))}
-                                        className="py-3 bg-primary-500/15 hover:bg-primary-500/25 border border-primary-500/30 rounded-xl text-[10px] font-black text-primary-400 hover:text-primary-300 transition-all uppercase tracking-wider flex flex-col items-center justify-center"
-                                      >
-                                        <span>+5</span>
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  <p className="text-[9px] text-gray-600 font-bold uppercase tracking-tighter leading-relaxed">
-                                    Ajuste o progresso de suas leituras usando os botões acima ou pela barra lateral do Reading Companion à direita! Seus logs de progresso e heatmap serão atualizados.
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          }
-                          
-                          // Google Drive links sometimes fail PDF.js load, or links already ended in Google Drive preview
-                          const isGoogleDrive = book.pdfUrl?.includes('drive.google.com') || false;
-                          
-                          if (!iframeUrl) {
-                            return (
-                              <div className="flex-1 flex items-center justify-center p-20">
-                                <div className="w-12 h-12 border-4 border-primary-500/20 border-t-primary-500 rounded-full animate-spin" />
-                              </div>
-                            );
-                          }
-
-                          // If there's an error loading, or if it is a Google Drive link, use native preview iframe as fallback
-                          if (isCustomViewerError || isGoogleDrive) {
-                            return (
-                              <iframe 
-                                key={`fallback-${selectedBookId}`}
-                                src={iframeUrl} 
-                                className="flex-1 w-full border-none bg-white" 
-                                title="PDF Viewer" 
-                              />
-                            );
-                          }
-                          
-                          // Otherwise, load our ultra-premium page tracking custom viewer
-                          return (
-                            <iframe 
-                              ref={iframeRef}
-                              key={`premium-${selectedBookId}`}
-                              src={iframeUrl} 
-                              className="flex-1 w-full border-none" 
-                              title="Nexus Premium PDF Viewer" 
-                            />
-                          );
-                        })()}
-                      </div>
-
-                      {/* Companion Sidebar */}
-                      <AnimatePresence>
-                        {isCompanionOpen && (
-                          <motion.div
-                            initial={{ width: 0, opacity: 0 }}
-                            animate={{ width: 'auto', opacity: 1 }}
-                            exit={{ width: 0, opacity: 0 }}
-                            className="overflow-hidden"
-                          >
-                            <ReadingCompanion 
-                              book={books.find(b => b.id === selectedBookId)!} 
-                              onClose={() => setIsCompanionOpen(false)} 
-                            />
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-);
+import { button22 as btn, input22, Cover22, Progress22 } from '../library/Book22';
+import { materialURL } from '../library/reading22';
+import { HubSelect } from '@/shared/components/HubSelect';
+import { ArrowLeft, Maximize2, Minimize2, PenLine } from 'lucide-react';
+interface Props {
+  books: NexusBook[];
+  selectedBookId: string;
+  setSelectedBookId: (id: string | null) => void;
+  isCompanionOpen: boolean;
+  setIsCompanionOpen: (open: boolean) => void;
+  updateReadingProgress: (id: string, page: number) => Promise<void>;
+  initialPage?: number;
+}
+type Result = { text: string; page: number };
+export function WorkspaceReader(p: Props) {
+  const book = p.books.find((b) => b.id === p.selectedBookId);
+  if (!book)
+    return (
+      <button className={btn} onClick={() => p.setSelectedBookId(null)}>
+        Voltar à biblioteca
+      </button>
+    );
+  return <Reader {...p} book={book} />;
+}
+function Reader({
+  book,
+  initialPage,
+  isCompanionOpen,
+  setIsCompanionOpen,
+  setSelectedBookId,
+  updateReadingProgress,
+}: Props & { book: NexusBook }) {
+  const uid = useNexusStore((s) => s.uid);
+  const resumeKey = JSON.stringify(['library22', uid, book.id]);
+  const [page, setPage] = useState(() => {
+    if (initialPage) return initialPage;
+    try {
+      const position = JSON.parse(localStorage.getItem(resumeKey) || 'null');
+      if (
+        position?.bookmark === (book.currentPage || 0) &&
+        Number.isSafeInteger(position.page) &&
+        position.page > 0 &&
+        position.page <= (book.totalPages || 999999)
+      )
+        return Number(position.page);
+    } catch {
+      /* Device storage may be disabled */
+    }
+    return book.currentPage || 1;
+  });
+  const [start, setStart] = useState(page);
+  const [focus, setFocus] = useState(false);
+  const [theme, chooseTheme] = useState('original');
+  const [native, fallback] = useState(false);
+  const [excerpt, select] = useState('');
+  const [ready, setReady] = useState(false);
+  const [saving, pending] = useState(false);
+  const [results, found] = useState<Result[]>();
+  const [busy, searching] = useState(false);
+  const [term, search] = useState('');
+  const frame = useRef<HTMLIFrameElement>(null);
+  const url = materialURL(book.pdfUrl);
+  const digital = !!url && book.format !== 'physical' && book.format !== 'kindle';
+  const custom = digital && !native && new URL(url).hostname !== 'drive.google.com';
+  const src = custom
+    ? '/pdf-viewer.html?file=' + encodeURIComponent(url) + '&page=' + start
+    : url.split('#')[0] + '#toolbar=1&page=' + start;
+  const post = (data: unknown) => frame.current?.contentWindow?.postMessage(data, location.origin);
+  const go = (n: number) => {
+    if (!Number.isSafeInteger(n) || n < 1 || n > (book.totalPages || 999999)) return;
+    setPage(n);
+    if (custom) post({ type: 'SET_PAGE', page: n });
+    else setStart(n);
+  };
+  useEffect(() => {
+    if (!custom || !ready || !uid) return;
+    try {
+      localStorage.setItem(resumeKey, JSON.stringify({ page, bookmark: book.currentPage || 0 }));
+    } catch {
+      /* Manual registration still works. */
+    }
+  }, [resumeKey, uid, custom, ready, page, book.currentPage]);
+  const save = async (value: number) => {
+    if (saving) return;
+    pending(true);
+    try {
+      await updateReadingProgress(book.id, value);
+      toast.success('Leitura registrada na página ' + value);
+    } catch {
+      toast.error('Não foi possível registrar a página');
+    } finally {
+      pending(false);
+    }
+  };
+  useEffect(() => {
+    if (!custom) return;
+    const receive = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || e.origin !== location.origin || !e.data) return;
+      const { type, totalPages, page: reported } = e.data;
+      if (type === 'PDF_LOAD_ERROR') fallback(true);
+      if (type === 'PDF_LOAD_SUCCESS' && Number.isSafeInteger(totalPages) && totalPages > 0) {
+        setReady(true);
+        setPage((p) => Math.min(p, totalPages));
+        if (totalPages !== book.totalPages)
+          void useNexusStore
+            .getState()
+            .updateBookDetails(book.id, { totalPages })
+            .catch(() => toast.error('Falha ao registrar total de páginas'));
+      }
+      if (type === 'PAGE_CHANGE' && Number.isSafeInteger(reported) && reported > 0) setPage(reported);
+      if (type === 'TEXT_RESULT') {
+        searching(false);
+        found(e.data.results || []);
+        if (e.data.failed) toast.error('Falha ao pesquisar o documento');
+      }
+    };
+    window.addEventListener('message', receive);
+    const timer = ready ? undefined : window.setTimeout(() => fallback(true), 16000);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('message', receive);
+    };
+  }, [custom, book.id, book.totalPages, ready]);
+  useEffect(() => {
+    if (!focus) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        setStart(page);
+        setFocus(false);
+      }
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [focus, page]);
+  const content = (
+    <article
+      data-dock-suppress={focus ? 'true' : undefined}
+      className={
+        focus
+          ? 'fixed inset-0 z-[120] overflow-y-auto bg-black/85 p-3 text-white backdrop-blur-xl'
+          : 'hub-panel space-y-3 p-3'
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <button className={btn} onClick={() => setSelectedBookId(null)}>
+          <ArrowLeft size={16} />
+          Voltar à biblioteca
+        </button>
+        <b className="min-w-0 flex-1 basis-32 truncate">{book.title}</b>
+        {digital && (
+          <HubSelect
+            aria-label="Tema de leitura"
+            className={input22 + ' max-w-36'}
+            value={theme}
+            onChange={(e) => chooseTheme(e.target.value)}
+          >
+            <option value="original">Original</option>
+            <option value="sepia">Sépia</option>
+            <option value="night">Noturno</option>
+          </HubSelect>
+        )}
+        <button
+          className={btn}
+          aria-pressed={isCompanionOpen}
+          onClick={() => setIsCompanionOpen(!isCompanionOpen)}
+        >
+          <PenLine size={15} />
+          Anotar
+        </button>
+        <button
+          className={btn}
+          onClick={() => {
+            setStart(page);
+            setFocus(!focus);
+          }}
+        >
+          {focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          {focus ? 'Sair do foco' : 'Foco'}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 py-2">
+        <form
+          key={page}
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const target = Number(new FormData(e.currentTarget).get('page'));
+            go(target);
+            if ((e.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'bookmark')
+              void save(target);
+          }}
+        >
+          <label className="text-sm">
+            Página{' '}
+            <input
+              required
+              name="page"
+              type="number"
+              min={1}
+              max={book.totalPages || 999999}
+              defaultValue={page}
+              className="w-20 rounded-lg border border-current/20 bg-transparent p-2"
+            />
+            {book.totalPages ? ' / ' + book.totalPages : ''}
+          </label>
+          <button className={btn}>Ir</button>
+          <button className={btn + ' text-primary-400'} disabled={saving} name="bookmark">
+            Marcar página
+          </button>
+        </form>
+        {digital && (
+          <a className={btn} target="_blank" rel="noreferrer noopener" href={url}>
+            Abrir original
+          </a>
+        )}
+        {custom && ready && (
+          <form
+            className="flex min-w-0 flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy || !term.trim()) return;
+              searching(true);
+              found(undefined);
+              post({ type: 'SEARCH_TEXT', term });
+            }}
+          >
+            <input
+              aria-label="Pesquisar no PDF"
+              value={term}
+              maxLength={160}
+              onChange={(e) => search(e.target.value)}
+              placeholder="Pesquisar no PDF"
+              className={input22 + ' max-w-48'}
+            />
+            <button className={btn} disabled={busy}>
+              {busy ? 'Pesquisando…' : 'Pesquisar'}
+            </button>
+          </form>
+        )}
+      </div>
+      {results && (
+        <div className="max-h-48 space-y-2 overflow-y-auto py-2 text-sm">
+          <button className={btn} onClick={() => found(undefined)}>
+            Fechar resultados
+          </button>{' '}
+          {results.length
+            ? results.length + ' páginas encontradas (até 40)'
+            : 'Nenhum trecho encontrado. PDFs digitalizados podem não conter texto.'}
+          {results.map((r) => (
+            <div className="flex flex-wrap items-center gap-2" key={r.page}>
+              <button className="min-w-0 flex-1 basis-52 break-words text-left" onClick={() => go(r.page)}>
+                Pág. {r.page} · {r.text}
+              </button>
+              <button
+                className={btn}
+                onClick={() => {
+                  go(r.page);
+                  select(r.text);
+                  setIsCompanionOpen(true);
+                  found(undefined);
+                }}
+              >
+                Destacar trecho
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mb-2 text-xs text-text-muted">
+        {custom
+          ? 'Retomada automática neste dispositivo. Marque a página para sincronizar com o Hub Space.'
+          : 'Atualize a página e marque o ponto de leitura manualmente.'}{' '}
+        {book.currentPage ? 'Última marcação na pág. ' + book.currentPage + '.' : ''}
+      </p>
+      <div className={'grid min-w-0 gap-3 ' + (isCompanionOpen ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : '')}>
+        <div className="min-w-0">
+          {digital ? (
+            <iframe
+              ref={frame}
+              title={book.title}
+              referrerPolicy="no-referrer"
+              className="w-full rounded-xl"
+              style={{
+                height: focus ? 'calc(100dvh - 160px)' : '64dvh',
+                minHeight: 300,
+                filter:
+                  theme === 'night'
+                    ? 'invert(90%) hue-rotate(180deg)'
+                    : theme === 'sepia'
+                      ? 'sepia(.48)'
+                      : 'none',
+              }}
+              src={src}
+            />
+          ) : (
+            <div className="mx-auto max-w-xs space-y-4 py-6">
+              <div className="mx-auto w-40">
+                <Cover22 book={book} />
+              </div>
+              <Progress22 book={book} />
+            </div>
+          )}
+        </div>
+        {isCompanionOpen && (
+          <div className="max-h-[68dvh] overflow-y-auto">
+            <ReadingCompanion
+              key={excerpt}
+              excerpt={excerpt}
+              go={go}
+              book={book}
+              currentPage={page}
+              onClose={() => {
+                select('');
+                setIsCompanionOpen(false);
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+  return focus ? createPortal(content, document.body) : content;
 }

@@ -91,7 +91,7 @@ export function CommandPalette() {
     {ownerOnly:true,id:'media',name:'Hub Media',description:'Administração de mídia, VPS e Storage Box',path:'/media',icon:Tv,shortcut:'hm'},
     {ownerOnly:true,id:'media-infra',name:'Infraestrutura de mídia',description:'VPS e serviços',path:'/media/infra',icon:Tv,shortcut:'hmi'},
     {ownerOnly:true,id:'media-jobs',name:'Processamento de mídia',description:'DaVinci e fila de importação',path:'/media/processing',icon:LayoutGrid,shortcut:'hmp'},
-    {id:'studio17',name:'Estratégia 17',description:'Gêmeo digital, DNA empresarial, Hub Blueprint, radar e Hub Vault',path:'/business?tab=studio',icon:LayoutGrid,shortcut:'e17',ownerOnly:true},
+    {id:'studio17',name:'Estúdio de cenários',description:'Gêmeo digital, DNA empresarial, Hub Blueprint, radar e Hub Vault',path:'/business?tab=studio',icon:LayoutGrid,shortcut:'e17',ownerOnly:true},
     {id:'day', name:'Meu dia',description:'Ver vendas de ontem e agenda',path:'/business?tab=dia',icon:Calendar,shortcut:'dia',ownerOnly:true},
     {id:'test',name:'Ambiente de testes',description:'Ensaiar lançamento fictício',path:'/business?tab=testes',icon:FlaskConical,shortcut:'lab',ownerOnly:true},
     {id:'dna',name:'DNA do produto',description:'Visão consolidada',path:'/business?tab=dna',icon:Package,shortcut:'dna',ownerOnly:true},
@@ -102,7 +102,7 @@ export function CommandPalette() {
     { id: 'cmd-opportunities', name: 'Central de oportunidades', description: 'Revisar produtos e campanhas', path: '/products?opportunities=1', icon: Target, shortcut: 'op' },
     { id: 'cmd-new-product', name: 'Criar produto', description: 'Abrir um novo cadastro no catálogo', shortcut: 'np', icon: Package, permission: 'MANAGE_CLIENTS', onSelect: () => { setEditingOffer(null); setIsOfferModalOpen(true); } },
     { id: 'cmd-focus', name: focusMode ? 'Sair do modo foco' : 'Ativar modo foco', description: 'Alternar cabeçalho e dock', shortcut: 'fo', icon: LayoutDashboard, onSelect: () => setFocusMode(!focusMode) },
-    { id: 'cmd-office', name: 'Escritório de Agentes', description: 'Hub Office · acompanhar os agentes', path: '/workspace/office', shortcut: 'ea', icon: Bot },
+    { id: 'cmd-office', name: 'Hub Office', description: 'Escritório de agentes', path: '/workspace/office', shortcut: 'ea', icon: Bot },
     { id: 'cmd-business', name: 'Central de negócios', description: 'Visão geral e pendências comerciais', path: '/business', shortcut: 'cn', icon: LineChart, ownerOnly: true },
     { id: 'cmd-scenario', name: 'Simulador de cenários', description: 'Simular faturamento e custos de produtos', path: '/business?tab=simulador', shortcut: 'si', icon: FlaskConical, ownerOnly: true },
     { id: 'cmd-timeline', name: 'Linha do tempo', description: 'Máquina do tempo e comparação da operação', path: '/business?tab=historico', shortcut: 'lt', icon: Calendar, ownerOnly: true },
@@ -136,7 +136,7 @@ export function CommandPalette() {
     { id: 'cmd-ideas', name: 'Ideas Studio', description: 'Banco de ideias, referências e mapa de conexões', path: '/ideas-studio', newTab: true, shortcut: 'id', icon: Lightbulb },
     { id: 'cmd-wiki', name: 'Wiki & Memória', description: 'Base de conhecimento e segundo cérebro', path: '/wiki', shortcut: 'wi', icon: BookOpen },
     { id: 'cmd-settings', name: 'Configurações', description: 'Aparência, temas, dock, perfis e preferências da conta', path: '/settings', shortcut: 'cf', icon: Settings },
-    { id: 'cmd-workspace', name: 'Hub Office (Workspace)', description: 'Anotador, gestão e metas de consistência', path: '/workspace', shortcut: 'wo', icon: Sparkles }
+    { id: 'cmd-workspace', name: 'Hub Space', description: 'Notas, tarefas, biblioteca, metas e favoritos', path: '/workspace', shortcut: 'wo', icon: Sparkles }
   ], [userProfile?.uid, setEditingOffer, setIsOfferModalOpen, focusMode, setFocusMode]);
 
   // Filtra comandos e clientes reais baseado no termo pesquisado e nas permissões do usuário

@@ -1,3 +1,4 @@
+import {HubTools} from '../explore/Tools';
 import {MonitorTools} from './MonitorTools';
 import {DockSettings} from './DockSettings';
 import { useEffect, useState } from 'react';
@@ -69,15 +70,16 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
     return { ...current, tabs };
   });
   return <div className={focused ? 'contents' : 'shrink-0 border-b border-white/10 px-3 py-1 text-xs'} data-workspace-navigation={focused ? undefined : true}>
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-2">
       <WorkspaceHistory visible={!focused} />
       {focused ? <button type="button" className="hub-panel fixed right-3 top-3 z-40 flex items-center gap-2 px-3 py-2 text-xs" onClick={() => onFocus(false)}><Focus size={14} />Sair do modo foco</button> : <>
-      <button type="button" className="flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5" aria-expanded={state.expanded} onClick={() => setState(current => ({ ...current, expanded: !current.expanded }))}><PanelTop size={14} />{profile === 'general' ? 'Meu espaço' : workspaceProfiles[profile]}<span className="text-text-muted">{state.tabs.length}</span></button>
-      <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">{state.favorites.map(value => <button key={value} type="button" className="max-w-48 shrink-0 truncate rounded-lg px-2 py-1.5 text-primary-400 hover:bg-white/5" onClick={() => navigate(value)} title={label(value)}>★ {label(value)}</button>)}</div>
+      <HubTools/>
+      <button type="button" aria-label={profile === 'general' ? 'Atalhos' : workspaceProfiles[profile]} className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" aria-expanded={state.expanded} onClick={() => setState(current => ({ ...current, expanded: !current.expanded }))}><PanelTop size={14} /><span className="hidden md:inline">{profile === 'general' ? 'Atalhos' : workspaceProfiles[profile]}</span><span className="text-text-muted">{state.tabs.length}</span></button>
+      <div className={state.expanded?"order-last flex w-full flex-wrap gap-1":"hidden min-w-0 flex-1 gap-1 lg:flex"}>{state.favorites.slice(0,state.expanded ? undefined : 3).map(value => <button key={value} type="button" className="max-w-48 min-w-0 truncate rounded-lg px-2 py-1.5 text-primary-400 hover:bg-white/5" onClick={() => navigate(value)} title={label(value)}>★ {label(value)}</button>)}</div>
       <button type="button" className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" onClick={() => onFocus(true)}><Focus size={14} />Foco</button></>}
     </div>
     <MonitorTools href={href} expanded={!focused && state.expanded}/>
-    {!focused && state.expanded && <div className="space-y-2 py-2">
+    {!focused && state.expanded && <div className="max-h-[40dvh] space-y-2 overflow-y-auto overscroll-contain py-2">
       <div role="group" aria-label="Espaços de trabalho" className="flex flex-wrap gap-1">
         {(Object.keys(workspaceProfiles) as WorkspaceProfile[]).map(id =>
           <button key={id} type="button" aria-pressed={profile === id} onClick={() => selectProfile(id)}
@@ -88,7 +90,7 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
       <p className="text-text-muted">Cada espaço guarda seus atalhos e favoritos da dock neste dispositivo. Alt + 1 a 9 abre os favoritos na ordem exibida.</p>
       <DockSettings scope={storageKey}/>
       {previous !== href && <button type="button" className="text-primary-400" onClick={() => navigate(previous)}>Retomar última tela · {label(previous)}</button>}
-      <nav aria-label="Telas recentes" className="flex gap-2 overflow-x-auto pb-1">{state.tabs.map((value, index) => <div key={value} className={`flex shrink-0 items-center rounded-xl border p-1 ${value === href ? 'border-primary-400/50 bg-white/5' : 'border-white/10'}`}>
+      <nav aria-label="Telas recentes" className="flex flex-wrap gap-2 pb-1">{state.tabs.map((value, index) => <div key={value} className={`flex max-w-full min-w-0 items-center rounded-xl border p-1 ${value === href ? 'border-primary-400/50 bg-white/5' : 'border-white/10'}`}>
         <button type="button" onClick={() => toggleFavorite(value)} aria-label={`${state.favorites.includes(value) ? 'Remover' : 'Adicionar'} favorito ${label(value)}`} aria-pressed={state.favorites.includes(value)} className="rounded-lg p-2 hover:bg-white/5"><Star size={12} fill={state.favorites.includes(value) ? 'currentColor' : 'none'} /></button>
         <button type="button" className="max-w-56 truncate px-2 py-1.5" aria-current={value === href ? 'page' : undefined} onClick={() => navigate(value)}>{label(value)}</button>
         <button type="button" disabled={index === 0} aria-label={`Mover ${label(value)} para a esquerda`} className="p-1 disabled:opacity-25" onClick={() => reorder(index, -1)}><ArrowLeft size={12}/></button>

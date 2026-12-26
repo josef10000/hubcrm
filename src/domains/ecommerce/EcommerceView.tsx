@@ -23,14 +23,7 @@ import { StoreLinksPanel } from './StoreLinksPanel';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { HubAutocomplete } from '@/shared/components/HubAutocomplete';
 
-type Tab = 'today' | 'catalog' | 'storefront' | 'inventory' | 'purchases' | 'orders' | 'suppliers' | 'pricing' | 'stores' | 'connectors';
-const tabs: { id: Tab; label: string; icon: typeof Package }[] = [
-  { id: 'today', label: 'Hoje', icon: Activity }, { id: 'catalog', label: 'Catálogo', icon: Package }, { id: 'storefront', label: 'Vitrine', icon: ImagePlus },
-  { id: 'inventory', label: 'Estoque', icon: Boxes }, { id: 'purchases', label: 'Compras', icon: ArrowDownToLine },
-  { id: 'orders', label: 'Pedidos', icon: ShoppingBag }, { id: 'suppliers', label: 'Fornecedores', icon: Truck }, { id: 'pricing', label: 'Precificação', icon: CircleDollarSign }, { id: 'stores', label: 'Lojas', icon: Store }, { id: 'connectors', label: 'Canais e APIs', icon: Cable },
-];
-const groups:Record<Tab,string>={today:'Operação',orders:'Operação',purchases:'Operação',catalog:'Produtos',storefront:'Produtos',pricing:'Produtos',inventory:'Logística',suppliers:'Logística',stores:'Comercial',connectors:'Comercial'}
-const sections=tabs.map(t=>({...t,group:groups[t.id]}))
+import {type Tab,tabs,sections} from './navigation';
 const newVariant = (): VariantStock => ({ id: crypto.randomUUID(), sku: '', barcode: '', color: '', size: '', costCents: 0, priceCents: 0, minPriceCents: 0, reorderPoint: 2 });
 const dateLabel = (time: number) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(time);
 

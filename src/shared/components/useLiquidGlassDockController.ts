@@ -1,3 +1,4 @@
+import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
 import {useDockOrder} from '@/contexts/useDockOrder';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -20,6 +21,7 @@ export function useLiquidGlassDockController() {
   const { pinnedItems, togglePinItem, themeColor, style, workspaceKey } = useUI();
   const { supportRequests = [] } = useCRM();
   const { hasPermission } = usePermissions();
+  const { isOwner } = useOrgQueryScope();
   const { totalUnread: chatUnreadCount } = useGlobalChatAlerts();
   const { isPlaying, isMinimized, toggleMinimize } = useRadioStore();
 
@@ -180,10 +182,10 @@ export function useLiquidGlassDockController() {
 
   const {order}=useDockOrder(workspaceKey);
   const visibleGroups = useMemo(() => {
-    const ids=order.split(','); return navGroups.slice().sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
+    const ids=order.split(','); return navGroups.filter(group => group.id !== "media" || isOwner).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
       .map(group => {
         const allowedItems = group.items.filter(
-          (item: any) => !item.permission || hasPermission(item.permission)
+          (item: any) => item.path === "/operations" ? isOwner : !item.permission || hasPermission(item.permission)
         );
         const totalBadges = allowedItems.reduce(
           (acc, item) => acc + getBadgeForPath(item.path),
@@ -192,7 +194,7 @@ export function useLiquidGlassDockController() {
         return { ...group, items: allowedItems, totalBadges };
       })
       .filter(group => group.items.length > 0);
-  }, [order, hasPermission, openSupportCount, chatUnreadCount, unreadAlertsCount]);
+  }, [order, isOwner, hasPermission, openSupportCount, chatUnreadCount, unreadAlertsCount]);
 
   const allAllowedItems = useMemo(
     () => visibleGroups.flatMap(g => g.items),

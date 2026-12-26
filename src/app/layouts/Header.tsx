@@ -49,7 +49,10 @@ export function Header({ currentPath, navigate }: HeaderProps) {
       case '/funnels': return 'Arquiteto de Funis';
       case '/hub-ads': return 'HubAds & Criativos';
       case '/growth-hub': return 'Galeria de Crescimento';
-      case '/workspace': return 'Hub Office';
+      case '/workspace': return 'Hub Space';
+      case '/workspace/office': return 'Hub Office';
+      case '/business': return 'Central de negócios';
+      case '/growth': return 'Crescimento e jornada';
       case '/wiki': return 'Wiki & Memória';
       default: return null;
     }
@@ -141,7 +144,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
             </div>
           ) : (
             pageTitle && (
-              <h2 className="text-base sm:text-lg font-bold text-white truncate border-l border-white/10 pl-5">
+              <h2 className="hidden sm:block text-base sm:text-lg font-bold text-white truncate border-l border-white/10 pl-5">
                 {pageTitle}
               </h2>
             )

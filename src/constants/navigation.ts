@@ -21,7 +21,7 @@ import {
   Bot,
   Cpu,
   FolderGit2,
-  FolderKanban,
+  NotebookPen,
   Lightbulb,
   Store
 } from 'lucide-react';
@@ -48,8 +48,8 @@ export const navGroups: NavigationGroup[] = [
     icon: Globe,
     items: [
       { icon: LayoutDashboard, label: 'Visão Executiva (Hub Central)', path: '/' },
-      { icon: FolderKanban, label: 'Hub Office', path: '/workspace' },
-      { icon: Bot, label: 'Escritório de Agentes', path: '/workspace/office' },
+      { icon: NotebookPen, label: 'Hub Space', path: '/workspace' },
+      { icon: Bot, label: 'Hub Office', path: '/workspace/office' },
       { icon: Calendar, label: 'Agenda & Prazos', path: '/calendar' }
     ]
   },

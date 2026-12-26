@@ -299,7 +299,28 @@
     const btnZoomFit = document.getElementById('btn-zoom-fit');
 
     // Escuta comandos bidirecionais do parent (CRM)
-    window.addEventListener('message', (event) => {
+    window.addEventListener('message', async (event) => {
+      if (event.source !== window.parent || event.origin !== window.location.origin) return;
+      if (event.data?.type === 'SEARCH_TEXT' && pdfDoc) {
+        const normalize = (v) => v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
+        const term=normalize(String(event.data.term||'').trim()).slice(0,160);
+        const results=[];
+        const requestId=event.data.requestId;
+        try {
+          if (term) {
+            for(let index=1;index<=pdfDoc.numPages && results.length<40;index++){
+              const page=await pdfDoc.getPage(index);
+              const text=(await page.getTextContent()).items.map(item=>item.str||'').join(' ').replace(/\s+/g,' ');
+              const offset=normalize(text).indexOf(term);
+              if(offset!==-1) results.push({page:index,text:text.slice(Math.max(0,offset-60),offset+term.length+100)});
+            }
+          }
+          window.parent.postMessage({type:'TEXT_RESULT',requestId,results},window.location.origin);
+        } catch {
+          window.parent.postMessage({type:'TEXT_RESULT',requestId,failed:true},window.location.origin);
+        }
+        return;
+      }
       if (event.data && event.data.type === 'SET_PAGE') {
         const targetPage = parseInt(event.data.page);
         if (pdfDoc && !isNaN(targetPage) && targetPage !== pageNum) {
@@ -312,7 +333,7 @@
     });
 
     // Validação inicial do arquivo
-    if (!fileUrl) {
+    if (!fileUrl || !/^https?:\/\//i.test(fileUrl)) {
       showError("Nenhum arquivo fornecido.");
     } else {
       loadPDF(fileUrl);
@@ -327,6 +348,7 @@
       const loadingTask = pdfjsLib.getDocument({
         url: url,
         withCredentials: false,
+        isEvalSupported: false,
         disableRange: true,
         disableStream: true
       });
@@ -337,7 +359,7 @@
         
         console.log("[Nexus PDF Viewer] Documento carregado com sucesso. Total de páginas:", pdfDoc.numPages);
         // Notifica o pai que o PDF carregou com sucesso e envia o número total de páginas
-        window.parent.postMessage({ type: 'PDF_LOAD_SUCCESS', totalPages: pdfDoc.numPages }, '*');
+        window.parent.postMessage({ type: 'PDF_LOAD_SUCCESS', totalPages: pdfDoc.numPages }, window.location.origin);
         
         // Valida página de início
         pageNum = Math.min(Math.max(1, startPage), pdfDoc.numPages);
@@ -347,7 +369,7 @@
       }).catch((error) => {
         console.error("Erro ao carregar PDF:", error);
         // Notifica o pai para ativar o fallback silencioso instantaneamente
-        window.parent.postMessage({ type: 'PDF_LOAD_ERROR', message: error.message }, '*');
+        window.parent.postMessage({ type: 'PDF_LOAD_ERROR', message: error.message }, window.location.origin);
         showError("Falha na conexão.");
       });
     }
@@ -420,9 +442,9 @@
       }
     }
 
-    // Debounce para gravação de progresso (2 segundos) - DESATIVADO a pedido do usuário (sincronização estritamente manual)
+    // Only report to the embedding Hub. The reader controls persistence.
     function scheduleProgressUpdate(num) {
-      console.log("[Nexus PDF Viewer] Sincronização automática desativada. Página atual:", num);
+      window.parent.postMessage({type:'PAGE_CHANGE',page:num},window.location.origin);
     }
 
     // Ações de Página

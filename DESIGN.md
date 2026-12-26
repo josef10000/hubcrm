@@ -74,3 +74,15 @@ A busca oferece prévias laterais para registros autorizados. Meu espaço guarda
 - Para relatórios agregados, usar `ReportTable` com identificação única na primeira coluna. Abaixo de 490 px úteis, cada registro traz os rótulos junto aos valores. Em Kanban, mapas e editores, manter o deslocamento da área de trabalho separado do menu.
 - Navegação e ações devem caber sem rolagem lateral. Validar em 390, 820 e 1366 px e com teclado. Respeitar `prefers-reduced-motion`, superfícies translúcidas do tema e as três densidades existentes.
 - Informar o escopo das métricas. Ausência de telemetria requer indicação explícita. Não mostrar uma estimativa como saldo, tarefa real ou confirmação de execução.
+
+## Hub Central 22.0 — navegação sem busca obrigatória
+
+**Toda ferramenta principal deve ter um caminho visual de até três ações a partir da barra do Hub.** O percurso de referência é abrir Explorar o Hub, escolher a área e selecionar a ferramenta. A contagem termina na entrada da ferramenta. Abrir um registro, confirmar uma operação ou autenticar-se continua exigindo as etapas próprias da ação.
+
+- A busca, os atalhos, os favoritos e os recentes aceleram caminhos que já existem. Toda opção de busca que abre uma ferramenta também deve estar no diretório ou ter um controle visível na tela correspondente. Mantenha o catálogo de destinos e as permissões alinhados com as rotas.
+- Organize por intenção, com nomes em português, ícones reconhecíveis e descrições curtas para destinos ambíguos. Reserve números de versão para documentação. A dock compacta oferece o diretório quando os grupos deixam de caber.
+- Exiba as áreas principais sem barra lateral permanente nem rolagem horizontal. Mostre as ferramentas da área escolhida e identifique a seleção com texto e estado acessível. Use menus de três pontos para ações secundárias. Toda ação essencial deve funcionar por toque, mouse e teclado, sem depender de passar o ponteiro.
+- Preserve a URL, filtros, seleção e posição ao voltar quando aplicável. Mantenha um caminho visível para a área superior e uma saída explícita de modos imersivos. Diálogos têm título, foco inicial, retorno de foco, Escape, fechamento externo e proteção contra perda de rascunhos.
+- Na Central de Negócios, use Hoje, Resultados, Estratégia, Estrutura e Saúde. No Hub Space, use Meu espaço, Notas, Biblioteca, Tarefas, Metas e Favoritos. Hub Office identifica o escritório dos agentes. Diferencie os materiais empresariais do acervo pessoal.
+- A captura rápida deve preservar a tela de origem e informar se a gravação foi confirmada. O conteúdo pessoal exige autorização explícita para uso futuro por IA. Mantenha o modo privacidade e o vidro translúcido do tema.
+- Antes de publicar, percorra os destinos com a busca vazia, sem favoritos, em 390, 820 e 1366 px. Teste permissões, teclado, toque, retorno e um título longo. Atualize os testes do diretório quando criar ou mover uma ferramenta.

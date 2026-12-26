@@ -1,11 +1,13 @@
+import { clean, mutateSpace, privateSpace, shareableBook } from './nexusPrivate';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { doc, onSnapshot, updateDoc, getDoc, setDoc, collection, addDoc, deleteDoc, query, orderBy, writeBatch } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, setDoc, collection, addDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Logger } from '@/lib/logger';
 import { toast } from 'sonner';
 
 export interface PersonalLink {
+  trashedAt?: number;
   id: string;
   label: string;
   url: string;
@@ -21,6 +23,7 @@ export interface LinkFolder {
 }
 
 export interface PersonalGoal {
+  trashedAt?:number; due?:string;
   id: string;
   label: string;
   current: number;
@@ -29,6 +32,7 @@ export interface PersonalGoal {
 }
 
 export interface NexusTask {
+  trashedAt?:number; due?:string; priority?:boolean; completedAt?:number; bookId?:string; page?:number; noteId?:string;
   id: string;
   label: string;
   completed: boolean;
@@ -43,6 +47,10 @@ export interface NoteFolder {
 }
 
 export interface NexusNote {
+  bookId?:string; page?:number; trashedAt?:number; diary?:string;
+  relations?:string[]; history?:{title:string;content:string;at:number}[];
+  aiConsentAt?:number;
+
   id: string;
   title: string;
   content: string;
@@ -80,6 +88,7 @@ export type BookCategory = string;
 export type ReadingStatus = 'reading' | 'finished' | 'want_to_read' | 'dropped';
 
 export interface NexusBook {
+  rating?:number; finishedAt?:number;
   id: string;
   title: string;
   author?: string;
@@ -104,6 +113,7 @@ export interface NexusBook {
 }
 
 export interface NexusData {
+  discardedBooks?: NexusBook[];
   folders: LinkFolder[];
   links: PersonalLink[];
   goals: PersonalGoal[];
@@ -162,17 +172,6 @@ interface NexusState extends NexusData {
   uid: string | null;
 }
 
-const DEFAULT_FOLDERS: LinkFolder[] = [
-  { id: '1', label: 'Recursos Diários', icon: 'ph-star', color: 'amber' },
-  { id: '2', label: 'Ferramentas de Vendas', icon: 'ph-funnel', color: 'primary' },
-  { id: '3', label: 'Referências Wiki', icon: 'ph-book-open', color: 'emerald' }
-];
-
-const DEFAULT_LINKS: PersonalLink[] = [
-  { id: '1', label: 'Dashboard Hub', url: 'https://hubcrm.io', icon: 'ph-monitor', folderId: '1' },
-  { id: '2', label: 'Figma Design', url: 'https://figma.com', icon: 'ph-figma-logo', folderId: '1' }
-];
-
 export const useNexusStore = create<NexusState>()(
   persist(
     (set, get) => ({
@@ -193,93 +192,33 @@ export const useNexusStore = create<NexusState>()(
       setBookAnimationMode: (mode) => set({ bookAnimationMode: mode }),
 
   init: (uid: string) => {
-    if (get().initialized && get().uid === uid) return () => {};
-    
-    set({ uid, loading: true });
-    const profileRef = doc(db, 'profiles', uid);
+    const initial = {folders:[],links:[],goals:[],tasks:[],notes:[],books:[],discardedBooks:[],noteFolders:[],activityLogs:[],bookCategories:DEFAULT_BOOK_CATEGORIES};
+    set({ ...initial, uid, initialized:false, loading:true, error:null });
+    const profileRef=privateSpace(uid);
+    const fail=(err:unknown)=>{
+      if(get().uid===uid)set({loading:false,error:'Não foi possível carregar o seu espaço. Confira a conexão.'});
+      Logger.error('[Hub Space] Leitura indisponível',err);
+    };
     const notesColRef = collection(db, 'profiles', uid, 'notes');
     const notesQuery = query(notesColRef, orderBy('updatedAt', 'desc'));
     
     const logsColRef = collection(db, 'profiles', uid, 'activity_logs');
     const logsQuery = query(logsColRef, orderBy('timestamp', 'desc'));
     
-    // === Subscription 1: Perfil (folders, links, goals, tasks, books) ===
-    const unsubProfile = onSnapshot(profileRef, async (snap) => {
-      if (snap.exists()) {
-        const profileData = snap.data();
-        const nexus = profileData.nexusData || null;
-
-        if (nexus) {
-          // ===== AUTO-MIGRAÇÃO DE NOTAS LEGADAS =====
-          // Se o perfil ainda tem notas no array, migra para subcoleção
-          let legacyNotes: NexusNote[] = [];
-          if (typeof nexus.notes === 'string' && nexus.notes.trim() !== '') {
-            legacyNotes = [{
-              id: 'legacy',
-              title: 'Minhas Notas',
-              content: nexus.notes,
-              updatedAt: Date.now()
-            }];
-          } else if (Array.isArray(nexus.notes) && nexus.notes.length > 0) {
-            legacyNotes = nexus.notes;
-          }
-
-          if (legacyNotes.length > 0) {
-            try {
-              Logger.info('[NexusStore] Migrando notas legadas para subcoleção...', { count: legacyNotes.length });
-              const batch = writeBatch(db);
-              for (const note of legacyNotes) {
-                const noteRef = doc(notesColRef, note.id || Date.now().toString());
-                batch.set(noteRef, {
-                  title: note.title || 'Sem título',
-                  content: note.content || '',
-                  color: note.color || null,
-                  updatedAt: note.updatedAt || Date.now()
-                });
-              }
-              // Limpa o array de notas do perfil
-              batch.update(profileRef, { 'nexusData.notes': [] });
-              await batch.commit();
-              Logger.info('[NexusStore] Migração de notas concluída com sucesso.');
-            } catch (err) {
-              Logger.error('[NexusStore] Falha na migração de notas legadas', err);
-            }
-          }
-
-          set({
-            folders: nexus.folders || [],
-            links: nexus.links || [],
-            goals: nexus.goals || [],
-            tasks: nexus.tasks || [],
-            books: nexus.books || [],
-            noteFolders: nexus.noteFolders || [],
-            bookCategories: nexus.bookCategories || DEFAULT_BOOK_CATEGORIES,
-            loading: false,
-            initialized: true
-          });
-        } else {
-          const initialData: NexusData = {
-            folders: DEFAULT_FOLDERS,
-            links: DEFAULT_LINKS,
-            goals: [],
-            tasks: [],
-            books: [],
-            noteFolders: [],
-            bookCategories: DEFAULT_BOOK_CATEGORIES
-          };
-
-          try {
-            await updateDoc(profileRef, { nexusData: initialData });
-          } catch (err) {
-            Logger.error('[NexusStore] Falha ao criar nexusData inicial', err);
-          }
-          set({ ...initialData, loading: false, initialized: true });
-        }
+    const unsubProfile=onSnapshot(profileRef,snap=>{
+      if(!snap.exists()){
+        void mutateSpace(uid,()=>({})).catch(fail);
+        return;
       }
-    }, (err) => {
-      Logger.error("[NexusStore] Profile subscription error:", err);
-      set({ error: err.message, loading: false });
-    });
+      const data=snap.data();
+      if(data.spaceVersion!==22){fail(Error('Versão inválida'));return;}
+      set({
+        folders:data.folders||[],links:data.links||[],goals:data.goals||[],tasks:data.tasks||[],
+        books:data.books||[],discardedBooks:data.discardedBooks||[],noteFolders:data.noteFolders||[],
+        bookCategories:data.bookCategories||DEFAULT_BOOK_CATEGORIES,
+        loading:false,initialized:true,error:null,
+      });
+    },fail);
 
     // === Subscription 2: Notas (subcoleção privada) ===
     const unsubNotes = onSnapshot(notesQuery, (snap) => {
@@ -289,7 +228,7 @@ export const useNexusStore = create<NexusState>()(
       } as NexusNote));
       set({ notes: loadedNotes });
     }, (err) => {
-      Logger.error("[NexusStore] Notes subscription error:", err);
+      fail(err);
     });
 
     const unsubLogs = onSnapshot(logsQuery, (snap) => {
@@ -307,30 +246,18 @@ export const useNexusStore = create<NexusState>()(
       unsubProfile();
       unsubNotes();
       unsubLogs();
+      if(get().uid===uid)set({...initial,uid:null,initialized:false,loading:true,error:null});
     };
   },
 
   _updateFirestore: async (newData: Partial<NexusData>) => {
-    const { uid, folders, links, goals, tasks, books, noteFolders, bookCategories } = get();
-    if (!uid) return;
-
-    set(state => ({ ...state, ...newData }));
-
-    const profileRef = doc(db, 'profiles', uid);
-    try {
-      // NÃO inclui notes — elas agora vivem na subcoleção
-      const baseData = { folders, links, goals, tasks, books, noteFolders, bookCategories };
-      const merged = { ...baseData, ...newData };
-      
-      const sanitized: any = {};
-      Object.keys(merged).forEach(key => {
-        const val = (merged as any)[key];
-        if (val !== undefined) sanitized[key] = val;
-      });
-
-      await updateDoc(profileRef, { nexusData: sanitized });
-    } catch (err) {
-      Logger.error("[NexusStore] Error updating firestore:", err);
+    const {uid}=get();
+    if(!uid) throw Error('Sessão encerrada');
+    try{
+      await updateDoc(privateSpace(uid),clean(newData));
+    }catch(err){
+      toast.error('Não foi possível salvar a alteração.');
+      throw err;
     }
   },
 
@@ -423,24 +350,26 @@ export const useNexusStore = create<NexusState>()(
   // BOOK ACTIONS
   // =============================================
   addBook: async (book: NexusBook) => {
-    const { books, _updateFirestore } = get();
-    const newList = [...books, book];
-    set({ books: newList });
-    await _updateFirestore({ books: newList });
+    const uid=get().uid;
+    if(!uid)throw Error('Sessão encerrada');
+    await mutateSpace(uid,data=>({books:[clean(book),...(data.books||[]).filter(b=>b.id!==book.id)]}));
   },
 
-  deleteBook: async (bookId: string) => {
-    const { books, _updateFirestore } = get();
-    const newList = books.filter(b => b.id !== bookId);
-    set({ books: newList });
-    await _updateFirestore({ books: newList });
+  deleteBook: async (bookId) => {
+    const uid=get().uid;
+    if(!uid)return;
+    await mutateSpace(uid,data=>{
+      const book=data.books?.find(b=>b.id===bookId);
+      if(!book)throw Error('Livro indisponível');
+      return {books:data.books?.filter(b=>b.id!==bookId),discardedBooks:[book,...(data.discardedBooks||[])]};
+    });
   },
 
-  updateBookDetails: async (bookId: string, details: Partial<NexusBook>) => {
-    const { books, _updateFirestore } = get();
-    const newList = books.map(b => b.id === bookId ? { ...b, ...details } : b);
-    set({ books: newList });
-    await _updateFirestore({ books: newList });
+  updateBookDetails: async (bookId,details) => {
+    const uid=get().uid;
+    if(!uid)return;
+    await mutateSpace(uid,data=>({books:(data.books||[]).map(book=>book.id!==bookId?book:
+      clean({...book,...details,...(details.status==='finished'&&book.status!=='finished'?{finishedAt:Date.now()}:{})}))}));
   },
 
   toggleFavorite: async (bookId: string) => {
@@ -581,7 +510,7 @@ export const useNexusStore = create<NexusState>()(
     const updatedFolders = noteFolders.filter(f => f.id !== id);
     // Move notas da pasta excluída para a raiz
     for (const note of notes.filter(n => n.folderId === id)) {
-      await updateNote(note.id, { folderId: undefined });
+      await updateNote(note.id, { folderId: '' });
     }
     await setNoteFolders(updatedFolders);
   },
@@ -612,30 +541,12 @@ export const useNexusStore = create<NexusState>()(
     if (!uid) return;
 
     try {
-      const targetRef = doc(db, 'profiles', targetUserId);
-      const targetSnap = await getDoc(targetRef);
-      
-      if (targetSnap.exists()) {
-        const data = targetSnap.data();
-        const nexus = data.nexusData || { folders: [], links: [], goals: [], tasks: [], books: [] };
-        const books = nexus.books || [];
-        
-        // Evita duplicatas
-        if (books.some((b: NexusBook) => b.pdfUrl === book.pdfUrl)) return;
-
-        const newBook: NexusBook = {
-          ...book,
-          id: doc(collection(db, 'tmp')).id,
-          currentPage: 0,
-          addedAt: Date.now(),
-          sharedBy: { uid, name: targetUserName },
-          originalBookId: book.id
-        };
-
-        await updateDoc(targetRef, {
-          "nexusData.books": [...books, newBook]
-        });
-      }
+      await mutateSpace(targetUserId,data=>{
+        const books=data.books||[];
+        if (books.some(b=>(book.pdfUrl&&b.pdfUrl===book.pdfUrl)||b.originalBookId===book.id)) throw Error('Já compartilhado');
+        const copy={...shareableBook(book),id:crypto.randomUUID(),sharedBy:{uid,name:targetUserName},originalBookId:book.id};
+        return {books:[...books,copy]};
+      });
     } catch (err) {
       Logger.error('[NexusStore] Falha ao compartilhar livro', err);
       throw err; // Re-throw para o componente mostrar toast
@@ -649,12 +560,12 @@ export const useNexusStore = create<NexusState>()(
     try {
       const communityRef = doc(db, 'organizations', orgId, 'communityBooks', book.id);
       await setDoc(communityRef, {
-        ...book,
+        ...shareableBook(book),
         ownerId: uid,
         isCommunity: true,
         addedAt: Date.now(),
         currentPage: 0
-      }, { merge: true });
+      });
     } catch (err) {
       Logger.error('[NexusStore] Falha ao publicar livro na comunidade', err);
       throw err;
@@ -674,13 +585,12 @@ export const useNexusStore = create<NexusState>()(
   name: 'hubcrm-nexus-storage',
   version: 5, // v5: removido books do persist (vem do Firestore em tempo real)
   partialize: (state) => ({
-    bookCategories: state.bookCategories,
+
     bookAnimationMode: state.bookAnimationMode
   }),
   merge: (persistedState: any, currentState) => ({
     ...currentState,
-    ...(persistedState || {}),
-    bookCategories: persistedState?.bookCategories || DEFAULT_BOOK_CATEGORIES,
+    bookCategories: DEFAULT_BOOK_CATEGORIES,
     bookAnimationMode: persistedState?.bookAnimationMode === 'legacy' ? 'zoom' : (persistedState?.bookAnimationMode || 'new')
   })
 }));

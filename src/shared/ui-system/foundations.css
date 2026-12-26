@@ -306,3 +306,14 @@ input[type="number"]::-webkit-outer-spin-button {
   }
   body:has(.business-areas-menu:modal) {overflow:hidden}
 }
+
+/* A compact dock keeps its utilities and opens the complete visual directory. */
+@media(min-width:960px){
+  [data-hub-dock-bar] > button[data-dock-directory]{display:none}
+}
+@media(max-width:959.98px){
+  [data-hub-dock-bar] > button[data-dock-group],
+  [data-hub-dock-bar] > div.w-px{display:none}
+  [data-hub-dock-bar]{gap:clamp(2px,1vw,8px);padding-inline:6px}
+  [data-hub-dock-bar] > button{width:clamp(44px,calc((100vw - 58px)/6),var(--hub-dock-size))}
+}

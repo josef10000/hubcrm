@@ -57,6 +57,7 @@ export const PremiumIcon = ({ iconName, size = 22, className = "" }: { iconName:
     'Bot': 'ph-robot',
     'Cpu': 'ph-cpu',
     'FolderGit2': 'ph-git-branch',
+    'NotebookPen': 'ph-notebook',
     'FolderKanban': 'ph-kanban',
     'Layers': 'ph-stack',
     'Activity': 'ph-pulse'

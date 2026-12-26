@@ -1,0 +1,291 @@
+.space22 {
+  width: 100%;
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(12px, 2vw, 28px) clamp(10px, 2vw, 26px) 84px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.space22 :is(.s-col, .s-row, .s-main, .s-grid, .s-nav) > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.space22 :is(h1, h2, h3) {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.space22 h1 {
+  font-size: clamp(20px, 3vw, 27px);
+}
+.space22 h2 {
+  font-size: 20px;
+}
+.space22 .s-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.space22 .s-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.space22 .s-col {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.space22 .s-nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 6px;
+  gap: 4px;
+}
+.space22 .s-nav a,
+.space22 .s-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  gap: 8px;
+  padding: 9px 12px;
+  min-height: 40px;
+  font-weight: 550;
+  font-size: 13px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.space22 .s-btn {
+  border: 1px solid var(--hub-panel-line);
+  background: var(--hub-control-bg);
+}
+.space22 :is(.s-nav a, .s-btn, .s-link):hover {
+  background: color-mix(in srgb, var(--text-main) 6%, transparent);
+}
+.space22 :is(.s-nav [aria-current], .s-btn[aria-pressed='true'], .s-link[aria-current], .s-btn.s-accent) {
+  background: color-mix(in srgb, var(--primary-400) 12%, transparent);
+  color: var(--primary-400);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
+}
+.space22 .s-card {
+  padding: clamp(14px, 2vw, 24px);
+  align-self: start;
+  min-width: 0;
+}
+.space22 .s-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 338px), 1fr));
+  align-content: start;
+}
+.space22 .s-main {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(245px, 1fr) minmax(0, 2fr);
+  align-items: start;
+}
+.space22 .s-sub {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.space22 .s-label {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+}
+.space22 .s-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--hub-control-bg);
+  border: 1px solid var(--hub-panel-line);
+  padding: 10px 12px;
+  min-height: 42px;
+  border-radius: 12px;
+  color: var(--text-main);
+  font-size: 14px;
+}
+.space22 .s-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--hub-panel-line);
+  text-align: left;
+}
+.space22 .s-link > svg,
+.space22 .s-btn > svg {
+  flex: none;
+}
+.space22 .s-link > span {
+  flex: 1;
+  min-width: 0;
+}
+.space22 .s-link small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.space22 .s-card summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 8px 0;
+}
+.space22 .s-scroll {
+  max-height: 56dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.space22 .s-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  gap: 2px;
+}
+.space22 .s-calendar button {
+  min-height: 38px;
+  padding: 0;
+}
+.space22 .s-card :is(progress, input) {
+  accent-color: var(--primary-400);
+}
+.space22 .s-graph {
+  border-inline-start: 2px solid var(--hub-panel-line);
+  padding-inline-start: 14px;
+  margin: 8px 0;
+}
+.space22 .s-card :is(a, button, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--primary-400);
+  outline-offset: 2px;
+}
+@media (max-width: 830px) {
+  .space22 .s-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .space22 .s-main .s-editor {
+    grid-row: 1;
+  }
+  .space22 .s-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .space22 .s-nav a {
+    flex-direction: column;
+    padding: 7px 1px;
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space22 * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.space22 .space-branches {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: center;
+  padding: clamp(6px, 3vw, 42px);
+  min-height: 230px;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--text-muted) 20%, transparent) 1px,
+      transparent 1px
+    )
+    0 0/18px 18px;
+}
+.space22 .space-root {
+  display: grid;
+  gap: 5px;
+  margin-right: 24px;
+  position: relative;
+  justify-items: center;
+  text-align: center;
+  color: var(--primary-400);
+  border: 1px solid currentColor;
+  border-radius: 18px;
+  padding: 14px;
+  background: var(--hub-panel-bg);
+}
+.space22 .space-branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  padding-left: 24px;
+  min-height: 72px;
+}
+.space22 .space-branch .s-link {
+  flex: 1 1 160px;
+  min-width: 0;
+  background: var(--hub-panel-bg);
+  border-radius: 14px;
+  padding: 12px;
+  border: 1px solid var(--hub-panel-line);
+}
+.space22 :is(.space-root, .space-branch)::before,
+.space22 .space-branch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 24px;
+  height: 1px;
+  background: var(--primary-400);
+  opacity: 0.65;
+}
+.space22 .space-root::before {
+  left: 100%;
+}
+.space22 .space-branch::after {
+  width: 1px;
+  top: 0;
+  height: 100%;
+}
+.space22 .space-branch:first-child::after {
+  top: 50%;
+  height: 50%;
+}
+.space22 .space-branch:last-child::after {
+  height: 50%;
+}
+.space22 .space-branch:only-child::after {
+  display: none;
+}
+@media (max-width: 620px) {
+  .space22 .space-branches {
+    display: block;
+  }
+  .space22 .space-root {
+    margin: 0;
+  }
+  .space22 .space-root::before {
+    display: none;
+  }
+  .space22 .space-branch {
+    margin-left: 12px;
+  }
+  .space22 .space-branch:first-child::after {
+    top: 0;
+    height: 100%;
+  }
+  .space22 .space-branch:only-child::after {
+    display: block;
+    top: 0;
+    height: 50%;
+  }
+}

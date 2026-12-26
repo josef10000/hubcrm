@@ -49,4 +49,8 @@ O Hub oculta as setas nativas dos campos `type=number` em todos os temas para pr
 
 ## Central de Negócios
 
-A Central usa seletor de áreas no cabeçalho, pesquisável e fechado por Escape ou clique externo. A faixa de até cinco favoritos é guardada apenas neste dispositivo por conta e organização. A Visão geral é a entrada padrão. Saúde dos dados apresenta primeiro pendências observadas e recolhe verificações sem problemas, sempre exibindo horário da última consulta e aviso de leitura parcial.
+A Central mostra Hoje, Resultados, Estratégia, Estrutura e Saúde. Cada grupo abre suas ferramentas no próprio fluxo da página. O seletor completo com busca é opcional. A Visão geral é a entrada padrão. Saúde dos dados apresenta primeiro pendências observadas e recolhe verificações sem problemas, sempre exibindo horário da última consulta e aviso de leitura parcial.
+
+## Cobertura da navegação
+
+Siga a seção Hub Central 22.0 do [documento de design](../DESIGN.md). Ao criar um destino, inclua-o no catálogo utilizado por `src/app/explore/directory.ts` e valide o caminho visual no teste de navegador Hub 22. Respeite a permissão da rota mesmo para links provenientes de favoritos.

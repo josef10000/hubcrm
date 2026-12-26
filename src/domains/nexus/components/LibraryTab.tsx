@@ -1,584 +1,500 @@
-import React from 'react';
+import { WorkspaceBookDetails } from './workspace/WorkspaceBookDetails';
+import { lazy, Suspense, useState } from 'react';
+import {
+  BookMarked,
+  ChevronLeft,
+  ChevronRight,
+  Grid2X2,
+  History,
+  Library,
+  List,
+  Plus,
+  Star,
+  Highlighter,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useNexusStore } from '@store/useNexusStore';
-import { AnimatePresence, motion } from 'framer-motion';
-import type { NexusBook } from '@store/useNexusStore';
+import { HubSelect } from '@/shared/components/HubSelect';
 import type { LibraryTabProps } from './library/LibraryTabProps';
 import { useLibraryTabController } from '../hooks/useLibraryTabController';
-import { NexusStats } from './NexusStats';
-import { BookCard, ListViewItem } from './library';
-import { LibraryBackdrop } from './library/LibraryBackdrop';
-
-export const LibraryTab: React.FC<LibraryTabProps> = (props) => {
-  const {
-    books,
-    setBooks,
-    bookCategories,
-    addBookCategory,
-    publishToCommunityAction,
-    removeFromCommunityAction,
-    toggleFavorite,
-    updateBookStatus,
-    updateReadingProgress,
-    updateBookDetails,
-    deleteBookAction,
-    addBookAction,
-    animationMode,
-    categoryFilter,
-    setCategoryFilter,
-    statusFilter,
-    setStatusFilter,
-    favoriteFilter,
-    setFavoriteFilter,
-    isFilterDropdownOpen,
-    setIsFilterDropdownOpen,
-    viewLayout,
-    setViewLayout,
-    viewMode,
-    setViewMode,
-    safeBooks,
-    stats,
-    readingBooks,
-    handlePublishBook,
-    deleteBook,
-    updateBookCover,
-    addToMyLibrary,
-    filteredBooks,
-    groupedBooks,
-    itemsPerPage,
-    totalPagesCount,
-    currentBooks,
-    currentBlobColor,
-    librarySubTab,
-    setLibrarySubTab,
-    librarySearchQuery,
-    setLibrarySearchQuery,
-    libraryPage,
-    setLibraryPage,
-    setViewingBookDetailsId,
-    setIsAddBookLinkOpen,
-    onEditBook,
-    setSharingBook,
-    setIsShareModalOpen,
-    communityBooks,
-    onAddCategory,
-    onEditCategory,
-    onDeleteCategory,
-    confirm,
-    orgId,
-    userUid
-  } = useLibraryTabController(props);
-
+import { button22 as btn, Cover22, Progress22, input22 } from './library/Book22';
+import { byBook, statuses, yearCount } from './library/reading22';
+import { captureSpace } from '../space22/captureSpace';
+const Stats = lazy(() => import('./NexusStats').then((m) => ({ default: m.NexusStats })));
+const tabs = [
+  ['shelf', 'Minha estante', Library],
+  ['collections', 'Coleções', BookMarked],
+  ['highlights', 'Destaques', Highlighter],
+  ['history', 'Histórico', History],
+  ['shared', 'Compartilhados', Users],
+] as const;
+export function LibraryTab(
+  props: LibraryTabProps & { viewing: string | null; read: (id: string, page?: number) => void },
+) {
+  const c = useLibraryTabController(props);
+  const [panel, open] = useState<string>(c.librarySubTab === 'my' ? 'shelf' : 'shared');
+  const [filters, toggleFilters] = useState(false);
+  const [order, sort] = useState('recent');
+  const [stats, showStats] = useState(false);
+  const logs = useNexusStore((s) => s.activityLogs);
+  const notes = useNexusStore((s) => s.notes);
+  const year = new Date().getFullYear();
+  const key = 'space.books.goal.' + props.userUid + '.' + year;
+  const [goal, setGoal] = useState(() => {
+    try {
+      return localStorage.getItem(key) || '';
+    } catch {
+      return '';
+    }
+  });
+  const reading = logs.filter((l) => l.type === 'reading').sort((a, b) => b.timestamp - a.timestamp);
+  const latest =
+    reading.map((l) => c.safeBooks.find((b) => b.id === l.bookId && b.status === 'reading')).find(Boolean) ??
+    c.safeBooks.find((b) => b.status === 'reading');
+  const highlights = notes
+    .filter((n) => !n.trashedAt)
+    .flatMap((n) => {
+      const book = c.safeBooks.find((b) => b.id === (n.bookId || logs.find((l) => l.noteId === n.id)?.bookId));
+      return book ? [{ book, n }] : [];
+    });
+  const reset = () => {
+    c.setCategoryFilter('all');
+    c.setFavoriteFilter(false);
+    c.setStatusFilter('all');
+    c.setLibrarySearchQuery('');
+    c.setLibraryPage(1);
+  };
+  const filtered = c.filteredBooks.slice().sort(byBook(order));
+  const page = Math.min(c.libraryPage, c.totalPagesCount || 1);
+  const community = c.librarySubTab === 'community';
+  const details = (community ? c.communityBooks : c.safeBooks).find((b) => b.id === props.viewing);
+  const rows = c.viewLayout === 'list';
+  const collections = [...new Set([...c.bookCategories, ...c.safeBooks.map((b) => b.category || 'Outros')])];
   return (
-    <div className="space-y-8 relative overflow-hidden min-h-[600px] p-1">
-      <LibraryBackdrop color={currentBlobColor} />
-
-      {/* Sub-Navegação da Biblioteca */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5 w-fit">
-          {[
-            { id: 'my', label: 'Minha Estante', icon: 'ph-book' },
-            { id: 'shared', label: 'Recomendações', icon: 'ph-share-network' },
-            { id: 'community', label: 'Comunidade', icon: 'ph-users-three' },
-            { id: 'stats', label: 'Estatísticas', icon: 'ph-chart-line-up' }
-          ].map(tab => (
+    <section aria-label="Biblioteca" className="min-w-0 space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <nav className="flex flex-wrap gap-2" aria-label="Áreas da biblioteca">
+          {tabs.map(([id, label, Icon]) => (
             <button
-              key={tab.id}
-              onClick={() => { setLibrarySubTab(tab.id as any); setLibraryPage(1); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                librarySubTab === tab.id 
-                ? 'bg-primary-500 text-white shadow-lg' 
-                : 'text-gray-500 hover:text-white'
-              }`}
+              key={id}
+              className={btn}
+              aria-pressed={panel === id}
+              onClick={() => {
+                open(id);
+                c.setLibrarySubTab(id === 'shared' ? 'shared' : 'my');
+                reset();
+              }}
             >
-              <i className={`ph-bold ${tab.icon}`} />
-              {tab.label}
+              <Icon size={16} />
+              {label}
             </button>
           ))}
-        </div>
-
-        <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5">
-          {[
-            { id: 'grid', icon: 'ph-squares-four', label: 'Grade' },
-            { id: 'list', icon: 'ph-list', label: 'Lista' }
-          ].map(l => (
-            <button
-              key={l.id}
-              onClick={() => setViewLayout(l.id as any)}
-              className={`p-2 px-3 rounded-xl transition-all flex items-center gap-2 text-[10px] font-black uppercase tracking-widest ${
-                viewLayout === l.id ? 'bg-primary-500 text-white shadow-lg' : 'text-gray-500 hover:text-white'
-              }`}
-            >
-              <i className={`ph-bold ${l.icon}`} />
-              {l.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* MINI STATS BAR — PREMIUM */}
-      <div className="flex items-center justify-between bg-white/[0.03] border border-white/5 px-6 py-3 rounded-2xl">
-        {[
-          { label: 'Obras', value: stats.total, icon: 'ph-books', color: 'text-blue-400' },
-          { label: 'Páginas', value: stats.totalPages, icon: 'ph-book-open', color: 'text-purple-400' },
-          { label: 'Concluídos', value: stats.finished, icon: 'ph-check-circle', color: 'text-emerald-400' },
-          { label: 'Lendo', value: stats.reading, icon: 'ph-hourglass', color: 'text-amber-400' }
-        ].map((stat, idx) => (
-          <React.Fragment key={idx}>
-            {idx > 0 && <div className="w-px h-8 bg-white/5" />}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.1 }}
-              className="flex items-center gap-3 group cursor-default"
-            >
-              <i className={`ph-fill ${stat.icon} ${stat.color} text-lg group-hover:scale-125 transition-transform`} />
-              <div className="flex items-baseline gap-1.5">
-                <motion.span 
-                  key={stat.value}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-lg font-black text-white tabular-nums"
-                >
-                  {stat.value.toLocaleString('pt-BR')}
-                </motion.span>
-                <span className="text-[8px] font-black text-gray-500 uppercase tracking-widest">{stat.label}</span>
-              </div>
-            </motion.div>
-          </React.Fragment>
-        ))}
-      </div>
-
-      {/* HERO — CURRENTLY READING (Carrossel) */}
-      {readingBooks.length > 0 && librarySubTab === 'my' && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <motion.div 
-                animate={{ scale: [1, 1.2, 1] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.6)]"
-              />
-              <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.3em]">Lendo Agora</span>
-              <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest ml-1">{readingBooks.length} {readingBooks.length === 1 ? 'livro' : 'livros'}</span>
-            </div>
-            {readingBooks.length > 2 && (
-              <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest flex items-center gap-1">
-                <i className="ph-bold ph-arrow-left" /> Arraste <i className="ph-bold ph-arrow-right" />
-              </span>
-            )}
-          </div>
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {readingBooks.map((book, idx) => {
-              const progress = book.totalPages! > 0 
-                ? Math.round(((book.currentPage || 0) / book.totalPages!) * 100) 
-                : 0;
-              const circumference = 2 * Math.PI * 28;
-              const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-              return (
-                <motion.div
-                  key={book.id}
-                  initial={{ opacity: 0, x: 30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.1 }}
-                  onClick={() => setViewingBookDetailsId(book.id)}
-                  className="relative min-w-[320px] md:min-w-[380px] snap-start rounded-2xl overflow-hidden border border-white/10 cursor-pointer group hover:border-white/20 transition-all flex-shrink-0"
-                >
-                  {/* Blurred Background */}
-                  {book.coverUrl && (
-                    <div className="absolute inset-0 z-0">
-                      <img src={book.coverUrl} alt="" className="w-full h-full object-cover scale-110 blur-[50px] opacity-25" />
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#0d0f16]/95 via-[#0d0f16]/85 to-[#0d0f16]/70" />
-                    </div>
-                  )}
-
-                  <div className="relative z-10 flex items-center gap-5 p-5">
-                    {/* Cover */}
-                    <motion.div 
-                      whileHover={{ scale: 1.08 }}
-                      className="w-16 h-22 rounded-lg overflow-hidden border border-white/10 shadow-xl shadow-black/40 shrink-0"
-                    >
-                      {book.coverUrl ? (
-                        <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-primary-900 to-primary-700 flex items-center justify-center">
-                          <i className="ph-duotone ph-book text-2xl text-white/30" />
-                        </div>
-                      )}
-                    </motion.div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-black text-white uppercase tracking-wider truncate">{book.title}</h3>
-                      {book.author && (
-                        <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest mt-0.5 truncate">{book.author}</p>
-                      )}
-                      <div className="flex items-center gap-3 mt-3">
-                        <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{book.currentPage}/{book.totalPages}</span>
-                        <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
-                          <motion.div 
-                            initial={{ width: 0 }}
-                            animate={{ width: `${progress}%` }}
-                            transition={{ delay: 0.3 + idx * 0.1, duration: 0.8, ease: 'easeOut' }}
-                            className="h-full bg-gradient-to-r from-blue-500 to-primary-500 rounded-full shadow-[0_0_8px_rgba(100,100,255,0.3)]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Circular Progress */}
-                    <div className="shrink-0">
-                      <div className="relative w-14 h-14">
-                        <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
-                          <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="4" />
-                          <motion.circle 
-                            cx="32" cy="32" r="28" fill="none" 
-                            stroke="url(#heroGrad)" 
-                            strokeWidth="4" 
-                            strokeLinecap="round"
-                            strokeDasharray={circumference}
-                            initial={{ strokeDashoffset: circumference }}
-                            animate={{ strokeDashoffset }}
-                            transition={{ delay: 0.5 + idx * 0.15, duration: 1.2, ease: 'easeOut' }}
-                          />
-                          <defs>
-                            <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
-                              <stop offset="0%" stopColor="#3b82f6" />
-                              <stop offset="100%" stopColor="#6366f1" />
-                            </linearGradient>
-                          </defs>
-                        </svg>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-[11px] font-black text-white">{progress}%</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
+        </nav>
+        <button
+          className={btn + ' bg-primary-500/15 text-primary-400'}
+          onClick={() => c.setIsAddBookLinkOpen(true)}
+        >
+          <Plus size={16} />
+          Adicionar livro
+        </button>
+      </header>
+      {panel === 'collections' ? (
+        <div className="space-y-4">
+          <button className={btn} onClick={c.onAddCategory}>
+            <Plus size={15} />
+            Nova coleção
+          </button>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {collections.map((cat) => {
+              const items = c.safeBooks.filter(
+                (b) => !b.sharedBy && !b.isCommunity && (b.category || 'Outros') === cat,
               );
-            })}
-          </motion.div>
-        </div>
-      )}
-
-      {librarySubTab === 'stats' ? (
-        <NexusStats />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
-              <button 
-                onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-primary-500 text-white' : 'text-gray-500 hover:text-white'}`}
-                title="Visualização em Grade"
-              >
-                <i className="ph-bold ph-squares-four" />
-              </button>
-              <button 
-                onClick={() => setViewMode('alphabetical')}
-                className={`p-2 rounded-lg transition-all ${viewMode === 'alphabetical' ? 'bg-primary-500 text-white' : 'text-gray-500 hover:text-white'}`}
-                title="Agrupamento A-Z"
-              >
-                <i className="ph-bold ph-sort-ascending" />
-              </button>
-            </div>
-
-                        {/* Filtro de Status Segmentado */}
-            <div className="flex bg-white/5 p-1 rounded-2xl border border-white/5 gap-1 shadow-inner shadow-black/40">
-              {[
-                { id: 'all', label: 'Todos', icon: 'ph-circles-three' },
-                { id: 'reading', label: 'Lendo Agora', icon: 'ph-book-open' },
-                { id: 'finished', label: 'Finalizados', icon: 'ph-check-circle' }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setStatusFilter(tab.id as any)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${
-                    statusFilter === tab.id 
-                      ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' 
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <i className={`ph-bold ${tab.icon}`} />
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Toggle Favoritos */}
-            <button
-              onClick={() => setFavoriteFilter(!favoriteFilter)}
-              className={`px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border transition-all ${
-                favoriteFilter 
-                ? 'bg-amber-500/10 border-amber-500/50 text-amber-400' 
-                : 'bg-white/5 border-white/10 text-gray-500 hover:text-white'
-              }`}
-            >
-              <i className={`ph-bold ${favoriteFilter ? 'ph-star-fill' : 'ph-star'}`} />
-              Favoritos
-            </button>
-
-            <div className="relative">
-              <button
-                onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-                className="bg-white/5 border border-white/10 rounded-2xl px-6 py-3 text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-3 hover:border-white/20 transition-all min-w-[180px] justify-between"
-              >
-                <span>{categoryFilter === 'all' ? 'Todas Categorias' : categoryFilter}</span>
-                <i className={`ph-bold ph-caret-down transition-transform ${isFilterDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              <AnimatePresence>
-                {isFilterDropdownOpen && (
-                  <>
-                    <div className="fixed inset-0 z-[40]" onClick={() => setIsFilterDropdownOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      className="absolute top-full left-0 mt-2 w-full bg-[#0d0f16] border border-white/10 rounded-2xl shadow-2xl z-[50] overflow-hidden"
-                    >
-                      <div className="max-h-[240px] overflow-y-auto custom-scrollbar p-2">
-                        <button
-                          onClick={() => { setCategoryFilter('all'); setIsFilterDropdownOpen(false); }}
-                          className={`w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${categoryFilter === 'all' ? 'bg-primary-500 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
-                        >
-                          Todas Categorias
-                        </button>
-                        {bookCategories.map(cat => (
-                          <div key={cat} className="group relative flex items-center">
-                            <button
-                              onClick={() => { setCategoryFilter(cat); setIsFilterDropdownOpen(false); }}
-                              className={`flex-1 text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${categoryFilter === cat ? 'bg-primary-500 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
-                            >
-                              {cat}
-                            </button>
-                            <div className="absolute right-2 opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-all">
-                              <button 
-                                onClick={(e) => { e.stopPropagation(); onEditCategory(cat); setIsFilterDropdownOpen(false); }}
-                                className="p-1.5 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-all"
-                              >
-                                <i className="ph-bold ph-pencil-simple" />
-                              </button>
-                              <button 
-                                onClick={(e) => { e.stopPropagation(); onDeleteCategory(cat); setIsFilterDropdownOpen(false); }}
-                                className="p-1.5 hover:bg-red-500/10 rounded-lg text-gray-400 hover:text-red-400 transition-all"
-                              >
-                                <i className="ph-bold ph-trash" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                        <div className="h-px bg-white/5 my-2" />
-                        <button
-                          onClick={onAddCategory}
-                          className="w-full text-left px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-primary-400 hover:bg-primary-500/10 transition-all flex items-center gap-2"
-                        >
-                          <i className="ph-bold ph-plus" />
-                          Nova Categoria...
-                        </button>
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="relative flex-1 sm:w-64">
-              <i className="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
-              <input 
-                placeholder="Buscar por título ou autor..."
-                value={librarySearchQuery}
-                onChange={(e) => { setLibrarySearchQuery(e.target.value); setLibraryPage(1); }}
-                className="w-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-4 py-3 text-sm text-white focus:border-primary-500 transition-all outline-none"
-              />
-            </div>
-            <button 
-              onClick={() => setIsAddBookLinkOpen(true)}
-              className="flex items-center gap-3 px-6 py-3 bg-primary-500 text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-primary-500/20"
-            >
-              <i className="ph-bold ph-plus" />
-              <span className="hidden sm:inline">Catalogar</span>
-            </button>
-          </div>
-
-          {filteredBooks.length === 0 ? (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="py-32 bg-white/[0.02] border border-dashed border-white/5 rounded-[4rem] flex flex-col items-center justify-center text-center px-10 group"
-            >
-              <div className="relative mb-8">
-                <motion.div 
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                  className="w-32 h-32 rounded-full border-2 border-dashed border-primary-500/20"
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <i className="ph-duotone ph-book-open text-7xl text-primary-500/30 group-hover:text-primary-500/50 transition-colors duration-500" />
-                </div>
-                <motion.div 
-                  animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.6, 0.3] }}
-                  transition={{ duration: 4, repeat: Infinity }}
-                  className="absolute -inset-4 bg-primary-500/5 blur-2xl rounded-full"
-                />
-              </div>
-              <h3 className="text-xl font-black text-white/40 uppercase tracking-[0.3em] mb-3">Sua Estante está em branco</h3>
-              <p className="text-xs text-gray-600 font-bold uppercase tracking-widest max-w-md leading-relaxed">
-                Nenhum livro encontrado para os filtros atuais. <br/>
-                Experimente mudar a categoria ou limpar sua busca.
-              </p>
-              <button 
-                onClick={() => { setLibrarySearchQuery(''); setCategoryFilter('all'); }}
-                className="mt-8 px-8 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white hover:bg-white/10 transition-all"
-              >
-                Limpar Filtros
-              </button>
-            </motion.div>
-          ) : (
-            <div className="space-y-10">
-              {viewLayout === 'list' ? (
-                <div className="flex flex-col gap-4">
-                  {currentBooks.map((book, idx) => (
-                      <ListViewItem 
-                        key={book.id}
-                        book={book}
-                        onView={setViewingBookDetailsId}
-                        onToggleFavorite={toggleFavorite}
-                        onUpdateProgress={updateReadingProgress}
-                        isOwner={librarySubTab === 'my' || (librarySubTab === 'community' && (book as any).ownerId === userUid)}
-                      />
-                  ))}
-                </div>
-              ) : viewMode === 'alphabetical' && groupedBooks ? (
-                <div className="space-y-12">
-                  {groupedBooks.map(([letter, groupBooks]) => (
-                    <div key={letter} className="space-y-6">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-primary-500/10 border border-primary-500/20 flex items-center justify-center text-xl font-black text-primary-500">
-                          {letter}
-                        </div>
-                        <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent" />
-                      </div>
-                      <motion.div 
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.1 * groupedBooks.indexOf([letter, groupBooks]) }}
-                        className="grid grid-cols-2 md:grid-cols-5 gap-8"
-                      >
-                        {groupBooks.map(book => (
-                          <BookCard 
-                            key={book.id}
-                            book={book}
-                            onView={setViewingBookDetailsId}
-                            onShare={(b) => { setSharingBook(b); setIsShareModalOpen(true); }}
-                            onPublish={handlePublishBook}
-                            onUpdateCover={updateBookCover}
-                            onEdit={onEditBook!}
-                            onDelete={deleteBook}
-                            onAddToLibrary={addToMyLibrary}
-                            onToggleFavorite={toggleFavorite}
-                            onUpdateProgress={updateReadingProgress}
-                            isOwner={librarySubTab === 'my' || (librarySubTab === 'community' && (book as any).ownerId === userUid)}
-                            isInLibrary={safeBooks.some(b => b && (b.id === book.id || (book.pdfUrl && b.pdfUrl === book.pdfUrl)))}
-                            animationMode={animationMode}
-                          />
-                        ))}
-                      </motion.div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <motion.div 
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="space-y-0"
-                >
-                  {/* Render livros em fileiras de 5 com prateleiras */}
-                  {Array.from({ length: Math.ceil(currentBooks.length / 5) }).map((_, rowIdx) => {
-                    const rowBooks = currentBooks.slice(rowIdx * 5, (rowIdx + 1) * 5);
-                    return (
-                      <div key={rowIdx} className="relative">
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-8 pb-3">
-                          {rowBooks.map((book, idx) => (
-                            <motion.div
-                              key={book.id}
-                              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              transition={{ delay: (rowIdx * 5 + idx) * 0.05 }}
-                            >
-                              <BookCard 
-                                book={book}
-                                onView={setViewingBookDetailsId}
-                                onShare={(b) => { setSharingBook(b); setIsShareModalOpen(true); }}
-                                onPublish={handlePublishBook}
-                                onUpdateCover={updateBookCover}
-                                onEdit={onEditBook!}
-                                onDelete={deleteBook}
-                                onAddToLibrary={addToMyLibrary}
-                                onToggleFavorite={toggleFavorite}
-                                onUpdateProgress={updateReadingProgress}
-                                isOwner={librarySubTab === 'my' || (librarySubTab === 'community' && (book as any).ownerId === userUid)}
-                                isInLibrary={safeBooks.some(b => b && (b.id === book.id || (book.pdfUrl && b.pdfUrl === book.pdfUrl)))}
-                                animationMode={animationMode}
-                              />
-                            </motion.div>
-                          ))}
-                        </div>
-                        {/* Prateleira Visual */}
-                        <div className="relative h-4 -mt-1 mb-6">
-                          <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-white/[0.08] to-transparent rounded-full" />
-                          <div className="absolute inset-x-[5%] top-[3px] h-[6px] bg-gradient-to-b from-white/[0.04] to-transparent rounded-b-lg" />
-                          <div className="absolute inset-x-[10%] top-[3px] h-[2px] bg-gradient-to-r from-transparent via-primary-500/10 to-transparent blur-sm" />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </motion.div>
-              )}
-
-              {/* Paginação */}
-              {totalPagesCount > 1 && (
-                <div className="flex items-center justify-center gap-4 pt-8">
-                  <button 
-                    disabled={libraryPage === 1}
-                    onClick={() => setLibraryPage(p => p - 1)}
-                    className="p-3 bg-white/5 border border-white/10 rounded-xl text-gray-400 hover:text-white disabled:opacity-30 transition-all"
+              return (
+                <div key={cat} className="hub-panel min-w-0 space-y-3 p-4">
+                  <button
+                    className="flex w-full items-center justify-between gap-3 text-left"
+                    onClick={() => {
+                      reset();
+                      c.setCategoryFilter(cat);
+                      open('shelf');
+                    }}
                   >
-                    <i className="ph-bold ph-caret-left" />
+                    <span className="min-w-0 break-words font-semibold">
+                      {cat} · {items.length}
+                    </span>
+                    <ChevronRight size={16} />
                   </button>
-                  <div className="flex items-center gap-2">
-                    {Array.from({ length: totalPagesCount }).map((_, i) => (
+                  <div className="flex gap-2">
+                    {items.slice(0, 3).map((b) => (
                       <button
-                        key={i}
-                        onClick={() => setLibraryPage(i + 1)}
-                        className={`w-10 h-10 rounded-xl text-xs font-black transition-all ${
-                          libraryPage === i + 1 
-                          ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/20' 
-                          : 'bg-white/5 text-gray-500 hover:text-white hover:bg-white/10'
-                        }`}
+                        key={b.id}
+                        className="w-20"
+                        aria-label={b.title}
+                        onClick={() => c.setViewingBookDetailsId(b.id)}
                       >
-                        {i + 1}
+                        <Cover22 book={b} />
                       </button>
                     ))}
                   </div>
-                  <button 
-                    disabled={libraryPage === totalPagesCount}
-                    onClick={() => setLibraryPage(p => p + 1)}
-                    className="p-3 bg-white/5 border border-white/10 rounded-xl text-gray-400 hover:text-white disabled:opacity-30 transition-all"
+                  {c.bookCategories.includes(cat) && (
+                    <div className="flex flex-wrap gap-2">
+                      <button className={btn} onClick={() => c.onEditCategory(cat)}>
+                        Renomear
+                      </button>
+                      <button className={btn} onClick={() => c.onDeleteCategory(cat)}>
+                        Remover coleção
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : panel === 'highlights' ? (
+        <div className="space-y-3">
+          {!highlights.length && (
+            <p>Abra um livro e escolha “Anotar” para guardar trechos com a página de origem.</p>
+          )}
+          {highlights.map(({ book, n }) => (
+            <article className="hub-panel space-y-3 p-4" key={n.id}>
+              <p className="text-sm text-text-muted">
+                {book.title}
+                {n.page ? ' · pág. ' + n.page : ''}
+              </p>
+              <h3 className="break-words font-semibold">{n.title}</h3>
+              <blockquote className="whitespace-pre-wrap break-words border-l-2 border-primary-400 pl-3 text-sm">
+                {n.content}
+              </blockquote>
+              <div className="flex flex-wrap gap-2">
+                <button className={btn} onClick={() => props.read(book.id, n.page)}>
+                  Ver no livro
+                </button>
+                <Link className={btn} to={'/workspace?tab=notes&item=' + encodeURIComponent(n.id)}>
+                  Abrir nota
+                </Link>
+                <button
+                  className={btn}
+                  onClick={async () => {
+                    try {
+                      await captureSpace(c.userUid, {
+                        kind: 'task',
+                        title: n.title,
+                        noteId: n.id,
+                        bookId: book.id,
+                        page: n.page,
+                        content: n.content,
+                      });
+                      toast.success('Tarefa criada');
+                    } catch {
+                      toast.error('Não foi possível criar a tarefa');
+                    }
+                  }}
+                >
+                  Criar tarefa
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : panel === 'history' ? (
+        <div className="space-y-3">
+          <div className="hub-panel flex flex-wrap items-center gap-4 p-4">
+            <label>
+              Meta de livros em {year}
+              <input
+                aria-label="Meta anual de leitura"
+                className={input22 + ' mt-2'}
+                type="number"
+                min={1}
+                max={999}
+                value={goal}
+                placeholder="Definir meta"
+                onChange={(e) => {
+                  if (e.target.value && !e.target.validity.valid) return;
+                  setGoal(e.target.value);
+                  try {
+                    localStorage.setItem(key, e.target.value);
+                  } catch {
+                    toast.error('Não foi possível guardar a meta neste dispositivo');
+                  }
+                }}
+              />
+            </label>
+            <p className="text-sm">
+              {yearCount(c.safeBooks, year)}
+              {goal ? ' de ' + goal : ''} concluídos com data registrada
+              <br />
+              <span className="text-text-muted">Meta pessoal salva neste dispositivo</span>
+            </p>
+            <button className={btn} aria-expanded={stats} onClick={() => showStats(!stats)}>
+              {stats ? 'Ocultar estatísticas' : 'Ver estatísticas'}
+            </button>
+          </div>
+          {stats && (
+            <Suspense fallback="Carregando…">
+              <Stats />
+            </Suspense>
+          )}
+          <h3 className="font-semibold">Atividade de leitura</h3>
+          {!reading.length && <p>Ainda não há páginas lidas registradas.</p>}
+          {reading.map((log) => {
+            const book = c.safeBooks.find((b) => b.id === log.bookId);
+            return (
+              <div
+                key={log.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-current/10 py-3 text-sm"
+              >
+                <time>{new Date(log.timestamp).toLocaleString('pt-BR')}</time>
+                <button
+                  disabled={!book}
+                  className="min-w-0 break-words text-left text-primary-400"
+                  onClick={() => book && props.read(book.id)}
+                >
+                  {book?.title || 'Livro removido'}
+                </button>
+                <span>{log.pagesRead} pág.</span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          {panel === 'shared' ? (
+            <div className="flex flex-wrap gap-2">
+              <button
+                className={btn}
+                aria-pressed={!community}
+                onClick={() => {
+                  reset();
+                  c.setLibrarySubTab('shared');
+                }}
+              >
+                Recomendações
+              </button>
+              <button
+                className={btn}
+                aria-pressed={community}
+                onClick={() => {
+                  reset();
+                  c.setLibrarySubTab('community');
+                }}
+              >
+                Comunidade
+              </button>
+            </div>
+          ) : (
+            latest && (
+              <div className="hub-panel flex flex-wrap items-center gap-4 p-4">
+                <div className="w-20">
+                  <Cover22 book={latest} />
+                </div>
+                <div className="min-w-0 flex-1 basis-40 space-y-2">
+                  <p className="text-sm text-primary-400">Continue de onde parou</p>
+                  <h3 className="break-words text-lg font-semibold">{latest.title}</h3>
+                  <Progress22 book={latest} />
+                </div>
+                <button className={btn} onClick={() => props.read(latest.id)}>
+                  Continuar leitura <ChevronRight size={16} />
+                </button>
+              </div>
+            )
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              aria-label="Buscar na biblioteca"
+              placeholder="Título ou autor"
+              className={input22 + ' flex-1 basis-44'}
+              value={c.librarySearchQuery}
+              onChange={(e) => {
+                c.setLibrarySearchQuery(e.target.value);
+                c.setLibraryPage(1);
+              }}
+            />
+            <button
+              type="button"
+              aria-expanded={filters}
+              aria-controls="shelf-filters"
+              className={btn + ' md:hidden'}
+              onClick={() => toggleFilters(!filters)}
+            >
+              <SlidersHorizontal size={15} /> Filtros
+              {c.categoryFilter !== 'all' || (!community && c.statusFilter !== 'all') || order !== 'recent'
+                ? ' ativos'
+                : ''}
+            </button>
+            <div id="shelf-filters" className={filters ? 'contents' : 'hidden md:contents'}>
+              <HubSelect
+                aria-label="Coleção"
+                className={input22 + ' max-w-48'}
+                value={c.categoryFilter}
+                onChange={(e) => {
+                  c.setCategoryFilter(e.target.value);
+                  c.setLibraryPage(1);
+                }}
+              >
+                <option value="all">Todas as coleções</option>
+                {collections.map((cat) => (
+                  <option value={cat} key={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </HubSelect>
+              {!community && (
+                <HubSelect
+                  aria-label="Situação da leitura"
+                  className={input22 + ' max-w-48'}
+                  value={c.statusFilter}
+                  onChange={(e) => {
+                    c.setStatusFilter(e.target.value as typeof c.statusFilter);
+                    c.setLibraryPage(1);
+                  }}
+                >
+                  <option value="all">Todas as leituras</option>
+                  {Object.entries(statuses).map(([key, value]) => (
+                    <option key={key} value={key}>
+                      {value}
+                    </option>
+                  ))}
+                </HubSelect>
+              )}
+              <HubSelect
+                aria-label="Ordenar livros"
+                className={input22 + ' max-w-44'}
+                value={order}
+                onChange={(e) => {
+                  sort(e.target.value);
+                  c.setLibraryPage(1);
+                }}
+              >
+                <option value="recent">Recentes</option>
+                <option value="title">Título</option>
+                <option value="author">Autor</option>
+                <option value="rating">Avaliação</option>
+              </HubSelect>
+            </div>
+            {!community && (
+              <button
+                className={btn}
+                aria-pressed={c.favoriteFilter}
+                onClick={() => {
+                  c.setFavoriteFilter(!c.favoriteFilter);
+                  c.setLibraryPage(1);
+                }}
+              >
+                <Star size={14} />
+                Favoritos
+              </button>
+            )}
+            <button className={btn} onClick={() => c.setViewLayout(rows ? 'grid' : 'list')}>
+              {rows ? <Grid2X2 size={15} /> : <List size={15} />}
+              {rows ? 'Grade' : 'Lista'}
+            </button>
+          </div>
+          {!filtered.length && (
+            <div className="hub-panel space-y-2 p-6 text-center">
+              <p>Nenhum livro nesta seleção.</p>
+              <button className={btn} onClick={reset}>
+                Limpar filtros
+              </button>
+            </div>
+          )}
+          <div
+            className={
+              rows
+                ? 'divide-y divide-current/10'
+                : 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,154px),1fr))] gap-x-6 gap-y-8 px-2'
+            }
+          >
+            {filtered.slice((page - 1) * c.itemsPerPage, page * c.itemsPerPage).map((b) => (
+              <article
+                key={b.id}
+                className={rows ? 'flex flex-wrap items-center gap-4 py-3' : 'min-w-0 space-y-3'}
+              >
+                <button
+                  className={'group block ' + (rows ? 'w-16' : 'w-full')}
+                  aria-label={'Detalhes de ' + b.title}
+                  onClick={() => c.setViewingBookDetailsId(b.id)}
+                >
+                  <Cover22 book={b} />
+                </button>
+                <div className="min-w-0 flex-1 basis-40 space-y-2">
+                  <button
+                    onClick={() => c.setViewingBookDetailsId(b.id)}
+                    className="line-clamp-2 break-words text-left font-semibold"
                   >
-                    <i className="ph-bold ph-caret-right" />
+                    {b.title}
+                  </button>
+                  <p className="truncate text-xs text-text-muted">{b.author || b.category || 'Sem autor'}</p>
+                  {!community && (
+                    <>
+                      <Progress22 book={b} />
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                        <span>{statuses[b.status || 'want_to_read']}</span>
+                        {!!b.rating && <span className="text-amber-400">★ {b.rating}</span>}
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {community ? (
+                    <button className={btn} onClick={() => c.addToMyLibrary(b)}>
+                      Adicionar à estante
+                    </button>
+                  ) : (
+                    <>
+                      <button className={btn} onClick={() => props.read(b.id)}>
+                        Ler
+                      </button>
+                      <button
+                        className={btn}
+                        aria-label={'Favoritar ' + b.title}
+                        aria-pressed={!!b.isFavorite}
+                        onClick={() =>
+                          c
+                            .toggleFavorite(b.id)
+                            .catch(() => toast.error('Não foi possível atualizar os favoritos'))
+                        }
+                      >
+                        <Star size={15} fill={b.isFavorite ? 'currentColor' : 'none'} />
+                      </button>
+                    </>
+                  )}
+                  <button className="text-sm text-primary-400" onClick={() => c.setViewingBookDetailsId(b.id)}>
+                    Detalhes
                   </button>
                 </div>
-              )}
+              </article>
+            ))}
+          </div>
+          {c.totalPagesCount > 1 && (
+            <div className="flex items-center justify-center gap-3">
+              <button
+                className={btn}
+                aria-label="Página anterior"
+                disabled={page <= 1}
+                onClick={() => c.setLibraryPage(page - 1)}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              {page} / {c.totalPagesCount}
+              <button
+                aria-label="Próxima página"
+                className={btn}
+                disabled={page >= c.totalPagesCount}
+                onClick={() => c.setLibraryPage(page + 1)}
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
           )}
         </>
       )}
-    </div>
+      {details && <WorkspaceBookDetails c={c} book={details} read={props.read} />}
+    </section>
   );
-};
+}

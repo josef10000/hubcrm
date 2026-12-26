@@ -1,0 +1,72 @@
+dialog.hub-explore {
+  margin: auto;
+  width: min(940px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(760px, 90dvh);
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid var(--hub-panel-line);
+  background: var(--surface-elevated);
+  color: var(--text-main);
+  backdrop-filter: blur(30px);
+  box-shadow: 0 14px 64px #0003;
+}
+.hub-explore[open] {
+  display: flex;
+  flex-direction: column;
+}
+.hub-explore::backdrop {
+  background: #02061166;
+  backdrop-filter: blur(7px);
+}
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 10px;
+}
+.explore-grid :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: 1px solid var(--hub-panel-line);
+  border-radius: 16px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--text-main) 3%, transparent);
+}
+.explore-grid svg {
+  flex-shrink: 0;
+}
+.explore-grid button {
+  min-height: 99px;
+}
+.explore-grid :is(button, a):is(:hover, :focus-visible) {
+  color: var(--primary-400);
+  border-color: currentColor;
+}
+.explore-mark {
+  color: var(--primary-400);
+  padding: 10px;
+  border-radius: 13px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.explore-grid strong {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.explore-grid small {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+@media (max-width: 600px) {
+  .explore-grid button {
+    min-height: 0;
+    padding: 10px;
+  }
+  .explore-grid {
+    gap: 6px;
+  }
+}

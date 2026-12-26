@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  Compass,
   Star,
   Search,
   Headphones,
@@ -329,7 +330,7 @@ export default function LiquidGlassDock() {
 
         {/* BARRA ÚNICA LIQUID GLASS DOCK */}
         <div
-          className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-[26px] border backdrop-blur-[32px] saturate-[195%] overflow-x-auto no-scrollbar max-w-full transition-[box-shadow,border-color] duration-200 motion-reduce:transition-none"
+          className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-[26px] border backdrop-blur-[32px] saturate-[195%] flex-wrap justify-center max-w-full transition-[box-shadow,border-color] duration-200 motion-reduce:transition-none"
           data-hub-dock-bar="" role="group" aria-label="Atalhos do Hub" style={dockBarStyle}
         >
           {/* Favoritos */}
@@ -364,7 +365,11 @@ export default function LiquidGlassDock() {
 
           <div className="w-px h-6 bg-white/15 mx-0.5 shrink-0" />
 
-          {/* 6 Pilares Principais */}
+          <button className="rounded-2xl border border-primary-400/30 bg-primary-500/10 text-primary-400" data-dock-directory="" type="button" aria-label="Abrir diretório do Hub" title="Explorar o Hub" onClick={()=>{
+            setActiveGroupId(null);
+            setProfileMenuOpen(false);
+            window.dispatchEvent(new Event('hub:explore'));
+          }}><Compass size={21}/></button>
           {visibleGroups.map((group, idx) => {
             const dockIdx = idx + 1;
             const active = isGroupActive(group.items);
@@ -373,7 +378,7 @@ export default function LiquidGlassDock() {
 
             return (
               <motion.button
-                key={group.id}
+                key={group.id} data-dock-group=""
                 type="button"
                 animate={getScaleForIdx(dockIdx)}
                 transition={{ type: 'spring', stiffness: 420, damping: 26 }}
