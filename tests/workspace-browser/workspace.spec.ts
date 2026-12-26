@@ -2158,3 +2158,27 @@ test('Hub 28 link privado só revoga após clique e oculta token da URL',async({
  await expect(page.getByRole('status')).toContainText('cancelada')
  expect(actions).toEqual(['preview','unsubscribe'])
 })
+
+test('Hub 30 mantém marca entre áreas e exibe estratégia em celular',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true)
+ await page.route('**/api/**',r=>r.fulfill({json:{}}))
+ await page.route('**/api/system_handler?action=mail28',r=>r.fulfill({json:{items:[{name:'Marca piloto',id:'demo-pilot',productIds:['sample-product'],niche:'Cursos'}]}}))
+ await page.goto('/')
+ await page.getByPlaceholder('seu@email.com').fill(email)
+ await page.locator('input[type=password]').fill(password)
+ await page.getByRole('button',{name:'Entrar Agora'}).click()
+ const context=page.getByRole('button',{name:'Contexto e detalhes'})
+ await context.click()
+ await selectHubOption(page.getByRole('combobox',{name:'Marca de trabalho'}),'demo-pilot')
+ await page.keyboard.press('Escape')
+ await expect(context).toContainText('Marca piloto')
+ await page.setViewportSize({width:390,height:844})
+ await page.goto('/studio30')
+ await expect(context).toContainText('Marca piloto')
+ for(const title of ['Observatório','Calendário editorial','Memória empresarial']){
+ await page.getByRole('button',{name:title,exact:true}).first().click()
+ expect(await page.locator('[data-hub-scroll-area]').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+ }
+ await page.getByRole('button',{name:'Voltar à empresa inteira'}).click()
+ await expect(context).toContainText('Empresa')
+})

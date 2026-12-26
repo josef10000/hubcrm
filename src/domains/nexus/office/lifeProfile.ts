@@ -44,3 +44,4 @@ export function affinity(a: LifeProfile, b: LifeProfile) {
   return Number(a.circle === b.circle) * 4 + Number(a.sport === b.sport) * 2 +
     Number(a.reading === b.reading) + Number(a.food === b.food) + Number(a.favorite === b.favorite);
 }
+export const clubSchedule = {library:1, music:2, game:3, garden:4, cinema:5} as const;

@@ -62,7 +62,7 @@ export function CityLedger60({progress:p,record}:{progress:Progress60;record:Ret
         <dl>{[['Vendas',p.data.sales],['Visitas',p.data.traffic],['Campanhas',p.data.campaigns]].map(([name,n])=>
           <div key={name}><dt>{name}</dt><dd>{n??'—'}</dd></div>)}</dl>
         <small>{dayLabel(p.data.period)} · Brasília · Traço indica dado indisponível</small></>:<p>Dados da empresa indisponíveis no momento.</p>}
-        <ChroniclePanel record={record}/><Timeline70 p={p}/>
+        <ChroniclePanel record={record}/><Timeline70 p={p} record={record.c}/>
         {p.data&&<><label><Search size={16}/><input type="search" placeholder="Buscar produto ou tipo" aria-label="Buscar produto ou tipo" value={term} onChange={e=>{search(e.target.value);more(24);}}/></label>
         {filtered.slice(0,limit).map(product=><button className="ledger60-item" key={product.id} onClick={()=>p.inspect(product.id)}>
           <span>{product.name}<small>{categories60[product.kind]}</small></span><ChevronRight size={16}/></button>)}

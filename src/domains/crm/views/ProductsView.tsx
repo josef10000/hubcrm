@@ -24,7 +24,7 @@ interface ProductOrder {
 }
 
 export default function ProductsView() {
-  const {inspect}=useProductContext();
+  const {inspect,brandId,brandProductIds}=useProductContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isOwner, can } = useOrgQueryScope();
   const {
@@ -35,6 +35,7 @@ export default function ProductsView() {
     setOfferToDelete,
     setIsDeleteOfferConfirmOpen,
   } = useCRM();
+  const visible=brandId?offers.filter(o=>brandProductIds.includes(o.id)):offers;
   const [orderState, setOrderState] = useState('loading');
   const [orders, setOrders] = useState<ProductOrder[]>([]);
   const [isRestoringOffers, setIsRestoringOffers] = useState(false);
@@ -232,9 +233,9 @@ export default function ProductsView() {
             </>
           )}
         </nav>
-        {!offers.length && <p className="hub-panel p-5">Nenhum produto disponível.</p>}
+        {!visible.length && <p className="hub-panel p-5">Nenhum produto disponível.</p>}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {offers.map((offer) => (
+          {visible.map((offer) => (
             <article
               key={offer.id}
               className="hub-panel min-w-0 flex flex-col justify-between hover:border-primary-500/50"

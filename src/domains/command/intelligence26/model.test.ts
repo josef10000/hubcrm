@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planDefaults } from '../laboratory';
-import { expansion, growthSignals, inventorySignals } from './model';
+import { reprice, expansion, growthSignals, inventorySignals } from './model';
 import type { GrowthOverview } from '@/shared/growth/contracts';
 const sample: GrowthOverview = {
   from: '2027-01-01',
@@ -78,4 +78,15 @@ describe('Central de decisões', () => {
     const scenario = expansion({ ...planDefaults, mix }, 2, 0, 0)!;
     expect(scenario.sales.sales).toBe(2 * scenario.base.sales);
   });
+});
+
+it('simula um preço alternativo com o mesmo investimento', () => {
+  const r = reprice({ ...planDefaults, cpc: 0.1 }, 40, 1)!;
+  expect(r.scenarios[1].orders).toBe(1500);
+  expect(r.scenarios[1].profit).toBe(r.base.profit);
+  expect(reprice(planDefaults, 100, 0)).toBeNull();
+});
+it('oculta sinais de produtos fora da marca', () => {
+  expect(growthSignals(sample, '', [], new Set())).toEqual([]);
+  expect(growthSignals(sample, '', [], new Set(['p']))).toEqual(growthSignals(sample, ''));
 });

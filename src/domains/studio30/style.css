@@ -1,0 +1,43 @@
+.studio30 {
+  overflow-wrap: anywhere;
+}
+.studio30 :where(p, small) {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.studio30 :where(h2, h3) {
+  font-weight: 650;
+  font-size: 1.06rem;
+}
+.studio30 :where(label) {
+  display: block;
+  font-size: 0.86rem;
+}
+.studio30 :where(input:not([type='checkbox']), textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem;
+  margin-top: 0.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 12px;
+  background: transparent;
+}
+.studio30 :where(button:not([role='combobox'])) {
+  padding: 0.6rem 0.85rem;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border-radius: 12px;
+}
+.studio30 :where(a, button:hover, button[aria-pressed='true']) {
+  color: var(--color-primary-400, #4bd3ce);
+}
+.studio30 :where(button[aria-pressed='true']) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.studio30 :where(details, summary) {
+  cursor: pointer;
+}

@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState, useMemo, type ReactNode } from 'react';
+import { authFetch } from '@/lib/authFetch';
+import type { Brand30 } from '@/shared/context26';
+import { useEffect, useCallback, lazy, Suspense, useState, useMemo, type ReactNode } from 'react';
 import { PackageOpen, X, Presentation } from 'lucide-react';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import { useUI } from '@/contexts/UIContext';
@@ -15,15 +17,70 @@ export function ContextProvider({ children }: { children: ReactNode }) {
   const { offers } = useCRM();
   const [selection, open] = useState<Selection>();
   const [saved, save] = usePreference(workspaceKey + ':offer26', '');
-  const productId = offers?.some((o) => o.id === saved) ? saved : '';
+  const [choice, choose] = usePreference(workspaceKey + ':brand30', '');
+  const [catalog, update] = useState<{ key: string; rows: Brand30[]; error: boolean }>();
+  const brands = useMemo(() => (catalog?.key === workspaceKey ? catalog.rows : []), [catalog, workspaceKey]);
+  const refreshBrands = useCallback(async () => {
+    if (!isOwner) return;
+    try {
+      const response = await authFetch('/api/system_handler?action=mail28', {
+        method: 'POST',
+        body: JSON.stringify({ op: 'brands' }),
+      });
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!Array.isArray(result.items)) throw Error();
+      update({ key: workspaceKey, rows: result.items, error: false });
+    } catch {
+      update((prev) => ({
+        key: workspaceKey,
+        rows: prev?.key === workspaceKey ? prev.rows : [],
+        error: true,
+      }));
+    }
+  }, [workspaceKey, isOwner]);
+  useEffect(() => {
+    if (choice) void refreshBrands();
+  }, [choice, refreshBrands]);
+  const brandId = isOwner ? choice : '';
+  const brandProductIds = useMemo(
+    () => brands.find((x) => x.id === brandId)?.productIds || [],
+    [brands, brandId],
+  );
+  const productId =
+    offers?.some((o) => o.id === saved) && (!brandId || brandProductIds.includes(saved)) ? saved : '';
+
   const value = useMemo(
     () => ({
       productId,
       agentDetails: isOwner,
-      setProductId: save,
+      brandId,
+      brandProductIds,
+      brands,
+      refreshBrands,
+      brandError: !!catalog?.error,
+      selectBrand: (id: string) => {
+        choose(id);
+        save('');
+      },
+      setProductId: (id: string) => {
+        if (brandId && id && !brandProductIds.includes(id)) choose('');
+        save(id);
+      },
       inspect: (kind: Kind26 = 'product', id = '') => open({ kind, id, scope: workspaceKey }),
     }),
-    [productId, save, workspaceKey, isOwner],
+    [
+      productId,
+      save,
+      workspaceKey,
+      isOwner,
+      brandId,
+      brandProductIds,
+      brands,
+      refreshBrands,
+      catalog,
+      choose,
+    ],
   );
   return (
     <WorkContext.Provider value={value}>
@@ -43,7 +100,7 @@ export function ContextProvider({ children }: { children: ReactNode }) {
   );
 }
 export function ContextButton() {
-  const { productId, setProductId, inspect } = useProductContext();
+  const { productId, brandId, brands, selectBrand, inspect } = useProductContext();
   const { offers } = useCRM();
   const hidden = useHubPrivacy();
   const offer = offers?.find((o) => o.id === productId);
@@ -57,16 +114,24 @@ export function ContextButton() {
         className="flex items-center gap-1 px-2 py-1.5"
       >
         <PackageOpen size={15} />
-        <span className={(offer ? '' : 'hidden md:inline ') + 'max-w-28 truncate'}>
-          {offer ? (hidden ? 'Produto' : offer.name) : 'Empresa'}
+        <span className={(offer || brandId ? '' : 'hidden md:inline ') + 'max-w-28 truncate'}>
+          {offer
+            ? hidden
+              ? 'Produto'
+              : offer.name
+            : brandId
+              ? hidden
+                ? 'Marca'
+                : brands.find((b) => b.id === brandId)?.name || 'Marca'
+              : 'Empresa'}
         </span>
       </button>
-      {offer && (
+      {(offer || brandId) && (
         <button
           type="button"
           className="p-1.5"
           aria-label="Voltar à empresa inteira"
-          onClick={() => setProductId('')}
+          onClick={() => selectBrand('')}
         >
           <X size={14} />
         </button>

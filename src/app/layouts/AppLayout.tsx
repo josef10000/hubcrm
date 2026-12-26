@@ -1,3 +1,4 @@
+import {useRouteMetrics30} from './useRouteMetrics30'
 import {ContextProvider} from '../work26/ContextPanel';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -31,6 +32,7 @@ function FocusStation() {
  */
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
+  useRouteMetrics30(pathname);
   const navigate = useNavigate();
   const { focusMode, setFocusMode } = useUI();
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { nextStamp, disposeCredits, restorePocket, stampCount, outings } from './world12/pocket17';
-import { circles,lifeProfile,lifeSeed } from './lifeProfile';
+import { clubSchedule,circles,lifeProfile,lifeSeed } from './lifeProfile';
 import { wardrobeOptions } from '../officeArt/wardrobe';
 import {outdoorKey} from './outside45';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -119,7 +119,7 @@ export function LifeStats({agent,agents,life}:{agent:OfficeAgent;agents:OfficeAg
         <summary>Preferências e estilo</summary>
         <p>{profile.food} · {titles[profile.sport]} · Leitura de {profile.reading.toLowerCase()}</p>
         <p>Local favorito · {titles[profile.favorite]}</p>
-        <p>Interesses em comum · {circles[profile.circle]}</p>
+        <p>Interesses em comum · {circles[profile.circle]} · {['','Seg','Ter','Qua','Qui','Sex'][clubSchedule[profile.circle]]} 18h30–19h30</p>
         <p>Passo {({slow:'lento',normal:'regular',fast:'rápido'})[profile.pace]} · Gestos {wardrobeOptions.gesture[profile.gesture].toLowerCase()} · {wardrobeOptions.topStyle[profile.topStyle]}</p>
       </details>
       <p>Hábitos das últimas quatro semanas · {favorites(life).slice(0,3).map(k=>titles[k]).join(', ')||'Conhecendo os ambientes'}</p>

@@ -88,10 +88,31 @@ async function priorities(org: string, from: string, to: string, signal: AbortSi
   };
 }
 
-export default function PriorityDrawer({ onClose, selected }: { onClose: () => void; selected?: string }) {
+export default function PriorityDrawer({
+  onClose,
+  selected,
+  dailyKey,
+}: {
+  onClose: () => void;
+  selected?: string;
+  dailyKey?: string;
+}) {
   const { orgId, uid, isOwner } = useOrgQueryScope();
-  const { productId: globalId, inspect } = useProductContext();
-  const productId = selected ?? globalId;
+  const { productId: globalId, inspect, brandId, brandProductIds, brands } = useProductContext();
+  const productId = selected || globalId;
+  const [auto, setAuto] = useState(() => {
+    try {
+      return !!dailyKey && localStorage.getItem(dailyKey) === 'yes';
+    } catch {
+      return false;
+    }
+  });
+  const [saveError, notify] = useState(false);
+  const portfolio = useMemo(
+    () => (brandId ? new Set(brandProductIds) : undefined),
+    [brandId, brandProductIds],
+  );
+  const brand = brands.find((b) => b.id === brandId);
   const [filter, choose] = useState<number>();
   const [max, show] = useState(10);
   const from = brDay(Date.now() - 28 * 86400000),
@@ -108,16 +129,55 @@ export default function PriorityDrawer({ onClose, selected }: { onClose: () => v
     () =>
       data
         ? [
-            ...data.items.filter((i) => !productId || i.offer === productId || i.physical === productId),
-            ...(data.growth ? growthSignals(data.growth, productId, data.ledger) : []),
+            ...data.items.filter(
+              (i) =>
+                (!portfolio || portfolio.has(i.offer || '')) &&
+                (!productId || i.offer === productId || i.physical === productId),
+            ),
+            ...(data.growth ? growthSignals(data.growth, productId, data.ledger, portfolio) : []),
           ].sort((a, b) => a.rank - b.rank)
         : [],
-    [data, productId],
+    [data, productId, portfolio],
   );
   const rows = items.filter((i) => filter === undefined || i.rank === filter);
   return (
     <Drawer title="Pendências e oportunidades" onClose={onClose}>
       <div className="space-y-4 text-sm">
+        {dailyKey && (
+          <label className="flex gap-2 items-center">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                try {
+                  localStorage.setItem(dailyKey + ':seen', brDay(Date.now()));
+                  localStorage.setItem(dailyKey, enabled ? 'yes' : 'no');
+                  setAuto(enabled);
+                  notify(false);
+                } catch {
+                  notify(true);
+                }
+              }}
+            />
+            Abrir ao entrar na Visão Geral uma vez por dia neste dispositivo
+          </label>
+        )}
+        {saveError && <p role="alert">Não foi possível salvar a preferência.</p>}
+        {data && !!items.length && (
+          <section className="hub-panel p-4 space-y-2">
+            <p className="text-xs text-text-muted">
+              Resumo do dia · {items.filter((i) => i.rank < 2).length} urgentes ·{' '}
+              {items.filter((i) => i.rank === 3).length} aprovações ·{' '}
+              {items.filter((i) => i.rank === 4).length} oportunidades
+            </p>
+            <h3 className="text-lg font-semibold">Comece por {items[0].title}</h3>
+            <p>{items[0].evidence}</p>
+            <Link onClick={onClose} className="block text-primary-400" to={items[0].href}>
+              Ir para a ação →
+            </Link>
+          </section>
+        )}
         <nav className="flex flex-wrap gap-4 text-primary-400">
           <Link onClick={onClose} to="/business?tab=decisoes">
             Decisões
@@ -130,8 +190,12 @@ export default function PriorityDrawer({ onClose, selected }: { onClose: () => v
           </Link>
         </nav>
         <p className="text-text-muted">
-          {productId ? 'Somente registros vinculados ao produto selecionado' : 'Toda a empresa'} · pendências
-          atuais e tendências dos últimos 28 dias completos em Brasília.
+          {productId
+            ? 'Somente registros vinculados ao produto selecionado'
+            : brandId
+              ? 'Ofertas vinculadas · ' + (brand?.name || 'Aguardando marca')
+              : 'Toda a empresa'}{' '}
+          · pendências atuais e tendências dos últimos 28 dias completos em Brasília.
         </p>
         {feed.isFetching && <p role="status">Consultando fontes…</p>}
         {feed.isError && <p role="alert">Não foi possível atualizar o painel.</p>}

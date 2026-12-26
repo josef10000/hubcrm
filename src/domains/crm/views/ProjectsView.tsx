@@ -47,8 +47,8 @@ function safeLink(value?: string) {
 
 export default function ProjectsView() {
   const { clients:base, teamProfiles, setEditingClient } = useCRM();
-  const {productId,inspect}=useProductContext();
-  const clients=productId?base.filter(c=>c.offerId===productId):base;
+  const {productId,inspect,brandId,brandProductIds}=useProductContext();
+  const clients=productId?base.filter(c=>c.offerId===productId):brandId?base.filter(c=>brandProductIds.includes(c.offerId||'')):base;
   const [params, update] = useSearchParams();
   const activeSection = areas.find((a) => a.id === params.get('tab'))?.id ?? 'projects';
   const { setIsModalOpen } = useUI();

@@ -1,7 +1,10 @@
 import type { Transaction } from '@/types';
 
 export function previousMonthPayments(
-  rows: Pick<Transaction, 'status' | 'date' | 'paymentDate' | 'type' | 'amount' | 'gatewayFee' | 'netAmount'>[],
+  rows: Pick<
+    Transaction,
+    'status' | 'date' | 'paymentDate' | 'type' | 'amount' | 'gatewayFee' | 'netAmount'
+  >[],
   now: Date,
 ) {
   const start = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
@@ -69,4 +72,56 @@ export function dueOffset(value: string | number | undefined, today: Date) {
   );
   if (!Number.isFinite(due.getTime())) return null;
   return Math.max(0, (due.getFullYear() - today.getFullYear()) * 12 + due.getMonth() - today.getMonth());
+}
+
+// All amounts in cents. Owner draws are movements, never added to current net worth.
+export function ownerBridge(
+  worth: number,
+  plan: ReturnType<typeof businessPlan> & { months: number; payout: number; cash: number },
+  v: {
+    personal: number;
+    liquid: number;
+    share: number;
+    draw: number;
+    living: number;
+    months: number;
+    multiple: number;
+  },
+) {
+  if (
+    !Number.isSafeInteger(worth) ||
+    plan.series.length !== 12 ||
+    !Object.values(v).every(Number.isFinite) ||
+    v.share < 0 ||
+    v.share > 1 ||
+    v.draw < 0 ||
+    v.living <= 0 ||
+    v.liquid < 0 ||
+    v.months < 0 ||
+    v.months > 120 ||
+    v.multiple < 0
+  )
+    return null;
+  const profit = plan.profit - v.draw * 12;
+  const reserve = plan.reserve + Math.ceil(plan.months * v.draw);
+  const balances = plan.series.map((row, i) => row.balance - v.draw * (i + 1));
+  const available = Math.max(0, Math.min(profit, balances[11] - reserve));
+  const dividend = Math.floor(Math.floor((available * plan.payout) / 100) * v.share);
+  const average = v.draw + Math.round(dividend / 12);
+  const consolidated = v.personal + Math.round(worth * v.share);
+  const valuation = profit > 0 ? Math.round(profit * v.multiple) : null;
+  const risk = plan.cash < 0 ? 'Agora' : plan.series.find((_, i) => balances[i] < 0)?.label;
+  const reserveGap = Math.max(0, Math.ceil(v.living * v.months) - v.liquid);
+  if (![dividend, average, consolidated, reserve, reserveGap, valuation ?? 0].every(Number.isSafeInteger))
+    return null;
+  return {
+    consolidated,
+    reserveGap,
+    average,
+    coverage: average / v.living,
+    dividend,
+    risk,
+    valuation,
+    reserve,
+  };
 }

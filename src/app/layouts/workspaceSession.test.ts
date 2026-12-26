@@ -12,6 +12,11 @@ describe('workspace session destinations', () => {
     const restored = readWorkspace(JSON.stringify({ tabs: ['/products', '//evil.example'], favorites: ['/business?tab=distribuicao', '/ideas-studio'], last: 'https://evil.example', expanded: true }));
     expect(restored).toEqual({ tabs: ['/products'], favorites: ['/business?tab=distribuicao'], last: '/', expanded: true });
   });
+  it('detaches named screens without nested links or private query values', () => {
+    expect(valid('/mail?tab=Vis%C3%A3o+geral')).toBe(true);
+    expect(valid('/chat?view=name@example.com')).toBe(false);
+    expect(valid('/products?tab=https%3A%2F%2Fexternal.example')).toBe(false);
+  });
   it('bounds session size and retains manual ordering', () => {
     const tabs = Array.from({ length: 20 }, (_, i) => `/business?tab=${i}`);
     expect(readWorkspace(JSON.stringify({ tabs, favorites: tabs })).tabs).toEqual(tabs.slice(0, 12));

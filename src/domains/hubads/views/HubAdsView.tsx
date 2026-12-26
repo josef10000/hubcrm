@@ -35,8 +35,8 @@ export default function HubAdsView() {
 
   // Real-time Queries
   const {data:allCreatives,isLoading:loadingCreatives}=useCreatives();
-  const {productId}=useProductContext();
-  const creatives=useMemo(()=>(allCreatives??[]).filter(c=>!productId||c.productId===productId),[allCreatives,productId]);
+  const {productId,brandId,brandProductIds}=useProductContext();
+  const creatives=useMemo(()=>(allCreatives??[]).filter(c=>productId?c.productId===productId:!brandId||brandProductIds.includes(c.productId||'')),[allCreatives,productId,brandId,brandProductIds]);
   const { data: leads = [], isLoading: loadingLeads } = useLeads();
   const [view, mode] = useState('gallery');
   const [compare, choose] = useState<string[]>([]);

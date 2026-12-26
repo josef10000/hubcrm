@@ -104,6 +104,20 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       const { access, ...publicBrand } = d;
       return { ...publicBrand, role: roleFor(d), ...(owner ? { access: access || {} } : {}) };
     }
+    if (b.op === 'passport') {
+      if (!owner) return res.status(403).end();
+      return res.json(
+        await (
+          await import('./passport30.js')
+        ).passport(
+          org,
+          z
+            .string()
+            .regex(/^[^/]{1,180}$/)
+            .parse(b.productId),
+        ),
+      );
+    }
     if (b.op === 'brands')
       return res.json({
         items: (await brands.where('org', '==', org).limit(100).get()).docs.flatMap((d) =>
@@ -143,6 +157,34 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
     const metadata = await brand.get();
     const role = roleFor(metadata.data());
     if (!role) return res.status(403).end();
+    if (b.op === 'portfolio') {
+      if (!owner) return res.status(403).end();
+      const products = z
+        .array(z.string().regex(/^[^/]{1,180}$/))
+        .max(500)
+        .parse(b.productIds);
+      const goal = z.number().finite().min(0).max(1e10).parse(b.goal);
+      const productIds = [...new Set(products)];
+      await db.runTransaction(async (tx) => {
+        const current = await tx.get(brand);
+        if (current.get('org') !== org || (current.get('revision30') || 0) !== b.revision) throw Error();
+        if (productIds.length) {
+          const rows = await tx.getAll(
+            ...productIds.map((key) => db.collection('organizations').doc(org).collection('offers').doc(key)),
+          );
+          if (rows.some((d) => !d.exists)) throw Error();
+        }
+        tx.update(brand, { productIds, goal, revision30: b.revision + 1 });
+        tx.create(brand.collection('audit').doc(), {
+          action: 'portfolio',
+          at: Date.now(),
+          uid,
+          productIds,
+          goal,
+        });
+      });
+      return res.json({ ok: true });
+    }
     if (b.op === 'grant' || b.op === 'revoke') {
       if (!owner) return res.status(403).end();
       const grant = b.op === 'grant';

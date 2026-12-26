@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { starterAgents, starterFloors } from './officeModel';
-import { affinity, lifeProfile } from './lifeProfile';
+import { clubSchedule, affinity, lifeProfile } from './lifeProfile';
 import { evolve, gather, initial, projectTeam, type Lives } from './lifeCycle';
 import { planOfficeLife } from './useOfficeLife';
 
@@ -58,4 +58,14 @@ it('chooses compatible conversation partners independently of roster order', () 
   const partner = roster.find(a => a.id === poses.get(first.id)?.partner)!;
   expect(affinity(lifeProfile(first), lifeProfile(partner))).toEqual(Math.max(...scores));
   expect(poses.get(partner.id)?.partner).toBe(first.id);
+});
+
+it('schedules a weekly club outing but interrupts it for real work', () => {
+  const { circle } = lifeProfile(agent);
+  const time = new Date(2027, 0, 3 + clubSchedule[circle], 19).getTime();
+  const options = new Set([circle, 'base' as const, 'openCinema' as const]);
+  const ready = { ...initial(agent, time - 180000), round: 1 };
+  const outing = evolve(agent, ready, time, options);
+  expect(outing.stop).toBe(circle);
+  expect(evolve({ ...agent, status: 'working' }, outing, time + 1, options).stop).toBe('base');
 });

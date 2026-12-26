@@ -79,10 +79,15 @@ export function growthSignals(
   g: GrowthOverview,
   product: string,
   ledger: Pick<Transaction, 'offerId' | 'status' | 'paymentDate' | 'type' | 'netAmount' | 'amount'>[] = [],
+  portfolio?: ReadonlySet<string>,
 ) {
   const list: Signal[] = [];
   for (const item of g.queue ?? [])
-    if (item.status === 'failed' && (!product || product === item.productId))
+    if (
+      (!portfolio || portfolio.has(item.productId || '')) &&
+      item.status === 'failed' &&
+      (!product || product === item.productId)
+    )
       list.push({
         rank: 1,
         title: item.title,
@@ -95,6 +100,7 @@ export function growthSignals(
   const campaigns = new Map<string, number[]>();
   const visitors = new Map<string, number>();
   for (const row of g.daily ?? []) {
+    if (portfolio && !portfolio.has(row.productId)) continue;
     if (product && row.productId !== product) continue;
     const count = row.steps.session_started || 0;
     visitors.set(row.productId, (visitors.get(row.productId) || 0) + count);
@@ -155,6 +161,7 @@ export function growthSignals(
     repeat.set(session.productId, keys);
   }
   for (const p of g.products ?? []) {
+    if (portfolio && (!portfolio.has(p.id) || p.kind !== 'own')) continue;
     if (product && product !== p.id) continue;
     const orders = paid.get(p.id) ?? 0;
     const visits = visitors.get(p.id) ?? 0;
@@ -186,7 +193,9 @@ export function growthSignals(
         brDay(t.paymentDate) >= g.from &&
         brDay(t.paymentDate) <= g.to,
     );
-    const income = money.filter((t) => t.type === 'INCOME').reduce((a, t) => a + (t.netAmount ?? t.amount), 0);
+    const income = money
+      .filter((t) => t.type === 'INCOME')
+      .reduce((a, t) => a + (t.netAmount ?? t.amount), 0);
     const cost = money.filter((t) => t.type === 'EXPENSE').reduce((a, t) => a + t.amount, 0);
     if (income <= 0 || cost <= 0) continue;
     const observations = (g.observations ?? []).filter((o) => o.productId === p.id && o.mode === 'paid');
@@ -260,5 +269,32 @@ export function expansion(plan: Plan, extra: number, ads: number, hosting: numbe
     changed,
     sales,
     even: contribution > 0 ? Math.ceil(changed.fixedCosts / contribution) : null,
+  };
+}
+
+export function reprice(plan: Plan, price: number, conversion: number) {
+  const p = effectivePlan(plan);
+  if (
+    !p ||
+    !project(p) ||
+    !Number.isFinite(price) ||
+    !Number.isFinite(conversion) ||
+    price <= 0 ||
+    conversion <= 0 ||
+    conversion > 100
+  )
+    return null;
+  const projection = project({ ...p, price, conversion, daily: (p.daily * conversion) / p.conversion });
+  const original = project(p);
+  if (!projection || !original) return null;
+  // The same traffic budget applies in both cases. Avoid a cent of rounding drift.
+  const delta = projection.advertising - original.advertising;
+  return {
+    base: original.results[1],
+    traffic: original.visits,
+    scenarios: projection.results.map((row) => ({
+      ...row,
+      profit: Math.round((row.profit + delta) * 100) / 100,
+    })),
   };
 }

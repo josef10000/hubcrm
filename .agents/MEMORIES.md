@@ -1467,3 +1467,6 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 
 ## Audiência e E-mail 28.1
 - Tag retorno-pre-28.1 em 80f44e7. Perfis por marca com e-mail verificado, editor sem contatos e analista agregado. Preservar bloqueios e descadastros nas migrações. Link privado apenas por fragmento e confirmação explícita. Teste de 20 mil registros é local. Atribuição de checkout não equivale a cliques do provedor. Documentação em docs/AUDIENCIA_28.md.
+
+## 29–30
+- Retorno retorno-pre-29.0. Vínculos de marca com ofertas via mail28 portfolio por revisão, passaporte somente proprietário. Contexto é filtro, não autorização. Estratégia usa dados locais e biblioteca de memória. Consultar docs/HUB_30.md para limites e verificações.

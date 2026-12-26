@@ -50,11 +50,11 @@ export default function FunnelArchitectListView() {
     filteredFunnels: matchingFunnels
   } = useFunnelArchitectListController();
   const [params,setParams]=useSearchParams();
-  const {productId:globalId,setProductId}=useProductContext();
+  const {productId:globalId,setProductId,brandId,brandProductIds}=useProductContext();
   const productId=params.get('productId')||globalId;
-  const filteredFunnels=productId ? matchingFunnels.filter(funnel=>funnel.nodes?.some(node=>
-    node.dataBinding ? ['offers','commerce'].includes(node.dataBinding.source) && node.dataBinding.id===productId
-      : node.offerId===productId
+  const filteredFunnels=productId||brandId ? matchingFunnels.filter(funnel=>funnel.nodes?.some(node=>
+    node.dataBinding ? ['offers','commerce'].includes(node.dataBinding.source) && (productId?node.dataBinding.id===productId:brandProductIds.includes(node.dataBinding.id))
+      : productId?node.offerId===productId:brandProductIds.includes(node.offerId||'')
   )) : matchingFunnels;
   React.useEffect(()=>{
     if(params.get('action')!=='create')return;

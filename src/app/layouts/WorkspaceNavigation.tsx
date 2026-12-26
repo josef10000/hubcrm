@@ -5,7 +5,7 @@ import {MonitorTools} from './MonitorTools';
 import {DockSettings} from './DockSettings';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Focus, PanelTop, Star, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, Focus, PanelTop, Star, X } from 'lucide-react';
 import { useUI } from '@/contexts/UIContext';
 import { usePermissions } from '@auth';
 import type { AppPermission } from '@/constants/permissions';
@@ -97,6 +97,7 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
       <nav aria-label="Telas recentes" className="flex flex-wrap gap-2 pb-1">{state.tabs.map((value, index) => <div key={value} className={`flex max-w-full min-w-0 items-center rounded-xl border p-1 ${value === href ? 'border-primary-400/50 bg-white/5' : 'border-white/10'}`}>
         <button type="button" onClick={() => toggleFavorite(value)} aria-label={`${state.favorites.includes(value) ? 'Remover' : 'Adicionar'} favorito ${label(value)}`} aria-pressed={state.favorites.includes(value)} className="rounded-lg p-2 hover:bg-white/5"><Star size={12} fill={state.favorites.includes(value) ? 'currentColor' : 'none'} /></button>
         <button type="button" className="max-w-56 truncate px-2 py-1.5" aria-current={value === href ? 'page' : undefined} onClick={() => navigate(value)}>{label(value)}</button>
+        <a href={value} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${label(value)} em outra guia`} title="Abrir em outra guia" className="rounded-lg p-2 text-primary-400 hover:bg-white/5"><ExternalLink size={13}/></a>
         <button type="button" disabled={index === 0} aria-label={`Mover ${label(value)} para a esquerda`} className="p-1 disabled:opacity-25" onClick={() => reorder(index, -1)}><ArrowLeft size={12}/></button>
         <button type="button" disabled={index === state.tabs.length - 1} aria-label={`Mover ${label(value)} para a direita`} className="p-1 disabled:opacity-25" onClick={() => reorder(index, 1)}><ArrowRight size={12}/></button>
         <button type="button" className="rounded-lg p-2 hover:bg-white/5" aria-label={`Fechar atalho ${label(value)}`} onClick={() => setState(current => ({ ...current, tabs: current.tabs.filter(item => item !== value) }))}><X size={12}/></button>

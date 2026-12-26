@@ -1,3 +1,4 @@
+import RouteDiagnostics from './RouteDiagnostics'
 import React from 'react';
 import { AppearanceOptions, Presets } from './AppearanceOptions';
 import { SessionSettings } from './SessionSettings';
@@ -92,6 +93,7 @@ export default function SettingsView() {
         </div>
         {tab === 'system' && (
           <>
+            <RouteDiagnostics />
             <Link className="block mb-4 text-primary-400 text-sm" to="/recovery">
               Lixeira e recuperação
             </Link>

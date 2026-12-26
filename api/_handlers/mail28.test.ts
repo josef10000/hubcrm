@@ -49,6 +49,18 @@ it.skipIf(!db)(
     }
     const brandId = (await call({ op: 'brand', name: 'Demo', sender: 'demo@example.org', color: '#abcdef' }))
       .id;
+    const root = db.collection('organizations').doc('demo');
+    await root.collection('offers').doc('product30').set({ name: 'Teste' });
+    const portfolio = { op: 'portfolio', brandId, revision: 0, goal: 2000, productIds: ['product30'] };
+    await call({ ...portfolio, productIds: ['unknown'] }, 400);
+    await call(portfolio);
+    await call(portfolio, 400);
+    await root.collection('orders').doc('paid30').set({ offerId: 'product30', status: 'paid', amount: 19.9 });
+    await root
+      .collection('orders')
+      .doc('unpaid30')
+      .set({ offerId: 'product30', status: 'pending', amount: 39.9 });
+    expect(await call({ op: 'passport', productId: 'product30' })).toMatchObject({ paid: 1, gross: 19.9 });
     const save = (row: object, status = 200) => call({ brandId, rows: [row] }, status);
     const list = async () => (await call({ brandId, op: 'list' })).items;
     const row = { kind: 'contact', name: 'A', email: 'a@example.org', status: 'confirmed' };
@@ -82,6 +94,8 @@ it.skipIf(!db)(
     for (const role of ['analyst', 'editor', 'manager']) {
       await call({ op: 'grant', brandId, role, email: 'staff28@example.org' });
       actor = 'staff028';
+      await call({ op: 'passport', productId: 'product30' }, 403);
+      await call(portfolio, 403);
       expect(
         (await call({ op: 'brands' })).items.some((r) => r.id === brandId && r.role === role && !r.access),
       ).toBe(true);

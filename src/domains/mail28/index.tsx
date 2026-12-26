@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Users, ArrowUpRight, ShieldCheck } from 'lucide-react';
@@ -63,7 +64,8 @@ function Workspace({
   const [brands, set] = useState<Item[]>(),
     [error, warn] = useState(''),
     [adding, add] = useState(false);
-  const brand = brands?.find((b) => b.id === params.get('brand')) || brands?.[0];
+  const {brandId,selectBrand}=useProductContext()
+  const brand = brands?.find((b) => b.id === (params.get('brand')||brandId)) || brands?.[0];
   const role = brand?.role || (isOwner ? 'owner' : 'none');
   const restricted = role === 'analyst' || role === 'editor';
   const canSee = (t: string) =>
@@ -110,7 +112,7 @@ function Workspace({
           <HubSelect
             aria-label="Marca"
             value={brand.id}
-            onChange={(e) => nav(path(e.target.value, 'Visão geral'))}
+            onChange={(e) => {if(isOwner)selectBrand(e.target.value);nav(path(e.target.value, 'Visão geral'))}}
           >
             {brands?.map((b) => (
               <option key={b.id} value={b.id}>

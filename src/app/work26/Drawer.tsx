@@ -1,3 +1,4 @@
+import BrandPanel from './BrandPanel';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Package, Users, Images, Bot } from 'lucide-react';
@@ -126,6 +127,7 @@ export default function Drawer({ kind, id, close }: { kind: Kind26; id: string; 
           <p>Informações ocultas pelo modo privacidade.</p>
         ) : (
           <>
+            {isOwner&&<BrandPanel product={tab==='product'?current:''} close={close}/>}
             <nav className="grid grid-cols-2 gap-1">
               {kinds
                 .filter(([k]) =>

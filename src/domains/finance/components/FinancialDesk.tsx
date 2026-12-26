@@ -1,4 +1,4 @@
-import {useProductContext} from '@/shared/context26';
+import { useProductContext } from '@/shared/context26';
 import { useState } from 'react';
 import type { Transaction, Offer } from '@/types';
 import { HubSelect } from '@/shared/components/HubSelect';
@@ -27,7 +27,14 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
   const prefs = byId[key] ?? read(key);
   const [error, setError] = useState(false);
   const [brand, selectBrand] = useState('');
-  const {productId:product,setProductId:selectProduct}=useProductContext();
+  const {
+    productId: product,
+    setProductId: selectProduct,
+    brandId,
+    brandProductIds,
+    brands: portfolio,
+    selectBrand: selectGlobalBrand,
+  } = useProductContext();
   const [previous, undo] = useState<{ key: string; value: Preferences }>();
   const masked = useHubPrivacy();
   function update(value: Preferences) {
@@ -41,31 +48,40 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
     }
   }
   const brands = [...new Set(offers.map((o) => prefs.brands[o.id]?.trim()).filter(Boolean))].sort();
-  const scope = !product && brands.includes(brand) ? brand : '';
-  const choices = offers.filter((o) => !scope || prefs.brands[o.id]?.trim() === scope);
+  const scope = !brandId && !product && brands.includes(brand) ? brand : '';
+  const choices = offers.filter((o) =>
+    brandId ? brandProductIds.includes(o.id) : !scope || prefs.brands[o.id]?.trim() === scope,
+  );
   const selected = choices.find((o) => o.id === product);
   const ids = new Set(choices.map((o) => o.id));
   const filtered = ledger.filter((t) =>
-    product ? t.offerId === product : !scope || (!!t.offerId && ids.has(t.offerId)),
+    product ? t.offerId === product : (!scope && !brandId) || (!!t.offerId && ids.has(t.offerId)),
   );
   const visible = (p: Panel) => !prefs.hidden.includes(p);
   const controls = (
     <div className="flex flex-wrap gap-3 text-sm mb-4 items-center">
       {!masked && (
         <>
-          <HubSelect
-            aria-label="Marca do resumo"
-            value={scope}
-            onChange={(e) => {
-              selectBrand(e.target.value);
-              selectProduct('');
-            }}
-          >
-            <option value="">Toda a empresa</option>
-            {brands.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </HubSelect>
+          {brandId ? (
+            <span>
+              Marca · {portfolio.find((b) => b.id === brandId)?.name || 'Sem dados'} · {choices.length}{' '}
+              produtos vinculados
+            </span>
+          ) : (
+            <HubSelect
+              aria-label="Marca do resumo"
+              value={scope}
+              onChange={(e) => {
+                selectBrand(e.target.value);
+                selectProduct('');
+              }}
+            >
+              <option value="">Toda a empresa</option>
+              {brands.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </HubSelect>
+          )}
           <HubSelect
             aria-label="Produto do resumo"
             value={selected?.id ?? ''}
@@ -101,9 +117,10 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
             </label>
           ))}
           {!masked &&
+            !brandId &&
             (selected ? (
               <label className="grid gap-1">
-                Marca do produto selecionado
+                Grupo local do produto selecionado
                 <input
                   value={prefs.brands[selected.id] ?? ''}
                   maxLength={65}
@@ -115,7 +132,7 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
                 />
               </label>
             ) : (
-              <p>Selecione um produto para associar uma marca.</p>
+              <p>Selecione um produto para agrupá-lo neste dispositivo.</p>
             ))}
           {previous?.key === key && (
             <button
@@ -131,11 +148,11 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
           {error && <p role="alert">Preferências válidas apenas nesta sessão.</p>}
         </div>
       </details>
-      {(scope || selected) && (
+      {(brandId || scope || selected) && (
         <button
           onClick={() => {
             selectBrand('');
-            selectProduct('');
+            selectGlobalBrand('');
           }}
         >
           Limpar filtros do resumo
@@ -143,7 +160,7 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
       )}
     </div>
   );
-  return { controls, filtered, visible, segmented: !!(scope || product) };
+  return { controls, filtered, visible, segmented: !!(brandId || scope || product) };
 }
 export function CashCalendar({ transactions }: { transactions: Transaction[] }) {
   const [days, select] = useState(7);

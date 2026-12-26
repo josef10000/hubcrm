@@ -1,3 +1,4 @@
+import {brDay} from '@/shared/intelligence';
 import {useUI} from '@/contexts/UIContext';
 import {Ambient17} from '../living17/Ambient17';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -74,6 +75,17 @@ function Dashboard({ storage, org, uid, finance, owner }: {
     if (masked || ambient || !finance) setReplayOpen(false);
   }, [masked, ambient, finance]);
   const visible = focus || ambient || replay ? [] : panels.filter(item => item.visible);
+  const dailyKey=storage+':brief30';
+  useEffect(()=>{
+    if(!owner||!org||!uid||!awake||masked||ambient||focus||replay||editing||priority)return;
+    try {
+      const day=brDay(Date.now());
+      if(localStorage.getItem(dailyKey)==='yes'&&localStorage.getItem(dailyKey+':seen')!==day&&!document.querySelector('dialog[open],[role="dialog"]')){
+        localStorage.setItem(dailyKey+':seen',day);
+        setPriority(true);
+      }
+    } catch { /* Optional, manual access remains available. */ }
+  },[owner,org,uid,awake,masked,ambient,focus,replay,editing,priority,dailyKey]);
   const [pulse, setPulse] = useState(false);
   const [since] = useState(() => readNumber(storage + ':visit'));
   const [arrival] = useState(Date.now);
@@ -108,7 +120,7 @@ function Dashboard({ storage, org, uid, finance, owner }: {
   };
   return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient} data-replay={replay}>
     {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual"><Ambient17 masked={masked}/>{masked ? '****' : clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
-    {owner && !masked && !ambient && !replay && priority && <Suspense fallback={<span role="status">Abrindo pendências…</span>}><PriorityDrawer onClose={()=>setPriority(false)}/></Suspense>}
+    {owner && !masked && !ambient && !replay && priority && <Suspense fallback={<span role="status">Abrindo pendências…</span>}><PriorityDrawer dailyKey={dailyKey} onClose={()=>setPriority(false)}/></Suspense>}
     <div className="orbit-tools">
       {owner && !masked && !ambient && !replay && <button type="button" onClick={()=>setPriority(true)}>Pendências</button>}
       {finance && !masked && !ambient && !replay && org && uid && <ExecutivePulse storage={storage} since={since}

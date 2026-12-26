@@ -21,6 +21,7 @@ type Pen = CanvasRenderingContext2D;
 const facadeScale = [0.79, 0.88, 0.94, 0.84];
 export type Scene = {
   watchOnly?: boolean;
+  replay?: boolean;
   landmarks?: Landmark[];
   season?: string;
   celebration?: string;
@@ -222,7 +223,7 @@ export function createScene() {
   const signals = commerceSignals();
   return (c: Pen, s: Scene, now: number, t: number, still: boolean) => {
     const { visual: v, working, weather: w } = s;
-    const cue=currentCue();
+    const cue=s.replay?'off':currentCue();
     const transform = c.getTransform();
     const detail = transform.a / Math.min(c.canvas.width / 1920, c.canvas.height / 1080) > 2;
     const left = -transform.e / transform.a,

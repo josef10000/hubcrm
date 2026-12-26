@@ -1,5 +1,5 @@
 import {price,nextStamp} from './world12/pocket17';
-import {affinity,lifeProfile,lifeSeed} from './lifeProfile';
+import {clubSchedule,affinity,lifeProfile,lifeSeed} from './lifeProfile';
 import {trucksOpen as truckHours} from './urban45';
 import {isShopOpen,shopFor} from './urbanHours';
 import {kitKey} from './floorKit';
@@ -189,6 +189,8 @@ export function evolve(agent:OfficeAgent, prev:Routine, now:number, options:Set<
   if(stop==='spa'||next.hunger>=70||(lunch && prev.lunch!==day)) candidates.push('shop');
   if(working && stop!=='base') candidates.push('base');
   if(next.energy<25)candidates.push('nap');
+  if(!working && stop==='base' && next.hydration>=30 && local.getDay()===clubSchedule[profile.circle] &&
+     minutes>=1110 && minutes<1170 && !prev.recent?.includes(profile.circle)) candidates.push(profile.circle);
   if(!working&&stop==='base'&&prev.round%3===1){
     const choice:Stop=minutes>=1080&&minutes<1320?'openCinema':minutes>=1320?'lookout':
       agent.personality==='active'?'track':agent.personality==='calm'?'zen':agent.personality==='social'?'trucks':'petpark';
@@ -250,7 +252,7 @@ export function resumeRoutine(agent:OfficeAgent, previous:Routine | undefined, n
 
 // Join a nearby friend's activity only at a natural decision boundary.
 export function gather(agents:OfficeAgent[],previous:Lives,next:Lives,floors:OfficeFloor[],now:number){
-  const groups:Partial<Record<Stop,number>>={arena:6,sushi:4,sauna:2,konbini:2,planetarium:4,robotics:3,atelier:3,greenhouse:2,photo:2,workshop:2,foodcourt:4,aquarium:3,fair:3,courts:4,auditorium:4,zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
+  const groups:Partial<Record<Stop,number>>={library:3,garden:3,cinema:4,arena:6,sushi:4,sauna:2,konbini:2,planetarium:4,robotics:3,atelier:3,greenhouse:2,photo:2,workshop:2,foodcourt:4,aquarium:3,fair:3,courts:4,auditorium:4,zen:2,track:2,petpark:2,openCinema:4,beach:3,trucks:3,lookout:2,metro:2,lake:3,market:2,plaza:2,game:2,bowling:2,sport:2,cafe:3,shop:4,music:3,pets:2,terrace:3};
   const operations=new Map(floors.map(f=>[f.id,f.operationId]));
   const available=agents.filter(a=>free(a)&&next[a.id]&&operations.has(a.floorId)&&!commute(a,now));
   const profiles=new Map(available.map(a=>[a.id,lifeProfile(a)]));

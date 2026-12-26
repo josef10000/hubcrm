@@ -9,7 +9,7 @@
   overscroll-behavior: contain;
   color: var(--text-main);
   background: color-mix(in srgb, var(--surface-bg) 94%, transparent);
-  backdrop-filter: blur(28px);
+  backdrop-filter: none !important;
   border-inline-start: 1px solid var(--hub-panel-line);
 }
 .detail26::backdrop {
@@ -22,7 +22,6 @@
   @keyframes detail26 {
     from {
       opacity: 0.3;
-      transform: translateX(25px);
     }
   }
   [data-hub-scroll-area] :where(button, a):hover > svg {

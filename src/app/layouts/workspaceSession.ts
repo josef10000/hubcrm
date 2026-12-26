@@ -7,7 +7,9 @@ const allowed = new Set(destinations.map(item => item.path));
 export function valid(value: unknown): value is string {
   if (typeof value !== 'string' || value.length >= 300 || value.includes('#') || value.indexOf('?') !== value.lastIndexOf('?') || !allowed.has(value.split('?')[0])) return false;
   const parameters = new URLSearchParams(value.split('?')[1]);
-  return [...parameters.keys()].every(name => name === 'tab' || name === 'view');
+  return [...parameters].every(([name, section]) =>
+    (name === 'tab' || name === 'view') && /^[\p{L}\p{N} _-]{1,72}$/u.test(section)
+  );
 }
 export function readWorkspace(raw: string | null): WorkspaceState {
   try {

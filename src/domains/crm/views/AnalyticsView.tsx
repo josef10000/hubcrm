@@ -115,7 +115,7 @@ export default function AnalyticsView() {
     end = now + 1,
     start = end - days * day,
     prev = start - days * day;
-  const {productId,setProductId}=useProductContext();
+  const {productId,setProductId,brandId,brandProductIds}=useProductContext();
   const product = productId||legacy;
   function choose(id:string){
     const known=offers.some(o=>o.id===id);
@@ -123,7 +123,7 @@ export default function AnalyticsView() {
   }
   const clients = people.filter(
     (c) =>
-      (!product || key(c) === product) &&
+      (!brandId||brandProductIds.includes(c.offerId||'')) && (!product || key(c) === product) &&
       (!niche || c.niche === niche) &&
       (!channel || c.leadSource === channel),
   );

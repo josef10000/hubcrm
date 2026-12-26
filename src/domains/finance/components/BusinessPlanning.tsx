@@ -1,3 +1,5 @@
+import OwnerBridge from './OwnerBridge';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
 import type { Transaction } from '@/types';
 import { useState } from 'react';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
@@ -25,6 +27,7 @@ export function BusinessPlanning(props: Props) {
   return hidden ? <p>Planejamento empresarial · ****</p> : <Scenario {...props} />;
 }
 function Scenario({ projections, balance, transactions }: Props) {
+  const { isOwner } = useOrgQueryScope();
   const [values, set] = useState({
     cash: '',
     floor: '',
@@ -132,6 +135,7 @@ function Scenario({ projections, balance, transactions }: Props) {
               </div>
             ))}
           </div>
+          {isOwner && <OwnerBridge plan={{ ...plan, months, payout, cash }} worth={worth} />}
           <p className={plan.danger ? 'text-amber-400' : 'text-text-muted'}>
             {plan.danger
               ? 'Risco de caixa negativo · ' + plan.danger
@@ -164,9 +168,9 @@ function Scenario({ projections, balance, transactions }: Props) {
             </div>
           </details>
           <p className="text-xs text-text-muted">
-            Use só a alíquota efetiva sobre receitas ainda fora das despesas. A reserva cobre a saída média com
-            impostos. A distribuição considera apenas o resultado positivo que sobra acima da reserva ao final
-            da projeção. Valide os tributos e o lucro distribuível com a contabilidade.
+            Use só a alíquota efetiva sobre receitas ainda fora das despesas. A reserva cobre a saída média
+            com impostos. A distribuição considera apenas o resultado positivo que sobra acima da reserva ao
+            final da projeção. Valide os tributos e o lucro distribuível com a contabilidade.
           </p>
         </>
       )}

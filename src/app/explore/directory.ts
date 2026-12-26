@@ -118,7 +118,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
     ...(settings ? [{ label: 'Crescimento e jornada', href: '/growth', icon: ChartNoAxesCombined }] : []),
   ]);
   add('Criação', 'Ideias, ofertas, funis, anúncios e sites', FlaskConical, [
-    ...from('/ideas-studio', '/offers', '/funnels', '/hub-ads', '/projects'),
+    ...from('/studio30','/ideas-studio', '/offers', '/funnels', '/hub-ads', '/projects'),
     { label: 'Criar funil', href: '/funnels?action=create', icon: CirclePlus },
     ...(can('MANAGE_TEAM') || settings ? [{ label: 'Canvas', href: '/canvas', icon: PanelsTopLeft }] : []),
   ]);

@@ -80,6 +80,7 @@ export const navGroups: NavigationGroup[] = [
     label: 'Criação',
     icon: FlaskConical,
     items: [
+      {icon:Lightbulb,label:'Estratégia',path:'/studio30',owner:true},
       { icon: Lightbulb, label: 'Estúdio de Ideias', path: '/ideas-studio', newTab: true },
       { icon: FlaskConical, label: 'Ofertas', path: '/offers' },
       { icon: GitFork, label: 'Funis', path: '/funnels' },
