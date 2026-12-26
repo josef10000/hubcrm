@@ -15,7 +15,11 @@ export function quality(value: string | null): Quality {
 const key = 'hub-office-render-quality';
 export function useRenderQuality() {
   const [mode, setMode] = useState<Quality>(() => {
-    try { return quality(localStorage.getItem(key)); }
+    try {
+      const saved=localStorage.getItem(key);
+      if(!saved && (navigator.hardwareConcurrency<=4 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) return 'economy';
+      return quality(saved);
+    }
     catch { return 'balanced'; }
   });
   function select(value: string) {

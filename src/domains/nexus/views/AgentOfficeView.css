@@ -851,7 +851,7 @@
   justify-items:center; container-type:size;
 }
 .office-studio .agent-office-map-column > .office-room {
-  min-height:0; width:100%; height:100%; max-height:64cqw;
+  min-height:0; width:100%; height:100%; max-height:none;
   align-self:center; aspect-ratio:auto; background:transparent;
   box-shadow:0 8px 28px #0002; border-radius:14px;
 }

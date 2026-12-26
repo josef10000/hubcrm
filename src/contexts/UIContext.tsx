@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAppearance, useScheduledTheme } from './useAppearance';
 import { SiteStatus } from '@/types';
 
-export type CRMView = 'dashboard' | 'analytics' | 'support' | 'finance' | 'settings' | 'calendar' | 'referrals' | 'marketing' | 'products' | 'monitoring' | 'map' | 'leads';
+export type CRMView = 'dashboard' | 'analytics' | 'support' | 'finance' | 'settings' | 'calendar' | 'marketing' | 'products' | 'monitoring' | 'map' | 'leads';
 
 interface UIContextType extends ReturnType<typeof useAppearance>, ReturnType<typeof useWorkspacePreferences> {
   // Navigation

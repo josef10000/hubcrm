@@ -1,3 +1,4 @@
+import { AgentWork } from '../office/AgentWork';
 import {LocationDirectory} from '../office/LocationDirectory';
 import {useMediaScene} from '../office/world12/media16';
 import {useHeritage17} from '../office/heritage17';
@@ -585,16 +586,16 @@ export default function AgentOfficeView() {
           {selected ? <><div className="office-selected-agent"><span className="office-mini-sprite" style={{ '--agent-accent': selected.color } as CSSProperties}><Sprite agent={selected} facing="down" working={selected.status === 'working'}/></span><div><h3>{selected.name}</h3><p>{selected.role}</p></div><span className="office-state" style={{ '--state-color': statusColor[selected.status] } as CSSProperties}><i/>{statusLabel[selected.status]}</span></div>
             <Crew60 leader={selected} size={teamSize} events={progress.stream.log.events}/>
             <div className="office-task-card"><span>ATIVIDADE ATUAL</span><strong>{selected.task}</strong><p>{selected.update}</p>{runtime && (selected.status==='idle'||selected.status==='break') && <small>Tempo livre · animação local em {viewFloor?.name}</small>}</div>
-            {[[selected.taskPath,'Abrir tarefa'],[selected.artifactPath,'Ver entrega']].map(([path,title])=>path && /^\/(?!\/)[a-z]/i.test(path) && !path.includes('\\') && <a key={title} className="office-chat-button" href={path}>{title}</a>)}
+            {runtime && <AgentWork agent={selected} events={runtime.events} fresh={liveLabel==='Ao vivo'}/>}
             <button className="office-chat-button" type="button" onClick={()=>void agentAction(selected,'station')}>Localizar estação</button>
             {runtime && <details className="office-task-card"><summary>Missão e recursos</summary>
               {selected.stepId && <button type="button" className="office-chat-button" onClick={()=>navigate('/operations?tab=missions&stepId='+selected.stepId)}>Acompanhar missão</button>}
               <button type="button" className="office-chat-button" onClick={()=>navigate('/operations?tab=team&agentId='+encodeURIComponent(selected.id))}>Equipe e habilidades</button>
-              <button type="button" className="office-chat-button" onClick={()=>navigate('/wiki?view=memory')}>Segundo Cérebro</button>
+              <button type="button" className="office-chat-button" onClick={()=>navigate('/wiki?tab=memory')}>Memória dos agentes</button>
               <button type="button" className="office-chat-button" onClick={()=>navigate('/operations?tab=models')}>Consumo dos agentes</button>
             </details>}
             {lives[selected.id] && <LifeStats agent={selected} agents={displayAgents} life={lives[selected.id]}/>}
-            <details className="office-task-card"><summary>Histórico de {selected.name}</summary>{runtime ? runtime.events.filter(event => event.agentId === selected.id).map(event => <p key={event.id}>{event.title} · {event.detail}</p>) : eventLog.filter(entry => entry.includes(selected.name)).slice(0, 8).map((entry,index) => <p key={index}>{entry}</p>)}</details>
+            {!runtime&&<details className="office-task-card"><summary>Histórico de {selected.name}</summary>{eventLog.filter(entry => entry.includes(selected.name)).slice(0, 8).map((entry,index) => <p key={index}>{entry}</p>)}</details>}
             <button type="button" className="office-chat-button" onClick={() => setFollowingId(current => current === selected.id ? '' : selected.id)}>{followingId === selected.id ? 'Parar de acompanhar' : `Acompanhar ${selected.name}`}</button><button type="button" className="office-chat-button" onClick={() => openAgentChat()}><MessageCircle size={16}/> Conversar diretamente com {selected.name}</button>
           </> : <p className="office-empty-note">Adicione seu primeiro agente para começar.</p>}
         </section>

@@ -1,29 +1,76 @@
 import React, { useState, useMemo } from 'react';
-import { Layout, CheckSquare, Clock, Search, Filter, ArrowRight, AlertTriangle, CheckCircle2, User, Kanban, List, LayoutTemplate, FileText } from 'lucide-react';
+import {
+  Layout,
+  CheckSquare,
+  Clock,
+  Search,
+  Filter,
+  ArrowRight,
+  AlertTriangle,
+  CheckCircle2,
+  User,
+  Kanban,
+  List,
+  LayoutTemplate,
+  FileText,
+} from 'lucide-react';
 import { useCRM } from '@crm';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useUI } from '@/contexts/UIContext';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
+import { SectionNav } from '@/shared/experience/SectionNav';
+import { Link, useSearchParams } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import ProductionTemplatesView from './ProductionTemplatesView';
 import { Table, Avatar, Chip } from '@heroui/react';
 import { timestampToDate, timestampToMillis } from '@shared/timestamps';
-import type { TimestampValue } from '@/types';
+import type { Client, ClientStage, TimestampValue } from '@/types';
 
 type ProjectTab = 'running' | 'delivered' | 'overdue';
-type ActiveSection = 'projects' | 'templates' | 'prompts';
+const areas = [
+  { id: 'projects', label: 'Projetos', group: 'Produção', icon: Layout },
+  { id: 'sites', label: 'Sites', group: 'Produção', icon: CheckSquare },
+  { id: 'development', label: 'Desenvolvimento', group: 'Produção', icon: Kanban },
+  { id: 'templates', label: 'Templates', group: 'Recursos', icon: LayoutTemplate },
+  { id: 'history', label: 'Histórico', group: 'Recursos', icon: Clock },
+];
+function safeLink(value?: string) {
+  try {
+    const url = new URL(value ?? '');
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export default function ProjectsView() {
   const { clients, teamProfiles, setEditingClient } = useCRM();
-  const [activeSection, setActiveSection] = useState<ActiveSection>('projects');
+  const [params, update] = useSearchParams();
+  const activeSection = areas.find((a) => a.id === params.get('tab'))?.id ?? 'projects';
+  const { setIsModalOpen } = useUI();
+  const { can } = useOrgQueryScope();
+  React.useEffect(() => {
+    const id = params.get('project');
+    const client = id ? clients.find((c) => c.id === id) : undefined;
+    if (client) {
+      setEditingClient(client);
+      setIsModalOpen(true);
+      const next = new URLSearchParams(params);
+      next.delete('project');
+      update(next, { replace: true });
+    }
+  }, [clients, params, setEditingClient, setIsModalOpen, update]);
   const [activeTab, setActiveTab] = useState<ProjectTab>('running');
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const navigate = useNavigate();
-  
-  const [sortDescriptor, setSortDescriptor] = useState<{column: string, direction: 'ascending' | 'descending'}>({
+
+  const [sortDescriptor, setSortDescriptor] = useState<{
+    column: string;
+    direction: 'ascending' | 'descending';
+  }>({
     column: 'name',
-    direction: 'ascending'
+    direction: 'ascending',
   });
 
   // Lógica de SLA: Consideramos atrasado se estiver "Em Desenvolvimento" há mais de 20 dias
@@ -33,7 +80,7 @@ export default function ProjectsView() {
     return days > 20;
   };
 
-  const filteredProjects = clients.filter(client => {
+  const filteredProjects = clients.filter((client) => {
     const matchesSearch = client.name.toLowerCase().includes(searchTerm.toLowerCase());
     if (!matchesSearch) return false;
 
@@ -69,11 +116,11 @@ export default function ProjectsView() {
     return list;
   }, [filteredProjects, sortDescriptor]);
 
-  const calculateProgress = (stages: any[]) => {
+  function calculateProgress(stages: ClientStage[]) {
     if (!stages || stages.length === 0) return 0;
-    const completed = stages.filter(s => s.completed).length;
+    const completed = stages.filter((s) => s.completed).length;
     return Math.round((completed / stages.length) * 100);
-  };
+  }
 
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-transparent custom-scrollbar relative z-10">
@@ -85,16 +132,19 @@ export default function ProjectsView() {
               <div className="p-2 bg-primary-500/20 rounded-lg text-primary-400">
                 <LayoutTemplate size={24} />
               </div>
-              <h2 className="text-3xl font-bold text-white tracking-tight">Fábrica de Sites & Projetos</h2>
+              <h2 className="text-3xl font-bold text-white tracking-tight">Hub Projects</h2>
             </div>
-            <p className="text-gray-400">Central de Produção, Templates Personalizados e Prompts Otimizados</p>
+            <p className="text-gray-400">Acompanhe as entregas, etapas e sites de cada cliente.</p>
           </div>
 
           {activeSection === 'projects' && (
-            <div className="flex items-center gap-3">
-              <div className="relative group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-primary-400 transition-colors" size={18} />
-                <input 
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative group min-w-0">
+                <Search
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-primary-400 transition-colors"
+                  size={18}
+                />
+                <input
                   type="text"
                   placeholder="Buscar projeto..."
                   value={searchTerm}
@@ -103,13 +153,15 @@ export default function ProjectsView() {
                 />
               </div>
               <div className="flex bg-black/20 p-1 rounded-xl border border-white/5">
-                <button 
+                <button
+                  aria-label="Cartões"
                   onClick={() => setViewMode('grid')}
                   className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-gray-300'}`}
                 >
                   <Kanban size={18} />
                 </button>
-                <button 
+                <button
+                  aria-label="Lista"
                   onClick={() => setViewMode('list')}
                   className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-gray-300'}`}
                 >
@@ -120,69 +172,46 @@ export default function ProjectsView() {
           )}
         </div>
 
-        {/* Alternador de Módulos Unificado */}
-        <div className="flex gap-6 border-b border-white/5 pb-2 font-bold text-xs uppercase tracking-wider">
-          <button
-            onClick={() => setActiveSection('projects')}
-            className={`pb-2 transition-all border-b-2 flex items-center gap-1.5 ${
-              activeSection === 'projects'
-                ? 'border-primary-500 text-white font-extrabold'
-                : 'border-transparent text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            <Layout size={14} />
-            Acompanhamento de Projetos
-          </button>
-          <button
-            onClick={() => setActiveSection('templates')}
-            className={`pb-2 transition-all border-b-2 flex items-center gap-1.5 ${
-              activeSection === 'templates'
-                ? 'border-primary-500 text-white font-extrabold'
-                : 'border-transparent text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            <LayoutTemplate size={14} />
-            Templates de Sites
-          </button>
-          <button
-            onClick={() => setActiveSection('prompts')}
-            className={`pb-2 transition-all border-b-2 flex items-center gap-1.5 ${
-              activeSection === 'prompts'
-                ? 'border-primary-500 text-white font-extrabold'
-                : 'border-transparent text-gray-500 hover:text-gray-300'
-            }`}
-          >
-            <FileText size={14} />
-            Biblioteca de Prompts IA
-          </button>
+        <SectionNav
+          name="Hub Projects"
+          value={activeSection}
+          items={areas}
+          onChange={(id) => update({ tab: id })}
+        />
+        <div className="flex flex-wrap gap-4 text-sm text-primary-400">
+          <Link to="/wiki?tab=prompts">Biblioteca de prompts →</Link>
+          {can('MANAGE_SETTINGS') && <Link to="/admin?tab=workflows">Processos e fluxos →</Link>}
         </div>
-
         {activeSection === 'projects' ? (
           <>
             {/* Status Hub (Tabs) */}
-            <div className="flex items-center gap-2 p-1 bg-white/[0.02] backdrop-blur-xl border border-white/5 rounded-2xl w-fit">
-              <StatusTab 
-                active={activeTab === 'running'} 
+            <div className="flex flex-wrap items-center gap-2 p-1 bg-white/[0.02] backdrop-blur-xl border border-white/5 rounded-2xl max-w-full">
+              <StatusTab
+                active={activeTab === 'running'}
                 onClick={() => setActiveTab('running')}
                 icon={<Clock size={16} />}
                 label="Em Execução"
-                count={clients.filter(c => c.status === 'Em Desenvolvimento' && !isOverdue(c.createdAt)).length}
+                count={
+                  clients.filter((c) => c.status === 'Em Desenvolvimento' && !isOverdue(c.createdAt)).length
+                }
                 color="primary"
               />
-              <StatusTab 
-                active={activeTab === 'overdue'} 
+              <StatusTab
+                active={activeTab === 'overdue'}
                 onClick={() => setActiveTab('overdue')}
                 icon={<AlertTriangle size={16} />}
                 label="Críticos / SLA"
-                count={clients.filter(c => c.status === 'Em Desenvolvimento' && isOverdue(c.createdAt)).length}
+                count={
+                  clients.filter((c) => c.status === 'Em Desenvolvimento' && isOverdue(c.createdAt)).length
+                }
                 color="red"
               />
-              <StatusTab 
-                active={activeTab === 'delivered'} 
+              <StatusTab
+                active={activeTab === 'delivered'}
                 onClick={() => setActiveTab('delivered')}
                 icon={<CheckCircle2 size={16} />}
                 label="Entregues"
-                count={clients.filter(c => c.status === 'Ativo').length}
+                count={clients.filter((c) => c.status === 'Ativo').length}
                 color="green"
               />
             </div>
@@ -201,8 +230,8 @@ export default function ProjectsView() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {filteredProjects.map((project) => {
                         const progress = calculateProgress(project.stages || []);
-                        const assigned = teamProfiles.find(p => p.uid === project.assignedTo);
-                        
+                        const assigned = teamProfiles.find((p) => p.uid === project.assignedTo);
+
                         return (
                           <motion.div
                             key={project.id}
@@ -211,19 +240,30 @@ export default function ProjectsView() {
                           >
                             <div className="flex justify-between items-start mb-6">
                               <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 ${activeTab === 'overdue' ? 'bg-red-500/20 text-red-400' : 'bg-indigo-500/20 text-indigo-400'} rounded-xl flex items-center justify-center`}>
+                                <div
+                                  className={`w-10 h-10 ${activeTab === 'overdue' ? 'bg-red-500/20 text-red-400' : 'bg-indigo-500/20 text-indigo-400'} rounded-xl flex items-center justify-center`}
+                                >
                                   {activeTab === 'delivered' ? <CheckCircle2 size={20} /> : <Clock size={20} />}
                                 </div>
                                 <div>
-                                  <span className="text-[10px] uppercase font-bold text-gray-500 tracking-widest block mb-0.5">Responsável</span>
+                                  <span className="text-[10px] uppercase font-bold text-gray-500 tracking-widest block mb-0.5">
+                                    Responsável
+                                  </span>
                                   <div className="flex items-center gap-1.5">
-                                    <span className="text-xs font-semibold text-gray-300">{assigned?.displayName || 'Sem atribuição'}</span>
+                                    <span className="text-xs font-semibold text-gray-300">
+                                      {assigned?.displayName || 'Sem atribuição'}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
-                              
-                              <div className={`px-3 py-1 bg-black/20 rounded-full border border-white/5 text-[10px] font-bold ${activeTab === 'overdue' ? 'text-red-400 italic animate-pulse' : 'text-gray-500'}`}>
-                                {formatDistanceToNow(timestampToDate(project.createdAt), { locale: ptBR, addSuffix: true })}
+
+                              <div
+                                className={`px-3 py-1 bg-black/20 rounded-full border border-white/5 text-[10px] font-bold ${activeTab === 'overdue' ? 'text-red-400 italic animate-pulse' : 'text-gray-500'}`}
+                              >
+                                {formatDistanceToNow(timestampToDate(project.createdAt), {
+                                  locale: ptBR,
+                                  addSuffix: true,
+                                })}
                               </div>
                             </div>
 
@@ -237,11 +277,17 @@ export default function ProjectsView() {
 
                             <div className="space-y-4">
                               <div className="flex justify-between items-end">
-                                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Status da Entrega</span>
-                                <span className={`text-lg font-bold ${activeTab === 'overdue' ? 'text-red-400' : 'text-primary-400'}`}>{progress}%</span>
+                                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                  Status da Entrega
+                                </span>
+                                <span
+                                  className={`text-lg font-bold ${activeTab === 'overdue' ? 'text-red-400' : 'text-primary-400'}`}
+                                >
+                                  {progress}%
+                                </span>
                               </div>
                               <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mt-2">
-                                <div 
+                                <div
                                   className={`h-full rounded-full ${activeTab === 'overdue' ? 'bg-red-500' : 'bg-primary-500'}`}
                                   style={{ width: `${progress}%` }}
                                 />
@@ -249,7 +295,7 @@ export default function ProjectsView() {
                               <div className="flex items-center justify-between text-[11px] text-gray-500 bg-black/10 p-2.5 rounded-xl border border-white/5 font-medium">
                                 <span className="flex items-center gap-2">
                                   <CheckSquare size={14} className="text-primary-500" />
-                                  {project.stages?.find(s => !s.completed)?.name || 'Projeto Concluído'}
+                                  {project.stages?.find((s) => !s.completed)?.name || 'Projeto Concluído'}
                                 </span>
                                 <ArrowRight size={12} className="opacity-50" />
                               </div>
@@ -258,7 +304,7 @@ export default function ProjectsView() {
                             <button
                               onClick={() => {
                                 setEditingClient(project);
-                                navigate('/clients');
+                                setIsModalOpen(true);
                               }}
                               className="mt-8 w-full py-3 bg-white/5 hover:bg-white/10 text-white rounded-2xl border border-white/5 transition-all text-sm font-bold flex items-center justify-center gap-2 group/btn"
                             >
@@ -271,30 +317,42 @@ export default function ProjectsView() {
                     </div>
                   ) : (
                     <Table>
-                      <Table.Content 
+                      <Table.Content
                         aria-label="Tabela de Projetos"
                         sortDescriptor={sortDescriptor}
                         onSortChange={(desc) => setSortDescriptor(desc as any)}
                         className="bg-black/40 border border-white/10 rounded-2xl p-4 backdrop-blur-xl w-full"
                       >
                         <Table.Header>
-                          <Table.Column id="name" allowsSorting>PROJETO</Table.Column>
-                          <Table.Column id="plan" allowsSorting>PLANO</Table.Column>
-                          <Table.Column id="assignedTo" allowsSorting>RESPONSÁVEL</Table.Column>
-                          <Table.Column id="progress" allowsSorting>PROGRESSO</Table.Column>
-                          <Table.Column id="createdAt" allowsSorting>CRIADO EM</Table.Column>
+                          <Table.Column id="name" allowsSorting>
+                            PROJETO
+                          </Table.Column>
+                          <Table.Column id="plan" allowsSorting>
+                            PLANO
+                          </Table.Column>
+                          <Table.Column id="assignedTo" allowsSorting>
+                            RESPONSÁVEL
+                          </Table.Column>
+                          <Table.Column id="progress" allowsSorting>
+                            PROGRESSO
+                          </Table.Column>
+                          <Table.Column id="createdAt" allowsSorting>
+                            CRIADO EM
+                          </Table.Column>
                           <Table.Column id="actions">AÇÕES</Table.Column>
                         </Table.Header>
                         <Table.Body>
                           {sortedProjects.map((project) => {
                             const progress = calculateProgress(project.stages || []);
-                            const assigned = teamProfiles.find(p => p.uid === project.assignedTo);
-                            
+                            const assigned = teamProfiles.find((p) => p.uid === project.assignedTo);
+
                             return (
                               <Table.Row key={project.id}>
                                 <Table.Cell className="font-bold text-white py-3">{project.name}</Table.Cell>
                                 <Table.Cell>
-                                  <Chip size="sm" variant="flat" color="primary">{project.plan}</Chip>
+                                  <Chip size="sm" variant="flat" color="primary">
+                                    {project.plan}
+                                  </Chip>
                                 </Table.Cell>
                                 <Table.Cell>
                                   <div className="flex items-center gap-2">
@@ -303,13 +361,15 @@ export default function ProjectsView() {
                                         {assigned?.displayName ? assigned.displayName.substring(0, 2) : 'S'}
                                       </Avatar.Fallback>
                                     </Avatar>
-                                    <span className="text-xs text-gray-300 font-semibold">{assigned?.displayName || 'Sem atribuição'}</span>
+                                    <span className="text-xs text-gray-300 font-semibold">
+                                      {assigned?.displayName || 'Sem atribuição'}
+                                    </span>
                                   </div>
                                 </Table.Cell>
                                 <Table.Cell>
                                   <div className="flex items-center gap-2 w-32">
                                     <div className="w-full h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                                      <div 
+                                      <div
                                         className={`h-full rounded-full ${activeTab === 'overdue' ? 'bg-red-500' : 'bg-emerald-500'}`}
                                         style={{ width: `${progress}%` }}
                                       />
@@ -324,7 +384,7 @@ export default function ProjectsView() {
                                   <button
                                     onClick={() => {
                                       setEditingClient(project);
-                                      navigate('/clients');
+                                      setIsModalOpen(true);
                                     }}
                                     className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white rounded-lg border border-white/5 text-xs font-bold transition-all"
                                   >
@@ -344,8 +404,123 @@ export default function ProjectsView() {
               </motion.div>
             </AnimatePresence>
           </>
+        ) : activeSection === 'templates' ? (
+          <ProductionTemplatesView viewMode="templates" />
+        ) : activeSection === 'history' ? (
+          <section className="hub-panel p-4">
+            <h3>Registro de atividades</h3>
+            {!clients.some((c) => c.logs?.length) && (
+              <p className="text-text-muted">Nenhuma atividade registrada nos clientes.</p>
+            )}
+            {clients
+              .flatMap((c) => (c.logs ?? []).map((log) => ({ log, c })))
+              .sort((a, b) => b.log.date - a.log.date)
+              .map(({ log, c }) => (
+                <button
+                  className="block text-left w-full py-3 border-b border-white/10 break-words"
+                  key={c.id + log.id}
+                  onClick={() => {
+                    setEditingClient(c);
+                    setIsModalOpen(true);
+                  }}
+                >
+                  <small className="text-primary-400">
+                    {c.name} · {new Date(log.date).toLocaleString('pt-BR')}
+                  </small>
+                  <p>{log.text}</p>
+                </button>
+              ))}
+          </section>
+        ) : activeSection === 'sites' ? (
+          <section className="grid gap-3 sm:grid-cols-2">
+            {!clients.length && <p>Os sites aparecerão aqui após o cadastro dos clientes.</p>}
+            {clients.map((c) => {
+              const url = safeLink(c.siteLink);
+              return (
+                <article key={c.id} className="hub-panel p-4 min-w-0 break-words">
+                  <button
+                    className="font-semibold"
+                    onClick={() => {
+                      setEditingClient(c);
+                      setIsModalOpen(true);
+                    }}
+                  >
+                    {c.name} →
+                  </button>
+                  <p className="text-sm">
+                    {c.status} · {c.deliveryDate || 'Sem prazo'}
+                  </p>
+                  {url ? (
+                    <a className="text-primary-400" href={url.href} target="_blank" rel="noopener noreferrer">
+                      {url.hostname} ↗
+                    </a>
+                  ) : (
+                    <p className="text-text-muted">Sem endereço válido</p>
+                  )}
+                </article>
+              );
+            })}
+          </section>
         ) : (
-          <ProductionTemplatesView viewMode={activeSection === 'templates' ? 'templates' : 'prompts'} />
+          <section className="space-y-3">
+            <p className="text-sm">
+              Etapas dos projetos em desenvolvimento. Vincule repositórios e publicações pelo link de cada
+              etapa. A sincronização automática depende da conexão aos serviços.
+            </p>
+            {can('MANAGE_SETTINGS') && (
+              <Link to="/operations?tab=connections" className="text-primary-400">
+                Configurar conexões →
+              </Link>
+            )}
+            <div className="grid gap-3 lg:grid-cols-3">
+              {['A planejar', 'Em andamento', 'Concluídas'].map((label, i) => {
+                const tasks = clients
+                  .filter((c) => c.status === 'Em Desenvolvimento')
+                  .flatMap<{ c: Client; stage?: ClientStage }>((c) =>
+                    i === 0
+                      ? !c.stages?.length
+                        ? [{ c, stage: undefined }]
+                        : []
+                      : (c.stages ?? [])
+                          .filter((stage) => !!stage.completed === (i === 2))
+                          .map((stage) => ({ c, stage })),
+                  );
+                return (
+                  <section className="hub-panel p-4 min-w-0" key={label}>
+                    <h3>
+                      {label} · {tasks.length}
+                    </h3>
+                    {tasks.map(({ c, stage }) => {
+                      const url = safeLink(stage?.link);
+                      return (
+                        <div key={c.id + stage?.id} className="py-3 border-b border-white/10 break-words">
+                          <button
+                            className="block text-left"
+                            onClick={() => {
+                              setEditingClient(c);
+                              setIsModalOpen(true);
+                            }}
+                          >
+                            {c.name} · {stage?.name ?? 'Definir etapas'} →
+                          </button>
+                          {url && (
+                            <a
+                              className="text-primary-400 text-sm"
+                              href={url.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {url.hostname} ↗
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </section>
+                );
+              })}
+            </div>
+          </section>
         )}
       </div>
     </div>
@@ -356,20 +531,26 @@ function StatusTab({ active, onClick, icon, label, count, color }: any) {
   const getColors = () => {
     if (!active) return 'text-gray-400 hover:text-white hover:bg-white/5';
     switch (color) {
-      case 'red': return 'bg-red-500 text-white shadow-lg shadow-red-500/20';
-      case 'green': return 'bg-green-500 text-white shadow-lg shadow-green-500/20';
-      default: return 'bg-primary-500 text-white shadow-lg shadow-primary-500/20';
+      case 'red':
+        return 'bg-red-500 text-white shadow-lg shadow-red-500/20';
+      case 'green':
+        return 'bg-green-500 text-white shadow-lg shadow-green-500/20';
+      default:
+        return 'bg-primary-500 text-white shadow-lg shadow-primary-500/20';
     }
   };
 
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2.5 px-6 py-2.5 rounded-xl transition-all duration-300 font-semibold text-sm ${getColors()}`}
+      aria-pressed={active}
+      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl transition-all duration-300 font-semibold text-sm ${getColors()}`}
     >
       {icon}
       {label}
-      <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${active ? 'bg-black/20 text-white' : 'bg-white/5 text-gray-500'}`}>
+      <span
+        className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${active ? 'bg-black/20 text-white' : 'bg-white/5 text-gray-500'}`}
+      >
         {count}
       </span>
     </button>
@@ -378,9 +559,9 @@ function StatusTab({ active, onClick, icon, label, count, color }: any) {
 
 function EmptyProjects({ tab }: { tab: ProjectTab }) {
   const data = {
-    running: { title: "Nenhum projeto rodando", desc: "Tudo entregue ou aguardando início." },
-    overdue: { title: "Nenhum atraso crítico", desc: "Parabéns! Todas as entregas estão no prazo." },
-    delivered: { title: "Sem histórico de entregas", desc: "Os projetos finalizados aparecerão aqui." },
+    running: { title: 'Nenhum projeto rodando', desc: 'Tudo entregue ou aguardando início.' },
+    overdue: { title: 'Nenhum atraso crítico', desc: 'Parabéns! Todas as entregas estão no prazo.' },
+    delivered: { title: 'Sem histórico de entregas', desc: 'Os projetos finalizados aparecerão aqui.' },
   }[tab];
 
   return (

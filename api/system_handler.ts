@@ -1,7 +1,6 @@
 import { serviceSecret } from './_operations/resolver181.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fetch from 'node-fetch';
-import monitorsHandler from './_logic/uptimerobot/monitors.js';
 import manualTriggerHandler from './_logic/email/manual-trigger.js';
 import { db, getFirebaseAdmin } from './_utils/firebase.js';
 import { verifyAuth } from './_utils/authMiddleware.js';
@@ -45,8 +44,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await handleWeather(req, res);
       case 'market-quote':
         return await handleMarketQuote(req, res);
-      case 'uptime':
-        return await monitorsHandler(req, res);
       case 'email':
         return await manualTriggerHandler(req, res);
       case 'youtube-search':

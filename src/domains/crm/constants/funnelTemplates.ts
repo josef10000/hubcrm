@@ -1252,7 +1252,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
       description: 'Disparo da pergunta padrão: "Em uma escala de 0 a 10, o quanto você recomendaria nossa empresa para um colega?".',
       goldenRules: [
         'Dispare aos 30 dias de uso e depois a cada trimestre.',
-        'Clientes Promotores (9-10): Peça depoimento ou indicação no Hub Rewards.',
+        'Clientes Promotores (9-10): Peça um depoimento.',
         'Clientes Detratores (0-6): Ligue imediatamente para entender e reverter a insatisfação.'
       ],
       actionItems: ['Configurar formulário de 1 clique', 'Automatizar alerta para notas menores que 7', 'Conectar promotores ao programa de indicações']
@@ -1277,26 +1277,6 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
         'Ofereça novos módulos ou suporte premium como oportunidade de expansão.'
       ],
       actionItems: ['Montar relatório executivo de resultados', 'Agendar call de revisão de contas', 'Enviar aditivo de renovação']
-    }
-  },
-  {
-    type: 'cs',
-    subType: 'referral_program',
-    name: 'Indique e Ganhe / Programa de Indicação',
-    categoryLabel: 'Pós-Venda & Sucesso (CS)',
-    iconName: 'UserPlus',
-    badgeColor: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-    bgGradient: 'from-emerald-500/20 to-teal-700/10',
-    defaultConversion: 20.0,
-    strategicGuide: {
-      title: 'Motor de Crescimento por Indicação (Member Get Member)',
-      description: 'Incentivo para clientes satisfeitos indicarem amigos e colegas em troca de descontos na mensalidade, bônus ou comissões.',
-      goldenRules: [
-        'Ative o convite de indicação logo após uma nota alta no NPS (9 ou 10).',
-        'Ofereça benefício para os dois lados (quem indica ganha desconto, o indicado ganha bônus).',
-        'Facilite o compartilhamento com botão direto "Enviar Convite no WhatsApp".'
-      ],
-      actionItems: ['Definir recompensa de indicação', 'Gerar link de convite exclusivo por cliente', 'Criar mensagem padrão de WhatsApp']
     }
   },
   {

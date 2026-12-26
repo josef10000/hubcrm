@@ -32,6 +32,13 @@ describe("scheduled maintenance authentication", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("accepts the scheduled site check via bearer without credentials in the URL", async () => {
+    vi.stubEnv("CRON_SECRET", "scheduled-secret");
+    expect((await request("scheduler")).status).toHaveBeenCalledWith(401);
+    await request("scheduler", "Bearer scheduled-secret");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("accepts the Vercel bearer header and keeps authenticated legacy callers working", async () => {
     vi.stubEnv("CRON_SECRET", "scheduled-secret");
     vi.stubEnv("FINANCE_CRON_SECRET", "finance-secret");

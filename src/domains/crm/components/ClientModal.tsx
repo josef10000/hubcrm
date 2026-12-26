@@ -24,7 +24,6 @@ import HistoryTab from './client-modal/HistoryTab';
 import StagesTab from './client-modal/StagesTab';
 import CredentialsTab from './client-modal/CredentialsTab';
 import OnboardingTab from './client-modal/OnboardingTab';
-import ReferralsTab from './client-modal/ReferralsTab';
 import PlansTab from './client-modal/PlansTab';
 import PurchasesTab from './client-modal/PurchasesTab';
 import { ClientDetailsTab } from './client-modal/ClientDetailsTab';
@@ -75,7 +74,7 @@ function ClientModal({
   });
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [activeTab, setActiveTab] = useState<'details' | 'history' | 'stages' | 'credentials' | 'onboarding' | 'referrals' | 'emails' | 'plans' | 'purchases'>('details');
+  const [activeTab, setActiveTab] = useState<'details' | 'history' | 'stages' | 'credentials' | 'onboarding' | 'emails' | 'plans' | 'purchases'>('details');
   const [cepLoading, setCepLoading] = useState(false);
   const [cpfCnpjStatus, setCpfCnpjStatus] = useState<'idle' | 'valid' | 'invalid' | 'loading'>('idle');
   const [newLogText, setNewLogText] = useState('');
@@ -254,7 +253,6 @@ function ClientModal({
     { key: 'stages', label: 'Etapas' },
     { key: 'credentials', label: 'Credenciais' },
     { key: 'onboarding', label: 'Briefing' },
-    { key: 'referrals', label: 'Indicações' },
     { key: 'plans', label: 'Assinaturas' },
     { key: 'purchases', label: 'Compras' },
   ] as Array<{ key: typeof activeTab; label: string }>;
@@ -314,8 +312,6 @@ function ClientModal({
               <CredentialsTab clientId={initialData.id} />
             ) : activeTab === 'onboarding' ? (
               <OnboardingTab onboardingAnswers={formData.onboardingAnswers} onboardingQuestions={onboardingQuestions} />
-            ) : activeTab === 'referrals' && initialData ? (
-              <ReferralsTab client={initialData} />
             ) : null}
           </div>
 

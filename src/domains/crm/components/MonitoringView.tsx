@@ -1,228 +1,142 @@
-import React, { useState, useEffect } from 'react';
-import { Globe, CheckCircle, XCircle, AlertTriangle, RefreshCw, ExternalLink, Activity } from 'lucide-react';
-import { Client } from '@/types';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { ShieldCheck, Globe } from 'lucide-react';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import type { Client } from '@/types';
 import { toast } from 'sonner';
 
-interface UptimeMonitor {
-  id: string | number;
-  friendly_name: string;
-  url: string;
-  type: number;
-  sub_type: string;
-  keyword_type: number;
-  keyword_value: string;
-  http_username: string;
-  http_password: string;
-  port: string;
-  interval: number;
-  status: number; // 0=paused, 1=not checked yet, 2=up, 8=seems down, 9=down
-  create_datetime: number;
-}
-
+const date = (value?: number) => (value ? new Date(value).toLocaleString('pt-BR') : 'Sem leitura');
+const label = (value?: string) =>
+  value === 'up'
+    ? 'Disponível'
+    : value === 'down'
+      ? 'Indisponível'
+      : value === 'paused'
+        ? 'Pausado'
+        : 'Aguardando verificação';
 export default function MonitoringView({ clients }: { clients: Client[] }) {
-  const [monitors, setMonitors] = useState<UptimeMonitor[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-
-  const fetchMonitors = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch('/api/uptimerobot/monitors');
-      if (res.status === 429) {
-        toast.error('Limite de requisições atingido. Tente novamente mais tarde.');
-        return;
-      }
-      if (!res.ok) {
-        throw new Error('Falha ao buscar monitores');
-      }
-      const data = await res.json();
-      setMonitors(data);
-    } catch (error: any) {
-      console.error(error);
-      toast.error('Erro ao conectar com UptimeRobot');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const { orgId, can, isOwner } = useOrgQueryScope();
+  const hidden = useHubPrivacy();
+  const [busy, setBusy] = useState('');
+  const [issues, filter] = useState(false);
+  const [now, tick] = useState(Date.now);
   useEffect(() => {
-    fetchMonitors();
+    const id = setInterval(() => tick(Date.now()), 60000);
+    return () => clearInterval(id);
   }, []);
-
-  const createMonitor = async (client: Client) => {
-    if (!client.siteLink) return;
-    
-    // Sanitização e validação de segurança da URL
-    const sanitizedUrl = client.siteLink.trim().replace(/\s+/g, '');
-    
-    if (sanitizedUrl.includes('localhost') || sanitizedUrl.includes('127.0.0.1')) {
-      toast.warning('O motor de monitoramento exige um domínio público de produção (ex: https://meusite.com) e não aceita monitoramento de endereços locais (localhost).');
-      return;
-    }
-
+  const sites = clients.filter((c) => c.siteLink && c.status !== 'Cancelado');
+  const stale = (c: Client) => !c.monitoring?.lastChecked || now - c.monitoring.lastChecked > 30 * 60000;
+  const warning = (c: Client) =>
+    c.isMonitored &&
+    (c.monitoring?.status !== 'up' ||
+      stale(c) ||
+      [c.monitoring.sslExpiresAt, c.monitoring.domainExpiresAt].some((t) => t && t < now + 30 * 86400000));
+  const attention = sites.filter(warning);
+  async function toggle(c: Client) {
+    if (!orgId || busy || !can('MANAGE_CLIENTS')) return;
+    setBusy(c.id);
     try {
-      setSyncing(true);
-      const res = await fetch('/api/uptimerobot/monitors', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          id: client.id,
-          friendly_name: client.name,
-          url: sanitizedUrl.startsWith('http') ? sanitizedUrl : `https://${sanitizedUrl}`,
-        }),
+      await updateDoc(doc(db, 'organizations', orgId, 'clients', c.id), {
+        isMonitored: !c.isMonitored,
+        'monitoring.status': c.isMonitored ? 'paused' : 'checking',
+        'monitoring.lastChecked': null,
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Falha ao criar monitor');
-      }
-      
-      toast.success(`Monitoramento ativado para ${client.name}`);
-      await fetchMonitors();
-    } catch (error: any) {
-      console.error(error);
-      toast.error(`Erro: ${error.message}`);
+      toast.success(c.isMonitored ? 'Monitoramento pausado' : 'Monitor ativado. Aguardando o agendador.');
+    } catch {
+      toast.error('Não foi possível atualizar o monitoramento.');
     } finally {
-      setSyncing(false);
+      setBusy('');
     }
-  };
-
-  const clientsWithSites = clients.filter(c => c.siteLink && c.siteLink.trim() !== '');
-
-  const getStatusBadge = (status: number) => {
-    switch (status) {
-      case 2:
-        return <span className="flex items-center gap-1 px-2 py-1 bg-emerald-500/10 text-emerald-500 rounded-md text-xs font-medium"><CheckCircle size={14} /> Online</span>;
-      case 8:
-      case 9:
-        return <span className="flex items-center gap-1 px-2 py-1 bg-red-500/10 text-red-500 rounded-md text-xs font-medium"><XCircle size={14} /> Offline</span>;
-      case 0:
-        return <span className="flex items-center gap-1 px-2 py-1 bg-gray-500/10 text-gray-500 rounded-md text-xs font-medium"><AlertTriangle size={14} /> Pausado</span>;
-      case 1:
-      default:
-        return <span className="flex items-center gap-1 px-2 py-1 bg-yellow-500/10 text-yellow-600 rounded-md text-xs font-medium"><RefreshCw size={14} className="animate-spin" /> Verificando</span>;
-    }
-  };
-
-  const onlineCount = monitors.filter(m => m.status === 2).length;
-  const offlineCount = monitors.filter(m => m.status === 8 || m.status === 9).length;
-
+  }
+  if (hidden) return <p className="p-6">Hub Shield · ****</p>;
   return (
-    <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
-      <div className="max-w-6xl mx-auto">
-        
-        {/* Dashboard Cards */}
-        <div className="hub-metric-grid grid grid-cols-1 md:grid-cols-3 mb-8">
-          <div className="hub-metric-tile">
-            <div className="flex items-center justify-between mb-4">
-              <h3 data-hub-metric-label="true">Sites Monitorados</h3>
-              <div data-hub-metric-icon="true" className="text-primary-500">
-                <Globe size={20} />
-              </div>
-            </div>
-            <p data-hub-metric-value="true">{monitors.length}</p>
-          </div>
-          
-          <div className="hub-metric-tile">
-            <div className="flex items-center justify-between mb-4">
-              <h3 data-hub-metric-label="true">Sites Online</h3>
-              <div data-hub-metric-icon="true" className="text-emerald-500">
-                <CheckCircle size={20} />
-              </div>
-            </div>
-            <p data-hub-metric-value="true" data-hub-metric-tone="success">{onlineCount}</p>
-          </div>
-
-          <div className="hub-metric-tile">
-            <div className="flex items-center justify-between mb-4">
-              <h3 data-hub-metric-label="true">Sites Offline</h3>
-              <div data-hub-metric-icon="true" className="text-red-500">
-                <XCircle size={20} />
-              </div>
-            </div>
-            <p data-hub-metric-value="true" data-hub-metric-tone="critical">{offlineCount}</p>
-          </div>
+    <section className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-7">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="flex gap-2 text-primary-400">
+            <ShieldCheck />
+            Hub Shield
+          </span>
+          <h1 className="text-2xl font-bold">Disponibilidade dos sites</h1>
         </div>
-
-        {/* Clients Table */}
-        <div className="bg-white dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-3xl p-6 shadow-lg">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-              <Activity className="text-primary-500" size={20} />
-              Monitoramento em Tempo Real
-            </h3>
-            <button 
-              onClick={fetchMonitors}
-              disabled={loading || syncing}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-900 dark:text-white rounded-xl transition-colors text-sm font-medium"
-            >
-              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-              Atualizar
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-gray-200 dark:border-white/10">
-                  <th className="pb-3 font-medium text-gray-500 dark:text-gray-400 text-sm">Cliente</th>
-                  <th className="pb-3 font-medium text-gray-500 dark:text-gray-400 text-sm">URL do Site</th>
-                  <th className="pb-3 font-medium text-gray-500 dark:text-gray-400 text-sm">Status</th>
-                  <th className="pb-3 font-medium text-gray-500 dark:text-gray-400 text-sm text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {clientsWithSites.map(client => {
-                  const monitor = monitors.find(m => String(m.id) === String(client.id));
-
-                  return (
-                    <tr key={client.id} className="border-b border-gray-100 dark:border-white/5 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
-                      <td className="py-4 text-gray-900 dark:text-white font-medium">{client.name}</td>
-                      <td className="py-4 text-gray-500 dark:text-gray-400 text-sm">
-                        <a href={client.siteLink?.startsWith('http') ? client.siteLink : `https://${client.siteLink}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-primary-500 transition-colors">
-                          {client.siteLink} <ExternalLink size={14} />
-                        </a>
-                      </td>
-                      <td className="py-4">
-                        {loading ? (
-                          <span className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
-                            <RefreshCw size={12} className="animate-spin" /> Carregando status...
-                          </span>
-                        ) : monitor ? (
-                          getStatusBadge(monitor.status)
-                        ) : (
-                          <span className="text-xs text-gray-400">Não monitorado</span>
-                        )}
-                      </td>
-                      <td className="py-4 text-right">
-                        {!loading && !monitor && (
-                          <button
-                            onClick={() => createMonitor(client)}
-                            disabled={syncing}
-                            className="px-3 py-1.5 bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-lg text-xs font-medium transition-colors"
-                          >
-                            Iniciar Monitoramento
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {clientsWithSites.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-gray-500 dark:text-gray-400">
-                      Nenhum cliente com site cadastrado.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        {isOwner && (
+          <Link className="text-primary-400" to="/operations?tab=health">
+            APIs, dependências e sinais da VPS →
+          </Link>
+        )}
+      </header>
+      <p className="text-sm text-text-muted">
+        Última leitura registrada pelo agendador. Após 30 minutos sem atualização, confirme o estado do site.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {[false, true].map((v) => (
+          <button
+            key={String(v)}
+            className="rounded-xl p-3 aria-pressed:bg-primary-500/15 aria-pressed:text-primary-400"
+            aria-pressed={v === issues}
+            onClick={() => filter(v)}
+          >
+            {v ? 'Atenção · ' + attention.length : 'Todos · ' + sites.length}
+          </button>
+        ))}
       </div>
-    </div>
+      {!(issues ? attention : sites).length && (
+        <p className="hub-panel p-6">
+          {issues
+            ? 'Nenhuma pendência entre os sites monitorados.'
+            : 'Cadastre o site na ficha do cliente para acompanhar a disponibilidade.'}
+        </p>
+      )}
+      {(issues ? attention : sites).map((c) => {
+        const m = c.monitoring;
+        return (
+          <article key={c.id} className="hub-panel space-y-3 p-4">
+            <div className="flex flex-wrap justify-between gap-3">
+              <div className="min-w-0 break-all">
+                <strong className="flex gap-2">
+                  <Globe size={18} />
+                  {c.name}
+                </strong>
+                <p className="text-sm text-text-muted">{c.siteLink}</p>
+              </div>
+              {can('MANAGE_CLIENTS') && (
+                <button disabled={!!busy} className="text-primary-400" onClick={() => void toggle(c)}>
+                  {busy === c.id ? 'Salvando…' : c.isMonitored ? 'Pausar' : 'Monitorar'}
+                </button>
+              )}
+            </div>
+            {c.isMonitored && (
+              <>
+                <div className="flex flex-wrap gap-3 text-sm">
+                  <strong className={warning(c) ? 'text-amber-400' : 'text-emerald-400'}>
+                    {m?.lastChecked && stale(c) ? 'Leitura antiga · ' : ''}
+                    {label(m?.status)}
+                  </strong>
+                  {m?.lastChecked && m.latency != null && <span>{m.latency} ms</span>}
+                  <span>{date(m?.lastChecked)}</span>
+                </div>
+                <details>
+                  <summary className="cursor-pointer">Certificado, domínio e histórico</summary>
+                  <p>Término do SSL · {date(m?.sslExpiresAt)}</p>
+                  <p>Vencimento do domínio · {date(m?.domainExpiresAt)}</p>
+                  {!m?.history?.length && <p>Aguardando mudanças de estado.</p>}
+                  {m?.history
+                    ?.slice()
+                    .reverse()
+                    .map((row) => (
+                      <p key={row.at}>
+                        {date(row.at)} · {label(row.status)}
+                      </p>
+                    ))}
+                </details>
+              </>
+            )}
+          </article>
+        );
+      })}
+    </section>
   );
 }

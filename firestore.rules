@@ -923,7 +923,8 @@ service cloud.firestore {
       }
 
       match /referrals/{referralId} {
-        allow read, write: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_CLIENTS');
+        allow write: if false;
+        allow read: if isOwnerEmail() || hasPermission(orgId, 'MANAGE_CLIENTS');
       }
 
       match /hubads_creatives/{creativeId} {

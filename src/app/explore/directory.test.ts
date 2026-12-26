@@ -31,10 +31,17 @@ describe('Diretório visual do Hub', () => {
     ] as const)
       for (const id of keys) expect(paths).toContain(id === home ? root : root + '?tab=' + id);
   });
+  it('mantém relatórios com permissão e retira o programa de indicações',()=>{
+    expect(paths).not.toContain('/referrals');
+    expect(paths).toContain('/analytics');
+    expect(paths).toContain('/wiki?tab=prompts');
+    expect(navGroups.flatMap(g=>g.items.map(i=>i.path))).not.toContain('/analytics');
+  });
   it('não oferece destinos restritos para um membro sem permissões', () => {
     const limited = directory(false, () => false).flatMap((a) => a.items.map((i) => i.href.split('?')[0]));
     expect(limited).toContain('/workspace');
     for (const path of [
+      '/analytics',
       '/media',
       '/business',
       '/operations',

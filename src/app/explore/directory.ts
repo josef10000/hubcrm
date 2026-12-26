@@ -111,7 +111,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
       ),
     );
   add('Produtos e clientes', 'Catálogo, jornada, lançamentos e suporte', Layers, [
-    ...from('/products', '/icp', '/referrals', '/support'),
+    ...from('/products', '/icp', '/support'),
     { label: 'Oportunidades', href: '/products?opportunities=1', icon: Compass },
     ...(settings ? [{ label: 'Lançamentos e aprovações', href: '/operation-desk', icon: ListChecks }] : []),
     { label: 'Mapa de clientes', href: '/map', icon: MapPinned },
@@ -138,7 +138,10 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
       },
     ]);
   add('Finanças', 'Pessoal, empresa, cobranças e relatórios', Wallet, [
-    ...from('/personal-finance', '/finance', '/billing', '/analytics'),
+    ...from('/personal-finance', '/finance', '/billing'),
+    ...(can('VIEW_REPORTS')
+      ? [{ label: 'Resultados da empresa', href: '/analytics', icon: ChartNoAxesCombined }]
+      : []),
     { label: 'Registrar despesa pessoal', href: '/personal-finance?action=expense', icon: CirclePlus },
   ]);
   if (owner)
@@ -155,13 +158,14 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
       ),
     );
   if (owner)
-    add(
-      'Hub Media',
-      'Acervo, processamento e infraestrutura',
-      Radio,
-      from('/media', '/media/library', '/media/processing', '/media/infra'),
-    );
-  add('Sistema', 'Wiki, monitoramento, recuperação e preferências', Settings, [
+    add('Hub Media', 'Acervo, processamento e infraestrutura', Radio, [
+      ...from('/media', '/media/library', '/media/processing', '/media/infra'),
+      { label: 'Armazenamento', href: '/media/storage', icon: Store },
+      { label: 'Usuários do acervo', href: '/media/users', icon: ShieldCheck },
+      { label: 'Inteligência de mídia', href: '/media/insights', icon: ChartNoAxesCombined },
+    ]);
+  add('Sistema', 'Conhecimento, monitoramento, recuperação e preferências', Settings, [
+    { label: 'Biblioteca de prompts', href: '/wiki?tab=prompts', icon: BookOpen },
     ...from('/wiki', '/monitoring', '/settings'),
     { label: 'Lixeira e recuperação', href: '/recovery', icon: RotateCcw },
     ...(settings

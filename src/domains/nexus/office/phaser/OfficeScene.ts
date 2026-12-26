@@ -337,7 +337,7 @@ export class OfficeScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const offset = camera.scrollX / (camera.getBounds().width || W);
     camera.setBounds(0, 0, worldWidth, H);
-    camera.scrollX = this.manualCamera && camera.zoom > 1 ? offset * worldWidth : 0;
+    camera.scrollX = this.manualCamera ? offset * worldWidth : (worldWidth - camera.width) / 2;
     base.width = worldWidth;
     base.height = H;
     if(!this.exterior)drawHall(base.getContext("2d")!, this.state);
@@ -1600,12 +1600,12 @@ export class OfficeScene extends Phaser.Scene {
         ? visibleActors[Math.floor(time / 14000) % Math.max(1, visibleActors.length)]
         : undefined;
     const star=story && visibleActors.find(a=>a.agent.id===story.lead);
-    const followed = star || visibleActors.find(a=>a.agent.id===followKey) || automatic;
+    const followed = visibleActors.find(a=>a.agent.id===followKey) || star || automatic;
     const peer=star && visibleActors.find(a=>a.agent.id===story?.peer);
-    const close=peer && star && Math.hypot(peer.sprite.x-star.sprite.x,peer.sprite.y-star.sprite.y)<198;
+    const close=peer && star && followed===star && Math.hypot(peer.sprite.x-star.sprite.x,peer.sprite.y-star.sprite.y)<198;
     const tv=this.state.watchOnly;
     const wide=tv && (this.state.reducedMotion||time-this.shotStart<1800);
-    const targetZoom=wide?1:tv&&close?1.84:tv&&star?1.67:followed?1.45:1;
+    const targetZoom=wide?1:this.cameras.main.width<700?(followed?1.12:1):tv&&close?1.84:tv&&star?1.67:followed?1.45:1;
     const ease=tv?1-Math.exp(-Math.min(100,delta)/940):.035;
     const camera = this.cameras.main;
     camera.setZoom(
@@ -1620,7 +1620,7 @@ export class OfficeScene extends Phaser.Scene {
         cy = close ? (peer.sprite.y+star.sprite.y)/2-18 : followed ? followed.sprite.y - followed.sprite.displayHeight * .4 : H / 2;
       camera.scrollX = Phaser.Math.Linear(
         camera.scrollX,
-        cx - this.viewport.worldWidth / 2,
+        cx - camera.width / 2,
         this.state.reducedMotion ? 1 : ease,
       );
       camera.scrollY = Phaser.Math.Linear(camera.scrollY, cy - H / 2, this.state.reducedMotion ? 1 : ease);

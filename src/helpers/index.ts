@@ -1,8 +1,4 @@
-import { doc, updateDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
-import { authFetch } from '@/lib/authFetch';
 import { Client } from '@/types';
-import { Logger } from '@/lib/logger';
 
 export const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -68,50 +64,10 @@ export const getPlanPrice = (plan?: string, billingCycle?: string, client?: Part
   return finalMonthlyPrice;
 };
 
-export const calculateDiscount = (client: Pick<Client, 'id' | 'plan'> & Partial<Client>, clientsList: Client[]) => {
-  if (!client || client.referralRewardType === 'commission') return 0;
-  
-  // Find active referred clients
-  const activeReferred = clientsList.filter(c => c.referredBy === client.id && c.status !== 'Cancelado' && c.referralConfirmed === true);
-  const discountAmount = activeReferred.length * 100;
-  
-  const basePrice = getPlanPrice(client.plan, client.billingCycle, client);
-  const maxDiscount = basePrice * 0.5; // 50% limit
-  
-  return Math.min(discountAmount, maxDiscount);
-};
-
-export const updateReferrerSubscription = async (referrerId: string, updatedClients: Client[]) => {
-  const referrer = updatedClients.find(c => c.id === referrerId);
-  if (!referrer || referrer.referralRewardType === 'commission') return;
-
-  const discount = calculateDiscount(referrer, updatedClients);
-  
-  try {
-    // Also save the current discount to Firestore for display
-    if (auth.currentUser) {
-      await updateDoc(doc(db, 'users', auth.currentUser.uid, 'clients', referrer.id), {
-        currentDiscount: discount
-      });
-    }
-
-    if (!referrer.asaasSubscriptionId) return;
-
-    const monthlyValue = getPlanPrice(referrer.plan, referrer.billingCycle, referrer) - discount;
-
-    const updateRes = await authFetch('/api/asaas/update-subscription', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        subscriptionId: referrer.asaasSubscriptionId,
-        updatePendingPayments: true,
-        value: monthlyValue
-      })
-    });
-    if (!updateRes.ok) {
-      Logger.error('[Referral] Falha ao atualizar subscription do indicador no Asaas');
-    }
-  } catch (e) {
-    Logger.error('[Referral] Erro ao atualizar subscription do indicador', { data: e });
-  }
-};
+// Honor a previously recorded monthly discount without scanning unrelated clients.
+export function contractedPrice(client: Client) {
+  const base = getPlanPrice(client.plan, client.billingCycle, client);
+  const saved = Number(client.currentDiscount);
+  if (client.billingCycle === 'YEARLY' || client.isCombo || !Number.isFinite(saved)) return base;
+  return base - Math.min(base * 0.5, Math.max(0, saved));
+}

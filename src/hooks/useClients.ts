@@ -1,13 +1,15 @@
+import { subscriptionEvent } from '@/shared/subscriptionResults';
+import { arrayUnion } from 'firebase/firestore';
 import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { isComboNearRenewal } from '@/shared/renewal';
 import { reconcilePayments } from '@/services/paymentSync';
 import { useState, useMemo, useCallback } from 'react';
-import { collection, doc, setDoc,  updateDoc, query, where, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { auth, db } from '@/lib/firebase';
 import { authFetch } from '@/lib/authFetch';
 import { Client, Offer, PlanType, SiteStatus, clientSchema } from '@/types';
-import { getPlanPrice, getSetupPrice, calculateDiscount, updateReferrerSubscription } from '@/helpers';
+import { getSetupPrice, contractedPrice } from '@/helpers';
 
 interface UseClientsOptions {
   userId: string;
@@ -105,7 +107,6 @@ export function useClients(opts: UseClientsOptions) {
       comboRenewalDate: clientData.comboRenewalDate,
       isCourtesy: clientData.isCourtesy || false,
       asaasNotificationsEnabled: clientData.asaasNotificationsEnabled || false,
-      referralRewardType: clientData.billingCycle === 'YEARLY' || clientData.isCombo ? 'commission' : clientData.referralRewardType || editingClient?.referralRewardType || 'discount',
       brandAssets: clientData.brandAssets,
     };
 
@@ -124,8 +125,7 @@ export function useClients(opts: UseClientsOptions) {
 
       // Handle Update Subscription
       if (!isNew && !client.isCourtesy && client.asaasSubscriptionId && editingClient && (editingClient.recurringPaymentDay !== client.recurringPaymentDay || editingClient.billingType !== client.billingType || editingClient.billingCycle !== client.billingCycle || editingClient.plan !== client.plan)) {
-        let monthlyValue = getPlanPrice(client.plan, client.billingCycle, client);
-        monthlyValue -= calculateDiscount(client, clients);
+        const monthlyValue = contractedPrice(client as Client);
 
         let nextSubDateStr = client.nextDueDate;
         if (client.recurringPaymentDay && editingClient.recurringPaymentDay !== client.recurringPaymentDay) {
@@ -195,30 +195,6 @@ export function useClients(opts: UseClientsOptions) {
 
       // Handle Cancellation
       if (!isNew && client.status === 'Cancelado') {
-        if (editingClient && editingClient.referredBy) {
-          const referrer = clients.find((c) => c.id === editingClient.referredBy);
-          if (referrer) {
-            const referralsRef = collection(db, 'organizations', userId, 'referrals');
-            const q = query(referralsRef, where('referredClientId', '==', client.id));
-            const querySnapshot = await getDocs(q);
-            if (!querySnapshot.empty) {
-              const referralDoc = querySnapshot.docs[0];
-              const referralData = referralDoc.data();
-              if (referralData.status === 'confirmed' || referralData.status === 'applied') {
-                const bonusToRevoke = referralData.bonusAmount || 0;
-                const newBalance = Math.max(0, (referrer.referralBalance || 0) - bonusToRevoke);
-                const newCount = Math.max(0, (referrer.referralCount || 0) - 1);
-                await updateDoc(doc(db, 'organizations', userId, 'clients', referrer.id), { referralBalance: newBalance, referralCount: newCount });
-                await updateDoc(referralDoc.ref, { status: 'cancelled', bonusAmount: 0 });
-                if (referrer.referralRewardType === 'discount' || !referrer.referralRewardType) {
-                  const updatedClients = clients.map((c) => (c.id === client.id ? ({ ...c, status: 'Cancelado' } as Client) : c));
-                  await updateReferrerSubscription(referrer.id, updatedClients);
-                }
-              }
-            }
-          }
-        }
-
         if (client.asaasCustomerId) {
           if (client.asaasSubscriptionId) {
             const delRes = await authFetch('/api/asaas/delete-subscription', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscriptionId: client.asaasSubscriptionId }) });
@@ -273,13 +249,12 @@ export function useClients(opts: UseClientsOptions) {
           
           // PRÉ-SALVAMENTO: Salva no banco IMEDIATAMENTE após pegar o ID do Asaas.
           // Isso elimina o "Race Condition" porque o Webhook do Asaas não será mais rápido que o CRM.
-          const cleanClientForPreSave = Object.fromEntries(Object.entries(client).filter(([_, v]) => v !== undefined));
+          const cleanClientForPreSave = Object.fromEntries(Object.entries(client).filter(([key, v]) => key !== 'subscriptionEvents' && v !== undefined));
           await setDoc(doc(db, 'organizations', userId, 'clients', client.id), cleanClientForPreSave, { merge: true });
 
           const today = new Date();
           const firstPaymentDate = client.firstPaymentDate || today.toISOString().split('T')[0];
-          let monthlyValue = getPlanPrice(client.plan, client.billingCycle, client);
-          monthlyValue -= calculateDiscount(client, clients);
+          const monthlyValue = contractedPrice(client as Client);
           let setupValue = getSetupPrice(client.plan, client);
           const selectedOffer = offers.find((o) => o.id === client.offerId) || offers.find((o) => o.name === client.plan);
           const isSinglePayment = selectedOffer?.type === 'SINGLE';
@@ -410,7 +385,9 @@ export function useClients(opts: UseClientsOptions) {
         }
       }
 
-      const cleanClient = Object.fromEntries(Object.entries(client).filter(([_, v]) => v !== undefined));
+      const cleanClient: Record<string,unknown> = Object.fromEntries(Object.entries(client).filter(([key, v]) => key !== 'subscriptionEvents' && v !== undefined));
+      const change = subscriptionEvent(isNew ? undefined : editingClient ?? clients.find(c => c.id === client.id), client, Date.now(), isNew);
+      if (change) cleanClient.subscriptionEvents = arrayUnion(change);
       await setDoc(doc(db, 'organizations', userId, 'clients', client.id), cleanClient, { merge: true });
 
       // Disparar Webhook para o SaaS de Rastreamento se houver código de integração configurado
@@ -475,22 +452,6 @@ export function useClients(opts: UseClientsOptions) {
         }
       } catch (e) {
         console.error('Error cancelling pending payments before deletion', e);
-      }
-    }
-
-    if (clientToDelete?.siteLink) {
-      try {
-        const monitorsRes = await authFetch('/api/uptimerobot/monitors');
-        if (monitorsRes.ok) {
-          const monitors = await monitorsRes.json();
-          const monitorToDelete = monitors.find((m: any) => String(m.id) === String(clientToDelete.id));
-          if (monitorToDelete) {
-            await authFetch('/api/uptimerobot/monitors', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: monitorToDelete.id }) });
-            console.log('Monitor deleted from UptimeRobot');
-          }
-        }
-      } catch (e) {
-        console.error('Error deleting monitor from UptimeRobot', e);
       }
     }
 

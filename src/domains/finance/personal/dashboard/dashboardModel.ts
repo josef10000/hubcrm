@@ -1,6 +1,10 @@
 import {
-  getEntryMonth, monthOf,
-  type BankAccount, type CardInvoice, type CreditCard, type LedgerEntry,
+  getEntryMonth,
+  monthOf,
+  type BankAccount,
+  type CardInvoice,
+  type CreditCard,
+  type LedgerEntry,
 } from '../ledger';
 
 export const widgetLabels = {
@@ -14,7 +18,7 @@ export const widgetLabels = {
 
 export type WidgetId = keyof typeof widgetLabels;
 export const widgetSizes = ['compact', 'regular', 'large', 'wide'] as const;
-export type WidgetSize = typeof widgetSizes[number];
+export type WidgetSize = (typeof widgetSizes)[number];
 export interface WidgetLayout {
   order: WidgetId[];
   hidden: WidgetId[];
@@ -25,7 +29,14 @@ export const widgetIds = Object.keys(widgetLabels) as WidgetId[];
 export const defaultLayout: WidgetLayout = {
   order: widgetIds,
   hidden: [],
-  sizes: { balance: 'large', due: 'regular', result: 'compact', wallet: 'regular', investments: 'regular', spending: 'regular' },
+  sizes: {
+    balance: 'large',
+    due: 'regular',
+    result: 'compact',
+    wallet: 'regular',
+    investments: 'regular',
+    spending: 'regular',
+  },
 };
 
 function isWidgetId(value: unknown): value is WidgetId {
@@ -45,7 +56,7 @@ export function readLayout(value?: Partial<WidgetLayout>): WidgetLayout {
 }
 
 export function moveWidget(layout: WidgetLayout, id: WidgetId, index: number): WidgetLayout {
-  const order = layout.order.filter(item => item !== id);
+  const order = layout.order.filter((item) => item !== id);
   order.splice(index, 0, id);
   return { ...layout, order };
 }
@@ -55,17 +66,32 @@ export type DueItem = { id: string; date: string; amount: number; name: string }
 );
 
 export function getUpcoming(entries: LedgerEntry[], invoices: CardInvoice[], cards: CreditCard[]): DueItem[] {
-  const cardById = new Map(cards.map(card => [card.id, card]));
+  const cardById = new Map(cards.map((card) => [card.id, card]));
   const due: DueItem[] = [];
   for (const entry of entries) {
     if (entry.kind === 'expense' && entry.status === 'pending' && !entry.deletedAt) {
-      due.push({ id: 'entry:' + entry.id, kind: 'entry', entry, date: entry.date, amount: entry.amountCents, name: entry.description });
+      due.push({
+        id: 'entry:' + entry.id,
+        kind: 'entry',
+        entry,
+        date: entry.date,
+        amount: entry.amountCents,
+        name: entry.description,
+      });
     }
   }
   for (const invoice of invoices) {
     if (invoice.paidDate || invoice.totalCents <= 0) continue;
     const card = cardById.get(invoice.cardId);
-    due.push({ id: 'invoice:' + invoice.id, kind: 'invoice', invoice, card, date: invoice.dueDate, amount: invoice.totalCents, name: card?.name || 'Fatura de cartão' });
+    due.push({
+      id: 'invoice:' + invoice.id,
+      kind: 'invoice',
+      invoice,
+      card,
+      date: invoice.dueDate,
+      amount: invoice.totalCents,
+      name: card?.name || 'Fatura de cartão',
+    });
   }
   return due.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).slice(0, 3);
 }
@@ -88,10 +114,15 @@ export function getTopSpending(entries: LedgerEntry[], month: string) {
     .slice(0, 3);
 }
 
-export function getBalanceTrend(accounts: BankAccount[], entries: LedgerEntry[], date: string, balance: number) {
+export function getBalanceTrend(
+  accounts: BankAccount[],
+  entries: LedgerEntry[],
+  date: string,
+  balance: number,
+) {
   const start = monthOf(date) + '-01';
   const days = Number(date.slice(8));
-  const accountIds = new Set(accounts.map(account => account.id));
+  const accountIds = new Set(accounts.map((account) => account.id));
   const changes = new Map<string, number>();
   for (const entry of entries) {
     if (entry.deletedAt || entry.status === 'pending' || entry.date < start || entry.date > date) continue;
@@ -113,4 +144,33 @@ export function getBalanceTrend(accounts: BankAccount[], entries: LedgerEntry[],
     cursor -= changes.get(start.slice(0, 8) + String(day).padStart(2, '0')) ?? 0;
   }
   return series.length ? [cursor, ...series] : [];
+}
+
+export function dailyOutlook(
+  date: string,
+  balance: number,
+  accounts: BankAccount[],
+  entries: LedgerEntry[],
+  invoices: CardInvoice[],
+) {
+  const ids = new Set(accounts.map((a) => a.id));
+  const changes = new Map<string, number>();
+  function add(d: string, v: number) {
+    changes.set(d, (changes.get(d) ?? 0) + v);
+  }
+  for (const e of entries) {
+    if (e.deletedAt || e.date < date || (e.date === date && e.status === 'paid')) continue;
+    if (e.kind === 'transfer' && e.targetBankAccountId && ids.has(e.targetBankAccountId))
+      add(e.date, e.amountCents);
+    if (!e.bankAccountId || !ids.has(e.bankAccountId)) continue;
+    if (e.kind === 'income' || e.kind === 'adjustment') add(e.date, e.amountCents);
+    if (e.kind === 'expense' || e.kind === 'invoicePayment' || e.kind === 'transfer')
+      add(e.date, -e.amountCents);
+  }
+  for (const bill of invoices) if (!bill.paidDate && bill.totalCents > 0) add(bill.dueDate, -bill.totalCents);
+  return Array.from({ length: 30 }, (_, n) => {
+    const day = new Date(Date.parse(date) + 86400000 * n).toISOString().slice(0, 10);
+    balance += changes.get(day) ?? 0;
+    return { day, balance };
+  });
 }

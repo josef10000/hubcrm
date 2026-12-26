@@ -1,16 +1,26 @@
+import { attributedLeads } from '../attribution';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { 
-  Megaphone, Plus, Search, Filter, RefreshCw, Layers, 
-  HelpCircle, AlertCircle, Sparkles, SlidersHorizontal
+import {
+  Megaphone,
+  Plus,
+  Search,
+  Filter,
+  RefreshCw,
+  Layers,
+  HelpCircle,
+  AlertCircle,
+  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useCreatives } from '../hooks/useCreatives';
-import { useLeads, useClients } from '@/hooks/queries/useClients';
+import { useLeads } from '@/hooks/queries/useClients';
 import { useAuth } from '@auth';
 import { useCRMStore } from '@/store/useCRMStore';
 import { useCRM } from '@crm';
 import { hubadsService } from '../services/hubads.service';
 import { CreativeEntity } from '../entities/creative.entity';
+import { CreativePreview } from '../components/CreativePreview';
 import { HubAdsStats } from '../components/HubAdsStats';
 import { CreativeCard } from '../components/CreativeCard';
 import { CreativeModal } from '../components/CreativeModal';
@@ -21,11 +31,36 @@ export default function HubAdsView() {
   const orgId = useCRMStore((state) => state.effectiveOrgId);
   const { offers: products = [] } = useCRM();
   const { user } = useAuth();
-  
+
   // Real-time Queries
   const { data: creatives = [], isLoading: loadingCreatives } = useCreatives();
   const { data: leads = [], isLoading: loadingLeads } = useLeads();
-  const { data: clients = [], isLoading: loadingClients } = useClients();
+  const [view, mode] = useState('gallery');
+  const [compare, choose] = useState<string[]>([]);
+  const [preview, show] = useState<string[]>([]);
+  const [tag, selectTag] = useState('');
+  const shown = preview.map((id) => creatives.find((c) => c.id === id)).filter((c): c is CreativeEntity => !!c);
+  async function duplicate(c: CreativeEntity) {
+    if (!orgId || !user) throw Error();
+    const created = await hubadsService.createCreative(
+      orgId,
+      {
+        ...c,
+        title: c.title + ' · variação',
+        tags: [...new Set([...c.tags, 'Versões ' + c.trackingCode])],
+        status: 'draft',
+        score: 'pending',
+        investment: 0,
+        impressions: 0,
+        conversions: 0,
+        clicks: 0,
+        revenue: 0,
+      },
+      user.uid,
+    );
+    setSelectedCreative(created);
+    setIsModalOpen(true);
+  }
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -33,10 +68,16 @@ export default function HubAdsView() {
 
   useEffect(() => {
     const creativeId = searchParams.get('creativeId');
-    const match = creativeId ? creatives.find(item => item.id === creativeId && item.origin === 'own') : undefined;
+    const match = creativeId
+      ? creatives.find((item) => item.id === creativeId && item.origin === 'own')
+      : undefined;
     if (!match) return;
-    setActiveCollection('campaigns'); setSelectedCreative(match); setIsModalOpen(true);
-    const next = new URLSearchParams(searchParams); next.delete('creativeId'); setSearchParams(next, { replace: true });
+    setActiveCollection('campaigns');
+    setSelectedCreative(match);
+    setIsModalOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('creativeId');
+    setSearchParams(next, { replace: true });
   }, [creatives, searchParams, setSearchParams]);
 
   // Filters State
@@ -54,41 +95,21 @@ export default function HubAdsView() {
   const [filterProductType, setFilterProductType] = useState('all');
 
   // Mapeamento de contadores reais por trackingCode
-  const realCounts = useMemo(() => {
-    const map: Record<string, { leads: number; revenue: number }> = {};
-    
-    // Inicializa
-    creatives.filter(c => c.origin === 'own').forEach(c => {
-      map[c.trackingCode] = { leads: 0, revenue: 0 };
-    });
-
-    // Contabiliza
-    leads.forEach(l => {
-      if (l.leadSource && map[l.leadSource] !== undefined) {
-        map[l.leadSource].leads += 1;
-      }
-    });
-
-    clients.forEach(c => {
-      if (c.leadSource && map[c.leadSource] !== undefined) {
-        const clientVal = (c as any).value || (c as any).estimatedValue || 0;
-        map[c.leadSource].revenue += Number(clientVal);
-      }
-    });
-
-    return map;
-  }, [creatives, leads, clients]);
+  const stats = useMemo(() => attributedLeads(creatives, leads), [creatives, leads]);
 
   // Filtragem dos criativos
   const filteredCreatives = useMemo(() => {
-    const collectionCreatives = creatives.filter(c => activeCollection === 'swipes' ? c.origin !== 'own' : c.origin === 'own');
-    return collectionCreatives.filter(c => {
+    const collectionCreatives = creatives.filter((c) =>
+      activeCollection === 'swipes' ? c.origin !== 'own' : c.origin === 'own',
+    );
+    return collectionCreatives.filter((c) => {
       // Busca textual (título, headline, copy, tags)
-      const textMatch = searchQuery.trim() === '' || 
+      const textMatch =
+        searchQuery.trim() === '' ||
         c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (c.headline || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         (c.copyText || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.tags.some(t => t.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        c.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())) ||
         c.trackingCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (c.productName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         (c.niche || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -113,14 +134,49 @@ export default function HubAdsView() {
       const nicheMatch = filterNiche === 'all' || c.niche === filterNiche;
       const genderMatch = filterGender === 'all' || c.audienceGender === filterGender;
       const marketMatch = filterMarket === 'all' || c.market === filterMarket;
-      const productTypeMatch = filterProductType === 'all' || (c.productType || 'unlinked') === filterProductType;
+      const productTypeMatch =
+        filterProductType === 'all' || (c.productType || 'unlinked') === filterProductType;
 
-      return textMatch && platformMatch && statusMatch && categoryMatch && originMatch && scoreMatch && nicheMatch && genderMatch && marketMatch && productTypeMatch;
+      return (
+        (!tag || c.tags.includes(tag)) &&
+        textMatch &&
+        platformMatch &&
+        statusMatch &&
+        categoryMatch &&
+        originMatch &&
+        scoreMatch &&
+        nicheMatch &&
+        genderMatch &&
+        marketMatch &&
+        productTypeMatch
+      );
     });
-  }, [creatives, activeCollection, searchQuery, filterPlatform, filterStatus, filterCategory, filterOrigin, filterScore, filterNiche, filterGender, filterMarket, filterProductType]);
+  }, [
+    tag,
+    creatives,
+    activeCollection,
+    searchQuery,
+    filterPlatform,
+    filterStatus,
+    filterCategory,
+    filterOrigin,
+    filterScore,
+    filterNiche,
+    filterGender,
+    filterMarket,
+    filterProductType,
+  ]);
 
-  const collectionCreatives = useMemo(() => creatives.filter(c => activeCollection === 'swipes' ? c.origin !== 'own' : c.origin === 'own'), [creatives, activeCollection]);
-  const uniqueValues = (key: 'niche' | 'audienceGender' | 'market') => [...new Set(collectionCreatives.map(c => c[key]?.trim()).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
+  const collectionCreatives = useMemo(
+    () => creatives.filter((c) => (activeCollection === 'swipes' ? c.origin !== 'own' : c.origin === 'own')),
+    [creatives, activeCollection],
+  );
+  const uniqueValues = (key: 'niche' | 'audienceGender' | 'market') =>
+    [
+      ...new Set(
+        collectionCreatives.map((c) => c[key]?.trim()).filter((value): value is string => Boolean(value)),
+      ),
+    ].sort((a, b) => a.localeCompare(b));
 
   const handleOpenNew = () => {
     setSelectedCreative(null);
@@ -134,7 +190,7 @@ export default function HubAdsView() {
 
   const handleSave = async (data: any) => {
     if (!orgId || !user) return;
-    
+
     if (selectedCreative) {
       // Edição
       await hubadsService.updateCreative(orgId, selectedCreative.id, data);
@@ -150,6 +206,7 @@ export default function HubAdsView() {
   };
 
   const clearFilters = () => {
+    selectTag('');
     setSearchQuery('');
     setFilterPlatform('all');
     setFilterStatus('all');
@@ -162,9 +219,32 @@ export default function HubAdsView() {
     setFilterProductType('all');
   };
 
-  const hasActiveFilters = searchQuery !== '' || filterPlatform !== 'all' || filterStatus !== 'all' || filterCategory !== 'all' || filterOrigin !== 'all' || filterScore !== 'all' || filterNiche !== 'all' || filterGender !== 'all' || filterMarket !== 'all' || filterProductType !== 'all';
+  const count =
+    [
+      filterPlatform,
+      filterStatus,
+      filterOrigin,
+      filterCategory,
+      filterNiche,
+      filterMarket,
+      filterScore,
+      filterGender,
+      filterProductType,
+    ].filter((x) => x !== 'all').length + Number(!!tag);
+  const hasActiveFilters =
+    !!tag ||
+    searchQuery !== '' ||
+    filterPlatform !== 'all' ||
+    filterStatus !== 'all' ||
+    filterCategory !== 'all' ||
+    filterOrigin !== 'all' ||
+    filterScore !== 'all' ||
+    filterNiche !== 'all' ||
+    filterGender !== 'all' ||
+    filterMarket !== 'all' ||
+    filterProductType !== 'all';
 
-  const isLoading = loadingCreatives || loadingLeads || loadingClients;
+  const isLoading = loadingCreatives || loadingLeads;
 
   return (
     <div className="flex-1 p-6 space-y-6 max-w-7xl mx-auto w-full text-left">
@@ -177,11 +257,13 @@ export default function HubAdsView() {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-white tracking-tight">HubAds</h1>
-              <p className="text-sm text-gray-400">Referências pesquisáveis e criativos da operação, conectados aos produtos.</p>
+              <p className="text-sm text-gray-400">
+                Referências pesquisáveis e criativos da operação, conectados aos produtos.
+              </p>
             </div>
           </div>
         </div>
-        
+
         <button
           onClick={handleOpenNew}
           className="px-5 py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-xl font-semibold flex items-center gap-2 transition-all duration-200 shadow-lg shadow-primary-500/20 hover:scale-[1.02]"
@@ -191,13 +273,37 @@ export default function HubAdsView() {
         </button>
       </div>
 
-      <div className="flex gap-2 border-b border-white/10">
-        <button type="button" onClick={() => setActiveCollection('swipes')} className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${activeCollection === 'swipes' ? 'border-primary-400 text-primary-300' : 'border-transparent text-gray-400 hover:text-white'}`}>Swipe File <span className="ml-1 text-xs opacity-70">({creatives.filter(c => c.origin !== 'own').length})</span></button>
-        <button type="button" onClick={() => setActiveCollection('campaigns')} className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${activeCollection === 'campaigns' ? 'border-primary-400 text-primary-300' : 'border-transparent text-gray-400 hover:text-white'}`}>Anúncios da operação <span className="ml-1 text-xs opacity-70">({creatives.filter(c => c.origin === 'own').length})</span></button>
+      <div className="flex flex-wrap gap-2 border-b border-white/10">
+        <button
+          type="button"
+          onClick={() => {
+            clearFilters();
+            setActiveCollection('swipes');
+          }}
+          className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${activeCollection === 'swipes' ? 'border-primary-400 text-primary-300' : 'border-transparent text-gray-400 hover:text-white'}`}
+        >
+          Referências{' '}
+          <span className="ml-1 text-xs opacity-70">
+            ({creatives.filter((c) => c.origin !== 'own').length})
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            clearFilters();
+            setActiveCollection('campaigns');
+          }}
+          className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${activeCollection === 'campaigns' ? 'border-primary-400 text-primary-300' : 'border-transparent text-gray-400 hover:text-white'}`}
+        >
+          Anúncios da operação{' '}
+          <span className="ml-1 text-xs opacity-70">
+            ({creatives.filter((c) => c.origin === 'own').length})
+          </span>
+        </button>
       </div>
 
       {/* Estatísticas Globais */}
-      {activeCollection === 'campaigns' && <HubAdsStats creatives={collectionCreatives} leads={leads} clients={clients} />}
+      {activeCollection === 'campaigns' && <HubAdsStats creatives={collectionCreatives} stats={stats} />}
 
       {/* Barra de Filtros */}
       <div className="bg-[#0b0e14]/40 border border-white/10 rounded-2xl p-4 space-y-3 shadow-md">
@@ -209,12 +315,45 @@ export default function HubAdsView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={activeCollection === 'swipes' ? 'Buscar por texto, produto, nicho, público, mercado, tags ou link...' : 'Buscar por título, headline, copy, produto, tags ou código...'}
+              placeholder={
+                activeCollection === 'swipes'
+                  ? 'Buscar por texto, produto, nicho, público, mercado, tags ou link...'
+                  : 'Buscar por título, headline, copy, produto, tags ou código...'
+              }
               className="w-full pl-11 pr-4 py-2.5 bg-[#0d1117]/60 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-primary-500/50 transition-colors"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Alternador de filtros avançados */}
+            <button
+              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+              className={`p-2.5 border rounded-xl transition-colors ${
+                showAdvancedFilters || filterOrigin !== 'all' || filterScore !== 'all'
+                  ? 'border-primary-500/40 bg-primary-500/10 text-primary-400'
+                  : 'border-white/10 bg-[#0d1117]/60 text-gray-400 hover:text-white hover:border-white/20'
+              }`}
+              aria-expanded={showAdvancedFilters}
+              title="Filtros Avançados"
+            >
+              <SlidersHorizontal className="inline w-4 h-4" /> Filtros {count > 0 && count}
+            </button>
+
+            {/* Limpar filtros */}
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="px-3 py-2.5 bg-rose-500/10 border border-rose-500/20 hover:border-rose-500/40 text-rose-400 hover:text-white rounded-xl text-xs font-semibold transition-all"
+              >
+                Limpar Filtros
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filtros Avançados (Expansível) */}
+        {showAdvancedFilters && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-white/5 flex-wrap">
             {/* Seletor de plataforma */}
             <HubSelect
               value={filterPlatform}
@@ -257,42 +396,72 @@ export default function HubAdsView() {
               <option value="landing_page">Landing Page</option>
             </HubSelect>
 
-            {/* Alternador de filtros avançados */}
-            <button
-              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              className={`p-2.5 border rounded-xl transition-colors ${
-                showAdvancedFilters || filterOrigin !== 'all' || filterScore !== 'all'
-                  ? 'border-primary-500/40 bg-primary-500/10 text-primary-400'
-                  : 'border-white/10 bg-[#0d1117]/60 text-gray-400 hover:text-white hover:border-white/20'
-              }`}
-              title="Filtros Avançados"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-
-            {/* Limpar filtros */}
-            {hasActiveFilters && (
-              <button
-                onClick={clearFilters}
-                className="px-3 py-2.5 bg-rose-500/10 border border-rose-500/20 hover:border-rose-500/40 text-rose-400 hover:text-white rounded-xl text-xs font-semibold transition-all"
-              >
-                Limpar Filtros
-              </button>
+            {activeCollection === 'swipes' && (
+              <>
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                  Nicho
+                  <HubSelect
+                    value={filterNiche}
+                    onChange={(event) => setFilterNiche(event.target.value)}
+                    className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"
+                  >
+                    <option value="all">Todos os nichos</option>
+                    {uniqueValues('niche').map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </HubSelect>
+                </label>
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                  Gênero / público
+                  <HubSelect
+                    value={filterGender}
+                    onChange={(event) => setFilterGender(event.target.value)}
+                    className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"
+                  >
+                    <option value="all">Todos os públicos</option>
+                    {uniqueValues('audienceGender').map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </HubSelect>
+                </label>
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                  Mercado
+                  <HubSelect
+                    value={filterMarket}
+                    onChange={(event) => setFilterMarket(event.target.value)}
+                    className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"
+                  >
+                    <option value="all">Todos os mercados</option>
+                    {uniqueValues('market').map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </HubSelect>
+                </label>
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                  Tipo de produto
+                  <HubSelect
+                    value={filterProductType}
+                    onChange={(event) => setFilterProductType(event.target.value)}
+                    className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"
+                  >
+                    <option value="all">Todos os tipos</option>
+                    <option value="own">Próprio</option>
+                    <option value="affiliate">Afiliado</option>
+                    <option value="unlinked">Referência geral</option>
+                  </HubSelect>
+                </label>
+              </>
             )}
-          </div>
-        </div>
-
-        {/* Filtros Avançados (Expansível) */}
-        {(activeCollection === 'swipes' || showAdvancedFilters || filterOrigin !== 'all' || filterScore !== 'all') && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-white/5 flex-wrap">
-            {activeCollection === 'swipes' && <>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nicho<HubSelect value={filterNiche} onChange={event => setFilterNiche(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os nichos</option>{uniqueValues('niche').map(value => <option key={value} value={value}>{value}</option>)}</HubSelect></label>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Gênero / público<HubSelect value={filterGender} onChange={event => setFilterGender(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os públicos</option>{uniqueValues('audienceGender').map(value => <option key={value} value={value}>{value}</option>)}</HubSelect></label>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Mercado<HubSelect value={filterMarket} onChange={event => setFilterMarket(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os mercados</option>{uniqueValues('market').map(value => <option key={value} value={value}>{value}</option>)}</HubSelect></label>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">Tipo de produto<HubSelect value={filterProductType} onChange={event => setFilterProductType(event.target.value)} className="mt-1.5 w-full px-3 py-2 bg-[#0d1117]/60 border border-white/10 rounded-xl text-xs text-white"><option value="all">Todos os tipos</option><option value="own">Próprio</option><option value="affiliate">Afiliado</option><option value="unlinked">Referência geral</option></HubSelect></label>
-            </>}
             <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Origem da Peça</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                Origem da Peça
+              </label>
               <HubSelect
                 value={filterOrigin}
                 onChange={(e) => setFilterOrigin(e.target.value)}
@@ -306,7 +475,9 @@ export default function HubAdsView() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Classificação / Performance</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                Classificação / Performance
+              </label>
               <HubSelect
                 value={filterScore}
                 onChange={(e) => setFilterScore(e.target.value)}
@@ -323,6 +494,39 @@ export default function HubAdsView() {
         )}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {['Galeria', 'Lista'].map((label, i) => (
+          <button
+            className="rounded-xl px-3 py-2 aria-pressed:bg-primary-500/15 aria-pressed:text-primary-400"
+            aria-pressed={view === (i ? 'list' : 'gallery')}
+            key={label}
+            onClick={() => mode(i ? 'list' : 'gallery')}
+          >
+            {label}
+          </button>
+        ))}
+        <HubSelect aria-label="Coleções por etiqueta" value={tag} onChange={(e) => selectTag(e.target.value)}>
+          <option value="">Todas as coleções</option>
+          {[...new Set(collectionCreatives.flatMap((c) => c.tags))]
+            .filter(Boolean)
+            .sort()
+            .map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+        </HubSelect>
+        <span className="text-text-muted">Use etiquetas para agrupar peças.</span>
+        {!!compare.length && (
+          <>
+            <button className="text-primary-400" disabled={compare.length !== 2} onClick={() => show(compare)}>
+              Comparar {compare.length}/2
+            </button>
+            <button onClick={() => choose([])}>Limpar seleção</button>
+          </>
+        )}
+      </div>
+      {!!shown.length && <CreativePreview items={shown} close={() => show([])} version={duplicate} />}
       {/* Grid de Criativos ou State Vazio */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
@@ -330,17 +534,43 @@ export default function HubAdsView() {
           <p className="text-sm text-gray-400">Carregando banco de criativos...</p>
         </div>
       ) : filteredCreatives.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredCreatives.map(c => {
-            const counts = realCounts[c.trackingCode] || { leads: 0, revenue: 0 };
+        <div
+          className={view === 'list' ? 'space-y-2' : 'columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4'}
+        >
+          {filteredCreatives.map((c) => {
             return (
-              <CreativeCard
-                key={c.id}
-                creative={c}
-                realLeadsCount={counts.leads}
-                realRevenueCount={counts.revenue}
-                onClick={() => handleOpenEdit(c)}
-              />
+              <section key={c.id} className="hub-panel break-inside-avoid mb-4 p-2">
+                <div className="flex flex-wrap gap-3 text-sm items-center p-2">
+                  <label>
+                    <input
+                      type="checkbox"
+                      disabled={compare.length === 2 && !compare.includes(c.id)}
+                      checked={compare.includes(c.id)}
+                      onChange={(e) =>
+                        choose(e.target.checked ? [...compare, c.id] : compare.filter((v) => v !== c.id))
+                      }
+                    />{' '}
+                    Comparar
+                  </label>
+                  <button className="text-primary-400" onClick={() => show([c.id])}>
+                    Prévia
+                  </button>
+                  <button onClick={() => handleOpenEdit(c)}>Editar</button>
+                </div>
+                {view === 'list' ? (
+                  <button className="w-full text-left p-2 break-words" onClick={() => handleOpenEdit(c)}>
+                    {c.title} · {c.platform.join(' / ')} · {c.productName || 'Sem produto'}
+                  </button>
+                ) : (
+                  <CreativeCard
+                    key={c.id}
+                    creative={c}
+                    realLeadsCount={stats.byId.get(c.id) ?? 0}
+
+                    onClick={() => handleOpenEdit(c)}
+                  />
+                )}
+              </section>
             );
           })}
         </div>
@@ -349,10 +579,11 @@ export default function HubAdsView() {
           <AlertCircle className="w-12 h-12 text-gray-600 mb-4" />
           <h3 className="text-lg font-bold text-white mb-2">Nenhum Criativo Encontrado</h3>
           <p className="text-sm text-gray-400 mb-6">
-            {hasActiveFilters 
-              ? 'Tente ajustar ou limpar os filtros de busca para encontrar o que procura.' 
-              : activeCollection === 'swipes' ? 'Guarde referências de qualquer canal e classifique-as por produto, nicho, público e mercado.' : 'Cadastre anúncios da operação e acompanhe os criativos ativos e pausados.'
-            }
+            {hasActiveFilters
+              ? 'Tente ajustar ou limpar os filtros de busca para encontrar o que procura.'
+              : activeCollection === 'swipes'
+                ? 'Guarde referências de qualquer canal e classifique-as por produto, nicho, público e mercado.'
+                : 'Cadastre anúncios da operação e acompanhe os criativos ativos e pausados.'}
           </p>
           {hasActiveFilters ? (
             <button
@@ -381,7 +612,7 @@ export default function HubAdsView() {
         onDelete={handleDelete}
         creative={selectedCreative}
         defaultOrigin={activeCollection === 'swipes' ? 'inspiration' : 'own'}
-        products={products.map(product => ({ id: product.id, name: product.name }))}
+        products={products.map((product) => ({ id: product.id, name: product.name }))}
       />
     </div>
   );

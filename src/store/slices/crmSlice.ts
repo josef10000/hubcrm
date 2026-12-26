@@ -1,3 +1,4 @@
+import { subscriptionEvent } from '@/shared/subscriptionResults';
 import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { isComboNearRenewal } from '@/shared/renewal';
 import { reconcilePayments, type SyncReport } from '@/services/paymentSync';
@@ -79,7 +80,7 @@ export const createCRMSlice: StateCreator<
       if (client.email && hasValidDoc && client.status !== 'Cancelado') {
         try {
           const { asaasService } = await import('@/services/asaasService');
-          const { getPlanPrice, calculateDiscount } = await import('@/helpers');
+          const { contractedPrice } = await import('@/helpers');
 
           // Só processar se não tiver invoiceUrl OU se o usuário alterou plano/valores
           const needsInvoice = !client.invoiceUrl || (typeof client.invoiceUrl === 'string' && client.invoiceUrl.includes('manual'));
@@ -102,15 +103,14 @@ export const createCRMSlice: StateCreator<
 
             // Pré-salva o cliente antes de sincronizar a cobrança no Asaas.
             const preSaveData = Object.fromEntries(
-              Object.entries(client).filter(([_, v]) => v !== undefined)
+              Object.entries(client).filter(([key, v]) => key !== 'subscriptionEvents' && v !== undefined)
             );
             await setDoc(doc(db, 'organizations', effectiveOrgId, 'clients', id), preSaveData, { merge: true });
 
             // 2. Preparar Valores
             const today = new Date();
             const firstPaymentDate = client.firstPaymentDate || today.toISOString().split('T')[0];
-            let monthlyValue = getPlanPrice(client.plan, client.billingCycle, client);
-            monthlyValue -= calculateDiscount(client as Client, clients);
+            const monthlyValue = contractedPrice(client as Client);
 
             const selectedOffer = offers.find((o) => o.id === client.offerId) || offers.find((o) => o.name === client.plan);
             const isSinglePayment = selectedOffer?.type === 'SINGLE';
@@ -193,9 +193,11 @@ export const createCRMSlice: StateCreator<
 
       // Limpar campos undefined para não quebrar o Firestore
       const cleanData = Object.fromEntries(
-        Object.entries(client).filter(([_, v]) => v !== undefined)
+        Object.entries(client).filter(([key, v]) => key !== 'subscriptionEvents' && v !== undefined)
       );
 
+      const change = subscriptionEvent(existingClient, client, Date.now(), isNew);
+      if (change) cleanData.subscriptionEvents = arrayUnion(change);
       logger.info('[CRM] Salvando cliente no Firestore', { domain: 'CRM', data: { id } });
       await setDoc(doc(db, 'organizations', effectiveOrgId, 'clients', id), cleanData, { merge: true });
       

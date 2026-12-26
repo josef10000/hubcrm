@@ -1,3 +1,4 @@
+import {useHubPrivacy} from '@/shared/hooks/useHubPrivacy';
 import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import { 
@@ -9,16 +10,16 @@ import { CreativeEntity } from '../entities/creative.entity';
 interface CreativeCardProps {
   creative: CreativeEntity;
   realLeadsCount: number;
-  realRevenueCount: number;
+
   onClick: () => void;
 }
 
-export function CreativeCard({ creative, realLeadsCount, realRevenueCount, onClick }: CreativeCardProps) {
+export function CreativeCard({ creative, realLeadsCount, onClick }: CreativeCardProps) {
   const [copied, setCopied] = useState(false);
 
   // Normalização de métricas: usa reais se existirem, senão manuais
-  const leadsCount = realLeadsCount > 0 ? realLeadsCount : creative.conversions;
-  const revenueCount = realRevenueCount > 0 ? realRevenueCount : creative.revenue;
+  const leadsCount = realLeadsCount;
+  const revenueCount = creative.revenue; const hidden=useHubPrivacy();
 
   // Cálculos de métricas em tempo real
   const ctr = creative.impressions > 0 ? (creative.clicks / creative.impressions) * 100 : 0;
@@ -98,7 +99,7 @@ export function CreativeCard({ creative, realLeadsCount, realRevenueCount, onCli
   return (
     <div 
       onClick={onClick}
-      className="bg-[#0b0e14]/40 hover:bg-[#0b0e14]/70 backdrop-blur-xl border border-white/10 hover:border-primary-500/30 rounded-2xl overflow-hidden transition-all duration-300 cursor-pointer group flex flex-col h-full shadow-lg"
+      className="bg-transparent hover:bg-white/5 backdrop-blur-xl border border-white/10 hover:border-primary-500/30 rounded-2xl overflow-hidden transition-all duration-300 cursor-pointer group flex flex-col h-full shadow-lg"
     >
       {/* Container de mídia (topo do card) */}
       <div className="relative aspect-video w-full bg-slate-950 overflow-hidden flex items-center justify-center border-b border-white/5">
@@ -208,23 +209,23 @@ export function CreativeCard({ creative, realLeadsCount, realRevenueCount, onCli
           </div> : <div className="h-[1px] bg-white/5 my-3" />}
 
           {/* Grid de Mini-Métricas */}
-          {creative.origin === 'own' && <div className="grid grid-cols-2 gap-2 text-left">
+          {creative.origin === 'own' && !hidden && <div className="grid grid-cols-2 gap-2 text-left">
             <div>
               <span className="text-[9px] text-gray-500 block">Investido</span>
               <span className="text-xs font-semibold text-white font-mono">{formatCurrency(creative.investment)}</span>
             </div>
             <div>
-              <span className="text-[9px] text-gray-500 block">Leads</span>
+              <span className="text-[9px] text-gray-500 block">Leads rastreados</span>
               <span className="text-xs font-semibold text-white font-mono">{leadsCount}</span>
             </div>
             <div>
               <span className="text-[9px] text-gray-500 block">CTR</span>
-              <span className="text-xs font-semibold text-white font-mono">{ctr.toFixed(2)}%</span>
+              <span className="text-xs font-semibold text-white font-mono">{creative.impressions?ctr.toFixed(2)+'%':'—'}</span>
             </div>
             <div>
-              <span className="text-[9px] text-gray-500 block">ROAS</span>
+              <span className="text-[9px] text-gray-500 block">ROAS informado</span>
               <span className={`text-xs font-bold font-mono ${roas >= 2 ? 'text-emerald-400' : roas > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
-                {roas.toFixed(2)}x
+                {creative.investment?roas.toFixed(2)+'x':'—'}
               </span>
             </div>
           </div>}

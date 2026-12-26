@@ -186,6 +186,7 @@ export interface ClientPlan {
 }
 
 export interface Client {
+  subscriptionEvents?: { at: number; status: SiteStatus; monthly: number | null; plan: string; baseline: boolean }[];
   id: string;
   name: string;
   email: string;
@@ -244,6 +245,12 @@ export interface Client {
   updatedAt?: number;
   createdAt: TimestampValue;
   siteLink?: string;
+  isMonitored?: boolean;
+  monitoring?: {
+    status?: string; latency?: number; lastChecked?: number; statusCode?:number|null; error?:string|null;
+    sslExpiresAt?:number; domainExpiresAt?:number;
+    history?: {status:string;at:number}[];
+  };
   niche?: string;
   notes?: string;
   logs?: ClientLog[];
@@ -554,9 +561,13 @@ export interface WikiComment {
   likedBy: string[];
 }
 
-export type WikiCategory = 'RH' | 'Operação' | 'Vendas' | 'Técnico' | 'Atendimento' | 'Suporte' | 'Geral';
+export type WikiCategory = 'Manuais'|'Estratégias'|'Marca'|'Recuperação'|'Sistema'|'RH' | 'Operação' | 'Vendas' | 'Técnico' | 'Atendimento' | 'Suporte' | 'Geral';
 
 export interface WikiArticle {
+  productId?: string;
+  projectId?: string;
+  agentRead?: boolean;
+  revisions?: {updatedAt:number; authorName:string;title:string;content:string}[];
   id: string;
   title: string;
   content: string;

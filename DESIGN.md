@@ -86,3 +86,11 @@ A busca oferece prévias laterais para registros autorizados. Meu espaço guarda
 - Na Central de Negócios, use Hoje, Resultados, Estratégia, Estrutura e Saúde. No Hub Space, use Meu espaço, Notas, Biblioteca, Tarefas, Metas e Favoritos. Hub Office identifica o escritório dos agentes. Diferencie os materiais empresariais do acervo pessoal.
 - A captura rápida deve preservar a tela de origem e informar se a gravação foi confirmada. O conteúdo pessoal exige autorização explícita para uso futuro por IA. Mantenha o modo privacidade e o vidro translúcido do tema.
 - Antes de publicar, percorra os destinos com a busca vazia, sem favoritos, em 390, 820 e 1366 px. Teste permissões, teclado, toque, retorno e um título longo. Atualize os testes do diretório quando criar ou mover uma ferramenta.
+
+## Hub Central 24.0 — telas adaptativas
+
+- Dê prioridade à tarefa atual. Apresente uma ação principal, seções identificadas e filtros secundários sob demanda. Mantenha explícito o caminho de volta.
+- Use a mesma origem de dados para atalhos, detalhes e painéis. Informe a última leitura, sinalize dados parciais e identifique demonstrações e projeções. Separe planejamento de conexão confirmada.
+- Em telas estreitas, use navegação agrupada e detalhes por seleção. A agenda sinaliza eventos com pontos e lista o conteúdo do dia escolhido. O Office ajusta a câmera sem deslocar os móveis.
+- Respeite o tema, a transparência e a privacidade em estados vazios, filtros, gráficos e telas ampliadas. Use um único ícone de abertura por seletor.
+- Verifique os fluxos de 390, 820 e 1366 px descritos em [Regras de interação](docs/ui-interaction-rules.md). Os caminhos por área estão em [Hub 24](docs/HUB_24.md).

@@ -1,6 +1,6 @@
-import {SectionNav} from '@/shared/experience/SectionNav'
-import {ServiceMap} from './ServiceMap'
-import {Library17,Scene17} from './Library17';
+import { SectionNav } from '@/shared/experience/SectionNav';
+import { ServiceMap } from './ServiceMap';
+import { Library17, Scene17 } from './Library17';
 import { useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -35,9 +35,19 @@ const tabs = [
   ['users', 'Usuários', Users],
   ['insights', 'Inteligência', ChartNoAxesCombined],
 ] as const;
-const defaults = { provider: '', host: '', capacity: '', vps: '', box: '', transfer: '', domain: '' };
+const defaults = {
+  growth: '',
+  provider: '',
+  host: '',
+  capacity: '',
+  vps: '',
+  box: '',
+  transfer: '',
+  domain: '',
+};
 type Plan = typeof defaults;
 const labels = {
+  growth: 'Expansão prevista (GB por mês)',
   provider: 'Provedor da VPS',
   host: 'Servidor do Storage Box',
   capacity: 'Capacidade contratada (TB)',
@@ -224,7 +234,7 @@ function Setup({ b, plan, save }: { b: Bridge; plan: Plan; save: (p: Plan) => vo
         </p>
         <div className="ma-fields">
           {(Object.keys(labels) as (keyof Plan)[]).map((k) => {
-            const numeric = ['capacity', 'vps', 'box', 'transfer'].includes(k);
+            const numeric = ['growth', 'capacity', 'vps', 'box', 'transfer'].includes(k);
             return (
               <label key={k}>
                 {labels[k]}
@@ -352,8 +362,28 @@ function Admin({ base }: { base: string }) {
           )}
         </div>
       </header>
-      <SectionNav name="Hub Media" value={tab} onChange={go} items={tabs.map(([id,label,icon],i)=>({id,label,icon,group:['Monitoramento','Infraestrutura','Infraestrutura','Biblioteca','Biblioteca','Administração','Monitoramento'][i]}))}/>
-      <div hidden={tab!==''&&tab!=='infra'}><ServiceMap connected={b.connected} health={b.health} go={go}/></div>
+      <SectionNav
+        name="Hub Media"
+        value={tab}
+        onChange={go}
+        items={tabs.map(([id, label, icon], i) => ({
+          id,
+          label,
+          icon,
+          group: [
+            'Monitoramento',
+            'Infraestrutura',
+            'Infraestrutura',
+            'Biblioteca',
+            'Biblioteca',
+            'Administração',
+            'Monitoramento',
+          ][i],
+        }))}
+      />
+      <div hidden={tab !== 'infra' && !(tab === '' && b.connected)}>
+        <ServiceMap connected={b.connected} health={b.health} go={go} />
+      </div>
       {b.error && <p role="alert">{b.error}</p>}
       {progress && <p role="status">{progress}</p>}
       {tab === '' && (
@@ -374,23 +404,27 @@ function Admin({ base }: { base: string }) {
             </div>
             <Disk b={b} plan={plan} />
           </section>
-          <div className="ma-metrics">
-            {[
-              ['CPU', m?.cpu == null ? '—' : m.cpu + '%'],
-              ['Memória', m?.ram == null ? '—' : m.ram + '%'],
-              ['Sessões', m?.sessions ?? '—'],
-              ['Reproduções', m?.playing ?? '—'],
-              ['Custo mensal previsto', money(plan)],
-            ].map(([label, v]) => (
-              <div key={label}>
-                <p>{label}</p>
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
+          {b.connected ? (
+            <div className="ma-metrics">
+              {[
+                ['CPU', m?.cpu == null ? '—' : m.cpu + '%'],
+                ['Memória', m?.ram == null ? '—' : m.ram + '%'],
+                ['Sessões', m?.sessions ?? '—'],
+                ['Reproduções', m?.playing ?? '—'],
+                ['Custo mensal previsto', money(plan)],
+              ].map(([label, v]) => (
+                <div key={label}>
+                  <p>{label}</p>
+                  <strong>{v}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Preparation plan={plan} go={go} />
+          )}
           <section className="hub-panel p-5">
             <div className="ma-line">
-              <h2>Serviços de mídia</h2>
+              <h2>{b.connected ? 'Serviços de mídia' : 'Serviços planejados'}</h2>
               <button onClick={() => go('processing')}>
                 Fila de processamento <ArrowUpRight />
               </button>
@@ -409,8 +443,8 @@ function Admin({ base }: { base: string }) {
           }}
         />
       )}
-      {b.connected&&<Scene17 {...b}/>}
-      {tab === 'storage' && <Library17 key={String(b.connected)} {...b}/>}
+      {b.connected && tab === '' && <Scene17 {...b} />}
+      {tab === 'storage' && <Library17 key={String(b.connected)} {...b} />}
       {tab === 'storage' && (
         <section className="hub-panel p-5">
           <Disk b={b} plan={plan} />
@@ -454,5 +488,43 @@ function Admin({ base }: { base: string }) {
         <Monitor tab={tab} connected={b.connected} call={b.call} />
       )}
     </div>
+  );
+}
+
+function Preparation({ plan, go }: { plan: Plan; go: (slug: string) => void }) {
+  const steps = [
+    ['Escolher a VPS', !!plan.provider.trim()],
+    ['Reservar espaço na Hetzner', !!plan.host && +plan.capacity > 0],
+    ['Definir domínio HTTPS', !!plan.domain],
+    ['Habilitar a ponte', configured()],
+  ] as const;
+  const months =
+    +plan.growth > 0 && +plan.capacity > 0 ? Math.floor((+plan.capacity * 1000) / +plan.growth) : null;
+  return (
+    <section className="hub-panel grid gap-6 p-5 md:grid-cols-2">
+      <div>
+        <h2>
+          Plano de ativação · {steps.filter(([, ok]) => ok).length}/{steps.length}
+        </h2>
+        <p>Dados do plano local. A conexão será confirmada no pareamento.</p>
+        {steps.map(([label, ok], i) => (
+          <button key={label} className="mt-2 w-full !justify-start text-left" onClick={() => go('infra')}>
+            <span className={ok ? 'text-emerald-400' : 'text-text-muted'}>{ok ? '✓' : i + 1}</span>
+            {label} <ArrowUpRight size={15} />
+          </button>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <h2>Orçamento mensal</h2>
+        <strong className="text-2xl">{money(plan)}</strong>
+        <p>
+          {months === null
+            ? 'Preencha a capacidade e a expansão mensal para estimar a duração do espaço.'
+            : months + ' meses completos a partir do volume vazio, sem exclusões.'}
+        </p>
+        <button onClick={() => go('infra')}>Ajustar previsão <ArrowUpRight size={15}/></button>
+        <button onClick={() => go('processing')}>Pedidos ao DaVinci <ArrowUpRight size={15}/></button>
+      </div>
+    </section>
   );
 }

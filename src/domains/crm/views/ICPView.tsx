@@ -82,7 +82,7 @@ export default function ICPView() {
               <h2 className="text-xl font-black text-white">Perfis de Cliente Ideal (ICP)</h2>
             </div>
             <p className="text-xs text-gray-400 mt-1">
-              Mapeie a firmografia, dores e argumentos dos seus clientes ideias para conectar aos seus produtos.
+              Defina quem compra, quais problemas enfrenta e qual produto pode ajudar.
             </p>
           </div>
 
@@ -91,7 +91,7 @@ export default function ICPView() {
             className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-gray-900 font-extrabold rounded-xl transition-all shadow-lg shadow-amber-500/20 hover:scale-105 active:scale-95 text-xs"
           >
             <Plus size={16} />
-            Novo Perfil ICP
+            Novo perfil
           </button>
         </div>
 
@@ -103,13 +103,13 @@ export default function ICPView() {
               type="text" 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Buscar ICP por nome, nicho, decisor ou idade..."
+              placeholder="Nome, nicho, decisor ou idade"
               className="w-full pl-10 pr-4 py-2.5 bg-black/40 border border-white/10 rounded-2xl text-white text-xs outline-none focus:border-amber-500 transition-colors"
             />
           </div>
 
           {/* Filtros B2B vs B2C */}
-          <div className="flex items-center gap-1.5 bg-black/40 p-1.5 border border-white/10 rounded-2xl">
+          <div className="hub-panel flex flex-wrap items-center gap-1.5 p-1.5 border border-white/10 rounded-2xl">
             <button
               onClick={() => setFilterType('ALL')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
@@ -155,7 +155,7 @@ export default function ICPView() {
               onClick={handleOpenCreate}
               className="px-5 py-2.5 bg-amber-500 text-gray-900 font-extrabold rounded-xl text-xs inline-flex items-center gap-2"
             >
-              <Plus size={16} /> Criar Primeiro ICP
+              <Plus size={16} /> Criar primeiro perfil
             </button>
           </div>
         ) : (
@@ -168,7 +168,7 @@ export default function ICPView() {
               return (
                 <div 
                   key={icp.id}
-                  className="bg-black/40 border border-white/10 hover:border-amber-500/40 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 backdrop-blur-xl group hover:shadow-2xl hover:shadow-amber-500/10 relative overflow-hidden"
+                  className="hub-panel hover:border-amber-500/40 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 backdrop-blur-xl group hover:shadow-2xl hover:shadow-amber-500/10 relative overflow-hidden"
                 >
                   {/* Accent Line Topo */}
                   <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${isB2C ? 'from-emerald-500 via-emerald-400' : 'from-blue-500 via-blue-400'} to-transparent`} />

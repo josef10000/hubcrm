@@ -55,7 +55,6 @@ const CanvasEditorView = lazy(() => import('@chat/views/CanvasEditorView'));
 const FinancialScreenView = lazy(() => import('@/domains/screens/views/FinancialScreenView'));
 const ClientsScreenView = lazy(() => import('@/domains/screens/views/ClientsScreenView'));
 const StatusScreenView = lazy(() => import('@/domains/screens/views/StatusScreenView'));
-const ReferralsView = lazy(() => import('@crm/components/ReferralsView'));
 const AuditDashboard = lazy(() => import('@domains/core/views/AuditDashboard'));
 const HubAdsView = lazy(() => import('@/domains/hubads/views/HubAdsView'));
 const ICPView = lazy(() => import('@/domains/crm/views/ICPView'));
@@ -131,7 +130,6 @@ export function AppRouter() {
                               onClientClick={(client) => { setEditingClient(client); setIsModalOpen(true); }} 
                           />
                       } />
-                      <Route path="/referrals" element={<ReferralsView clients={clients} user={user!} />} />
                       <Route path="/business" element={<BusinessView />} />
                       <Route path="/growth" element={<GrowthView />} />
                       <Route path="/operation-desk" element={<OperationDeskView />} />

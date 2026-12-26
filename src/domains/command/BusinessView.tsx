@@ -1,3 +1,4 @@
+import { usePermissions } from '@auth';
 import { Drawer } from '@/shared/experience/Drawer';
 import '@/shared/experience/experience.css';
 import { company, inSegment, type Segment } from './context19';
@@ -64,6 +65,7 @@ export default function BusinessView() {
 }
 function BusinessWorkspace({ scope }: { scope: string }) {
   const { orgId, uid, isOwner } = useOrgQueryScope();
+  const { hasPermission } = usePermissions();
   const privateMode = useHubPrivacy();
   const { data: offers, isPending, isError } = useOffers();
   const [params, setParams] = useSearchParams();
@@ -203,9 +205,19 @@ function BusinessWorkspace({ scope }: { scope: string }) {
           )}
           <h1 className="text-2xl font-bold">Central de negócios</h1>
         </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          {hasPermission('VIEW_REPORTS') && <Link to="/analytics" className="text-primary-400">Resultados →</Link>}
+          {hasPermission('MANAGE_SETTINGS') && [8,11,15].includes(active) && <details className="text-xs">
+            <summary className="cursor-pointer">Configurar operação</summary>
+            <div className="flex flex-wrap gap-3 py-2">
+              <Link to="/admin?tab=sales">Canais de venda</Link>
+              <Link to="/admin?tab=operations">Fluxos e rotinas</Link>
+            </div>
+          </details>}
         <Link to="/operations" className="text-sm">
           Operações e agentes →
         </Link>
+        </div>
       </header>
       <BusinessNavigation
         key={uid + ':' + orgId}

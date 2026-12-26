@@ -29,11 +29,11 @@ export default function WikiArticleDetail({ article, onBack, onEdit }: WikiArtic
   const relatedBook = allBooks.find(b => b.id === article.relatedBookId);
 
   const isStarred = article.stars?.includes(user?.uid || '');
-  const canManage = hasPermission('MANAGE_WIKI') || article.authorId === user?.uid;
+  const canManage = hasPermission('MANAGE_WIKI');
 
   useEffect(() => {
     // Incrementar view count (simples client-side silencioso)
-    const timer = setTimeout(() => {
+    if(!canManage)return;const timer = setTimeout(() => {
         handleSaveWikiArticle({ ...article, viewCount: (article.viewCount || 0) + 1 }, true);
     }, 5000); // 5 segundos de leitura para contar view
     return () => clearTimeout(timer);
@@ -50,7 +50,7 @@ export default function WikiArticleDetail({ article, onBack, onEdit }: WikiArtic
           <div className="p-2 rounded-xl group-hover:bg-white/10 transition-all border border-transparent group-hover:border-white/10">
             <ArrowLeft className="w-5 h-5" />
           </div>
-          <span className="font-medium">Voltar para Wiki</span>
+          <span className="font-medium">Voltar aos documentos</span>
         </button>
 
         <div className="flex items-center gap-3">

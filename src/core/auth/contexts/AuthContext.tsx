@@ -293,7 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           (typeof r === 'object' && r !== null && (r as any).id === userRoleId)
         );
         const isForUser = alert.userId === userProfile.uid;
-        const isGlobal = targetRoles.length === 0 && !alert.userId;
+        const isGlobal = (targetRoles.length === 0 || targetRoles.some(role => String(role) === '*')) && !alert.userId;
         
         return hasRole || isForUser || isGlobal;
       }).sort((a, b) => b.createdAt - a.createdAt);

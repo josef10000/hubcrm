@@ -7,7 +7,7 @@ const blockCategories = [
   { id: 'journey', label: '🧭 Jornada do Cliente', matches: (block: BlockMeta) => block.type === 'journey' },
   { id: 'icp', label: '🎯 Perfil de Público (ICP)', matches: (block: BlockMeta) => block.type === 'icp' },
   { id: 'note', label: '📝 Anotações & Post-its', matches: (block: BlockMeta) => block.type === 'note' },
-  { id: 'partnerships', label: '🤝 Parcerias & Colaborações', matches: (block: BlockMeta) => ['influencer_partner', 'partners', 'partner_onboarding', 'co_marketing_campaign', 'referral_program'].includes(block.subType) },
+  { id: 'partnerships', label: '🤝 Parcerias & Colaborações', matches: (block: BlockMeta) => ['influencer_partner', 'partners', 'partner_onboarding', 'co_marketing_campaign'].includes(block.subType) },
   { id: 'traffic', label: '🚀 Tráfego & Aquisição', matches: (block: BlockMeta) => block.type === 'traffic' && !['influencer_partner', 'partners', 'co_marketing_campaign'].includes(block.subType) },
   { id: 'page', label: '📄 Páginas & Etapas Web', matches: (block: BlockMeta) => block.type === 'page' },
   { id: 'offer', label: '💰 Ofertas & Monetização', matches: (block: BlockMeta) => block.type === 'offer' && !block.subType.startsWith('affiliate_') },
@@ -15,7 +15,7 @@ const blockCategories = [
   { id: 'content', label: '🎬 Conteúdo & Medição', matches: (block: BlockMeta) => ['content_creation', 'multichannel_distribution', 'utm_tracking', 'conversion_tracking', 'ab_test'].includes(block.subType) },
   { id: 'support', label: '💬 Atendimento & Suporte', matches: (block: BlockMeta) => ['support_ticket', 'live_chat', 'presale_support', 'digital_delivery', 'customer_retention'].includes(block.subType) },
   { id: 'automation', label: '⚡ E-mail & Automações', matches: (block: BlockMeta) => block.type === 'automation' && !['content_creation', 'multichannel_distribution', 'utm_tracking', 'conversion_tracking', 'ab_test', 'presale_support', 'live_chat'].includes(block.subType) },
-  { id: 'cs', label: '💎 Pós-venda & Relacionamento', matches: (block: BlockMeta) => block.type === 'cs' && !['support_ticket', 'digital_delivery', 'customer_retention', 'partner_onboarding', 'referral_program'].includes(block.subType) },
+  { id: 'cs', label: '💎 Pós-venda & Relacionamento', matches: (block: BlockMeta) => block.type === 'cs' && !['support_ticket', 'digital_delivery', 'customer_retention', 'partner_onboarding'].includes(block.subType) },
 ];
 
 interface FunnelBlockLibraryProps {

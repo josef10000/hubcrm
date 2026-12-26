@@ -102,6 +102,19 @@ describe('Firestore security rules', () => {
     }
   });
 
+  it('preserva apenas leitura autorizada do arquivo de indicações', async () => {
+    const path = 'organizations/org-a/referrals/archived';
+    await environment.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(),path), {status:'confirmed'});
+    });
+    const archived = doc(authenticatedDb('staff-user','staff@example.com'),path);
+    await assertSucceeds(getDoc(archived));
+    await assertFails(getDoc(doc(authenticatedDb('foreign-staff','foreign@example.com'),path)));
+    await assertFails(updateDoc(archived,{status:'cancelled'}));
+    await assertFails(deleteDoc(archived));
+    await assertFails(setDoc(doc(authenticatedDb('staff-user','staff@example.com'),'organizations/org-a/referrals/new'),{status:'new'}));
+  });
+
   beforeAll(async () => {
     const rules = await readFile('firestore.rules', 'utf8');
     environment = await initializeTestEnvironment({

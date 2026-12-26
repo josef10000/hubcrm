@@ -1,472 +1,467 @@
-import {ReportTable} from '@/shared/experience/ReportTable'
-import React from 'react';
-import { 
-  AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, 
-  BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer 
-} from 'recharts';
-import { useCRM } from '@crm';
-import { getPlanPrice } from '@/helpers';
-import { timestampToDate, timestampToMillis } from '@shared/timestamps';
+import { useState, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Activity, Coins, Users, ChartSpline, Calendar, Maximize2, Info } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { usePermissions } from '@auth';
+import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
+import { useClients } from '@/hooks/queries/useClients';
+import { useTransactions } from '@/hooks/queries/useFinance';
+import { useOffers } from '@/hooks/queries/useCRMQueries';
+import { timestampToMillis } from '@shared/timestamps';
+import { ReportTable } from '@/shared/experience/ReportTable';
+import { Drawer } from '@/shared/experience/Drawer';
+import { HubSelect } from '@/shared/components/HubSelect';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
+import { monthly, periodResult, receipts } from '@/shared/subscriptionResults';
+import '@/shared/experience/experience.css';
+import type { Client } from '@/types';
 
-export default function AnalyticsView() {
-  const { clients = [] } = useCRM();
-
-  const totalClients = (clients || []).length;
-  const activeClients = (clients || []).filter(c => c.status === 'Ativo').length;
-  const activeClientsList = (clients || []).filter(c => c.status === 'Ativo');
-  const mrr = activeClientsList.reduce((acc, c) => {
-    return acc + getPlanPrice(c.plan, c.billingCycle, c);
-  }, 0);
-  
-  const overdueClients = clients.filter(c => c.paymentStatus === 'OVERDUE');
-  const overdueAmount = overdueClients.reduce((acc, c) => {
-    return acc + getPlanPrice(c.plan, c.billingCycle, c);
-  }, 0);
-  const overdueRate = activeClients > 0 ? ((overdueClients.length / activeClients) * 100).toFixed(1) : '0.0';
-
-  const canceledClientsList = (clients || []).filter(c => c.status === 'Cancelado');
-  const canceledClients = canceledClientsList.length;
-  const churnRate = totalClients > 0 ? ((canceledClients / totalClients) * 100).toFixed(1) : '0.0';
-
-  const todayDate = new Date();
-  todayDate.setHours(0, 0, 0, 0);
-  const currentYear = todayDate.getFullYear();
-  const currentMonth = todayDate.getMonth();
-
-  // Novas Métricas Gerenciais
-  const ticketMedio = activeClients > 0 ? mrr / activeClients : 0;
-  
-  const novosClientesMesList = (clients || []).filter(c => {
-    const d = timestampToDate(c.createdAt);
-    return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
-  });
-  const novosClientesMes = novosClientesMesList.length;
-  
-  const mrrNovo = novosClientesMesList.filter(c => c.status === 'Ativo').reduce((acc, c) => acc + getPlanPrice(c.plan, c.billingCycle, c), 0);
-  
-  // Assumindo cancelamentos do mês baseados em uma data de cancelamento (se não houver, usamos os criados no mês que cancelaram para simplificar, ou apenas 0 se não tivermos a data exata)
-  // Para ser mais preciso, precisaríamos de um campo canceledAt. Vamos simular com os que estão cancelados.
-  const mrrPerdido = canceledClientsList.reduce((acc, c) => acc + getPlanPrice(c.plan, c.billingCycle, c), 0); // Total histórico perdido
-  const mrrLiquido = mrrNovo - mrrPerdido; // Simplificado
-
-  const clientsWithDelivery = (clients || []).filter(c => c.deliveryDate && c.createdAt);
-  const tempoMedioEntrega = clientsWithDelivery.length > 0 
-    ? clientsWithDelivery.reduce((acc, c) => {
-    const start = timestampToMillis(c.createdAt);
-        const end = new Date(c.deliveryDate!).getTime();
-        return acc + Math.max(0, (end - start) / (1000 * 60 * 60 * 24));
-      }, 0) / clientsWithDelivery.length
-    : 0;
-
-  const taxaBriefing = totalClients > 0 ? ((clients || []).filter(c => c.onboardingAnswers && Object.keys(c.onboardingAnswers).length > 0).length / totalClients * 100).toFixed(1) : '0.0';
-  const taxaIndicacao = totalClients > 0 ? ((clients || []).filter(c => c.referredBy).length / totalClients * 100).toFixed(1) : '0.0';
-  const taxaUpsell = totalClients > 0 ? ((clients || []).filter(c => c.isCombo).length / totalClients * 100).toFixed(1) : '0.0';
-
-  // Cohorts
-  const cohortsMap: Record<string, { total: number, retained: number, mrr: number, channels: Record<string, number> }> = {};
-  clients.forEach(c => {
-    const d = timestampToDate(c.createdAt);
-    const cohortKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    if (!cohortsMap[cohortKey]) {
-      cohortsMap[cohortKey] = { total: 0, retained: 0, mrr: 0, channels: {} };
-    }
-    cohortsMap[cohortKey].total++;
-    if (c.status === 'Ativo') {
-      cohortsMap[cohortKey].retained++;
-      cohortsMap[cohortKey].mrr += getPlanPrice(c.plan, c.billingCycle, c);
-    }
-    const source = c.leadSource || 'Desconhecido';
-    cohortsMap[cohortKey].channels[source] = (cohortsMap[cohortKey].channels[source] || 0) + 1;
-  });
-  const cohortsData = Object.entries(cohortsMap).sort((a, b) => a[0].localeCompare(b[0])).map(([key, data]) => {
-    const bestChannel = Object.entries(data.channels).sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A';
-    return {
-      mes: key,
-      total: data.total,
-      retencao: data.total > 0 ? ((data.retained / data.total) * 100).toFixed(1) : '0.0',
-      mrr: data.mrr,
-      melhorCanal: bestChannel
-    };
-  });
-
-  // Origem do Lead
-  const leadSourcesMap: Record<string, { total: number, mrr: number, overdue: number, canceled: number }> = {};
-  clients.forEach(c => {
-    const source = c.leadSource || 'Desconhecido';
-    if (!leadSourcesMap[source]) {
-      leadSourcesMap[source] = { total: 0, mrr: 0, overdue: 0, canceled: 0 };
-    }
-    leadSourcesMap[source].total++;
-    if (c.status === 'Ativo') leadSourcesMap[source].mrr += getPlanPrice(c.plan, c.billingCycle, c);
-    if (c.paymentStatus === 'OVERDUE') leadSourcesMap[source].overdue++;
-    if (c.status === 'Cancelado') leadSourcesMap[source].canceled++;
-  });
-  const leadSourcesData = Object.entries(leadSourcesMap).sort((a, b) => b[1].total - a[1].total).map(([source, data]) => ({
-    source,
-    total: data.total,
-    mrr: data.mrr,
-    inadimplencia: data.total > 0 ? ((data.overdue / data.total) * 100).toFixed(1) : '0.0',
-    cancelamento: data.total > 0 ? ((data.canceled / data.total) * 100).toFixed(1) : '0.0'
-  }));
-  
-  let cash7Days = 0;
-  let cash15Days = 0;
-  let cash30Days = 0;
-
-  clients.forEach(c => {
-    if (c.status === 'Ativo' && c.nextDueDate) {
-      // Asaas nextDueDate is YYYY-MM-DD
-      const [year, month, day] = c.nextDueDate.split('-');
-      const dueDate = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
-      dueDate.setHours(0, 0, 0, 0);
-      
-      const diffTime = dueDate.getTime() - todayDate.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      
-      let value = getPlanPrice(c.plan, c.billingCycle, c);
-
-      if (diffDays >= 0 && diffDays <= 7) cash7Days += value;
-      if (diffDays >= 0 && diffDays <= 15) cash15Days += value;
-      if (diffDays >= 0 && diffDays <= 30) cash30Days += value;
-    }
-  });
-
-  const cashFlowData = [
-    { name: '7 dias', value: cash7Days },
-    { name: '15 dias', value: cash15Days },
-    { name: '30 dias', value: cash30Days },
-  ];
-
-  const planCounts: Record<string, number> = {};
-  clients.forEach(c => {
-    if (c.plan) {
-      planCounts[c.plan] = (planCounts[c.plan] || 0) + 1;
-    }
-  });
-  
-  const colors = ['#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899'];
-  const planData = Object.entries(planCounts).map(([name, value], index) => ({
-    name,
-    value,
-    color: colors[index % colors.length]
-  }));
-
-  const statusData = [
-    { name: 'Em Desenvolvimento', value: clients.filter(c => c.status === 'Em Desenvolvimento').length, color: '#eab308' },
-    { name: 'Ativo', value: activeClients, color: '#10b981' },
-    { name: 'Inadimplente', value: clients.filter(c => c.status === 'Inadimplente').length, color: '#f43f5e' },
-    { name: 'Cancelado', value: clients.filter(c => c.status === 'Cancelado').length, color: '#ef4444' }
-  ];
-
-  const paymentMethodData = [
-    { name: 'PIX', value: clients.filter(c => c.billingType === 'PIX').length, color: '#10b981' },
-    { name: 'Cartão', value: clients.filter(c => c.billingType === 'CREDIT_CARD' || !c.billingType).length, color: '#3b82f6' }
-  ];
-
-  const now = Date.now();
-  const oneWeek = 7 * 24 * 60 * 60 * 1000;
-  const thisWeekCount = clients.filter(c => now - timestampToMillis(c.createdAt) <= oneWeek).length;
-  const lastWeekCount = clients.filter(c => (now - timestampToMillis(c.createdAt) > oneWeek) && (now - timestampToMillis(c.createdAt) <= 2 * oneWeek)).length;
-  
-  let weeklyGrowth = 0;
-  if (lastWeekCount > 0) {
-    weeklyGrowth = Math.round(((thisWeekCount - lastWeekCount) / lastWeekCount) * 100);
-  } else if (thisWeekCount > 0) {
-    weeklyGrowth = 100;
+const tabs = [
+  ['overview', 'Visão geral', Activity],
+  ['income', 'Receita', Coins],
+  ['clients', 'Clientes', Users],
+  ['retention', 'Retenção', ChartSpline],
+  ['forecast', 'Projeções', Calendar],
+] as const;
+const brl = (n: number | null) =>
+  n === null ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const pct = (n: number | null) =>
+  n === null ? '—' : n.toLocaleString('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+const day = 86400000;
+const key = (c: Client) => c.offerId || c.plan || 'Sem produto';
+function group(clients: Client[], label: (c: Client) => string) {
+  const groups = new Map<string, Client[]>();
+  for (const c of clients) {
+    const name = label(c);
+    const items = groups.get(name) || [];
+    items.push(c);
+    groups.set(name, items);
   }
-
-  const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-
-  const monthlyData = months.map((m, i) => {
-    const monthClients = clients.filter(c => {
-      const d = timestampToDate(c.createdAt);
-      return d.getFullYear() === currentYear && d.getMonth() === i;
+  return [...groups].sort(([a], [b]) => b.localeCompare(a));
+}
+function revenue(clients: Client[]) {
+  const active = clients.filter((c) => c.status === 'Ativo');
+  return active.some((c) => monthly(c) === null) ? null : active.reduce((n, c) => n + (monthly(c) ?? 0), 0);
+}
+type Metric = [string, string | number, string, string];
+function Chart({
+  title,
+  data,
+  currency = false,
+}: {
+  title: string;
+  data: { name: string; value: number | null }[];
+  currency?: boolean;
+}) {
+  const modal = useRef<HTMLDialogElement>(null);
+  function graph(height: number | string) {
+    return (
+      <ResponsiveContainer width="100%" height={height as number} minWidth={0}>
+        <BarChart data={data}>
+          <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+          <YAxis
+            width={45}
+            allowDecimals={currency}
+            tickFormatter={(n) => Number(n).toLocaleString('pt-BR', { notation: 'compact' })}
+          />
+          <Tooltip
+            cursor={{ fill: 'currentColor', opacity: 0.06 }}
+            contentStyle={{ background: 'var(--bg-card)', backdropFilter: 'blur(24px)', borderRadius: 12 }}
+            formatter={(v) => [currency ? brl(Number(v)) : String(v), title]}
+          />
+          <Bar dataKey="value" fill="currentColor" radius={[6, 6, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    );
+  }
+  return (
+    <section className="hub-panel p-4 text-primary-400">
+      <header className="flex items-center justify-between gap-3 pb-4">
+        <h2 className="font-semibold text-text-main">{title}</h2>
+        <button aria-label="Ampliar gráfico" onClick={() => modal.current?.showModal()}>
+          <Maximize2 size={18} />
+        </button>
+      </header>
+      {graph(204)}
+      <dialog
+        className="m-auto h-dvh w-screen max-h-none max-w-none p-6 bg-transparent backdrop-blur-3xl text-primary-400"
+        ref={modal}
+      >
+        <header className="flex justify-between gap-2 mb-3">
+          <h2>{title}</h2>
+          <button onClick={() => modal.current?.close()}>Fechar gráfico ×</button>
+        </header>
+        <div className="h-[78dvh]">{graph('100%')}</div>
+      </dialog>
+    </section>
+  );
+}
+export default function AnalyticsView() {
+  const [params, change] = useSearchParams();
+  const tab = tabs.find((t) => t[0] === params.get('view'))?.[0] || 'overview';
+  const { isOwner } = useOrgQueryScope();
+  const { hasPermission } = usePermissions();
+  const { data: people = [], isPending, error, dataUpdatedAt } = useClients();
+  const { data: offers = [] } = useOffers();
+  const { data: ledger } = useTransactions();
+  const [days, setDays] = useState(30),
+    [product, choose] = useState(''),
+    [niche, select] = useState(''),
+    [channel, set] = useState('');
+  const [detail, explain] = useState<Metric>();
+  const hidden = useHubPrivacy();
+  const now = Date.now(),
+    end = now + 1,
+    start = end - days * day,
+    prev = start - days * day;
+  const clients = people.filter(
+    (c) =>
+      (!product || key(c) === product) &&
+      (!niche || c.niche === niche) &&
+      (!channel || c.leadSource === channel),
+  );
+  const single = new Set(offers.filter((o) => o.type === 'SINGLE').map((o) => o.id));
+  const recurring = (c: Client) => !c.isCombo && !c.isCourtesy && !(c.offerId && single.has(c.offerId));
+  const subscriptions = clients.filter(recurring);
+  const active = subscriptions.filter((c) => c.status === 'Ativo'),
+    late = clients.filter((c) => c.paymentStatus === 'OVERDUE');
+  const mrr = revenue(active);
+  const current = periodResult(subscriptions, start, end),
+    before = periodResult(subscriptions, prev, start);
+  const paid = ledger && receipts(clients, ledger, start, end),
+    past = ledger && receipts(clients, ledger, prev, start),
+    lifetime = ledger && receipts(clients, ledger, 1, end);
+  const period = 'Últimos ' + days + ' dias';
+  const origin = (c: Client) => c.leadSource || 'Sem origem';
+  const recent = clients.filter(
+    (c) => timestampToMillis(c.createdAt) >= start && timestampToMillis(c.createdAt) < end,
+  );
+  const brDate = Math.floor((now - 10800000) / day) * day;
+  const forecast = [7, 15, 30].map((d) => {
+    const due = active.filter((c) => {
+      const date = Date.parse(c.nextDueDate || '');
+      return date >= brDate && date < brDate + d * day;
     });
-    
-    const mrrUpToThisMonth = activeClientsList.filter(c => {
-      const d = timestampToDate(c.createdAt);
-      return d.getFullYear() < currentYear || (d.getFullYear() === currentYear && d.getMonth() <= i);
-    }).reduce((acc, c) => {
-      return acc + getPlanPrice(c.plan, c.billingCycle, c);
-    }, 0);
-
-    return { 
-      name: m, 
-      novos: monthClients.length,
-      mrr: i <= currentMonth ? mrrUpToThisMonth : null
+    return {
+      name: d + ' dias',
+      value: due.some((c) => monthly(c) === null)
+        ? null
+        : due.reduce((n, c) => n + (monthly(c) ?? 0) * (c.billingCycle === 'YEARLY' ? 12 : 1), 0),
+      count: due.length,
     };
   });
-
+  const prevLabel = (s: string | number) => 'Anterior · ' + s;
+  const metrics: Metric[] = [
+    [
+      'MRR atual',
+      brl(mrr),
+      active.length + ' ativos',
+      'Receita mensal recorrente dos ativos, sem cortesias, combos e ofertas identificadas como pagamento único. Anual equivale a nove mensalidades divididas por doze, sem implantação. Sem preço explícito o total fica indisponível.',
+    ],
+    [
+      'Recebido',
+      brl(paid?.total ?? null),
+      prevLabel(brl(past?.total ?? null)),
+      'Receitas brutas pagas vinculadas aos clientes filtrados. Usa a data de pagamento ou lançamento. Requer acesso ao financeiro.',
+    ],
+    [
+      'Novos cadastros',
+      recent.length,
+      prevLabel(
+        clients.filter((c) => timestampToMillis(c.createdAt) >= prev && timestampToMillis(c.createdAt) < start)
+          .length,
+      ),
+      'Cadastros pela data de criação, incluindo clientes ainda em implantação.',
+    ],
+    [
+      'Churn',
+      pct(current.churn),
+      prevLabel(pct(before.churn)),
+      'Clientes ativos no início que cancelaram no período, divididos pela base ativa inicial. Sem base ou com histórico incompleto, o índice fica indisponível.',
+    ],
+  ];
+  const pages: Record<typeof tab, Metric[]> = {
+    overview: metrics,
+    income: [
+      metrics[0],
+      [
+        'ARR atual',
+        brl(mrr === null ? null : mrr * 12),
+        'Recorrência anual',
+        'MRR multiplicado por 12. Não representa caixa recebido.',
+      ],
+      [
+        'Variação de MRR',
+        brl(current.delta),
+        prevLabel(brl(before.delta)),
+        'Diferença entre os valores mensais ativos antes e depois de cada mudança registrada, incluindo cancelamentos e alterações de preço.',
+      ],
+      metrics[1],
+      [
+        'Ticket pago',
+        brl(paid?.count ? paid.total / paid.count : null),
+        'Por lançamento',
+        'Recebimentos brutos vinculados a clientes divididos pelo número de lançamentos pagos no período.',
+      ],
+    ],
+    clients: [
+      metrics[2],
+      ['Clientes', clients.length, 'Base atual', 'Todos os cadastros no recorte, incluindo cancelados.'],
+      [
+        'Atrasados',
+        late.length,
+        'Posição atual',
+        'Clientes com cobrança vencida confirmada pelo meio de pagamento.',
+      ],
+    ],
+    retention: [
+      metrics[3],
+      [
+        'Cancelamentos',
+        current.incomplete ? '—' : current.cancellations,
+        'No período',
+        'Mudanças para Cancelado registradas no intervalo. Não inclui clientes já cancelados na abertura.',
+      ],
+      [
+        'Recebimentos repetidos',
+        paid?.repeated ?? '—',
+        'Clientes no período',
+        'Clientes com dois ou mais recebimentos. Parcelas e renovações também contam, sem inferir novas compras.',
+      ],
+      [
+        'LTV observado',
+        brl(lifetime?.buyers ? lifetime.total / lifetime.buyers : null),
+        'Histórico pago',
+        'Receita bruta por cliente pagante em todo o histórico disponível. Não estima a duração futura do contrato.',
+      ],
+    ],
+    forecast: forecast.map((f) => [
+      f.name,
+      brl(f.value),
+      f.count + ' vencimentos',
+      'Soma das próximas cobranças de contratos ativos com data informada a partir de hoje. Valores acumulados sem implantação, não são recebimentos confirmados.',
+    ]),
+  };
+  function filter(label: string, value: string, edit: (s: string) => void, options: (string | undefined)[]) {
+    return (
+      <label className="text-xs min-w-0">
+        {label}
+        <HubSelect
+          className="w-full mt-1 rounded-xl p-2 border border-current/15"
+          value={value}
+          onChange={(e) => edit(e.target.value)}
+        >
+          <option value="">Todos</option>
+          {[...new Set(options)].filter(Boolean).map((o) => (
+            <option key={o} value={o}>
+              {label === 'Produto' ? offers.find((a) => a.id === o)?.name || o : o}
+            </option>
+          ))}
+        </HubSelect>
+      </label>
+    );
+  }
+  const chart = Array.from({ length: 6 }, (_, i) => {
+    const a = Math.floor(start + (i * days * day) / 6),
+      b = Math.floor(start + ((i + 1) * days * day) / 6);
+    return {
+      name: new Date(a).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+      value:
+        tab === 'income'
+          ? ledger
+            ? receipts(clients, ledger, a, b).total
+            : null
+          : recent.filter((c) => timestampToMillis(c.createdAt) >= a && timestampToMillis(c.createdAt) < b)
+              .length,
+    };
+  });
   return (
-    <div className="flex-1 overflow-y-auto p-6 bg-transparent custom-scrollbar relative z-10">
-      <div className="max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-8">Dashboard Financeiro</h2>
-        
-        {/* Top Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Total de Clientes</p>
-            <p className="text-4xl font-bold text-gray-900 dark:text-white">{totalClients}</p>
-          </div>
-          
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Clientes Ativos</p>
-            <p className="text-4xl font-bold text-emerald-400">{activeClients}</p>
-          </div>
-          
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] relative overflow-hidden">
-            <div className="absolute top-[-20%] right-[-10%] w-32 h-32 bg-primary-500/20 rounded-full blur-3xl"></div>
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">MRR (Recorrente)</p>
-            <p className="text-4xl font-bold text-primary-400">R$ {mrr.toLocaleString('pt-BR')}</p>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Inadimplência (Atrasados)</p>
-            <div className="flex items-end gap-3">
-              <p className="text-4xl font-bold text-red-400">R$ {overdueAmount.toLocaleString('pt-BR')}</p>
-              <span className="text-sm text-red-400/80 mb-1 font-medium">({overdueRate}%)</span>
-            </div>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <p className="text-gray-500 dark:text-gray-400 text-sm font-medium mb-2">Taxa de Churn</p>
-            <div className="flex items-end gap-3">
-              <p className="text-4xl font-bold text-gray-600 dark:text-gray-300">{churnRate}%</p>
-              <span className="text-sm text-gray-500 dark:text-gray-400 mb-1 font-medium">({canceledClients} cancelados)</span>
-            </div>
-          </div>
+    <div className="max-w-6xl mx-auto w-full min-w-0 p-3 sm:p-6 space-y-4">
+      <header className="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          {isOwner && (
+            <Link to="/business" className="text-xs text-primary-400">
+              ← Central de negócios
+            </Link>
+          )}
+          <h1 className="text-2xl font-bold">Resultados</h1>
         </div>
-
-        {/* Main Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Crescimento do MRR ({currentYear})</h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <AreaChart data={monthlyData.filter(d => d.mrr !== null)} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorMrr" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f97316" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#f97316" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} tickFormatter={(value) => `R$${value}`} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    itemStyle={{ color: '#fff' }}
-                    formatter={(value: number | undefined) => [`R$ ${(value ?? 0).toLocaleString('pt-BR')}`, 'MRR']}
-                  />
-                  <Area type="monotone" dataKey="mrr" stroke="#f97316" strokeWidth={3} fillOpacity={1} fill="url(#colorMrr)" />
-                </AreaChart>
-              </ResponsiveContainer>
+        <p className="text-xs text-text-muted">
+          {hasPermission('MANAGE_CLIENTS') ? 'Empresa' : 'Meus clientes'} ·{' '}
+          {dataUpdatedAt ? 'Consulta às ' + new Date(dataUpdatedAt).toLocaleTimeString('pt-BR') : 'Consultando'}
+        </p>
+      </header>
+      <nav aria-label="Resultados" className="flex flex-wrap gap-1">
+        {tabs.map(([id, label, Icon]) => (
+          <button
+            key={id}
+            aria-current={tab === id ? 'page' : undefined}
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              next.set('view', id);
+              change(next);
+            }}
+            className={
+              'inline-flex gap-2 p-2 rounded-xl text-sm items-center ' +
+              (id === tab ? 'bg-primary-500/15 text-primary-400' : 'text-text-muted')
+            }
+          >
+            <Icon size={16} />
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="flex gap-3 flex-wrap items-center">
+        {tab !== 'forecast' && (
+          <HubSelect
+            aria-label="Período"
+            value={days}
+            className="p-2 border border-current/15 rounded-xl text-sm"
+            onChange={(e) => setDays(+e.target.value)}
+          >
+            {[7, 30, 90, 365].map((d) => (
+              <option key={d} value={d}>
+                Últimos {d} dias
+              </option>
+            ))}
+          </HubSelect>
+        )}
+        {!hidden && (
+          <details className="grow text-sm">
+            <summary className="cursor-pointer">
+              Filtros · {[product, niche, channel].filter(Boolean).length}
+            </summary>
+            <div className="grid gap-3 mt-2 sm:grid-cols-3">
+              {filter('Produto', product, choose, people.map(key))}
+              {filter(
+                'Nicho',
+                niche,
+                select,
+                people.map((c) => c.niche),
+              )}
+              {filter(
+                'Origem',
+                channel,
+                set,
+                people.map((c) => c.leadSource),
+              )}
             </div>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Aquisição de Clientes ({currentYear})</h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <BarChart data={monthlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} allowDecimals={false} />
-                  <Tooltip 
-                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    formatter={(value: number | undefined) => [value ?? 0, 'Novos Clientes']}
-                  />
-                  <Bar dataKey="novos" fill="#10b981" radius={[4, 4, 0, 0]} barSize={30} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Row */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Projeção de Caixa</h3>
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <BarChart data={cashFlowData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} tickFormatter={(value) => `R$${value}`} />
-                  <Tooltip 
-                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    formatter={(value: number | undefined) => [`R$ ${(value ?? 0).toLocaleString('pt-BR')}`, 'Receita Prevista']}
-                  />
-                  <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={30} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Distribuição por Plano</h3>
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <PieChart>
-                  <Pie data={planData} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={5} dataKey="value">
-                    {planData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    itemStyle={{ color: '#fff' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex justify-center gap-4 mt-4">
-              {planData.map(plan => (
-                <div key={plan.name} className="flex items-center text-sm text-gray-600 dark:text-gray-300">
-                  <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: plan.color }}></div>
-                  {plan.name} ({plan.value})
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Status dos Clientes</h3>
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <BarChart data={statusData} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
-                  <XAxis type="number" hide />
-                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} width={120} />
-                  <Tooltip 
-                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                  />
-                  <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={20}>
-                    {statusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Formas de Pagamento</h3>
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <PieChart>
-                  <Pie data={paymentMethodData} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={5} dataKey="value">
-                    {paymentMethodData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    itemStyle={{ color: '#fff' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex justify-center gap-4 mt-4">
-              {paymentMethodData.map(method => (
-                <div key={method.name} className="flex items-center text-sm text-gray-600 dark:text-gray-300">
-                  <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: method.color }}></div>
-                  {method.name} ({method.value})
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Visão Gerencial */}
-        <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 mt-12">Visão Gerencial</h3>
-        <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Ticket Médio</p>
-            <p data-hub-metric-value="true" className="mb-2">R$ {ticketMedio.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Novos Clientes (Mês)</p>
-            <div className="flex items-end gap-3">
-              <p data-hub-metric-value="true" data-hub-metric-tone="success">{novosClientesMes}</p>
-              <span data-hub-metric-note="true" className="mb-1">(+ R$ {mrrNovo.toLocaleString('pt-BR')})</span>
-            </div>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Cancelamentos (Total)</p>
-            <div className="flex items-end gap-3">
-              <p data-hub-metric-value="true" data-hub-metric-tone="critical">{canceledClients}</p>
-              <span data-hub-metric-note="true" className="mb-1">(- R$ {mrrPerdido.toLocaleString('pt-BR')})</span>
-            </div>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">MRR Líquido (Mês)</p>
-            <p data-hub-metric-value="true" data-hub-metric-tone={mrrLiquido >= 0 ? 'success' : 'critical'}>
-              {mrrLiquido >= 0 ? '+' : '-'} R$ {Math.abs(mrrLiquido).toLocaleString('pt-BR')}
-            </p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Tempo Médio de Entrega</p>
-            <p data-hub-metric-value="true">{tempoMedioEntrega.toFixed(1)} dias</p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Taxa de Briefing Concluído</p>
-            <p data-hub-metric-value="true">{taxaBriefing}%</p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Taxa de Indicação</p>
-            <p data-hub-metric-value="true">{taxaIndicacao}%</p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Upsell por Cliente (Combo)</p>
-            <p data-hub-metric-value="true">{taxaUpsell}%</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          {/* Cohorts */}
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] overflow-hidden">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Análise de Cohort (Turmas)</h3>
-            <ReportTable name="Turmas" columns={['Mês de entrada','Total','Retenção','MRR gerado','Melhor canal']} rows={cohortsData.map(c=>[c.mes,c.total,Number(c.retencao),c.mrr,c.melhorCanal])}/>
-          </div>
-
-          {/* Origem do Lead */}
-          <div className="bg-gray-200 dark:bg-white/10 backdrop-blur-2xl border border-gray-300 dark:border-white/20 p-6 rounded-3xl shadow-[0_8px_32px_0_rgba(0,0,0,0.3)] overflow-hidden">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Origem do Lead / Canais</h3>
-            <ReportTable name="Origem dos clientes" columns={['Canal','Clientes','MRR','Inadimplência','Cancelamento']} rows={leadSourcesData.map(c=>[c.source,c.total,c.mrr,Number(c.inadimplencia),Number(c.cancelamento)])}/>
-          </div>
-        </div>
-
-        {/* Previsão de Caixa */}
-        <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 mt-12">Previsão de Caixa (Forecast)</h3>
-        <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Receita Prevista (30 dias)</p>
-            <p data-hub-metric-value="true">R$ {cash30Days.toLocaleString('pt-BR')}</p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Receita Próxima (7 dias)</p>
-            <p data-hub-metric-value="true" data-hub-metric-tone="success">R$ {cash7Days.toLocaleString('pt-BR')}</p>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Cobranças em Risco</p>
-            <div className="flex items-end gap-3">
-              <p data-hub-metric-value="true" data-hub-metric-tone="critical">R$ {overdueAmount.toLocaleString('pt-BR')}</p>
-              <span data-hub-metric-note="true" className="mb-1">({overdueClients.length} clientes)</span>
-            </div>
-          </div>
-          <div className="hub-metric-tile">
-            <p data-hub-metric-label="true">Impacto de Cancelamentos</p>
-            <div className="flex items-end gap-3">
-              <p data-hub-metric-value="true" data-hub-metric-tone="critical">R$ {mrrPerdido.toLocaleString('pt-BR')}</p>
-              <span data-hub-metric-note="true" className="mb-1">({canceledClients} clientes)</span>
-            </div>
-          </div>
-        </div>
+          </details>
+        )}
+        {(product || niche || channel) && (
+          <button
+            className="text-xs text-primary-400"
+            onClick={() => {
+              set('');
+              choose('');
+              select('');
+            }}
+          >
+            Limpar filtros
+          </button>
+        )}
       </div>
+      {hidden ? (
+        <p>Resultados ocultos pelo modo privacidade.</p>
+      ) : error ? (
+        <p role="alert">Não foi possível consultar clientes.</p>
+      ) : isPending ? (
+        <p role="status">Carregando clientes…</p>
+      ) : !clients.length ? (
+        <section className="hub-panel p-5">
+          {people.length
+            ? 'Sem correspondências. Limpe os filtros para ver toda a base.'
+            : 'Acompanhe os resultados quando houver clientes cadastrados.'}
+        </section>
+      ) : (
+        <>
+          <div className="hub-metric-grid grid grid-cols-2 lg:grid-cols-4">
+            {pages[tab].map((m) => (
+              <button key={m[0]} onClick={() => explain(m)} className="hub-metric-tile text-left min-w-0">
+                <Info size={15} data-hub-metric-icon="true" />
+                <span data-hub-metric-label="true">{m[0]}</span>
+                <strong data-hub-metric-value="true" className="break-words">
+                  {m[1]}
+                </strong>
+                <small data-hub-metric-note="true">{m[2]}</small>
+              </button>
+            ))}
+          </div>
+          {current.incomplete > 0 && tab !== 'forecast' && (
+            <p className="text-xs text-text-muted">
+              Histórico de assinatura incompleto em {current.incomplete} cadastro(s). Indicadores sem base
+              suficiente aparecem como —.
+            </p>
+          )}
+          {tab === 'forecast' ? (
+            <>
+              <p className="text-sm">
+                Previsão contratual ·{' '}
+                {active.filter((c) => !Number.isFinite(Date.parse(c.nextDueDate || ''))).length} ativos sem
+                vencimento informado.
+              </p>
+              <Chart title="Próximos vencimentos acumulados" data={forecast} currency />
+            </>
+          ) : tab === 'retention' ? (
+            <ReportTable
+              name="Coortes por mês de cadastro"
+              columns={['Entrada', 'Cadastros', 'Ativos hoje', '% ativos hoje', 'MRR atual']}
+              rows={group(clients, (c) =>
+                timestampToMillis(c.createdAt)
+                  ? new Date(timestampToMillis(c.createdAt) - 10800000).toISOString().slice(0, 7)
+                  : 'Sem data',
+              ).map(([name, list]) => {
+                const retained = list.filter((c) => c.status === 'Ativo').length;
+                return [
+                  name,
+                  list.length,
+                  retained,
+                  pct(retained / list.length),
+                  brl(revenue(list.filter(recurring))),
+                ];
+              })}
+            />
+          ) : tab === 'clients' ? (
+            <>
+              {[
+                ['Origem', origin],
+                ['Plano', (c: Client) => c.plan],
+                ['Situação', (c: Client) => c.status],
+                ['Pagamento', (c: Client) => c.billingType],
+              ].map(([title, fn]) => (
+                <ReportTable
+                  key={String(title)}
+                  name={String(title) + ' · ' + period}
+                  columns={[String(title), 'Novos', 'Base atual', 'MRR atual']}
+                  rows={group(clients, (c) => (fn as (c: Client) => string)(c) || 'Sem registro').map(
+                    ([name, list]) => [
+                      name,
+                      list.filter(
+                        (c) => timestampToMillis(c.createdAt) >= start && timestampToMillis(c.createdAt) < end,
+                      ).length,
+                      list.length,
+                      brl(revenue(list.filter(recurring))),
+                    ],
+                  )}
+                />
+              ))}
+            </>
+          ) : tab === 'income' && !ledger ? (
+            <p>Recebimentos exigem acesso e dados do financeiro.</p>
+          ) : (
+            <Chart
+              title={(tab === 'income' ? 'Recebido' : 'Cadastros') + ' · ' + period + ' por intervalo'}
+              data={chart}
+              currency={tab === 'income'}
+            />
+          )}
+          {detail && (
+            <Drawer title={detail[0]} onClose={() => explain(undefined)}>
+              <p>{detail[3]}</p>
+            </Drawer>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -9,7 +9,6 @@ export const streams = {
     'checkout_started',
     'message_received',
     'comment_received',
-    'referral_registered',
   ],
   asaas: ['payment_confirmed', 'refund_confirmed', 'subscription_renewed', 'cancellation'],
   operations: [

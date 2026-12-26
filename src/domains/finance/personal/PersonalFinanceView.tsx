@@ -429,7 +429,7 @@ function PersonalFinance({ uid }: { uid: string }) {
           {section === 'overview' && <MonthlyReview key={month} month={month} entries={entries} discreet={device.discreet}
             statement={openSpending} investments={() => setSection('investments')}
             recurrences={() => { setCalendarPage('recurrences'); setSection('calendar'); }} />}
-          {section === 'overview' && <OverviewWidgets uid={uid} date={currentDate} month={month} balance={total}
+          {section === 'overview' && <OverviewWidgets openPlanning={()=>setSection('planning')} uid={uid} date={currentDate} month={month} balance={total}
             accounts={currentAccounts} entries={entries} invoices={invoices} cards={cards} compact={device.compact} discreet={device.discreet}
             canPay={online && currentAccounts.length > 0} openWallet={openWallet} openSpending={openSpending}
             openAgenda={() => { setCalendarPage('days'); setSection('calendar'); }}

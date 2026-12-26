@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPlanPrice, getSetupPrice, calculateDiscount } from './helpers';
+import { getPlanPrice, getSetupPrice, contractedPrice } from './helpers';
 import { Client } from './types';
 
 describe('Helpers (Billing Logic)', () => {
@@ -39,29 +39,10 @@ describe('Helpers (Billing Logic)', () => {
     });
   });
 
-  describe('calculateDiscount', () => {
-    const mockClients: Client[] = [
-      { id: 'ref1', referredBy: 'referrer-id', status: 'Ativo', referralConfirmed: true } as Client,
-      { id: 'ref2', referredBy: 'referrer-id', status: 'Ativo', referralConfirmed: true } as Client,
-      { id: 'ref3', referredBy: 'other-referrer', status: 'Ativo', referralConfirmed: true } as Client,
-    ];
-
-    it('should calculate R$ 100 per active referral', () => {
-      const referrer = { id: 'referrer-id', plan: 'Profissional', billingCycle: 'MONTHLY' } as Client;
-      // 2 referrals = 200 discount
-      expect(calculateDiscount(referrer, mockClients)).toBe(200);
-    });
-
-    it('should limit discount to 50% of the plan price', () => {
-      // Plan price for Ecossistema Essencial = 397. 50% = 198.5
-      const referrer = { id: 'referrer-id', plan: 'Ecossistema Essencial', billingCycle: 'MONTHLY' } as Client;
-      // 2 referrals (200) should be capped at 198.5
-      expect(calculateDiscount(referrer, mockClients)).toBe(198.5);
-    });
-
-    it('should return 0 if referralRewardType is commission', () => {
-      const referrer = { id: 'referrer-id', plan: 'Profissional', referralRewardType: 'commission' } as Client;
-      expect(calculateDiscount(referrer, mockClients)).toBe(0);
-    });
+  it('preserves recorded monthly discounts without awarding new ones', () => {
+    const client = { plan: 'Ecossistema Essencial', billingCycle: 'MONTHLY' } as Client;
+    expect(contractedPrice(client)).toBe(397);
+    expect(contractedPrice({ ...client, currentDiscount: 100 })).toBe(297);
+    expect(contractedPrice({ ...client, currentDiscount: 999 })).toBe(198.5);
   });
 });

@@ -158,7 +158,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('heading', { name: 'Segundo quadro' })).toBeVisible();
   await expect(page.locator('.tl-container')).toBeVisible();
   await expect(page.locator('.tl-shape')).toHaveCount(0);
-  for (const retiredPath of ['/people', '/team', '/contracts', '/ouvidoria', '/compliance-admin', '/morning']) {
+  for (const retiredPath of ['/people', '/team', '/contracts', '/ouvidoria', '/compliance-admin', '/morning', '/referrals']) {
     await page.goto(retiredPath);
     await expect(page).toHaveURL('/');
   }
@@ -181,7 +181,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByRole('button', {name:'Voltar à biblioteca',exact:true}).click();
 
   await page.goto('/projects');
-  await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
+  await visit19(page,'Hub Projects','Templates');
   await page.getByRole('button', {name:'Novo Template',exact:true}).click();
   await page.getByPlaceholder('Ex: Clínicas, Advocacia, Varejo').fill('Template modular');
   await page.getByPlaceholder('Cole o código HTML/CSS/JS do site completo aqui (copiado do Gemini Canvas, por exemplo)...').fill('<main>Template de regressão</main>');
@@ -190,7 +190,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('button', {name:'Cadastrar Template',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
   await page.reload();
-  await page.getByRole('button', {name:'Templates de Sites',exact:true}).click();
+  await visit19(page,'Hub Projects','Templates');
   await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
 
   await page.goto('/funnels/modular-test');
@@ -1039,7 +1039,7 @@ test('personal finance saves widget layout and masks values and charts', async (
   await expect(page.getByRole('region', { name: 'Próximos vencimentos' })).toContainText('Conta de energia');
   await page.getByRole('button', { name: /Moradia/ }).click();
   await expect(page.getByText('Gastos · Moradia')).toBeVisible();
-  await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
+  await visit19(page,'Finanças pessoais','Visão geral');
 
   await page.getByRole('button', { name: 'Personalizar' }).click();
   const customizer = page.getByRole('dialog', { name: 'Personalizar widgets' });
@@ -2032,4 +2032,54 @@ test('Hub 22 navega sem busca, captura no lugar e preserva o conteúdo', async (
  if(width!==820&&['Meu espaço','Biblioteca'].includes(name))await page.screenshot({path:'test-results/space22-'+width+'-'+name+'.png'});
  }
  }
+});
+
+test('Hub 24 mantém os destinos visíveis em celular, tablet e desktop',async({page,request})=>{
+  test.setTimeout(180000);
+  const {email,password}=await seedWorkspace(request,true);
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  const area=page.locator('[data-hub-scroll-area]');
+  await expect(area).toBeVisible();
+  for(const [path,title] of Object.entries({
+    settings:'Configurações',notifications:'Central de notificações',monitoring:'Disponibilidade dos sites',
+    analytics:'Resultados',projects:'Hub Projects',calendar:'Agenda',products:'Produtos',
+    'hub-ads':'HubAds',media:'Plano de ativação',wiki:'Hub Knowledge'
+  })){
+    await page.goto('/'+path);
+    await expect(area.getByRole('heading',{name:new RegExp(title,'i')}).first()).toBeVisible();
+    for(const width of [390,820,1366]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await expect.soft.poll(()=>area.evaluate(n=>n.scrollWidth-n.clientWidth),{message:path+' · '+width,timeout:2000}).toBeLessThanOrEqual(1);
+      if(width===390)await page.screenshot({path:'test-results/24-'+path+'.png'});
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Hub 24 alterna enquadramento e visão geral do Office em retrato',async({page,request})=>{
+  const {email,password}=await seedWorkspace(request);
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await expect(page.locator('[data-hub-scroll-area]')).toBeVisible();
+  await page.goto('/workspace/office');
+  const canvas=page.locator('.office-phaser-host canvas').first();
+  await expect(canvas).toBeVisible();
+  const height=()=>canvas.evaluate(n=>n.getBoundingClientRect().height);
+  await expect.poll(height).toBeGreaterThan(320);
+  await page.screenshot({path:'test-results/24-office.png'});
+  await page.getByRole('button',{name:'Visão geral',exact:true}).click();
+  await expect.poll(height).toBeLessThan(300);
+  await page.getByRole('button',{name:'Aproximar',exact:true}).click();
+  await expect.poll(height).toBeGreaterThan(320);
 });

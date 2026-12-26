@@ -389,7 +389,8 @@ function NetWorth({ data, finance, month, uid, discreet }: { uid:string; discree
     return { period, label: monthName(period).slice(0, 3), bank, assets, liabilities, worth: bank + assets - liabilities };
   });
   const current = rows.at(-1);
-  const previous = rows.at(-2);
+  const [comparison, compare] = useState('');
+  const previous = rows.slice(0,-1).find(row=>row.period===comparison) ?? rows.at(-2);
   if (!current) return null;
   const change = previous ? current.worth - previous.worth : null;
   const renderCompact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
@@ -402,7 +403,13 @@ function NetWorth({ data, finance, month, uid, discreet }: { uid:string; discree
         </div>
         <div>
           <p className="text-xl font-semibold tracking-tight tabular-nums text-text-main">{money(current.worth)}</p>
-          {change !== null && change !== 0 && <p className={'mt-1 text-xs ' + (change > 0 ? 'text-accent-success' : 'text-accent-error')}>{change > 0 ? '+' : ''}{money(change)} no mês</p>}
+          {previous && <label className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+            Comparar com
+            <HubSelect aria-label="Comparar patrimônio com" className={reportControl} value={previous.period} onChange={e=>compare(e.target.value)}>
+              {rows.slice(0,-1).reverse().map(row=><option value={row.period} key={row.period}>{monthName(row.period)}</option>)}
+            </HubSelect>
+          </label>}
+          {change !== null && <p className={'mt-1 text-xs ' + (change > 0 ? 'text-accent-success' : 'text-accent-error')}>{change > 0 ? '+' : ''}{money(change)} no período</p>}
         </div>
       </div>
       <dl className="mt-4 grid gap-2 min-[475px]:grid-cols-3">

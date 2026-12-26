@@ -54,3 +54,9 @@ A Central mostra Hoje, Resultados, Estratégia, Estrutura e Saúde. Cada grupo a
 ## Cobertura da navegação
 
 Siga a seção Hub Central 22.0 do [documento de design](../DESIGN.md). Ao criar um destino, inclua-o no catálogo utilizado por `src/app/explore/directory.ts` e valide o caminho visual no teste de navegador Hub 22. Respeite a permissão da rota mesmo para links provenientes de favoritos.
+
+## Hub 24.0
+
+Cada tela deve apresentar a tarefa principal no início e manter as demais opções acessíveis por navegação visível. Em larguras pequenas, agrupe destinos por assunto, quebre filtros em linhas ou use HubSelect. Não repita a seta do seletor no fundo. Tabelas e gráficos devem ter alternativa legível em telas estreitas. Separe última confirmação, dado ausente, estimativa e demonstração local. Indique onde a preferência é salva e ofereça desfazer para ajustes visuais imediatos.
+
+Antes da publicação, execute o teste “Hub 24” em tests/workspace-browser/workspace.spec.ts. Ele visita dez destinos autenticados em 390, 820 e 1366 pixels, verifica a largura da área principal, registra erros da página e salva capturas móveis para revisão. Uma tela sem estouro na raiz ainda pode ter controles cortados internamente. Confira também a navegação por teclado e a legibilidade dos estados vazios.

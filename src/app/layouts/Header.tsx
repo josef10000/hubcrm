@@ -30,20 +30,19 @@ export function Header({ currentPath, navigate }: HeaderProps) {
 
   const getPageTitle = () => {
     switch (currentPath) {
-      case '/analytics': return 'Analytics de Vendas';
+      case '/analytics': return 'Resultados da empresa';
       case '/calendar': return 'Agenda & Prazos';
-      case '/support': return 'Suporte & Tickets';
-      case '/finance': return 'Financeiro Estratégico';
+      case '/support': return 'Atendimento';
+      case '/finance': return 'Financeiro empresarial';
       case '/personal-finance': return 'Finanças Pessoais';
       case '/billing': return 'Cobrança & Asaas';
-      case '/projects': return 'Projetos & Sites';
+      case '/projects': return 'Hub Projects';
       case '/settings': return 'Configurações';
       case '/operations': return 'Integrações e Agentes';
-      case '/referrals': return 'Programa de Indicações';
       case '/products': return 'Catálogo de Produtos';
       case '/ecommerce': return 'Hub Commerce';
-      case '/icp': return 'Perfis de ICP';
-      case '/monitoring': return 'Automações & Uptime';
+      case '/icp': return 'Perfis de cliente ideal';
+      case '/monitoring': return 'Disponibilidade dos sites';
       case '/notifications': return 'Notificações';
       case '/offers': return 'Laboratório de Ofertas';
       case '/funnels': return 'Arquiteto de Funis';
@@ -53,7 +52,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
       case '/workspace/office': return 'Hub Office';
       case '/business': return 'Central de negócios';
       case '/growth': return 'Crescimento e jornada';
-      case '/wiki': return 'Wiki & Memória';
+      case '/wiki': return 'Hub Knowledge';
       default: return null;
     }
   };
@@ -64,7 +63,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
   return (
     <>
       <header
-        className="bg-black/25 backdrop-blur-2xl border-b border-white/10 px-6 py-3 flex items-center justify-between shrink-0 z-30 gap-4"
+        className="bg-black/25 backdrop-blur-2xl border-b border-white/10 px-3 sm:px-6 py-2 sm:py-3 flex items-center justify-between shrink-0 z-30 gap-2 sm:gap-4"
         role="banner"
       >
         <div className="flex items-center flex-1 min-w-0">
@@ -72,7 +71,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
             <button
               onClick={() => navigate('/')}
               className="mr-5 px-3.5 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-2xl transition-all flex items-center gap-2 group shadow-xl cursor-pointer"
-              aria-label="Sair da Wiki e voltar para o Hub Central"
+              aria-label="Sair do Hub Knowledge e voltar para o Hub Central"
             >
               <X size={16} className="group-hover:rotate-90 transition-transform" aria-hidden="true" />
               <span className="text-xs font-bold uppercase tracking-wider">Voltar</span>
@@ -80,17 +79,17 @@ export function Header({ currentPath, navigate }: HeaderProps) {
           )}
 
           {!isWiki && (
-            <div
+            <button type="button" aria-label="Voltar à visão executiva"
               onClick={() => navigate('/')}
-              className="flex items-center gap-2.5 mr-6 cursor-pointer group shrink-0"
+              className="flex items-center gap-2.5 mr-2 sm:mr-6 cursor-pointer group shrink-0"
             >
               <HubCentralLogo size={34} nameSize="sm" nameClassName="sm:text-xl" className="group-hover:scale-[1.03] transition-transform" />
-            </div>
+            </button>
           )}
 
           {isDashboard ? (
-            <div className="flex items-center gap-6 w-full flex-1 min-w-0">
-              <div className="flex items-center shrink-0 border-l border-white/10 pl-4 md:pl-6 gap-3">
+            <div className="flex items-center sm:gap-6 w-full flex-1 min-w-0">
+              <div className="hidden lg:flex items-center shrink-0 border-l border-white/10 pl-4 md:pl-6 gap-3">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-0.5">
                     {new Date().getHours() >= 5 && new Date().getHours() < 12
@@ -126,7 +125,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('hub:open-command-palette'))}
-                className="flex items-center justify-between w-full max-w-md bg-white/5 hover:bg-white/[0.08] border border-white/10 hover:border-primary-500/40 text-gray-400 hover:text-gray-200 text-xs rounded-2xl px-4 py-2 transition-all shadow-inner cursor-pointer group"
+                className="flex items-center justify-between min-w-0 w-full max-w-md bg-white/5 hover:bg-white/[0.08] border border-white/10 hover:border-primary-500/40 text-gray-400 hover:text-gray-200 text-xs rounded-2xl px-4 py-2 transition-all shadow-inner cursor-pointer group"
                 aria-label="Abrir busca rápida de clientes, agentes e módulos"
               >
                 <span className="flex items-center gap-2.5 truncate">

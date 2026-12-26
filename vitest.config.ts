@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     setupFiles: [],
-    exclude: ['tests/**', 'deploy/**', 'node_modules/**'],
+    exclude: ['work/**', 'tests/**', 'deploy/**', 'node_modules/**'],
   },
   resolve: {
     alias: {

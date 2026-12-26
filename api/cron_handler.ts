@@ -27,7 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!run) return res.status(400).json({ error: 'Invalid cron action' });
 
   const secret = action === 'finance' ? process.env.FINANCE_CRON_SECRET : process.env.CRON_SECRET;
-  const scheduledToken = action === 'daily' ? req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1] : undefined;
+  const scheduledToken = action === 'daily' || action === 'scheduler' ? req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1] : undefined;
   const credential = scheduledToken ?? req.query.secret;
   if (!matchesSecret(credential, secret)) return res.status(401).json({ error: 'Unauthorized' });
   if (action==='daily' && process.env.VERCEL_ENV==='production') {

@@ -1,9 +1,6 @@
 import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { StateCreator } from 'zustand';
-import { 
-  collection, doc, setDoc,
-  updateDoc, arrayUnion
-} from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, arrayUnion, runTransaction, increment } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { WikiArticle, WikiComment } from '@/types';
@@ -12,7 +9,7 @@ import { CRMStoreState } from '../types';
 export interface WikiSlice {
   wikiArticles: WikiArticle[];
   beginnerGuideArticleId: string;
-  
+
   handleSaveWikiArticle: (articleData: Partial<WikiArticle>, silent?: boolean) => Promise<void>;
   handleDeleteWikiArticle: (articleId: string) => Promise<void>;
   handleToggleWikiStar: (articleId: string) => Promise<void>;
@@ -20,31 +17,58 @@ export interface WikiSlice {
   handleMarkWikiArticleAsRead: (articleId: string) => Promise<void>;
 }
 
-export const createWikiSlice: StateCreator<
-  CRMStoreState,
-  [],
-  [],
-  WikiSlice
-> = (set, get) => ({
+export const createWikiSlice: StateCreator<CRMStoreState, [], [], WikiSlice> = (set, get) => ({
   wikiArticles: [],
   beginnerGuideArticleId: '',
 
   handleSaveWikiArticle: async (articleData, silent) => {
     const orgId = get().effectiveOrgId;
-    if (!orgId) return;
+    if (!orgId) {
+      if(silent)return;
+      toast.error('Aguarde o carregamento da organização.');
+      throw Error('Missing organization');
+    }
     try {
       const id = articleData.id || doc(collection(db, 'organizations', orgId, 'wikiArticles')).id;
-      await setDoc(doc(db, 'organizations', orgId, 'wikiArticles', id), {
-        ...articleData,
-        id,
-        updatedAt: Date.now(),
-        createdAt: articleData.createdAt || Date.now()
-      }, { merge: true });
-      if (!silent) {
-        toast.success('Artigo salvo!');
+      const ref = doc(db, 'organizations', orgId, 'wikiArticles', id);
+      // Passive reads must never overwrite recent edits or change the revision timestamp.
+      if (silent) {
+        await updateDoc(ref, { viewCount: increment(1) });
+        return;
       }
+      await runTransaction(db, async (tx) => {
+        const existing = articleData.id ? ((await tx.get(ref)).data() as WikiArticle | undefined) : undefined;
+        if (articleData.id && (!existing || existing.updatedAt !== articleData.updatedAt))
+          throw new Error('stale');
+        const revisions = existing?.revisions?.slice(0, 5) ?? [];
+        if (existing && (existing.title !== articleData.title || existing.content !== articleData.content)) {
+          const { title, content, updatedAt, authorName } = existing;
+          revisions.unshift({ title, content, updatedAt: updatedAt ?? 0, authorName: authorName ?? '' });
+          while (revisions.length > 5 || new Blob([JSON.stringify(revisions)]).size > 360000) revisions.pop();
+        }
+        tx.set(
+          ref,
+          {
+            ...articleData,
+            id,
+            revisions,
+            stars: existing?.stars ?? [],
+            viewCount: existing?.viewCount ?? 0,
+            updatedAt: Date.now(),
+            createdAt: existing?.createdAt || Date.now(),
+          },
+          { merge: true },
+        );
+      });
+      toast.success('Documento salvo.');
     } catch (err) {
-      console.error("[WikiSlice] Error saving wiki:", err);
+      if (silent) return;
+      toast.error(
+        err instanceof Error && err.message === 'stale'
+          ? 'Este documento mudou. Copie seu texto e reabra o documento.'
+          : 'Falha ao salvar o documento. Confira sua conexão e permissões.',
+      );
+      throw err;
     }
   },
 
@@ -55,7 +79,7 @@ export const createWikiSlice: StateCreator<
       await moveToTrash(orgId, 'wikiArticles', articleId);
       toast.success('Artigo removido.');
     } catch (err) {
-      console.error("[WikiSlice] Error deleting wiki:", err);
+      console.error('[WikiSlice] Error deleting wiki:', err);
     }
   },
 
@@ -63,20 +87,24 @@ export const createWikiSlice: StateCreator<
     const orgId = get().effectiveOrgId;
     const userId = get().currentUserId;
     if (!orgId || !userId) return;
-    
-    const article = get().wikiArticles.find(a => a.id === articleId);
+
+    const article = get().wikiArticles.find((a) => a.id === articleId);
     if (!article) return;
-    
+
     const stars = article.stars || [];
     const isStarred = stars.includes(userId);
-    const newStars = isStarred ? stars.filter(u => u !== userId) : [...stars, userId];
-    
+    const newStars = isStarred ? stars.filter((u) => u !== userId) : [...stars, userId];
+
     try {
-      await setDoc(doc(db, 'organizations', orgId, 'wikiArticles', articleId), { 
-        stars: newStars 
-      }, { merge: true });
+      await setDoc(
+        doc(db, 'organizations', orgId, 'wikiArticles', articleId),
+        {
+          stars: newStars,
+        },
+        { merge: true },
+      );
     } catch (err) {
-      console.error("[WikiSlice] Error toggling wiki star:", err);
+      console.error('[WikiSlice] Error toggling wiki star:', err);
     }
   },
 
@@ -87,7 +115,7 @@ export const createWikiSlice: StateCreator<
     await setDoc(doc(db, 'organizations', orgId, 'wikiArticles', articleId, 'comments', commentId), {
       ...comment,
       id: commentId,
-      createdAt: Date.now()
+      createdAt: Date.now(),
     });
   },
 
@@ -97,10 +125,10 @@ export const createWikiSlice: StateCreator<
     try {
       const profileRef = doc(db, 'profiles', userId);
       await updateDoc(profileRef, {
-        viewedWikiArticles: arrayUnion(articleId)
+        viewedWikiArticles: arrayUnion(articleId),
       });
     } catch (err) {
-      console.error("[WikiSlice] Error marking wiki as read:", err);
+      console.error('[WikiSlice] Error marking wiki as read:', err);
     }
   },
 });

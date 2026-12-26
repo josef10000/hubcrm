@@ -82,7 +82,6 @@ const SUBTYPE_STAGE_MAP: Record<string, number> = {
   team_training: 8,
   support_ticket: 8,
   nps_survey: 8,
-  referral_program: 8,
   testimonial_request: 8,
   contract_renewal: 8,
   hr_recruitment: 8,

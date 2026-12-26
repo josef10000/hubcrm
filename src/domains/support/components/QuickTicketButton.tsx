@@ -39,7 +39,7 @@ export function QuickTicketButton() {
       setMessage('');
       setIsOpen(false);
     } catch {
-      toast.error('Erro ao abrir ticket.');
+      toast.error('Erro ao abrir chamado.');
     } finally {
       setSubmitting(false);
     }
@@ -53,7 +53,7 @@ export function QuickTicketButton() {
         title="Abrir Ticket Rápido Interno"
       >
         <Zap size={16} />
-        Quick Ticket
+        Abrir chamado
       </button>
 
       {isOpen && (
@@ -65,7 +65,7 @@ export function QuickTicketButton() {
                   <Zap size={18} className="text-primary-400" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-white">Quick Ticket Interno</h3>
+                  <h3 className="font-bold text-white">Novo chamado interno</h3>
                   <p className="text-xs text-gray-500">Abre um chamado sem sair da tela</p>
                 </div>
               </div>

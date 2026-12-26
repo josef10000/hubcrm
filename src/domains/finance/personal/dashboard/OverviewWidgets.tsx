@@ -15,7 +15,7 @@ import CreditCardVisual from '../CreditCardVisual';
 import { privateFinanceLabel, useFinancePrivacy } from '../useFinancePrivacy';
 import { WidgetCustomizer } from './WidgetCustomizer';
 import { useWidgetLayout } from './useWidgetLayout';
-import { getBalanceTrend, getTopSpending, getUpcoming, widgetLabels, type WidgetId } from './dashboardModel';
+import { dailyOutlook, getBalanceTrend, getTopSpending, getUpcoming, widgetLabels, type WidgetId } from './dashboardModel';
 import './OverviewWidgets.css';
 
 const icons: Record<WidgetId, LucideIcon> = {
@@ -133,6 +133,7 @@ interface Props {
   openWallet: (cardId?: string) => void;
   openAgenda: () => void;
   openInvestments: () => void;
+  openPlanning: () => void;
   openSpending: (category: string | null) => void;
   createAccount: () => void;
   payExpense: (id: string) => Promise<void>;
@@ -141,7 +142,7 @@ interface Props {
 
 export default function OverviewWidgets({
   uid, date, month, balance, accounts, entries, invoices, cards, compact, discreet,
-  canPay, openWallet, openAgenda, openInvestments, openSpending, createAccount, payExpense, payInvoice,
+  canPay, openWallet, openAgenda, openPlanning, openInvestments, openSpending, createAccount, payExpense, payInvoice,
 }: Props) {
   const { layout, loaded, loadError, saveLayout } = useWidgetLayout(uid);
   const [editing, setEditing] = useState(false);
@@ -155,6 +156,7 @@ export default function OverviewWidgets({
     month === '1900-01' ? null : getMonthlySummary(shiftMonth(month, -1), entries),
   ], [entries, month]);
   const trend = useMemo(() => getBalanceTrend(accounts, entries, date, balance), [accounts, entries, date, balance]);
+  const outlook=useMemo(()=>dailyOutlook(date,balance,accounts,entries,invoices),[date,balance,accounts,entries,invoices]);
   const change = previous === null ? null : result.netCents - previous.netCents;
   const openStatement = () => openSpending(null);
 
@@ -178,6 +180,12 @@ export default function OverviewWidgets({
       {accounts.length > 0 ? <>
         <p className="finance-widget-muted"><Value masked={masked}>{accounts.length}</Value> {accounts.length === 1 ? 'conta ativa' : 'contas ativas'}</p>
         <BalanceTrend points={trend} masked={masked} />
+        {!masked&&<details className="text-xs">
+          <summary className="text-primary-400 cursor-pointer">Projeção diária · 30 dias</summary>
+          <p className="finance-widget-muted">Contas ativas e faturas em aberto a partir de hoje. Sem previsão de novos gastos.</p>
+          <div className="max-h-44 overflow-y-auto">{outlook.map(row=><div key={row.day} className="flex justify-between py-1"><span>{row.day.slice(5).split('-').reverse().join('/')}</span><strong>{money(row.balance)}</strong></div>)}</div>
+          <button type="button" className="text-primary-400 py-2" onClick={openPlanning}>Metas e patrimônio →</button>
+        </details>}
       </> : <p className="finance-widget-muted">O saldo aparece após cadastrar a primeira conta.</p>}
     </Widget>,
     due: <Widget id="due" action={openAgenda} actionLabel="Abrir agenda">

@@ -42,7 +42,7 @@ const fields = {
   day:['Tema diurno','Branco Elite','Laranja','Azul','Forest','Nordic'],
   night:['Tema noturno','Midnight','Preto absoluto','Minimalista','Forest','Roxo'],
 };
-export function AppearanceOptions(){
+export function AppearanceOptions({appearance=false}:{appearance?:boolean}={}){
   const {user} = useAuth();
   const {style,setStyle} = useUI();
   const [notice,setNotice] = useState('');
@@ -85,8 +85,8 @@ export function AppearanceOptions(){
     {[
       {name:'Leitura e movimento', keys:['font','scale','spacing','motion']},
       {name:'Fundo, vidro e Terra', keys:['background','lighting','particles','corners','blur','globe']},
-      {name:'Dock e tema automático', keys:['dock','size','magnify','schedule','day','night']},
-    ].map(group=><details key={group.name} className="rounded-xl border border-text-muted/15 px-3 py-2">
+      {name:'Dock',keys:['dock','size','magnify']},{name:'Tema automático',keys:['schedule','day','night']},
+    ].filter(g=>appearance===['Fundo, vidro e Terra','Tema automático'].includes(g.name)).map(group=><details key={group.name} className="rounded-xl border border-text-muted/15 px-3 py-2">
       <summary className="cursor-pointer py-1 text-sm font-medium text-text-main">{group.name}</summary>
       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
       {(group.keys as (keyof typeof fields)[]).map(key=>{
@@ -103,14 +103,14 @@ export function AppearanceOptions(){
       </div>
     </details>)}
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {style.schedule!=='manual' && (style.schedule==='clock'||!city) && (['sunrise','sunset'] as const).map(k=><label key={k} className="text-xs">{k==='sunrise'?'Início do dia':'Início da noite'}
+      {appearance&&style.schedule!=='manual' && (style.schedule==='clock'||!city) && (['sunrise','sunset'] as const).map(k=><label key={k} className="text-xs">{k==='sunrise'?'Início do dia':'Início da noite'}
         <input type="time" className="block px-3 rounded-lg" value={style[k]} onChange={e=>setStyle(parseAppearance({...style,[k]:e.target.value}))}/></label>)}
     </div>
     <p className="text-xs text-text-muted">{reducedMotion ? 'Seu dispositivo solicita redução de movimento. As animações CSS da interface acompanham essa preferência.' : 'A interface também respeita a preferência de redução de movimento do dispositivo.'}</p>
-    {style.schedule==='solar' && <div className="text-xs text-text-muted">A posição aproximada fica neste dispositivo. Sem ela, valem os horários manuais.
+    {appearance&&style.schedule==='solar' && <div className="text-xs text-text-muted">A posição aproximada fica neste dispositivo. Sem ela, valem os horários manuais.
       <button className="block text-primary-400 py-2" onClick={locate}>{city?'Atualizar localização':'Usar localização'}</button>
       {city&&<button onClick={()=>{localStorage.removeItem('hubcrm-solar');setCity(false);setStyle({...style,schedule:'clock'});setNotice('Localização apagada.');}}>Apagar localização</button>}</div>}
-    {style.background==='photo'&&<div className="text-xs space-y-2">
+    {appearance&&style.background==='photo'&&<div className="text-xs space-y-2">
       <input type="file" aria-label="Imagem local de fundo" accept="image/jpeg,image/webp,image/png" className="max-w-full" onChange={e=>photo(e.target.files?.[0])}/>
       <button className="block" onClick={()=>{localStorage.removeItem('hubcrm-wallpaper-'+user?.uid);window.dispatchEvent(new Event('hub-wallpaper'));setNotice('Imagem local removida.');}}>Remover imagem local</button>
     </div>}

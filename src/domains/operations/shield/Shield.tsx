@@ -98,6 +98,7 @@ export function Shield({ orgId, runtime, events, expires, stale }: Props) {
         afetada. As demais continuam operando.
       </p>
       <div className="flex flex-wrap gap-4 text-sm text-primary-400">
+        <Link to="/monitoring">Disponibilidade e incidentes dos sites ↗</Link>
         <Link to="/business?tab=ativos">Inventário de ativos ↗</Link>
         <Link to="/operations?tab=secrets">
           Hub Secrets{expires ? ' · ' + expires + ' vencendo em 30 dias' : ''} ↗

@@ -1,16 +1,13 @@
+import {CashCalendar,useFinancialDesk} from '../components/FinancialDesk';
 import { BusinessReview } from '../components/BusinessReview';
 import { SectionNav } from '@/shared/experience/SectionNav';
-import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { Link } from 'react-router-dom';
 import { PrivateChart, PrivateMoney, PrivateNumber, PrivateText } from '@/shared/components/PrivateValues';
-import React, { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, Trash2, PieChart, Activity, Target, Tag, Receipt } from 'lucide-react';
+import React, { useState } from 'react';
+import { TrendingUp, TrendingDown, DollarSign, PieChart, Activity, Target, Receipt } from 'lucide-react';
 import { useCRM } from '@crm';
-import { useCRMStore } from '@/store/useCRMStore';
 import { useAuth } from '@auth';
-import { useTransactions, useTransactionCategories, useBudgets, useCommissions } from '@/hooks/queries/useFinance';
-import { useClients } from '@/hooks/queries/useClients';
-import { getPlanPrice } from '@/helpers';
+import { useTransactions, useTransactionCategories, useBudgets } from '@/hooks/queries/useFinance';
 import { db } from '@/lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
@@ -31,16 +28,11 @@ export default function FinanceView() {
     newTransaction, 
     setNewTransaction, 
     effectiveOrgId, 
-    userProfile, 
     offers = [] 
   } = useCRM();
-  const { data: commissions = [] } = useCommissions();
-
-  const { data: clientsData } = useClients();
-  const clients = clientsData || [];
-  
   const { data: transactionsData, isPending: awaitingLedger, error: ledgerError } = useTransactions();
   const transactions = transactionsData || [];
+  const desk=useFinancialDesk(effectiveOrgId??'',user?.uid??'',transactions,offers);
   
   const { data: categoriesData } = useTransactionCategories();
   const transactionCategories = categoriesData || [];
@@ -74,9 +66,9 @@ export default function FinanceView() {
     </section>;
   }
 
-  const totalIncome = (transactions || []).filter(t => t.type === 'INCOME' && String(t.status || '').toUpperCase() === 'PAID').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+  const totalIncome = desk.filtered.filter(t => t.type === 'INCOME' && String(t.status || '').toUpperCase() === 'PAID').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
   
-  const totalExpenses = (transactions || []).filter(t => t.type === 'EXPENSE' && String(t.status || '').toUpperCase() === 'PAID').reduce((acc, t) => acc + t.amount, 0);
+  const totalExpenses = desk.filtered.filter(t => t.type === 'EXPENSE' && String(t.status || '').toUpperCase() === 'PAID').reduce((acc, t) => acc + t.amount, 0);
   const netProfit = totalIncome - totalExpenses;
   
   // Computar quantidade de despesas pendentes de conciliação (categoria "A Categorizar")
@@ -139,7 +131,7 @@ export default function FinanceView() {
         status: 'PAID',
         categoryId: transactionCategories.find(c => c.name === newTransaction.categoryName)?.id || '',
         categoryName: newTransaction.categoryName || 'Ferramentas',
-        clientId: newTransaction.clientId || undefined,
+        ...(newTransaction.clientId ? {clientId:newTransaction.clientId} : {}),
       };
 
       await setDoc(doc(db, 'organizations', effectiveOrgId, 'transactions', transactionId), transaction);
@@ -148,22 +140,6 @@ export default function FinanceView() {
     } catch (error) {
       console.error("Error adding transaction:", error);
       toast.error('Erro ao registrar lançamento.');
-    }
-  };
-
-  const handleDeleteTransaction = async (id: string) => {
-    if (!effectiveOrgId) return;
-    if (!hasPermission('MANAGE_FINANCE')) {
-      toast.error('Você não tem permissão para excluir lançamentos.');
-      return;
-    }
-
-    try {
-      await moveToTrash(effectiveOrgId, 'transactions', id);
-      toast.success('Lançamento removido!');
-    } catch (error) {
-      console.error("Error deleting transaction:", error);
-      toast.error('Erro ao remover lançamento.');
     }
   };
 
@@ -183,12 +159,17 @@ export default function FinanceView() {
           <div className="flex flex-wrap items-center justify-end gap-4 text-sm text-primary-400">
             {pendingConciliationCount > 0 && <button onClick={() => setActiveTab('conciliation')}><PrivateNumber value={pendingConciliationCount} /> a categorizar →</button>}
             {hasPermission('MANAGE_SETTINGS') && <Link to="/operations?tab=models">Custos de IA ↗</Link>}
+            {hasPermission('MANAGE_SETTINGS')&&<><Link to="/operations?tab=health">Infraestrutura ↗</Link><Link to="/admin?tab=cfo">Planejamento e tributos ↗</Link></>}
+            <Link to="/calendar">Agenda ↗</Link>
           </div>
         </div>
 
         {activeTab === 'resumo' ? (
           <>
-          <BusinessReview transactions={transactions} offers={offers} />
+          {desk.controls}
+          {desk.visible('review')&&<BusinessReview transactions={desk.filtered} offers={offers} />}
+          {desk.visible('calendar')&&<CashCalendar transactions={desk.filtered} />}
+          {desk.visible('totals')&&<> <h2 className="font-semibold">Totais pagos · todo o histórico</h2>
           <div className="hub-metric-grid grid grid-cols-1 sm:grid-cols-3 mb-8">
             <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">
@@ -200,18 +181,18 @@ export default function FinanceView() {
             
             <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">
-                <h3 data-hub-metric-label="true">Despesas Atuais</h3>
+                <h3 data-hub-metric-label="true">Despesas pagas</h3>
                 <div data-hub-metric-icon="true" className="text-red-400"><TrendingDown size={20} /></div>
               </div>
               <p data-hub-metric-value="true" data-hub-metric-tone="critical"><PrivateMoney value={totalExpenses} /></p>
-              <div data-hub-metric-note="true" className={`mt-2 ${budgetHealth > 100 ? 'text-red-400' : 'text-emerald-400'}`}>
+              <div hidden={desk.segmented} data-hub-metric-note="true" className={`mt-2 ${budgetHealth > 100 ? 'text-red-400' : 'text-emerald-400'}`}>
                 <PrivateText>{totalBudget > 0 ? `${budgetHealth.toFixed(0)}% do orçamento consumido` : 'Sem orçamento planejado'}</PrivateText>
               </div>
             </div>
 
             <div className="hub-metric-tile">
               <div className="flex items-center justify-between mb-4">
-                <h3 data-hub-metric-label="true">Lucro Líquido</h3>
+                <h3 data-hub-metric-label="true">Fluxo líquido</h3>
                 <div data-hub-metric-icon="true" className="text-blue-400"><DollarSign size={20} /></div>
               </div>
               <p data-hub-metric-value="true" data-hub-metric-tone={netProfit >= 0 ? 'success' : 'critical'}>
@@ -220,10 +201,11 @@ export default function FinanceView() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          </>}
+          <div className="grid grid-cols-1 gap-4">
             <div className="lg:col-span-1">
-              <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Novo Lançamento</h3>
+              <div className="hub-panel p-4">
+                <details><summary className="cursor-pointer font-semibold text-primary-400 mb-3">Registrar despesa</summary>
                 <PrivateChart>
                 <form onSubmit={handleAddTransaction} className="space-y-4">
                   <div>
@@ -260,22 +242,10 @@ export default function FinanceView() {
                     Lançar no Caixa
                   </button>
                 </form>
-                </PrivateChart>
+                </PrivateChart></details>
               </div>
             </div>
 
-            <div className="lg:col-span-2">
-              <div className="bg-black/40 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-lg h-full">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Desempenho da operação</h3>
-                        </div>
-                {<div className="grid sm:grid-cols-2 gap-4">
-                  <div className="rounded-2xl bg-emerald-500/5 border border-emerald-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Receitas registradas</p><p className="text-xl font-bold text-emerald-400"><PrivateMoney value={totalIncome} /></p><p className="mt-2 text-[11px] text-gray-500">Baseado nas entradas registradas como pagas no financeiro.</p></div>
-                  <div className="rounded-2xl bg-rose-500/5 border border-rose-500/10 p-5"><p className="text-xs text-gray-400 mb-2">Despesas registradas</p><p className="text-xl font-bold text-rose-400"><PrivateMoney value={totalExpenses} /></p><p className="mt-2 text-[11px] text-gray-500">Inclui despesas lançadas no caixa..</p></div>
-                  <div className="sm:col-span-2 rounded-2xl bg-white/5 border border-white/10 p-5"><p className="text-sm font-medium text-gray-200">Acompanhe o resultado por produto e campanha</p><p className="text-xs text-gray-500 mt-1">Use ROI e inteligência e Analytics de Vendas para comparar as vendas e os canais da operação.</p></div>
-                </div>}
-              </div>
-            </div>
           </div>
           </>
         ) : activeTab === 'dre' ? (

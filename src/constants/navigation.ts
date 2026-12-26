@@ -10,10 +10,8 @@ import {
   Globe,
   CreditCard,
   Wallet,
-  BarChart3,
   BookOpen,
   Bell,
-  Zap,
   LayoutGrid,
   FlaskConical,
   GitFork,
@@ -71,7 +69,7 @@ export const navGroups: NavigationGroup[] = [
     items: [
       { icon: MessageCircle, label: 'Central de Mensagens', path: '/chat' },
       { icon: Cpu, label: 'Integrações & Agentes', path: '/operations', permission: 'MANAGE_SETTINGS' },
-      { icon: Cpu, label: 'Automações & Uptime', path: '/monitoring' }
+      { icon: Cpu, label: 'Disponibilidade dos sites', path: '/monitoring' }
     ]
   },
   {
@@ -82,7 +80,7 @@ export const navGroups: NavigationGroup[] = [
       { icon: FlaskConical, label: 'Laboratório de Ofertas', path: '/offers' },
       { icon: GitFork, label: 'Arquiteto de Funis', path: '/funnels' },
       { icon: LayoutGrid, label: 'HubAds & Criativos', path: '/hub-ads' },
-      { icon: FolderGit2, label: 'Projetos & Sites', path: '/projects' }
+      { icon: FolderGit2, label: 'Hub Projects', path: '/projects' }
     ]
   },
   {
@@ -91,9 +89,8 @@ export const navGroups: NavigationGroup[] = [
     icon: Target,
     items: [
       { icon: Package, label: 'Catálogo de Produtos', path: '/products' },
-      { icon: Target, label: 'Perfis de ICP', path: '/icp' },
-      { icon: MessageCircle, label: 'Suporte & Tickets', path: '/support' },
-      { icon: Zap, label: 'Programa de Indicações', path: '/referrals' }
+      { icon: Target, label: 'Perfis de cliente ideal', path: '/icp' },
+      { icon: MessageCircle, label: 'Atendimento', path: '/support' },
     ]
   },
   {
@@ -118,9 +115,8 @@ export const navGroups: NavigationGroup[] = [
     icon: DollarSign,
     items: [
       { icon: Wallet, label: 'Finanças Pessoais', path: '/personal-finance' },
-      { icon: DollarSign, label: 'Financeiro Estratégico', path: '/finance', permission: 'MANAGE_FINANCE' },
+      { icon: DollarSign, label: 'Financeiro empresarial', path: '/finance', permission: 'MANAGE_FINANCE' },
       { icon: CreditCard, label: 'Cobrança & Asaas', path: '/billing', permission: 'MANAGE_FINANCE' },
-      { icon: BarChart3, label: 'Analytics de Vendas', path: '/analytics', permission: 'VIEW_REPORTS' }
     ]
   },
   {
@@ -128,7 +124,7 @@ export const navGroups: NavigationGroup[] = [
     label: 'Segundo Cérebro',
     icon: BookOpen,
     items: [
-      { icon: BookOpen, label: 'Wiki & Memória', path: '/wiki' },
+      { icon: BookOpen, label: 'Hub Knowledge', path: '/wiki' },
       { icon: Bell, label: 'Notificações', path: '/notifications' },
       { icon: Settings, label: 'Configurações', path: '/settings' }
     ]

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, type NavigateFunction } from 'react-router-dom';
-import { User, Wallet, Settings, Shield, LogOut } from 'lucide-react';
+import { User, Wallet, Settings, LogOut } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { toast } from 'sonner';
@@ -21,7 +21,7 @@ interface DockProfileMenuProps {
 
 const isValidPhotoURL = (url: unknown): url is string => typeof url === 'string' && url.trim() !== '' && url !== 'undefined' && url !== 'null' && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:'));
 
-export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfile, user, setProfileMenuOpen, navigate, hasPermission }: DockProfileMenuProps) {
+export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfile, user, setProfileMenuOpen, navigate }: DockProfileMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => { triggerRef.current = document.querySelector('[data-dock-profile-trigger]'); }, []);
@@ -104,18 +104,7 @@ export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfil
                     <span>Configurações & Tema</span>
                   </button>
 
-                  {hasPermission('MANAGE_SETTINGS') && (
-                    <button
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        navigate('/admin');
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer text-left"
-                    >
-                      <Shield size={14} className="text-primary-400" />
-                      <span>Configurações da Operação</span>
-                    </button>
-                  )}
+
 
                   <div className="h-px bg-white/10 my-1" />
 
