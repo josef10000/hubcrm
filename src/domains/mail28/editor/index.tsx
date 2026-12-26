@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useCRM } from '@crm';
 import { HubSelect } from '@/shared/components/HubSelect';
 import type { Ctx, Item } from '../contract';
@@ -22,9 +22,10 @@ const starters = [
   ['Newsletter', 'Destaques da semana', 'Olá, {{contact.first_name}}! Confira nossa seleção de artigos.'],
   ['Pós-venda', 'Obrigado pela compra', 'Se precisar de ajuda, responda a este e-mail.'],
 ];
-function eligible(ctx: Ctx, id: string) {
-  const target = ctx.items.find((i) => i.id === id);
-  return ctx.items.filter(
+function eligible(items: Item[], id: string) {
+  if (!id) return [];
+  const target = items.find((i) => i.id === id);
+  return items.filter(
     (c) =>
       c.kind === 'contact' &&
       c.status === 'confirmed' &&
@@ -41,7 +42,8 @@ function Workspace({ ctx, tab }: { ctx: Ctx; tab: string }) {
   const template = tab === 'Modelos',
     news = tab === 'Newsletters';
   const kind = template ? 'template' : 'campaign';
-  const { items, brand } = ctx;
+  const { brand } = ctx;
+  const items = useMemo(() => ctx.items.filter((i) => i.kind !== 'contact'), [ctx.items]);
   const campaigns = items.filter((i) => i.kind === 'campaign');
   const [editing, open] = useState(tab === 'Editor');
   const [busy, wait] = useState(false);
@@ -56,7 +58,10 @@ function Workspace({ ctx, tab }: { ctx: Ctx; tab: string }) {
   const valid =
     flags.every(([ok]) => ok) &&
     items.some((i) => ['list', 'segment'].includes(i.kind) && i.id === m.audienceId);
-  const recipients = eligible(ctx, m.audienceId);
+  const recipients = useMemo(
+    () => (ctx.role === 'editor' ? [] : eligible(ctx.items, m.audienceId)),
+    [ctx.items, ctx.role, m.audienceId],
+  );
   const html = render(m, brand.name, p);
   const planned = campaigns
     .filter((c) => c.scheduled && c.status !== 'cancelled')
@@ -152,7 +157,9 @@ function Workspace({ ctx, tab }: { ctx: Ctx; tab: string }) {
               ) && <small className="text-amber-500">Mesmo público em outra comunicação neste dia.</small>}
             </div>
           ))}
-        {!planned.some((c) => c.scheduled.startsWith(month)) && <p>Nenhuma edição planejada neste período.</p>}
+        {!planned.some((c) => c.scheduled.startsWith(month)) && (
+          <p>Nenhuma edição planejada neste período.</p>
+        )}
         <button onClick={() => ctx.go('Campanhas')}>Ver campanhas</button>
       </section>
     );
@@ -338,8 +345,8 @@ function Workspace({ ctx, tab }: { ctx: Ctx; tab: string }) {
                     </p>
                   ))}
                   <p>
-                    {recipients.length} confirmados na seleção carregada · autenticação do domínio, limites e
-                    entrega pendentes.
+                    {ctx.role !== 'editor' && recipients.length + ' confirmados na seleção carregada · '}{' '}
+                    autenticação do domínio, limites e entrega pendentes.
                   </p>
                 </details>
               )}
@@ -384,7 +391,9 @@ function Workspace({ ctx, tab }: { ctx: Ctx; tab: string }) {
               ))}
             </details>
           )}
-          <p className="text-sm text-text-muted">Salve antes de mudar de tela. Envio e IA aguardam conexão.</p>
+          <p className="text-sm text-text-muted">
+            Salve antes de mudar de tela. Envio e IA aguardam conexão.
+          </p>
         </>
       )}
     </section>
@@ -396,7 +405,10 @@ function Experiment({ ctx, campaigns }: { ctx: Ctx; campaigns: Item[] }) {
   const [message, tell] = useState('');
   const [busy, wait] = useState(false);
   const campaign = campaigns.find((c) => c.id === selected);
-  const ids = eligible(ctx, campaign?.audienceId).map((c) => c.id);
+  const ids = useMemo(
+    () => eligible(ctx.items, campaign?.audienceId).map((c) => c.id),
+    [ctx.items, campaign?.audienceId],
+  );
   return (
     <div className="space-y-4">
       <form

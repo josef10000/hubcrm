@@ -1,3 +1,4 @@
+import { uf } from './region';
 import type { Item } from '../contract';
 export const states: Record<string, string> = {
   pending: 'Aguardando confirmação',
@@ -18,6 +19,7 @@ export function match(c: Item, filter: Record<string, string> | Item) {
   const s = filter.kind === 'segment' ? filter.rule : filter;
   if (!s || typeof s !== 'object' || Array.isArray(s)) return false;
   return (
+    (!s.uf || uf(c.region) === s.uf) &&
     (!s.status || s.status === c.status) &&
     (!s.source || c.source === s.source) &&
     (!s.tag || c.tags?.includes(s.tag)) &&

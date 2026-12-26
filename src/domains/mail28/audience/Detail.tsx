@@ -103,7 +103,7 @@ export default function Detail({
             <input name="source" maxLength={100} defaultValue={c?.source || 'Manual'} />
           </label>
           <label>
-            Região
+            Região · UF ou cidade/UF
             <input name="region" maxLength={80} defaultValue={c?.region} />
           </label>
         </div>

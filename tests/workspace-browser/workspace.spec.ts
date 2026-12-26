@@ -2141,3 +2141,20 @@ test('Hub 28 alterna Audiência, E-mail e jornadas em celular',async({page,reque
  await expect.poll(()=>area.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
  }
 })
+
+test('Hub 28 link privado só revoga após clique e oculta token da URL',async({page})=>{
+ const actions:string[]=[]
+ await page.route('**/api/system_handler?action=preferences28',r=>{
+ const {op}=r.request().postDataJSON()
+ actions.push(op)
+ return r.fulfill({json:{brand:'Exemplo',done:op==='unsubscribe'}})
+ })
+ await page.goto('/preferencias/index.html#'+'a'.repeat(64))
+ const cancel=page.getByRole('button',{name:'Cancelar inscrição'})
+ await expect(cancel).toBeVisible()
+ expect(page.url()).not.toContain('#')
+ expect(actions).toEqual(['preview'])
+ await cancel.click()
+ await expect(page.getByRole('status')).toContainText('cancelada')
+ expect(actions).toEqual(['preview','unsubscribe'])
+})

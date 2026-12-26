@@ -1,3 +1,6 @@
+import { useMemo, useState } from 'react';
+import Heatmap from './Heatmap';
+import { statesBR } from './region';
 import type { Item } from '../contract';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { states } from './model';
@@ -14,18 +17,67 @@ export function Choice({
   onChange: (v: string) => void;
   empty?: string;
 }) {
+  const [term, find] = useState('');
+  const [page, move] = useState(0);
+  const entries = useMemo(() => Object.entries(choices), [choices]);
+  const many = entries.length > 100;
+  const results = useMemo(
+    () =>
+      many && term ? entries.filter(([, v]) => v.toLowerCase().includes(term.trim().toLowerCase())) : entries,
+    [entries, term, many],
+  );
+  const last = Math.max(0, Math.ceil(results.length / 100) - 1);
+  const current = Math.min(page, last);
+  const visible = results.slice(current * 100, current * 100 + 100);
+  if (value && !visible.some(([k]) => k === value))
+    visible.unshift([value, Object.hasOwn(choices, value) ? choices[value] : value]);
   return (
-    <label>
-      {label}
-      <HubSelect aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{empty}</option>
-        {Object.entries(choices).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v}
-          </option>
-        ))}
-      </HubSelect>
-    </label>
+    <div>
+      {many && (
+        <input
+          type="search"
+          value={term}
+          aria-label={'Filtrar opções de ' + label}
+          placeholder={'Filtrar opções de ' + label}
+          onChange={(e) => {
+            find(e.target.value);
+            move(0);
+          }}
+        />
+      )}
+      <label>
+        {label}
+        <HubSelect aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{empty}</option>
+          {visible.map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </HubSelect>
+      </label>
+      {many && (
+        <div className="flex gap-1 items-center flex-wrap">
+          <button
+            type="button"
+            aria-label={'Opções anteriores de ' + label}
+            disabled={!current}
+            onClick={() => move(current - 1)}
+          >
+            ←
+          </button>
+          <small>{results.length ? current + 1 + ' / ' + (last + 1) : 'Nenhum resultado'}</small>
+          <button
+            type="button"
+            aria-label={'Próximas opções de ' + label}
+            disabled={current >= last}
+            onClick={() => move(current + 1)}
+          >
+            →
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 export function Membership({ lists, selected = [] }: { lists: Item[]; selected?: string[] }) {
@@ -59,12 +111,24 @@ export function Rules({
   rule: Record<string, string>;
   set: (r: Record<string, string>) => void;
 }) {
-  const fields: Record<string, [string, Record<string, string>]> = {
-    source: ['Origem', Object.fromEntries(contacts.filter((c) => c.source).map((c) => [c.source, c.source]))],
-    tag: ['Tag', Object.fromEntries(contacts.flatMap((c) => (c.tags || []).map((t: string) => [t, t])))],
-    listId: ['Lista', Object.fromEntries(lists.map((l) => [l.id, l.name]))],
-    status: ['Situação', states],
-  };
+  const fields = useMemo<Record<string, [string, Record<string, string>]>>(
+    () => ({
+      uf: [
+        'Estado',
+        Object.fromEntries(
+          statesBR.map(([code, name]) => [code, name]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')),
+        ),
+      ],
+      source: [
+        'Origem',
+        Object.fromEntries(contacts.filter((c) => c.source).map((c) => [c.source, c.source])),
+      ],
+      tag: ['Tag', Object.fromEntries(contacts.flatMap((c) => (c.tags || []).map((t: string) => [t, t])))],
+      listId: ['Lista', Object.fromEntries(lists.map((l) => [l.id, l.name]))],
+      status: ['Situação', states],
+    }),
+    [contacts, lists],
+  );
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {Object.entries(fields).map(([k, [label, choices]]) => (
@@ -82,7 +146,9 @@ export function Rules({
 export function group(rows: Item[], key: string) {
   const m = new Map<string, Item[]>();
   for (const c of rows) {
-    const name = String((key === 'utm_campaign' ? c.capture?.campaign : c[key]) || 'Não informado');
+    const name = String(
+      (key === 'utm_campaign' ? c.utm_campaign || c.capture?.campaign : c[key]) || 'Não informado',
+    );
     if (!m.has(name)) m.set(name, []);
     m.get(name)!.push(c);
   }
@@ -91,6 +157,7 @@ export function group(rows: Item[], key: string) {
 export function Insights({ contacts }: { contacts: Item[] }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <Heatmap contacts={contacts} />
       {[
         ['source', 'Aquisição por origem'],
         ['utm_campaign', 'Campanhas de origem'],

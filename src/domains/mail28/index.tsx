@@ -10,13 +10,16 @@ import Audience from './audience';
 import Editor from './editor';
 import Journey from './journey';
 import './style.css';
+import BrandAccess from './BrandAccess';
+import Revenue from './Revenue';
+import Preferences from './Preferences';
 const audience = ['Contatos', 'Listas', 'Segmentos', 'Captação', 'Privacidade', 'Inteligência'];
 const editor = ['Campanhas', 'Editor', 'Newsletters', 'Modelos', 'Calendário', 'Experimentos'];
 const groups: Record<string, string[]> = {
   Campanhas: editor.slice(0, 5),
   Jornadas: ['Jornadas'],
   Relacionamento: ['Respostas', 'Contatos', 'Captação'],
-  Desempenho: ['Simulador', 'Experimentos', 'Entregabilidade'],
+  Desempenho: ['Simulador', 'Receita', 'Experimentos', 'Entregabilidade'],
 };
 async function api(body: object) {
   const r = await authFetch('/api/system_handler?action=mail28', {
@@ -28,14 +31,14 @@ async function api(body: object) {
   return r.json();
 }
 export default function Mail28() {
-  const { isOwner, orgId, uid } = useOrgQueryScope(),
+  const { orgId, uid } = useOrgQueryScope(),
     hidden = useHubPrivacy();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  if (!isOwner || hidden)
+  if (!uid || hidden)
     return (
       <p className="p-6">
-        {hidden ? 'Dados protegidos pelo modo privacidade.' : 'Acesso reservado ao proprietário.'}
+        {hidden ? 'Dados protegidos pelo modo privacidade.' : 'Entre com a conta da sua equipe.'}
       </p>
     );
   return (
@@ -56,11 +59,36 @@ function Workspace({
   params: URLSearchParams;
   nav: (s: string) => void;
 }) {
+  const { isOwner } = useOrgQueryScope();
   const [brands, set] = useState<Item[]>(),
     [error, warn] = useState(''),
     [adding, add] = useState(false);
   const brand = brands?.find((b) => b.id === params.get('brand')) || brands?.[0];
-  const tab = params.get('tab') || 'Visão geral';
+  const role = brand?.role || (isOwner ? 'owner' : 'none');
+  const restricted = role === 'analyst' || role === 'editor';
+  const canSee = (t: string) =>
+    t === 'Visão geral' ||
+    isOwner ||
+    (!['Permissões', 'Preferências', 'Receita', 'Entregabilidade', 'Conexões', 'Respostas'].includes(t) &&
+      (role === 'manager' || (role === 'editor' && editor.slice(0, 5).includes(t))));
+  const request = params.get('tab') || 'Visão geral';
+  const tab = canSee(request) ? request : 'Visão geral';
+  const scope =
+    tab === 'Visão geral'
+      ? 'summary'
+      : tab === 'Preferências'
+        ? 'preferences'
+        : tab === 'Jornadas'
+          ? 'journeys'
+          : tab === 'Captação'
+            ? 'capture'
+            : audience.includes(tab)
+              ? 'audience'
+              : tab === 'Calendário'
+                ? 'library'
+                : editor.includes(tab) || tab === 'Simulador'
+                  ? 'editor'
+                  : 'none';
   const path = (id: string, t: string, m = mail) =>
     (m ? '/mail?' : '/audience?') + new URLSearchParams({ brand: id, tab: t });
   const go = (t: string) => nav(path(brand?.id || '', t));
@@ -91,11 +119,12 @@ function Workspace({
             ))}
           </HubSelect>
         )}
-        {brand && <button onClick={() => add(!adding)}>{adding ? 'Fechar' : '+ Marca'}</button>}
+        {isOwner && brand && <button onClick={() => add(!adding)}>{adding ? 'Fechar' : '+ Marca'}</button>}
       </header>
       {error && <p role="alert">{error}</p>}
       {!brands && !error && <p role="status">Carregando marcas…</p>}
-      {(adding || brands?.length === 0) && (
+      {!isOwner && brands?.length === 0 && <p>Nenhuma marca liberada. Peça acesso ao proprietário.</p>}
+      {isOwner && (adding || brands?.length === 0) && (
         <form
           className="hub-panel grid gap-4 p-5 sm:grid-cols-2"
           onSubmit={async (e) => {
@@ -133,16 +162,35 @@ function Workspace({
           <button>Salvar marca</button>
         </form>
       )}
-      {brand && <Area key={brand.id} {...{ brand, mail, tab, go }} />}
+      {brand && (
+        <Area
+          key={brand.id + scope}
+          {...{ brand, mail, tab, go, role, canSee, scope, restricted }}
+          change={async (data) => {
+            const updated = await api({ ...data, brandId: brand.id });
+            set((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)));
+          }}
+        />
+      )}
     </div>
   );
 }
 function Area({
+  role,
+  canSee,
+  scope,
+  restricted,
+  change,
   brand,
   mail,
   tab,
   go,
 }: {
+  role: string;
+  canSee: (t: string) => boolean;
+  scope: string;
+  restricted: boolean;
+  change: (data: object) => Promise<void>;
   brand: Item;
   mail: boolean;
   tab: string;
@@ -150,13 +198,26 @@ function Area({
 }) {
   const [items, set] = useState<Item[]>(),
     [error, warn] = useState('');
+  const [metrics, count] = useState<Record<string, number>>();
   const seq = useRef(0);
   async function reload() {
     const n = ++seq.current;
+    if (scope === 'none') {
+      set([]);
+      return;
+    }
+    if (scope === 'summary') {
+      const r = await api({ op: 'summary', brandId: brand.id });
+      if (n !== seq.current) return;
+      count(r.summary);
+      set(r.items);
+      warn('');
+      return;
+    }
     let cursor = null;
     const rows: Item[] = [];
     do {
-      const r = await api({ op: 'list', brandId: brand.id, cursor });
+      const r = await api({ op: 'list', scope, brandId: brand.id, cursor });
       if (n !== seq.current) return;
       rows.push(...r.items);
       cursor = r.cursor;
@@ -184,7 +245,7 @@ function Area({
   const ctx: Ctx = {
     brand,
     items: items || [],
-    role: 'owner',
+    role,
     go,
     reload,
     save: (row) => mutate({ op: 'save', rows: [row] }),
@@ -201,11 +262,11 @@ function Area({
   const group = Object.keys(groups).find((k) => groups[k].includes(tab));
   const buttons = (tabs: string[], primary = false) => (
     <nav className="flex flex-wrap gap-1">
-      {tabs.map((t) => (
+      {tabs.filter(canSee).map((t) => (
         <button
           key={t}
           aria-pressed={primary && mail && group ? group === t : tab === t}
-          onClick={() => go(primary && mail ? groups[t]?.[0] || t : t)}
+          onClick={() => go(primary && mail ? groups[t]?.find(canSee) || t : t)}
         >
           {t}
         </button>
@@ -221,7 +282,10 @@ function Area({
           <ShieldCheck size={15} className="inline" /> Envios bloqueados
         </span>
       </div>
-      {buttons(['Visão geral', ...(mail ? Object.keys(groups) : audience), 'Conexões'], true)}
+      {buttons(
+        ['Visão geral', ...(mail ? Object.keys(groups) : audience), 'Conexões', 'Preferências', 'Permissões'],
+        true,
+      )}
       {mail && group && groups[group].length > 1 && buttons(groups[group])}
       {error && (
         <p role="alert">
@@ -232,21 +296,39 @@ function Area({
         !error && <p role="status">Consultando registros…</p>
       ) : (
         <div key={tab} className="space-y-4">
-          {audience.includes(tab) ? (
+          {tab === 'Permissões' ? (
+            <BrandAccess {...{ brand, change }} />
+          ) : tab === 'Receita' ? (
+            <Revenue brandId={brand.id} />
+          ) : tab === 'Preferências' ? (
+            <Preferences ctx={ctx} />
+          ) : audience.includes(tab) ? (
             <Audience ctx={ctx} tab={tab} />
           ) : editor.includes(tab) ? (
             <Editor ctx={ctx} tab={tab} />
           ) : tab === 'Jornadas' ? (
             <Journey ctx={ctx} />
           ) : (
-            <Report {...{ ctx, mail, tab }} />
+            <Report {...{ ctx, mail, tab, metrics, restricted }} />
           )}
         </div>
       )}
     </>
   );
 }
-function Report({ ctx, mail, tab }: { ctx: Ctx; mail: boolean; tab: string }) {
+function Report({
+  ctx,
+  mail,
+  tab,
+  metrics,
+  restricted,
+}: {
+  ctx: Ctx;
+  mail: boolean;
+  tab: string;
+  metrics?: Record<string, number>;
+  restricted: boolean;
+}) {
   const { items, go } = ctx;
   const contacts = items.filter((x) => x.kind === 'contact'),
     confirmed = contacts.filter((x) => x.status === 'confirmed').length;
@@ -324,39 +406,50 @@ function Report({ ctx, mail, tab }: { ctx: Ctx; mail: boolean; tab: string }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {Object.entries({
-          Contatos: contacts.length,
-          Confirmados: confirmed,
-          Campanhas: campaigns.length,
-          'Em revisão': campaigns.filter((x) => x.status === 'review').length,
-        }).map(([label, n]) => (
+        {Object.entries(
+          metrics || {
+            Contatos: contacts.length,
+            Confirmados: confirmed,
+            Campanhas: campaigns.length,
+            'Em revisão': campaigns.filter((x) => x.status === 'review').length,
+          },
+        ).map(([label, n]) => (
           <div className="hub-panel p-4" key={label}>
             {label}
             <strong className="block text-3xl">{n}</strong>
           </div>
         ))}
       </div>
-      <section className="hub-panel space-y-4 p-5">
-        <h2>{mail ? 'Planejar comunicação' : 'Organizar audiência'}</h2>
-        {buttonsFor(mail).map((t) => (
-          <button key={t} onClick={() => go(t)}>
-            {t} ↗
-          </button>
-        ))}{' '}
-        <Link to={mail ? '/funnels' : '/icp'}>{mail ? 'Funis' : 'Perfis de cliente ideal'} →</Link>
-      </section>
-      <h2>Atividade recente</h2>
-      {!items.length && <p>Nenhum registro nesta marca.</p>}
-      {items
-        .slice()
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, 8)
-        .map((i) => (
-          <div key={i.id} className="flex flex-wrap justify-between gap-2">
-            <span>{i.name}</span>
-            <small>{new Date(i.updatedAt).toLocaleString('pt-BR')}</small>
-          </div>
-        ))}
+      {restricted ? (
+        <p>
+          Seu perfil permite consultar os indicadores da marca.
+          {ctx.role === 'editor' && ' Edite o conteúdo em E-mail → Campanhas.'}
+        </p>
+      ) : (
+        <>
+          <section className="hub-panel space-y-4 p-5">
+            <h2>{mail ? 'Planejar comunicação' : 'Organizar audiência'}</h2>
+            {buttonsFor(mail).map((t) => (
+              <button key={t} onClick={() => go(t)}>
+                {t} ↗
+              </button>
+            ))}{' '}
+            <Link to={mail ? '/funnels' : '/icp'}>{mail ? 'Funis' : 'Perfis de cliente ideal'} →</Link>
+          </section>
+          <h2>Atividade recente</h2>
+          {!items.length && <p>Nenhum registro nesta marca.</p>}
+          {items
+            .slice()
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .slice(0, 8)
+            .map((i) => (
+              <div key={i.id} className="flex flex-wrap justify-between gap-2">
+                <span>{i.name}</span>
+                <small>{new Date(i.updatedAt).toLocaleString('pt-BR')}</small>
+              </div>
+            ))}
+        </>
+      )}
     </>
   );
 }

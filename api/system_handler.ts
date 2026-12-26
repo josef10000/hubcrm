@@ -15,6 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'preferences28': return await (await import('./_handlers/mailPreferences.js')).default(req,res);
       case 'mail28': case 'subscribe28': return (await import('./_handlers/mail28.js')).default(req,res);
       case 'my-access': {
         const {default:myAccess}=await import('./_handlers/myAccess.js');

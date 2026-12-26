@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Ctx, Item } from '../contract';
 import { Rules, Insights } from './fields';
 import { states, match, download } from './model';
@@ -19,18 +19,35 @@ function Panel({ ctx, tab }: Props) {
   const [selected, select] = useState('');
   const [error, tell] = useState('');
   const [busy, setBusy] = useState(false);
-  const by = (kind: string) => ctx.items.filter((i) => i.kind === kind);
-  const contacts = by('contact'),
-    lists = by('list');
+  const { contacts, lists, segments } = useMemo(
+    () => ({
+      contacts: ctx.items.filter((i) => i.kind === 'contact'),
+      lists: ctx.items.filter((i) => i.kind === 'list'),
+      segments: ctx.items.filter((i) => i.kind === 'segment'),
+    }),
+    [ctx.items],
+  );
   const segment = tab === 'Segmentos',
     groups = segment || tab === 'Listas',
     privacy = tab === 'Privacidade';
-  const options = segment ? by('segment') : lists;
+  const options = segment ? segments : lists;
   const current = options.find((i) => i.id === active);
-  const detail = contacts.find((i) => i.id === selected);
-  const filtered = contacts.filter(
-    (c) => match(c, rule) && [c.email, c.name].some((s) => s.toLowerCase().includes(term.trim().toLowerCase())),
+  const detail = (selected && contacts.find((i) => i.id === selected)) || undefined;
+  const query = term.trim().toLowerCase();
+  const filtered = useMemo(
+    () =>
+      contacts.filter(
+        (c) =>
+          match(c, rule) &&
+          (!query || c.email.toLowerCase().includes(query) || c.name.toLowerCase().includes(query)),
+      ),
+    [query, contacts, rule],
   );
+  const offset = Math.min(limit - 25, Math.max(0, Math.floor((filtered.length - 1) / 25) * 25));
+  function filter(r: Record<string, string>) {
+    setRule(r);
+    more(25);
+  }
   function load(item?: Item) {
     pick(item?.id || '');
     setRule(item ? (segment ? item.rule || {} : { listId: item.id }) : {});
@@ -89,7 +106,7 @@ function Panel({ ctx, tab }: Props) {
             </label>
             {segment ? (
               <>
-                <Rules contacts={contacts} lists={lists} rule={rule} set={setRule} />
+                <Rules contacts={contacts} lists={lists} rule={rule} set={filter} />
                 <small>
                   Todas as condições são aplicadas em conjunto. A seleção acompanha mudanças nos contatos.
                 </small>
@@ -125,7 +142,7 @@ function Panel({ ctx, tab }: Props) {
           </div>
           {!privacy && <button onClick={() => select('new')}>Adicionar contato</button>}
         </div>
-        {!groups && <Rules contacts={contacts} lists={lists} rule={rule} set={setRule} />}
+        {!groups && <Rules contacts={contacts} lists={lists} rule={rule} set={filter} />}
         <div className="flex items-center flex-wrap gap-2">
           <input
             className="flex-1 min-w-0"
@@ -161,7 +178,7 @@ function Panel({ ctx, tab }: Props) {
         </div>
         {!filtered.length && <p className="text-text-muted">Nenhum contato nesta seleção.</p>}
         <div className="divide-y divide-current/10">
-          {filtered.slice(0, limit).map((c) => (
+          {filtered.slice(offset, offset + 25).map((c) => (
             <button
               className="!flex w-full justify-between items-center !text-left gap-3 !py-3 flex-wrap"
               key={c.id}
@@ -187,7 +204,28 @@ function Panel({ ctx, tab }: Props) {
             </button>
           ))}
         </div>
-        {filtered.length > limit && <button onClick={() => more(limit + 25)}>Ver mais contatos</button>}
+        {filtered.length > 25 && (
+          <nav aria-label="Páginas de contatos" className="flex flex-wrap gap-2 items-center">
+            <button disabled={!offset} onClick={() => more(25)}>
+              Início
+            </button>
+            <button disabled={!offset} onClick={() => more(offset)}>
+              Anterior
+            </button>
+            <small>
+              {offset + 1}–{Math.min(offset + 25, filtered.length)} de {filtered.length}
+            </small>
+            <button disabled={offset + 25 >= filtered.length} onClick={() => more(offset + 50)}>
+              Próxima
+            </button>
+            <button
+              disabled={offset + 25 >= filtered.length}
+              onClick={() => more(Math.ceil(filtered.length / 25) * 25)}
+            >
+              Última
+            </button>
+          </nav>
+        )}
       </section>
     </div>
   );

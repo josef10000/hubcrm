@@ -1,21 +1,33 @@
+import { SUPER_ADMIN_EMAIL } from '../../shared/constants.js';
 import { it, vi, expect } from 'vitest';
 import handler from './mail28';
 import { db } from '../_utils/firebase';
 vi.mock('../_utils/authMiddleware', () => ({
-  verifyHubOwner: async () => 'tester28',
+  verifyAuth: async (req: any) => {
+    req.verifiedEmail = req.headers.actor ? 'staff28@example.org' : SUPER_ADMIN_EMAIL;
+    return req.headers.actor || 'tester28';
+  },
   checkRateLimit: async () => true,
 }));
 vi.mock('../_utils/firebase', async () => {
   const { initializeApp } = await import('firebase-admin/app');
   const { getFirestore } = await import('firebase-admin/firestore');
   if (!process.env.FIRESTORE_EMULATOR_HOST?.startsWith('127.0.0.1:')) return { db: null };
-  return { db: getFirestore(initializeApp({ projectId: 'demo-hub-workspace' }, 'test28')) };
+  return {
+    getFirebaseAdmin: () => ({
+      auth: () => ({
+        getUserByEmail: async () => ({ uid: 'staff028', emailVerified: true, email: 'staff28@example.org' }),
+      }),
+    }),
+    db: getFirestore(initializeApp({ projectId: 'demo-hub-workspace' }, 'test28')),
+  };
 });
 it.skipIf(!db)(
   'isola marcas, bloqueia aprovação mutável e mantém revogação',
   async () => {
     const profile = db.collection('profiles').doc('tester28');
     await profile.set({ orgId: 'demo' });
+    let actor = '';
     async function call(body: object, status = 200, action = 'mail28') {
       let code = 200;
       const res: any = {
@@ -29,7 +41,7 @@ it.skipIf(!db)(
         send() {},
       };
       const out = await handler(
-        { body, query: { action }, method: 'POST', headers: {}, socket: {} } as any,
+        { body, query: { action }, method: 'POST', headers: { actor }, socket: {} } as any,
         res,
       );
       expect(code).toBe(status);
@@ -66,6 +78,29 @@ it.skipIf(!db)(
     expect(captured).toHaveLength(1);
     expect(captured[0]).toMatchObject({ status: 'pending', utm_source: 'blog' });
     vi.unstubAllEnvs();
+    await db.collection('profiles').doc('staff028').set({ orgId: 'demo' });
+    for (const role of ['analyst', 'editor', 'manager']) {
+      await call({ op: 'grant', brandId, role, email: 'staff28@example.org' });
+      actor = 'staff028';
+      expect(
+        (await call({ op: 'brands' })).items.some((r) => r.id === brandId && r.role === role && !r.access),
+      ).toBe(true);
+      await call({ op: 'summary', brandId });
+      await call({ op: 'editBrand', brandId }, 403);
+      await call({ op: 'grant', brandId }, 403);
+      await call({ op: 'revenue', brandId }, 403);
+      await call({ op: 'save', brandId, rows: [approval] }, 403);
+      if (role === 'analyst') await call({ op: 'list', brandId }, 403);
+      else {
+        expect((await list()).some((i) => i.kind === 'contact')).toBe(role === 'manager');
+        await call({ op: 'save', brandId, rows: [{ kind: 'template', name: 'Test' }] });
+      }
+      actor = '';
+    }
+    await call({ op: 'revoke', brandId, target: 'staff028' });
+    actor = 'staff028';
+    await call({ op: 'list', brandId }, 403);
+    actor = '';
     await profile.update({ orgId: 'other' });
     await call({ brandId, op: 'list' }, 403);
   },

@@ -1,5 +1,5 @@
 import type { Ctx, Item } from '../contract';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Membership } from './fields';
 import { tagsOf } from './model';
 const esc = (s: string) =>
@@ -28,6 +28,13 @@ export function snippet(f: Item, origin: string) {
 export default function Capture({ ctx, lists }: { ctx: Ctx; lists: Item[] }) {
   const [busy, setBusy] = useState(false);
   const [message, tell] = useState('');
+  const counts = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const c of ctx.items)
+      if (c.kind === 'contact' && c.capture?.formId)
+        result.set(c.capture.formId, (result.get(c.capture.formId) || 0) + 1);
+    return result;
+  }, [ctx.items]);
   const forms = ctx.items.filter((i) => i.kind === 'form');
   const [id, edit] = useState('');
   const f = forms.find((i) => i.id === id);
@@ -92,8 +99,8 @@ export default function Capture({ ctx, lists }: { ctx: Ctx; lists: Item[] }) {
           inscrições públicas
         </label>
         <small>
-          A captação pública requer limite de acesso configurado. A confirmação de inscrição aguarda o provedor.
-          Após editar, substitua o código no site.
+          A captação pública requer limite de acesso configurado. A confirmação de inscrição aguarda o
+          provedor. Após editar, substitua o código no site.
         </small>
         <button disabled={busy}>Salvar formulário</button>
         {message && <small role="status">{message}</small>}
@@ -110,8 +117,7 @@ export default function Capture({ ctx, lists }: { ctx: Ctx; lists: Item[] }) {
           <div key={item.id} className="flex justify-between gap-3 flex-wrap items-center">
             <button onClick={() => edit(item.id)}>{item.name}</button>
             <small>
-              {item.active ? 'Ativo' : 'Inativo'} ·{' '}
-              {ctx.items.filter((c) => c.kind === 'contact' && c.capture?.formId === item.id).length} contatos
+              {item.active ? 'Ativo' : 'Inativo'} · {counts.get(item.id) || 0} contatos
             </small>
           </div>
         ))}

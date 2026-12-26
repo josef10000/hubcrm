@@ -1,8 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelResponse } from '@vercel/node';
 import { createHash, randomUUID } from 'node:crypto';
-import { db } from '../_utils/firebase.js';
-import { verifyHubOwner, checkRateLimit } from '../_utils/authMiddleware.js';
+import { db, getFirebaseAdmin } from '../_utils/firebase.js';
+import { verifyAuth, type AuthenticatedRequest, checkRateLimit } from '../_utils/authMiddleware.js';
+import { SUPER_ADMIN_EMAIL } from '../../shared/constants.js';
+import { isLegacyClientProfile } from '../../shared/access.js';
+import { revenue } from './mailRevenue.js';
 import { z } from 'zod';
 const id = z.string().regex(/^[a-zA-Z0-9_-]{8,128}$/);
 const email = z.string().trim().email().max(254);
@@ -26,7 +29,7 @@ const record = z
   })
   .passthrough();
 const clean = (s: unknown) => (typeof s === 'string' ? s.slice(0, 200) : '');
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: AuthenticatedRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   try {
@@ -83,16 +86,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
       return res.status(202).send('Solicitação recebida. A inscrição depende de confirmação.');
     }
-    const uid = await verifyHubOwner(req, res);
+    const uid = await verifyAuth(req, res);
+    const owner = req.verifiedEmail === SUPER_ADMIN_EMAIL;
     if (!uid) return;
     const org = (await db.collection('profiles').doc(uid).get()).get('orgId');
-    if (!org || org === 'pending') return res.status(403).end();
+    if (!req.verifiedEmail || !org || org === 'pending') return res.status(403).end();
+
+    function roleFor(data: FirebaseFirestore.DocumentData | undefined) {
+      if (!uid || !data || data.org !== org) return null;
+      if (owner) return 'owner';
+      const grant = data.access?.[uid];
+      return grant?.email === req.verifiedEmail && ['editor', 'manager', 'analyst'].includes(grant.role)
+        ? grant.role
+        : null;
+    }
+    function expose(d: FirebaseFirestore.DocumentData) {
+      const { access, ...publicBrand } = d;
+      return { ...publicBrand, role: roleFor(d), ...(owner ? { access: access || {} } : {}) };
+    }
     if (b.op === 'brands')
       return res.json({
-        items: (await brands.where('org', '==', org).limit(100).get()).docs.map((d) => d.data()),
+        items: (await brands.where('org', '==', org).limit(100).get()).docs.flatMap((d) =>
+          roleFor(d.data()) ? [expose(d.data())] : [],
+        ),
       });
-    if (b.op === 'brand') {
-      const d = brands.doc();
+    if (b.op === 'brand' || b.op === 'editBrand') {
+      if (!owner) return res.status(403).end();
+      const d = b.op === 'brand' ? brands.doc() : brands.doc(id.parse(b.brandId));
       const data = {
         id: d.id,
         org,
@@ -107,13 +127,80 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           .parse(b.color),
         niche: clean(b.niche),
       };
-      await d.create(data);
-      return res.json(data);
+      if (b.op === 'brand') {
+        await d.create(data);
+        return res.json(expose(data));
+      }
+      const old = (await d.get()).data();
+      if (old?.org !== org) return res.status(403).end();
+      const changes = db.batch();
+      changes.update(d, data);
+      changes.create(d.collection('audit').doc(), { uid, at: data.updatedAt, action: 'editBrand' });
+      await changes.commit();
+      return res.json(expose({ ...old, ...data }));
     }
     const brand = brands.doc(id.parse(b.brandId));
     const metadata = await brand.get();
-    if (metadata.get('org') !== org) return res.status(403).end();
+    const role = roleFor(metadata.data());
+    if (!role) return res.status(403).end();
+    if (b.op === 'grant' || b.op === 'revoke') {
+      if (!owner) return res.status(403).end();
+      const grant = b.op === 'grant';
+      const member = grant ? await getFirebaseAdmin().auth().getUserByEmail(email.parse(b.email)) : undefined;
+      const target = id.parse(grant ? member?.uid : b.target);
+      if (target === uid || ['__proto__', 'constructor', 'prototype'].includes(target)) throw Error();
+      if (grant && (!member?.emailVerified || !member.email || member.disabled)) throw Error();
+      const next = await db.runTransaction(async (t) => {
+        const existing = (await t.get(brand)).data();
+        if (!existing || existing.org !== org) throw Error();
+        const access = { ...existing.access };
+        if (grant) {
+          const recipient = (await t.get(db.collection('profiles').doc(target))).data();
+          if (!recipient || recipient.orgId !== org || isLegacyClientProfile(recipient)) throw Error();
+          access[target] = {
+            email: member?.email,
+            role: z.enum(['editor', 'analyst', 'manager']).parse(b.role),
+          };
+        } else delete access[target];
+        t.update(brand, { access });
+        t.create(brand.collection('audit').doc(), {
+          uid,
+          target,
+          at: Date.now(),
+          action: b.op,
+          role: access[target]?.role || null,
+        });
+        return { ...existing, access };
+      });
+      return res.json(expose(next));
+    }
+    if (b.op === 'revenue') {
+      if (!owner) return res.status(403).end();
+      return res.json(await revenue(org, brand.id));
+    }
+    if (b.op === 'summary') {
+      const all = brand.collection('items');
+      async function count(kind: string, status?: string) {
+        const q = all.where('kind', '==', kind);
+        return (await (status ? q.where('status', '==', status) : q).count().get()).data().count;
+      }
+      const [total, confirmed, campaigns, review, recent] = await Promise.all([
+        count('contact'),
+        count('contact', 'confirmed'),
+        count('campaign'),
+        count('campaign', 'review'),
+        owner || role === 'manager'
+          ? all.orderBy('updatedAt', 'desc').limit(8).select('name', 'updatedAt').get()
+          : null,
+      ]);
+      return res.json({
+        summary: { Contatos: total, Confirmados: confirmed, Campanhas: campaigns, 'Em revisão': review },
+        items: recent?.docs.map((d) => ({ id: d.id, ...d.data() })) || [],
+      });
+    }
+    if (role === 'analyst') return res.status(403).end();
     if (b.op === 'dns') {
+      if (!owner) return res.status(403).end();
       const host = String(metadata.get('sender')).split('@').pop()!.toLowerCase();
       if (!/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/.test(host)) throw Error();
       const { resolveTxt, resolveMx } = await import('node:dns/promises');
@@ -141,7 +228,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const ref = brand.collection('items');
     if (b.op === 'list') {
-      const q = ref.orderBy('__name__').limit(150);
+      const types: Record<string, string[]> = {
+        library: ['campaign', 'template', 'list', 'segment'],
+        journeys: ['campaign', 'list', 'journey'],
+        capture: ['list', 'form', 'contact'],
+        audience: ['list', 'segment', 'contact'],
+        editor: ['list', 'segment', 'contact', 'campaign', 'template', 'experiment'],
+        preferences: ['contact'],
+      };
+      const scope = role === 'editor' ? 'library' : String(b.scope);
+      const source = Object.hasOwn(types, scope) ? ref.where('kind', 'in', types[scope]) : ref;
+      const q = source.orderBy('__name__').limit(1000);
       const docs = (await (b.cursor ? q.startAfter(id.parse(b.cursor)) : q).get()).docs;
       let bytes = 0;
       const items = [];
@@ -149,14 +246,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const data = doc.data();
         bytes += Buffer.byteLength(JSON.stringify(data));
         if (bytes > 3000000) break;
+        delete data.preferenceKey;
         items.push(data);
       }
       return res.json({
         items,
-        cursor: items.length === 150 || items.length < docs.length ? items.at(-1)?.id : null,
+        cursor: items.length === 1000 || items.length < docs.length ? items.at(-1)?.id : null,
       });
     }
     const rows = b.op === 'remove' ? [] : z.array(record).min(1).max(100).parse(b.rows);
+    if (
+      !owner &&
+      (b.op !== 'save' ||
+        rows.some(
+          (r) => r.status === 'approved' || (role === 'editor' && !['campaign', 'template'].includes(r.kind)),
+        ))
+    )
+      return res.status(403).end();
     const batch = rows.map((r) => {
       if (r.kind === 'brand' || JSON.stringify(r).length > 200000) throw Error();
       const key =
@@ -168,6 +274,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let saved: unknown;
     await db.runTransaction(async (t) => {
       const now = Date.now();
+      if (!owner && roleFor((await t.get(brand)).data()) !== role) throw Error();
       if (b.op === 'remove') {
         const doc = ref.doc(id.parse(b.id)),
           old = (await t.get(doc)).data();
@@ -179,6 +286,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         batch.forEach((row, i) => {
           const r: Record<string, any> = row;
           const old = docs[i].data();
+          if (!old && rows[i].id && !owner) throw Error();
           if (old?.kind === 'campaign' && old.status === 'approved') throw Error();
           if (r.kind === 'campaign') {
             if (
@@ -214,6 +322,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (old && old.kind !== r.kind) throw Error();
           if (old && r.updatedAt && old.updatedAt !== r.updatedAt) throw Error();
           if (r.kind === 'contact') {
+            if (old?.redacted) throw Error();
+            delete r.redacted;
+            delete r.preferenceKey;
+            if (old?.preferenceKey) r.preferenceKey = old.preferenceKey;
             if (old && (!r.updatedAt || old.email !== r.email)) throw Error();
             if (['revoked', 'blocked'].includes(old?.status)) r.status = old?.status;
             else if (!['blocked', 'revoked'].includes(r.status))
@@ -232,6 +344,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         action: batch.length ? 'save' : 'remove',
       });
     });
+    if (saved) delete (saved as Record<string, unknown>).preferenceKey;
     return res.json({ id: batch[0]?.id || b.id, saved });
   } catch {
     return res.status(400).json({ error: 'Confira os campos e atualize a base antes de tentar novamente.' });

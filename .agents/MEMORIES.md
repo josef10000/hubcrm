@@ -1464,3 +1464,6 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 
 ## Audiência e E-mail 27–28
 - Tag retorno-pre-hub-central-27.0 em 68434ca. Áreas /audience e /mail na dock de Negócios. Acesso verificado do proprietário, isolamento por marca e formulários pendentes. Sem transporte de marketing. Não habilitar envio sem checklist de docs/AUDIENCIA_28.md e piloto.
+
+## Audiência e E-mail 28.1
+- Tag retorno-pre-28.1 em 80f44e7. Perfis por marca com e-mail verificado, editor sem contatos e analista agregado. Preservar bloqueios e descadastros nas migrações. Link privado apenas por fragmento e confirmação explícita. Teste de 20 mil registros é local. Atribuição de checkout não equivale a cliques do provedor. Documentação em docs/AUDIENCIA_28.md.
