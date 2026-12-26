@@ -1,9 +1,12 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
+import {useHubPrivacy} from '@/shared/hooks/useHubPrivacy'
+import {Page as Trash38} from '@/shared/components/Trash38'
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArchiveRestore, ArrowDownToLine, FileCheck2, FileJson, FileSpreadsheet, History,
   ListFilter, Printer, ScanLine, Trash2, Upload, WandSparkles,
 } from 'lucide-react';
-import { addDoc, collection, deleteDoc, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { addDoc, collection, onSnapshot, query, where } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { db } from '@/lib/firebase';
 import { Button } from '@shared/design-system';
@@ -251,7 +254,7 @@ function QuickTemplates({ uid, draft, onUse, disabled }: { uid: string; draft: s
     if (!selected) return;
     setSaving(true);
     try {
-      await deleteDoc(doc(db, 'personalFinance', uid, 'tools', selected.id));
+      await moveToTrash(uid,'tools',selected.id);
       setActiveId('');
       toast.success('Modelo removido');
     } catch { toast.error('Não foi possível remover o modelo.'); }
@@ -377,7 +380,7 @@ function ReceiptPanel({ uid, entries, startImport }: { uid: string; entries: Led
   }
 
   async function remove(id: string) {
-    try { await deleteDoc(doc(db, 'personalFinance', uid, 'tools', id)); toast.success('Comprovante removido'); }
+    try { await moveToTrash(uid,'tools',id); toast.success('Comprovante removido'); }
     catch { toast.error('Não foi possível remover o comprovante.'); }
   }
 
@@ -553,10 +556,13 @@ export default function FinanceToolsView({ uid, finance, month }: Props) {
     return requested === 'activity' || requested === 'files' ? requested : 'import';
   });
   const [prefill, setPrefill] = useState('');
+  const hidden38=useHubPrivacy()
+  const [bin,setBin]=useState(false)
   const ruleState = useFinanceRules(uid, tab === 'import' || tab === 'rules');
   const entries = useMemo(() => [...finance.entries].sort((a, b) => b.date.localeCompare(a.date)), [finance.entries]);
   return (
     <section className="grid gap-4" aria-label="Ferramentas">
+      <details className="hub-panel p-3" onToggle={e=>setBin(e.currentTarget.open)}><summary className="cursor-pointer">Lixeira pessoal</summary>{bin&&!hidden38&&<Trash38 orgId={uid} uid={uid} scope="finance"/>}</details>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ferramentas financeiras">
         {tabs.map(([key, label, Icon]) => (
           <Button key={key} variant={key === tab ? 'secondary' : 'ghost'} className={`gap-2 rounded-xl ${key === tab ? 'text-primary-500 ring-1 ring-primary-500/30' : ''}`}

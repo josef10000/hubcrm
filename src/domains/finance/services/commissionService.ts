@@ -1,4 +1,5 @@
-import { deleteDoc, doc, runTransaction } from 'firebase/firestore';
+import { moveToTrash } from '@/shared/growth/recoveryClient';
+import { doc, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 function commissionRef(orgId: string, commissionId: string) {
@@ -18,5 +19,5 @@ export async function markCommissionPaid(orgId: string, commissionId: string) {
 }
 
 export function deleteCommission(orgId: string, commissionId: string) {
-  return deleteDoc(commissionRef(orgId, commissionId));
+  return moveToTrash(orgId,'commissions',commissionId);
 }

@@ -1,5 +1,6 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useEffect, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { assertDate, MAX_AMOUNT_CENTS } from '../ledger';
 import { withMonthlyQuote } from './investmentPerformance';
@@ -188,6 +189,6 @@ export function useAnalysisData(uid: string) {
 
   return {
     assets, settings, error, loading: !assetsLoaded || !settingsLoaded,
-    saveAsset, saveMaintenance, saveSettings, deleteAsset: (id: string) => deleteDoc(doc(assetsCollection(), id)),
+    saveAsset, saveMaintenance, saveSettings, deleteAsset: (id: string) => moveToTrash(uid,'assets',id),
   };
 }

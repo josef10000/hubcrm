@@ -1,13 +1,24 @@
+import { monthly38 } from '../../src/shared/channel38.js';
 import { db } from '../_utils/firebase.js';
 export async function passport(org: string, id: string) {
   const root = db.collection('organizations').doc(org);
   const brands = await db.collection('mail28Brands').where('org', '==', org).limit(101).get();
-  const [offer, orders, pieces, launch, ...campaigns] = await Promise.all([
+  const [offer, orders, pieces, launch, costs, ...campaigns] = await Promise.all([
     root.collection('offers').doc(id).get(),
     root
       .collection('orders')
       .where('offerId', '==', id)
-      .select('amount', 'currency', 'status', 'paidAt', 'attribution.utmSource')
+      .select(
+        'amount',
+        'currency',
+        'status',
+        'paidAt',
+        'attribution.utmSource',
+        'paymentId',
+        'refundCents',
+        'journey.identityConflict',
+        'journey.lastTouch',
+      )
       .limit(201)
       .get(),
     root
@@ -17,6 +28,7 @@ export async function passport(org: string, id: string) {
       .limit(201)
       .get(),
     root.collection('launch32').doc(id).get(),
+    root.collection('channelCosts38').doc(id).get(),
     ...brands.docs
       .slice(0, 100)
       .map((b) =>
@@ -72,6 +84,11 @@ export async function passport(org: string, id: string) {
         .reduce((sum, o) => sum + Math.round(o.amount * 100), 0) / 100,
   );
   return {
+    economics: {
+      ...monthly38(orders.docs.slice(0, 200).map((d) => d.data())),
+      costs: Object.values(costs.data() || {}),
+      partial: orders.size > 200,
+    },
     launch: { checks: launch.get('checks') || [], version: launch.get('version') || 0 },
     channels: [
       ...paid.reduce<Map<string, number>>((map, o) => {

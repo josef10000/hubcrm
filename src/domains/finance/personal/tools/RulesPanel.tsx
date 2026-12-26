@@ -1,6 +1,7 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
-import { addDoc, collection, deleteDoc, doc } from 'firebase/firestore';
+import { addDoc, collection, doc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { db } from '@/lib/firebase';
 import { Button } from '@shared/design-system';
@@ -29,7 +30,7 @@ export function RulesPanel({ uid, rules, ready, error }: { uid: string; rules: C
   }
 
   async function remove(id: string) {
-    try { await deleteDoc(doc(db, 'personalFinance', uid, 'tools', id)); toast.success('Regra removida'); }
+    try { await moveToTrash(uid,'tools',id); toast.success('Regra removida'); }
     catch { toast.error('Não foi possível remover a regra.'); }
   }
 

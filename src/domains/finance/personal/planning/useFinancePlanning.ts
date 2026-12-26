@@ -1,5 +1,6 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient'
 import { useEffect, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { assertCents, invoiceDueDate, monthOf, shiftMonth } from '../ledger';
 import {
@@ -221,6 +222,6 @@ export function useFinancePlanning(uid: string) {
 
   return {
     items, error, loading, save, copyBudgets, updateProgress, finishProvision, trackDebt, decideWish, distribute,
-    remove: (id: string) => deleteDoc(planRef(id)),
+    remove: (id: string) => moveToTrash(uid,'planning',id),
   };
 }

@@ -1,3 +1,4 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, updateDoc, deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { Lead, LeadActivity, LeadStatus } from '@/types';
@@ -91,7 +92,7 @@ export const leadService = {
    * Deletes a lead.
    */
   deleteLead: async (orgId: string, leadId: string) => {
-    return await deleteDoc(doc(db, 'organizations', orgId, 'leads', leadId));
+    return await moveToTrash(orgId,'leads',leadId);
   },
 
   /**

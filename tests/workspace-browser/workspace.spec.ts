@@ -2194,3 +2194,36 @@ test('Hub 30 mantém marca entre áreas e exibe estratégia em celular',async({p
  await page.getByRole('button',{name:'Voltar à empresa inteira'}).click()
  await expect(context).toContainText('Empresa')
 })
+
+test('Hub 38 sincroniza DNA ao reconectar após fechar o painel',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true)
+ await page.route('**/api/**',r=>r.fulfill({json:{}}))
+ let received=0
+ await page.route('**/api/system_handler?action=mail28',r=>{
+ const body=r.request().postDataJSON()
+ if(body.op==='dna31'){
+  if(body.dna.audience==='Público de teste'&&body.queueUid&&body.queueOrg&&body.queueId)received++
+  return r.fulfill({json:{ok:true}})
+ }
+ return r.fulfill({json:{items:[{name:'Marca piloto',id:'demo-pilot',updatedAt:12,productIds:['sample-product'],niche:'Cursos'}]}})
+ })
+ await page.goto('/')
+ await page.getByPlaceholder('seu@email.com').fill(email)
+ await page.locator('input[type=password]').fill(password)
+ await page.getByRole('button',{name:'Entrar Agora'}).click()
+ const context=page.getByRole('button',{name:'Contexto e detalhes'})
+ await context.click()
+ await selectHubOption(page.getByRole('combobox',{name:'Marca de trabalho'}),'demo-pilot')
+ await page.getByRole('button',{name:/Gerenciar marca/}).click()
+ await page.getByRole('button',{name:'DNA',exact:true}).click()
+ await page.getByLabel('Público e necessidades').fill('Público de teste')
+ await page.context().setOffline(true)
+ await page.getByRole('button',{name:'Salvar DNA'}).click()
+ await expect(page.getByText('DNA salvo na fila local.')).toBeVisible()
+ await page.keyboard.press('Escape')
+ await expect(page.getByText(/Sem conexão · 1 pendente/)).toBeVisible()
+ expect(received).toBe(0)
+ await page.context().setOffline(false)
+ await expect.poll(()=>received).toBe(1)
+ await expect(page.getByText(/Sincronização · 1 pendente/)).toHaveCount(0)
+})

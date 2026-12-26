@@ -110,6 +110,79 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         ...(owner ? { dna31: dna31 ?? null, access: access || {} } : {}),
       };
     }
+    const queueId = b.queueId === undefined ? undefined : z.string().uuid().parse(b.queueId);
+    if (queueId && (b.queueUid !== uid || b.queueOrg !== org)) return res.status(403).end();
+    if (b.op === 'channelReport38') {
+      if (!owner) return res.status(403).end();
+      const product = z
+        .string()
+        .regex(/^[^/]{1,180}$/)
+        .parse(b.productId);
+      const root = db.collection('organizations').doc(org);
+      if (!(await root.collection('offers').doc(product).get()).exists) return res.status(404).end();
+      const orders = await root
+        .collection('orders')
+        .where('offerId', '==', product)
+        .select(
+          'amount',
+          'currency',
+          'status',
+          'paidAt',
+          'attribution.utmSource',
+          'paymentId',
+          'refundCents',
+          'journey.identityConflict',
+          'journey.lastTouch',
+        )
+        .limit(5001)
+        .get();
+      if (orders.size > 5000)
+        return res
+          .status(422)
+          .json({
+            error:
+              'Histórico acima de 5.000 pedidos. A consolidação exige processamento no servidor de dados.',
+          });
+      const { monthly38 } = await import('../../src/shared/channel38.js');
+      return res.json(monthly38(orders.docs.map((d) => d.data())));
+    }
+    if (b.op === 'economics38') {
+      if (!owner) return res.status(403).end();
+      const product = z
+        .string()
+        .regex(/^[^/]{1,180}$/)
+        .parse(b.productId);
+      const cents = z.number().int().min(0).max(10000000000);
+      const rate = cents.max(10000);
+      const c = z
+        .object({
+          source: z.string().trim().min(1).max(100).toLowerCase(),
+          month: z.string().regex(/^20[0-9]{2}-(0[1-9]|1[012])$/),
+          fee: rate,
+          tax: rate,
+          unit: cents,
+          fixed: cents,
+          media: cents,
+        })
+        .strict()
+        .parse(b.costs);
+      const root = db.collection('organizations').doc(org);
+      const ref = root.collection('channelCosts38').doc(product);
+      const key = hash(JSON.stringify([c.month, c.source]));
+      const result = await db.runTransaction(async (t) => {
+        const [offer, current] = await t.getAll(root.collection('offers').doc(product), ref);
+        const prev = current.get(key);
+        if (!offer.exists) throw Error();
+        if (queueId && prev?.queueId === queueId) return prev;
+        if ((prev?.version || 0) !== b.version || (!prev && Object.keys(current.data() || {}).length >= 800))
+          throw Error();
+        const saved = { ...c, version: b.version + 1, queueId: queueId || null };
+        t.set(ref, { [key]: saved }, { merge: true });
+        t.create(ref.collection('history').doc(), { ...saved, at: Date.now(), uid });
+        return saved;
+      });
+      return res.json(result);
+    }
     if (b.op === 'launch32') {
       if (!owner) return res.status(403).end();
       const product = z
@@ -124,8 +197,9 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       const ref = root.collection('launch32').doc(product);
       const version = await db.runTransaction(async (t) => {
         const [offer, current] = await t.getAll(root.collection('offers').doc(product), ref);
+        if (queueId && current.get('queueId') === queueId) return current.get('version');
         if (!offer.exists || (current.get('version') || 0) !== b.version) throw Error();
-        const next = { checks, version: b.version + 1, at: Date.now(), uid };
+        const next = { queueId: queueId || null, checks, version: b.version + 1, at: Date.now(), uid };
         t.set(ref, next);
         t.create(ref.collection('history').doc(), next);
         return next.version;
@@ -160,8 +234,8 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           return 'Cadastro alterado. Atualize a lista.';
         const at = Date.now();
         if (b.op === 'deleteBrand') {
-          const tasks = db.collection('organizations').doc(org).collection('operationExecutions')
-          if (!(await t.get(tasks.where('brandId','==',ref.id).limit(1))).empty)
+          const tasks = db.collection('organizations').doc(org).collection('operationExecutions');
+          if (!(await t.get(tasks.where('brandId', '==', ref.id).limit(1))).empty)
             return 'Há um histórico de pedidos de agentes vinculado. Mantenha a marca arquivada.';
           if (b.confirm !== row.name) return 'Digite o nome exato da marca.';
           if (row.productIds?.length || Object.keys(row.access || {}).length)
@@ -282,9 +356,10 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         .parse(b.dna);
       await db.runTransaction(async (t) => {
         const current = (await t.get(brand)).data();
+        if (queueId && current?.dnaRequest === queueId) return;
         if (!current || roleFor(current) !== 'owner' || current.updatedAt !== b.version) throw Error();
         const at = Date.now();
-        t.update(brand, { dna31, updatedAt: at });
+        t.update(brand, { dnaRequest: queueId || null, dna31, updatedAt: at });
         t.create(brand.collection('audit').doc(), { action: 'dna31', uid, at });
       });
       return res.json({ ok: true });
@@ -299,6 +374,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       const productIds = [...new Set(products)];
       await db.runTransaction(async (tx) => {
         const current = await tx.get(brand);
+        if (queueId && current.get('portfolioRequest') === queueId) return;
         if (
           current.get('archivedAt') ||
           current.get('org') !== org ||
@@ -311,7 +387,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           );
           if (rows.some((d) => !d.exists)) throw Error();
         }
-        tx.update(brand, { productIds, goal, revision30: b.revision + 1 });
+        tx.update(brand, { portfolioRequest: queueId || null, productIds, goal, revision30: b.revision + 1 });
         tx.create(brand.collection('audit').doc(), {
           action: 'portfolio',
           at: Date.now(),

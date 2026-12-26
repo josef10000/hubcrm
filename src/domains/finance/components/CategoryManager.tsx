@@ -1,10 +1,11 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import React, { useState } from 'react';
 import { useCRM } from '@crm';
 import { useAuth } from '@auth';
 import { useTransactionCategories } from '@/hooks/queries/useFinance';
 import { useDialog } from '@auth';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { Plus, Trash2, Tag, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import type { TransactionCategory, TransactionType } from '@/types';
@@ -57,7 +58,7 @@ export default function CategoryManager() {
     });
     if (ok) {
       try {
-        await deleteDoc(doc(db, 'organizations', effectiveOrgId, 'transactionCategories', id));
+        await moveToTrash(effectiveOrgId,'transactionCategories',id);
         toast.success('Categoria excluída.');
       } catch (err) {
         toast.error('Erro ao excluir categoria.');

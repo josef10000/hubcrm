@@ -1,3 +1,4 @@
+import {Sync38} from './Sync38'
 import { authFetch } from '@/lib/authFetch';
 import type { Brand30 } from '@/shared/context26';
 import { useEffect, useCallback, lazy, Suspense, useState, useMemo, type ReactNode } from 'react';
@@ -12,7 +13,7 @@ import './context.css';
 const Drawer = lazy(() => import('./Drawer'));
 type Selection = { kind: Kind26; id: string; scope: string };
 export function ContextProvider({ children }: { children: ReactNode }) {
-  const { isOwner } = useOrgQueryScope();
+  const { isOwner,orgId,uid } = useOrgQueryScope();
   const { workspaceKey } = useUI();
   const { offers } = useCRM();
   const [selection, open] = useState<Selection>();
@@ -85,6 +86,7 @@ export function ContextProvider({ children }: { children: ReactNode }) {
   return (
     <WorkContext.Provider value={value}>
       {children}
+      {orgId&&uid&&isOwner&&<Sync38 key={JSON.stringify([orgId,uid])} org={orgId} uid={uid}/>}
       {selection?.scope === workspaceKey && (
         <Suspense
           fallback={

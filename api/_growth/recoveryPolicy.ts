@@ -2,6 +2,18 @@ import { recoveryKinds, type Kind } from '../../src/shared/recovery15.js';
 import { OperationsError } from '../_operations/errors.js';
 
 const permissions: Record<Kind, string[]> = {
+  notes: [],
+  planning: [],
+  supportRequests: ['MANAGE_SUPPORT'],
+  leads: ['MANAGE_LEADS'],
+  tags: ['MANAGE_CLIENTS', 'MANAGE_LEADS'],
+  icps: ['MANAGE_CLIENTS', 'MANAGE_LEADS'],
+  hubads_creatives: ['MANAGE_CLIENTS', 'MANAGE_LEADS'],
+  transactionCategories: ['MANAGE_FINANCE'],
+  commissions: ['MANAGE_FINANCE'],
+  ecommerce_store_links: ['MANAGE_SETTINGS'],
+  tools: [],
+  assets: [],
   offers: ['MANAGE_CLIENTS'],
   offer_blueprints: ['MANAGE_CLIENTS'],
   funnels: ['internal'],
@@ -26,6 +38,8 @@ export function canMove(kind: Kind, grants: unknown) {
   return permissions[kind].some((p) => p === 'internal' || (Array.isArray(grants) && grants.includes(p)));
 }
 export function checkSource(kind: Kind, data: Record<string, unknown>, version: unknown) {
+  if (kind === 'planning' && data.kind === 'distribution')
+    throw new OperationsError(403, 'kind', 'Distribuições não podem ser excluídas.');
   if (kind === 'enterpriseAutomations' && (data.enabled !== false || version !== data.revision))
     throw new OperationsError(409, 'active', 'Pause o fluxo, salve e recarregue antes de remover.');
   if ((kind === 'enterpriseExperiments' || kind === 'enterpriseScenarios') && data.version !== version)

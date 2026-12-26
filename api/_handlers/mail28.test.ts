@@ -91,17 +91,14 @@ it.skipIf(!db)(
     const launch = { op: 'launch32', productId: 'product30', checks: ['test'], version: 0 };
     await call(launch);
     await call(launch, 400);
-    await root
-      .collection('transactions')
-      .doc('linked')
-      .set({
-        type: 'INCOME',
-        status: 'PAID',
-        amount: 100,
-        gatewayFee: 3,
-        offerId: 'product30',
-        date: Date.now(),
-      });
+    await root.collection('transactions').doc('linked').set({
+      type: 'INCOME',
+      status: 'PAID',
+      amount: 100,
+      gatewayFee: 3,
+      offerId: 'product30',
+      date: Date.now(),
+    });
     expect(await call({ op: 'balance33', brandId })).toMatchObject({
       rows: [{ id: 'product30', income: 9700, expense: 0 }],
     });
@@ -120,6 +117,23 @@ it.skipIf(!db)(
       launch: { checks: ['test'] },
       channels: [['sem origem', 1990]],
     });
+    const costs = {
+      op: 'economics38',
+      productId: 'product30',
+      version: 0,
+      queueId: '8f9638a9-4d55-4cd5-bab8-7cd8338a0208',
+      queueUid: 'tester28',
+      queueOrg: 'demo',
+      costs: { month: '2026-10', source: 'blog', media: 1000, fixed: 0, unit: 10, fee: 100, tax: 0 },
+    };
+    await call(costs);
+    await call(costs);
+    await call({ ...costs, queueUid: 'other' }, 403);
+    await call({ ...costs, queueId: undefined }, 400);
+    expect(await call({ op: 'passport', productId: 'product30' })).toMatchObject({
+      economics: { costs: [{ version: 1, media: 1000 }] },
+    });
+    expect(await call({ op: 'channelReport38', productId: 'product30' })).toMatchObject({ skipped: 1 });
     const save = (row: object, status = 200) => call({ brandId, rows: [row] }, status);
     const list = async () => (await call({ brandId, op: 'list' })).items;
     const row = { kind: 'contact', name: 'A', email: 'a@example.org', status: 'confirmed' };

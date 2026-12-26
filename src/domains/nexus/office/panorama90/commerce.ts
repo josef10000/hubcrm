@@ -23,6 +23,24 @@ function storefront(c: Pen, p: CityProduct60, t: number, opening: boolean) {
   c.translate(-43, 12);
   c.transform(1, .51, 0, 1, 0, 0);
   const accent = opening ? '#ffdf64' : p.campaign ? '#ff798d' : p.brandColor || '#4de6cc';
+  const stage=p.stage38??0
+  if(stage>=3){
+    c.fillStyle='#203d50';c.fillRect(1,-38,37,14)
+    c.fillStyle='#426477';c.fillRect(0,-39,39,2)
+    for(let i=0;i<4;i++){
+      c.fillStyle=Math.floor(t/6+i)%4===0?'#517592':'#ffe7af'
+      c.fillRect(4+i*8,-35,6,8)
+      c.fillStyle='#344657';c.fillRect(4+i*8,-32,6,1)
+    }
+    if(stage>=4){
+      c.fillStyle='#b57c4a';c.fillRect(2,-42,33,3)
+      for(let i=0;i<7;i++){
+        c.fillStyle=i%2?'#42996d':'#86c168';c.fillRect(3+i*4,-45-i%3,5,4+i%3)
+      }
+      c.fillStyle='#f4d9ae';c.fillRect(31,-55,1,14)
+      c.fillStyle=accent;c.fillRect(32,-55,6+Math.round(Math.sin(t*3)) ,4)
+    }
+  }
   c.fillStyle = '#112e43';
   c.fillRect(0, -24, 39, 26);
   c.fillStyle = accent;
@@ -41,6 +59,17 @@ function storefront(c: Pen, p: CityProduct60, t: number, opening: boolean) {
   c.fillRect(24, -8, 12, 7);
   c.fillStyle = '#52a0b0';
   c.fillRect(17, -8, 5, 10);
+  if(stage>=1)for(const x of [2,29]){
+   c.fillStyle='#b56842';c.fillRect(x,0,8,3)
+   c.fillStyle='#61b377';c.fillRect(x-1,-2,9,3)
+   c.fillStyle='#ffe5a1';c.fillRect(x+2,-3,2,2)
+  }
+  if(stage>=2){
+   for(let i=0;i<8;i++){
+    c.fillStyle=Math.floor(t*2+i)%5===0?'#fff':'#ffc358'
+    c.fillRect(1+i*5,-10,2,2)
+   }
+  }
   c.restore();
   const visitors = Math.min(6, Math.ceil(Math.log10(1 + (p.visits ?? 0)) * 2));
   for (let i = 0; i < visitors; i++) {

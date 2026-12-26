@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { evolve38, history38 } from './growth38';
+import { useMemo, useEffect } from 'react';
 import { authFetch } from '@/lib/authFetch';
 import { useQuery } from '@tanstack/react-query';
 import { useOrgQueryScope } from '@/hooks/queries/useOrgQueryScope';
@@ -51,13 +52,23 @@ export function useCityData60(enabled: boolean): CityData60 | undefined {
       return labels;
     },
   });
+  const key = 'city38:' + JSON.stringify([orgId, uid]);
+  const data = allowed && query.isSuccess ? query.data : undefined;
+  const evolution = useMemo(() => (data ? evolve38(data, history38(key)) : null), [data, key]);
+  useEffect(() => {
+    if (!data || !evolution) return;
+    try {
+      const next = JSON.stringify([...evolve38(data, history38(key)).history]);
+      if (localStorage.getItem(key) !== next) localStorage.setItem(key, next);
+    } catch {
+      /* Browsers with unavailable storage retain the current frame only. */
+    }
+  }, [data, evolution, key]);
   return useMemo(
     () =>
-      !allowed || !query.isSuccess
-        ? undefined
-        : !shops.data
-          ? query.data
-          : { ...query.data, products: query.data.products.map((p) => ({ ...p, ...shops.data?.get(p.id) })) },
-    [allowed, query.isSuccess, query.data, shops.data],
+      data && evolution
+        ? { ...data, products: evolution.products.map((p) => ({ ...p, ...shops.data?.get(p.id) })) }
+        : undefined,
+    [data, evolution, shops.data],
   );
 }

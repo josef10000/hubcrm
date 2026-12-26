@@ -19,15 +19,26 @@ function retention(days: unknown) {
 export async function recovery15(org: string, uid: string, input: unknown, owner: boolean) {
   const body = record(input);
   const root = orgRef(org);
-  const personal = body.scope === 'appearance';
+  const finance = body.scope === 'finance';
+  const personal = body.scope === 'appearance' || finance;
   if (!owner && !personal && body.action !== 'move') denied();
-  const scope = personal ? db.collection('appearanceProfiles').doc(uid) : root;
+  const scope = finance
+    ? db.collection('personalFinance').doc(uid)
+    : personal
+      ? db.collection('appearanceProfiles').doc(uid)
+      : root;
   const bin = scope.collection('recovery15');
   const records = scope.collection('recoveryBodies15');
   const journal = scope.collection('recoveryHistory15');
   const config = scope.collection('recoveryPolicy15').doc('policy');
   const now = Date.now();
   function source(kind: Kind, id: string) {
+    if (kind === 'notes') {
+      if (body.scope !== 'appearance') denied();
+      return db.collection('profiles').doc(uid).collection('notes').doc(id);
+    }
+    if (finance !== (kind === 'assets' || kind === 'tools' || kind === 'planning')) denied();
+    if (finance) return scope.collection(kind).doc(id);
     if (personal !== (kind === 'appearance')) denied();
     return scope.collection(personal ? 'profiles' : kind).doc(id);
   }
@@ -77,9 +88,10 @@ export async function recovery15(org: string, uid: string, input: unknown, owner
     if (body.action === 'move') {
       const kind = kindOf(body.kind);
       const id = safeId(body.id);
-      if (!owner) {
+      if (!owner && !finance && kind !== 'notes') {
         const profile = (await tx.get(db.collection('profiles').doc(uid))).data();
-        if (!profile || profile.orgId !== org || org === 'pending' || isLegacyClientProfile(profile)) denied();
+        if (!profile || profile.orgId !== org || org === 'pending' || isLegacyClientProfile(profile))
+          denied();
         if (!canMove(kind, profile.permissions)) {
           const role = (await tx.get(root.collection('roles').doc(safeId(profile.roleId)))).data();
           if (!canMove(kind, role?.permissions)) denied();
@@ -95,8 +107,9 @@ export async function recovery15(org: string, uid: string, input: unknown, owner
       const item = bin.doc();
       const key = item.id;
       const name =
-        [data.name, data.title, data.description, data.label].find((v) => typeof v === 'string' && v.trim()) ||
-        'Sem título';
+        [data.name, data.title, data.description, data.label, data.pattern, data.category].find(
+          (v) => typeof v === 'string' && v.trim(),
+        ) || 'Sem título';
       const expiresAt = Timestamp.fromMillis(until);
       tx.create(item, { kind, name: String(name).slice(0, 120), at: now, until, expiresAt });
       tx.create(records.doc(key), { id, kind, data, expiresAt });

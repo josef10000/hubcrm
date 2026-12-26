@@ -10,11 +10,12 @@ export default function RecoveryCenter(){
       <p className="text-sm text-text-muted">Recupere os registros disponíveis. Ideias e finanças pessoais continuam nas lixeiras próprias.</p>
     </header>
     <Recovery/>
+    <Link to="/audience" className="block text-primary-400">Restaurar marcas em Audiência → Arquivadas</Link>
     <div className="grid gap-4 sm:grid-cols-2">
       <section className="hub-panel space-y-4 p-5">
         <Wallet className="text-primary-400"/>
         <h2 className="font-semibold">Financeiro pessoal</h2>
-        <p className="text-sm text-text-muted">Revise os lançamentos enviados à lixeira. Exclusões definitivas ficam fora dessa lista.</p>
+        <p className="text-sm text-text-muted">Em Ferramentas, abra Lixeira pessoal para bens, metas, regras e comprovantes. Para lançamentos, use a aba de atividade. Exclusões definitivas ficam fora dessa lista.</p>
         <Link className="block text-primary-400" to="/personal-finance?recover=activity">Restaurar lançamentos →</Link>
         <Link className="block text-primary-400" to="/personal-finance?recover=files">Exportar ou restaurar backup →</Link>
       </section>

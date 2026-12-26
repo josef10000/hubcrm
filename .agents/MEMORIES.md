@@ -1474,3 +1474,6 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 
 ## 31–37
 - Ver docs/HUB_31_37.md. DNA proprietário em uma única marca de Audiência, validação versionada em launch32, leitura financeira por oferta, integração de marca nas execuções e filtro do Akita. Estender o Estúdio e a expansão existentes. Restaurar em banco isolado com drill37.sh. Retorno retorno-pre-31.0.
+
+## 38
+- Retorno retorno-pre-38.0. Ver docs/HUB_38.md. Fila offline com escopo e versão para DNA, portfólio, lançamento e custos. Lixeiras privadas isoladas da empresarial. Custos mensais por origem no passaporte. Marcos urbanos pelo pico diário observado.

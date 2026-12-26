@@ -1,8 +1,9 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import React, { useState } from 'react';
 import { Tag as TagIcon, Plus, Trash2, X, Check, Palette } from 'lucide-react';
 import { useCRM } from '@crm';
 import { useDialog } from '@auth';
-import { collection, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { Tag } from '@/types';
@@ -63,7 +64,7 @@ export default function TagManager() {
     if (!ok) return;
 
     try {
-      await deleteDoc(doc(db, 'organizations', effectiveOrgId, 'tags', id));
+      await moveToTrash(effectiveOrgId,'tags',id);
       toast.success('Tag removida');
     } catch (e) {
       toast.error('Erro ao remover tag');

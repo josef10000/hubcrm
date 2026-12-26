@@ -8,3 +8,9 @@ test('checks 20k contact records and reports dangling offers without exposing da
  await assert.rejects(preflight([rows[0],rows[0]]))
  await assert.rejects(preflight([rows[0]],'organizations/o/orders'))
 })
+test('checks costs and launch references across organization boundaries',async()=>{
+ const rows=['organizations/a/channelCosts38/item','organizations/a/launch32/item','organizations/b/offers/item'].map(path=>JSON.stringify({path,data:{}}))
+ assert.equal((await preflight(rows)).missingProducts,2)
+ rows.push(JSON.stringify({path:'organizations/a/offers/item',data:{}}))
+ assert.equal((await preflight(rows)).missingProducts,0)
+})

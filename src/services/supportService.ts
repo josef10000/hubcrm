@@ -1,5 +1,6 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient'
 import { db } from '@/lib/firebase';
-import { collection, query, onSnapshot, doc, setDoc, deleteDoc, QuerySnapshot, DocumentData, serverTimestamp } from 'firebase/firestore';
+import { collection, query, onSnapshot, doc, setDoc, QuerySnapshot, DocumentData, serverTimestamp } from 'firebase/firestore';
 
 /**
  * Service to handle all Firestore operations related to Support Requests.
@@ -39,6 +40,6 @@ export const supportService = {
    * Deletes a support request.
    */
   deleteRequest: async (orgId: string, requestId: string) => {
-    return await deleteDoc(doc(db, 'organizations', orgId, 'supportRequests', requestId));
+    return await moveToTrash(orgId,'supportRequests',requestId);
   }
 };

@@ -1,5 +1,6 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { db } from '@/lib/firebase';
-import { collection, doc, setDoc, updateDoc, deleteDoc, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { CreativeEntity, CreativeMapper } from '../entities/creative.entity';
 
 export const hubadsService = {
@@ -87,7 +88,6 @@ export const hubadsService = {
    * Exclui um criativo do sistema
    */
   deleteCreative: async (orgId: string, creativeId: string): Promise<void> => {
-    const docRef = doc(db, 'organizations', orgId, 'hubads_creatives', creativeId);
-    await deleteDoc(docRef);
+    await moveToTrash(orgId,'hubads_creatives',creativeId);
   }
 };

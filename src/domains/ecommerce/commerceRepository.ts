@@ -1,6 +1,7 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import {logPrices} from './catalog19';
 import {consumeLots,expired,validateLayout} from './warehouse';
-import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { CommerceChannelSettings, CommerceOrder, CommerceProduct, CommerceStoreLink, CommerceSupplier, InventoryItem, InventoryMovement, PurchaseOrder, VariantStock } from './contracts';
 import { tracksInventory } from './contracts';
@@ -89,7 +90,7 @@ export async function getStoreLinks(orgId: string): Promise<CommerceStoreLink[]>
   return result.docs.map(item => ({ ...item.data(), id: item.id }) as CommerceStoreLink);
 }
 export async function deleteStoreLink(orgId: string, storeId: string) {
-  await deleteDoc(doc(root(orgId, 'ecommerce_store_links'), storeId));
+  await moveToTrash(orgId,'ecommerce_store_links',storeId);
 }
 export async function createPurchase(orgId: string, purchase: Omit<PurchaseOrder, 'id'>) {
   return (await addDoc(root(orgId, 'ecommerce_purchases'), purchase)).id;

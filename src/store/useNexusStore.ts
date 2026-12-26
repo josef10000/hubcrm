@@ -1,3 +1,4 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient'
 import { clean, mutateSpace, privateSpace, shareableBook } from './nexusPrivate';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -483,8 +484,7 @@ export const useNexusStore = create<NexusState>()(
     if (!uid) return;
 
     try {
-      const noteRef = doc(db, 'profiles', uid, 'notes', noteId);
-      await deleteDoc(noteRef);
+      await moveToTrash(uid,'notes',noteId);
     } catch (err) {
       Logger.error('[NexusStore] Falha ao excluir nota', err);
     }

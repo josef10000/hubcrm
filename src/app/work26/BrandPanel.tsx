@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { Channels38, type Report38 } from './Channels38';
+import { useWrite38 } from '@/shared/offline38';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BrandActions from '@/shared/components/BrandActions';
 import { authFetch } from '@/lib/authFetch';
@@ -42,6 +44,7 @@ export default function BrandPanel({ product, close }: { product: string; close:
 function Passport({ id, close }: { id: string; close: () => void }) {
   const { brands, setProductId } = useProductContext();
   const [data, set] = useState<{
+    economics?: Report38;
     launch?: { version: number; checks: string[] };
     channels?: [string, number][];
     steps?: Record<string, boolean>;
@@ -55,19 +58,18 @@ function Passport({ id, close }: { id: string; close: () => void }) {
   }>();
   const [busy, wait] = useState(false),
     [error, tell] = useState('');
-  const launchForm = useRef<HTMLFormElement>(null);
+  const write = useWrite38();
   const [queued, queue] = useState(false);
   const [saved, confirmSave] = useState(false);
   useEffect(() => {
     if (!queued) return;
-    const retry = () => {
+    const synced = () => {
       queue(false);
-      launchForm.current?.requestSubmit();
+      void fetchData();
     };
-    if (navigator.onLine) retry();
-    else window.addEventListener('online', retry, { once: true });
-    return () => window.removeEventListener('online', retry);
-  }, [queued]);
+    window.addEventListener('synced38', synced);
+    return () => window.removeEventListener('synced38', synced);
+  }, [queued, id]);
   async function fetchData() {
     wait(true);
     tell('');
@@ -144,32 +146,25 @@ function Passport({ id, close }: { id: string; close: () => void }) {
           )}
           {data.launch && (
             <form
-              ref={launchForm}
               key={data.launch.version}
               onChange={() => confirmSave(false)}
               className="space-y-2"
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (!navigator.onLine) {
-                  queue(true);
-                  return;
-                }
                 confirmSave(false);
                 const checks = new FormData(e.currentTarget).getAll('check');
                 wait(true);
                 tell('');
                 try {
-                  const r = await authFetch('/api/system_handler?action=mail28', {
-                    method: 'POST',
-                    body: JSON.stringify({
-                      op: 'launch32',
-                      productId: id,
-                      version: data.launch?.version,
-                      checks,
-                    }),
+                  const next = await write({
+                    op: 'launch32',
+                    productId: id,
+                    version: data.launch?.version,
+                    checks,
                   });
-                  if (!r.ok) throw Error();
-                  set({ ...data, launch: await r.json() });
+                  queue(!!next.queued);
+                  if (next.queued) return;
+                  set({ ...data, launch: next });
                   confirmSave(true);
                 } catch {
                   tell('Não foi possível salvar. Reabra o produto para conferir a versão atual.');
@@ -178,14 +173,7 @@ function Passport({ id, close }: { id: string; close: () => void }) {
                 }
               }}
             >
-              {queued && (
-                <p role="status">
-                  Sem rede. Mantenha o painel aberto para enviar as opções ao reconectar.{' '}
-                  <button type="button" onClick={() => queue(false)}>
-                    Cancelar envio
-                  </button>
-                </p>
-              )}
+              {queued && <p role="status">Salvo na fila local. Acompanhe em Sincronização.</p>}
               {saved && <p role="status">Validação salva.</p>}
               <strong>Validação manual · {data.launch.checks.length}/4</strong>
               {Object.entries({
@@ -209,6 +197,7 @@ function Passport({ id, close }: { id: string; close: () => void }) {
               </button>
             </form>
           )}
+          {data.economics && <Channels38 id={id} report={data.economics} />}
           {!!data.channels?.length && (
             <details>
               <summary>Receita bruta por origem UTM</summary>

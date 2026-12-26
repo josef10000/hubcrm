@@ -4,19 +4,28 @@ import { auth } from '@/lib/firebase';
 import { growthRequest } from './growthApi';
 import type { Kind } from '../recovery15';
 
-export function recoveryRequest<T>(org: string, scope: 'appearance' | 'org', input: Record<string, unknown>) {
+export function recoveryRequest<T>(
+  org: string,
+  scope: 'appearance' | 'org' | 'finance',
+  input: Record<string, unknown>,
+) {
   const user = auth.currentUser;
   const owner = user?.emailVerified && user.email === SUPER_ADMIN_EMAIL;
-  return growthRequest<T>(org, owner ? 'recovery' : 'recovery-member', { ...input, scope });
+  return growthRequest<T>(org, owner && scope === 'org' ? 'recovery' : 'recovery-member', {
+    ...input,
+    scope,
+  });
 }
 
 export async function moveToTrash(org: string, kind: Kind, id: string, version?: number) {
   const user = auth.currentUser;
   if (!user) throw new Error('Entre novamente para continuar.');
-  const scope = kind === 'appearance' ? 'appearance' : 'org';
+  const finance = kind === 'tools' || kind === 'assets' || kind === 'planning';
+  if ((finance || kind === 'notes') && org !== user.uid) throw Error('Conta financeira alterada.');
+  const scope = finance ? 'finance' : kind === 'appearance' || kind === 'notes' ? 'appearance' : 'org';
   const { key } = await recoveryRequest<{ key: string }>(org, scope, { action: 'move', kind, id, version });
   if (!key) throw new Error('Movimentação não confirmada.');
-  if (scope === 'appearance' || (user.emailVerified && user.email === SUPER_ADMIN_EMAIL)) {
+  if (finance || scope === 'appearance' || (user.emailVerified && user.email === SUPER_ADMIN_EMAIL)) {
     toast.success('Registro enviado à lixeira.', {
       duration: 7000,
       action: {

@@ -49,6 +49,7 @@ export function CityLedger60({progress:p,record}:{progress:Progress60;record:Ret
         {selected.cover&&/^https:\/\//.test(selected.cover)&&<img src={selected.cover} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true;}}/>}
         <small>{categories60[selected.kind]} · {level&&district>=0?districts60[district]:'Vitrine da cidade'}</small>
         <h3>{selected.name}</h3>
+        {selected.stage38!==undefined&&<p>{['Vitrine inicial','Primeira venda · jardineiras','Dez vendas · marquise iluminada','Cinquenta vendas · segundo piso','Duzentas vendas · cobertura verde'][selected.stage38]}<br/>{selected.observed38} vendas observadas neste navegador · soma dos maiores totais diários vistos, não contábil.</p>}
         <p>Resultados de {dayLabel(p.data?.period??'')} · Brasília</p>
         <dl>{[['Vendas',selected.sales],['Receita',selected.revenue===undefined?undefined:money.format(selected.revenue)],['Visitas',selected.visits],['Checkouts',selected.checkouts]].map(([title,value])=>
           <div key={title}><dt>{title}</dt><dd>{value??'—'}</dd></div>)}</dl>

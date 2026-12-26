@@ -15,6 +15,7 @@ export async function preflight(lines,scope=null){
    paths.add(path)
    const parts=path.split('/')
    if(parts[0]==='organizations'&&parts[2]==='offers'&&parts.length===4)offers.add(path)
+   if(!scope&&parts[0]==='organizations'&&parts.length===4&&['channelCosts38','launch32'].includes(parts[2]))references.push('organizations/'+parts[1]+'/offers/'+parts[3])
    if(parts[0]!=='mail28Brands')continue
    if(parts.length===2){
      brands++

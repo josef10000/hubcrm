@@ -1,5 +1,6 @@
+import { moveToTrash } from '@/shared/growth/recoveryClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { collection, doc, getDocs, setDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc, query, orderBy } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useCRM } from '@crm';
 import { ICP } from '@/types';
@@ -73,8 +74,7 @@ export function useICPs() {
   const deleteICPMutation = useMutation({
     mutationFn: async (icpId: string) => {
       if (!effectiveOrgId) throw new Error('ID da organização não encontrado');
-      const docRef = doc(db, 'organizations', effectiveOrgId, 'icps', icpId);
-      await deleteDoc(docRef);
+      await moveToTrash(effectiveOrgId,'icps',icpId);
       return icpId;
     },
     onSuccess: () => {

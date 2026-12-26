@@ -1,4 +1,4 @@
-export type CityProduct60={brand?:string;brandColor?:string;
+export type CityProduct60={observed38?:number;stage38?:number;brand?:string;brandColor?:string;
   id:string;name:string;kind:'physical'|'digital'|'saas'|'blog'|'affiliate'|'course';
   active:boolean;lowStock?:boolean;sales?:number;revenue?:number;visits?:number;checkouts?:number;campaign?:boolean;cover?:string;
 };

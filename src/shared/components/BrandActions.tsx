@@ -1,3 +1,4 @@
+import { useWrite38 } from '@/shared/offline38';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCRM } from '@crm';
@@ -6,6 +7,7 @@ import { useProductContext, type Brand30 } from '@/shared/context26';
 
 function Portfolio({ brand }: { brand: Brand30 }) {
   const { offers = [] } = useCRM();
+  const write = useWrite38();
   const { refreshBrands } = useProductContext();
   const [error, tell] = useState(''),
     [busy, wait] = useState(false);
@@ -21,17 +23,17 @@ function Portfolio({ brand }: { brand: Brand30 }) {
           const data = new FormData(e.currentTarget);
           wait(true);
           try {
-            const response = await authFetch('/api/system_handler?action=mail28', {
-              method: 'POST',
-              body: JSON.stringify({
-                op: 'portfolio',
-                brandId: brand.id,
-                revision: brand.revision30 || 0,
-                goal: Number(data.get('goal')),
-                productIds: data.getAll('offers'),
-              }),
+            const response = await write({
+              op: 'portfolio',
+              brandId: brand.id,
+              revision: brand.revision30 || 0,
+              goal: Number(data.get('goal')),
+              productIds: data.getAll('offers'),
             });
-            if (!response.ok) throw Error();
+            if (response.queued) {
+              tell('Vínculos e meta na fila local.');
+              return;
+            }
             await refreshBrands();
             window.dispatchEvent(new Event('brandsChanged'));
             tell('Vínculos e meta salvos.');
@@ -92,6 +94,7 @@ async function request(body: object) {
 }
 const field = 'w-full rounded-lg border border-current/20 bg-transparent p-2';
 export default function BrandActions({ brand, close }: { brand?: Brand30; close?: () => void }) {
+  const write = useWrite38();
   const { refreshBrands, brandId, selectBrand } = useProductContext();
   const [panel, show] = useState(''),
     [message, tell] = useState(''),
@@ -108,7 +111,12 @@ export default function BrandActions({ brand, close }: { brand?: Brand30; close?
     wait(true);
     tell('');
     try {
-      const result = await request({ op, brandId: row?.id, version: row?.updatedAt, ...data });
+      const payload = { brandId: row?.id, version: row?.updatedAt, ...data };
+      const result = op === 'dna31' ? await write({ op, ...payload }) : await request({ op, ...payload });
+      if (result.queued) {
+        tell('DNA salvo na fila local.');
+        return;
+      }
       if (op === 'archivedBrands') {
         list(result.items);
         show('Arquivadas');
