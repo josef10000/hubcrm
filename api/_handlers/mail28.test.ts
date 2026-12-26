@@ -49,6 +49,31 @@ it.skipIf(!db)(
     }
     const brandId = (await call({ op: 'brand', name: 'Demo', sender: 'demo@example.org', color: '#abcdef' }))
       .id;
+    const archive = {
+      op: 'archiveBrand',
+      brandId,
+      version: (await call({ op: 'brands' })).items.find((x) => x.id === brandId)!.updatedAt,
+    };
+    await call(archive);
+    expect((await call({ op: 'brands' })).items.some((x) => x.id === brandId)).toBe(false);
+    await call({ op: 'summary', brandId }, 403);
+    const archived = async () =>
+      (await call({ op: 'archivedBrands' })).items.find((x) => x.id === brandId)!.updatedAt;
+    await call({ op: 'restoreBrand', brandId, version: await archived() });
+    const spare = await call({ op: 'brand', name: 'Spare', sender: 'demo@example.org', color: '#abcdef' });
+    await call({ ...archive, brandId: spare.id, version: (spare as any).updatedAt });
+    const del = {
+      op: 'deleteBrand',
+      brandId: spare.id,
+      version: (await call({ op: 'archivedBrands' })).items.find((x) => x.id === spare.id)!.updatedAt,
+    };
+    await call(del, 409);
+    const dep = db.collection('mail28Brands').doc(spare.id).collection('items').doc('demo');
+    await dep.set({ kind: 'contact' });
+    await call({ ...del, confirm: 'Spare' }, 409);
+    await dep.delete();
+    await call({ ...del, confirm: 'Spare' });
+    expect((await dep.parent.parent!.get()).exists).toBe(false);
     const root = db.collection('organizations').doc('demo');
     await root.collection('offers').doc('product30').set({ name: 'Teste' });
     const portfolio = { op: 'portfolio', brandId, revision: 0, goal: 2000, productIds: ['product30'] };

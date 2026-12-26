@@ -1,3 +1,4 @@
+import BrandActions from '@/shared/components/BrandActions';
 import {useProductContext} from '@/shared/context26';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -64,7 +65,7 @@ function Workspace({
   const [brands, set] = useState<Item[]>(),
     [error, warn] = useState(''),
     [adding, add] = useState(false);
-  const {brandId,selectBrand}=useProductContext()
+  const {brandId,selectBrand,refreshBrands}=useProductContext()
   const brand = brands?.find((b) => b.id === (params.get('brand')||brandId)) || brands?.[0];
   const role = brand?.role || (isOwner ? 'owner' : 'none');
   const restricted = role === 'analyst' || role === 'editor';
@@ -95,9 +96,12 @@ function Workspace({
     (m ? '/mail?' : '/audience?') + new URLSearchParams({ brand: id, tab: t });
   const go = (t: string) => nav(path(brand?.id || '', t));
   useEffect(() => {
-    api({ op: 'brands' })
+    const reload=()=>api({ op: 'brands' })
       .then((r) => set(r.items))
       .catch((e) => warn(e.message));
+    void reload();
+    window.addEventListener('brandsChanged',reload);
+    return ()=>window.removeEventListener('brandsChanged',reload)
   }, []);
   const Icon = mail ? Mail : Users;
   return (
@@ -123,6 +127,7 @@ function Workspace({
         )}
         {isOwner && brand && <button onClick={() => add(!adding)}>{adding ? 'Fechar' : '+ Marca'}</button>}
       </header>
+      {isOwner && brands && <BrandActions key={brand?.id} brand={brand}/>}
       {error && <p role="alert">{error}</p>}
       {!brands && !error && <p role="status">Carregando marcas…</p>}
       {!isOwner && brands?.length === 0 && <p>Nenhuma marca liberada. Peça acesso ao proprietário.</p>}
@@ -134,7 +139,7 @@ function Workspace({
             const data = Object.fromEntries(new FormData(e.currentTarget));
             try {
               const b = await api({ ...data, op: 'brand' });
-              set([...(brands || []), b]);
+              set([...(brands || []), b]);void refreshBrands();
               add(false);
               warn('');
               nav(path(b.id, 'Visão geral'));
@@ -170,7 +175,7 @@ function Workspace({
           {...{ brand, mail, tab, go, role, canSee, scope, restricted }}
           change={async (data) => {
             const updated = await api({ ...data, brandId: brand.id });
-            set((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)));
+            void refreshBrands();set((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)));
           }}
         />
       )}

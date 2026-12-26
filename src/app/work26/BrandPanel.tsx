@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useCRM } from '@crm';
+import BrandActions from '@/shared/components/BrandActions';
 import { authFetch } from '@/lib/authFetch';
-import { useProductContext, type Brand30 } from '@/shared/context26';
+import { useProductContext } from '@/shared/context26';
 import { HubSelect } from '@/shared/components/HubSelect';
 
 export default function BrandPanel({ product, close }: { product: string; close: () => void }) {
@@ -29,86 +29,14 @@ export default function BrandPanel({ product, close }: { product: string; close:
       {brandError && (
         <button onClick={refreshBrands}>Não foi possível atualizar as marcas. Tentar de novo</button>
       )}
-      {brand ? (
-        <Portfolio key={brand.id + ':' + brand.revision30} brand={brand} />
-      ) : (
+      <BrandActions key={brand?.id} brand={brand} close={close}/>
+      {!brand && (
         <Link onClick={close} to="/audience">
           Gerenciar marcas →
         </Link>
       )}
       {product && <Passport key={product} id={product} close={close} />}
     </section>
-  );
-}
-function Portfolio({ brand }: { brand: Brand30 }) {
-  const { offers = [] } = useCRM();
-  const { refreshBrands } = useProductContext();
-  const [error, tell] = useState(''),
-    [busy, wait] = useState(false);
-  return (
-    <details className="hub-panel p-3">
-      <summary className="cursor-pointer">
-        {brand.niche} · {brand.productIds?.length || 0} produtos · Editar
-      </summary>
-      <form
-        className="space-y-3 pt-3"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          wait(true);
-          try {
-            const response = await authFetch('/api/system_handler?action=mail28', {
-              method: 'POST',
-              body: JSON.stringify({
-                op: 'portfolio',
-                brandId: brand.id,
-                revision: brand.revision30 || 0,
-                goal: Number(data.get('goal')),
-                productIds: data.getAll('offers'),
-              }),
-            });
-            if (!response.ok) throw Error();
-            await refreshBrands();
-          } catch {
-            tell('Não foi possível salvar. Reabra o painel para consultar a versão atual.');
-          } finally {
-            wait(false);
-          }
-        }}
-      >
-        <label>
-          Meta mensal (R$)
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            name="goal"
-            defaultValue={brand.goal || 0}
-            className="w-full rounded-lg border border-current/20 bg-transparent p-2"
-          />
-        </label>
-        <div className="max-h-48 overflow-auto">
-          {offers.map((o) => (
-            <label key={o.id} className="flex gap-2 py-1">
-              <input
-                type="checkbox"
-                name="offers"
-                value={o.id}
-                defaultChecked={brand.productIds?.includes(o.id)}
-              />
-              {o.name}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs">
-          O filtro considera produtos vinculados. Um produto em várias marcas pode aparecer em cada uma.
-        </p>
-        <button disabled={busy || !offers.length} className="hub-button">
-          Salvar vínculos e meta
-        </button>
-        <p role="status">{error}</p>
-      </form>
-    </details>
   );
 }
 function Passport({ id, close }: { id: string; close: () => void }) {

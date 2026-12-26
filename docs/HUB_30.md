@@ -23,3 +23,9 @@ Em Configurações → Sistema, consulte o diagnóstico da guia. As medições d
 Antes de importar um arquivo da migração existente, a equipe técnica pode executar `node deploy/data-service/preflight30.mjs arquivo.ndjson` em ambiente privado. A checagem não grava no banco e falha se houver referências de produtos ausentes no arquivo integral. Não transfira dados de produção para testes. Valide restauração separadamente.
 
 Retorno de código em retorno-pre-29.0. Não restaura dados. As operações portfolio e passport usam o endpoint autenticado mail28. Os vínculos são gravados com controle de revisão no documento da marca e evento de auditoria.
+
+## Gestão de marcas
+
+Na barra superior, abra Contexto e detalhes, escolha a marca e use ••• Gerenciar marca. O mesmo menu aparece em Audiência e E-mail para o proprietário. Edite a identidade, ajuste produtos e meta ou consulte contatos, confirmações e campanhas em Desempenho. A receita por campanha abre em E-mail.
+
+Arquivar preserva os vínculos e interrompe a captação pelos formulários da marca. Em Arquivadas, use Restaurar para reativá-la. Para excluir definitivamente, arquive primeiro e digite o nome exato. O servidor verifica a organização, a versão do cadastro, produtos, acessos, registros de Audiência e E-mail e referências de formulários. Com dependências, mantenha a marca arquivada ou restaure para revisar os vínculos. A exclusão do cadastro não apaga auditoria nem registros locais de Estratégia.

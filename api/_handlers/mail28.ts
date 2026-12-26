@@ -52,6 +52,8 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       if (!pointer) return res.status(404).end();
       const ref = brands.doc(pointer.brandId).collection('items');
       await db.runTransaction(async (t) => {
+        const parent = (await t.get(brands.doc(pointer.brandId))).data();
+        if (!parent || parent.archivedAt || parent.org !== pointer.org) throw Error();
         const form = (await t.get(ref.doc(key))).data();
         if (!form?.active || !form.notice || form.kind !== 'form') throw Error();
         const identity = hash(pointer.org + '|' + addr.toLowerCase()),
@@ -93,7 +95,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
     if (!req.verifiedEmail || !org || org === 'pending') return res.status(403).end();
 
     function roleFor(data: FirebaseFirestore.DocumentData | undefined) {
-      if (!uid || !data || data.org !== org) return null;
+      if (!uid || !data || data.archivedAt || data.org !== org) return null;
       if (owner) return 'owner';
       const grant = data.access?.[uid];
       return grant?.email === req.verifiedEmail && ['editor', 'manager', 'analyst'].includes(grant.role)
@@ -118,9 +120,47 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         ),
       );
     }
+    if (['archiveBrand', 'restoreBrand', 'deleteBrand'].includes(b.op)) {
+      if (!owner) return res.status(403).end();
+      const ref = brands.doc(id.parse(b.brandId));
+      const problem = await db.runTransaction(async (t) => {
+        const row = (await t.get(ref)).data();
+        if (
+          !row ||
+          row.org !== org ||
+          Boolean(row.archivedAt) !== (b.op !== 'archiveBrand') ||
+          row.updatedAt !== b.version
+        )
+          return 'Cadastro alterado. Atualize a lista.';
+        const at = Date.now();
+        if (b.op === 'deleteBrand') {
+          if (b.confirm !== row.name) return 'Digite o nome exato da marca.';
+          if (row.productIds?.length || Object.keys(row.access || {}).length)
+            return 'Restaure a marca e remova os produtos vinculados e as permissões.';
+          if (
+            !(await t.get(ref.collection('items').limit(1))).empty ||
+            !(await t.get(forms.where('brandId', '==', ref.id).limit(1))).empty
+          )
+            return 'Há dados de Audiência ou E-mail vinculados. Mantenha a marca arquivada.';
+          t.delete(ref);
+        } else t.update(ref, { archivedAt: b.op === 'archiveBrand' ? at : null, updatedAt: at });
+        t.create(ref.collection('audit').doc(), { uid, action: b.op, at, org });
+        return '';
+      });
+      if (problem) return res.status(409).json({ error: problem });
+      return res.json({ ok: true });
+    }
+    if (b.op === 'archivedBrands') {
+      if (!owner) return res.status(403).end();
+      return res.json({
+        items: (await brands.where('org', '==', org).get()).docs.flatMap((d) =>
+          d.get('archivedAt') ? [{ id: d.id, name: d.get('name'), updatedAt: d.get('updatedAt') }] : [],
+        ),
+      });
+    }
     if (b.op === 'brands')
       return res.json({
-        items: (await brands.where('org', '==', org).limit(100).get()).docs.flatMap((d) =>
+        items: (await brands.where('org', '==', org).get()).docs.flatMap((d) =>
           roleFor(d.data()) ? [expose(d.data())] : [],
         ),
       });
@@ -145,10 +185,11 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         await d.create(data);
         return res.json(expose(data));
       }
-      const old = (await d.get()).data();
-      if (old?.org !== org) return res.status(403).end();
+      const snapshot = await d.get();
+      const old = snapshot.data();
+      if (old?.org !== org || old?.archivedAt) return res.status(403).end();
       const changes = db.batch();
-      changes.update(d, data);
+      changes.update(d, data, { lastUpdateTime: snapshot.updateTime! });
       changes.create(d.collection('audit').doc(), { uid, at: data.updatedAt, action: 'editBrand' });
       await changes.commit();
       return res.json(expose({ ...old, ...data }));
@@ -167,7 +208,12 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       const productIds = [...new Set(products)];
       await db.runTransaction(async (tx) => {
         const current = await tx.get(brand);
-        if (current.get('org') !== org || (current.get('revision30') || 0) !== b.revision) throw Error();
+        if (
+          current.get('archivedAt') ||
+          current.get('org') !== org ||
+          (current.get('revision30') || 0) !== b.revision
+        )
+          throw Error();
         if (productIds.length) {
           const rows = await tx.getAll(
             ...productIds.map((key) => db.collection('organizations').doc(org).collection('offers').doc(key)),
@@ -194,7 +240,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       if (grant && (!member?.emailVerified || !member.email || member.disabled)) throw Error();
       const next = await db.runTransaction(async (t) => {
         const existing = (await t.get(brand)).data();
-        if (!existing || existing.org !== org) throw Error();
+        if (!existing || existing.archivedAt || existing.org !== org) throw Error();
         const access = { ...existing.access };
         if (grant) {
           const recipient = (await t.get(db.collection('profiles').doc(target))).data();
@@ -316,7 +362,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
     let saved: unknown;
     await db.runTransaction(async (t) => {
       const now = Date.now();
-      if (!owner && roleFor((await t.get(brand)).data()) !== role) throw Error();
+      if (roleFor((await t.get(brand)).data()) !== role) throw Error();
       if (b.op === 'remove') {
         const doc = ref.doc(id.parse(b.id)),
           old = (await t.get(doc)).data();

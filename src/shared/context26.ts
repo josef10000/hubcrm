@@ -3,7 +3,11 @@ export type Kind26 = 'product' | 'client' | 'campaign' | 'agent';
 export type Brand30 = {
   id: string;
   name: string;
-  niche: string;
+  niche?: string;
+  sender?: string;
+  domain?: string;
+  color?: string;
+  updatedAt?: number;
   goal?: number;
   productIds?: string[];
   revision30?: number;
