@@ -22,6 +22,13 @@ export function movement(
     c.fillStyle = color;
     c.fillRect(Math.round(x), Math.round(y), w, h);
   };
+  function umbrella(color: string, bob: number) {
+    r(2,-10+bob,1,6,'#213249');
+    r(-5,-11+bob,11,2,color);
+    r(-3,-13+bob,7,2,color);
+    r(-1,-14+bob,3,4,'#fff0bc');
+    r(-5,-9+bob,11,1,'#172344');
+  }
   function at(i: number, j: number, swap: boolean, draw: () => void) {
     const x = Math.round((i - j) * 100) * (swap ? -1 : 1),
       y = Math.round((i + j) * 51);
@@ -176,10 +183,10 @@ export function movement(
       for (const side of [-1, 1]) r(side, -3, 1, 3 + side * step, '#233547');
       r(-2, -7, 5, 5, '#ffbc56');
       r(-1, -10, 3, 3, '#f6cc98');
-      if (rain) r(-5, -12, 10, 3, '#d15d57');
+      if (rain) umbrella('#d15d57', step);
     });
   }
-  for (let i = 0; i < (quiet ? 22 : (peak ? 125 : 95) + volume * 52 + Math.min(working, 15)); i++) {
+  for (let i = 0; i < (quiet ? 22 : (peak ? 125 : hour >= 11.5 && hour < 14 ? 118 : 95) + volume * 52 + Math.min(working, 15)); i++) {
     // Stagger walkers, with a brief pause to look in a shop window.
     const s = t * (rain ? 0.17 : 0.118) * (0.83 + ((i * 7) % 11) * 0.034) + i * 1.37;
     const pause = !rain && i % 5 === 2 ? 0.45 : 0;
@@ -213,11 +220,17 @@ export function movement(
         c.restore();
       }
       if (rain) {
-        r(-4, -10, 9, 3, colors[(i + 2) % 7]);
-        r(-2, -11, 5, 1, '#fff4cd');
+        const color = colors[(i + 2) % 7];
+        umbrella(color,step);
+        if(wetness && i%4===1){
+          c.globalAlpha=wetness*.32;
+          r(-4,6+step,9,1,color);
+          r(-2,8-step,5,1,color);
+          c.globalAlpha=1;
+        }
       }
       if (i % 11 === 2) {
-        r(-1, -9, 4, 2, '#ffc036');
+        if(!rain)r(-1, -9, 4, 2, '#ffc036');
         r(2, -5, 4, 4, '#b77736');
       }
       if (i % 13 === 0) pet(r, i % 3 === 0 ? -dir : dir, step, t, p === 1);

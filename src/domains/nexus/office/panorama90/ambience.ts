@@ -58,12 +58,16 @@ export function railway(c: Pen, t: number, side: number, night: number, hour: nu
   if (dark) for (let x = 30; x < 510; x += 23) r(x, 1, 3, 3, '#ffe5ab');
 }
 
-export function grove(c: Pen, t: number, night: number, drift: number, pink: boolean, rain: boolean) {
+export function grove(c: Pen, t: number, night: number, drift: number, pink: boolean, rain: boolean,
+  foliage: 'summer'|'autumn'|'winter'|'spring'='summer') {
+  // Autumn leaves and winter ipê blossom give way to spring petals.
+  const color = foliage==='autumn' ? '#e09344' : foliage==='winter' ? '#ffde5d'
+    : foliage==='spring' ? (pink?'#ff9fbf':'#c7a8f3') : '#b9db72';
   for (let i = 0; i < 7; i++) {
     const age = (t * (0.18 + Math.abs(drift) * 0.14) + i * 0.39) % 1;
     const x = Math.sin(i * 8) * 17 + age * drift * 32 + Math.sin(t * 2 + i) * 5;
     const y = -33 + age * 51 + Math.sin(i + t) * 3;
-    c.fillStyle = night > 0.5 ? '#638766' : pink ? '#ffb5bf' : '#b9db72';
+    c.fillStyle = night > 0.5 ? '#638766' : color;
     c.fillRect(x, y, 2 + Math.cos(t * 4 + i), 2);
     if (rain || night < 0.5 || Math.sin(t * 2 + i * 7) < 0.25) continue;
     const u = 33 * Math.sin(i * 3 + t * 0.28),

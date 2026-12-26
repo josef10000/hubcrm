@@ -157,7 +157,7 @@ export function useGlobeSales() {
                   amount,
                   paidAt,
                   productName: text(data.lines[0]?.productName) || 'Pedido físico',
-                  channel: text(data.channel) || 'Hub Commerce',
+                  channel: text(data.channel) || 'E Commerce',
                 });
             }
           }

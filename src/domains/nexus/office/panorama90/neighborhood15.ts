@@ -1,10 +1,14 @@
 type Pen = CanvasRenderingContext2D;
 // Civil days match localLight (São Paulo). Disabled for thunderstorms and overnight.
 export function schedule(now: number, hour: number, wet: boolean, season?: string) {
-  const weekday = new Date(now - 10800000).getUTCDay();
+  const date = new Date(now - 10800000);
+  const weekday = date.getUTCDay();
+  // Southern hemisphere meteorological seasons, aligned to local midnight.
+  const foliage = (['summer','autumn','winter','spring'] as const)[Math.floor(((date.getUTCMonth()+1)%12)/3)];
   const weekend = weekday === 0 || weekday === 6;
   const holiday = weekend || season === 'Carnaval' || season === 'Natal' || season === 'Ano-Novo';
   return {
+    foliage,
     weekend: holiday,
     market: !wet && holiday && hour >= 8 && hour < 15,
     concert: !wet && hour >= 17 && hour < 22 && (holiday || weekday === 5 || season === 'Festa Junina'),

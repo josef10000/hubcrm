@@ -83,11 +83,11 @@ export function Shield({ orgId, runtime, events, expires, stale }: Props) {
     .sort((a, b) => Number(held(b.guard)) - Number(held(a.guard)) || b.guard.failures - a.guard.failures);
   const locked = stale || list.isFetching || list.isError || mutation.isPending;
   return (
-    <section className="ops-divider space-y-3" aria-label="Hub Shield">
+    <section className="ops-divider space-y-3" aria-label="Segurança">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2">
           <ShieldCheck size={18} className="text-primary-400" />
-          Hub Shield
+          Segurança
         </h3>
         <Button type="button" variant="secondary" size="sm" aria-expanded={open} onClick={() => expand(!open)}>
           {open ? 'Recolher' : 'Revisar publicações'}
@@ -101,7 +101,7 @@ export function Shield({ orgId, runtime, events, expires, stale }: Props) {
         <Link to="/monitoring">Disponibilidade e incidentes dos sites ↗</Link>
         <Link to="/business?tab=ativos">Inventário de ativos ↗</Link>
         <Link to="/operations?tab=secrets">
-          Hub Secrets{expires ? ' · ' + expires + ' vencendo em 30 dias' : ''} ↗
+          Cofre{expires ? ' · ' + expires + ' vencendo em 30 dias' : ''} ↗
         </Link>
         <Link to="/recovery">Recuperação ↗</Link>
         <Link to="/growth?view=connections">Contas de publicação ↗</Link>

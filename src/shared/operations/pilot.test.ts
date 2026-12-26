@@ -40,3 +40,14 @@ it('sempre exige autorização para pedidos privados do Telegram, mesmo no pilot
   expect(pilotGate(autonomous,{source:'telegram'},midnight)).toBe('approval');
   expect(pilotGate(autonomous,{source:'telegram',authorizedAtMs:midnight,authorizedVersion:100},midnight)).toBe('open');
 });
+
+it('requires explicit approval for contextual reads even when autonomy is enabled', () => {
+  const reader = { ...agent, tools: ['product.read'] as ToolName[] };
+  const context = { contextProductId: 'offer-1' };
+  expect(pilotGate(reader, {}, midnight)).toBe('open');
+  expect(pilotGate(reader, context, midnight)).toBe('approval');
+  const approved = { ...context, authorizedVersion: 100, authorizedAtMs: midnight };
+  expect(pilotGate(reader, approved, midnight)).toBe('open');
+  expect(pilotGate(agent, approved, midnight)).toBe('blocked');
+  expect(pilotGate({ ...reader, updatedAtMs: 101 }, approved, midnight)).toBe('approval');
+});

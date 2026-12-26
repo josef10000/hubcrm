@@ -9,11 +9,11 @@ export function PrivateText({ children }: { children: ReactNode }) {
 }
 
 export function PrivateMoney({ value }: { value: number }) {
-  return <PrivateText>{money.format(value)}</PrivateText>;
+  return <PrivateText><span className="value26" key={value}>{money.format(value)}</span></PrivateText>;
 }
 
 export function PrivateNumber({ value }: { value: number }) {
-  return <PrivateText>{number.format(value)}</PrivateText>;
+  return <PrivateText><span className="value26" key={value}>{number.format(value)}</span></PrivateText>;
 }
 
 // Remove entire visualizations, including tooltips, SVG labels and drill-down controls.

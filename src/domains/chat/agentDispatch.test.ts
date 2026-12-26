@@ -19,3 +19,11 @@ describe('direct agent dispatch', () => {
     expect(() => agentMessageRequest({...context,text:'x'.repeat(20_001)})).toThrow();
   });
 });
+it('keeps product access opt-in and restricted to plain text',()=>{
+ const input={agentId:'davinci',chatId:'direct',messageId:'saved',text:'Compare as semanas'};
+ expect(agentMessageRequest(input)).not.toHaveProperty('contextProductId');
+ const request={...input,contextProductId:'offer'};
+ expect(agentMessageRequest(request).contextProductId).toBe('offer');
+ expect(()=>agentMessageRequest({...request,text:'/code tarefa'})).toThrow();
+ expect(()=>agentMessageRequest({...request,attachments:['image.png']})).toThrow();
+});

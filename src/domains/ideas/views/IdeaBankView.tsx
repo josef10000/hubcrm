@@ -71,7 +71,7 @@ function ScopedIdeaBank({standalone}:{standalone:boolean}){
     return onSnapshot(collection(db, 'organizations', orgId, 'canvases'), snapshot => {
       setCanvases(snapshot.docs.map(item => ({ id: item.id, title: String(item.data().title || ''), createdBy: item.data().createdBy, isPublic: item.data().isPublic }))
         .filter(item => item.isPublic || item.createdBy === userId).map(({ id, title }) => ({ id, title })));
-    }, error => console.warn('[Ideas Studio] Não foi possível ler pranchetas.', error.code));
+    }, error => console.warn('[Estúdio de Ideias] Não foi possível ler pranchetas.', error.code));
   }, [orgId, userId]);
   useEffect(() => {
     if (!orgId) { setStudioSources({ products: [], icps: [], blueprints: [], funnels: [], creatives: [] }); return; }
@@ -84,7 +84,7 @@ function ScopedIdeaBank({standalone}:{standalone:boolean}){
     const unsubscribers = sourceCollections.map(name => onSnapshot(collection(db, 'organizations', orgId, name), snapshot => {
       const records = snapshot.docs.map(item => parseStudioSource(item.id, item.data())).filter(item => item !== null);
       setStudioSources(current => ({ ...current, ...(name === 'offers' ? { products: records } : name === 'icps' ? { icps: records } : name === 'offer_blueprints' ? { blueprints: records } : name === 'funnels' ? { funnels: records } : { creatives: records }) }));
-    }, error => console.warn(`[Ideas Studio] Não foi possível ler ${name}.`, error.code)));
+    }, error => console.warn(`[Estúdio de Ideias] Não foi possível ler ${name}.`, error.code)));
     return () => unsubscribers.forEach(unsubscribe => unsubscribe());
   }, [orgId, canReadProducts, canReadMarketing]);
   useEffect(() => { const canvasId = queryParams.get('canvasId'); if (canvasId) setCanvasChoice(canvasId); }, [queryParams]);
@@ -205,7 +205,7 @@ function ScopedIdeaBank({standalone}:{standalone:boolean}){
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 text-sm text-slate-200 hover:bg-white/[.08]"
         >
-          <ExternalLink size={15} /> Abrir Ideas Studio
+          <ExternalLink size={15} /> Abrir Estúdio de Ideias
         </a>
       )}
       <div
@@ -329,7 +329,7 @@ function ScopedIdeaBank({standalone}:{standalone:boolean}){
   );
   return <main className={`idea-bank-page min-h-full bg-[#080d16] text-slate-100 ${standalone ? 'ideas-studio-idea-page' : ''}`}><div className={`mx-auto flex min-h-full max-w-[1700px] flex-col gap-5 p-5 md:p-8 ${standalone ? 'ideas-studio-layout' : ''}`}>
     {!standalone && <>
-    <header className={`flex flex-wrap items-end justify-between gap-4 ${standalone ? 'ideas-studio-page-header' : ''}`}><div><h1 className="text-3xl font-semibold tracking-tight">{standalone ? 'Ideas Studio' : 'Banco de Ideias'}</h1><p className="mt-2 max-w-2xl text-sm text-slate-400">{standalone ? 'Seu banco de ideias, referências e conexões.' : 'Guarde referências agora. Conecte os pontos quando a ideia começar a tomar forma.'}</p></div>{actions}</header>
+    <header className={`flex flex-wrap items-end justify-between gap-4 ${standalone ? 'ideas-studio-page-header' : ''}`}><div><h1 className="text-3xl font-semibold tracking-tight">{standalone ? 'Estúdio de Ideias' : 'Banco de Ideias'}</h1><p className="mt-2 max-w-2xl text-sm text-slate-400">{standalone ? 'Seu banco de ideias, referências e conexões.' : 'Guarde referências agora. Conecte os pontos quando a ideia começar a tomar forma.'}</p></div>{actions}</header>
     <section className={`hub-metric-grid grid gap-3 md:grid-cols-3 ${standalone ? 'ideas-studio-stats' : ''}`}><Stat icon={<Inbox size={16}/>} label="Na entrada" value={ideas.filter(i=>i.status==='inbox').length}/><Stat icon={<GitBranch size={16}/>} label="Conexões" value={ideas.reduce((n,i)=>n+i.relations.length,0)/2}/><Stat icon={<Layers3 size={16}/>} label="Coleções" value={collections.length}/></section>
     </>}
     <section className={`flex flex-wrap items-center gap-2 rounded-2xl border border-white/8 bg-white/[.025] p-3 ${standalone ? 'ideas-studio-filters' : ''}`}><div className="relative min-w-[190px] flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16}/><input aria-label="Buscar ideias e itens do Hub" value={search} onChange={e=>setSearch(e.target.value)} placeholder={researchMode?"Pesquisar temas, conceitos e decisões…":"Buscar ideia, link, etiqueta ou próximo passo…"} className="w-full rounded-xl border border-white/10 bg-[#0d1420] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-teal-300/50"/></div>{standalone ? <div ref={filtersRef} className="studio-filter-anchor">

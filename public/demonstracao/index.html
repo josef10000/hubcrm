@@ -1,0 +1,21 @@
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Hub Central · Demonstração</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(18px,5vw,70px);max-width:1280px;font:16px/1.5 system-ui;color:#fafbff;min-height:100vh;background:radial-gradient(ellipse at 0% 0%,#10363c,transparent 58%),radial-gradient(ellipse at 100% 100%,#361e30,transparent 62%),#080d18}
+header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header b{font-size:20px}header span{font-size:13px;border-radius:30px;border:1px solid #f9c77277;color:#ffcf84;padding:6px 13px}h1{font-size:clamp(30px,4vw,56px);line-height:1.1;letter-spacing:-.04em;margin:1.3em 0 .4em}p,small{color:#bed0df}nav{justify-content:start;margin:32px 0}label{cursor:pointer;border-radius:12px;padding:9px 17px}input{position:absolute;opacity:0;width:1px;height:1px}
+main{display:none;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:18px}
+#a:checked~.a,#b:checked~.b,#c:checked~.c{display:grid}
+#a:checked~nav [for=a],#b:checked~nav [for=b],#c:checked~nav [for=c]{background:#4cf6d81c;color:#69ffdf}
+#a:focus-visible~nav [for=a],#b:focus-visible~nav [for=b],#c:focus-visible~nav [for=c]{outline:2px solid}
+article,section{padding:24px;background:#0002;border:1px solid #fff2;border-radius:20px}strong{display:block;font-size:32px;margin:8px 0}section{grid-column:1/-1}i{display:block;margin-top:12px;background:linear-gradient(90deg,#41d4c9,#acf2be);width:var(--w);height:8px;border-radius:30px}footer{margin:30px 0;color:#a4bbce;font-size:14px}
+</style></head><body>
+<header><b>Hub Central</b><span>Demonstração · dados fictícios</span></header>
+<h1>Visão Geral</h1><p>Estúdio Horizonte · últimos 30 dias</p>
+<input id="a" name="page" type="radio" checked><input id="b" name="page" type="radio"><input id="c" name="page" type="radio">
+<nav><label for="a">Negócios</label><label for="b">Funis</label><label for="c">E Commerce</label></nav>
+<main class="a"><article>Receita<strong>R$ 48.000</strong><small>Vendas pagas</small></article><article>Pedidos<strong>600</strong><small>R$ 80 por pedido</small></article><article>Conversão<strong>3%</strong><small>20 mil visitas</small></article><section>Participação na receita<p>Loja própria · 64%<i style="--w:64%"></i></p><p>Marketplace · 36%<i style="--w:36%"></i></p></section></main>
+<main class="b"><section>Jornada de compra<p>20.000 visitas<i style="--w:100%"></i></p><p>8.400 visitas à vitrine<i style="--w:42%"></i></p><p>1.500 inícios de checkout<i style="--w:7.5%"></i></p><p>600 pagamentos<i style="--w:3%"></i></p></section></main>
+<main class="c"><article>Ecobag Aurora<strong>84 un.</strong><small>Estoque saudável</small></article><article>Garrafa Solar<strong>12 un.</strong><small>Repor em breve</small></article><article>Kit Jardim<strong>40 un.</strong><small>Estoque saudável</small></article></main>
+<footer>Exemplo isolado, sem acesso aos dados da conta. Para encerrar, feche esta guia.</footer></body></html>

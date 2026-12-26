@@ -79,7 +79,7 @@ export default function ICPView() {
               <div className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
                 <Target size={22} />
               </div>
-              <h2 className="text-xl font-black text-white">Perfis de Cliente Ideal (ICP)</h2>
+              <h2 className="text-xl font-black text-white">Públicos</h2>
             </div>
             <p className="text-xs text-gray-400 mt-1">
               Defina quem compra, quais problemas enfrenta e qual produto pode ajudar.
@@ -139,7 +139,7 @@ export default function ICPView() {
 
         {/* Grid de Cards ICP - Persona Canvas */}
         {isLoading ? (
-          <div className="py-20 text-center text-gray-500 text-xs">Carregando Perfis de ICP...</div>
+          <div className="py-20 text-center text-gray-500 text-xs">Carregando Públicos...</div>
         ) : filteredICPs.length === 0 ? (
           <div className="p-12 text-center bg-white/[0.02] border border-white/10 rounded-3xl space-y-4">
             <div className="w-16 h-16 rounded-full bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/20">

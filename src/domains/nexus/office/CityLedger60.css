@@ -18,3 +18,4 @@ dialog.ledger60 {margin:auto;width:min(480px,94vw);max-height:85dvh;border:1px s
 .ledger60-item,.crew60>div{border-top:1px solid var(--hub-panel-line);padding-block:9px}
 .ledger60 img{max-height:160px;border-radius:12px;margin:10px auto;object-fit:contain}
 .ledger60-days{max-height:160px;overflow:auto}
+.ledger60 input[type=checkbox]{flex:0 0 auto;accent-color:var(--primary-400)}

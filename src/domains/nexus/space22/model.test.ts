@@ -15,7 +15,7 @@ import { shareableBook } from '@/store/nexusPrivate';
 import { vi } from 'vitest';
 vi.mock('@/lib/firebase', () => ({ db: {} }));
 const n = { id: 'n1', title: 'Nota', content: 'Privada', updatedAt: 1 };
-describe('Hub Space', () => {
+describe('Meu Espaço', () => {
   it('endereça seis áreas sem pesquisa e mantém IDs intactos', () => {
     expect(new Set(Object.keys(sections)).size).toBe(6);
     const url = new URL(where('notes', 'a?x&=y', 'diary'), 'https://example.test');

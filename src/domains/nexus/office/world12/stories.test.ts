@@ -17,7 +17,7 @@ const floors = [
   ...extraFloors(op),
 ];
 const start = Date.UTC(2027, 6, 7, 12);
-describe('Hub City TV 16', () => {
+describe('Hub City 16', () => {
   it('keeps the civil clock and Brazilian calendar independent of the computer timezone', () => {
     expect(calendar(Date.UTC(2027, 0, 1, 2, 59)).season).toBe('Réveillon');
     expect(calendar(Date.UTC(2027, 0, 1, 3))).toMatchObject({ hour: 0, season: 'Ano-Novo', off: true });

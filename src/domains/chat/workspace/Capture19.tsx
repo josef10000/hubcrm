@@ -44,7 +44,7 @@ export function Capture19({ chat, messages, done }: { chat: Chat; messages: Chat
           canvasIds: [],
           createdBy: uid,
         });
-      toast.success(decision ? 'Solicitação enviada para Decisões.' : 'Ideia guardada no Ideias Studio.');
+      toast.success(decision ? 'Solicitação enviada para Decisões.' : 'Ideia guardada no Estúdio de Ideias.');
       ref.current?.close();
       done();
     } catch {
@@ -89,7 +89,7 @@ export function Capture19({ chat, messages, done }: { chat: Chat; messages: Chat
           </Button>
         </div>
         <div className="flex gap-2 flex-wrap">
-          {['Ideias Studio', 'Decisões'].map((name, i) => (
+          {['Estúdio de Ideias', 'Decisões'].map((name, i) => (
             <Button
               key={name}
               size="sm"
@@ -104,7 +104,7 @@ export function Capture19({ chat, messages, done }: { chat: Chat; messages: Chat
         </div>
         <p className="my-3 text-sm text-text-muted">
           O texto ficará visível para quem tem acesso a{' '}
-          {decision ? 'Decisões. A solicitação ficará pendente de aprovação.' : 'Ideias Studio.'} Remova dados
+          {decision ? 'Decisões. A solicitação ficará pendente de aprovação.' : 'Estúdio de Ideias.'} Remova dados
           privados.
         </p>
         <textarea

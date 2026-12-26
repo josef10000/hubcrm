@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {change,draftKey,initialForm,parseDraft,prepareBackup,type History} from './ideaRecovery';
 
-describe('Ideas Studio recovery',()=>{
+describe('Estúdio de Ideias recovery',()=>{
   it('isolates local drafts by account, workspace, and record and checks the shape before reopening',()=>{
     const keys=[draftKey('one','a'),draftKey('one','b'),draftKey('two','a'),draftKey('one','a','new')];
     expect(new Set(keys).size).toBe(4);

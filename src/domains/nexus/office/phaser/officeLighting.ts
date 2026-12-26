@@ -13,17 +13,22 @@ export function paintOfficeLamps(
   graphics.clear();
   const intensity = nightIntensity(brightness) / 100;
   const lamp = (x: number, y: number, active: boolean) => {
-    const strength = intensity * (active ? 1 : 0.23);
+    if(!active) {
+      graphics.fillStyle(0x364250,0.88).fillRoundedRect(x-11,y-4,22,9,3);
+      graphics.fillStyle(0x586371).fillRoundedRect(x-9,y-5,18,5,2);
+      return;
+    }
+    const strength = intensity;
     for (let radius = 100; radius >= 12; radius -= 10)
       graphics
         .fillStyle(0xffdc9b, 0.014 * strength)
         .fillEllipse(x, y + 25, radius * 2, radius * 1.25);
     graphics.fillStyle(0x77684e, 0.8).fillRoundedRect(x - 11, y - 4, 22, 9, 3);
     graphics
-      .fillStyle(0xffe8b5, (active ? 0.55 : 0.23) + 0.4 * strength)
+      .fillStyle(0xffe8b5, 0.55 + 0.4 * strength)
       .fillRoundedRect(x - 9, y - 5, 18, 5, 2);
   };
-  if(areas[0]?.openPlan){for(const x of [95,375,625,905])lamp(x,128,true);return;}
+  if(areas[0]?.openPlan){for(const x of [95,375,625,905])lamp(x,128,occupied.some(Boolean));return;}
   // Shade only the occupied footprint of the suite, preserving bright
   // public corridors in recessed corners and the night lights by the lift.
   areas.forEach((area,i)=>{

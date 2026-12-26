@@ -61,11 +61,11 @@ export default function WikiView() {
     <div className="p-4 md:p-7 space-y-5 max-w-7xl mx-auto">
       <header className="flex flex-wrap gap-4 items-center justify-between">
         <div>
-          <h2 className="font-semibold text-2xl">Hub Knowledge</h2>
+          <h2 className="font-semibold text-2xl">Conhecimento</h2>
           <p className="text-sm text-text-muted">
             Conhecimento da equipe ·{' '}
             <Link className="text-primary-400" to="/workspace">
-              Abrir meu Hub Space
+              Abrir Meu Espaço
             </Link>
           </p>
         </div>
@@ -79,7 +79,7 @@ export default function WikiView() {
           </button>
         )}
       </header>
-      <nav aria-label="Hub Knowledge" className="flex flex-wrap gap-2">
+      <nav aria-label="Conhecimento" className="flex flex-wrap gap-2">
         {tabs.map(([id, label, Icon]) => (
           <button
             key={id}

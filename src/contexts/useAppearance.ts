@@ -38,13 +38,18 @@ export function parseAppearance(value: unknown): Appearance {
   }
   return result;
 }
-function readStored() {
-  try { return parseAppearance(JSON.parse(localStorage.getItem('hubcrm-style') || 'null')); }
+function readStored(key:string) {
+  try { return parseAppearance(JSON.parse(localStorage.getItem(key) || localStorage.getItem('hubcrm-style') || 'null')); }
   catch { return defaultStyle; }
 }
 
-export function useAppearance() {
-  const [style, setStyle] = useState(readStored);
+export function useAppearance(key='hubcrm-style') {
+  const [active,setActive]=useState(()=>({key,style:readStored(key)}));
+  if(active.key!==key)setActive({key,style:readStored(key)});
+  const style=active.style;
+  function setStyle(value:Appearance|((current:Appearance)=>Appearance)){
+    setActive(prev=>({key,style:typeof value==='function'?value(prev.style):value}));
+  }
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.hubDock = style.dock;
@@ -57,8 +62,8 @@ export function useAppearance() {
     root.style.setProperty('--hub-font', style.font);
     root.style.fontSize = style.scale;
     root.style.letterSpacing = style.spacing;
-    localStorage.setItem('hubcrm-style', JSON.stringify(style));
-  }, [style]);
+    localStorage.setItem(key, JSON.stringify(style));
+  }, [style,key]);
   useEffect(() => {
     localStorage.setItem('hubcrm-globe-style', style.globe);
     window.dispatchEvent(new CustomEvent('hub-globe-style', { detail: style.globe }));

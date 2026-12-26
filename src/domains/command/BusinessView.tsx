@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import { usePermissions } from '@auth';
 import { Drawer } from '@/shared/experience/Drawer';
 import '@/shared/experience/experience.css';
@@ -57,6 +58,7 @@ const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 const target = (origin: string) =>
   origin === 'Físico' ? '/ecommerce' : origin === 'Digital' ? '/finance' : '/growth';
 // Keep attribution filters only for the current signed-in page lifetime.
+const PriorityDrawer=lazy(()=>import('./intelligence26/PriorityDrawer'));
 const segments = new Map<string, Segment>();
 export default function BusinessView() {
   const { orgId, uid } = useOrgQueryScope();
@@ -77,10 +79,17 @@ function BusinessWorkspace({ scope }: { scope: string }) {
   const [days, setDays] = useState(1);
   const [filter, setFilter] = useState('');
   const [shown, setShown] = useState(30);
-  const [segment, setSegment] = useState<Segment>(() => segments.get(scope) || company);
+  const [priority,setPriority]=useState(false);
+  const {productId,setProductId}=useProductContext();
+  const [local,setLocal]=useState('');
+  const [savedSegment, setSegment] = useState<Segment>(() => segments.get(scope) || company);
   const [expanded, expand] = useState(false);
+  const segment={...savedSegment,productId:productId||local};
   const product = segment.productId;
   const update = (next: Segment) => {
+    const shared=offers?.some(o=>o.id===next.productId);
+    setProductId(shared?next.productId:'');
+    setLocal(shared?'':next.productId);
     segments.set(scope, next);
     setSegment(next);
     setFilter('');
@@ -196,14 +205,14 @@ function BusinessWorkspace({ scope }: { scope: string }) {
             </button>
           ) : active === 15 ? (
             <Link to="/" className="text-xs text-primary-400">
-              ← Visão Executiva
+              ← Visão Geral
             </Link>
           ) : (
             <Link to="/business" className="text-xs text-primary-400">
               ← Visão geral da Central
             </Link>
           )}
-          <h1 className="text-2xl font-bold">Central de negócios</h1>
+          <h1 className="text-2xl font-bold">Negócios</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {hasPermission('VIEW_REPORTS') && <Link to="/analytics" className="text-primary-400">Resultados →</Link>}
@@ -313,16 +322,17 @@ function BusinessWorkspace({ scope }: { scope: string }) {
       <div className="mt-4 min-w-0">
         {active === 15 ? (
           <section className="space-y-6" aria-label="Visão geral da Central">
+            {priority&&!privateMode&&<Suspense fallback={<span role="status">Abrindo pendências…</span>}><PriorityDrawer selected={product} onClose={()=>setPriority(false)}/></Suspense>}
             <h2 className="text-xl font-semibold">O que merece atenção</h2>
             <div className="grid gap-3 md:grid-cols-3">
               <button
                 type="button"
-                onClick={() => selectTool(selectedBusinessTab('decisoes'))}
+                onClick={() => privateMode ? selectTool(selectedBusinessTab('decisoes')) : setPriority(true)}
                 className="hub-panel min-w-0 p-4 text-left [overflow-wrap:anywhere] hover:border-primary-400/40"
               >
                 <span className="text-xs text-text-muted">DECISÕES</span>
                 <strong className="mt-3 block text-lg">Revisar pendências →</strong>
-                <span className="mt-2 block text-sm text-text-muted">Aprovações, lançamentos e cadastros.</span>
+                <span className="mt-2 block text-sm text-text-muted">Aprovações, riscos e oportunidades.</span>
               </button>
               <button
                 type="button"
@@ -734,7 +744,7 @@ function BusinessWorkspace({ scope }: { scope: string }) {
           <Link to={target(sale.origin)} className="text-primary-400">
             Abrir{' '}
             {sale.origin === 'Físico'
-              ? 'Hub Commerce'
+              ? 'E Commerce'
               : sale.origin === 'Digital'
                 ? 'Financeiro'
                 : 'Crescimento'}{' '}

@@ -121,11 +121,11 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
-  await expect(page.getByText('Visão Executiva', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Visão Geral', { exact: true })).toHaveCount(0);
   await expect(page.locator('canvas').first()).toBeVisible();
   expect(resourceUrls.some(url => url.includes('InteractiveSalesGlobe-'))).toBe(true);
 
-  await expect(page.getByRole('link', { name: 'Central de negócios' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Negócios' })).toHaveCount(0);
   await page.goto('/business');
   await expect(page.getByText('Consolidação disponível para o proprietário da organização.')).toBeVisible();
   expect(resourceUrls.some(url => url.includes('op=business'))).toBe(false);
@@ -168,7 +168,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.goto(`/profile/${uid}`);
   await expect(page).toHaveURL('/settings');
   await page.goto('/workspace');
-  await page.getByRole('navigation',{name:'Hub Space'}).getByRole('link',{name:'Biblioteca',exact:true}).click();
+  await page.getByRole('navigation',{name:'Meu Espaço'}).getByRole('link',{name:'Biblioteca',exact:true}).click();
   await page.getByRole('button', {name:'Adicionar livro',exact:true}).click();
   await selectHubOption(page.getByRole('combobox',{name:'Formato',exact:true}),'physical');
   await page.getByLabel('Título',{exact:true}).fill('Livro modular');
@@ -181,7 +181,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByRole('button', {name:'Voltar à biblioteca',exact:true}).click();
 
   await page.goto('/projects');
-  await visit19(page,'Hub Projects','Templates');
+  await visit19(page,'Projetos','Templates');
   await page.getByRole('button', {name:'Novo Template',exact:true}).click();
   await page.getByPlaceholder('Ex: Clínicas, Advocacia, Varejo').fill('Template modular');
   await page.getByPlaceholder('Cole o código HTML/CSS/JS do site completo aqui (copiado do Gemini Canvas, por exemplo)...').fill('<main>Template de regressão</main>');
@@ -190,7 +190,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await expect(page.getByRole('button', {name:'Cadastrar Template',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
   await page.reload();
-  await visit19(page,'Hub Projects','Templates');
+  await visit19(page,'Projetos','Templates');
   await expect(page.getByRole('heading', {name:'Landing Page — Template modular',exact:true})).toBeVisible();
 
   await page.goto('/funnels/modular-test');
@@ -254,7 +254,7 @@ test('loads protected workspace routes and opens only authorized Canvas document
   await page.getByRole('button', { name: /Conversar diretamente com/ }).click();
   await expect(page).toHaveURL(/\/chat\?agentId=/);
   await expect(page.getByText('Agente · conversa direta', {exact:true})).toBeVisible();
-  await expect(page.getByText('Contexto do Hub Office', {exact:true})).toHaveCount(0);
+  await expect(page.getByText('Contexto do Escritório', {exact:true})).toHaveCount(0);
   await expect(page.getByPlaceholder('Escreva uma mensagem...')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:'test-results/chat-agent-layout.png'});
@@ -392,7 +392,7 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/operations');
-  await expect(page.getByRole('heading', { name: 'Integrações e agentes', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Central de IA', exact: true })).toBeVisible();
   await expect(page.getByText('Prepare sua operação para conectar')).toBeVisible();
   await expect(page.getByText('Aguardando servidor', { exact: true })).toHaveCount(0);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -478,7 +478,7 @@ test('shows truthful VPS setup and protects credential entry in the operations c
     Operação: ['Oportunidades', 'Execuções', 'Conselho e metas'],
     Agentes: ['Agentes', 'Conhecimento', 'Laboratório de agentes'],
     Governança: ['Saúde e custos', 'Consumo e políticas'],
-    Infraestrutura: ['Homologação', 'Hub Secrets', 'Instalação'],
+    Infraestrutura: ['Homologação', 'Cofre', 'Instalação'],
   })) {
     for (const name of names) {
       await test.step(name, async () => {
@@ -540,7 +540,7 @@ test('opens and saves investments from the personal finance patrimony action', a
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
-  await visit19(page,'Finanças pessoais','Investimentos');
+  await visit19(page,'Patrimônio','Investimentos');
   await expect(page.getByRole('heading', { name: 'Patrimônio e investimentos', exact: true })).toBeVisible();
   await page.screenshot({path:'test-results/finance-investments.png'});
   await page.getByRole('button', { name: 'Adicionar patrimônio', exact: true }).click();
@@ -567,7 +567,7 @@ test('opens and saves investments from the personal finance patrimony action', a
   await expect(page.getByRole('heading', { name: 'Adicionar ao patrimônio', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Atualizar cotações', exact: true })).toBeVisible();
   await page.reload();
-  await visit19(page,'Finanças pessoais','Relatórios');
+  await visit19(page,'Patrimônio','Relatórios');
   await page.getByRole('navigation', {name:'Relatórios de finanças pessoais'}).getByRole('button', {name:'Patrimônio',exact:true}).click();
   await expect(page.getByText('Petrobras de teste', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Editar', exact: true }).first().click();
@@ -621,7 +621,7 @@ test('removes all personal entry kinds and reopens paid invoices atomically', as
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
-  await visit19(page,'Finanças pessoais','Extrato');
+  await visit19(page,'Patrimônio','Extrato');
   for (const description of ['Teste income', 'Teste expense', 'Teste transfer', 'Teste adjustment', 'Compra c', 'Teste crédito', 'Pagamento a', 'Compra a', 'Compra b']) {
     await page.getByRole('button', { name: `Enviar ${description} à lixeira`, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Mover para a lixeira', exact: true });
@@ -653,7 +653,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', {name:'Entrar Agora'}).click();
-  await visit19(page,'Finanças pessoais','Carteira');
+  await visit19(page,'Patrimônio','Carteira');
   await page.getByRole('button', {name:'Nova conta',exact:true}).click();
   const accountDialog = page.getByRole('dialog', {name:'Nova conta',exact:true});
   await selectHubOption(accountDialog.getByRole('combobox', { name: 'Banco da conta', exact: true }), 'nubank');
@@ -773,7 +773,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
       return url.origin === baseURL || ['127.0.0.1', 'localhost'].includes(url.hostname) ? route.continue() : route.abort();
     });
     await mobile.goto('/personal-finance');
-    await visit19(mobile,'Finanças pessoais','Carteira');
+    await visit19(mobile,'Patrimônio','Carteira');
     const mobileCard = mobile.getByRole('button', { name: 'Ver fatura de Cartão principal' });
     await mobileCard.tap();
     await expect(mobile.locator('.personal-wallet-invoice')).toBeFocused();
@@ -954,7 +954,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.getByRole('button',{name:'Fechar prévia'}).click();
   await page.getByTitle('Gravar Mensagem de Voz',{exact:true}).click();
   await page.getByTitle('Revisar gravação',{exact:true}).click();
-  await expect(page.getByRole('button',{name:'Guardar no Ideas Studio'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Guardar no Estúdio de Ideias'})).toBeVisible();
   await page.getByRole('button',{name:'Descartar',exact:true}).click();
   expect(errors).toEqual([]);
 });
@@ -1039,7 +1039,7 @@ test('personal finance saves widget layout and masks values and charts', async (
   await expect(page.getByRole('region', { name: 'Próximos vencimentos' })).toContainText('Conta de energia');
   await page.getByRole('button', { name: /Moradia/ }).click();
   await expect(page.getByText('Gastos · Moradia')).toBeVisible();
-  await visit19(page,'Finanças pessoais','Visão geral');
+  await visit19(page,'Patrimônio','Visão geral');
 
   await page.getByRole('button', { name: 'Personalizar' }).click();
   const customizer = page.getByRole('dialog', { name: 'Personalizar widgets' });
@@ -1103,7 +1103,7 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button',{name:'Entrar Agora'}).click();
-  await page.getByRole('link',{name:'Central de negócios'}).click();
+  await page.getByRole('link',{name:'Negócios'}).click();
   await expect(page.getByRole('heading',{name:'O que merece atenção'})).toBeVisible();
   const groups22=page.getByRole('navigation',{name:'Áreas da Central',exact:true});
   await groups22.getByRole('button',{name:'Saúde',exact:true}).click();
@@ -1161,7 +1161,7 @@ test('business tools for verified owner use existing workspace and isolated reco
   expect(errors).toEqual([]);
 });
 
-test('Ideas Studio keeps long notes and research controls reachable without scrolling the page', async ({
+test('Estúdio de Ideias keeps long notes and research controls reachable without scrolling the page', async ({
   playwright,
   request,
   baseURL,
@@ -1683,7 +1683,7 @@ test('Hub City stays fixed and opens Office from the tower',async({page,request}
   expect(errors).toEqual([]);
 });
 
-test('Hub City TV runs independently after its authenticated Office tab closes', async ({ page, request, context }) => {
+test('Hub City runs independently after its authenticated Office tab closes', async ({ page, request, context }) => {
   const {email,password}=await seedWorkspace(request);
   await context.route('**/api/**',route=>route.fulfill({json:{}}));
   await context.route('https://api.open-meteo.com/**',route=>route.abort());
@@ -1700,7 +1700,7 @@ test('Hub City TV runs independently after its authenticated Office tab closes',
   });
   context.on('page',tab=>tab.on('pageerror',e=>errors.push(e.message)));
   const popup=context.waitForEvent('page');
-  await page.getByRole('link',{name:'Abrir Hub City TV em outra guia'}).click();
+  await page.getByRole('link',{name:'Abrir Hub City em outra guia'}).click();
   const tv=await popup;
   await expect(tv.locator('.hub-city90 canvas')).toBeVisible();
   await expect(tv.locator('a,input,.office-camera-reset')).toHaveCount(0);
@@ -1820,7 +1820,7 @@ test('Office 15 percorre o catálogo completo com movimento reduzido', async({pa
   }
 });
 
-test('Hub Media 2 administra infraestrutura sem abrir players', async ({ page, request }) => {
+test('Mídia 2 administra infraestrutura sem abrir players', async ({ page, request }) => {
   const { email, password } = await seedWorkspace(request, true);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -1831,24 +1831,24 @@ test('Hub Media 2 administra infraestrutura sem abrir players', async ({ page, r
   await page.getByRole('button', { name: 'Entrar Agora' }).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/media');
-  await expect(page.getByRole('heading', { name: 'Hub Media' })).toBeVisible();
-  const nav=page.getByRole('navigation',{name:'Hub Media'});
+  await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
+  const nav=page.getByRole('navigation',{name:'Mídia'});
   await expect(nav.locator('.x19-page')).toContainText('Visão geral');
   await page.screenshot({path:'test-results/media-admin.png'});
-  await visit19(page,'Hub Media','Infraestrutura');
+  await visit19(page,'Mídia','Infraestrutura');
   await page.getByLabel('Provedor da VPS').fill('Servidor privado');
   await page.getByLabel('Servidor do Storage Box').fill('u123456.your-storagebox.de');
   await page.getByLabel('VPS por mês (R$)').fill('50');
   await page.getByText('Salvar plano').click();
   await expect(page.getByText('Plano salvo neste navegador.')).toBeVisible();
-  await visit19(page,'Hub Media','Armazenamento');
+  await visit19(page,'Mídia','Armazenamento');
   await expect(page.getByText(/u123456.your-storagebox.de/)).toBeVisible();
-  await visit19(page,'Hub Media','Acervo');
+  await visit19(page,'Mídia','Acervo');
   await expect(page.getByText('Enviar pasta')).toBeDisabled();
-  await visit19(page,'Hub Media','Processamento');
+  await visit19(page,'Mídia','Processamento');
   await page.getByLabel('Título do filme').fill('Meu curta');
   await expect(page.getByText('Buscar filme')).toBeDisabled();
-  for(const tab of ['Usuários','Inteligência','Visão geral'])await visit19(page,'Hub Media',tab);
+  for(const tab of ['Usuários','Inteligência','Visão geral'])await visit19(page,'Mídia',tab);
   await page.setViewportSize({width:390,height:780});
   await expect.poll(()=>page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({path:'test-results/media-admin-mobile.png'});
@@ -1893,7 +1893,7 @@ test('Hub 17 alterna cenários, modelos e medições sem abrir o acervo de consu
  expect(errors).toEqual([])
 })
 
-test('Hub Secrets abre com confirmação e se adapta ao celular', async ({ page, request }) => {
+test('Cofre abre com confirmação e se adapta ao celular', async ({ page, request }) => {
   const {email,password}=await seedWorkspace(request,true);
   const connections=['vps','hermes','opencode-go','evolution','auxiliary','github','vercel','n8n','telegram'].map(id=>({
     id,label:id,url:'',enabled:false,model:'',instance:'',allowedNumbers:[],autoReply:false,status:'not_configured',
@@ -1965,7 +1965,7 @@ test('Experience 19 navigation and shortcuts adapt to narrow windows',async({pag
  await page.locator('input[type=password]').fill(password)
  await page.getByRole('button',{name:'Entrar Agora'}).click()
  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden()
- for(const [url,name,destination] of [['/ecommerce','Hub Commerce','Catálogo'],['/media','Hub Media','Armazenamento'],['/personal-finance','Finanças pessoais','Carteira'],['/finance','Financeiro empresarial','DRE Gerencial']]){
+ for(const [url,name,destination] of [['/ecommerce','E Commerce','Catálogo'],['/media','Mídia','Armazenamento'],['/personal-finance','Patrimônio','Carteira'],['/finance','Financeiro','DRE Gerencial']]){
   await page.goto(url)
   const nav=page.getByRole('navigation',{name,exact:true})
   await expect(nav).toBeVisible()
@@ -1991,7 +1991,7 @@ test('Hub 22 navega sem busca, captura no lugar e preserva o conteúdo', async (
  await page.locator('input[type=password]').fill(password);
  await page.getByRole('button',{name:'Entrar Agora'}).click();
  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
- const open=page.getByRole('button',{name:'Explorar o Hub',exact:true});
+ const open=page.getByRole('button',{name:'Explorar',exact:true});
  const panel=page.locator('dialog.hub-explore');
  const fits=async()=>{for(const el of [page.locator('[data-workspace-navigation]'),page.locator('[data-hub-scroll-area]'),page.locator('[data-hub-dock-bar]'),panel].filter(Boolean)){
  if(await el.count())expect(await el.evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThanOrEqual(1);
@@ -1999,8 +1999,8 @@ test('Hub 22 navega sem busca, captura no lugar e preserva o conteúdo', async (
  for(const width of [390,820,1366]){
  await page.setViewportSize({width,height:844});
  await open.click();
- await expect(panel.getByRole('button',{name:'Central de negócios'})).toHaveCount(0);
- await panel.getByRole('button',{name:'Hub Space'}).click();
+ await expect(panel.getByRole('button',{name:'Negócios'})).toHaveCount(0);
+ await panel.getByRole('button',{name:'Meu Espaço'}).click();
  await expect(panel.getByRole('link')).toHaveCount(6);
  await fits();
  await page.keyboard.press('Escape');
@@ -2011,16 +2011,16 @@ test('Hub 22 navega sem busca, captura no lugar e preserva o conteúdo', async (
  const form=page.getByRole('dialog',{name:'Captura rápida'});
  await form.getByLabel('Título').fill('Nota capturada 22');
  await form.getByLabel('Conteúdo').fill('Referência de teste');
- await form.getByRole('button',{name:'Salvar no Hub Space'}).click();
+ await form.getByRole('button',{name:'Salvar no Meu Espaço'}).click();
  await form.getByRole('button',{name:'Continuar aqui'}).click();
  await expect(page).toHaveURL(start);
  await open.click();
- await panel.getByRole('button',{name:'Hub Space'}).click();
+ await panel.getByRole('button',{name:'Meu Espaço'}).click();
  await panel.getByRole('link',{name:'Notas',exact:true}).click();
  await expect(page.getByRole('textbox',{name:'Título',exact:true})).toHaveValue('Nota capturada 22');
  await page.reload();
  await expect(page.getByRole('textbox',{name:'Título',exact:true})).toHaveValue('Nota capturada 22');
- const nav=page.getByRole('navigation',{name:'Hub Space',exact:true});
+ const nav=page.getByRole('navigation',{name:'Meu Espaço',exact:true});
  for(const width of [390,820,1366]){
  await page.setViewportSize({width,height:844});
  for(const name of ['Meu espaço','Tarefas','Metas','Favoritos','Notas','Biblioteca']){
@@ -2048,8 +2048,8 @@ test('Hub 24 mantém os destinos visíveis em celular, tablet e desktop',async({
   await expect(area).toBeVisible();
   for(const [path,title] of Object.entries({
     settings:'Configurações',notifications:'Central de notificações',monitoring:'Disponibilidade dos sites',
-    analytics:'Resultados',projects:'Hub Projects',calendar:'Agenda',products:'Produtos',
-    'hub-ads':'HubAds',media:'Plano de ativação',wiki:'Hub Knowledge'
+    analytics:'Resultados',projects:'Projetos',calendar:'Agenda',products:'Produtos',
+    'hub-ads':'Criativos',media:'Plano de ativação',wiki:'Conhecimento'
   })){
     await page.goto('/'+path);
     await expect(area.getByRole('heading',{name:new RegExp(title,'i')}).first()).toBeVisible();
@@ -2082,4 +2082,36 @@ test('Hub 24 alterna enquadramento e visão geral do Office em retrato',async({p
   await expect.poll(height).toBeLessThan(300);
   await page.getByRole('button',{name:'Aproximar',exact:true}).click();
   await expect.poll(height).toBeGreaterThan(320);
+});
+
+test('Hub 26 mantém contexto entre telas e permite voltar à empresa',async({page,request})=>{
+  const {email,password}=await seedWorkspace(request,true);
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/');
+  await page.getByPlaceholder('seu@email.com').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  const context=page.getByRole('button',{name:'Contexto e detalhes'});
+  await context.click();
+  await selectHubOption(page.getByRole('combobox',{name:'Escolher registro'}),'sample-product');
+  await page.getByText('Usar produto nas demais telas').click();
+  for (const path of ['/funnels','/analytics']) {
+    await page.goto(path);
+    await expect(context).toContainText('Produto de teste');
+  }
+  await page.getByRole('button',{name:'Voltar à empresa inteira'}).click();
+  await expect(context).toContainText('Empresa');
+});
+
+test('Hub 26 demonstração usa apenas dados fictícios e funciona sem rede',async({page})=>{
+  const remote:string[]=[];
+  page.on('request',r=>{if(!r.isNavigationRequest())remote.push(r.url())});
+  await page.goto('/demonstracao/index.html');
+  await expect(page.getByText('Demonstração · dados fictícios')).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByText('Funis',{exact:true}).click();
+  await expect(page.locator('main.b')).toBeVisible();
+  await page.getByText('E Commerce',{exact:true}).click();
+  await expect(page.locator('main.c')).toBeVisible();
+  expect(remote).toEqual([]);
 });

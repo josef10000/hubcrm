@@ -36,7 +36,7 @@ const icons = {
   youtube: Youtube,
 };
 type Act = keyof typeof labels;
-const source = { environment: 'Vercel', dual: 'Hub + reserva', vault: 'Hub Secrets' };
+const source = { environment: 'Vercel', dual: 'Hub + reserva', vault: 'Cofre' };
 function warnings(r: Row181) {
   const days = Math.ceil((r.expires - Date.now()) / 86400000);
   if (r.blocked) return 'Pausado';

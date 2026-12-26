@@ -1,3 +1,4 @@
+import { ChroniclePanel, type useChronicle } from './ChroniclePanel';
 import {kinds70,type Event70} from './simulation70';
 import {Timeline70} from './Timeline70';
 import {useEffect,useRef,useState} from 'react';
@@ -24,7 +25,7 @@ export function Crew60({leader,size,events}:{leader:OfficeAgent;size:number;even
   </details>;
 }
 
-export function CityLedger60({progress:p}:{progress:Progress60}){
+export function CityLedger60({progress:p,record}:{progress:Progress60;record:ReturnType<typeof useChronicle>}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [term,search]=useState('');
   const [limit,more]=useState(24);
@@ -61,7 +62,7 @@ export function CityLedger60({progress:p}:{progress:Progress60}){
         <dl>{[['Vendas',p.data.sales],['Visitas',p.data.traffic],['Campanhas',p.data.campaigns]].map(([name,n])=>
           <div key={name}><dt>{name}</dt><dd>{n??'—'}</dd></div>)}</dl>
         <small>{dayLabel(p.data.period)} · Brasília · Traço indica dado indisponível</small></>:<p>Dados da empresa indisponíveis no momento.</p>}
-        <Timeline70 p={p}/>
+        <ChroniclePanel record={record}/><Timeline70 p={p}/>
         {p.data&&<><label><Search size={16}/><input type="search" placeholder="Buscar produto ou tipo" aria-label="Buscar produto ou tipo" value={term} onChange={e=>{search(e.target.value);more(24);}}/></label>
         {filtered.slice(0,limit).map(product=><button className="ledger60-item" key={product.id} onClick={()=>p.inspect(product.id)}>
           <span>{product.name}<small>{categories60[product.kind]}</small></span><ChevronRight size={16}/></button>)}

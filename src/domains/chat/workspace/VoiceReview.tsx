@@ -45,7 +45,7 @@ export function VoiceReview({
           canvasIds: [],
           createdBy: user.uid,
         });
-        toast.success("Nota de voz guardada no Ideas Studio.");
+        toast.success("Nota de voz guardada no Estúdio de Ideias.");
       } else await send(url, text.trim());
       close();
     } catch {
@@ -74,7 +74,7 @@ export function VoiceReview({
           Enviar áudio
         </button>
         <button type="button" disabled={busy} onClick={() => void finish(true)}>
-          Guardar no Ideas Studio
+          Guardar no Estúdio de Ideias
         </button>
         <button type="button" disabled={busy} onClick={close}>
           Descartar

@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/core/auth/contexts/AuthContext';
 
 export const workspaceProfiles = {
-  general: 'Geral', operations: 'Operação', creation: 'Criação', finance: 'Financeiro', planning: 'Planejamento',
-  director: 'Diretor', commercial: 'Comercial',
+  general: 'Geral', operations: 'Operação', creation: 'Produção', finance: 'Financeiro', planning: 'Estratégia',
+  director: 'Executivo', commercial: 'Comercial', personal:'Pessoal', ambient:'Ambiental',
 } as const;
 export type WorkspaceProfile = keyof typeof workspaceProfiles;
 export const starterPaths: Record<WorkspaceProfile, string[]> = {
-  general: [], operations: ['/chat','/support','/monitoring','/workspace/office'],
-  director: ['/workspace','/business','/analytics','/finance'], commercial: ['/business','/products','/funnels','/growth'],
+  general: [], operations: ['/ecommerce','/support','/monitoring','/finance'],
+  personal:['/workspace','/personal-finance','/media'],ambient:['/workspace/office','/'],director: ['/','/business','/analytics','/finance'], commercial: ['/business','/products','/funnels','/growth'],
   creation: ['/products','/offers','/funnels','/hub-ads'],
   finance: ['/finance','/personal-finance','/billing','/analytics'],
-  planning: ['/calendar','/projects','/workspace','/wiki'],
+  planning: ['/business','/analytics','/funnels','/growth'],
 };
 function readProfile(key: string): WorkspaceProfile {
   try {

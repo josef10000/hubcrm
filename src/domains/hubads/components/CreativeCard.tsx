@@ -1,3 +1,4 @@
+import { useProductContext } from '@/shared/context26';
 import {useHubPrivacy} from '@/shared/hooks/useHubPrivacy';
 import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
@@ -15,6 +16,7 @@ interface CreativeCardProps {
 }
 
 export function CreativeCard({ creative, realLeadsCount, onClick }: CreativeCardProps) {
+  const {inspect}=useProductContext();
   const [copied, setCopied] = useState(false);
 
   // Normalização de métricas: usa reais se existirem, senão manuais
@@ -231,6 +233,7 @@ export function CreativeCard({ creative, realLeadsCount, onClick }: CreativeCard
           </div>}
         </div>
       </div>
+      <button type="button" className="m-3 text-sm text-primary-400" onClick={event=>{event.stopPropagation();inspect('campaign',creative.id)}}>Resumo</button>
       <Link className="m-3 text-sm text-teal-300" onClick={e=>e.stopPropagation()} to={'/operation-desk?'+new URLSearchParams({view:'distribution',creative:creative.id,title:creative.title,niche:creative.niche||'',product:creative.productId||(creative.productType==='affiliate'&&creative.productName?'affiliate:'+creative.productName:'')})}>Publicações</Link>
     </div>
   );

@@ -64,7 +64,7 @@ export default function MultiScreenLauncherModal({ isOpen, onClose }: MultiScree
             </div>
             <div>
               <h2 className="text-xl font-black text-white tracking-wide flex items-center gap-2.5">
-                War Room · Monitores
+                Sala de Comando · Monitores
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   Multi-Monitores
                 </span>

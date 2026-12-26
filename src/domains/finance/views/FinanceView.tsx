@@ -148,7 +148,7 @@ export default function FinanceView() {
       <div className="max-w-7xl mx-auto">
         
         <div className="mb-5">
-          <SectionNav name="Financeiro empresarial" value={activeTab} onChange={id => setActiveTab(id as typeof activeTab)} items={[
+          <SectionNav name="Financeiro" value={activeTab} onChange={id => setActiveTab(id as typeof activeTab)} items={[
             { id: 'resumo', group: 'Operação financeira', label: 'Resumo Corporativo', icon: Activity },
             { id: 'conciliation', group: 'Operação financeira', label: 'Asaas · Categorizar', icon: Receipt },
             { id: 'dre', group: 'Resultados', label: 'DRE Gerencial', icon: PieChart },

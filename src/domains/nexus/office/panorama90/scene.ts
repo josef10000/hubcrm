@@ -1,3 +1,5 @@
+import { landmarkArt,lunchQueue } from './landmarks';
+import type {Landmark} from '../cityChronicle';
 import {currentCue,cityCue} from '../world12/media16';
 import { neighborhood, schedule, fireworks } from './neighborhood15';
 import { siteStage, bird, pennant, windowActivity, shopTrip, shopVisitor, type Pane } from './dayLife';
@@ -19,6 +21,7 @@ type Pen = CanvasRenderingContext2D;
 const facadeScale = [0.79, 0.88, 0.94, 0.84];
 export type Scene = {
   watchOnly?: boolean;
+  landmarks?: Landmark[];
   season?: string;
   celebration?: string;
   weather?: Conditions;
@@ -466,7 +469,7 @@ export function createScene() {
         c.restore();
       }
       if (stage < 0 && (kind === 'garden' || kind === 'park'))
-        grove(c, t + seed, night, drift, kind === 'garden', !!w?.rain);
+        grove(c, t + seed, night, drift, kind === 'garden', !!w?.rain, program.foliage);
       const pane = panes.get(seed);
       const trip = stage < 0 ? shopTrip(kind, hour, t, seed) : undefined;
       const scale = facadeScale[seed % 4];
@@ -489,7 +492,29 @@ export function createScene() {
       if (kind === 'plaza' && s.season) {
         for (let i = -6; i <= 6; i++) {
           c.fillStyle = ['#ff5566', '#ffe382', '#66fbbe'][Math.floor(t + i + 7) % 3];
-          c.fillRect(i * 5, -28 - Math.round(i * i * 0.21), 3, 4);
+          const y=-28-Math.round(i*i*.21);
+          c.fillRect(i*5,y,3,4);
+          if(s.season==='Festa Junina'){
+            c.fillRect(i*5,y+4,1,2);
+            c.fillRect(i*5+2,y+4,1,2);
+          } else if(s.season==='Carnaval'&&!w?.rain){
+            c.fillRect(i*5+Math.sin(t*2+i)*4,y+((t*14+(i+7)*13)%43),2,2);
+          }
+        }
+        if(s.season==='Natal'){
+          c.fillStyle='#623e34';
+          c.fillRect(21,10,5,12);
+          for(let j=0;j<4;j++){
+            const y=12-j*6;
+            c.fillStyle=j%2?'#217c64':'#246d59';
+            c.fillRect(12+j*2,y,23-j*4,6);
+            c.fillStyle=(Math.floor(t)+j)%2?'#ffce53':'#ff6958';
+            c.fillRect(14+j*2,y+1,3,3);
+            c.fillRect(30-j*2,y+2,3,3);
+          }
+          c.fillStyle='#ffec97';
+          c.fillRect(22,-13,3,8);
+          c.fillRect(20,-11,7,3);
         }
       }
       if (kind === 'server' && pulse.connected) {
@@ -514,6 +539,8 @@ export function createScene() {
           c.fillRect(-21 + k * 5, 3 + k * 2 - Math.floor((t * 15 + k * 9) % 48), 3, 3);
         }
       }
+      if(s.landmarks?.length)landmarkArt(c,seed,s.landmarks,night,t);
+      if(kind==="restaurant"&&hour>=11.5&&hour<14&&!w?.rain)lunchQueue(c,t,seed);
       if (s.commerce) commerceLot(c, seed, pulse, t, !!v.integrationFailed);
       if (s.commerce && kind === 'mall' && v.campaign) {
         c.fillStyle = '#111c33';

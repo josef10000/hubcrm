@@ -182,10 +182,10 @@ export function useLiquidGlassDockController() {
 
   const {order}=useDockOrder(workspaceKey);
   const visibleGroups = useMemo(() => {
-    const ids=order.split(','); return navGroups.filter(group => group.id !== "media" || isOwner).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
+    const ids=order.split(','); return navGroups.slice().sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
       .map(group => {
         const allowedItems = group.items.filter(
-          (item: any) => item.path === "/operations" ? isOwner : !item.permission || hasPermission(item.permission)
+          (item: any) => (!item.owner || isOwner) && (!item.permission || hasPermission(item.permission))
         );
         const totalBadges = allowedItems.reduce(
           (acc, item) => acc + getBadgeForPath(item.path),

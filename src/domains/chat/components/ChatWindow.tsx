@@ -1,3 +1,5 @@
+import {useProductContext} from '@/shared/context26';
+import {useOffers} from '@/hooks/queries/useCRMQueries';
 import {Capture19} from '../workspace/Capture19';
 import {BranchConversation, BranchOrigin} from '../workspace/BranchConversation';
 import { AgentDeliveries } from './AgentDeliveries';
@@ -126,6 +128,12 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
   const recipient = agents.find(item => item.id === chat?.agentId);
   const davinci = isOwner && chat?.type === 'direct' && !!chat.agentId &&
     (recipient?.name || chat.name).replace(/[^a-z]/gi, '').toLowerCase() === 'davinci';
+  const {productId}=useProductContext();
+  const {data:offers}=useOffers();
+  const product=davinci&&!masked&&productId?offers?.find(o=>o.id===productId):undefined;
+  const [share,consent]=React.useState('');
+  const contextKey=JSON.stringify([effectiveOrgId,userProfile?.uid,chatId,productId]);
+  React.useEffect(()=>consent(''),[contextKey,masked]);
   const [movieTitle, reviewMovie] = React.useState('');
   const mediaPanelRef = useRef<HTMLDivElement>(null);
   useOutsideDismiss(isMediaOpen, () => setIsMediaOpen(false), mediaPanelRef);
@@ -185,7 +193,9 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
           reviewMovie(intent.query);
         } else {
           reviewMovie('');
-          await agentDispatch.dispatch({agentId:chat.agentId,chatId:chat.id,messageId:savedMessageId,text,transcription,attachments});
+          const contextProductId=product&&share===contextKey?product.id:undefined;
+          consent('');
+          await agentDispatch.dispatch({contextProductId,agentId:chat.agentId,chatId:chat.id,messageId:savedMessageId,text,transcription,attachments});
         }
       }
     }
@@ -387,13 +397,20 @@ export default function ChatWindow({ chatId, chat, onBack,onOpenChat }: ChatWind
         <>
         {davinci && movieTitle && !masked && (
           <div className="flex flex-wrap items-center gap-3 border-t border-text-muted/15 px-4 py-3 text-sm" role="status">
-            <span className="min-w-0 break-words">Hub Media · {movieTitle} · Aguardando escolha da fonte</span>
+            <span className="min-w-0 break-words">Mídia · {movieTitle} · Aguardando escolha da fonte</span>
             <Link className="text-primary-400 hover:underline" to="/media/processing" state={{movieTitle}}>
               Revisar download →
             </Link>
             <button type="button" aria-label="Dispensar proposta" onClick={()=>reviewMovie('')}><X size={16}/></button>
           </div>
         )}
+        {product&&<div className="px-4 py-1 text-xs text-text-muted">
+          <label className="flex min-w-0 items-center gap-2">
+            <input type="checkbox" checked={share===contextKey} onChange={e=>consent(e.target.checked?contextKey:'')}/>
+            <span className="truncate">Analisar no próximo pedido · {product.name}</span>
+          </label>
+          {share===contextKey&&<p className="pt-1">Texto em Operação geral. Com sua autorização, a IA receberá o identificador e as contagens de pedidos pagos do checkout nas últimas duas semanas completas de 7 dias. Sem dados de clientes. Revise a resposta antes da entrega.</p>}
+        </div>}
         {chat.agentId && <AgentDispatchStatus key={chatId} state={agentDispatch}
           scope={`hub:chat-voice:${effectiveOrgId}:${userProfile?.uid}:${chat.agentId}`}
           reply={[...messages].reverse().find(message=>message.isBot && !message.isDeleted && message.senderId==='agent:'+chat.agentId)?.text || ''} />}<MessageInput

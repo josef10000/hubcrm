@@ -53,7 +53,7 @@ export const groups = [
     icon: Workflow,
     items: [
       { id: 'connections', label: 'Conexões', icon: Cable, description: 'Integrações e plataformas' },
-      { id: 'secrets', label: 'Hub Secrets', icon: Vault, description: 'Cofre, chaves de API e migração' },
+      { id: 'secrets', label: 'Cofre', icon: Vault, description: 'Cofre, chaves de API e migração' },
       { id: 'installation', label: 'Instalação', icon: Rocket, description: 'VPS e ambiente de execução' },
       {
         id: 'homologation',

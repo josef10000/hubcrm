@@ -83,7 +83,7 @@ export function ReadingCompanion({
       setNoteContent('');
       setNoteTitle('');
     } catch {
-      toast.error('Não foi possível salvar no Hub Space');
+      toast.error('Não foi possível salvar no Meu Espaço');
     } finally {
       setBusy(false);
     }

@@ -365,7 +365,7 @@ export default function LiquidGlassDock() {
 
           <div className="w-px h-6 bg-white/15 mx-0.5 shrink-0" />
 
-          <button className="rounded-2xl border border-primary-400/30 bg-primary-500/10 text-primary-400" data-dock-directory="" type="button" aria-label="Abrir diretório do Hub" title="Explorar o Hub" onClick={()=>{
+          <button className="rounded-2xl border border-primary-400/30 bg-primary-500/10 text-primary-400" data-dock-directory="" type="button" aria-label="Abrir diretório do Hub" title="Explorar" onClick={()=>{
             setActiveGroupId(null);
             setProfileMenuOpen(false);
             window.dispatchEvent(new Event('hub:explore'));

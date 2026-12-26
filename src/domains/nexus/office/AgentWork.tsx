@@ -1,5 +1,6 @@
 import { ClipboardList, BadgeCheck, PackageCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useProductContext } from '@/shared/context26';
 import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import type { OfficeAgent } from './officeModel';
 import type { OfficeRuntimeEvent } from './useOfficeRuntime';
@@ -16,6 +17,7 @@ export function AgentWork({
   events: OfficeRuntimeEvent[];
   fresh: boolean;
 }) {
+  const {agentDetails,inspect}=useProductContext();
   const masked = useHubPrivacy();
   if (masked) return <p>Atividade protegida · ****</p>;
   const task = local(agent.taskPath);
@@ -24,6 +26,7 @@ export function AgentWork({
   const decision = agent.status === 'review' || agent.status === 'blocked';
   return (
     <>
+      {agentDetails && fresh && <button type="button" className="office-chat-button" onClick={()=>inspect('agent',agent.id)}>Resumo do agente</button>}
       {(task || artifact || decision) && (
         <div className="office-task-card">
           <span>{fresh ? 'TRABALHO DO AGENTE' : 'ÚLTIMO REGISTRO · SEM SINAL'}</span>

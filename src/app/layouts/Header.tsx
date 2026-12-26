@@ -33,26 +33,26 @@ export function Header({ currentPath, navigate }: HeaderProps) {
       case '/analytics': return 'Resultados da empresa';
       case '/calendar': return 'Agenda & Prazos';
       case '/support': return 'Atendimento';
-      case '/finance': return 'Financeiro empresarial';
-      case '/personal-finance': return 'Finanças Pessoais';
+      case '/finance': return 'Financeiro';
+      case '/personal-finance': return 'Patrimônio';
       case '/billing': return 'Cobrança & Asaas';
-      case '/projects': return 'Hub Projects';
+      case '/projects': return 'Projetos';
       case '/settings': return 'Configurações';
-      case '/operations': return 'Integrações e Agentes';
-      case '/products': return 'Catálogo de Produtos';
-      case '/ecommerce': return 'Hub Commerce';
-      case '/icp': return 'Perfis de cliente ideal';
+      case '/operations': return 'Central de IA';
+      case '/products': return 'Produtos';
+      case '/ecommerce': return 'E Commerce';
+      case '/icp': return 'Públicos';
       case '/monitoring': return 'Disponibilidade dos sites';
       case '/notifications': return 'Notificações';
-      case '/offers': return 'Laboratório de Ofertas';
-      case '/funnels': return 'Arquiteto de Funis';
-      case '/hub-ads': return 'HubAds & Criativos';
+      case '/offers': return 'Ofertas';
+      case '/funnels': return 'Funis';
+      case '/hub-ads': return 'Criativos';
       case '/growth-hub': return 'Galeria de Crescimento';
-      case '/workspace': return 'Hub Space';
-      case '/workspace/office': return 'Hub Office';
-      case '/business': return 'Central de negócios';
+      case '/workspace': return 'Meu Espaço';
+      case '/workspace/office': return 'Escritório';
+      case '/business': return 'Negócios';
       case '/growth': return 'Crescimento e jornada';
-      case '/wiki': return 'Hub Knowledge';
+      case '/wiki': return 'Conhecimento';
       default: return null;
     }
   };
@@ -71,7 +71,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
             <button
               onClick={() => navigate('/')}
               className="mr-5 px-3.5 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-2xl transition-all flex items-center gap-2 group shadow-xl cursor-pointer"
-              aria-label="Sair do Hub Knowledge e voltar para o Hub Central"
+              aria-label="Sair do Conhecimento e voltar para o Hub Central"
             >
               <X size={16} className="group-hover:rotate-90 transition-transform" aria-hidden="true" />
               <span className="text-xs font-bold uppercase tracking-wider">Voltar</span>
@@ -172,11 +172,11 @@ export function Header({ currentPath, navigate }: HeaderProps) {
           <button
             onClick={() => setIsScreensModalOpen(true)}
             className="px-3 py-2 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 hover:text-white rounded-xl transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 flex items-center gap-1.5 shadow-lg shadow-indigo-500/10"
-            title="Sala de Comando Multi-Monitores (War Room)"
+            title="Sala de Comando"
           >
             <Tv size={15} />
             <span className="text-[10px] font-black uppercase tracking-wider hidden xl:inline">
-              War Room
+              Sala de Comando
             </span>
           </button>
 

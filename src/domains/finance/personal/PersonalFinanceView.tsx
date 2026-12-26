@@ -396,7 +396,7 @@ function PersonalFinance({ uid }: { uid: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <MonthControl month={month} change={setMonth} />
             {month !== monthOf(currentDate) && <Button size="sm" variant="ghost" onClick={() => setMonth(monthOf(currentDate))}>Mês atual</Button>}
-            <Button type="button" variant="ghost" size="sm" className="min-h-10" onClick={openSearch} disabled={!ready} aria-label="Buscar em Finanças Pessoais" title="Buscar (/)" >
+            <Button type="button" variant="ghost" size="sm" className="min-h-10" onClick={openSearch} disabled={!ready} aria-label="Buscar em Patrimônio" title="Buscar (/)" >
               <Search size={17} aria-hidden="true" />
             </Button>
             <Button type="button" variant="ghost" size="sm" className="min-h-10" aria-pressed={device.discreet}
@@ -412,7 +412,7 @@ function PersonalFinance({ uid }: { uid: string }) {
           </div>
         </div>
         <div className="px-2 pb-2 sm:px-4">
-          <SectionNav name="Finanças pessoais" value={section} items={sections} onChange={id => {
+          <SectionNav name="Patrimônio" value={section} items={sections} onChange={id => {
             if (id === 'statement') openSpending(null);
             else if (id === 'wallet') openWallet();
             else setSection(id as Section);

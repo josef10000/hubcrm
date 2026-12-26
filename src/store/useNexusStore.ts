@@ -197,7 +197,7 @@ export const useNexusStore = create<NexusState>()(
     const profileRef=privateSpace(uid);
     const fail=(err:unknown)=>{
       if(get().uid===uid)set({loading:false,error:'Não foi possível carregar o seu espaço. Confira a conexão.'});
-      Logger.error('[Hub Space] Leitura indisponível',err);
+      Logger.error('[Meu Espaço] Leitura indisponível',err);
     };
     const notesColRef = collection(db, 'profiles', uid, 'notes');
     const notesQuery = query(notesColRef, orderBy('updatedAt', 'desc'));

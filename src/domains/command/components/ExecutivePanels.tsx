@@ -57,16 +57,16 @@ export function AgentPanel({ org, large, masked }: { org?: string; large: boolea
     {large && !masked && !error && agent && agent.status !== 'offline' && <p>{agent.task}</p>}
     {overdue && <Link className="orbit-cta" to="/billing">Ver clientes em atraso <ArrowUpRight size={14} /></Link>}
     {pending && <Link className="orbit-cta" to="/support">Atendimentos pendentes <ArrowUpRight size={14} /></Link>}
-    <Link className="orbit-cta" to="/workspace/office">Abrir Hub Office <ArrowUpRight size={14} /></Link>
+    <Link className="orbit-cta" to="/workspace/office">Abrir Escritório <ArrowUpRight size={14} /></Link>
     <Link className="orbit-cta" to="/operations">Central de Operações <ArrowUpRight size={14} /></Link>
   </div>;
 }
 
 export function QuickLinks({ large }: { large: boolean }) {
   const links = [
-    { to: '/offers', label: 'Laboratório de Ofertas', icon: Plus },
-    { to: '/funnels', label: 'Arquiteto de Funis', icon: GitFork },
-    { to: '/hub-ads', label: 'Criativos e HubAds', icon: Megaphone },
+    { to: '/offers', label: 'Ofertas', icon: Plus },
+    { to: '/funnels', label: 'Funis', icon: GitFork },
+    { to: '/hub-ads', label: 'Criativos e Criativos', icon: Megaphone },
     { to: '/analytics', label: 'Analytics', icon: ChartNoAxesCombined },
   ];
   return <nav aria-label="Atalhos de produção">

@@ -1456,3 +1456,8 @@ Tag remota retorno-pre-hub-central-22.0 no f597b87 antes das mudanças. DESIGN.m
 
 ## Hub Central 23.0 a 24.0
 Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB_24.md, DESIGN.md e docs/ui-interaction-rules.md. Indicações foi descontinuado, sem sucessor. Preserve os dados antigos. O monitor usa os clientes autenticados do CRM e o scheduler aceita scope=sites com autorização Bearer. Ativação de sondagens periódicas e serviços externos depende de infraestrutura. Resultados respeita VIEW_REPORTS e marca períodos sem histórico de assinaturas. O contrato do Office continua 2.5D e o conhecimento do DaVinci aguarda autorização no serviço. Playwright Hub 24 cobre 10 rotas em 3 larguras.
+
+## Hub Central 25.0 a 26.0
+- Retorno verificado no remoto em retorno-pre-hub-central-25.0 (663accf). Os rótulos E Commerce e Funis preservam /ecommerce e /funnels.
+- Favoritos, densidade, aparência e produto respeitam o escopo do espaço. Ao alterar a dock, validar também Explorar, permissões, navegação móvel, a Sala de Comando e atalhos existentes.
+- A análise agregada do DaVinci exige consentimento por pedido e validação no servidor. O painel de continuidade e a demonstração pública com dados fictícios não comprovam execução de backup, VPS ou IA. Consultar docs/HUB_26.md e docs/CONTINUIDADE_26.md.

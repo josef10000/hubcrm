@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import {useSearchParams} from 'react-router-dom';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { ProductPipelineStart } from '../funnel-editor/components/ProductPipelineStart';
@@ -49,7 +50,8 @@ export default function FunnelArchitectListView() {
     filteredFunnels: matchingFunnels
   } = useFunnelArchitectListController();
   const [params,setParams]=useSearchParams();
-  const productId=params.get('productId');
+  const {productId:globalId,setProductId}=useProductContext();
+  const productId=params.get('productId')||globalId;
   const filteredFunnels=productId ? matchingFunnels.filter(funnel=>funnel.nodes?.some(node=>
     node.dataBinding ? ['offers','commerce'].includes(node.dataBinding.source) && node.dataBinding.id===productId
       : node.offerId===productId
@@ -76,7 +78,7 @@ export default function FunnelArchitectListView() {
                 <GitFork className="w-6 h-6" />
               </div>
               <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight">
-                Criador de Funis
+                Funis
               </h1>
             </div>
             <p className="text-sm text-gray-400 max-w-3xl">
@@ -202,7 +204,7 @@ export default function FunnelArchitectListView() {
         {productId&&<div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>Funis vinculados ao produto selecionado · {filteredFunnels.length}</span>
           <button type="button" className="text-primary-400" onClick={()=>{
-            const next=new URLSearchParams(params);next.delete('productId');setParams(next)
+            const next=new URLSearchParams(params);next.delete('productId');setProductId('');setParams(next)
           }}>Ver todos os produtos</button>
         </div>}
         {/* Grid de Funis */}

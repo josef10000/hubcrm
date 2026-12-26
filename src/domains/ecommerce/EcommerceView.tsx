@@ -30,7 +30,7 @@ const dateLabel = (time: number) => new Intl.DateTimeFormat('pt-BR', { day: '2-d
 function Dialog({title,onClose,children,wide=false,drawer=false}:{title:string;onClose:()=>void;children:ReactNode;wide?:boolean;drawer?:boolean}){
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{const dialog=ref.current!;dialog.showModal();return ()=>dialog.close()},[])
- return <dialog ref={ref} className={'ecom-dialog c19-dialog '+(wide?'ecom-dialog-wide ':'')+(drawer?'c19-drawer':'')} data-dock-suppress="true" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>dismissDialogBackdrop(e,onClose)} aria-label={title}><header><div><span className="ecom-eyebrow">HUB COMMERCE</span><h2>{title}</h2></div><button type="button" aria-label="Fechar" onClick={onClose}><X size={18}/></button></header>{children}</dialog>
+ return <dialog ref={ref} className={'ecom-dialog c19-dialog '+(wide?'ecom-dialog-wide ':'')+(drawer?'c19-drawer':'')} data-dock-suppress="true" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>dismissDialogBackdrop(e,onClose)} aria-label={title}><header><div><span className="ecom-eyebrow">E Commerce</span><h2>{title}</h2></div><button type="button" aria-label="Fechar" onClick={onClose}><X size={18}/></button></header>{children}</dialog>
 }
 function Metric({ label, value, note, icon: Icon }: { label: string; value: string; note: string; icon: typeof Package }) { return <article className="ecom-metric hub-metric-tile"><div className="ecom-metric-icon" data-hub-metric-icon="true"><Icon size={16}/></div><span data-hub-metric-label="true">{label}</span><strong data-hub-metric-value="true">{value}</strong><small data-hub-metric-note="true">{note}</small></article>; }
 function EmptyState({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) { return <div className="ecom-empty"><div className="ecom-empty-icon"><Package size={22}/></div><h3>{title}</h3><p>{detail}</p>{action}</div>; }
@@ -110,14 +110,14 @@ function CommerceWorkspace({ effectiveOrgId, allowed }: { effectiveOrgId: string
     setParams(next, { replace: true });
   }, [params, setParams, data.products, allowed, feed.waiting, feed.offline, feed.error]);
 
-  if (!allowed) return <main className="ecommerce-page"><EmptyState title="Área restrita" detail="O Hub Commerce está disponível para a administração da operação."/></main>;
+  if (!allowed) return <main className="ecommerce-page"><EmptyState title="Área restrita" detail="O E Commerce está disponível para a administração da operação."/></main>;
   if (!effectiveOrgId) return <main className="ecommerce-page"><EmptyState title="Organização indisponível" detail="Aguarde o carregamento do espaço de trabalho."/></main>;
 
   const startNewProduct = () => { setEditingProduct(null); setModal('product'); };
   const startNewSupplier = () => { setEditingSupplier(null); setModal('supplier'); };
   return <main className="ecommerce-page" data-dock-suppress={modal ? 'true' : undefined}>
-    <header className="ecommerce-hero"><div><span className="ecom-eyebrow">GESTÃO DE PRODUTOS FÍSICOS</span><h1>Hub Commerce</h1><p>Roupas, acessórios, casa, eletrônicos e qualquer outra categoria de produto físico.</p></div><div className="ecom-hero-actions"><button type="button" className="ecom-button ecom-button-secondary" disabled={feed.waiting || !!feed.error || feed.offline || !activeProducts.length} onClick={() => setModal('order')}><ShoppingBag size={17}/> Registrar pedido</button><button type="button" className="ecom-button" disabled={feed.waiting || !!feed.error || feed.offline} onClick={startNewProduct}><Plus size={18}/> Novo produto</button></div></header>
-    <div className="mb-5"><SectionNav name="Hub Commerce" value={tab} items={sections.map(s=>s.id==='inventory'&&lowStock.length?{...s,badge:lowStock.length}:s)} onChange={id=>{setSearch('');setTab(id as Tab)}}/></div>
+    <header className="ecommerce-hero"><div><span className="ecom-eyebrow">GESTÃO DE PRODUTOS FÍSICOS</span><h1>E Commerce</h1><p>Roupas, acessórios, casa, eletrônicos e qualquer outra categoria de produto físico.</p></div><div className="ecom-hero-actions"><button type="button" className="ecom-button ecom-button-secondary" disabled={feed.waiting || !!feed.error || feed.offline || !activeProducts.length} onClick={() => setModal('order')}><ShoppingBag size={17}/> Registrar pedido</button><button type="button" className="ecom-button" disabled={feed.waiting || !!feed.error || feed.offline} onClick={startNewProduct}><Plus size={18}/> Novo produto</button></div></header>
+    <div className="mb-5"><SectionNav name="E Commerce" value={tab} items={sections.map(s=>s.id==='inventory'&&lowStock.length?{...s,badge:lowStock.length}:s)} onChange={id=>{setSearch('');setTab(id as Tab)}}/></div>
     {error && <div className="ecom-alert" role="alert"><AlertTriangle size={16}/><span>{error}</span><button type="button" onClick={() => setError('')} aria-label="Fechar aviso"><X size={16}/></button></div>}
     {tab==='inventory' && <Warehouse data={data} org={effectiveOrgId}/>}
     {tab==='inventory' && <button type="button" className="ecom-button ecom-button-secondary mb-3" aria-expanded={forecast} onClick={()=>setForecast(!forecast)}>{forecast?'Fechar previsão':'Análises, expansão e reposição'}</button>}

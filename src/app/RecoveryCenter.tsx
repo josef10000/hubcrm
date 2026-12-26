@@ -20,7 +20,7 @@ export default function RecoveryCenter(){
       </section>
       <section className="hub-panel space-y-4 p-5">
         <Lightbulb className="text-primary-400"/>
-        <h2 className="font-semibold">Ideas Studio</h2>
+        <h2 className="font-semibold">Estúdio de Ideias</h2>
         <p className="text-sm text-text-muted">Recupere ideias da organização ou importe cópias de um arquivo JSON. Para retomar um rascunho local, reabra a edição no mesmo navegador.</p>
         <a className="block text-primary-400" href="/ideas-studio?recover=trash" target="_blank" rel="noopener noreferrer">Abrir lixeira e backups ↗</a>
       </section>

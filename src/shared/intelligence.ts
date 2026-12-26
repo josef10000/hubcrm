@@ -13,6 +13,7 @@ export type Signal = {
   priority: 'attention' | 'good' | 'info';
 };
 export type Activity = {
+  productId?: string;
   id: string;
   at: number;
   dateKind?: string;

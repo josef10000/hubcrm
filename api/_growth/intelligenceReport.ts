@@ -30,6 +30,11 @@ export function intelligence(org: string, key: PeriodKey, now = Date.now()) {
   return cache.get(JSON.stringify([org, key, range.to]), () => load(org, key, range));
 }
 const sources = [
+  ['ecommerce_movements', 'createdAt', 'Estoque', '/ecommerce?tab=inventory'],
+  ['wikiArticles', 'updatedAt', 'Conhecimento', '/wiki'],
+  ['clients', 'createdAt', 'Clientes', '/projects'],
+  ['operation_approvals', 'decidedAt', 'Aprovações', '/operation-desk'],
+  ['launch_plans', 'updatedAt', 'Lançamentos', '/operation-desk'],
   ['operationEvents', 'atMs', 'Auditoria', '/operations'],
   ['operationExecutions', 'updatedAtMs', 'Agentes', '/operations'],
   ['ideas', 'createdAt', 'Ideias', '/ideas-studio'],
@@ -67,7 +72,7 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
     }),
     Promise.all(
       sources.map(async ([name, field, module, link]) => {
-        const stamp = (ms: number) => (name === 'ideas' ? Timestamp.fromMillis(ms) : ms);
+        const stamp = (ms: number) => (name === 'ideas' || name === 'clients' ? Timestamp.fromMillis(ms) : ms);
         const result = await root
           .collection(name)
           .where(field, '>=', stamp(start))
@@ -81,7 +86,11 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
           return [];
         }
         if (result.size > 100) partial.push(module + ' · 100 mais recentes');
-        return result.docs.slice(0, 100).map((doc): Activity => {
+        return result.docs.slice(0, 100).filter(doc => {
+          if (name !== 'wikiArticles') return true;
+          const { allowedRoles, allowedUserIds } = doc.data();
+          return !allowedRoles?.length && !allowedUserIds?.length;
+        }).map((doc): Activity => {
           const row = doc.data();
           const text = (x: unknown) => (typeof x === 'string' ? x.slice(0, 140) : '');
           return {
@@ -89,9 +98,10 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
             at: Number(row[field]?.toMillis?.() ?? row[field]),
             dateKind: field === 'createdAt' ? 'Criação registrada' : field === 'updatedAt' || field === 'updatedAtMs' ? 'Última atualização' : 'Evento registrado',
             module,
-            link,
-            title: text(row.title || row.name || row.action || row.flow?.name || row.platform) || module,
-            agent: text(row.agentId || row.actor),
+            link: name === 'wikiArticles' ? link+'?article='+encodeURIComponent(doc.id) : link,
+            title: text(row.title || row.name || row.sku || row.action || row.flow?.name || row.platform) || module,
+            agent: text(row.agentId || row.actor || row.authorName),
+            productId: text(row.productId || row.offerId || (name === 'offers' || name === 'ecommerce_products' ? doc.id : '')),
             product: text(
               row.productName ||
                 row.productId ||
@@ -165,6 +175,7 @@ async function load(org: string, key: PeriodKey, range: ReturnType<typeof window
       title: s.origin + ' · ' + s.channel + (s.estimated ? ' · data estimada' : ''),
       module: 'Vendas',
       product: s.product,
+      productId: s.productId,
       status: s.status,
       agent: '',
       niche: s.niche,

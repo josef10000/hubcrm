@@ -46,7 +46,7 @@
     { "source": "/api/checkout/pix", "destination": "/api/checkout_handler?action=checkout_pix" },
     { "source": "/api/checkout/boleto", "destination": "/api/checkout_handler?action=checkout_boleto" },
 
-    { "source": "/((?!api/.*|world/.*).*)", "destination": "/index.html" }
+    { "source": "/((?!api/.*|world/.*|demonstracao/.*).*)", "destination": "/index.html" }
   ],
   "crons": [
     {

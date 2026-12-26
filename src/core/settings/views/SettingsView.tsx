@@ -25,7 +25,7 @@ export default function SettingsView() {
     setAtmosphere,
     glassLevel,
     setGlassLevel,
-    density,
+    densityChoice: density,
     setDensity,
     style,
     setStyle,
@@ -107,7 +107,7 @@ export default function SettingsView() {
                 to="/operations"
                 className="mb-6 block rounded-xl border border-text-muted/20 bg-surface-elevated p-4 text-text-main hover:border-primary-400"
               >
-                <span className="block font-semibold">Integrações e Agentes</span>
+                <span className="block font-semibold">Central de IA</span>
                 <span className="mt-1 block text-sm text-text-muted">
                   Gerencie Hermes, OpenCode Go, WhatsApp, tarefas e a conexão com a VPS.
                 </span>
@@ -284,8 +284,9 @@ export default function SettingsView() {
                   value={density}
                   onChange={setDensity}
                   choices={[
-                    { id: 'comfortable', label: 'Confortável', note: 'Respiro padrão' },
-                    { id: 'spacious', label: 'Ampla', note: 'Mais espaço entre itens' },
+                    {id:'auto',label:'Automática',note:'Conforme a largura'},
+                    { id: 'comfortable', label: 'Equilibrada', note: 'Respiro padrão' },
+                    { id: 'spacious', label: 'Confortável', note: 'Mais espaço entre itens' },
                     { id: 'compact', label: 'Compacta', note: 'Mais conteúdo nos painéis' },
                   ]}
                 />
@@ -312,7 +313,7 @@ export default function SettingsView() {
                     <kbd>Ctrl / ⌘ + K</kbd> abre a paleta de comandos. <kbd>Esc</kbd> fecha o painel ativo.
                   </p>
                   <Link className="text-primary-400" to="/workspace">
-                    Abrir Hub Space e organizar favoritos
+                    Abrir Meu Espaço e organizar favoritos
                   </Link>
                 </details>
                 <AppearanceOptions />

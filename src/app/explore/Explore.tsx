@@ -55,7 +55,7 @@ export default function Explore({ close }: { close: () => void }) {
           <Compass size={24} className="text-primary-400" />
         )}
         <h2 id="hub-explore-title" className="flex-1 text-lg font-semibold tracking-tight">
-          {area?.name || 'Explorar o Hub'}
+          {area?.name || 'Explorar'}
         </h2>
         <button
           aria-label="Fechar diretório"

@@ -38,7 +38,7 @@ export default function MyWorkspaceView() {
     return (
       <p className="p-6 flex gap-3">
         <LockKeyhole />
-        Hub Space protegido pelo modo privacidade.
+        Meu Espaço protegido pelo modo privacidade.
       </p>
     );
   return user ? <Space key={user.uid} uid={user.uid} /> : null;
@@ -68,23 +68,23 @@ function Space({ uid }: { uid: string }) {
   if (store.uid !== uid || store.loading)
     return (
       <p className="p-6" role="status">
-        Abrindo o Hub Space…
+        Abrindo o Meu Espaço…
       </p>
     );
   return (
     <div className="space22">
       <header className="s-row">
         <div className="s-row">
-          <h1>Hub Space</h1>
-          <ChevronRight size={15} />
-          <Link to={where(tab)}>{sections[tab]}</Link>
+          <h1>Meu Espaço</h1>
+          {tab!=='home' && <><ChevronRight size={15} />
+          <Link to={where(tab)}>{sections[tab]}</Link></>}
         </div>
         <Link className="s-btn" to={where('home', '', 'trash')}>
           <Trash2 size={15} />
           Lixeira
         </Link>
       </header>
-      <nav aria-label="Hub Space" className="s-nav hub-panel">
+      <nav aria-label="Meu Espaço" className="s-nav hub-panel">
         {(Object.keys(sections) as Tab[]).map((key) => {
           const Icon = icons[key];
           return (

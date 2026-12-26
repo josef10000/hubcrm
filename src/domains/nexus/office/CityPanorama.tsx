@@ -120,7 +120,7 @@ export function CityPanorama(props:Props){
     {selected&&<dialog ref={dialog} className="hub-panel city-business" aria-labelledby="city-place" data-hub-popup
       onClick={event=>{if(event.target===event.currentTarget)show(null);}} onCancel={event=>{event.preventDefault();show(null);}}>
       <section>
-        <h2 id="city-place">{shop?.name??'Hub Office'}</h2>
+        <h2 id="city-place">{shop?.name??'Escritório'}</h2>
         {shop&&selected!=='tower'?<>
           <p>{isShopOpen(selected,Date.now())?'Aberto':'Fechado'} · {privacy?'**h às **h':shop.start+'h às '+shop.end+'h'}</p>
           <p>{shop.item} · Visita do Modo Vida, sem cobrança real.</p>

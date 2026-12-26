@@ -46,7 +46,7 @@ export function Ambient17({ masked }: { masked: boolean }) {
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <span>{!masked && weather}</span>
       <a href="/world/" target="_blank" rel="noopener noreferrer">
-        Hub City TV ↗
+        Hub City ↗
       </a>
     </div>
   );

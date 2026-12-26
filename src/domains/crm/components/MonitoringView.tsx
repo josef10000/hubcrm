@@ -51,14 +51,14 @@ export default function MonitoringView({ clients }: { clients: Client[] }) {
       setBusy('');
     }
   }
-  if (hidden) return <p className="p-6">Hub Shield · ****</p>;
+  if (hidden) return <p className="p-6">Segurança · ****</p>;
   return (
     <section className="mx-auto w-full max-w-6xl space-y-5 p-4 md:p-7">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="flex gap-2 text-primary-400">
             <ShieldCheck />
-            Hub Shield
+            Segurança
           </span>
           <h1 className="text-2xl font-bold">Disponibilidade dos sites</h1>
         </div>

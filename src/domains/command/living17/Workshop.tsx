@@ -14,7 +14,7 @@ const destinations: Record<string, string> = {
   Jornadas: '/growth?view=journeys',
   Financeiro: '/finance',
   Agentes: '/operations',
-  'Hub Media': '/media',
+  'Mídia': '/media',
   Ideias: '/ideas-studio',
   Office: '/workspace/office',
   Simulação: '/business?tab=simulador',
@@ -129,7 +129,7 @@ export function Workshop({
         createdBy: uid,
       });
       publish(id);
-      tell('Ideia criada na caixa de entrada do Ideas Studio.');
+      tell('Ideia criada na caixa de entrada do Estúdio de Ideias.');
     } catch {
       tell('Não foi possível enviar a pesquisa. Confira a caixa de entrada antes de repetir.');
     } finally {
@@ -197,7 +197,7 @@ export function Workshop({
           : vault
             ? 'Registre responsáveis, referência do cofre e instruções de emergência. Nunca cole senhas, chaves ou tokens.'
             : spaces
-              ? 'Salve atalhos, o filtro de produto para Jornadas e o layout atual da Visão Executiva. Restaurar substitui o layout em uso.'
+              ? 'Salve atalhos, o filtro de produto para Jornadas e o layout atual da Visão Geral. Restaurar substitui o layout em uso.'
               : 'Registre a fonte, a data e as evidências observadas. A coleta externa depende de provedores conectados.'}{' '}
         Dados locais deste usuário e organização.
       </p>
@@ -411,7 +411,7 @@ export function Workshop({
                 Criar ideia com estas evidências
               </button>
               <Link target="_blank" rel="noopener noreferrer" to="/ideas-studio">
-                Abrir Ideas Studio ↗
+                Abrir Estúdio de Ideias ↗
               </Link>
             </div>
           ) : null}

@@ -1,0 +1,44 @@
+.detail26 {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(420px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text-main);
+  background: color-mix(in srgb, var(--surface-bg) 94%, transparent);
+  backdrop-filter: blur(28px);
+  border-inline-start: 1px solid var(--hub-panel-line);
+}
+.detail26::backdrop {
+  background: #05091570;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail26[open] {
+    animation: detail26 0.19s ease-out;
+  }
+  @keyframes detail26 {
+    from {
+      opacity: 0.3;
+      transform: translateX(25px);
+    }
+  }
+  [data-hub-scroll-area] :where(button, a):hover > svg {
+    transform: translateY(-1px);
+  }
+  [data-hub-scroll-area] :where(button, a) > svg {
+    transition: transform 0.16s ease;
+  }
+}
+main.compact26 > header { padding-block: .32rem; }
+.value26 { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-hub-motion="off"]) .value26,
+  :root:not([data-hub-motion="off"]) [data-hub-scroll-area] .recharts-surface {
+    animation: reveal26 .24s ease-out;
+  }
+  @keyframes reveal26 { from { opacity: .55; } }
+}
+[data-hub-motion="off"] [data-hub-scroll-area] :where(button, a):hover > svg { transform:none; }

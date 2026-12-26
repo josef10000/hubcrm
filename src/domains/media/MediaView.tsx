@@ -284,7 +284,7 @@ export default function MediaView() {
   if (hidden || !isOwner || !uid || !orgId)
     return (
       <div className="hub-panel m-6 p-6">
-        {hidden ? 'Hub Media · ****' : 'Administração exclusiva do proprietário.'}
+        {hidden ? 'Mídia · ****' : 'Administração exclusiva do proprietário.'}
       </div>
     );
   const base = JSON.stringify([uid, orgId]);
@@ -335,7 +335,7 @@ function Admin({ base }: { base: string }) {
       <header className="ma-line">
         <div>
           <small>ADMINISTRAÇÃO DE MÍDIA</small>
-          <h1>Hub Media</h1>
+          <h1>Mídia</h1>
         </div>
         <div className="ma-row">
           <span className={'ma-status ' + (b.connected ? 'ready' : '')}>
@@ -363,7 +363,7 @@ function Admin({ base }: { base: string }) {
         </div>
       </header>
       <SectionNav
-        name="Hub Media"
+        name="Mídia"
         value={tab}
         onChange={go}
         items={tabs.map(([id, label, icon], i) => ({

@@ -31,7 +31,7 @@ export function quality(offers: Offer[], audit?: Audit, data?: GrowthOverview) {
   if (audit) {
     const stock = audit.physical.filter((p) => p.status === 'active');
     area(
-      'Hub Commerce',
+      'E Commerce',
       stock.length,
       stock
         .filter((p) => p.missingCosts || !p.variants || p.conflicts)

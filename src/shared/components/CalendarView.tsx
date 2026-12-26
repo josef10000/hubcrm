@@ -30,7 +30,7 @@ const sources = {
   finance: ['Financeiro', 'bg-emerald-400'],
   production: ['Entregas', 'bg-primary-400'],
   holiday: ['Feriados', 'bg-amber-400'],
-  personal: ['Hub Space', 'bg-pink-400'],
+  personal: ['Meu Espaço', 'bg-pink-400'],
   launch: ['Publicações', 'bg-violet-400'],
   agent: ['Agentes', 'bg-orange-400'],
 } as const;

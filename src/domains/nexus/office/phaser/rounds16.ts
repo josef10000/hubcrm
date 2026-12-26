@@ -7,6 +7,7 @@ import { POSE_DURATION, POSE_FRAMES } from '../../officeArt/art/character/render
 
 type Task = 'clean' | 'stock' | 'parcel' | 'water' | 'linen' | 'repair';
 const shifts: Record<string, [Task, number[]]> = {
+  reception: ['parcel', [0, 1]],
   sushi: ['clean',[4,5,6,7]],
   konbini: ['stock',[0,1,2,3]],
   sauna: ['linen',[4,5]],
@@ -45,7 +46,7 @@ export function serviceRound(key: string, seats: Point[], walls: Obstacle[]) {
   const [task, indices] = shift;
   const stops = indices.map((i) => seats[i]).filter(Boolean);
   if (!stops.length) return;
-  const home = officeSpot({ x: key === 'warehouse' ? 906 : 68, y: 553 }, walls, seats);
+  const home = officeSpot(key === 'reception' ? {x:432,y:545} : { x: key === 'warehouse' ? 906 : 68, y: 553 }, walls, seats);
   if (!home) return;
   const pos = { ...home };
   let route: Point[] = [],

@@ -26,7 +26,7 @@ export default function Secrets(props: Props) {
   return !user || privacy ? (
     <section className="hs-gate">
       <LockKeyhole />
-      <h2>Hub Secrets protegido</h2>
+      <h2>Cofre protegido</h2>
       <p>
         {privacy ? 'Desative a privacidade para confirmar sua identidade.' : 'Entre novamente para acessar.'}
       </p>
@@ -209,7 +209,7 @@ function Session({ uid, orgId, agents, passkeys }: Props & { uid: string }) {
         <span className="hs-vault">
           <Vault size={42} strokeWidth={1.45} />
         </span>
-        <h2>Hub Secrets</h2>
+        <h2>Cofre</h2>
         <p>Guarde credenciais e controle o que cada agente pode fazer sem expor suas chaves originais.</p>
         <form className="ops-form" onSubmit={submit}>
           {challenge ? (

@@ -93,7 +93,7 @@ export function FinanceUnlock({ unlock }: Pick<Device, 'unlock'>) {
   return (
     <section className="personal-finance-panel mx-auto my-10 max-w-sm p-5 sm:p-6">
       <LockKeyhole size={21} className="mb-3 text-primary-500" aria-hidden="true" />
-      <h2 className="text-xl font-semibold">Finanças Pessoais bloqueadas</h2>
+      <h2 className="text-xl font-semibold">Patrimônio bloqueadas</h2>
       <form className="mt-4 grid gap-3" onSubmit={submit}>
         <label htmlFor="finance-unlock-pin" className="text-sm font-medium">PIN deste dispositivo</label>
         <input id="finance-unlock-pin" name="pin" type="password" inputMode="numeric" autoComplete="off"

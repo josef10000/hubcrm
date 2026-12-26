@@ -641,6 +641,7 @@ export class OfficeScene extends Phaser.Scene {
       this.lobby.push(...serviceTeam(this,stretch,request=>this.texture(request),venue,
         this.state.props,this.obstacles,this.kit?.stations??[]));
       if(this.kit)this.lobby.push(...renderRound(this,stretch,request=>this.texture(request),venue,this.kit.stations,this.obstacles));
+      else if(venue==="reception")this.lobby.push(...renderRound(this,stretch,request=>this.texture(request),venue,[{x:377,y:264},{x:269,y:264}],this.obstacles));
       if(venue==="dining"&&this.state.watchOnly)this.lobby.push(...tableService(this,stretch,request=>this.texture(request),this.state.props,this.obstacles));
     }
     this.entrance = landing(this.state.props, this.obstacles, this.state.areas);
@@ -1247,7 +1248,7 @@ export class OfficeScene extends Phaser.Scene {
       if(!leisure || held || this.state.editing || departing)this.carried.delete(agent.id);
       else if(cafe&&lane!==undefined&&!departing){
         if(usingKit&&lane<2&&useTime>=950&&useTime<2250)item='phone';
-        else if(drinking||(lane>=2&&lane<=6&&!usingKit))item='coffee';
+        else if(drinking)item='coffee';
       }else if(!arrived){
         const previous=this.carried.get(agent.id);
         item=plan?.tray?'tray':previous && previous.until>time?previous.item:undefined;
@@ -1260,7 +1261,7 @@ export class OfficeScene extends Phaser.Scene {
           usingKit && this.activityKey==='market' && (plan.stationIndex??9)<6 && useTime>1800?'shopping':
           furnishing?.kind==='weights'?'dumbbell':
           pose==='drink'||(usingKit&&(this.activityKey==='cafe'||plan.label.includes('café'))&&useTime>=1800)?'coffee':undefined);
-        if(pickup && !['phone','papers','sticks','dumbbell','controller','paddle'].includes(pickup))this.carried.set(agent.id,{item:pickup,until:time+(pickup==='book'||pickup==='tray'?28000:12000)});
+        if(pickup && !['coffee','phone','papers','sticks','dumbbell','controller','paddle'].includes(pickup))this.carried.set(agent.id,{item:pickup,until:time+(pickup==='book'||pickup==='tray'?28000:12000)});
         else if(useTime>3000||plan.label==="Devolvendo livro")this.carried.delete(agent.id);
         if(pickup!=='dumbbell')item=pickup;
         if(usingKit && this.activityKey==='music' && plan.stationIndex===1)item='sticks';
@@ -1270,6 +1271,7 @@ export class OfficeScene extends Phaser.Scene {
       if(propBeat&&acting?.item)item=acting.item;
       if(starring&&moving&&agent.id===starring.lead&&['deliver','gift'].includes(starring.action))item='box';
       if(briefing&&moving)item='papers';
+      if(item==='coffee'&&pose!=='drink')item=undefined;
       const swim=arrived&&stationary&&leisure&&!held&&!departing&&!still&&plan?.label==='Nadando'?
         swimFrame(useTime,actor.point.x*this.viewport.stretch,actor.point.y,this.viewport.stretch):undefined;
       const dir: Facing =swim?swim.dir:
@@ -1546,7 +1548,7 @@ export class OfficeScene extends Phaser.Scene {
     if (this.sun.daylight < 1 && !this.exterior && !this.dedicatedSky) {
       const occupied = this.state.areas.map((area) => {
         const plan=this.suites.get(area.id);
-        if(!plan)return true;
+        if(!plan)return this.lobby.length>0 || points.length>0;
         for(const actor of this.actors.values()){
           if(actor.agent.status==='offline')continue;
           const dy=actor.point.y-area.y*6.4;

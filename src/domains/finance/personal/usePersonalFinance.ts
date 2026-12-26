@@ -109,8 +109,8 @@ export function usePersonalFinance(uid: string) {
           errors: {
             ...current.errors,
             [name]: error.code === 'permission-denied'
-              ? 'O Firebase recusou o acesso aos dados de Finanças Pessoais.'
-              : 'Não foi possível sincronizar os dados de Finanças Pessoais.',
+              ? 'O Firebase recusou o acesso aos dados de Patrimônio.'
+              : 'Não foi possível sincronizar os dados de Patrimônio.',
           },
         };
       });

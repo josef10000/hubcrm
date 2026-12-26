@@ -170,7 +170,7 @@ export function BusinessReview({ transactions, offers }: { transactions: Transac
               aria-pressed={accounting}
               onClick={() => setAccounting(!accounting)}
             >
-              {accounting ? 'Visão executiva' : 'Visão contábil'}
+              {accounting ? 'Visão geral' : 'Visão contábil'}
             </Button>
             <HubSelect
               aria-label="Dimensão do detalhamento"

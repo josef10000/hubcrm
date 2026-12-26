@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -11,6 +12,7 @@ import PulseDelivery from './PulseDelivery';
 const fmt = (n: number) =>
   new Date(n).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 function Timeline({ orgId, events, data }: { orgId:string; events: Activity[]; data: Intelligence }) {
+  const {productId}=useProductContext();
   const [term, setTerm] = useState('');
   const [limit, setLimit] = useState(40);
   const [day, setDay] = useState('');
@@ -18,12 +20,14 @@ function Timeline({ orgId, events, data }: { orgId:string; events: Activity[]; d
   const fields = ['module', 'agent', 'product', 'niche'] as const;
   const rows = events.filter(
     (e) =>
+      (!productId || e.productId===productId) &&
       (!day || new Date(e.at - 10800000).toISOString().slice(0, 10) === day) &&
       fields.every((k) => !filters[k] || filters[k] === e[k]) &&
       Object.values(e).join(' ').toLowerCase().includes(term.trim().toLowerCase()),
   );
   return (
     <section className="space-y-4">
+      {productId&&<p className="text-sm text-text-muted">Eventos do produto selecionado. As capturas, o gráfico e os totais abaixo abrangem a empresa.</p>}
       <ArchivePanel key={day||data.to} org={orgId} day={day||data.to}/>
       <HistoryChart data={data} selected={day} select={value=>{setDay(value);setLimit(40)}}/>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
@@ -48,7 +52,7 @@ function Timeline({ orgId, events, data }: { orgId:string; events: Activity[]; d
               onChange={(e) => set({ ...filters, [k]: e.target.value })}
             >
               <option value="">{label}</option>
-              {[...new Set(events.map((e) => e[k]).filter(Boolean))].sort().map((value) => (
+              {[...new Set(events.filter(e=>!productId||e.productId===productId).map((e) => e[k]).filter(Boolean))].sort().map((value) => (
                 <option key={value} value={value}>
                   {value}
                 </option>

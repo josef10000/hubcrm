@@ -327,7 +327,7 @@ function Details({ asset, orgId, edit }: { asset: Asset; orgId: string; edit: ()
       </div>
       <p className="text-xs text-text-muted">
         Arquivar preserva os links e todas as versões. A verificação consulta até 50 registros por módulo em
-        Produtos, Commerce, HubAds, Ideias e Funis.
+        Produtos, Commerce, Criativos, Ideias e Funis.
       </p>
       {feedback && (
         <p role="status" className="break-words">

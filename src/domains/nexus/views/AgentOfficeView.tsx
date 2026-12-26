@@ -1,3 +1,4 @@
+import {useChronicle} from '../office/ChroniclePanel';
 import { AgentWork } from '../office/AgentWork';
 import {LocationDirectory} from '../office/LocationDirectory';
 import {useMediaScene} from '../office/world12/media16';
@@ -162,6 +163,7 @@ export default function AgentOfficeView() {
       return home?{...a,floorId:home.floorId,areaId:home.areaId}:a;
     }).filter(a=>operationFloors.some(f=>f.id===a.floorId));
   },[agents,runtime,baseAgents,operationFloors]);
+  const chronicle=useChronicle(progress.enabled?scope:'',progress.history,new Date(Date.now()-10800000).toISOString().slice(0,10),operations.filter(o=>o.kind==='niche').length,runtime?.agents.length??0);
   const exterior=itinerary(operationFloors,'city');
   const city=[...exterior,...extensions60(exterior,progress.visual.level)];
   const inside=itinerary(operationFloors,'inside');
@@ -484,7 +486,7 @@ export default function AgentOfficeView() {
   return <OfficeSignal.Provider value={{online:runtime ? !runtimeState.error && Date.now()-runtime.updatedAt<120000 : undefined,events:runtime?.events}}>
     <OfficeSale.Provider value={saleUntil}><OfficeWeather.Provider value={climate}><div ref={pageRef} className={`agent-office-page ${fullscreen ? 'agent-office-fullscreen' : ''} office-studio`}>
 
-    {progress.inspecting!==null&&<CityLedger60 progress={progress}/>}
+    {progress.inspecting!==null&&<CityLedger60 record={chronicle} progress={progress}/>}
     <Suspense fallback={<div role="status" className="hub-panel absolute z-50 p-3">Abrindo o Office…</div>}>
       {gallery!==null&&<MuseumGallery heritage={heritage} initialIndex={gallery} onClose={()=>setGallery(null)}/>}
     </Suspense>
@@ -496,7 +498,7 @@ export default function AgentOfficeView() {
     {!fullscreen && <header className="office-studio-bar">
       <div className="office-studio-title">
         <button type="button" className="office-icon-button" onClick={() => navigate('/workspace')} aria-label="Voltar ao espaço de trabalho"><ArrowLeft size={17}/></button>
-        <h1>Hub Office</h1>
+        <h1>Escritório</h1>
         <span className="office-studio-status" data-live={liveLabel === 'Ao vivo'}><i/>{liveLabel}</span>
       </div>
       <div className="office-studio-floor">
@@ -506,7 +508,7 @@ export default function AgentOfficeView() {
         </HubSelect>
       </div>
       <div className="office-studio-actions">
-        <a href="/world/" target="_blank" rel="noopener noreferrer" className="office-world-link" title="Abrir Hub City TV em outra guia" aria-label="Abrir Hub City TV em outra guia"><Tv size={17}/><span>Hub City TV</span></a>
+        <a href="/world/" target="_blank" rel="noopener noreferrer" className="office-world-link" title="Abrir Hub City em outra guia" aria-label="Abrir Hub City em outra guia"><Tv size={17}/><span>Hub City</span></a>
         <button type="button" aria-label="Hub City" title="Hub City · Panorama em tela cheia" onClick={openPanorama}><CityIcon size={17}/><span>Hub City</span></button>
         {progress.enabled&&<button type="button" aria-label="Evolução da cidade" onClick={()=>{setPanel(null);progress.inspect('');}}><MapPinned size={16}/><span>Evolução</span></button>}
         {viewFloor&&isMuseum(viewFloor.areas)&&<button type="button" aria-label="Abrir acervo do museu" onClick={()=>setGallery(0)}><Landmark size={16}/><span>Acervo</span></button>}
@@ -563,7 +565,7 @@ export default function AgentOfficeView() {
       <RenderQuality.Provider value={rendering.preset}><TourAudio.Provider value={audio}>
       <section className="agent-office-map-column">
         {fixed?<Suspense fallback={<button type="button" onClick={toggleFullscreen}>Sair da Hub City</button>}>
-          <HubCity key={orgId??"offline"} season={seasonalActive?eventSettings.season.name:undefined} celebration={activeCelebration?.title} visual={progress.visual} working={workingCount} sales={progress.data?.sales??0}
+          <HubCity landmarks={chronicle.visible} key={orgId??"offline"} season={seasonalActive?eventSettings.season.name:undefined} celebration={activeCelebration?.title} visual={progress.visual} working={workingCount} sales={progress.data?.sales??0}
             agents={leaders.length} products={progress.products.length}
             niches={operations.filter(op=>op.kind==='niche').length}
             commerce={progress.data}

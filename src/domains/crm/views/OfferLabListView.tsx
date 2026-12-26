@@ -114,7 +114,7 @@ export default function OfferLabListView() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <FlaskConical className="w-6 h-6 text-indigo-600" />
-              Laboratório de Ofertas
+              Ofertas
             </h1>
             <p className="text-gray-500 dark:text-gray-400 mt-1">
               Prancheta de ideação e estruturação de ofertas e bônus.

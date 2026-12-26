@@ -13,17 +13,20 @@ import { AgentPanel, CashPanel, QuickLinks, widgetIcons } from '../components/Ex
 import type { GlobeQuality } from '../components/InteractiveSalesGlobe';
 import './Executive.css';
 
+const PriorityDrawer=lazy(()=>import('../intelligence26/PriorityDrawer'));
 const Globe = lazy(() => import('../components/InteractiveSalesGlobe').then(module => ({ default: module.InteractiveSalesGlobe })));
 
 export default function HubCentralCommandView() {
   const { orgId, uid, can, isOwner } = useOrgQueryScope();
-  const storage = `hub-executive:v2:${uid}:${orgId}`;
+  const {workspaceKey,profile}=useUI();
+  const storage = `hub-executive:v2:${uid}:${orgId}`+(profile&&profile!=='general'?':'+workspaceKey:'');
   return <Dashboard key={storage} storage={storage} org={orgId} uid={uid} finance={can('MANAGE_FINANCE')} owner={isOwner} />;
 }
 
 function Dashboard({ storage, org, uid, finance, owner }: {
   storage: string; org?: string; uid?: string; finance: boolean; owner: boolean;
 }) {
+  const [priority,setPriority]=useState(false);
   const {density,setDensity}=useUI();
   const [editing, setEditing] = useState(false);
   const [replayOpen, setReplayOpen] = useState(false);
@@ -105,10 +108,12 @@ function Dashboard({ storage, org, uid, finance, owner }: {
   };
   return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient} data-replay={replay}>
     {ambient && <div className="orbit-ambient-clock" aria-label="Hora atual"><Ambient17 masked={masked}/>{masked ? '****' : clock.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}<button type="button" onClick={() => void toggleAmbient()}>Sair do modo ambiente</button></div>}
+    {owner && !masked && !ambient && !replay && priority && <Suspense fallback={<span role="status">Abrindo pendências…</span>}><PriorityDrawer onClose={()=>setPriority(false)}/></Suspense>}
     <div className="orbit-tools">
+      {owner && !masked && !ambient && !replay && <button type="button" onClick={()=>setPriority(true)}>Pendências</button>}
       {finance && !masked && !ambient && !replay && org && uid && <ExecutivePulse storage={storage} since={since}
         open={pulse} toggle={setPulse} totals={cash?.totals} message={cash?.message}/>}
-      {owner && <Link to="/business">Central de negócios</Link>}
+      {owner && <Link to="/business">Negócios</Link>}
       {finance && !masked && <button type="button" aria-pressed={replay} onClick={() => setReplayOpen(!replay)}>
         <History size={15}/>{replay ? 'Fechar replay' : 'Hub Replay'}
       </button>}

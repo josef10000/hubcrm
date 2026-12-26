@@ -1,3 +1,4 @@
+import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
 import { useState } from 'react';
 import { navGroups } from '@/constants/navigation';
 import { useDockOrder } from '@/contexts/useDockOrder';
@@ -6,10 +7,11 @@ import type { AppPermission } from '@/constants/permissions';
 export function DockSettings({ scope }: { scope: string }) {
   const { order, move } = useDockOrder(scope);
   const { hasPermission } = usePermissions();
+  const {isOwner}=useOrgQueryScope();
   const [error, setError] = useState(false);
   const ids = order.split(',');
   const groups = navGroups
-    .filter((g) => g.items.some((item) => !item.permission || hasPermission(item.permission as AppPermission)))
+    .filter((g) => g.items.some((item) => (!item.owner || isOwner) && (!item.permission || hasPermission(item.permission as AppPermission))))
     .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   return (
     <details>

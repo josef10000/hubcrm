@@ -92,10 +92,15 @@ function ExecutionDetails({execution,data,controller,onSelect}: {execution:Execu
     <div className="ops-section-heading"><div><h3>{execution.title}</h3><p>{agent?.name || execution.agentId} · {execution.source === 'telegram' ? 'Telegram' : execution.source === 'whatsapp' ? 'WhatsApp' : execution.source === 'chat' ? 'Hub Chat' : 'Hub Central'}</p></div><Status value={execution.status}/></div>
     {execution.parentExecutionId&&<p className="ops-note">Pedido delegado · <button type="button" className="ops-text-button" onClick={()=>onSelect(execution.parentExecutionId!)}>Abrir pedido original <ChevronRight size={13}/></button></p>}
     <dl className="ops-facts"><div><dt>Criado</dt><dd>{formatDate(execution.createdAtMs)}</dd></div><div><dt>Última atualização</dt><dd>{formatDate(execution.updatedAtMs)}</dd></div><div><dt>Tentativa</dt><dd>{execution.attempt}</dd></div><div><dt>{execution.costEstimated ? 'Custo estimado' : 'Uso informado'}</dt><dd>{masked ? '****' : execution.actualCostCents === undefined ? 'Não informado' : formatMoney(execution.actualCostCents)}</dd></div></dl>
+    {execution.contextProductId && <section className="ops-callout">
+      <strong>Consulta privada · {masked?'****':execution.contextProductId}</strong>
+      <p>Somente o texto, o identificador da oferta e o total de pedidos pagos de cada intervalo de 7 dias do checkout são enviados ao modelo. Sem delegação, ferramentas de escrita ou memória pessoal.</p>
+      <p>A análise exige autorização e revisão. Confirme as evidências antes de aprovar. Cancelar não reverte consumo já ocorrido.</p>
+    </section>}
     {gate==='approval' && agent && <section className="ops-callout">
       <p>Este pedido exige autorização antes de iniciar. Ferramentas disponíveis nesta tentativa</p>
-      <p>{agent.tools.filter(tool=>allowsTool(pilotFor(agent).level,tool)).map(tool=>toolLabels[tool]).join(' · ') || 'Nenhuma'}</p>
-      <Button type="button" disabled={busy} onClick={()=>void controller.mutate('authorize-execution',{executionId:execution.id,agentVersion:agent.updatedAtMs ?? 0,attempt:execution.attempt})}>Autorizar esta tentativa</Button>
+      <p>{execution.contextProductId?'Leitura agregada autorizada pelo perfil. Ferramentas extras desativadas.':agent.tools.filter(tool=>allowsTool(pilotFor(agent).level,tool)).map(tool=>toolLabels[tool]).join(' · ') || 'Nenhuma'}</p>
+      <Button type="button" disabled={busy||masked} onClick={()=>void controller.mutate('authorize-execution',{executionId:execution.id,agentVersion:agent.updatedAtMs ?? 0,attempt:execution.attempt})}>Autorizar esta tentativa</Button>
     </section>}
     {gate==='blocked' && <p className="ops-callout">Pedido bloqueado pelo perfil, desativação ou limite do agente.</p>}
     {gate==='hours' && <p className="ops-callout">Aguardando o horário permitido para o agente.</p>}

@@ -74,7 +74,7 @@ export function MonitorTools({ href, expanded }: { href: string; expanded: boole
         </a>
       )}
       <a href="/world/" target="_blank" rel="noopener noreferrer">
-        Hub City TV ↗
+        Hub City ↗
       </a>
       <a href="/workspace/office" target="_blank" rel="noopener noreferrer">
         Office ↗

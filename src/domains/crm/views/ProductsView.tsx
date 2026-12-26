@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Package, Edit2, Trash2, Plus, RefreshCw, Link as LinkIcon } from 'lucide-react';
@@ -23,6 +24,7 @@ interface ProductOrder {
 }
 
 export default function ProductsView() {
+  const {inspect}=useProductContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isOwner, can } = useOrgQueryScope();
   const {
@@ -256,6 +258,7 @@ export default function ProductsView() {
                 </p>
                 <p className="text-primary-400 text-sm">Abrir produto →</p>
               </Link>
+              <button type="button" className="mx-5 mb-3 text-left text-sm text-primary-400" onClick={()=>inspect('product',offer.id)}>Resumo e contexto →</button>
               {canManageProducts && (
                 <div className="flex flex-wrap justify-end items-center gap-2 p-3 border-t border-gray-100 dark:border-white/5">
                   {offer.active && (offer.displayContext === 'CHECKOUT' || offer.displayContext === 'BOTH') && (

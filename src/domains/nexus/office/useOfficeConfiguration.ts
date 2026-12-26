@@ -85,7 +85,7 @@ export function useOfficeConfiguration(orgId: string | null | undefined, uid: st
       setServerScope(scope);
       setOfficeSyncStatus('synced');
     }, error => {
-      console.warn('[Hub Office] Sincronização remota indisponível. A configuração local foi mantida.', error);
+      console.warn('[Escritório] Sincronização remota indisponível. A configuração local foi mantida.', error);
       setOfficeSyncStatus('local');
       setServerScope(undefined);
     });
@@ -107,7 +107,7 @@ export function useOfficeConfiguration(orgId: string | null | undefined, uid: st
       }).catch(error => {
         if (!current) return;
         if (serverFingerprint.current === sharedOfficeConfig) serverFingerprint.current = previousFingerprint;
-        console.warn('[Hub Office] Não foi possível salvar a configuração compartilhada.', error);
+        console.warn('[Escritório] Não foi possível salvar a configuração compartilhada.', error);
         setOfficeSyncStatus('error');
       });
     }, 500);

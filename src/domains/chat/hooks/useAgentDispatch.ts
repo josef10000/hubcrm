@@ -23,7 +23,7 @@ export function useAgentDispatch(orgId: string | null | undefined, chatId: strin
       const parsed = executionSchema.safeParse(body?.execution);
       if (!parsed.success) throw new Error('A central não confirmou o recebimento do pedido.');
       setExecutionId(parsed.data.id); setPending(null);
-      setNotice(parsed.data.status === 'awaiting_connection' ? 'Pedido salvo · aguardando conexão do agente.' : 'Pedido registrado na central.');
+      setNotice(request.contextProductId?'Pedido registrado. Abra Acompanhar pedido para revisar e autorizar.':parsed.data.status === 'awaiting_connection' ? 'Pedido salvo · aguardando conexão do agente.' : 'Pedido registrado na central.');
     } catch (cause) {
       setFailed(true); setNotice(cause instanceof Error ? cause.message : 'Mensagem salva; encaminhamento indisponível.');
     } finally { setBusy(false); }

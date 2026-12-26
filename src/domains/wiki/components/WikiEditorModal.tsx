@@ -227,7 +227,7 @@ export default function WikiEditorModal({ isOpen, onClose, initialData }: WikiEd
 
               <div className="p-6 bg-white/5 border border-white/10 rounded-3xl space-y-4">
                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                  <Book className="w-4 h-4" /> Biblioteca do Hub Space
+                  <Book className="w-4 h-4" /> Biblioteca do Meu Espaço
                 </h3>
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-2 uppercase tracking-widest">
@@ -256,7 +256,7 @@ export default function WikiEditorModal({ isOpen, onClose, initialData }: WikiEd
               <div className="p-6 bg-white/5 border border-white/10 rounded-3xl space-y-4">
                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
                   <Lock className="w-4 h-4" /> Público do documento
-                </h3><p className="text-xs text-text-muted">Estes filtros organizam a exibição na equipe. A organização mantém acesso aos dados. Guarde credenciais no Hub Secrets.</p>
+                </h3><p className="text-xs text-text-muted">Estes filtros organizam a exibição na equipe. A organização mantém acesso aos dados. Guarde credenciais no Cofre.</p>
 
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-2 uppercase">Por Cargos</label>

@@ -48,23 +48,23 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
   function from(...paths: string[]): Destination[] {
     return paths.flatMap((path) => {
       const item = entries.find((x) => x.path === path);
-      return !item || (item.permission && !can(item.permission as AppPermission))
+      return !item || (item.owner && !owner) || (item.permission && !can(item.permission as AppPermission))
         ? []
         : [{ ...item, href: item.path }];
     });
   }
   const settings = can('MANAGE_SETTINGS');
-  add('Dia a dia', 'Visão executiva, agenda, chat e escritório', CalendarDays, [
-    ...from('/', '/calendar', '/chat', '/notifications', '/workspace/office'),
+  add('Dia a dia', 'Visão geral, agenda, chat e escritório', CalendarDays, [
+    ...from('/', '/calendar', '/chat', '/notifications', '/workspace/office', '/screens'),
     {
       href: '/world/',
-      label: 'Hub City TV',
+      label: 'Hub City',
       description: 'Acompanhar a cidade em outra guia',
       icon: Radio,
       newTab: true,
     },
   ]);
-  add('Hub Space', 'Notas, leitura, tarefas e metas pessoais', NotebookPen, [
+  add('Meu Espaço', 'Notas, leitura, tarefas e metas pessoais', NotebookPen, [
     ...from('/workspace').map((i) => ({
       ...i,
       label: 'Meu espaço',
@@ -98,7 +98,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
   ]);
   if (owner)
     add(
-      'Central de negócios',
+      'Negócios',
       'Hoje, resultados, estratégia, estrutura e saúde',
       BriefcaseBusiness,
       businessAreas.flatMap((area, index) =>
@@ -123,7 +123,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
     ...(can('MANAGE_TEAM') || settings ? [{ label: 'Canvas', href: '/canvas', icon: PanelsTopLeft }] : []),
   ]);
   if (settings)
-    add('Hub Commerce', 'Produtos físicos, estoque, pedidos e lojas', Store, [
+    add('E Commerce', 'Produtos físicos, estoque, pedidos e lojas', Store, [
       ...sections.map(({ label, icon, id, group }) => ({
         label,
         icon,
@@ -146,8 +146,8 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
   ]);
   if (owner)
     add(
-      'Integrações e agentes',
-      'Missões, conexões, Hub Secrets e custos',
+      'Central de IA',
+      'Missões, conexões, Cofre e custos',
       Network,
       groups.flatMap((g) =>
         g.items.map((i) => ({
@@ -158,7 +158,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
       ),
     );
   if (owner)
-    add('Hub Media', 'Acervo, processamento e infraestrutura', Radio, [
+    add('Mídia', 'Acervo, processamento e infraestrutura', Radio, [
       ...from('/media', '/media/library', '/media/processing', '/media/infra'),
       { label: 'Armazenamento', href: '/media/storage', icon: Store },
       { label: 'Usuários do acervo', href: '/media/users', icon: ShieldCheck },

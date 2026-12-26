@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import { attributedLeads } from '../attribution';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -33,7 +34,9 @@ export default function HubAdsView() {
   const { user } = useAuth();
 
   // Real-time Queries
-  const { data: creatives = [], isLoading: loadingCreatives } = useCreatives();
+  const {data:allCreatives,isLoading:loadingCreatives}=useCreatives();
+  const {productId}=useProductContext();
+  const creatives=useMemo(()=>(allCreatives??[]).filter(c=>!productId||c.productId===productId),[allCreatives,productId]);
   const { data: leads = [], isLoading: loadingLeads } = useLeads();
   const [view, mode] = useState('gallery');
   const [compare, choose] = useState<string[]>([]);
@@ -256,7 +259,7 @@ export default function HubAdsView() {
               <Megaphone className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white tracking-tight">HubAds</h1>
+              <h1 className="text-2xl font-bold text-white tracking-tight">Criativos</h1>
               <p className="text-sm text-gray-400">
                 Referências pesquisáveis e criativos da operação, conectados aos produtos.
               </p>

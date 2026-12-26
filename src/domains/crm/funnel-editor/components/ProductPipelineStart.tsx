@@ -70,7 +70,7 @@ export function ProductPipelineStart({ create, busy }: { create(template: Funnel
             />
           </label>
           <p className="text-xs text-text-muted">
-            O plano ficará salvo no Arquiteto. Você poderá vincular o produto no bloco de criação. Nenhuma oferta
+            O plano ficará salvo em Funis. Você poderá vincular o produto no bloco de criação. Nenhuma oferta
             será publicada.
           </p>
           <button

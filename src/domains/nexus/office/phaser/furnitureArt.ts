@@ -43,7 +43,7 @@ export function drawOfficeFurniture(
     rect(18, 11, 16, 13, 0x3d6578);
     rect(20, 11, 2, 13, 0x81a1a4);
     rect(23, 15, 9, 1, gold);
-    if(kind==="desk")mug(art, 58, 19);
+
     return;
   }
   if (kind === "plant") {
@@ -285,16 +285,6 @@ function keyboard(art: Graphics, x: number, y: number) {
   rect(x + 8, y + 7, 11, 1, 0xbfced4);
 }
 
-function mug(art: Graphics, x: number, y: number) {
-  const { rect, panel } = painter(art);
-  rect(x, y + 6, 10, 3, ink, 0.3);
-  rect(x + 7, y + 2, 3, 4, cream);
-  rect(x + 7, y + 3, 2, 2, 0x8e604a);
-  panel(x, y, 8, 8, 0xc9b9a5);
-  rect(x, y + 1, 6, 5, cream);
-  rect(x + 1, y + 1, 6, 2, 0x79432e);
-}
-
 export function drawStation(art: Graphics, system: string, role="standard"): void {
   const { rect, panel } = painter(art);
   rect(8, 52, 89, 8, 0x211a2a, 0.3);
@@ -354,7 +344,7 @@ export function drawStation(art: Graphics, system: string, role="standard"): voi
   rect(86, 37, 2, 1, ink);
   panel(67, 30, 5, 6, 0xc3c8c6);
   rect(69, 30, 1, 3, 0x435562);
-  mug(art, 16, system === "laptop" ? 32 : 27);
+
   // Desktop succulent.
   panel(6, 23, 9, 9, 0x754232);
   rect(7, 24, 7, 6, 0xc46c45);

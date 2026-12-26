@@ -100,7 +100,7 @@ function Panel({ data, stale,orgId }: { orgId?:string;data?: Overview | null; st
       <SessionHealth masked={false} />
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="hub-panel space-y-3 p-4">
-          <h3>DaVinci · ensaio do Hub Media</h3>
+          <h3>DaVinci · ensaio de Mídia</h3>
           <p className="ops-note">
             Interpretação local, sem IA. Experimente “DaVinci, baixe o filme Metrópolis e coloque no acervo”.
             Este ensaio não inicia transferências.

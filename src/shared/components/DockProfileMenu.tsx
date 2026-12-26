@@ -1,3 +1,4 @@
+import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link, type NavigateFunction } from 'react-router-dom';
@@ -22,6 +23,7 @@ interface DockProfileMenuProps {
 const isValidPhotoURL = (url: unknown): url is string => typeof url === 'string' && url.trim() !== '' && url !== 'undefined' && url !== 'null' && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:'));
 
 export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfile, user, setProfileMenuOpen, navigate }: DockProfileMenuProps) {
+  const {isOwner}=useOrgQueryScope();
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => { triggerRef.current = document.querySelector('[data-dock-profile-trigger]'); }, []);
@@ -45,7 +47,7 @@ export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfil
               className="pb-3 self-end"
             >
               <div
-                className="w-60 rounded-3xl p-3.5 border backdrop-blur-[32px] saturate-[190%]"
+                className="w-60 max-h-[70dvh] overflow-y-auto rounded-3xl p-3.5 border backdrop-blur-[32px] saturate-[190%]"
                 style={glassSurfaceStyle}
               >
                 <div className="flex items-center gap-2.5 pb-2.5 mb-2 border-b border-white/10">
@@ -81,6 +83,8 @@ export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfil
                     <User size={14} className="text-primary-400" />
                     <span>Meu Perfil</span>
                   </button>
+                  {isOwner && [['secrets','Cofre'],['health','Segurança e saúde']].map(([tab,title])=>
+                    <Link key={tab} className="block rounded-xl px-3 py-2 text-xs font-semibold hover:bg-white/10" to={'/operations?tab='+tab} onClick={()=>setProfileMenuOpen(false)}>{title}</Link>)}
 
                   <button
                     onClick={() => {
@@ -90,7 +94,7 @@ export function DockProfileMenu({ profileMenuOpen, glassSurfaceStyle, userProfil
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer text-left"
                   >
                     <Wallet size={14} className="text-primary-400" />
-                    <span>Finanças Pessoais</span>
+                    <span>Patrimônio</span>
                   </button>
 
                   <button

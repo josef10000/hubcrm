@@ -94,3 +94,11 @@ A busca oferece prévias laterais para registros autorizados. Meu espaço guarda
 - Em telas estreitas, use navegação agrupada e detalhes por seleção. A agenda sinaliza eventos com pontos e lista o conteúdo do dia escolhido. O Office ajusta a câmera sem deslocar os móveis.
 - Respeite o tema, a transparência e a privacidade em estados vazios, filtros, gráficos e telas ampliadas. Use um único ícone de abertura por seletor.
 - Verifique os fluxos de 390, 820 e 1366 px descritos em [Regras de interação](docs/ui-interaction-rules.md). Os caminhos por área estão em [Hub 24](docs/HUB_24.md).
+
+## Hub Central 25.0 a 26.0
+
+- Na dock, use Início, Negócios, Criação, Inteligência, Ambientes e Pessoal. Escolha um destino principal por ferramenta. Deixe os destinos autorizados acessíveis em Explorar, sem depender da busca.
+- Escreva **E Commerce** e **Funis**. Preserve Hub Central, Hub City e DaVinci. Mude rótulos sem renomear URLs ou chaves de dados.
+- Ofereça um resumo no próprio contexto. Mostre o produto no topo e uma ação para limpar a seleção. Explique o alcance do filtro. Não altere o significado de totais globais.
+- Respeite privacidade, permissões, densidade e movimento reduzido. Mantenha painéis translúcidos e dê contraste próprio aos menus sobrepostos. Preserve a saída por toque externo, botão e Escape.
+- Identifique dados fictícios, projeções e históricos locais. A autorização de contexto para um agente vale por envio e deve ser explícita.

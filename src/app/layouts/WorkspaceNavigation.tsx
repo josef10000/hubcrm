@@ -1,3 +1,5 @@
+import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
+import {ContextButton,WorkspacePreferences} from '../work26/ContextPanel';
 import {HubTools} from '../explore/Tools';
 import {MonitorTools} from './MonitorTools';
 import {DockSettings} from './DockSettings';
@@ -34,10 +36,11 @@ export function WorkspaceNavigation({ focused, onFocus }: { focused: boolean; on
 
 function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onFocus }: { storageKey: string; pathname: string; search: string; navigate: (href: string) => void; focused: boolean; onFocus: (value: boolean) => void }) {
   const { profile, selectProfile } = useUI();
+  const {isOwner}=useOrgQueryScope();
   const { hasPermission } = usePermissions();
   const [state, setState] = useState(() => read(storageKey, starterPaths[profile].filter(path => {
     const item = destinations.find(destination => destination.path === path);
-    return item && (!('permission' in item) || !item.permission || hasPermission(item.permission as AppPermission));
+    return item && (!('owner' in item)||!item.owner||isOwner) && (!('permission' in item) || !item.permission || hasPermission(item.permission as AppPermission));
   })));
   const [previous] = useState(() => state.last);
   // Only navigation filters are retained, never credentials or arbitrary query parameters.
@@ -73,7 +76,7 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
     <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-2">
       <WorkspaceHistory visible={!focused} />
       {focused ? <button type="button" className="hub-panel fixed right-3 top-3 z-40 flex items-center gap-2 px-3 py-2 text-xs" onClick={() => onFocus(false)}><Focus size={14} />Sair do modo foco</button> : <>
-      <HubTools/>
+      <HubTools/><ContextButton/>
       <button type="button" aria-label={profile === 'general' ? 'Atalhos' : workspaceProfiles[profile]} className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" aria-expanded={state.expanded} onClick={() => setState(current => ({ ...current, expanded: !current.expanded }))}><PanelTop size={14} /><span className="hidden md:inline">{profile === 'general' ? 'Atalhos' : workspaceProfiles[profile]}</span><span className="text-text-muted">{state.tabs.length}</span></button>
       <div className={state.expanded?"order-last flex w-full flex-wrap gap-1":"hidden min-w-0 flex-1 gap-1 lg:flex"}>{state.favorites.slice(0,state.expanded ? undefined : 3).map(value => <button key={value} type="button" className="max-w-48 min-w-0 truncate rounded-lg px-2 py-1.5 text-primary-400 hover:bg-white/5" onClick={() => navigate(value)} title={label(value)}>★ {label(value)}</button>)}</div>
       <button type="button" className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/5" onClick={() => onFocus(true)}><Focus size={14} />Foco</button></>}
@@ -88,6 +91,7 @@ function WorkspaceSession({ storageKey, pathname, search, navigate, focused, onF
           </button>)}
       </div>
       <p className="text-text-muted">Cada espaço guarda seus atalhos e favoritos da dock neste dispositivo. Alt + 1 a 9 abre os favoritos na ordem exibida.</p>
+      <WorkspacePreferences/>
       <DockSettings scope={storageKey}/>
       {previous !== href && <button type="button" className="text-primary-400" onClick={() => navigate(previous)}>Retomar última tela · {label(previous)}</button>}
       <nav aria-label="Telas recentes" className="flex flex-wrap gap-2 pb-1">{state.tabs.map((value, index) => <div key={value} className={`flex max-w-full min-w-0 items-center rounded-xl border p-1 ${value === href ? 'border-primary-400/50 bg-white/5' : 'border-white/10'}`}>

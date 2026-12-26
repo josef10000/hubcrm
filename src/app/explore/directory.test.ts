@@ -35,7 +35,7 @@ describe('Diretório visual do Hub', () => {
     expect(paths).not.toContain('/referrals');
     expect(paths).toContain('/analytics');
     expect(paths).toContain('/wiki?tab=prompts');
-    expect(navGroups.flatMap(g=>g.items.map(i=>i.path))).not.toContain('/analytics');
+    expect(navGroups.flatMap(g=>g.items).find(i=>i.path==='/analytics')?.permission).toBe('VIEW_REPORTS');
   });
   it('não oferece destinos restritos para um membro sem permissões', () => {
     const limited = directory(false, () => false).flatMap((a) => a.items.map((i) => i.href.split('?')[0]));

@@ -1,3 +1,4 @@
+import {canReadContext, privateThread, productInstructions} from './productBrief26.js';
 import {emit20} from './events20.js';
 import { FieldValue } from 'firebase-admin/firestore';
 import { chatUsage } from '../../src/shared/operations/chatUsage.js';
@@ -34,6 +35,9 @@ export async function createExecution(orgId: string, uid: string, input: Executi
       return publicExecution(existing.data()!, id);
     }
     if (!agentSnapshot.exists) throw new OperationsError(400, 'agent_not_found', 'Cadastre o agente antes de criar a tarefa.');
+    if(input.contextProductId && (input.source!=='chat'||input.kind!=='general'||input.instructions.length>19000||!canReadContext(agentSnapshot.data() as Agent))){
+      throw new OperationsError(403,'product_context_forbidden','Para analisar o produto, selecione Operação geral e habilite provedor auxiliar, nível 2 ou superior e leitura de produto no agente.');
+    }
     if (input.source === 'chat') {
       if (!input.chatId || !input.messageId) throw new OperationsError(400, 'chat_context_required', 'Informe a conversa e a mensagem de origem.');
       const chat = orgRef(orgId).collection('chats').doc(input.chatId);
@@ -48,7 +52,10 @@ export async function createExecution(orgId: string, uid: string, input: Executi
       const storedText = typeof message.text === 'string' ? message.text : '';
       const storedTranscription = typeof message.transcription === 'string' ? message.transcription.trim() : '';
       const audio = sourceAudioFromAttachments(message.attachments);
-      const matchesSavedText = storedText === input.instructions || Boolean(storedTranscription && storedTranscription === input.instructions);
+      if(input.contextProductId && (!privateThread(data,uid,input.agentId)||audio||message.attachments?.length||storedText.trim()!==input.instructions)){
+        throw new OperationsError(403,'private_context_required','Use um texto na conversa privada com o agente.');
+      }
+      const matchesSavedText = storedText.trim() === input.instructions || Boolean(storedTranscription && storedTranscription === input.instructions);
       if (!matchesSavedText && !(audio && input.instructions === AUDIO_TRANSCRIPTION_INSTRUCTION)) {
         throw new OperationsError(400, 'chat_text_mismatch', 'A instrução deve corresponder à mensagem ou transcrição salva.');
       }
@@ -142,6 +149,12 @@ export async function claimExecution(orgId: string, workerId: string) {
     const id = candidate.data().agentId;
     const agent = agents.get(id)!;
     const pilot = pilotFor(agent);
+    const scoped=candidate.data().contextProductId;
+    const instructions=scoped?await productInstructions(transaction,orgId,candidate.data(),agent,now):undefined;
+    if(scoped&&!instructions){
+      transaction.update(candidate.ref,{status:'cancelled',updatedAtMs:now,finishedAtMs:now,errorCode:'context_unavailable'});
+      return {execution:null};
+    }
     const reserve = reservation(policy, usage, pilot, id).amount;
     moveBudget(usage.agents, id, reserve);
     const token = newLease();
@@ -158,7 +171,7 @@ export async function claimExecution(orgId: string, workerId: string) {
     const sourceAudio = candidate.data()?.sourceAudio;
     const lab = String(updated.requestKey).startsWith("lab15:");
     const owner = !lab && updated.source === "hub" && !updated.parentExecutionId && typeof updated.createdByUid === "string" ? { memoryOwnerUid: updated.createdByUid } : {};
-    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: lab ? [] : agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
+    return { ...owner, execution: { ...publicExecution(updated, candidate.id), ...(instructions?{instructions}:{}), ...(sourceAudio ? { sourceAudio } : {}) }, leaseToken: token, leaseExpiresAtMs, agent: { ...agent, tools: lab || scoped ? [] : agent.tools.filter(tool => allowsTool(pilot.level, tool)) },
       policy: { ...policy, perTaskBudgetCents: reserve } };
   });
 }
@@ -198,7 +211,7 @@ export async function finishExecution(orgId: string, input: ExecutionResultInput
     const agent = (await transaction.get(agentRef(orgId, data.agentId))).data() as Agent | undefined;
     const blocked = !agent || policy.paused || pilotGate(agent, data, now) !== 'open' ||
       (data.agentVersion ?? 0) !== (agent.updatedAtMs ?? 0) || count(configSnapshot.data()?.stoppedAtMs) >= data.startedAtMs;
-    const review = blocked || data.source === 'telegram' || policy.requireReview || !agent || pilotFor(agent).level <= 2 || actual > count(data.reservedCents);
+    const review = blocked || Boolean(data.contextProductId) || data.source === 'telegram' || policy.requireReview || !agent || pilotFor(agent).level <= 2 || actual > count(data.reservedCents);
     const status = input.status === 'failed' ? 'failed' : review ? 'awaiting_review' : 'completed';
     const links = [...(Array.isArray(data.artifactLinks) ? data.artifactLinks : []), ...input.artifactLinks];
     const uniqueLinks = links.filter((link, index) => links.findIndex(item => item.url === link.url) === index).slice(0, 50);
@@ -308,6 +321,9 @@ export async function changeExecution(orgId: string, id: string, action: string)
     if (action === 'approve' && data.source === 'chat' && data.chatId && data.resultText) {
       const chat = orgRef(orgId).collection('chats').doc(data.chatId);
       const chatData = (await transaction.get(chat)).data();
+      if(data.contextProductId&&!privateThread(chatData,data.createdByUid,data.agentId)){
+        throw new OperationsError(409,'context_thread_changed','A conversa mudou. Rejeite a entrega ou abra um novo pedido.');
+      }
       if (chatData?.agentId === data.agentId && chatData?.routingMode === 'agent' &&
         Array.isArray(chatData.members) && chatData.members.includes(data.createdByUid)) {
         const message = { ...chatUsage(data), text: String(data.resultText), senderId: 'agent:' + data.agentId,

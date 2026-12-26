@@ -1,3 +1,4 @@
+import {Expansion} from './intelligence26/Expansion'
 import MonteCarlo from './lab15/MonteCarlo';
 import Future from './strategy14/Future';
 import { useQuery } from '@tanstack/react-query';
@@ -75,6 +76,7 @@ export function Scenario({ masked, actualCents }: { masked: boolean; actualCents
           return (
             <>
               <ScenarioSummary plan={p} />
+              <Expansion plan={p} />
               <div className="mb-5 border-b border-text-muted/15 pb-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><h3 className="font-semibold">Composição por produto</h3><p className="text-sm text-text-muted">Opcional. Adicione até 50 produtos com preços e custos diferentes. As taxas gerais abaixo são hipóteses comuns a todos.</p></div>

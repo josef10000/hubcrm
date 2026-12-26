@@ -162,7 +162,7 @@ export async function ownerOperation(orgId: string, uid: string, op: string, bod
         throw new OperationsError(409, 'not_pending', 'O pedido não está aguardando autorização.');
       }
       const agent = (await transaction.get(agentRef(orgId, task.agentId))).data() as Agent | undefined;
-      if (!agent?.enabled || (task.source !== 'telegram' && !needsAuthorization(agent)) || body.agentVersion !== (agent.updatedAtMs ?? 0) ||
+      if (!agent?.enabled || (task.contextProductId && task.createdByUid !== uid) || (task.source !== 'telegram' && !task.contextProductId && !needsAuthorization(agent)) || body.agentVersion !== (agent.updatedAtMs ?? 0) ||
         body.attempt !== task.attempt) {
         throw new OperationsError(409, 'stale_authorization', 'Atualize os dados e confira novamente a autorização.');
       }

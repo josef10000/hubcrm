@@ -472,7 +472,7 @@ function Editor({
                     onClick={async () => {
                       if (
                         !(await confirm({
-                          title: 'Enviar para o Ideias Studio?',
+                          title: 'Enviar para o Estúdio de Ideias?',
                           message:
                             'O título e o conteúdo desta nota serão copiados para a área de ideias da organização.',
                         }))
@@ -489,7 +489,7 @@ function Editor({
                           url: '',
                           imageUrl: '',
                           tags: [],
-                          collection: 'Hub Space',
+                          collection: 'Meu Espaço',
                           relations: [],
                           canvasIds: [],
                         });
@@ -497,7 +497,7 @@ function Editor({
                       lock(false);
                     }}
                   >
-                    Enviar ao Ideias Studio
+                    Enviar ao Estúdio de Ideias
                   </button>
                 )}
               </div>

@@ -49,7 +49,7 @@ const FUNNEL_BLOCK_EXTRAS: BlockMeta[] = [
   createOperationalBlock('automation', 'content_creation', 'Produção do Conteúdo', 'Conteúdo & Medição', 'Pencil', 'Planeje a pauta, gancho, roteiro, peça principal e chamada para ação que alimentarão a distribuição.', ['Definir público e intenção', 'Escrever gancho e CTA', 'Preparar mídia e legenda']),
   createOperationalBlock('automation', 'multichannel_distribution', 'Distribuição Multicanal', 'Conteúdo & Medição', 'Share2', 'Planeje derivações do conteúdo principal para Reels, Shorts, TikTok, Kwai, Pinterest e blog; publicação automática requer integração futura.', ['Definir formato por canal', 'Preparar variações de texto e mídia', 'Registrar links e horários de publicação']),
   createOperationalBlock('automation', 'ab_test', 'Teste A/B de Página ou Oferta', 'Medição & Automação', 'GitBranch', 'Desenhe as variantes e a métrica de decisão. O bloco não divide tráfego automaticamente nem calcula significância sem dados conectados.', ['Definir uma hipótese por teste', 'Alterar uma variável por vez', 'Escolher métrica e período antes de começar']),
-  createOperationalBlock('cs', 'physical_fulfillment', 'Separação e Envio', 'Pós-venda & Relacionamento', 'Package', 'Etapa para produto físico: separação, embalagem, envio e atualização do pedido. Planejamento do funil não altera o estoque do Hub Commerce.', ['Definir responsável e prazo de expedição', 'Conferir SKU e endereço', 'Registrar envio e rastreio']),
+  createOperationalBlock('cs', 'physical_fulfillment', 'Separação e Envio', 'Pós-venda & Relacionamento', 'Package', 'Etapa para produto físico: separação, embalagem, envio e atualização do pedido. Planejamento do funil não altera o estoque do E Commerce.', ['Definir responsável e prazo de expedição', 'Conferir SKU e endereço', 'Registrar envio e rastreio']),
   createOperationalBlock('cs', 'refund_exchange', 'Devolução / Reembolso', 'Pós-venda & Relacionamento', 'RefreshCcw', 'Mapeie o tratamento de troca, devolução ou reembolso. O lançamento financeiro e o estoque continuam sendo tratados nos módulos próprios.', ['Definir motivos de devolução', 'Registrar condição do item e valor', 'Encaminhar para financeiro e estoque']),
   createOperationalBlock('cs', 'digital_delivery', 'Entrega e Acesso Digital', 'Atendimento & Suporte', 'KeyRound', 'Planeje confirmação do pagamento, liberação do acesso, envio dos materiais e solução para problemas de acesso ao produto digital.', ['Definir sistema e prazo de liberação', 'Preparar instruções de primeiro acesso', 'Criar caminho de suporte para acesso não recebido']),
   createOperationalBlock('cs', 'customer_retention', 'Retenção e Recompra', 'Atendimento & Suporte', 'HeartHandshake', 'Planeje acompanhamento, prevenção de reembolso, recompra ou reativação com base no uso e no momento da jornada.', ['Definir gatilho e janela de contato', 'Preparar ajuda antes de nova oferta', 'Medir recompra, reembolso e satisfação']),
@@ -203,7 +203,7 @@ export const FUNNEL_BLOCK_CATALOG: BlockMeta[] = [
         'Otimize para o evento mais profundo do funil com volume (ex: Compra ou Iniciar Checkout).',
         'Mantenha a coerência visual entre o anúncio e a primeira dobra da página de destino.'
       ],
-      actionItems: ['Configurar Pixel e CAPI (API de Conversões)', 'Subir 5 criativos validados no HubAds', 'Definir orçamento diário']
+      actionItems: ['Configurar Pixel e CAPI (API de Conversões)', 'Subir 5 criativos validados no Criativos', 'Definir orçamento diário']
     }
   },
   {

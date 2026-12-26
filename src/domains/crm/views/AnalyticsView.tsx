@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import { useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Activity, Coins, Users, ChartSpline, Calendar, Maximize2, Info } from 'lucide-react';
@@ -105,7 +106,7 @@ export default function AnalyticsView() {
   const { data: offers = [] } = useOffers();
   const { data: ledger } = useTransactions();
   const [days, setDays] = useState(30),
-    [product, choose] = useState(''),
+    [legacy, selectLegacy] = useState(''),
     [niche, select] = useState(''),
     [channel, set] = useState('');
   const [detail, explain] = useState<Metric>();
@@ -114,6 +115,12 @@ export default function AnalyticsView() {
     end = now + 1,
     start = end - days * day,
     prev = start - days * day;
+  const {productId,setProductId}=useProductContext();
+  const product = productId||legacy;
+  function choose(id:string){
+    const known=offers.some(o=>o.id===id);
+    setProductId(known?id:'');selectLegacy(known?'':id);
+  }
   const clients = people.filter(
     (c) =>
       (!product || key(c) === product) &&
@@ -281,7 +288,7 @@ export default function AnalyticsView() {
         <div>
           {isOwner && (
             <Link to="/business" className="text-xs text-primary-400">
-              ← Central de negócios
+              ← Negócios
             </Link>
           )}
           <h1 className="text-2xl font-bold">Resultados</h1>
@@ -332,7 +339,7 @@ export default function AnalyticsView() {
               Filtros · {[product, niche, channel].filter(Boolean).length}
             </summary>
             <div className="grid gap-3 mt-2 sm:grid-cols-3">
-              {filter('Produto', product, choose, people.map(key))}
+              {filter('Produto', product, choose, [...people.map(key),productId])}
               {filter(
                 'Nicho',
                 niche,

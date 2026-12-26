@@ -45,7 +45,8 @@ interface UIContextType extends ReturnType<typeof useAppearance>, ReturnType<typ
   glassLevel: 'subtle' | 'balanced' | 'defined';
   setGlassLevel: (value: UIContextType['glassLevel']) => void;
   density: 'comfortable' | 'compact' | 'spacious';
-  setDensity: (value: UIContextType['density']) => void;
+  densityChoice: UIContextType['density']|'auto';
+  setDensity: (value: UIContextType['density']|'auto') => void;
 
   // Modals (Client)
   isModalOpen: boolean;
@@ -88,7 +89,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [currentPage, setCurrentPage] = useState(1);
   const clientsPerPage = 9;
   
-  const { style, setStyle } = useAppearance();
+  const { style, setStyle } = useAppearance(workspace.profile==='general'?'hubcrm-style':workspace.workspaceKey+':style26');
   const [manualColor, setManualColor] = useState(() => localStorage.getItem('hubcrm-manual-color') || localStorage.getItem('hubcrm-theme') || 'orange');
   const themeColor = useScheduledTheme(style, manualColor);
   const setThemeColor = (color: string) => {
@@ -104,7 +105,23 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     const saved = localStorage.getItem('hubcrm-glass');
     return saved === 'subtle' || saved === 'defined' ? saved : 'balanced';
   });
-  const [density, setDensity] = useState<UIContextType['density']>(() => localStorage.getItem('hubcrm-density') === 'spacious' ? 'spacious' : localStorage.getItem('hubcrm-density') === 'compact' ? 'compact' : 'comfortable');
+  const densityKey=workspace.workspaceKey+':density26';
+  type Density=UIContextType['densityChoice'];
+  const [choice,storeChoice]=useState<{key:string;value:Density}>();
+  const savedDensity=choice?.key===densityKey?choice.value:localStorage.getItem(densityKey)??localStorage.getItem('hubcrm-density');
+  const densityChoice:Density=savedDensity==='compact'||savedDensity==='spacious'||savedDensity==='comfortable'?savedDensity:'auto';
+  const [narrow,resize]=useState(()=>window.innerWidth<=760);
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width:760px)');
+    const update=()=>resize(media.matches);
+    media.addEventListener('change',update);
+    return ()=>media.removeEventListener('change',update);
+  },[]);
+  const density=densityChoice==='auto'?(narrow?'compact':'comfortable'):densityChoice;
+  function setDensity(value:Density){
+    storeChoice({key:densityKey,value});
+    try{localStorage.setItem(densityKey,value)}catch{/* Session only */}
+  }
 
   // Aplicar tema dinamicamente
   useEffect(() => {
@@ -131,10 +148,10 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--hub-panel-line-mix', glass.line);
     root.style.setProperty('--hub-light-elevated-alpha', glass.lightElevated);
     root.style.setProperty('--hub-light-glass-alpha', glass.lightGlass);
-    root.style.setProperty('--hub-density-scale', density === 'compact' ? '.86' : '1');
+    root.style.setProperty('--hub-density-scale', density === 'compact' ? '.86' : density==='spacious'?'1.14':'1');
     localStorage.setItem('hubcrm-atmosphere', atmosphere);
     localStorage.setItem('hubcrm-glass', glassLevel);
-    localStorage.setItem('hubcrm-density', density);
+
   }, [atmosphere, glassLevel, density]);
 
   // Persistir Estados
@@ -169,7 +186,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     themeColor, setThemeColor, style, setStyle,
     atmosphere, setAtmosphere,
     glassLevel, setGlassLevel,
-    density, setDensity,
+    density,densityChoice, setDensity,
   };
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

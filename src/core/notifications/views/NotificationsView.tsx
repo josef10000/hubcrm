@@ -59,7 +59,7 @@ export default function NotificationsView() {
               </button>
             ))}
             <Link className="p-2 text-primary-400" to="/monitoring">
-              Hub Shield ↗
+              Segurança ↗
             </Link>
             {isOwner && (
               <Link className="p-2 text-primary-400" to="/business?tab=decisoes">

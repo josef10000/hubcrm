@@ -1,5 +1,10 @@
 import {
-  Clapperboard, Server, FolderOpen,
+  Tv,
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
+  Clapperboard,
+  Server,
+  FolderOpen,
   LayoutDashboard,
   DollarSign,
   Target,
@@ -21,7 +26,7 @@ import {
   FolderGit2,
   NotebookPen,
   Lightbulb,
-  Store
+  Store,
 } from 'lucide-react';
 
 interface NavigationItem {
@@ -29,6 +34,7 @@ interface NavigationItem {
   label: string;
   path: string;
   permission?: string;
+  owner?: boolean;
   newTab?: boolean;
 }
 
@@ -42,91 +48,74 @@ interface NavigationGroup {
 export const navGroups: NavigationGroup[] = [
   {
     id: 'command',
-    label: 'Central de Comando',
-    icon: Globe,
+    label: 'Início',
+    icon: LayoutDashboard,
     items: [
-      { icon: LayoutDashboard, label: 'Visão Executiva (Hub Central)', path: '/' },
-      { icon: NotebookPen, label: 'Hub Space', path: '/workspace' },
-      { icon: Bot, label: 'Hub Office', path: '/workspace/office' },
-      { icon: Calendar, label: 'Agenda & Prazos', path: '/calendar' }
-    ]
-  },
-  {
-    id: 'media',
-    label: 'Hub Media',
-    icon: Clapperboard,
-    items: [
-      {icon: Clapperboard, label:'Hub Media', path:'/media'},
-      {icon: Server,label:'Infraestrutura',path:'/media/infra'},
-      {icon: FolderOpen,label:'Acervo',path:'/media/library'},
-      {icon: ListChecks,label:'Processamento',path:'/media/processing'},
-    ]
-  },
-  {
-    id: 'agents',
-    label: 'Squad de IA',
-    icon: Bot,
-    items: [
-      { icon: MessageCircle, label: 'Central de Mensagens', path: '/chat' },
-      { icon: Cpu, label: 'Integrações & Agentes', path: '/operations', permission: 'MANAGE_SETTINGS' },
-      { icon: Cpu, label: 'Disponibilidade dos sites', path: '/monitoring' }
-    ]
-  },
-  {
-    id: 'labs',
-    label: 'Laboratórios',
-    icon: FlaskConical,
-    items: [
-      { icon: FlaskConical, label: 'Laboratório de Ofertas', path: '/offers' },
-      { icon: GitFork, label: 'Arquiteto de Funis', path: '/funnels' },
-      { icon: LayoutGrid, label: 'HubAds & Criativos', path: '/hub-ads' },
-      { icon: FolderGit2, label: 'Hub Projects', path: '/projects' }
-    ]
+      { icon: LayoutDashboard, label: 'Visão Geral', path: '/' },
+      { icon: Calendar, label: 'Agenda & Prazos', path: '/calendar' },
+      { icon: MessageCircle, label: 'Conversas', path: '/chat' },
+      { icon: Bell, label: 'Notificações', path: '/notifications' },
+    ],
   },
   {
     id: 'business',
-    label: 'Clientes & Ofertas',
-    icon: Target,
+    label: 'Negócios',
+    icon: BriefcaseBusiness,
     items: [
-      { icon: Package, label: 'Catálogo de Produtos', path: '/products' },
-      { icon: Target, label: 'Perfis de cliente ideal', path: '/icp' },
-      { icon: MessageCircle, label: 'Atendimento', path: '/support' },
-    ]
-  },
-  {
-    id: 'ecommerce',
-    label: 'Hub Commerce',
-    icon: Store,
-    items: [
-      { icon: Store, label: 'Hub Commerce', path: '/ecommerce', permission: 'MANAGE_SETTINGS' }
-    ]
-  },
-  {
-    id: 'ideas_canvas',
-    label: 'Ideias & Canvas',
-    icon: Lightbulb,
-    items: [
-      { icon: Lightbulb, label: 'Ideas Studio', path: '/ideas-studio', newTab: true }
-    ]
-  },
-  {
-    id: 'finance',
-    label: 'Financeiro & RevOps',
-    icon: DollarSign,
-    items: [
-      { icon: Wallet, label: 'Finanças Pessoais', path: '/personal-finance' },
-      { icon: DollarSign, label: 'Financeiro empresarial', path: '/finance', permission: 'MANAGE_FINANCE' },
+      { icon: BriefcaseBusiness, label: 'Negócios', path: '/business', owner: true },
+      { icon: Package, label: 'Produtos', path: '/products' },
+      { icon: Store, label: 'E Commerce', path: '/ecommerce', permission: 'MANAGE_SETTINGS' },
+      { icon: DollarSign, label: 'Financeiro', path: '/finance', permission: 'MANAGE_FINANCE' },
       { icon: CreditCard, label: 'Cobrança & Asaas', path: '/billing', permission: 'MANAGE_FINANCE' },
-    ]
+      { icon: ChartNoAxesCombined, label: 'Resultados', path: '/analytics', permission: 'VIEW_REPORTS' },
+      { icon: MessageCircle, label: 'Atendimento', path: '/support' },
+      { icon: Target, label: 'Públicos', path: '/icp' },
+    ],
   },
   {
-    id: 'knowledge_system',
-    label: 'Segundo Cérebro',
-    icon: BookOpen,
+    id: 'labs',
+    label: 'Criação',
+    icon: FlaskConical,
     items: [
-      { icon: BookOpen, label: 'Hub Knowledge', path: '/wiki' },
-      { icon: Bell, label: 'Notificações', path: '/notifications' },
-      { icon: Settings, label: 'Configurações', path: '/settings' }
-    ]
-  }
+      { icon: Lightbulb, label: 'Estúdio de Ideias', path: '/ideas-studio', newTab: true },
+      { icon: FlaskConical, label: 'Ofertas', path: '/offers' },
+      { icon: GitFork, label: 'Funis', path: '/funnels' },
+      { icon: LayoutGrid, label: 'Criativos', path: '/hub-ads' },
+      { icon: FolderGit2, label: 'Projetos', path: '/projects' },
+    ],
+  },
+  {
+    id: 'agents',
+    label: 'Inteligência',
+    icon: Bot,
+    items: [
+      { owner: true, icon: Cpu, label: 'Central de IA', path: '/operations', permission: 'MANAGE_SETTINGS' },
+      { icon: BookOpen, label: 'Conhecimento', path: '/wiki' },
+      { icon: Cpu, label: 'Disponibilidade dos sites', path: '/monitoring' },
+    ],
+  },
+  {
+    id: 'environments',
+    label: 'Ambientes',
+    icon: Globe,
+    items: [
+      { icon: Bot, label: 'Escritório', path: '/workspace/office' },
+      { icon: Tv, label: 'Sala de Comando', path: '/screens' },
+      { icon: Globe, label: 'Hub City', path: '/world/', newTab: true },
+    ],
+  },
+  {
+    id: 'personal',
+    label: 'Pessoal',
+    icon: NotebookPen,
+    items: [
+      { icon: NotebookPen, label: 'Meu Espaço', path: '/workspace' },
+      { icon: Wallet, label: 'Patrimônio', path: '/personal-finance' },
+      { owner: true, icon: Clapperboard, label: 'Mídia', path: '/media' },
+      { owner: true, icon: Server, label: 'Infraestrutura', path: '/media/infra' },
+      { owner: true, icon: FolderOpen, label: 'Acervo', path: '/media/library' },
+      { owner: true, icon: ListChecks, label: 'Processamento', path: '/media/processing' },
+      { icon: Settings, label: 'Configurações', path: '/settings' },
+    ],
+  },
 ];

@@ -424,7 +424,7 @@ export function Dispatch({ data, org }: Props) {
                   '@media print {body.printing-commerce-label>*:not(.commerce-internal-label){display:none!important}body.printing-commerce-label>.commerce-internal-label{display:block!important;color:black;background:white;width:95mm;padding:5mm;overflow-wrap:anywhere}}'
                 }
               </style>
-              <strong>Hub Commerce · {o.code}</strong>
+              <strong>E Commerce · {o.code}</strong>
               <h2>{o.customerName}</h2>
               <p>{o.shippingAddress || 'Endereço ausente'}</p>
               <p>

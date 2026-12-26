@@ -384,7 +384,7 @@ export default function OverviewPanel(props: Props) {
           <Heading
             title="Atenção e segurança"
             icon={ShieldCheck}
-            label="Hub Secrets"
+            label="Cofre"
             action={() => onTab('secrets')}
           />
           <div className="ov182-alerts">

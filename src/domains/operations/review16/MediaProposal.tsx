@@ -23,8 +23,8 @@ export function Preview({ intent }: { intent: MediaIntent }) {
       <p className="break-words">{intent.query}</p>
       <p className="ops-note">
         {intent.action === 'download_movie'
-          ? 'Confira o título, o ano e a fonte antes de confirmar o download no Hub Media.'
-          : 'Consulte os dados no painel administrativo do Hub Media.'}
+          ? 'Confira o título, o ano e a fonte antes de confirmar o download em Mídia.'
+          : 'Consulte os dados no painel administrativo de Mídia.'}
       </p>
       <Link
         className="text-primary-400 hover:underline"
@@ -44,7 +44,7 @@ export function MediaProposal({ execution: e }: { execution: Execution }) {
     e.source !== 'hub' ||
     e.parentExecutionId ||
     e.status !== 'completed' ||
-    !e.title.startsWith('[Hub Media]')
+    !e.title.startsWith('[Mídia]')
   )
     return null;
   try {

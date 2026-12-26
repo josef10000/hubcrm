@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import React, { useState, useMemo } from 'react';
 import {
   Layout,
@@ -45,7 +46,9 @@ function safeLink(value?: string) {
 }
 
 export default function ProjectsView() {
-  const { clients, teamProfiles, setEditingClient } = useCRM();
+  const { clients:base, teamProfiles, setEditingClient } = useCRM();
+  const {productId,inspect}=useProductContext();
+  const clients=productId?base.filter(c=>c.offerId===productId):base;
   const [params, update] = useSearchParams();
   const activeSection = areas.find((a) => a.id === params.get('tab'))?.id ?? 'projects';
   const { setIsModalOpen } = useUI();
@@ -132,7 +135,7 @@ export default function ProjectsView() {
               <div className="p-2 bg-primary-500/20 rounded-lg text-primary-400">
                 <LayoutTemplate size={24} />
               </div>
-              <h2 className="text-3xl font-bold text-white tracking-tight">Hub Projects</h2>
+              <h2 className="text-3xl font-bold text-white tracking-tight">Projetos</h2>
             </div>
             <p className="text-gray-400">Acompanhe as entregas, etapas e sites de cada cliente.</p>
           </div>
@@ -173,7 +176,7 @@ export default function ProjectsView() {
         </div>
 
         <SectionNav
-          name="Hub Projects"
+          name="Projetos"
           value={activeSection}
           items={areas}
           onChange={(id) => update({ tab: id })}
@@ -268,7 +271,7 @@ export default function ProjectsView() {
                             </div>
 
                             <h3 className="text-xl font-bold text-white mb-2 group-hover:text-primary-400 transition-colors truncate">
-                              {project.name}
+                              <button type="button" className="max-w-full truncate text-left hover:underline" onClick={e=>{e.stopPropagation();inspect('client',project.id)}}>{project.name}</button>
                             </h3>
                             <p className="text-sm text-gray-500 mb-6 flex items-center gap-2">
                               <span className="w-2 h-2 rounded-full bg-primary-500" />
@@ -348,7 +351,7 @@ export default function ProjectsView() {
 
                             return (
                               <Table.Row key={project.id}>
-                                <Table.Cell className="font-bold text-white py-3">{project.name}</Table.Cell>
+                                <Table.Cell className="font-bold text-white py-3"><button type="button" className="max-w-full truncate text-left hover:underline" onClick={e=>{e.stopPropagation();inspect('client',project.id)}}>{project.name}</button></Table.Cell>
                                 <Table.Cell>
                                   <Chip size="sm" variant="flat" color="primary">
                                     {project.plan}

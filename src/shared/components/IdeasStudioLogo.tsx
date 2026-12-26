@@ -1,9 +1,9 @@
 import type { SVGProps } from 'react';
 
-/** Identidade compacta do Ideas Studio usada no app e na tela de entrada. */
+/** Identidade compacta do Estúdio de Ideias usada no app e na tela de entrada. */
 export function IdeasStudioLogo(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 64 64" fill="none" role="img" aria-label="Ideas Studio" {...props}>
+    <svg viewBox="0 0 64 64" fill="none" role="img" aria-label="Estúdio de Ideias" {...props}>
       <defs>
         <linearGradient id="ideas-studio-tile" x1="8" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
           <stop stopColor="#17324a" />

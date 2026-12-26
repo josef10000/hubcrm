@@ -123,6 +123,7 @@ export const executionInputSchema = z.object({
   source: z.enum(executionSources).default('hub'),
   chatId: optionalContextId,
   messageId: optionalContextId,
+  contextProductId:z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/).optional(),
 }).strict();
 export type ExecutionInput = z.infer<typeof executionInputSchema>;
 

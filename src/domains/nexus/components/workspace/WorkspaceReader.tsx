@@ -273,7 +273,7 @@ function Reader({
       )}
       <p className="mb-2 text-xs text-text-muted">
         {custom
-          ? 'Retomada automática neste dispositivo. Marque a página para sincronizar com o Hub Space.'
+          ? 'Retomada automática neste dispositivo. Marque a página para sincronizar com o Meu Espaço.'
           : 'Atualize a página e marque o ponto de leitura manualmente.'}{' '}
         {book.currentPage ? 'Última marcação na pág. ' + book.currentPage + '.' : ''}
       </p>

@@ -35,14 +35,14 @@ export default function Capture({ uid, close }: { uid: string; close: () => void
         <div className="space-y-5 text-sm">
           <p role="status" className="flex items-center gap-2">
             <Check className="text-emerald-400" size={18} />
-            Salvo no Hub Space
+            Salvo no Meu Espaço
           </p>
           <div className="flex flex-wrap gap-4">
             <button onClick={close} className="rounded-lg border border-current/20 p-3">
               Continuar aqui
             </button>
             <Link className="p-3 text-primary-400" to={done} onClick={close}>
-              Abrir no Hub Space →
+              Abrir no Meu Espaço →
             </Link>
           </div>
         </div>
@@ -74,7 +74,7 @@ export default function Capture({ uid, close }: { uid: string; close: () => void
             }
           }}
         >
-          <p className="text-text-muted">Salve no Hub Space sem sair desta tela.</p>
+          <p className="text-text-muted">Salve no Meu Espaço sem sair desta tela.</p>
           <fieldset disabled={busy} className="space-y-4">
             <div className="grid grid-cols-3 gap-1">
               {choices.map(([id, label, Icon]) => (
@@ -148,7 +148,7 @@ export default function Capture({ uid, close }: { uid: string; close: () => void
               disabled={!title.trim() || !uid}
               className="rounded-xl bg-primary-500/15 px-5 py-3 font-semibold text-primary-400 disabled:opacity-50"
             >
-              {busy ? 'Salvando…' : 'Salvar no Hub Space'}
+              {busy ? 'Salvando…' : 'Salvar no Meu Espaço'}
             </button>
           </fieldset>
         </form>

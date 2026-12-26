@@ -100,6 +100,17 @@ export function paintStation(
     } else activity(g, 28, 2, 44, 22, tick, mode);
     g.fillStyle(0x7cd9dd, 0.12).fillRect(33, 28, 34, 10);
   }
+  else if (seated === 0) {
+    // Hide the amber standby light and leave a dark reflection on the bare glass.
+    const sleep = (left:number,top:number,w:number,h:number) => {
+      g.fillStyle(0x0a1520).fillRect(left+2,top+2,w-4,h-5);
+      g.fillStyle(0x203241).fillTriangle(left+2,top+2,left+15,top+2,left+2,top+12);
+      g.fillStyle(0x182638).fillRect(left+w-6,top+h-2,2,1);
+    };
+    if(model==='laptop')sleep(33,10,34,19);
+    else if(model==='dual-monitor'){sleep(15,2,34,22);sleep(51,2,34,22);}
+    else sleep(28,2,44,22);
+  }
   if (role === "studio") {
     g.lineStyle(3, 0x292536).lineBetween(91, 31, 82, 7).lineBetween(82, 7, 67, 13);
     g.fillStyle(0x1e263a).fillRoundedRect(62, 11, 9, 16, 4);
@@ -143,9 +154,11 @@ export function paintStation(
       g.fillStyle(0xffdb92).fillCircle(14,28,2);
       g.fillStyle(0x83c99d).fillTriangle(7,34,11,28,16,34);
     } else if(variant===2) {
-      g.lineStyle(2,accent).strokeCircle(17,32,3);
-      g.fillStyle(accent).fillRoundedRect(8,27,8,9,2);
-      g.fillStyle(0x5f362a).fillEllipse(12,28,6,3);
+      // Pocket camera. Cups belong in a drinking animation, not on an empty desk.
+      g.fillStyle(0x182e38).fillRect(8,26,5,2);
+      g.fillStyle(accent).fillRoundedRect(5,28,15,9,2);
+      g.fillStyle(0x26304e).fillCircle(13,32,4);
+      g.fillStyle(0xacdbe2).fillCircle(14,31,1).fillRect(7,29,3,2);
     } else if(variant===3){
       // Terrarium with a tiny agate on a brass base.
       g.fillStyle(0x304256).fillRect(6,34,13,3);

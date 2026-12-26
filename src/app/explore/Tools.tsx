@@ -18,12 +18,12 @@ export function HubTools() {
     <>
       <button
         aria-haspopup="dialog"
-        aria-label="Explorar o Hub"
+        aria-label="Explorar"
         className="flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold text-primary-400 hover:bg-primary-500/10"
         onClick={() => show('explore')}
       >
         <Compass size={16} />
-        Explorar<span className="hidden sm:inline">o Hub</span>
+        Explorar
       </button>
       {uid && (
         <button

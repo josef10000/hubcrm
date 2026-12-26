@@ -61,7 +61,7 @@ export function SpaceToday({ uid }: { uid: string }) {
     <section className="s-col">
       <div className="s-row">
         <div>
-          <h2>Meu espaço</h2>
+          <h2>Hoje</h2>
           <p className="s-sub">{new Date().toLocaleDateString('pt-BR', { dateStyle: 'full' })}</p>
         </div>
         <div className="s-tools">

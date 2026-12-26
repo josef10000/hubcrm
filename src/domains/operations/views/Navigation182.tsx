@@ -225,7 +225,7 @@ export function Navigation182({ tab, scope, controller, go, newOrder }: Props) {
       ) : (
         <>
           <header className="ops-header on182-head">
-            <h1>Integrações e agentes</h1>
+            <h1>Central de IA</h1>
             <div className="on182-tools">
               <button
                 className="on182-search"

@@ -1,6 +1,6 @@
 
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
@@ -51,7 +51,7 @@ const PageQuizEditorView = lazy(() => import('@crm/views/PageQuizEditorView'));
 const CanvasListView = lazy(() => import('@chat/views/CanvasListView'));
 const CanvasEditorView = lazy(() => import('@chat/views/CanvasEditorView'));
 
-// Multi-Screen / War Room Views
+// Multi-Screen / Sala de Comando Views
 const FinancialScreenView = lazy(() => import('@/domains/screens/views/FinancialScreenView'));
 const ClientsScreenView = lazy(() => import('@/domains/screens/views/ClientsScreenView'));
 const StatusScreenView = lazy(() => import('@/domains/screens/views/StatusScreenView'));
@@ -93,7 +93,7 @@ export function AppRouter() {
     }>
       <Routes>
         {/* Public & External Routes */}
-        {/* Ideas Studio: separate browser app shell, same Hub providers/session/data */}
+        {/* Estúdio de Ideias: separate browser app shell, same Hub providers/session/data */}
         <Route path="/ideas-studio" element={<IdeasStudioGate><IdeasStudioShell><IdeaBankView standalone /></IdeasStudioShell></IdeasStudioGate>} />
         <Route path="/ideas-studio/canvas" element={<IdeasStudioGate><IdeasStudioShell><CanvasListView standalone /></IdeasStudioShell></IdeasStudioGate>} />
         <Route path="/ideas-studio/canvas/:id" element={<IdeasStudioGate><IdeasStudioShell><CanvasEditorView standalone /></IdeasStudioShell></IdeasStudioGate>} />
@@ -106,7 +106,7 @@ export function AppRouter() {
 
         <Route path="/music" element={<Navigate to="/media" replace/>}/>
         <Route path="/cinema" element={<Navigate to="/media" replace/>}/>
-        {/* Dedicated Standalone Multi-Screen / War Room Routes */}
+        {/* Dedicated Standalone Multi-Screen / Sala de Comando Routes */}
         <Route path="/screen/financial" element={<AuthGuard><FinancialScreenView /></AuthGuard>} />
         <Route path="/screen/clients" element={<AuthGuard><ClientsScreenView /></AuthGuard>} />
         <Route path="/screen/status" element={<AuthGuard><StatusScreenView /></AuthGuard>} />
@@ -143,7 +143,7 @@ export function AppRouter() {
                       <Route path="/funnels/vsl/:id" element={<VSLStudioEditorView />} />
                       <Route path="/funnels/page-quiz/:id" element={<PageQuizEditorView />} />
                       <Route path="/funnels/:id" element={<FunnelArchitectEditorView />} />
-                      <Route path="/screens" element={<Navigate to="/" replace />} />
+                      <Route path="/screens" element={<CommandRoom />} />
                       <Route path="/monitoring" element={<MonitoringView clients={clients} />} />
                       <Route path="/map" element={
                           <ClientMapView 
@@ -188,4 +188,10 @@ export function AppRouter() {
       </Routes>
     </Suspense>
   );
+}
+
+const ScreenLauncher = lazy(() => import('@/domains/screens/components/MultiScreenLauncherModal'));
+function CommandRoom() {
+  const navigate = useNavigate();
+  return <ScreenLauncher isOpen onClose={() => navigate('/', {replace: true})} />;
 }

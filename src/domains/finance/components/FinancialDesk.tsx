@@ -1,3 +1,4 @@
+import {useProductContext} from '@/shared/context26';
 import { useState } from 'react';
 import type { Transaction, Offer } from '@/types';
 import { HubSelect } from '@/shared/components/HubSelect';
@@ -26,7 +27,7 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
   const prefs = byId[key] ?? read(key);
   const [error, setError] = useState(false);
   const [brand, selectBrand] = useState('');
-  const [product, selectProduct] = useState('');
+  const {productId:product,setProductId:selectProduct}=useProductContext();
   const [previous, undo] = useState<{ key: string; value: Preferences }>();
   const masked = useHubPrivacy();
   function update(value: Preferences) {
@@ -40,12 +41,12 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
     }
   }
   const brands = [...new Set(offers.map((o) => prefs.brands[o.id]?.trim()).filter(Boolean))].sort();
-  const scope = brands.includes(brand) ? brand : '';
+  const scope = !product && brands.includes(brand) ? brand : '';
   const choices = offers.filter((o) => !scope || prefs.brands[o.id]?.trim() === scope);
   const selected = choices.find((o) => o.id === product);
   const ids = new Set(choices.map((o) => o.id));
   const filtered = ledger.filter((t) =>
-    selected ? t.offerId === selected.id : !scope || (!!t.offerId && ids.has(t.offerId)),
+    product ? t.offerId === product : !scope || (!!t.offerId && ids.has(t.offerId)),
   );
   const visible = (p: Panel) => !prefs.hidden.includes(p);
   const controls = (
@@ -142,7 +143,7 @@ export function useFinancialDesk(org: string, uid: string, ledger: Transaction[]
       )}
     </div>
   );
-  return { controls, filtered, visible, segmented: !!(scope || selected) };
+  return { controls, filtered, visible, segmented: !!(scope || product) };
 }
 export function CashCalendar({ transactions }: { transactions: Transaction[] }) {
   const [days, select] = useState(7);

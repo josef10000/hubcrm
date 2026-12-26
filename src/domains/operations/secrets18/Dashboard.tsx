@@ -222,7 +222,7 @@ export function Dashboard({
       <div className="hs-row">
         <h2 className="hs-grow hs-row">
           <Vault />
-          Hub Secrets
+          Cofre
         </h2>
         <small aria-label="Tempo restante">
           {Math.floor(seconds / 60)}min {String(seconds % 60).padStart(2, '0')}s
@@ -381,7 +381,7 @@ export function Dashboard({
                       {actions[e.action] || e.action} · {results[e.status] || e.status}
                     </strong>
                     <small>
-                      {find(e.itemId)?.name || 'Hub Secrets'} ·{' '}
+                      {find(e.itemId)?.name || 'Cofre'} ·{' '}
                       {Object.hasOwn(caps18, e.action) ? agentName(e.actor, agents) : 'Proprietário'}
                     </small>
                   </div>

@@ -1,3 +1,4 @@
+import { Continuity26 } from './Continuity26';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -34,7 +35,7 @@ function useAssets(orgId: string) {
 
 export function Recovery21(props: RecoveryProps) {
   return (
-    <Fold title="Plano de recuperação e isolamento por marca">
+    <Fold title="Continuidade da empresa · recuperação e isolamento por marca">
       <Checklist {...props} />
     </Fold>
   );
@@ -47,6 +48,8 @@ function Checklist({ orgId, runtime, expires }: RecoveryProps) {
   const restore = runtime?.services?.restore;
   return (
     <>
+      {assets.data && <Continuity26 orgId={orgId} assets={assets.data.assets} />}
+      <h4 className="font-semibold">Plano de recuperação</h4>
       <ol className="list-decimal space-y-1 pl-5">
         <li>
           {runtime
@@ -86,9 +89,9 @@ function Checklist({ orgId, runtime, expires }: RecoveryProps) {
         VPS. Exportá-lo não cria um ambiente.
       </p>
       {assets.isError ? (
-        <p role="alert">Não foi possível consultar as marcas.</p>
+        <p role="alert">Não foi possível consultar o inventário.</p>
       ) : assets.isPending ? (
-        <p role="status">Consultando marcas…</p>
+        <p role="status">Consultando ativos…</p>
       ) : (
         !brands.length && <p>Nenhuma marca ativa na lista.</p>
       )}
