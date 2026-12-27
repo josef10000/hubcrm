@@ -409,6 +409,62 @@
         gap: 15px;
       }
     }
+
+    .hero:after {
+      background:
+        linear-gradient(90deg, #080912ed, transparent 97%),
+        linear-gradient(0deg, #080912bb, transparent 80%);
+    }
+    .hero h1 {
+      max-width: 19ch;
+      text-wrap: balance;
+      font-size: clamp(2rem, 5vw, 5.3rem);
+    }
+    .hero.full p {
+      display: block;
+      overflow: visible;
+    }
+    .hero .poster {
+      object-position: 65% 32%;
+    }
+    .score {
+      color: #ffd58a;
+      font-size: 0.9rem;
+    }
+    .credits {
+      padding: 1rem 0;
+    }
+    .cast {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .cast div {
+      display: grid;
+      align-content: start;
+      gap: 5px;
+      font-size: 0.88rem;
+    }
+    .cast img,
+    .cast span {
+      display: grid;
+      place-items: center;
+      background: #282339;
+      color: #ffaf85;
+      font-size: 2rem;
+      width: 76px;
+      height: 76px;
+      object-fit: cover;
+      object-position: 50% 25%;
+      border-radius: 50%;
+      margin-bottom: 6px;
+    }
+    footer {
+      padding: 2rem 5%;
+      font-size: 12px;
+      color: #aaa9bc;
+    }
   </style>
   <header>
     <a class="brand" href="/"
@@ -419,6 +475,12 @@
     <nav></nav>
   </header>
   <main aria-live="polite">Abrindo a sala…</main>
+  <footer>
+    <a href="https://www.themoviedb.org/" rel="noopener" target="_blank"
+      >TMDB</a
+    >
+    · This product uses the TMDB API but is not endorsed or certified by TMDB.
+  </footer>
   <div role="alert" class="notice"></div>
   <script src="/play-qr.js"></script>
   <script src="/play.js"></script>

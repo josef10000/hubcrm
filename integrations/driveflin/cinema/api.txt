@@ -193,11 +193,11 @@ app.use("/cinema/*", async (c) => {
           ),
         );
       const rows = await q(
-        "SELECT i.Id id,i.Name title,i.Type kind,i.Overview info,i.PrimaryImageFileId poster,i.BackdropImageFileId backdrop,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL ORDER BY i.DateCreated DESC,i.Name",
+        "SELECT i.Id id,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL ORDER BY i.DateCreated DESC,i.Name",
         p,
       ).all();
       return c.json({
-        items: rows.results,
+        items: rows.results.map(({metadata,...item})=>({...item,meta:typeof metadata==="string"?JSON.parse(metadata):{}})),
         wishes: (
           await q(
             "SELECT title,status FROM CinemaWish WHERE profile=? ORDER BY created DESC",

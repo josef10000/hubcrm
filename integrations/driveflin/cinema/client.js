@@ -252,22 +252,87 @@ function row(name, items) {
     : "";
 }
 function hero(i) {
+  const m = i.meta || {},
+    year = m.releaseDate?.slice(0, 4);
+  const guests = m.people || [];
+  const directors = guests
+    .filter((p) => p.Type === "Director")
+    .map((p) => p.Name);
+  const facts = [
+    i.kind === "Episode" ? "Série · T" + i.season + " E" + i.episode : "Filme",
+    year,
+    ...(m.genres || []).slice(0, 3),
+  ].filter(Boolean);
   return (
-    '<div class="hero art">' +
+    '<div class="hero art ' +
+    (screen === "detail" ? "full" : "") +
+    '">' +
     artwork(i, true) +
+    '<div class="line">' +
+    (m.voteAverage
+      ? '<strong class="score">★ ' +
+        Number(m.voteAverage).toFixed(1).replace(".", ",") +
+        " TMDB</strong>"
+      : "") +
     '<span class="tag">' +
-    (i.kind === "Episode" ? "Episódio" : "Filme") +
-    " · " +
-    (Number(i.bytes || 0) / 1048576).toFixed(1) +
-    " MB</span><h1>" +
+    esc(facts.join(" · ")) +
+    "</span></div>" +
+    "<h1>" +
     title(i) +
-    "</h1><p>" +
+    "</h1>" +
+    (m.tagline ? "<em>" + esc(m.tagline) + "</em>" : "") +
+    "<p>" +
     esc(i.info) +
     '</p><div class="line">' +
     button("play", i.position ? "▶ Continuar" : "▶ Assistir", i.id, "hot") +
     button("like", i.liked ? "✓ Na minha lista" : "+ Minha lista", i.id) +
-    "</div></div>"
+    (screen === "detail" ? "" : button("detail", "Detalhes", i.id)) +
+    "</div></div>" +
+    (screen === "detail"
+      ? '<section class="credits">' +
+        (directors.length
+          ? "<p>Direção · " + esc(directors.join(", ")) + "</p>"
+          : "") +
+        (guests.some((p) => p.Type === "Actor")
+          ? '<h2>Elenco</h2><div class="cast">' +
+            guests
+              .filter((p) => p.Type === "Actor")
+              .map(
+                (p) =>
+                  "<div>" +
+                  (/^https:\/\/image\.tmdb\.org\/t\/p\/w185\/[\w.-]+$/.test(
+                    p.PrimaryImageTag,
+                  )
+                    ? '<img loading="lazy" alt="" src="' +
+                      esc(p.PrimaryImageTag) +
+                      '">'
+                    : "<span>" + esc(p.Name.slice(0, 1)) + "</span>") +
+                  "<b>" +
+                  esc(p.Name) +
+                  "</b><small>" +
+                  esc(p.Role) +
+                  "</small></div>",
+              )
+              .join("") +
+            "</div>"
+          : "") +
+        "</section>"
+      : "")
   );
+}
+function similar(item) {
+  const tags = (m) => [
+    ...(m?.genres || []),
+    ...(m?.people || []).map((p) => p.Name),
+  ];
+  const match = new Set(tags(item.meta));
+  return library.items
+    .filter((i) => i.id !== item.id)
+    .map((i) => ({ i, n: tags(i.meta).filter((k) => match.has(k)).length }))
+    .filter((x) => x.n)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 6)
+    .map((x) => x.i);
 }
 function home(type = "home") {
   screen = type;
@@ -315,9 +380,14 @@ function home(type = "home") {
       ? row(
           "Resultados",
           list.filter((i) =>
-            normal(i.title + " " + (i.info || "")).includes(
-              normal(e.target.value),
-            ),
+            normal(
+              [
+                i.title,
+                i.info,
+                ...(i.meta?.genres || []),
+                ...(i.meta?.people || []).map((p) => p.Name),
+              ].join(" "),
+            ).includes(normal(e.target.value)),
           ),
         ) || "<p>Nenhum título encontrado.</p>"
       : content;
@@ -325,12 +395,16 @@ function home(type = "home") {
 }
 function detail(id) {
   screen = "detail";
+  const item = library.items.find((i) => i.id === id),
+    matches = similar(item);
   draw(
-    hero(library.items.find((i) => i.id === id)) +
-      row(
-        "Mais na biblioteca",
-        library.items.filter((i) => i.id !== id).slice(0, 6),
-      ),
+    hero(item) +
+      (matches.length
+        ? row("Por gênero ou equipe em comum", matches)
+        : row(
+            "Mais na biblioteca",
+            library.items.filter((i) => i.id !== id).slice(0, 6),
+          )),
     links(),
   );
 }
@@ -421,6 +495,7 @@ async function manage() {
         )
         .join("") +
       button("sync", "Sincronizar agora") +
+      (m.tmdb ? "<small>TMDB · chave configurada</small>" : "") +
       "</div><h2>Aparelhos autorizados</h2>" +
       m.devices
         .map(

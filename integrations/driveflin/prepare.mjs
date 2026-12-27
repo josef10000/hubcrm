@@ -41,6 +41,23 @@ src = src
     `app.get("/hub-media/health",async c=>{
     await c.env.DB.prepare("SELECT 1 FROM Libraries LIMIT 1").all();
     c.header('Cache-Control','no-store');
+    if(c.req.query('check')==='tmdb' && c.env.TMDB_API_KEY){
+      const cacheKey=new Request(new URL('/internal/tmdb-status-v3',c.req.url));
+      const cached=await caches.default.match(cacheKey);
+      if(cached)return c.json(await cached.json<any>());
+      const {getTmdbDetails}=await import('./tmdb');
+      const key=c.env.TMDB_API_KEY.trim().replace(/^Bearer +/i,'').replace(/^["']|["']$/g,'');
+      const d=await getTmdbDetails(key,550,'Movie');
+      let status=200;
+      if(!d){
+        const bearer=key.startsWith("eyJ");
+        const probe=await fetch('https://api.themoviedb.org/3/movie/550?language=pt-BR'+(bearer?'':'&api_key='+encodeURIComponent(key)),{headers:bearer?{Authorization:'Bearer '+key}:{},redirect:'manual'}).catch(()=>null);
+        status=probe?.status||0;
+      }
+      const check={status,ok:d?.id===550,poster:!!d?.posterPath,banner:!!d?.backdropPath,overview:!!d?.overview,people:d?.people.length||0,rating:!!d?.voteAverage};
+      await caches.default.put(cacheKey,new Response(JSON.stringify(check),{headers:{'Cache-Control':'public,max-age=300'}}));
+      return c.json(check);
+    }
     return c.json({service:"hub-media-2",database:true,drive:new GoogleDrive(c.env).isConfigured(),tmdb:!!c.env.TMDB_API_KEY});
 });
 app.get("/System/Info/Public",`,
@@ -178,5 +195,47 @@ writeFileSync(
     .replace(
       "for (const row of missingMetadata.results)",
       "if(env.TMDB_API_KEY) for (const row of missingMetadata.results)",
+    ),
+);
+
+// Never log request URLs containing TMDB credentials.
+writeFileSync(
+  "src/tmdb.ts",
+  read("src/tmdb.ts")
+    .replace(
+      /console\.error\(.*\);/g,
+      'console.warn("Falha na consulta TMDB");',
+    )
+    .replaceAll("fetch(url, { headers: TMDB_HEADERS })", "safeMovieFetch(url)")
+    .replaceAll(
+      "fetch(fallbackUrl, { headers: TMDB_HEADERS })",
+      "safeMovieFetch(fallbackUrl)",
+    ) +
+    `
+async function safeMovieFetch(raw:string){
+ const url=new URL(raw);
+ const key=(url.searchParams.get('api_key')||'').trim().replace(/^Bearer +/i,'').replace(/^["']|["']$/g,'');
+ url.searchParams.set('api_key',key);
+ const headers=new Headers({Accept:'application/json'});
+ if(key.startsWith('eyJ')){url.searchParams.delete('api_key');headers.set('Authorization','Bearer '+key)}
+ const res=await fetch(url.href,{headers,redirect:'manual'});
+ if(!res.ok)throw Error('TMDB '+res.status);
+ return res;
+}`,
+);
+writeFileSync(
+  "src/sync.ts",
+  read("src/sync.ts")
+    .replace(
+      "WHERE TmdbId IS NULL AND",
+      "WHERE (TmdbId IS NULL OR (TmdbId='-1' AND NOT ?)) AND",
+    )
+    .replace(
+      'LIMIT 50").all()',
+      'ORDER BY TmdbId IS NULL DESC LIMIT 10").bind(env.CINEMA_INCREMENTAL ? 1 : 0).all()',
+    )
+    .replace(
+      /\/\/ Fallback if details fail[^]*?row.Id\).run\(\);/,
+      "continue;",
     ),
 );

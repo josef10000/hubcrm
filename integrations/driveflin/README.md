@@ -45,3 +45,9 @@ A página principal em https://filmes.hubsymples.com.br é o cliente próprio. O
 - O cookie privado vale 90 dias. Compare o identificador de seis caracteres com o da tela de perfis antes de remover um aparelho. A remoção bloqueia novas requisições, sem apagar conteúdo já recebido.
 - Perfis separam lista, pedidos e progresso. Qualquer espectador autorizado pode alternar entre eles. Pedidos ficam para revisão manual. Não há transcodificação nem download automático.
 - Para reverter o lançamento original restaure a versão 9046bef4-38cb-47fe-bcf5-e3c4bd5fb362 do Worker e consulte a tag retorno-pre-cinema-perfis. As tabelas Cinema são adicionais.
+
+### Metadados do Symples Play
+
+Guarde TMDB_API_KEY como segredo do Worker. A rota /hub-media/health indica presença da configuração. Para validar uma consulta fixa em português, use /hub-media/health?check=tmdb. A resposta de diagnóstico fica em cache por cinco minutos. Nenhum título de demonstração é inserido.
+
+A sincronização procura até dez filmes ou séries por rodada. O botão Sincronizar agora também revisita títulos marcados anteriormente como não encontrados. Use nomes como Título (2024).mp4. Recomendações comparam gêneros e pessoas do acervo disponível. As imagens são entregues pelo TMDB.
