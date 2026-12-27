@@ -9,7 +9,8 @@ export function pilotOrigin(value: string) {
       url.hash ||
       url.pathname !== '/' ||
       url.port ||
-      !/^hub-media-pilot\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname)
+      (url.hostname !== 'filmes.hubsymples.com.br' &&
+        !/^hub-media-pilot\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname))
     )
       return '';
     return url.origin;
@@ -19,7 +20,10 @@ export function pilotOrigin(value: string) {
 }
 export async function inspectPilot(input: string) {
   const origin = pilotOrigin(input);
-  if (!origin) throw Error('Use o endereço HTTPS do Worker hub-media-pilot, sem caminhos ou parâmetros.');
+  if (!origin)
+    throw Error(
+      'Use o endereço HTTPS do Worker hub-media-pilot ou de filmes.hubsymples.com.br, sem caminhos ou parâmetros.',
+    );
   const response = await fetch(origin + '/hub-media/health', {
     credentials: 'omit',
     redirect: 'error',

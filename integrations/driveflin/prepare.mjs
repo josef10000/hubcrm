@@ -85,3 +85,13 @@ src = src
   .replace('const env = rawEnv;', 'const env = {...rawEnv};');
 if (!src.includes('c.env=await connectedEnv')) throw Error('Integração incompleta');
 writeFileSync('src/index.ts', src);
+
+if (process.env.CINEMA_DOMAIN === 'filmes.hubsymples.com.br') {
+  writeFileSync(
+    'wrangler.toml',
+    read('wrangler.toml').replace(
+      '[assets]',
+      'workers_dev = false\npreview_urls = false\nroutes = [{ pattern = "filmes.hubsymples.com.br", custom_domain = true }]\n\n[assets]',
+    ),
+  );
+}

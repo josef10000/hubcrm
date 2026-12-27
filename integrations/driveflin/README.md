@@ -31,3 +31,7 @@ O Hub administra o endereço e consulta o estado. O cinema roda em outro domíni
 A reprodução é direta. Não há transcodificação nem suporte Hetzner neste piloto. Uploads e backups no Drive exigiriam permissões de escrita e ficam fora do escopo. Observe quotas, custos, condições do Google e [termos da Cloudflare](https://www.cloudflare.com/service-specific-terms-application-services/) antes de usar para streaming frequente. O acesso ao Worker é público na internet com login da aplicação. Não use para exposição pública do acervo.
 
 Para desligar, revogue a conexão em [Conta Google](https://myaccount.google.com/connections), desative o Worker na Cloudflare, revogue o token de implantação e remova o endereço no Hub. A tag de retorno do Hub não apaga serviços externos nem o banco. Antes de excluir o D1 confirme o UUID exclusivo do piloto.
+
+## Domínio do cinema
+
+Para servir em filmes.hubsymples.com.br, defina a variável de Actions CINEMA_DOMAIN com esse nome exato. Confira antes que o host está livre e a zona está ativa na Cloudflare. Habilite Workers Routes Edit e Zone Read apenas na zona hubsymples.com.br para a implantação, além das permissões da conta. O Wrangler solicita o domínio personalizado com DNS e certificado gerenciados. O endereço workers.dev e URLs de prévia ficam desativados nessa configuração. Registre https://filmes.hubsymples.com.br/setup/google no cliente OAuth e use https://filmes.hubsymples.com.br no Hub. Sem a variável, permanece o modo piloto original.

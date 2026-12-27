@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: hub-media-pilot
     timeout-minutes: 12
+    env:
+      CINEMA_DOMAIN: ${{ vars.CINEMA_DOMAIN }}
     steps:
       - uses: actions/checkout@v4
         with:

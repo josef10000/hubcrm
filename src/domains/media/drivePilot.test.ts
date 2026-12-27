@@ -1,5 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { inspectPilot, pilotOrigin } from './pilotConnection';
+it('aceita apenas o domínio exato do cinema', () => {
+  const site = 'https://filmes.hubsymples.com.br';
+  expect(pilotOrigin(site)).toBe(site);
+  expect(pilotOrigin(site + '.example.com')).toBe('');
+});
 const origin = 'https://hub-media-pilot.test.workers.dev';
 afterEach(() => vi.unstubAllGlobals());
 it('restringe o endereço do piloto e rejeita tokens', () => {
