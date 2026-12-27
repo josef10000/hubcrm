@@ -36,8 +36,7 @@ const opts = (p) => {
     return {};
   }
 };
-const noteFor = (item, kind) =>
-  library.notes?.find((n) => n.item === item && n.kind === kind)?.value;
+const noteFor = (item, kind) => lookup40(item,kind);
 async function record(item, kind, value) {
   const source = library;
   await api("personal", { profile: profile.id, item, kind, value });
@@ -877,7 +876,7 @@ function television() {
       channels.get(label).push(i);
     }
   }
-  customTV25(channels);const schedule = (arr,at=Date.now()) => {
+  mix40(channels);customTV25(channels);const schedule = (arr,at=Date.now()) => {
     const seconds = (i) => i.duration || 60 * i.meta.extra.runtime;
     let t =
       Math.floor(at / 1000) % arr.reduce((n, i) => n + seconds(i), 0);
@@ -1029,11 +1028,11 @@ async function events6(a, v) {
     else if (lastBrowse === "discover") discover();
     else home(lastBrowse === "liked" ? "liked" : "home");
     restore9();
-    window.scrollTo(0, scroll6);
+    window.scrollTo(0, scroll6);restore40();
   }
   if (a === "about")
     dialog(
-      '<h2>Sobre o Symples Play</h2><p>Versão 32.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
+      '<h2>Sobre o Symples Play</h2><p>Versão 40.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
     );
 }
 

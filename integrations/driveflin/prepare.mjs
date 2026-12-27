@@ -180,7 +180,7 @@ for (const [path, type, data] of [
       icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
     }),
   ],
-  ["/play-sw.js", "text/javascript", "self.addEventListener('fetch',()=>{})"],
+  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-40'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=40'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
 ])
   routes.push(
     "app.get(" +

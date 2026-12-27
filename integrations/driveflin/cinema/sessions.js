@@ -232,7 +232,7 @@ async function recap25(){await complete32();
  click25(d,'Salvar retrospectiva',()=>file17('retrospectiva.txt','text/plain',d.innerText))
 }
 function controls25(video,i){
- player32(video,i)
+ player32(video,i);player40(video,i)
  const tools=$('.tools')
  let a,b,lock
  click25(tools,'Repetir A–B',()=>{
@@ -395,11 +395,11 @@ function icon251(name){
 function menu251(personal){
  const groups=personal?[
  ['Seu cinema',[['agenda251','Minha agenda','calendar'],['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
- ['Seu perfil',[['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
+ ['Seu perfil',[...(me.owner?[['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
  ]:[
  ['Assistir',[['home','Início','home'],['movies','Filmes','film'],['series','Séries','folder'],['tv','Symples TV','tv'],['ambient','Cinema particular','star']]],
  ['Programar',[['agenda251','Minha agenda','calendar'],['studio9','Sessões e listas','film'],['album25','Festivais e memórias','star'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['wish','Pedidos','folder']]],
- ['Descobrir',[['pick32','Escolher pelo clima','heart'],['world25','Passaporte','compass'],['explore','Gêneros e coleções','film'],['club17','Clube Symples','heart'],...(profile.kids?[]:[['discover','Descobrir títulos','search']])]]
+ ['Descobrir',[['lab40','Sala de descobertas','star'],['pick32','Escolher pelo clima','heart'],['world25','Passaporte','compass'],['explore','Gêneros e coleções','film'],['club17','Clube Symples','heart'],...(profile.kids?[]:[['discover','Descobrir títulos','search']])]]
  ]
  const d=dialog('<small>SYMPLES PLAY　 /　 '+(personal?'PERFIL':'CATÁLOGO')+'</small><h2>'+esc(personal?profile.name:'Explorar')+'</h2>'+groups.map(([label,buttons])=>'<section><h3>'+label+'</h3><div class="tiles251">'+buttons.map(([key,title,icon])=>button(key,icon251(icon)+'<span>'+title+'</span>')).join('')+'</div></section>').join(''))
  d.classList.add('pop12','lounge251','menu32')
@@ -423,7 +423,7 @@ function agenda251(selected){
  d.classList.add('lounge251')
  const tools=d.querySelector('.line'),list=d.querySelector('.schedule251')
  click25(tools,'+ Agendar',()=>{d.close();pick25(i=>book25(i))}).className='hot'
- const entries=agendaData251(library.items,entries25())
+ click25(tools,'Dupla, festival ou surpresa',()=>{d.close();plans40()});const entries=agendaData251(library.items,entries25())
  const now=Date.now()
  const upcoming=entries.filter(e=>Date.parse(e.date)>=now),past=entries.filter(e=>Date.parse(e.date)<now).reverse()
  function render(mode){
@@ -514,6 +514,8 @@ function colors32(img){
  views[i]=today
  try{localStorage.setItem(pref('views32'),JSON.stringify(Object.fromEntries(Object.entries(views).sort((a,b)=>b[1]-a[1]).slice(0,160))))}catch{}
  }
+ if(economy40())return
+ const url=img.src.replace(/[/]w(1280|780|500)[/]/,'/w92/');if(palette40.has(url))return wash40(img,...palette40.get(url))
  const source=new Image();source.crossOrigin='anonymous'
  source.onload=()=>{
  if(!img.isConnected)return
@@ -527,11 +529,8 @@ function colors32(img){
  if(tones.length<5)return
  const average=list=>[0,1,2].map(j=>Math.round(list.reduce((t,c)=>t+c[j],0)/list.length))
  const main=average(tones),secondary=average(tones.slice(0,Math.ceil(tones.length/3)))
- const host=img.closest('.hero')
- host.style.setProperty('--cinema251','rgb('+main.map(x=>Math.round(x*.64+92)).join(',')+')')
- host.style.setProperty('--wash32','rgb('+secondary.join(',')+')')
- }
- source.src=img.src
+ if(palette40.size>80)palette40.clear();palette40.set(url,[main,secondary]);wash40(img,main,secondary)
+ };source.src=url
 }
 function balance32(arr){
  if(!profile||opts(profile).private||arr.length<3)return
@@ -587,7 +586,7 @@ function pick32(){
  for(const i of pool.slice(0,12))click25(results,i.title+(remaining(i)?' · até '+new Date(end(i)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''),()=>{d.close();detail(i.id)})
  if(!pool.length)results.textContent='Nada cabe nessa combinação. Experimente outro horário ou clima.'
  }
- for(const [name,pattern] of [['Todos',''],['Desligar',/comédia|aventura|família/i],['Impressionar',/fantasia|ficção|ação/i],['Rir',/comédia/i],['Pensar',/drama|document/i],['Mistério',/suspense|mistério|crime/i],['Relaxar',/romance|anima/i]]){
+ for(const [name,pattern] of [['Todos',''],['Desligar',/comédia|aventura|família/i],['Impressionar',/fantasia|ficção|ação/i],['Rir',/comédia/i],['Pensar',/drama|document/i],['Mistério',/suspense|mistério|crime/i],['Relaxar',/romance|anima/i],['Em família',/família|anima/i],['Aventura',/aventura|ação/i],['Nostalgia',/clássico|história|musical/i]]){
  const b=click25(d.querySelector('.moods32'),name,()=>{mood=pattern;for(const x of b.parentElement.children)x.setAttribute('aria-pressed',String(x===b));fill()})
  }
  click25(actions,'Duelo',()=>{
@@ -625,11 +624,11 @@ async function complete32(){
  source.history=rows
  source.complete32=true
 }
-async function weekly32(data,times){
+async function weekly32(data,times,group){
  const source=library
  const rows=Array.from({length:times},(_,n)=>{
  const dt=new Date(data.date);dt.setDate(dt.getDate()+7*n)
- return {id:crypto.randomUUID(),value:JSON.stringify({...data,date:dt.toISOString()})}
+ return {id:crypto.randomUUID(),value:JSON.stringify(group?group[n]:{...data,date:dt.toISOString()})}
  })
  const {stamp}=await api('personal',{profile:profile.id,weekly32:rows})
  if(source!==library||!stamp)throw Error('Verifique a agenda')
@@ -719,4 +718,210 @@ function player32(video,item){
  }
  if(!d.querySelector('section').children.length)d.querySelector('section').textContent='Use Salvar cena durante o filme.'
  })
+}
+
+// Index by the current array and invalidate after writes or profile switches.
+let index40, notes40, size40
+const search40=new WeakMap(), palette40=new Map()
+function lookup40(item,kind){
+ const notes=library.notes
+ if(!notes?.length)return
+ if(notes!==notes40||notes.length!==size40){
+  index40=new Map();notes40=notes;size40=notes.length
+  for(let i=size40-1;i>=0;i--){
+   const n=notes[i]
+   if(!index40.has(n.item))index40.set(n.item,new Map())
+   index40.get(n.item).set(n.kind,n.value)
+  }
+ }
+ return index40.get(item)?.get(kind)
+}
+function query40(i){
+ if(!search40.has(i))search40.set(i,region25([i.title,i.info,...(i.meta?.genres||[]),...(i.meta?.people||[]).map(p=>p.Name)].join(' ')))
+ return search40.get(i)
+}
+function economy40(){
+ return setting12('eco17')==='on'||navigator.connection?.saveData||navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2||matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function wash40(img,main,secondary){
+ const host=img.closest('.hero')
+ if(!host)return
+ host.style.setProperty('--cinema251','rgb('+main.map(x=>Math.round(x*.64+92)).join(',')+')')
+ host.style.setProperty('--wash32','rgb('+secondary.join(',')+')')
+ if(document.body.dataset.skin==='dynamic')document.body.style.setProperty('--dynamic12','rgb('+main.map(x=>Math.min(255,x+92)).join(',')+')')
+}
+function scene40(name){
+ const d=dialog('<small>SYMPLES PLAY　 /　 '+esc(profile.name)+'</small><h2>'+esc(name)+'</h2><div class="line"></div><section class="picks32"></section>')
+ d.classList.add('lounge251','scene40')
+ return d
+}
+function picks40(d,items){
+ const list=d.querySelector('section');list.replaceChildren()
+ if(!items.length)list.textContent='Ainda não há títulos para esta seleção.'
+ let n=0
+ function page(){
+  for(const i of items.slice(n,n+16)){
+   const b=click25(list,'',()=>{d.close();detail(i.id)})
+   b.innerHTML=artwork(i)+'<strong>'+title(i)+'</strong><small>'+esc(i.meta?.releaseDate?.slice(0,4)||'')+' · '+clock6(duration9(i))+'</small>'
+  }
+  n+=16
+  if(n<items.length){const more=click25(list,'Mostrar mais',()=>{more.remove();page()})}
+ }
+ page()
+}
+function eligible40(){return library.items.filter(i=>!['bad','never'].includes(rating(i)))}
+function period40(){return ['madrugada','manhã','tarde','noite'][Math.floor(new Date().getHours()/6)]}
+function discovery40(){
+ const d=scene40('Sala de descobertas'),tools=d.querySelector('.line'),pool=eligible40()
+ const seen=new Set(library.history.filter(h=>h.ends).map(h=>h.item))
+ const rank=new Set(rank32(pool).slice(0,10)),habits=cfg32('hours40')[period40()]||{}
+ const score=i=>Number(rank.has(i))*3-Number(seen.has(i.id))*5+Math.min(4,(i.meta?.genres||[]).reduce((a,g)=>a+(Number(habits[g])||0),0))+(new Date().getHours()>=22&&duration9(i)>0&&duration9(i)<=5400?2:0)
+ const picks=pool.map(i=>[i,score(i)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])
+ click25(tools,'Para agora · '+period40(),()=>picks40(d,picks)).className='hot'
+ click25(tools,'Esquecidos da lista',()=>picks40(d,pool.filter(i=>i.liked&&!i.position&&!seen.has(i.id))))
+ click25(tools,'Sessão misteriosa',()=>{d.close();mystery40()})
+ click25(tools,'Por década',()=>{
+ const list=d.querySelector('section');list.replaceChildren()
+ const sets=new Map()
+ for(const i of pool){const y=parseInt(i.meta?.releaseDate);if(!y)continue;const k=y-y%10;if(!sets.has(k))sets.set(k,[]);sets.get(k).push(i)}
+ for(const [k,a] of [...sets].sort((a,b)=>b[0]-a[0]))click25(list,k+' · '+a.length+' títulos',()=>picks40(d,a))
+ if(!sets.size)list.textContent='Sem datas de lançamento.'
+ })
+ click25(tools,'Passaporte de cinema',()=>{
+ const list=d.querySelector('section');list.replaceChildren()
+ const stamps=new Map()
+ for(const i of pool.filter(i=>seen.has(i.id)))for(const t of [...(i.meta?.extra?.country||[]),...(i.meta?.genres||[])]){
+ if(!stamps.has(t))stamps.set(t,[]);stamps.get(t).push(i)}
+ for(const [t,items] of stamps)click25(list,'✦ '+t+' · '+items.length,()=>picks40(d,items))
+ if(!stamps.size)list.textContent='Conclua um filme com metadados para ganhar o primeiro carimbo.'
+ })
+ picks40(d,picks)
+}
+function mystery40(){
+ const pool=eligible40().filter(i=>!i.position)
+ if(!pool.length)return toast('Nenhum título disponível para surpresa.')
+ const i=pool[Math.floor(Math.random()*pool.length)],d=scene40('Sessão misteriosa'),tools=d.querySelector('.line'),list=d.querySelector('section')
+ const y=parseInt(i.meta?.releaseDate)
+ const clues=[duration9(i)?clock6(duration9(i)):null,y?'Década de '+(y-y%10):null,i.meta?.genres?.join(' · '),i.meta?.extra?.country?.join(' · ')].filter(Boolean)
+ const hint=click25(tools,'Outra pista',()=>{if(!clues.length){hint.remove();list.insertAdjacentHTML('beforeend',artwork(i)+'<strong>'+title(i)+'</strong>');return}
+ const p=document.createElement('p');p.textContent=clues.shift();list.append(p);if(!clues.length)hint.textContent='Revelar'})
+ hint.click()
+ click25(tools,'Assistir às cegas',()=>{d.close();play(i.id)}).className='hot'
+ click25(tools,'Sortear de novo',()=>{d.close();mystery40()})
+}
+function player40(video,item){
+ const start=performance.now(),who=profile,source=library
+ let at=0,stalls=0,wait=0,first=0,learned=false
+ const valid=()=>profile===who&&source===library&&video.isConnected
+ const end=()=>{if(at)wait+=performance.now()-at;at=0}
+ let reported=false
+ function report(){
+ if(!valid()||!first||reported||opts(who).private)return
+ reported=true
+ api('fault',{sample40:[first,stalls,Math.round(wait),Math.round(source.list40||0)],profile:who.id}).catch(()=>{})
+ }
+ video.addEventListener('ended',report)
+ video.addEventListener('timeupdate',()=>{if(!reported&&first&&performance.now()-start>=30000)report()})
+ video.addEventListener('waiting',()=>{if(first&&!at&&!video.seeking&&!video.paused){at=performance.now();stalls++}})
+ video.addEventListener('playing',()=>{end();if(!first)first=Math.round(performance.now()-start)})
+ video.addEventListener('timeupdate',()=>{
+ if(learned||!valid()||opts(who).private||video.played.length===0)return
+ let played=0;for(let n=0;n<video.played.length;n++)played+=video.played.end(n)-video.played.start(n)
+ if(played<60)return
+ learned=true
+ try{const data=cfg32('hours40'),k=period40(),counts=data[k]||{}
+ for(const g of item.meta?.genres||[])counts[g]=Math.min(50,(Number(counts[g])||0)+1)
+ data[k]=counts;localStorage.setItem(pref('hours40'),JSON.stringify(data))}catch{}
+ })
+ const pause=document.createElement('small');pause.className='pause40';pause.hidden=true
+ video.parentElement.append(pause)
+ video.addEventListener('pause',()=>{end();if(!valid()||video.ended||!Number.isFinite(video.duration))return
+ const left=(video.duration-video.currentTime)/video.playbackRate
+ pause.textContent=item.title+' · Restam '+clock6(left)+' · Termina às '+time9(Date.now()+left*1000);pause.hidden=false})
+ video.addEventListener('play',()=>pause.hidden=true)
+ click25($('.tools'),'Fluidez',()=>{
+ const d=scene40('Nesta reprodução')
+ d.querySelector('section').textContent='Até reproduzir: '+(first?first+' ms':'aguardando')+' · Pausas por carregamento: '+stalls+' · Espera: '+Math.round(wait+(at?performance.now()-at:0))+' ms · '+(economy40()?'Efeitos reduzidos':'Efeitos completos')
+ })
+}
+
+function plans40(){
+ const d=scene40('Programar uma sessão'),box=d.querySelector('section'),source=library
+ const pool=eligible40()
+ if(!pool.length){box.textContent='Nenhum título disponível.';return}
+ box.className='plans40'
+ box.innerHTML='<label>Formato<select><option>Sessão dupla</option><option>Surpresa · sorteio ao salvar</option><option>Festival · 4 semanas</option><option>Cápsula do tempo</option></select></label><label>Quando<input type="datetime-local"></label><label>Primeiro filme<select></select></label><label>Segundo filme<select></select></label><label>Intervalo em minutos<input type="number" min="0" max="120" value="15"></label><label>Mensagem para o futuro<input maxlength="70"></label><p></p>'
+ const [mode,date,a,b,gap,msg]=box.querySelectorAll('select,input')
+ date.min=local25(new Date());date.value=local25(new Date(Date.now()+3600000))
+ for(const i of pool){a.add(new Option(i.title,i.id));b.add(new Option(i.title,i.id))}
+ if(pool.length>1)b.selectedIndex=1
+ function plan(){
+ const k=mode.selectedIndex,dt=new Date(date.value),x=pool[a.selectedIndex],y=pool[b.selectedIndex]
+ a.parentElement.hidden=k===1;b.parentElement.hidden=gap.parentElement.hidden=k!==0;msg.parentElement.hidden=k!==3
+ const error=!(dt>Date.now())?'Escolha uma data futura.':k===0&&(x===y||!duration9(x)||!duration9(y)||!gap.checkValidity())?'Escolha dois filmes diferentes com duração conhecida e um intervalo de até 120 minutos.':k===2&&pool.length<4?'Adicione pelo menos quatro títulos.':''
+ box.querySelector('p').textContent=error||(k===0?'Término previsto · '+new Date(+dt+1000*(duration9(x)+duration9(y)+60*Number(gap.value))).toLocaleString('pt-BR'):'')
+ if(error)return []
+ return (k===0?[x,y]:k===2?[x,...pool.filter(i=>i!==x).slice(0,3)]:[k===1?pool[Math.floor(Math.random()*pool.length)]:x]).map((i,n)=>{
+ const t=new Date(dt)
+ if(k===2)t.setDate(t.getDate()+7*n)
+ if(k===0&&n)t.setTime(+dt+1000*(duration9(x)+60*Number(gap.value)))
+ return {item:i.id,type:'ticket',date:t.toISOString(),who:k===3?msg.value:mode.value}
+ })
+ }
+ box.oninput=plan;plan()
+ click25(box,'Guardar na agenda',async()=>{
+ const group=plan();if(!group.length||library!==source)return
+ if(group.length===1)await put25(group[0])
+ else await weekly32(group[0],group.length,group)
+ if(library===source){d.close();agenda251()}
+ }).className='hot'
+}
+function mix40(channels){
+ const items=eligible40().filter(i=>duration9(i)>0)
+ const sets=[['Symples Mix',items],['Symples Curta',items.filter(i=>duration9(i)<=1800)],['Symples Retro',items.filter(i=>parseInt(i.meta?.releaseDate)<1990)],['Symples Family',items.filter(i=>/família|animação/i.test(i.meta?.genres))]]
+ for(const [name,arr] of sets)if(arr.length){
+ const offset=Math.floor(Date.now()/86400000)%arr.length
+ channels.set(name,arr.slice(offset).concat(arr.slice(0,offset)))
+ }
+}
+function health40(){
+ const d=scene40('Saúde da biblioteca'),tools=d.querySelector('.line'),items=library.items
+ const counts=new Map(),key=i=>region25(i.title)+'|'+i.meta?.releaseDate?.slice(0,4)
+ for(const i of items)counts.set(key(i),(counts.get(key(i))||0)+1)
+ for(const [label,test] of [['Sem imagem',i=>!i.poster&&!i.backdrop],['Sem sinopse',i=>!i.info],['Duração ausente',i=>!duration9(i)],['Possíveis duplicatas',i=>counts.get(key(i))>1],['Sem data',i=>!i.meta?.releaseDate]]){
+ const subset=items.filter(test)
+ click25(tools,label+' · '+subset.length,()=>picks40(d,subset))
+ }
+ d.querySelector('section').textContent=items.length+' títulos carregados neste perfil. Escolha uma verificação.'
+}
+
+let back40
+function save40(){
+ back40={source:library,focus:document.activeElement?.dataset?.value,left:[...main.querySelectorAll('.grid,.strip12')].map(e=>e.scrollLeft)}
+}
+function restore40(){
+ if(back40?.source!==library)return
+ const state=back40;back40=null
+ main.querySelectorAll('.grid,.strip12').forEach((e,n)=>e.scrollLeft=state.left[n]||0)
+ if(state.focus)[...main.querySelectorAll('[data-action=detail]')].find(b=>b.dataset.value===state.focus)?.focus({preventScroll:true})
+}
+
+function next40(){
+ if(economy40()||document.hidden||slides12.length<2)return
+ const host=$('#feature12'),next=slides12[(slide12+1)%slides12.length]
+ if(!host||setting12('rotate12')==='off'||!next)return
+ const path=next.backdrop||next.poster
+ if(!/^\/[\w.-]+\.(jpg|png|webp)$/i.test(path))return
+ const img=new Image();img.fetchPriority='low';img.decoding='async'
+ img.src='https://image.tmdb.org/t/p/'+(innerWidth<700?'w780':'w1280')+path
+}
+function feature40(){
+ const host=$('#feature12'),img=host?.querySelector('img.poster')
+ if(!img)return
+ img.fetchPriority='high';img.loading='eager'
+ const i=slides12[slide12],genres=i?.meta?.genres?.join(' ')||''
+ const palette=[[/terror|crime/i,'#9a2644'],[/romance/i,'#d06273'],[/anima/i,'#b157c8'],[/document/i,'#278675'],[/ficção/i,'#5145ad'],[/aventura/i,'#ac632b']]
+ host.style.setProperty('--light40',palette.find(([re])=>re.test(genres))?.[1]||'#854750')
+ const idle=()=>{if(img.isConnected)next40()}
+ if(img.complete)setTimeout(idle,700);else img.addEventListener('load',idle,{once:true})
 }

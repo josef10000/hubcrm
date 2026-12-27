@@ -812,7 +812,7 @@ function profiles() {
       : "Tela " + esc(me.id.slice(-6).toUpperCase())) + button("exit", "Sair"),
   );
 }
-function artwork(item, large = false) {
+function artwork(item, large = false, rail = false) {
   if(item.kind==="Episode"&&profile&&library&&setting12("spoiler17")!=="off"&&!item.position&&!library.history.some(h=>h.item===item.id&&h.ends)&&noteFor(item.id,'state12')!=='done'){
     const cover=library.items.find(x=>x.series&&x.series===item.series&&x.poster)
     return landscape+(cover?.poster&&/^\/[\w.-]+\.(jpg|webp|png)$/i.test(cover.poster)?'<img class="poster" loading="lazy" alt="" src="https://image.tmdb.org/t/p/w500'+cover.poster+'">':'')
@@ -827,8 +827,8 @@ function artwork(item, large = false) {
   return (
     landscape +
     (/^\/[\w.-]+\.(jpg|png|webp)$/i.test(path)
-      ? '<img alt="" class="poster" loading="lazy" src="https://image.tmdb.org/t/p/' +
-        (large ? "w1280" : "w500") +
+      ? '<img alt="" class="poster" decoding="async" loading="lazy" src="https://image.tmdb.org/t/p/' +
+        (rail ? (innerWidth<700||economy40()?"w300":"w780") : large ? (innerWidth<700||economy40()?"w780":"w1280") : (innerWidth<600||economy40()?"w185":"w342")) +
         path +
         '">'
       : "")
@@ -837,8 +837,8 @@ function artwork(item, large = false) {
 const title = (i) => esc(i.title.replace(/\.(mp4|mkv|webm|avi)$/i, ""));
 const links = nav12;
 async function refresh() {
-  const id = profile.id,
-    data = await api("list", { profile: id, pageSize: 100 });
+  const id = profile.id, t40=performance.now(),
+    data = await api("list", { profile: id, pageSize: 100 });data.list40=performance.now()-t40;
   const ids = new Set(data.items.map((i) => i.id));
   const begin=async()=>{
   while (data.next && profile?.id === id && library===data) {
@@ -1072,18 +1072,7 @@ function home(type = "home") {
       !e.target.value && screen === "home",
     );
     clearTimeout(autotrailer);
-    const results = e.target.value
-      ? list.filter((i) =>
-          normal(
-            [
-              i.title,
-              i.info,
-              ...(i.meta?.genres || []),
-              ...(i.meta?.people || []).map((p) => p.Name),
-            ].join(" "),
-          ).includes(normal(e.target.value)),
-        )
-      : null;
+    const q40=normal(e.target.value);const results=e.target.value?list.filter(i=>query40(i).includes(q40)):null;
     search9 = { id: profile.id, type, query: e.target.value, page: 0 };
     if (!results) {
       e.target.classList.remove("open12");
@@ -1435,7 +1424,7 @@ document.addEventListener("click", async (e) => {
       history.pushState({ cinema: "detail", id: v }, "", location.pathname);
       if (!["detail", "player"].includes(screen)) {
         lastBrowse = screen;
-        scroll6 = scrollY;
+        scroll6 = scrollY;save40();
       }
       detail(v);
       palette9();

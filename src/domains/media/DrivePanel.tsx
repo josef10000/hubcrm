@@ -33,6 +33,7 @@ type Profile = {
 type Data = {
   self: string;
   daily?: { day: string; used: number; capacity: number }[];
+  samples40?: { device:string; label:string; firstMs:number; listMs:number; stalls:number; waitMs:number; stamp:number }[];
   faults?: { name: string; code: number; stamp: number }[];
   totals?: { titles: number; seconds: number; ends: number };
   storage?: {
@@ -420,9 +421,12 @@ export default function DrivePanel({
                 {Math.round((d.totals?.seconds || 0) / 60)} min ·{" "}
                 {d.totals?.ends || 0} conclusões
               </p>
-              <details>
-                <summary>
-                  Falhas de reprodução ({d.faults?.length || 0})
+              <details><summary>Fluidez por aparelho</summary>
+                <p>Última amostra por tela · primeiros 30 segundos ou até o fim de um curta. Sessões privadas ficam de fora.</p>
+                {!d.samples40?.length && <p>Aguardando reprodução.</p>}
+                {d.samples40?.map(x=><p key={x.device}>{x.label} · {new Date(x.stamp).toLocaleString("pt-BR")} · catálogo {x.listMs} ms · início {x.firstMs} ms · {x.stalls} interrupções · espera {x.waitMs} ms</p>)}
+              </details>
+              <details><summary>Falhas de reprodução ({d.faults?.length || 0})
                 </summary>
                 {d.faults?.map((x) => (
                   <p key={x.stamp}>

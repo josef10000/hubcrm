@@ -20,7 +20,7 @@ async function cinemaSchema(db: D1Database) {
   await db.batch(
     [
       "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
-      "CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
+      "CREATE TABLE IF NOT EXISTS PlaySample40(device TEXT PRIMARY KEY,firstMs INTEGER,stalls INTEGER,waitMs INTEGER,listMs INTEGER,stamp INTEGER)","CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayUndoRows(id TEXT,section TEXT,payload TEXT)","CREATE INDEX IF NOT EXISTS playUndoOwner ON PlayUndoRows(id)","CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayLooks(id TEXT PRIMARY KEY,photo TEXT,options TEXT)",
       "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
@@ -349,6 +349,7 @@ app.use("/cinema/*", async (c) => {
     });
   }
   if (!read && op === "fault" && access) {
+    if(body.sample40){const m=body.sample40;if(body.profile!==access.id||!Array.isArray(m)||m.length!==4||!m.every((x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0&&x<86400000))return error("Amostra inválida.");await q("INSERT OR REPLACE INTO PlaySample40 VALUES(?,?,?,?,?,?)",device.id,...m,now).run();return c.json({ok:true})}
     await q(
       "INSERT OR REPLACE INTO PlayFault VALUES(?,?,?)",
       String(body.id).slice(0, 80),
@@ -387,7 +388,7 @@ app.use("/cinema/*", async (c) => {
     }
     if(body.weekly32){
       const group32=body.weekly32
-      if(!Array.isArray(group32)||![4,8].includes(group32.length)||group32.some((r:any)=>!r||!/^[a-f0-9-]{36}$/.test(r.id)||typeof r.value!=="string"||r.value.length>700))return error("Programação inválida.")
+      if(!Array.isArray(group32)||![2,4,8].includes(group32.length)||group32.some((r:any)=>!r||!/^[a-f0-9-]{36}$/.test(r.id)||typeof r.value!=="string"||r.value.length>700))return error("Programação inválida.")
       await db.batch(group32.map((r:any)=>q("INSERT INTO PlayNotes VALUES(?,?,?,?,?)",id,r.id,"studio25",r.value,now)))
       return c.json({stamp:now})
     }
@@ -1117,6 +1118,7 @@ app.use("/cinema/*", async (c) => {
       daily: (
         await q("SELECT * FROM PlayDaily ORDER BY day DESC LIMIT 90").all()
       ).results,
+      samples40:(await q("SELECT p.*,d.label FROM PlaySample40 p JOIN CinemaDevices d ON d.id=p.device WHERE d.expiry>? ORDER BY p.stamp DESC LIMIT 50",now).all()).results,
       faults: (
         await q(
           "SELECT i.Name name,f.code,f.stamp FROM PlayFault f JOIN Items i ON i.Id=f.item ORDER BY f.stamp DESC LIMIT 50",

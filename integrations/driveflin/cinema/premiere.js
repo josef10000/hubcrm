@@ -6,6 +6,7 @@ let slides12 = [],
   forecast12 = 0;
 const setting12 = (k) => localStorage.getItem(pref(k));
 const reduced12 = () =>
+  (profile && economy40()) ||
   matchMedia("(prefers-reduced-motion:reduce)").matches ||
   me.style?.motion === "off";
 const icons12 = {
@@ -149,24 +150,7 @@ function settings12(el) {
     });
   paint();
 }
-function tint12() {
-  const img = $(".hero img.poster");
-  colors32(img);
-  if (!img || document.body.dataset.skin !== "dynamic") return;
-  const source = new Image();
-  source.crossOrigin = "anonymous";
-  source.onload = () => {
-    if (!img.isConnected) return;
-    const c = document.createElement("canvas").getContext("2d");
-    c.drawImage(source, 0, 0, 1, 1);
-    const rgb = Array.from(c.getImageData(0, 0, 1, 1).data.slice(0, 3));
-    document.body.style.setProperty(
-      "--dynamic12",
-      "rgb(" + rgb.map((x) => Math.min(255, x + 92)).join(",") + ")",
-    );
-  };
-  source.src = img.src;
-}
+function tint12(){colors32($(".hero img.poster"))}
 function queue12(items) {
   const done = new Set(
     library.history.filter((h) => h.ends).map((h) => h.item),
@@ -225,7 +209,7 @@ function rail12(name, items, resume = false) {
           button(
             resume ? "play" : "detail",
             '<div class="art">' +
-              artwork(i, true) +
+              artwork(i, true, true) +
               (i.position
                 ? '<progress value="' +
                   i.position +
@@ -363,7 +347,7 @@ function start12() {
   const host = $("#feature12");
   if (!host) return;
   const change = () => {
-    reflect12();
+    reflect12();feature40();
     requestAnimationFrame(railsFit12);
     clearTimeout(autotrailer);
     tint12();
@@ -504,7 +488,7 @@ async function event12(a, v, b) {
       if (paused12) $(".hero iframe")?.remove();
       break;
     case "hub12":menu251(false);break;
-    case "pick32":pick32();break;
+    case "lab40":discovery40();break;case "health40":health40();break;case "pick32":pick32();break;
     case "mem32":mem32();break;
     case "why32":why32(item());break;
     case "identity32":identity32();break;
