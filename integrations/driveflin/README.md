@@ -35,3 +35,13 @@ Para desligar, revogue a conexão em [Conta Google](https://myaccount.google.com
 ## Domínio do cinema
 
 Para servir em filmes.hubsymples.com.br, defina a variável de Actions CINEMA_DOMAIN com esse nome exato. Confira antes que o host está livre e a zona está ativa na Cloudflare. Habilite Workers Routes Edit e Zone Read apenas na zona hubsymples.com.br para a implantação, além das permissões da conta. O Wrangler solicita o domínio personalizado com DNS e certificado gerenciados. O endereço workers.dev e URLs de prévia ficam desativados nessa configuração. Registre https://filmes.hubsymples.com.br/setup/google no cliente OAuth e use https://filmes.hubsymples.com.br no Hub. Sem a variável, permanece o modo piloto original.
+
+## Symples Play
+
+A página principal em https://filmes.hubsymples.com.br é o cliente próprio. O cliente legado não é necessário para assistir. O Worker recebe a interface durante prepare.mjs. Para o pacote único da API Cloudflare, execute standalone.mjs após prepare.mjs no clone descartável e preserve os segredos e o vínculo DB. Nunca reaplique o schema em produção.
+
+- Abra /gestao no celular pessoal com a senha administrativa do cinema. Use o Drive para adicionar arquivos à pasta vinculada e sincronize. A leitura do catálogo também solicita uma atualização incremental no máximo uma vez por hora.
+- Na TV abra a raiz. Leia o QR no celular, confira o código e aprove. A alternativa manual é /ativar. O código vence em cinco minutos e exige a prova gravada no navegador que o gerou.
+- O cookie privado vale 90 dias. Compare o identificador de seis caracteres com o da tela de perfis antes de remover um aparelho. A remoção bloqueia novas requisições, sem apagar conteúdo já recebido.
+- Perfis separam lista, pedidos e progresso. Qualquer espectador autorizado pode alternar entre eles. Pedidos ficam para revisão manual. Não há transcodificação nem download automático.
+- Para reverter o lançamento original restaure a versão 9046bef4-38cb-47fe-bcf5-e3c4bd5fb362 do Worker e consulte a tag retorno-pre-cinema-perfis. As tabelas Cinema são adicionais.

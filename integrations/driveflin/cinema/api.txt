@@ -1,0 +1,318 @@
+let cinemaReady = false;
+async function cinemaSchema(db: D1Database) {
+  if (cinemaReady) return;
+  await db.batch(
+    [
+      "CREATE TABLE IF NOT EXISTS CinemaDevices(id TEXT PRIMARY KEY, token TEXT UNIQUE, label TEXT, owner INTEGER, expiry INTEGER)",
+      "CREATE TABLE IF NOT EXISTS CinemaPair(code TEXT PRIMARY KEY, proof TEXT, expiry INTEGER, approved INTEGER DEFAULT 0)",
+      "CREATE TABLE IF NOT EXISTS CinemaProfiles(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE UNIQUE,avatar INTEGER)",
+      "INSERT OR IGNORE INTO CinemaProfiles VALUES('home','Casa',0)",
+      "CREATE TABLE IF NOT EXISTS CinemaState(profile TEXT,item TEXT,liked INTEGER DEFAULT 0,position REAL DEFAULT 0,duration REAL DEFAULT 0,updated INTEGER DEFAULT 0,PRIMARY KEY(profile,item))",
+      "CREATE TABLE IF NOT EXISTS CinemaWish(id TEXT PRIMARY KEY,profile TEXT,title TEXT,status TEXT,created INTEGER,UNIQUE(profile,title))",
+      "CREATE TABLE IF NOT EXISTS CinemaRate(k TEXT PRIMARY KEY,n INTEGER,expiry INTEGER)",
+    ].map((q) => db.prepare(q)),
+  );
+  cinemaReady = true;
+}
+async function cinemaHash(text: string) {
+  return Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+    ),
+    (x) => x.toString(16).padStart(2, "0"),
+  ).join("");
+}
+app.use("/cinema/*", async (c) => {
+  const url = new URL(c.req.url),
+    op = url.pathname.slice(8),
+    db = c.env.DB,
+    now = Date.now();
+  const read = c.req.method === "GET";
+  const error = (e: string, status: 400 | 401 | 403 | 404 | 429 | 502 = 400) =>
+    c.json({ error: e }, status);
+  c.header("Cache-Control", "private,no-store");
+  if (
+    c.req.header("Sec-Fetch-Site") === "cross-site" ||
+    (!read &&
+      (c.req.method !== "POST" ||
+        c.req.header("Origin") !== url.origin ||
+        c.req.header("X-Cinema") !== "1"))
+  )
+    return error("Origem inválida", 403);
+  await cinemaSchema(db);
+  const q = (sql: string, ...args: any[]) => db.prepare(sql).bind(...args);
+  const cookie = (name: string) =>
+    c.req
+      .header("Cookie")
+      ?.split(";")
+      .map((x) => x.trim())
+      .find((x) => x.startsWith(name + "="))
+      ?.slice(name.length + 1) || "";
+  const set = (name: string, value: string, age: number) =>
+    c.header(
+      "Set-Cookie",
+      name +
+        "=" +
+        value +
+        "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" +
+        age,
+    );
+  const device = await q(
+    "SELECT id,owner FROM CinemaDevices WHERE token=? AND expiry>?",
+    await cinemaHash(cookie("__Host-play")),
+    now,
+  ).first<{ id: string; owner: number }>();
+  const body: any =
+    read || op === "upload" ? {} : await c.req.json().catch(() => ({}));
+  const label = String(body.label || "Navegador")
+    .trim()
+    .slice(0, 48);
+  const code = String(body.code || "")
+    .toUpperCase()
+    .replace(/\s/g, "");
+  const issue = async (owner: number) => {
+    const token = randomHex(32);
+    await q(
+      "INSERT INTO CinemaDevices VALUES(?,?,?,?,?)",
+      randomHex(12),
+      await cinemaHash(token),
+      label,
+      owner,
+      now + 90 * 86400000,
+    ).run();
+    set("__Host-play", token, 7776000);
+    return c.json({ ok: true });
+  };
+  if (!read && ["start", "login"].includes(op)) {
+    const key = await cinemaHash(op + clientIp(c) + Math.floor(now / 600000));
+    const count = await q(
+      "INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",
+      key,
+      now + 600000,
+    ).first<{ n: number }>();
+    if (!count || count.n > 15)
+      return error("Aguarde dez minutos para tentar novamente.", 429);
+    await db.batch(
+      ["CinemaRate", "CinemaPair", "CinemaDevices"].map((t) =>
+        q("DELETE FROM " + t + " WHERE expiry<=?", now),
+      ),
+    );
+    if (op === "login") {
+      const user = await loginWithBasic(
+        c,
+        "admin",
+        String(body.password || ""),
+      );
+      if (!user?.isAdmin)
+        return error("Confira a senha de administração.", 401);
+      return issue(1);
+    }
+    const secret = randomHex(32),
+      pin = randomHex(5).toUpperCase();
+    await q(
+      "INSERT INTO CinemaPair(code,proof,expiry) VALUES(?,?,?)",
+      pin,
+      await cinemaHash(secret),
+      now + 300000,
+    ).run();
+    set("__Host-pair", secret, 300);
+    return c.json({ code: pin });
+  }
+  if (!read && op === "claim") {
+    const proof = await cinemaHash(cookie("__Host-pair"));
+    const row = await q(
+      "DELETE FROM CinemaPair WHERE code=? AND proof=? AND approved=1 AND expiry>? RETURNING code",
+      code,
+      proof,
+      now,
+    ).first();
+    return row ? issue(0) : c.json({ waiting: true });
+  }
+  if (!device) return error("Autorize este aparelho.", 401);
+  if (!read && op === "exit") {
+    await q("DELETE FROM CinemaDevices WHERE id=?", device.id).run();
+    set("__Host-play", "", 0);
+    return c.json({ ok: true });
+  }
+  if (read && op === "me")
+    return c.json({
+      ...device,
+      profiles: (await q("SELECT * FROM CinemaProfiles ORDER BY rowid").all())
+        .results,
+    });
+  if (read && op === "video") {
+    const item = await q(
+      "SELECT FileId,Name FROM Items WHERE Id=? AND Type IN ('Movie','Episode')",
+      url.searchParams.get("id"),
+    ).first<{ FileId: string; Name: string }>();
+    if (!item?.FileId) return error("Vídeo indisponível.", 404);
+    const headers = new Headers({
+      Authorization:
+        "Bearer " + (await new GoogleDrive(c.env).getAccessToken()),
+    });
+    const range = c.req.header("Range");
+    if (range) headers.set("Range", range);
+    const res = await fetch(
+      "https://www.googleapis.com/drive/v3/files/" +
+        encodeURIComponent(item.FileId) +
+        "?alt=media&supportsAllDrives=true",
+      { headers },
+    );
+    if (!res.ok) return error("O Drive não entregou o vídeo.", 502);
+    const h = new Headers({
+      "Cache-Control": "private,no-store",
+      "Content-Type": res.headers.get("Content-Type")?.startsWith("video/")
+        ? res.headers.get("Content-Type")!
+        : "video/mp4",
+      "Accept-Ranges": "bytes",
+      "X-Content-Type-Options": "nosniff",
+    });
+    for (const k of ["content-length", "content-range"])
+      if (res.headers.has(k)) h.set(k, res.headers.get(k)!);
+    return new Response(res.body, { status: res.status, headers: h });
+  }
+  if (!read && ["list", "like", "progress", "wish"].includes(op)) {
+    const p = String(body.profile || "");
+    if (!(await q("SELECT id FROM CinemaProfiles WHERE id=?", p).first()))
+      return error("Escolha um perfil.");
+    if (op === "list") {
+      if (
+        url.protocol === "https:" &&
+        c.env.GDRIVE_REFRESH_TOKEN &&
+        (
+          await q(
+            "INSERT INTO Config(Key,Value) VALUES('CinemaSync',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Config.Value AS INTEGER)<?",
+            String(now),
+            now - 3600000,
+          ).run()
+        ).meta.changes
+      )
+        c.executionCtx.waitUntil(
+          runSync({ ...c.env, CINEMA_INCREMENTAL: true }).catch(() =>
+            console.warn("Falha na atualização do cinema"),
+          ),
+        );
+      const rows = await q(
+        "SELECT i.Id id,i.Name title,i.Type kind,i.Overview info,i.PrimaryImageFileId poster,i.BackdropImageFileId backdrop,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL ORDER BY i.DateCreated DESC,i.Name",
+        p,
+      ).all();
+      return c.json({
+        items: rows.results,
+        wishes: (
+          await q(
+            "SELECT title,status FROM CinemaWish WHERE profile=? ORDER BY created DESC",
+            p,
+          ).all()
+        ).results,
+      });
+    }
+    if (op === "wish") {
+      const title = String(body.title || "")
+        .trim()
+        .slice(0, 120);
+      if (!title) return error("Informe um título");
+      await q(
+        "INSERT OR IGNORE INTO CinemaWish VALUES(?,?,?,'Pendente',?)",
+        randomHex(12),
+        p,
+        title,
+        now,
+      ).run();
+    } else {
+      const id = String(body.id || "");
+      if (!(await q("SELECT Id FROM Items WHERE Id=?", id).first()))
+        return error("Vídeo ausente");
+      if (op === "like")
+        await q(
+          "INSERT INTO CinemaState(profile,item,liked) VALUES(?,?,1) ON CONFLICT(profile,item) DO UPDATE SET liked=1-liked",
+          p,
+          id,
+        ).run();
+      else if (
+        Number.isFinite(body.duration) &&
+        body.duration > 0 &&
+        Number.isFinite(body.position) &&
+        body.position >= 0
+      )
+        await q(
+          "INSERT INTO CinemaState(profile,item,position,duration,updated) VALUES(?,?,?,?,?) ON CONFLICT(profile,item) DO UPDATE SET position=excluded.position,duration=excluded.duration,updated=excluded.updated",
+          p,
+          id,
+          body.position,
+          body.duration,
+          now,
+        ).run();
+    }
+    return c.json({ ok: true });
+  }
+  if (!device.owner)
+    return error("Somente o administrador pode fazer isso.", 403);
+  if (read && op === "manage") {
+    const token = await new GoogleDrive(c.env)
+      .getAccessToken()
+      .catch(() => null);
+    const storage = token
+      ? await fetch(
+          "https://www.googleapis.com/drive/v3/about?fields=storageQuota",
+          { headers: { Authorization: "Bearer " + token } },
+        )
+          .then((r) => r.json<any>())
+          .then((d) => d.storageQuota)
+          .catch(() => null)
+      : null;
+    return c.json({
+      storage,
+      devices: (
+        await q(
+          "SELECT id,label,expiry,owner FROM CinemaDevices WHERE expiry>?",
+          now,
+        ).all()
+      ).results,
+      requests: (
+        await q("SELECT * FROM CinemaWish ORDER BY created DESC").all()
+      ).results,
+      folders: (await q("SELECT Name,FolderId FROM Libraries").all()).results,
+      tmdb: !!c.env.TMDB_API_KEY,
+    });
+  }
+  if (read) return error("Rota inválida.", 404);
+  if (op === "approve") {
+    if (
+      !/^[0-9A-F]{10}$/.test(code) ||
+      !(
+        await q(
+          "UPDATE CinemaPair SET approved=1 WHERE code=? AND approved=0 AND expiry>?",
+          code,
+          now,
+        ).run()
+      ).meta.changes
+    )
+      return error("Código inválido, utilizado ou expirado.");
+  } else if (op === "revoke")
+    await q("DELETE FROM CinemaDevices WHERE id=?", body.id).run();
+  else if (op === "done")
+    await q(
+      "UPDATE CinemaWish SET status='Concluído' WHERE id=?",
+      body.id,
+    ).run();
+  else if (op === "profile") {
+    const name = String(body.name || "")
+      .trim()
+      .slice(0, 24);
+    if (!name) return error("Informe um nome");
+    if (
+      !(
+        await q(
+          "INSERT OR IGNORE INTO CinemaProfiles VALUES(?,?,?)",
+          randomHex(12),
+          name,
+          Number(body.avatar) % 6 || 0,
+        ).run()
+      ).meta.changes
+    )
+      return error("Esse perfil já existe.");
+  } else if (op === "sync") {
+    await runSync(c.env);
+  } else return error("Ação desconhecida.");
+  return c.json({ ok: true });
+});

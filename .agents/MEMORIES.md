@@ -1500,3 +1500,5 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 ## Hub Media 2.0
 - Tag retorno-pre-driveflin-44308f92. Piloto isolado, instalação manual em integrations/driveflin/README.md. Testado com Wrangler e D1 locais, vídeo sintético e simulação Google. Não considerar credenciais presentes como comprovação de streaming. Conferir /setup/test e reprodução após OAuth. Não usar schema.sql upstream em banco real.
 - Cinema preparado para filmes.hubsymples.com.br via CINEMA_DOMAIN. Repositório local /workspace/hub-cinema, GitHub recusou criação remota. DNS ainda não alterado.
+
+- Symples Play em integrations/driveflin/cinema. Sessões administrativas e telas pareadas têm permissões diferentes. Preserve MEDIA_KEY e DB ao publicar. Instruções no README da integração.

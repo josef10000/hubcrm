@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="theme-color" content="#090a13" /><title>Symples Play</title
+  ><link rel="manifest" href="/play.webmanifest" /><link
+    rel="icon"
+    href="/play.svg"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #090a13;
+      color: #faf9ff;
+      font:
+        16px system-ui,
+        sans-serif;
+      min-height: 100svh;
+    }
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(ellipse at 75% 0, #241d37, transparent 65%);
+    }
+    header,
+    main {
+      width: min(90%, 1500px);
+      margin: auto;
+    }
+    header,
+    nav,
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding: 26px 0;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      letter-spacing: -1px;
+      font-size: 22px;
+      font-weight: 750;
+    }
+    .brand b {
+      color: #ffaf79;
+      font-weight: 400;
+    }
+    a,
+    button {
+      color: inherit;
+      text-decoration: none;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    button,
+    input,
+    .btn {
+      font: inherit;
+      background: #ffffff0e;
+      border: 1px solid #ffffff25;
+      padding: 12px 18px;
+      border-radius: 14px;
+      color: inherit;
+      max-width: 100%;
+    }
+    button:hover,
+    .btn:hover {
+      background: #ffffff22;
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus {
+      outline: 3px solid #ffb17b;
+      outline-offset: 4px;
+    }
+    .hot,
+    .hot:hover {
+      background: #ffb27f;
+      color: #281208;
+      font-weight: 750;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    input {
+      background: #09091485;
+      min-width: 0;
+    }
+    main {
+      padding-bottom: 70px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(38px, 5.6vw, 86px);
+      letter-spacing: -0.065em;
+      line-height: 1.03;
+      text-wrap: balance;
+    }
+    h2 {
+      letter-spacing: -0.035em;
+      font-size: 24px;
+    }
+    p,
+    small {
+      color: #c1c0d0;
+      line-height: 1.55;
+    }
+    small {
+      font-size: 13px;
+    }
+    .tag {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      font-weight: 750;
+      color: #ffc299;
+      text-transform: uppercase;
+    }
+    .stack {
+      display: grid;
+      align-content: center;
+      gap: 20px;
+      min-width: 0;
+    }
+    .welcome {
+      min-height: calc(100svh - 155px);
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      align-items: center;
+      gap: 6vw;
+    }
+    .art {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: linear-gradient(
+        155deg,
+        #151733 12%,
+        #542c57 49%,
+        #e38360 77%,
+        #ffce92
+      );
+      border-radius: 30px;
+      box-shadow: inset 0 0 0 1px #ffffff22;
+    }
+    .art:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(#fff9 1px, transparent 1.2px) 8px 4px/83px 101px,
+        radial-gradient(#fffc 0.7px, transparent 1px) 0 0/39px 47px;
+      mask-image: linear-gradient(black, transparent 70%);
+      z-index: -2;
+    }
+    .sun {
+      position: absolute;
+      z-index: -2;
+      width: 48%;
+      aspect-ratio: 1;
+      top: 14%;
+      right: 9%;
+      border-radius: 50%;
+      background: linear-gradient(#fff6ce, #ff925a);
+      box-shadow: 0 0 90px #ff965b99;
+    }
+    .land {
+      position: absolute;
+      width: 100%;
+      bottom: 0;
+      left: 0;
+      z-index: -1;
+    }
+    .welcome .art {
+      height: min(73svh, 780px);
+      display: flex;
+      align-items: flex-end;
+      padding: 7%;
+    }
+    .welcome .art h1 {
+      font-size: clamp(36px, 4.6vw, 74px);
+    }
+    .qr {
+      background: white;
+      padding: 12px;
+      border-radius: 16px;
+      display: grid;
+      width: min(190px, 65vw);
+      flex-shrink: 0;
+    }
+    .qr svg {
+      width: 100%;
+      height: auto;
+    }
+    .pin {
+      font-size: clamp(21px, 2vw, 32px);
+      letter-spacing: 0.04em;
+    }
+    .pair {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    details {
+      border-top: 1px solid #ffffff25;
+      padding-top: 18px;
+    }
+    summary {
+      cursor: pointer;
+      color: #ffc299;
+    }
+    form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .profiles {
+      min-height: 68svh;
+      text-align: center;
+    }
+    .faces {
+      display: flex;
+      justify-content: center;
+      gap: clamp(10px, 3vw, 40px);
+      flex-wrap: wrap;
+      margin: 28px 0;
+    }
+    .face {
+      background: none;
+      border: none;
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+      padding: 8px;
+    }
+    .face:hover {
+      transform: translateY(-6px);
+    }
+    .face svg {
+      width: clamp(94px, 13vw, 160px);
+      border-radius: 27%;
+    }
+    .hero {
+      min-height: 50vh;
+      padding: 6%;
+      display: grid;
+      align-content: end;
+      gap: 18px;
+    }
+    .hero:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #090915dd, transparent 90%);
+      z-index: -1;
+    }
+    .hero p {
+      max-width: 650px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .poster {
+      position: absolute;
+      inset: 0;
+      object-fit: cover;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+      gap: 16px;
+    }
+    .tile {
+      padding: 0;
+      text-align: left;
+      background: none;
+      border: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .tile .art {
+      aspect-ratio: 16/10;
+      border-radius: 16px;
+      display: flex;
+      align-items: end;
+      padding: 16px;
+      font-size: 19px;
+    }
+    .tile:hover {
+      transform: scale(1.03);
+    }
+    .tile b {
+      overflow-wrap: anywhere;
+    }
+    progress {
+      width: 100%;
+      height: 5px;
+      accent-color: #ffb27f;
+    }
+    section {
+      margin: 30px 0;
+    }
+    video {
+      background: #000;
+      width: 100%;
+      max-height: 72vh;
+      border-radius: 18px;
+    }
+    .notice {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 16px;
+      background: #512f3c;
+      border-radius: 15px;
+      z-index: 5;
+      max-width: 90%;
+    }
+    .notice:empty {
+      display: none;
+    }
+    .panel {
+      padding: 22px;
+      border: 1px solid #ffffff20;
+      border-radius: 20px;
+    }
+    nav button,
+    nav a {
+      font-size: 14px;
+      padding: 10px;
+    }
+    nav {
+      gap: 5px;
+    }
+    .spread {
+      justify-content: space-between;
+    }
+    #code {
+      text-transform: uppercase;
+    }
+    @media (max-width: 850px) {
+      .welcome {
+        grid-template-columns: 1fr;
+        gap: 26px;
+      }
+      .welcome .art {
+        height: 30vh;
+      }
+      .welcome .art .sun {
+        width: 35%;
+        top: 7%;
+      }
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .qr {
+        width: 145px;
+      }
+      .pair {
+        gap: 13px;
+      }
+      .hero {
+        min-height: 360px;
+      }
+      .hero .sun {
+        width: 65%;
+      }
+      nav {
+        max-width: 100%;
+      }
+      header {
+        padding: 18px 0;
+      }
+      .pin {
+        font-size: 20px;
+      }
+      h1 {
+        font-size: 36px;
+      }
+      .tile {
+        min-width: 0;
+      }
+      .tile .art {
+        aspect-ratio: 4/5;
+      }
+      .stack {
+        gap: 15px;
+      }
+    }
+  </style>
+  <header>
+    <a class="brand" href="/"
+      ><img src="/play.svg" width="36" alt="" /><span
+        >Symples <b>Play</b></span
+      ></a
+    >
+    <nav></nav>
+  </header>
+  <main aria-live="polite">Abrindo a sala…</main>
+  <div role="alert" class="notice"></div>
+  <script src="/play-qr.js"></script>
+  <script src="/play.js"></script>
+</html>

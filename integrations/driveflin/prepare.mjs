@@ -1,27 +1,34 @@
 // Run only inside a fresh, dedicated clone. Never apply schema.sql to existing data.
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-const rev = 'b074ee937b7afc736c0cef61a71ae88020fa9fff';
-if (execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() !== rev)
-  throw Error('Revisão DriveFlin inesperada');
-const read = (p) => readFileSync(p, 'utf8');
-let src = read('src/index.ts');
-if (!src.includes('hashPassword("admin"')) throw Error('Confira a versão ou use um clone limpo');
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+const rev = "b074ee937b7afc736c0cef61a71ae88020fa9fff";
+if (
+  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() !==
+  rev
+)
+  throw Error("Revisão DriveFlin inesperada");
+const read = (p) => readFileSync(p, "utf8");
+let src = read("src/index.ts");
+if (!src.includes('hashPassword("admin"'))
+  throw Error("Confira a versão ou use um clone limpo");
 src = src
-  .replaceAll('hashPassword("admin",', 'hashPassword(env!.ADMIN_PASSWORD!,')
-  .replace('console.warn("[setup] Admin criado com a senha padrão \'admin\'. Troque-a imediatamente.");', '')
+  .replaceAll('hashPassword("admin",', "hashPassword(env!.ADMIN_PASSWORD!,")
   .replace(
-    'const env = await withPersistedVars(rawEnv, ctx);',
+    "console.warn(\"[setup] Admin criado com a senha padrão 'admin'. Troque-a imediatamente.\");",
+    "",
+  )
+  .replace(
+    "const env = await withPersistedVars(rawEnv, ctx);",
     `if(!rawEnv.ADMIN_PASSWORD || rawEnv.ADMIN_PASSWORD.length<20)return new Response('Configuração pendente',{status:503});
     const env = rawEnv;`,
   )
   .replace(
-    'ctx.waitUntil(withPersistedVars(rawEnv, ctx).then((env) => runSync(env)));',
-    'if(rawEnv.ADMIN_PASSWORD && rawEnv.ADMIN_PASSWORD.length>=20)ctx.waitUntil(runSync(rawEnv));',
+    "ctx.waitUntil(withPersistedVars(rawEnv, ctx).then((env) => runSync(env)));",
+    "if(rawEnv.ADMIN_PASSWORD && rawEnv.ADMIN_PASSWORD.length>=20)ctx.waitUntil(runSync(rawEnv));",
   )
   .replace('ServerName: "DriveFlin",', 'ServerName: "Hub Media · DriveFlin",')
   .replace(
-    'await ensureSchema(c.env.DB, c.env);',
+    "await ensureSchema(c.env.DB, c.env);",
     `await ensureSchema(c.env.DB, c.env);
     if(!schemaReady)return c.text("Infraestrutura pendente",503);`,
   )
@@ -38,21 +45,24 @@ src = src
 });
 app.get("/System/Info/Public",`,
   );
-writeFileSync('src/index.ts', src);
+writeFileSync("src/index.ts", src);
 writeFileSync(
-  'src/oauth_page.ts',
-  read('src/oauth_page.ts').replaceAll("auth/drive'", "auth/drive.readonly'"),
+  "src/oauth_page.ts",
+  read("src/oauth_page.ts").replaceAll("auth/drive'", "auth/drive.readonly'"),
 );
 writeFileSync(
-  'wrangler.toml',
-  read('wrangler.toml')
-    .replace(/\[vars\][\s\S]*?\[\[d1_databases\]\]/, '[[d1_databases]]')
-    .replace('jellyfin_db_prod', 'hub-media-pilot')
+  "wrangler.toml",
+  read("wrangler.toml")
+    .replace(/\[vars\][\s\S]*?\[\[d1_databases\]\]/, "[[d1_databases]]")
+    .replace("jellyfin_db_prod", "hub-media-pilot")
     .replace('name = "driveflin"', 'name = "hub-media-pilot"')
-    .split('[triggers]')[0],
+    .split("[triggers]")[0],
 );
-writeFileSync('schema.sql', '-- Disabled. The Worker initializes its own D1 tables.\n');
-const probe = read(new URL('./routes.txt', import.meta.url));
+writeFileSync(
+  "schema.sql",
+  "-- Disabled. The Worker initializes its own D1 tables.\n",
+);
+const probe = read(new URL("./routes.txt", import.meta.url));
 src = src
   .replace(
     'if (read && (p === "/oauth" || p === "/token" || p === "/generator")) return "anon";',
@@ -67,31 +77,106 @@ src = src
     'html = html.replace("</head>"',
     'html = html.replace(/<title>.*?<\\/title>/i,"<title>Hub Media · Cinema</title>").replace("</head>"',
   );
-writeFileSync('src/index.ts', src);
+writeFileSync("src/index.ts", src);
 writeFileSync(
-  'wrangler.toml',
-  read('wrangler.toml')
-    .split('\n')
-    .filter((line) => !line.startsWith('#'))
-    .join('\n'),
+  "wrangler.toml",
+  read("wrangler.toml")
+    .split("\n")
+    .filter((line) => !line.startsWith("#"))
+    .join("\n"),
 );
 src = src
-  .replace('ADMIN_PASSWORD?: string;', 'ADMIN_PASSWORD?: string; MEDIA_KEY?:string;')
+  .replace(
+    "ADMIN_PASSWORD?: string;",
+    "ADMIN_PASSWORD?: string; MEDIA_KEY?:string;",
+  )
   .replace(
     'if(!schemaReady)return c.text("Infraestrutura pendente",503);\n  }',
     'if(!schemaReady)return c.text("Infraestrutura pendente",503);\n  }\n  if(c.req.path!=="/setup/google" && c.req.path!=="/setup/connect")c.env=await connectedEnv(c.env);',
   )
-  .replace(/\/\/ ROTAS DO GERADOR DE TOKEN OAUTH[\s\S]*?\/\/ PROXY DA INTERFACE WEB DO JELLYFIN/, '// Web')
-  .replace('const env = rawEnv;', 'const env = {...rawEnv};');
-if (!src.includes('c.env=await connectedEnv')) throw Error('Integração incompleta');
-writeFileSync('src/index.ts', src);
+  .replace(
+    /\/\/ ROTAS DO GERADOR DE TOKEN OAUTH[\s\S]*?\/\/ PROXY DA INTERFACE WEB DO JELLYFIN/,
+    "// Web",
+  )
+  .replace("const env = rawEnv;", "const env = {...rawEnv};");
+if (!src.includes("c.env=await connectedEnv"))
+  throw Error("Integração incompleta");
+writeFileSync("src/index.ts", src);
 
-if (process.env.CINEMA_DOMAIN === 'filmes.hubsymples.com.br') {
+if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
   writeFileSync(
-    'wrangler.toml',
-    read('wrangler.toml').replace(
-      '[assets]',
+    "wrangler.toml",
+    read("wrangler.toml").replace(
+      "[assets]",
       'workers_dev = false\npreview_urls = false\nroutes = [{ pattern = "filmes.hubsymples.com.br", custom_domain = true }]\n\n[assets]',
     ),
   );
 }
+
+const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
+const routes = ["/", "/ativar", "/gestao"].map(
+  (path) =>
+    "app.get(" +
+    JSON.stringify(path) +
+    ',c=>{c.header("Cache-Control","no-store");c.header("Referrer-Policy","no-referrer");c.header("Content-Security-Policy",' +
+    JSON.stringify(
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://image.tmdb.org; media-src 'self' blob:; frame-ancestors 'none'",
+    ) +
+    ");return c.html(playPage)})",
+);
+for (const [path, type, data] of [
+  ["/play.js", "text/javascript", cinemaFile("client.js")],
+  ["/play-qr.js", "text/javascript", cinemaFile("qr.min.js")],
+  ["/play.svg", "image/svg+xml", cinemaFile("icon.svg")],
+  [
+    "/play.webmanifest",
+    "application/manifest+json",
+    JSON.stringify({
+      name: "Symples Play",
+      short_name: "Play",
+      start_url: "/",
+      display: "standalone",
+      background_color: "#101019",
+      theme_color: "#101019",
+      icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
+    }),
+  ],
+  ["/play-sw.js", "text/javascript", "self.addEventListener('fetch',()=>{})"],
+])
+  routes.push(
+    "app.get(" +
+      JSON.stringify(path) +
+      ",c=>new Response(" +
+      JSON.stringify(data) +
+      ',{headers:{"Content-Type":"' +
+      type +
+      '","Cache-Control":"no-cache"}}))',
+  );
+const marker =
+  'app.use("*", async (c, next) => {\n  const access = classifyRoute';
+const original = read("src/index.ts");
+if (!original.includes(marker)) throw Error("Middleware inesperado");
+writeFileSync(
+  "src/index.ts",
+  original.replace(marker, () =>
+    [
+      "const playPage=" + JSON.stringify(cinemaFile("index.html")) + ";",
+      ...routes,
+      cinemaFile("api.txt"),
+      marker,
+    ].join("\n"),
+  ),
+);
+// Automatic scans may add items. Only explicit sync may prune the index.
+writeFileSync(
+  "src/sync.ts",
+  read("src/sync.ts")
+    .replace(
+      "if (toDelete.length > 0)",
+      "if (!env.CINEMA_INCREMENTAL && toDelete.length > 0)",
+    )
+    .replace(
+      "for (const row of missingMetadata.results)",
+      "if(env.TMDB_API_KEY) for (const row of missingMetadata.results)",
+    ),
+);

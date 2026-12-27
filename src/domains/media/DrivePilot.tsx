@@ -38,6 +38,7 @@ export default function DrivePilot({ scope }: { scope: string }) {
             <Cloud size={22} /> Cinema no Google Drive
           </h2>
         </div>
+        <a href="https://filmes.hubsymples.com.br/gestao" target="_blank" rel="noopener noreferrer">Gerenciar Symples Play ↗</a>
         <Link to="/operations?tab=secrets" className="inline-flex gap-2 items-center">
           <ShieldCheck size={17} /> Cofre
         </Link>
