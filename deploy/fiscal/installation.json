@@ -1,0 +1,13 @@
+{
+ "module":"hub-fiscal",
+ "version":108,
+ "host":"Hub Central",
+ "route":"/finance",
+ "access":"owner",
+ "directoryScope":["organization","user"],
+ "bookScope":["organization","company","month"],
+ "agent":{"tool":"finance.read","enabled":false,"approval":"owner-per-book","personalData":false},
+ "defaults":{"environment":"sandbox","transmission":false,"externalCompanyLookup":"manual","personalSummary":"opt-in","providerBindings":[]},
+ "requiredChecks":["identity","organizationIsolation","backupRestore","sourceReview","sandboxReceipt","professionalReview","providerAccreditation"],
+ "optionalMigrations":["deploy/data-service/fiscal78.sql","deploy/data-service/fiscal108.sql"]
+}

@@ -1487,3 +1487,5 @@ Retorno remoto retorno-pre-hub-central-23.0 no commit 81bfb41. Consulte docs/HUB
 Hub Fiscal 78 — MEI por competência em Books58, sugestão editável SP e digitador a confirmar no CCMEI, sem presumir município. year78 agrega relatórios e distingue ausências. Reutilizar Tributos para DAS. Simulações e limites em docs/fiscal/HOMOLOGACAO.md. Tag retorno-pre-59.0 exige cuidado com livros grandes gravados em blocos.
 Catálogo MEI — preservar IDs xi da Tabela A. Planejamento não altera CCMEI ou incidência. Revisão do mês antes de salvar e bloqueio de fechamento incompleto em review(). Tag retorno-pre-catalogo-mei.
 MonthlySources78 usa pagamentos da organização e, sob demanda, livro PF do proprietário respeitando PIN e privacidade. Não persistir dados PF em books58, respostas de agentes ou exportações da empresa.
+
+Fiscal 79–108 • tag retorno-pre-79.0. Books58 e Fiscal78 permanecem canônicos. Favoritos por organização/usuário, consulta BrasilAPI opcional, eventos anuais manuais e revisão DASN com conferência de versões. Consulte docs/fiscal/ESCOPO108.md antes de afirmar homologação. Não ativar envio ou expor PF ao agente. Kit via scripts/fiscal_bundle108.py.

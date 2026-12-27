@@ -2321,3 +2321,40 @@ test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,
  await expect(page.getByRole('button',{name:'Confirmar e salvar relatório'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('Hub Fiscal 108 • reabre favorita e confere consulta e prévia sem transmitir',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true);
+ const company='04252011000110';
+ await page.route('**/api/**',r=>r.fulfill({json:{}}));
+ const calls:string[]=[];
+ await page.route('**/api/system_handler?action=books58',r=>{
+   const {op}=r.request().postDataJSON();
+   calls.push(op);
+   const json:Record<string,unknown>={
+     directory108:{items:[{company,name:'Matriz',favorite:true}],preferred:company},
+     read:{closed:false,agentId:'',checks:[],files:[],history:[],entries:[],duties:[],version:0,regime:''},
+     lookup108:['Loja exemplo','SP','São Paulo','4781400','Conferir','Conferir','2026-01-01','A revisar'],
+     dossier108:[],
+     annual108:{gross:15000,blockers:['2026-10'],versions:[],declaration:{declaracao:{valorReceitaComercio:150,valorReceitaServico:0,indicadorEmpregado:false}}}
+   };
+   return r.fulfill({json:json[op]||{}});
+ });
+ await page.goto('/finance');
+ await page.getByPlaceholder('seu@email.com').fill(email);
+ await page.locator('input[type=password]').fill(password);
+ await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.setViewportSize({width:390,height:844});
+ await visit19(page,'Financeiro','Hub Fiscal');
+ await expect(page.getByLabel('CNPJ',{exact:true})).toHaveValue(company);
+ await page.getByRole('button',{name:'Cadastro e consulta de CNPJ'}).click();
+ expect(calls).not.toContain('lookup108');
+ await page.getByRole('button',{name:'Consultar CNPJ na BrasilAPI'}).click();
+ await expect(page.getByLabel('Razão social')).toHaveValue('Loja exemplo');
+ await page.getByRole('button',{name:'Prontidão e declarações'}).click();
+ await page.getByText(/Declarações e recibos ·/).click();
+ await page.getByRole('button',{name:'Preparar DASN-SIMEI'}).click();
+ await expect(page.getByText(/Revisar meses ausentes/)).toContainText('2026-10');
+ await expect(page.getByRole('button',{name:/Aprovar prévia/})).toBeDisabled();
+ expect(calls).not.toContain('record108');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

@@ -42,10 +42,36 @@ export function parseInvoice78(bytes: Buffer, company: string) {
     parseTagValue: false,
     processEntities: false,
   }).parse(xml);
+  if (doc.nfeProc) {
+    const protocol = doc.nfeProc.protNFe?.infProt;
+    const id = doc.nfeProc.NFe?.infNFe?.['@_Id'];
+    if (
+      !protocol ||
+      id !== 'NFe' + protocol.chNFe ||
+      !['100', '150'].includes(protocol.cStat) ||
+      protocol.tpAmb !== doc.nfeProc.NFe?.infNFe?.ide?.tpAmb
+    )
+      throw Error('Confira protocolo, ambiente e autorização declarada no XML.');
+  }
   const n = (doc.nfeProc?.NFe || doc.NFe)?.infNFe;
   if (!n || !['55', '65'].includes(n.ide?.mod)) throw Error('Confira o XML. Utilize NF-e ou NFC-e.');
   const key = String(n['@_Id'] || '').replace(/^NFe/, '');
   const value = String(n.total?.ICMSTot?.vNF);
+  if (n.det) {
+    const details = Array.isArray(n.det) ? n.det : [n.det];
+    if (
+      details.length > 990 ||
+      details.some(
+        (d: any, i: number) =>
+          Number(d['@_nItem']) !== i + 1 ||
+          !d.prod?.cProd ||
+          !/^\d{4}$/.test(d.prod?.CFOP) ||
+          !/^([0-9]{8}|00)$/.test(d.prod?.NCM) ||
+          !/^\d+\.\d{2}$/.test(d.prod?.vProd),
+      )
+    )
+      throw Error('Confira itens, NCM, CFOP e valores no XML.');
+  }
   const outgoing = n.emit?.CNPJ === company;
   if (!outgoing && n.dest?.CNPJ !== company) throw Error('Confira o CNPJ da nota.');
   if (

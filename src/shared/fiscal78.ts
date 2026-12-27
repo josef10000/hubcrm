@@ -145,6 +145,46 @@ export const sections = {
       evidence,
     ],
   },
+  codes: {
+    name: 'Tributação por SKU e operação',
+    fields: [
+      text('SKU ou ID já classificado'),
+      text('NCM • 8 dígitos', '^[0-9]{8}$'),
+      text('CFOP • 4 dígitos', '^[1-7][0-9]{3}$'),
+      menu('ICMS', ['CST', 'CSOSN']),
+      text('Código de situação tributária'),
+      text('Origem da mercadoria', '^[0-8]$'),
+      source,
+      evidence,
+    ],
+  },
+  movement: {
+    name: 'Movimentos dos sócios',
+    fields: [
+      text('Referência do lançamento'),
+      menu('Natureza', [
+        'Pró-labore',
+        'Distribuição de lucros',
+        'Aporte',
+        'Retirada',
+        'Transferência entre contas',
+        'Empréstimo',
+      ]),
+      money('Valor bruto'),
+      date('Data do movimento'),
+      evidence,
+    ],
+  },
+  certificate: {
+    name: 'Certificados e credenciamento',
+    fields: [
+      text('Identificador no Hub Secrets', '^[a-zA-Z][a-zA-Z0-9_.-]{1,48}$'),
+      menu('Uso', ['SEFAZ', 'NFS-e', 'Integra Contador']),
+      date('Validade'),
+      menu('Ambiente', ['Homologação', 'Produção']),
+      evidence,
+    ],
+  },
   risk: {
     name: 'Limites e projeções',
     fields: [
@@ -189,6 +229,8 @@ export function validateItem(input: unknown, version: number): Item78 {
     }
   });
   const v = r.values;
+  if (r.area === 'codes' && !(v[3] === 'CST' ? /^[0-9]{2}$/ : /^[0-9]{3}$/).test(v[4]))
+    throw Error('Confira CST ou CSOSN.');
   if (r.area === 'rule' && v[3] > v[4]) throw Error('Confira a vigência.');
   if (r.area === 'asset' && +v[3] > +v[2]) throw Error('Confira o residual.');
   if (

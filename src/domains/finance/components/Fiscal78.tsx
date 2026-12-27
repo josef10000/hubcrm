@@ -34,18 +34,25 @@ const labels: Record<Area78, string> = {
   partner:
     'Use apenas um identificador interno. Projeção líquida = pró-labore + distribuição − retenções. Não representa autorização para distribuir lucros ou transferir valores.',
   task: 'Para declarações e obrigações acessórias. Registre pagamentos e guias em Tributos.',
+  codes:
+    'Classifique o produto primeiro. Os formatos são conferidos. Valide a tributação da operação com o contador.',
+  certificate:
+    'Somente a referência do cofre. Nunca cole senha, chave ou arquivo de certificado. A validade é informativa.',
+  movement:
+    'Vincule a referência e o valor exato de uma partida existente. A classificação não cria outra receita ou despesa.',
   risk: 'Projeção linear dentro do período informado. Confira mudanças de faixa, segregações e limites proporcionais.',
 };
 type Props = {
+  initial?: string;
   book: Book;
   month: string;
   api: (body: object) => Promise<unknown>;
   run: (fn: () => Promise<void>) => Promise<void>;
   save: (op: string, body: object) => Promise<void>;
 };
-export default function Fiscal78({ book, month, api, run, save }: Props) {
+export default function Fiscal78({ initial, book, month, api, run, save }: Props) {
   const { offers = [] } = useCRM();
-  const [view, select] = useState('audit'),
+  const [view, select] = useState(initial || 'audit'),
     [values, change] = useState<string[]>([]),
     [editing, edit] = useState(false);
   const [archive, store] = useState<{ versions: number[]; suggestion: string }>(),
@@ -157,6 +164,31 @@ export default function Fiscal78({ book, month, api, run, save }: Props) {
                 ))}
               </>
             )}
+          {area === 'profile' && !book.closed && (
+            <div className="flex flex-wrap gap-2 items-center">
+              <button
+                className={btn}
+                onClick={() =>
+                  run(async () => {
+                    const data = (await api({ op: 'lookup108' })) as string[];
+                    if (!Array.isArray(data) || data.length !== 8) throw Error('Consulta indisponível.');
+                    const old = items[0]?.values;
+                    if (old) {
+                      for (const k of [4, 5, 7]) data[k] = old[k];
+                    }
+                    edit(true);
+                    change(data);
+                  })
+                }
+              >
+                Consultar CNPJ na BrasilAPI
+              </button>
+              <small>
+                Envia apenas o CNPJ. Confira os campos preenchidos antes de salvar. Inscrições e regime exigem
+                revisão.
+              </small>
+            </div>
+          )}
           {area === 'profile' && !editing && !items.length && !book.closed && (
             <button
               className={btn}

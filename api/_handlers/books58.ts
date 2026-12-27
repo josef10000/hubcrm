@@ -1,3 +1,4 @@
+import { segregate108, remember108, annual108, type Directory108 } from '../../src/shared/fiscal108.js';
 import { reportSchema } from '../../src/shared/mei78.js';
 import { parseInvoice78, read78, write78 } from './ledger78.js';
 import { key78, validateItem } from '../../src/shared/fiscal78.js';
@@ -60,6 +61,19 @@ export function updateBook(current: Book, b: Record<string, unknown>, month: str
     }
     case 'fiscal78': {
       const item = validateItem(b.item, current.version + 1);
+      if (
+        item.area === 'codes' &&
+        !current.fiscal?.some((x) => x.area === 'product' && x.values[0] === item.values[0])
+      )
+        throw Error('Confira o SKU na classificação de produtos.');
+      if (
+        item.area === 'movement' &&
+        (!item.values[3].startsWith(month) ||
+          !current.entries.some(
+            (x) => x.source === item.values[0] && x.amount === Math.round(Number(item.values[2]) * 100),
+          ))
+      )
+        throw Error('Confira competência, referência e valor do lançamento.');
       next.fiscal = [...(current.fiscal || []).filter((x) => key78(x) !== key78(item)), item];
       next.checks = [];
       break;
@@ -155,22 +169,157 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
   if (!org || org === 'pending') return res.status(403).end();
   try {
     const b = req.body;
+    const root = db.collection('organizations').doc(org);
+    const directory = root.collection('fiscalDirectory108').doc(uid);
+    if (b.op === 'directory108')
+      return res.json((await directory.get()).data() || { items: [], preferred: '' });
     const company = z.string().refine(cnpjValid).parse(b.company);
     const month = z
       .string()
       .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
       .parse(b.month);
-    const root = db.collection('organizations').doc(org);
+    if (b.op === 'remember108') {
+      const action = z.enum(['visit', 'star', 'default', 'forget', 'unset']).parse(b.action);
+      const name = z
+        .string()
+        .trim()
+        .max(180)
+        .parse(b.name || '');
+      return res.json(
+        await db.runTransaction(async (t) => {
+          const d = (await t.get(directory)).data() as Directory108 | undefined;
+          const next = remember108(d || { items: [], preferred: '' }, company, action, name);
+          t.set(directory, next);
+          return next;
+        }),
+      );
+    }
+    if (b.op === 'lookup108') {
+      if (!/^\d{14}$/.test(company)) throw Error('Confira o cadastro manualmente para CNPJ alfanumérico.');
+      const response = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + company, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(7000),
+      }).catch(() => null);
+      if (!response?.ok)
+        throw Error('Confira o cadastro manualmente. BrasilAPI indisponível ou CNPJ não localizado.');
+      const data = z
+        .object({
+          cnpj: z.literal(company),
+          razao_social: z.string(),
+          uf: z.string(),
+          municipio: z.string(),
+          cnae_fiscal: z.coerce.string(),
+          data_inicio_atividade: z.iso.date(),
+        })
+        .parse(await response.json());
+      return res.json([
+        data.razao_social,
+        data.uf,
+        data.municipio,
+        data.cnae_fiscal.padStart(7, '0'),
+        'Conferir',
+        'Conferir',
+        data.data_inicio_atividade,
+        'A revisar',
+      ]);
+    }
     const ref = root.collection('books58').doc(company + '_' + month);
-    if (b.op === 'year78') {
+    if (b.op === 'simple108') {
+      const prefix = company + '_' + month.slice(0, 5);
+      const rows = await db.runTransaction(
+        async (t) => {
+          const result = [];
+          for (let i = 1; i <= 12; i++) {
+            const id = prefix + String(i).padStart(2, '0');
+            const data = await read78(t, root.collection('books58').doc(id));
+            if (data) result.push(segregate108(data, id.slice(-7)));
+          }
+          return result;
+        },
+        { readOnly: true },
+      );
+      return res.json(rows);
+    }
+    if (b.op === 'dossier108' || b.op === 'record108') {
+      const year = month.slice(0, 4);
+      const dossier = root.collection('fiscalYears108').doc(company + '_' + year);
+      const events = dossier.collection('events');
+      if (b.op === 'simple108') {
+        const prefix = company + '_' + month.slice(0, 5);
+        const rows = await db.runTransaction(
+          async (t) => {
+            const result = [];
+            for (let i = 1; i <= 12; i++) {
+              const id = prefix + String(i).padStart(2, '0');
+              const data = await read78(t, root.collection('books58').doc(id));
+              if (data) result.push(segregate108(data, id.slice(-7)));
+            }
+            return result;
+          },
+          { readOnly: true },
+        );
+        return res.json(rows);
+      }
+      if (b.op === 'dossier108') {
+        return res.json((await events.orderBy('at', 'desc').limit(100).get()).docs.map((d) => d.data()));
+      }
+      const form = z.enum(['DASN-SIMEI', 'PGDAS-D', 'DEFIS', 'NFS-e', 'NF-e', 'NFC-e']).parse(b.form);
+      const period = ['DASN-SIMEI', 'DEFIS'].includes(form) ? year : month;
+      const kind = z
+        .enum(['Revisão', 'Original', 'Retificadora', 'Cancelamento', 'Correção', 'Devolução'])
+        .parse(b.kind);
+      const reference = z.string().trim().min(3).max(120).parse(b.reference);
+      const key = createHash('sha256')
+        .update(JSON.stringify([form, period, reference.toUpperCase()]))
+        .digest('hex');
+      const result = await db.runTransaction(async (t) => {
+        const eventRef = events.doc(key);
+        if ((await t.get(eventRef)).exists) throw Error('Referência já registrada.');
+        let snapshot = null;
+        if (kind === 'Revisão') {
+          if (form !== 'DASN-SIMEI') throw Error('Confira a declaração.');
+          const rows = await t.get(
+            root
+              .collection('meiMonths78')
+              .orderBy('__name__')
+              .startAt(company + '_' + year + '-01')
+              .endAt(company + '_' + year + '-12'),
+          );
+          snapshot = annual108(
+            rows.docs.map((d) => d.data() as import('../../src/shared/mei78.js').Month78),
+            company,
+            year,
+          );
+          if (
+            snapshot.blockers.length ||
+            snapshot.excess ||
+            JSON.stringify(snapshot.versions) !== JSON.stringify(b.versions)
+          )
+            throw Error('Confira os meses, o limite e as versões antes de aprovar.');
+        }
+        const event = { form, period, reference, kind, snapshot, at: Date.now(), uid };
+        t.create(eventRef, event);
+        return event;
+      });
+      return res.json(result);
+    }
+    if (b.op === 'year78' || b.op === 'annual108') {
       const start = company + '_' + month.slice(0, 5);
       const results = await root
         .collection('meiMonths78')
         .orderBy('__name__')
         .startAt(start + '01')
-        .endAt(company + '_' + month)
+        .endAt(b.op === 'annual108' ? start + '12' : company + '_' + month)
         .limit(12)
         .get();
+      if (b.op === 'annual108')
+        return res.json(
+          annual108(
+            results.docs.map((d) => d.data() as import('../../src/shared/mei78.js').Month78),
+            company,
+            month.slice(0, 4),
+          ),
+        );
       return res.json(results.docs.map((d) => d.data()));
     }
     if (b.op === 'agents') {

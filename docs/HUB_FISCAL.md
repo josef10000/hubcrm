@@ -50,3 +50,7 @@ Use Revisar antes de salvar e confira CNPJ, período e as seis parcelas. Editar 
 O painel do proprietário usa os pagamentos da organização ativa, pela data de pagamento ou pela data do lançamento quando ausente. O Financeiro pode reunir mais de um estabelecimento. Confirme o CNPJ antes de vincular a movimentação. Conferir lançamentos abre a lista de movimentos disponíveis sem vínculo. Lançar em conta contábil e classificar a receita bruta são decisões separadas.
 
 Abra Ver Financeiro Pessoal para consultar o livro do próprio usuário no mês. O resumo segue o mês da fatura para compras e créditos. Não soma transferências nem quitações de faturas à receita. Confira comprovantes e elegibilidade de cada dedução. O resumo não entra nos livros empresariais, no ZIP ou nas respostas ao agente. A consulta é encerrada ao recolher. O PIN do dispositivo e o modo privado continuam válidos.
+
+## Versões 79 a 108
+
+Veja [ativação e empresas favoritas](fiscal/INSTALACAO108.md) e [cobertura por função e pendências](fiscal/ESCOPO108.md). O novo painel está em Prontidão e declarações.

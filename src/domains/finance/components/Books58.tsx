@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react';
+import type { Directory108 } from '@/shared/fiscal108';
+import Desk108 from './Desk108';
 import MonthlySources78 from './MonthlySources78';
 import Mei78 from './Mei78';
 import { factor78 } from '@/shared/mei78';
@@ -34,6 +37,7 @@ const tabs = [
   'Agente financeiro',
   'Inteligência fiscal',
   'MEI',
+  'Prontidão e declarações',
 ];
 const codes = Object.keys(accounts);
 function Choice({
@@ -99,6 +103,35 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
   const [draft, settings] = useState({ regime: '', checks: [] as string[] });
   const [agents, list] = useState<{ id: string; name: string }[]>([]),
     [agentId, assign] = useState('');
+  const [initial, jump] = useState('audit');
+  const [directory, remember] = useState<Directory108>({ items: [], preferred: '' });
+  const touched = useRef(false);
+  const [search, find] = useState('');
+  async function register(action: string, id = company, name = '') {
+    const d = await api({ op: 'remember108', company: id, action, name });
+    if (Array.isArray(d.items)) remember(d);
+  }
+  function openCompany(id: string) {
+    touched.current = true;
+    reset();
+    setCompany(id);
+    return run(() => save('read', { company: id }));
+  }
+  useEffect(() => {
+    let active = true;
+    api({ op: 'directory108' })
+      .then((d) => {
+        if (!active || !Array.isArray(d.items) || touched.current) return;
+        remember(d);
+        if (d.preferred) void openCompany(d.preferred);
+      })
+      .catch(() => {
+        if (active && !touched.current) tell('Favoritos indisponíveis. Abra pelo CNPJ.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const s = statements(b.entries),
     report = review(b);
   const paid = loaded
@@ -140,10 +173,25 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
     set(next);
     settings({ regime: next.regime, checks: next.checks });
     load(true);
+    if (op === 'read' || (op === 'fiscal78' && next.fiscal?.at(-1)?.area === 'profile')) {
+      try {
+        await register(
+          'visit',
+          String((body as { company?: string }).company || company),
+          next.fiscal?.find((i) => i.area === 'profile')?.values[0],
+        );
+      } catch {
+        tell('Livro disponível. Não foi possível atualizar recentes.');
+        return;
+      }
+    }
     why('');
     tell(op === 'read' ? 'Competência carregada.' : 'Registro salvo.');
   }
   function reset() {
+    touched.current = true;
+    settings({ regime: '', checks: [] });
+    jump('audit');
     list([]);
     assign('');
     allowArchive(false);
@@ -166,6 +214,54 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
         <h2 className="text-xl font-bold">Hub Fiscal</h2>
         <p>Livros internos por CNPJ e competência · valores em reais</p>
       </header>
+      {directory.items.length > 0 && (
+        <details className="space-y-2">
+          <summary className="cursor-pointer font-semibold">
+            Empresas · {directory.items.filter((i) => i.favorite).length} favoritas · recentes
+          </summary>
+          <input
+            value={search}
+            className={field}
+            aria-label="Filtrar empresas"
+            placeholder="Nome ou CNPJ"
+            onChange={(e) => find(e.target.value)}
+          />
+          <div className="max-h-64 overflow-auto overscroll-contain">
+            {directory.items
+              .filter(
+                (i) =>
+                  (i.company + ' ' + i.name).toLowerCase().includes(search.toLowerCase().trim()) ||
+                  i.company.includes(search.replace(/[^0-9A-Za-z]/g, '').toUpperCase()),
+              )
+              .map((i) => (
+                <div
+                  key={i.company}
+                  className="flex flex-wrap items-center gap-3 py-2 border-b border-current/10"
+                >
+                  <button
+                    type="button"
+                    className="text-left flex-1 min-w-40 break-words"
+                    onClick={() => openCompany(i.company)}
+                  >
+                    {i.name || 'Abrir empresa'} · {i.company}
+                    {directory.preferred === i.company ? ' · Padrão' : ''}
+                  </button>
+                  <button type="button" onClick={() => run(() => register('star', i.company))}>
+                    {i.favorite ? '★ Desfavoritar' : '☆ Favoritar'}
+                  </button>
+                  {directory.preferred !== i.company && (
+                    <button type="button" onClick={() => run(() => register('default', i.company))}>
+                      Abrir sempre
+                    </button>
+                  )}
+                  <button type="button" onClick={() => run(() => register('forget', i.company))}>
+                    Remover da lista
+                  </button>
+                </div>
+              ))}
+          </div>
+        </details>
+      )}
       <div className={grid}>
         <label>
           CNPJ
@@ -206,6 +302,30 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
       <p role="status">{busy ? 'Processando…' : msg}</p>
       {loaded && (
         <>
+          <div className="flex gap-3 items-center flex-wrap">
+            <strong>{b.fiscal?.find((i) => i.area === 'profile')?.values[0] || company}</strong>
+            <button onClick={() => run(() => register('star'))}>
+              {directory.items.some((i) => i.company === company && i.favorite)
+                ? '★ Favorita'
+                : '☆ Favoritar CNPJ'}
+            </button>
+            <button
+              onClick={() => run(() => register(directory.preferred === company ? 'unset' : 'default'))}
+            >
+              {directory.preferred === company
+                ? 'Desativar abertura automática'
+                : 'Abrir sempre nesta empresa'}
+            </button>
+            <button
+              className={button}
+              onClick={() => {
+                jump('profile');
+                choose(tabs[6]);
+              }}
+            >
+              Cadastro e consulta de CNPJ
+            </button>
+          </div>
           <MonthlySources78
             key={uid + month + company}
             uid={uid}
@@ -234,6 +354,7 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                 aria-pressed={tab === t}
                 className={tab === t ? button : 'p-2'}
                 onClick={() => {
+                  jump('audit');
                   choose(t);
                   tell('');
                   pick(undefined);
@@ -260,7 +381,23 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
               go={(i) => choose(tabs[i])}
             />
           )}
-          {tab === tabs[6] && <Fiscal78 book={b} month={month} api={api} run={run} save={save} />}
+          {tab === tabs[8] && (
+            <Desk108
+              book={b}
+              company={company}
+              month={month}
+              api={api}
+              run={run}
+              paid={paid}
+              navigate={(i, area) => {
+                jump(area || 'audit');
+                choose(tabs[i]);
+              }}
+            />
+          )}
+          {tab === tabs[6] && (
+            <Fiscal78 initial={initial} book={b} month={month} api={api} run={run} save={save} />
+          )}
           {tab === tabs[0] && (
             <>
               <fieldset disabled={b.closed} className="space-y-3">

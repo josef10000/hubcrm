@@ -70,6 +70,19 @@ it.skipIf(!db)(
       expect(status).toBe(code);
       return data;
     }
+    await call({ op: 'directory108' }, 403, 'other');
+    expect(await call({ op: 'remember108', action: 'default', name: 'Matriz' })).toMatchObject({
+      preferred: company,
+    });
+    expect(await call({ op: 'directory108' })).toMatchObject({
+      items: [{ company, favorite: true, name: 'Matriz' }],
+    });
+    expect(await call({ op: 'remember108', action: 'forget' })).toMatchObject({ preferred: '', items: [] });
+    const event = { op: 'record108', form: 'DEFIS', kind: 'Original', reference: 'PROTOCOLO-TESTE' };
+    await call(event);
+    await call(event, 400);
+    await call({ ...event, kind: 'Revisão', form: 'DASN-SIMEI', reference: 'review' }, 400);
+    expect(await call({ op: 'dossier108' })).toHaveLength(1);
     const mei = { month: '2026-11' };
     await call({ ...mei, op: 'settings', regime: 'MEI', version: 0, checks: [] });
     await call({
@@ -88,6 +101,21 @@ it.skipIf(!db)(
       report: { amounts: [50000, 0, 0, 0, 0, 0], incidence: 'ISS', employees: false, activity: 'Teste' },
     });
     expect(await call({ ...mei, op: 'year78' })).toHaveLength(1);
+    expect(await call({ ...mei, op: 'simple108' })).toMatchObject([{ month: mei.month, regime: 'MEI' }]);
+    const annual = await call({ ...mei, op: 'annual108' });
+    expect(annual.gross).toBe(50000);
+    expect(annual.blockers).toContain('2026-12');
+    await call(
+      {
+        ...mei,
+        op: 'record108',
+        form: 'DASN-SIMEI',
+        kind: 'Revisão',
+        reference: 'incompleto',
+        versions: annual.versions,
+      },
+      400,
+    );
     await call({ ...mei, op: 'year78' }, 403, 'other');
     await call({ ...mei, op: 'das78', date: '2026-12-21', amount: 8605, version: 3 });
     await call({ ...mei, op: 'das78', date: '2026-12-21', amount: 8605, version: 4 }, 400);
