@@ -1,4 +1,4 @@
-import DrivePilot from './DrivePilot';
+import DrivePanel from './DrivePanel';
 import { SectionNav } from '@/shared/experience/SectionNav';
 import { ServiceMap } from './ServiceMap';
 import { Library17, Scene17 } from './Library17';
@@ -85,8 +85,8 @@ function Logo({ name }: { name: string }) {
     />
   );
 }
-function Disk({ b, plan }: { b: Bridge; plan: Plan }) {
-  const h = b.health;
+export function Disk({ b, plan,drive }: { b?: Bridge; plan: Plan; drive?:{total:number;available:number} }) {
+  const h = drive||b?.health;
   const until=(ratio:number)=>h&&h.total>0&&h.available>=0&&h.available<=h.total&&+plan.growth>0?Math.max(0,Math.floor((h.available-h.total*(1-ratio))/(1e9*Number(plan.growth)))):null
   const percent = h && h.total > 0 ? Math.round((1 - h.available / h.total) * 100) : null;
   return (
@@ -100,8 +100,8 @@ function Disk({ b, plan }: { b: Bridge; plan: Plan }) {
       </div>
       <div>
         <div className="ma-row">
-          <Logo name="Hetzner" />
-          <h2>Hetzner Storage Box</h2>
+          {drive?<HardDrive/>:<Logo name="Hetzner" />}
+          <h2>{drive?'Conta Google':'Hetzner Storage Box'}</h2>
         </div>
         <p>
           {h
@@ -311,7 +311,7 @@ function Admin({ base }: { base: string }) {
     )[slug] ||
     tabs.find((t) => t[0] === slug)?.[0] ||
     '';
-  const go = (t: string) => navigate(t ? '/media/' + t : '/media');
+  const go = (t: string) => navigate(t ? '/media/' + t : '/media', (slug==='vps'||slug==='music'||slug==='servers'||state?.provider==='vps')?{state:{provider:'vps'}}:{});
   const m = b.metrics;
   async function transfer(files: File[], kind: Kind) {
     if (!files.length || busy) return;
@@ -333,8 +333,10 @@ function Admin({ base }: { base: string }) {
     wait(false);
     void b.poll();
   }
+  if(state?.provider!=='vps'&&slug!=='vps'&&slug!=='music'&&slug!=='servers')return <DrivePanel tab={tab} go={go} disk={(h)=><Disk plan={plan} drive={h}/>}/>;
   return (
     <div className="ma">
+      <button onClick={()=>navigate('/media')}>← Google Drive e Symples Play</button>
       <header className="ma-line">
         <div>
           <small>ADMINISTRAÇÃO DE MÍDIA</small>
@@ -384,7 +386,7 @@ function Admin({ base }: { base: string }) {
           ][i],
         }))}
       />
-      {tab === "infra" && <DrivePilot scope={base}/>}
+
       <div hidden={tab !== 'infra' && !(tab === '' && b.connected)}>
         <ServiceMap connected={b.connected} health={b.health} go={go} />
       </div>

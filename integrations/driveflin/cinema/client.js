@@ -56,6 +56,14 @@ const button = (a, title, v = "", style = "") =>
   title +
   "</button>";
 function draw(content, links = "") {
+  cleanup();
+  cleanup = () => {};
+  clearTimeout(autotrailer);
+  if (me?.style?.name) $(".brand span").textContent = me.style.name;
+  document.documentElement.style.setProperty(
+    "--coral",
+    me?.style?.color || "#ff6659",
+  );
   window.onpagehide = null;
   clearTimeout(timer);
   main.innerHTML = content;
@@ -66,6 +74,506 @@ const landscape =
   '<div class="sun"></div><svg class="land" viewBox="0 0 800 540" preserveAspectRatio="none" style="height:77%" aria-hidden="true"><path fill="#8e4b65" d="M0 94L70 115 138 90 285 170 351 143 460 233 568 191 611 211 800 127V540H0"/><path fill="#512f55" d="M0 126L76 184 168 149 210 172 336 260 395 230 508 267 665 197 712 206 800 139V540H0"/><path fill="#2b2242" d="M0 176L215 243 295 291 390 311 565 302 690 252 800 183V540H0"/><path fill="#16162e" d="M0 237L163 284 362 359 488 352 676 317 800 263V540H0"/><path fill="#0e1022" d="M0 306Q250 426 445 415T800 313V540H0"/></svg>';
 const login =
   '<form id="login"><input required name="password" type="password" autocomplete="current-password" placeholder="Senha do administrador" aria-label="Senha do administrador"><button class="hot">Entrar</button></form><small>Use em um aparelho pessoal. Esta sessão poderá autorizar outros dispositivos por 90 dias.</small>';
+let cleanup = () => {},
+  idle,
+  locked = Promise.resolve(),
+  autotrailer;
+const pref = (k) => "play4-" + profile.id + "-" + k;
+const sorted = (items) =>
+  items
+    .slice()
+    .sort(
+      (a, b) =>
+        a.season - b.season ||
+        a.episode - b.episode ||
+        String(a.meta?.releaseDate || "").localeCompare(
+          b.meta?.releaseDate || "",
+        ),
+    );
+function shelves() {
+  const items = library.items,
+    byId = (id) => items.find((i) => i.id === id),
+    fav = items.filter((i) => i.liked || i.position);
+  const rec = [...new Set(fav.flatMap(similar))].filter(
+    (i) => !fav.includes(i),
+  );
+  const short = items.filter(
+    (i) =>
+      i.meta?.extra?.runtime &&
+      i.meta.extra.runtime <= (new Date().getHours() >= 22 ? 95 : 150) &&
+      !i.position,
+  );
+  return (
+    row("Para você", rec.slice(0, 10)) +
+    row("Top da casa", library.top.map((t) => byId(t.item)).filter(Boolean)) +
+    row("Cinema de hoje", short.slice(0, 6))
+  );
+}
+function explore() {
+  screen = "explore";
+  const seen = library.history.filter((h) =>
+    h.day.startsWith(String(new Date().getFullYear())),
+  );
+  const viewed = library.items
+    .map((i) => ({
+      i,
+      time: seen
+        .filter((h) => h.item === i.id)
+        .reduce((n, h) => n + h.seconds, 0),
+    }))
+    .filter((x) => x.time);
+  const score = (key) => {
+    const count = new Map();
+    for (const { i, time } of viewed)
+      for (const name of key(i)) count.set(name, (count.get(name) || 0) + time);
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  const genre = score((i) => i.meta?.genres || []),
+    actor = score((i) =>
+      (i.meta?.people || [])
+        .filter((p) => p.Type === "Actor")
+        .map((p) => p.Name),
+    );
+  const mins = Math.round(seen.reduce((n, h) => n + h.seconds, 0) / 60);
+  const groups = new Map();
+  for (const i of library.items) {
+    const name = i.series || i.meta?.extra?.collection;
+    if (name) groups.set(name, [...(groups.get(name) || []), i]);
+  }
+  const stars = new Map();
+  for (const i of library.items)
+    for (const x of [
+      ...(i.meta?.genres || []),
+      ...(i.meta?.people || []).map((p) => p.Name),
+    ])
+      stars.set(x, (stars.get(x) || 0) + 1);
+  const top = [...stars].sort((a, b) => b[1] - a[1]).slice(0, 24);
+  draw(
+    '<section class="stack"><span class="tag">Sua retrospectiva · ' +
+      new Date().getFullYear() +
+      "</span><h1>" +
+      mins +
+      " min</h1><p>" +
+      esc([genre, actor].filter(Boolean).join(" · ")) +
+      "</p><p>" +
+      new Set(seen.map((h) => h.item)).size +
+      " títulos · " +
+      seen.reduce((n, h) => n + h.ends, 0) +
+      ' reproduções concluídas · desde o início da medição</p><div class="line">' +
+      button("random", "Surpreenda-me") +
+      button("ambient", "Modo ambiente") +
+      button("prefs", "Preferências") +
+      '</div><h2>Universo do acervo</h2><div class="line">' +
+      top
+        .map(([name, n]) => button("topic", esc(name) + " · " + n, name))
+        .join("") +
+      "</div></section>" +
+      row(
+        "Histórico",
+        [
+          ...new Set(
+            library.history.map((h) =>
+              library.items.find((i) => i.id === h.item),
+            ),
+          ),
+        ].filter(Boolean),
+      ) +
+      [...groups].map(([name, items]) => row(name, sorted(items))).join(""),
+    links(),
+  );
+}
+function ambient() {
+  if (!library?.items.length) return;
+  const items = library.items;
+  let n = 0;
+  const paint = () => {
+    const i = items[n++ % items.length];
+    main.innerHTML =
+      '<div class="ambient art" data-action="home">' +
+      artwork(i, true) +
+      "<div><span>" +
+      new Date().toLocaleTimeString("pt-BR", { timeStyle: "short" }) +
+      "</span><h2>" +
+      title(i) +
+      "</h2><small>Toque para voltar</small></div></div>";
+  };
+  screen = "ambient";
+  draw("");
+  paint();
+  timer = setInterval(paint, 20000);
+}
+function resetIdle() {
+  clearTimeout(idle);
+  if (
+    profile &&
+    ["home", "explore", "liked"].includes(screen) &&
+    !$("video") &&
+    !$("iframe") &&
+    localStorage.getItem(pref("idle")) !== "off"
+  )
+    idle = setTimeout(() => {
+      if (
+        !document.hidden &&
+        profile &&
+        !$("video") &&
+        !$("iframe") &&
+        !$("dialog[open]") &&
+        ["home", "explore", "liked"].includes(screen)
+      )
+        ambient();
+    }, 240000);
+}
+for (const ev of ["pointermove", "keydown", "click"])
+  document.addEventListener(ev, resetIdle);
+function dialog(html) {
+  const el = document.createElement("dialog");
+  el.innerHTML = '<button aria-label="Fechar" class="close">×</button>' + html;
+  document.body.append(el);
+  el.querySelector("button").onclick = () => el.close();
+  el.onclick = (e) => {
+    if (e.target === el) el.close();
+  };
+  el.onclose = () => el.remove();
+  el.showModal();
+  return el;
+}
+function preferences() {
+  const el = dialog(
+    "<h2>Preferências</h2><p>Salvas para este perfil neste aparelho</p>" +
+      ["idle", "trailer", "hide"]
+        .map(
+          (k, i) =>
+            '<p><label><input type="checkbox" id="' +
+            k +
+            '" ' +
+            ((localStorage.getItem(pref(k)) ||
+              (k === "idle" ? "on" : "off")) === "on"
+              ? "checked"
+              : "") +
+            ">" +
+            [
+              "Modo ambiente após 4 minutos",
+              "Trailers automáticos sem som",
+              "Ocultar concluídos nas novidades",
+            ][i] +
+            "</label></p>",
+        )
+        .join(""),
+  );
+  el.onchange = (e) => {
+    localStorage.setItem(pref(e.target.id), e.target.checked ? "on" : "off");
+    resetIdle();
+  };
+}
+function trailer(i, auto = false) {
+  const id = i.meta?.extra?.trailer;
+  if (!/^[\w-]{11}$/.test(id || "")) return;
+  const embed =
+    '<iframe title="Trailer oficial" allow="autoplay; encrypted-media; fullscreen" src="https://www.youtube-nocookie.com/embed/' +
+    id +
+    "?autoplay=1&mute=" +
+    (auto ? 1 : 0) +
+    '"></iframe>';
+  if (auto && $(".hero")) $(".hero").insertAdjacentHTML("afterbegin", embed);
+  else dialog(embed);
+}
+function transport(video) {
+  const bar = document.createElement("div");
+  bar.className = "transport";
+  bar.innerHTML =
+    '<button aria-label="Reproduzir ou pausar">▶</button><output>00:00</output><div><canvas hidden width="160" height="90"></canvas><input type="range" aria-label="Posição do vídeo" min="0" max="1000" value="0"></div><output>00:00</output><button aria-label="Tela cheia">⛶</button>';
+  video.after(bar);
+  const [toggle, full] = bar.querySelectorAll("button"),
+    [at, end] = bar.querySelectorAll("output"),
+    slider = bar.querySelector("input"),
+    thumb = bar.querySelector("canvas");
+  const frames = new Map(),
+    stamp = (s) =>
+      new Date(Math.max(0, s || 0) * 1000)
+        .toISOString()
+        .slice(s >= 3600 ? 11 : 14, 19);
+  toggle.onclick = () =>
+    video.paused
+      ? video.play().catch(() => toast("Reprodução indisponível"))
+      : video.pause();
+  video.addEventListener("play", () => (toggle.textContent = "Ⅱ"));
+  video.addEventListener("pause", () => (toggle.textContent = "▶"));
+  full.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (video.parentElement.requestFullscreen)
+        await video.parentElement.requestFullscreen();
+      else video.webkitEnterFullscreen();
+    } catch {
+      toast("Use o botão de tela cheia do navegador.");
+    }
+  };
+  slider.oninput = () => {
+    if (Number.isFinite(video.duration))
+      video.currentTime = (video.duration * slider.value) / 1000;
+  };
+  video.addEventListener("timeupdate", () => {
+    if (!Number.isFinite(video.duration) || !video.duration) return;
+    const fraction = video.currentTime / video.duration;
+    at.textContent = stamp(video.currentTime);
+    end.textContent = stamp(video.duration);
+    slider.value = Math.round(1000 * fraction);
+    const bin = Math.floor(fraction * 90);
+    if (video.readyState >= 2 && !frames.has(bin)) {
+      const frame = document.createElement("canvas");
+      frame.width = 160;
+      frame.height = 90;
+      frame.getContext("2d").drawImage(video, 0, 0, 160, 90);
+      frames.set(bin, frame);
+    }
+  });
+  slider.onpointermove = (e) => {
+    const fraction = Math.max(0, Math.min(1, e.offsetX / slider.clientWidth));
+    const frame = frames.get(Math.floor(fraction * 90));
+    thumb.hidden = !frame;
+    if (frame) {
+      thumb.style.left =
+        "clamp(0px,calc(" + fraction * 100 + "% - 80px),max(0px,100% - 160px))";
+      thumb.getContext("2d").drawImage(frame, 0, 0);
+    }
+  };
+  slider.onpointerleave = () => (thumb.hidden = true);
+  let timeout;
+  function reveal() {
+    bar.parentElement?.classList.remove("quiet");
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      if (!video.paused) bar.parentElement?.classList.add("quiet");
+    }, 3500);
+  }
+  for (const ev of ["pointermove", "pointerdown", "keydown", "focusin"])
+    video.parentElement.addEventListener(ev, reveal);
+  video.addEventListener("play", reveal);
+  video.addEventListener("pause", reveal);
+}
+
+function enhance(video, item) {
+  transport(video);
+  screen = "player";
+  const box = video.parentElement;
+  const controls = document.createElement("div");
+  controls.className = "line tools";
+  controls.innerHTML =
+    button("back10", "−10 s") +
+    button("forward10", "+10 s") +
+    button("cinema", "Cinema") +
+    button("captions", "Legendas e áudio") +
+    button("sleep", "Temporizador") +
+    button("session", "Assistir juntos") +
+    button("info", "Estatísticas") +
+    '<small id="readout"></small>';
+  video.after(controls);
+  let seconds = 0,
+    last = 0,
+    sleep,
+    stats,
+    room,
+    host = false,
+    roomTimer,
+    active = true;
+  const flush = (end) => {
+    if (!seconds && !end) return;
+    const n = seconds;
+    seconds = 0;
+    fetch("/cinema/stats", {
+      method: "POST",
+      headers: { "X-Cinema": "1", "Content-Type": "application/json" },
+      body: JSON.stringify({ id: item.id, seconds: n, end }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+  const meter = setInterval(() => {
+    if (!video.paused && !video.seeking && video.currentTime !== last)
+      seconds++;
+    last = video.currentTime;
+    if (seconds >= 20) flush(false);
+    if (stats)
+      $("#readout").textContent =
+        video.videoWidth +
+        " × " +
+        video.videoHeight +
+        " · " +
+        (video.buffered.length
+          ? Math.max(
+              0,
+              Math.round(
+                video.buffered.end(video.buffered.length - 1) -
+                  video.currentTime,
+              ),
+            )
+          : 0) +
+        " s em buffer · " +
+        (video.getVideoPlaybackQuality?.().droppedVideoFrames || 0) +
+        " quadros perdidos";
+  }, 1000);
+  const tick = async () => {
+    if (!active || !room) return;
+    try {
+      const state = await api("room", {
+        room,
+        id: item.id,
+        publish: host,
+        time: video.currentTime,
+        playing: !video.paused,
+      });
+      if (!active || !room) return;
+      if (!host) {
+        const target =
+          state.position +
+          (state.playing ? (state.now - state.stamp) / 1000 : 0);
+        if (Math.abs(target - video.currentTime) > 1.7)
+          video.currentTime = target;
+        if (state.playing && video.paused) await video.play();
+        if (!state.playing && !video.paused) video.pause();
+      }
+      roomTimer = setTimeout(tick, 4000);
+    } catch (e) {
+      room = null;
+      toast(e.message);
+    }
+  };
+  controls.onclick = async (e) => {
+    const a = e.target.dataset.action;
+    try {
+      if (a === "back10" || a === "forward10")
+        video.currentTime = Math.max(
+          0,
+          video.currentTime + (a === "back10" ? -10 : 10),
+        );
+      if (a === "cinema") document.body.classList.toggle("theater");
+      if (a === "info") {
+        stats = !stats;
+        $("#readout").textContent = "";
+      }
+      if (a === "sleep") {
+        const mins = prompt(
+          "Pausar em quantos minutos? Use 0 para cancelar.",
+          "30",
+        );
+        if (mins === null) return;
+        if (!/^\d{1,3}$/.test(mins)) return toast("Minutos inválidos");
+        clearTimeout(sleep);
+        if (+mins) sleep = setTimeout(() => video.pause(), +mins * 60000);
+        toast(+mins ? "Pausa em " + mins + " min" : "Temporizador desligado");
+      }
+      if (a === "session") {
+        if (room) {
+          clearTimeout(roomTimer);
+          room = null;
+          e.target.textContent = "Assistir juntos";
+          return;
+        }
+        const code = prompt(
+          "Para criar uma sessão, deixe vazio. Para entrar, digite o código de quem está assistindo ao mesmo título.",
+        );
+        if (code === null) return;
+        host = !code.trim();
+        room = host
+          ? (await api("room", { id: item.id, time: video.currentTime })).room
+          : code.trim().toUpperCase();
+        e.target.textContent = "Sair · " + room;
+        tick();
+      }
+      if (a === "captions") {
+        const tracks = Array.from(video.audioTracks || []);
+        const el = dialog(
+          '<h2>Legendas e áudio</h2><p>Legenda local WebVTT</p><input type="file" accept=".vtt"><p>Cor e tamanho</p><input type="color"><input type="range" min="14" max="48"><p>Posição</p><input type="range" min="10" max="95"><p>' +
+            (tracks.length
+              ? "Faixas disponíveis"
+              : "O navegador gerencia a faixa original.") +
+            "</p>" +
+            tracks
+              .map(
+                (t, i) =>
+                  '<button data-track="' +
+                  i +
+                  '">' +
+                  esc(t.label || t.language || "Áudio " + (i + 1)) +
+                  "</button>",
+              )
+              .join(""),
+        );
+        el.querySelectorAll("[data-track]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              tracks.forEach((t, i) => (t.enabled = i === +b.dataset.track));
+              localStorage.setItem(pref("audio"), b.dataset.track);
+            }),
+        );
+        const [file, color, size, line] = el.querySelectorAll("input");
+        color.value = localStorage.getItem(pref("cue")) || "#ffffff";
+        size.value = localStorage.getItem(pref("size")) || 24;
+        line.value = localStorage.getItem(pref("line")) || 88;
+        color.oninput =
+          size.oninput =
+          line.oninput =
+            () => {
+              for (const [k, v] of Object.entries({
+                cue: color.value,
+                size: size.value,
+                line: line.value,
+              }))
+                localStorage.setItem(pref(k), v);
+              apply();
+            };
+        file.onchange = () => {
+          const f = file.files[0];
+          if (!f) return;
+          const track = document.createElement("track");
+          track.kind = "subtitles";
+          track.label = "Local";
+          track.default = true;
+          track.src = URL.createObjectURL(f);
+          video.append(track);
+          track.track.mode = "showing";
+          track.onload = apply;
+        };
+      }
+    } catch (err) {
+      toast(err.message);
+    }
+  };
+  function apply() {
+    video.style.setProperty(
+      "--cue",
+      localStorage.getItem(pref("cue")) || "#fff",
+    );
+    video.style.setProperty(
+      "--size",
+      (localStorage.getItem(pref("size")) || 24) + "px",
+    );
+    for (const track of Array.from(video.textTracks))
+      for (const cue of Array.from(track.cues || [])) {
+        cue.snapToLines = false;
+        cue.line = Number(localStorage.getItem(pref("line")) || 88);
+      }
+  }
+  apply();
+  video.addEventListener("loadedmetadata", () => {
+    const track = video.audioTracks?.[localStorage.getItem(pref("audio"))];
+    if (track) track.enabled = true;
+  });
+  video.addEventListener("ended", () => flush(true));
+  const hide = () => flush(false);
+  window.addEventListener("pagehide", hide);
+  cleanup = () => {
+    active = false;
+    flush(false);
+    window.removeEventListener("pagehide", hide);
+    clearInterval(meter);
+    clearTimeout(sleep);
+    clearTimeout(roomTimer);
+    document.body.classList.remove("theater");
+    video.pause();
+    video.querySelectorAll("track").forEach((t) => URL.revokeObjectURL(t.src));
+  };
+}
+
 function start() {
   if (me && !me.owner && location.pathname === "/gestao")
     return draw(
@@ -163,13 +671,22 @@ function avatar(i) {
   );
 }
 function profiles() {
+  screen = "profiles";
+  locked = api("lock", {}).catch(() => {});
   history.replaceState({}, "", "/");
   profile = null;
   draw(
     '<div class="profiles stack"><span class="tag">Symples Play</span><h1>Quem vai assistir?</h1><div class="faces">' +
       me.profiles
         .map((p) =>
-          button("choose", avatar(p.avatar) + esc(p.name), p.id, "face"),
+          button(
+            "choose",
+            avatar(p.avatar) +
+              esc(p.name) +
+              (p.locked ? " · PIN" : p.kids ? " · Infantil" : ""),
+            p.id,
+            "face",
+          ),
         )
         .join("") +
       "</div>" +
@@ -218,6 +735,7 @@ function artwork(item, large = false) {
 const title = (i) => esc(i.title.replace(/\.(mp4|mkv|webm|avi)$/i, ""));
 const links = () =>
   button("home", "Início") +
+  button("explore", "Explorar") +
   button("liked", "Minha lista") +
   button("wish", "Pedidos") +
   button("profiles", "◉ " + esc(profile.name));
@@ -261,6 +779,9 @@ function hero(i) {
   const facts = [
     i.kind === "Episode" ? "Série · T" + i.season + " E" + i.episode : "Filme",
     year,
+    m.extra?.runtime ? m.extra.runtime + " min" : "",
+    m.extra?.classification ? "BR " + m.extra.classification : "",
+    m.extra?.country?.[0],
     ...(m.genres || []).slice(0, 3),
   ].filter(Boolean);
   return (
@@ -268,6 +789,11 @@ function hero(i) {
     (screen === "detail" ? "full" : "") +
     '">' +
     artwork(i, true) +
+    (/^\/[\w.-]+$/.test(m.extra?.logo || "")
+      ? '<img class="wordmark" alt="" src="https://image.tmdb.org/t/p/w500' +
+        esc(m.extra.logo) +
+        '">'
+      : "") +
     '<div class="line">' +
     (m.voteAverage
       ? '<strong class="score">★ ' +
@@ -284,6 +810,9 @@ function hero(i) {
     "<p>" +
     esc(i.info) +
     '</p><div class="line">' +
+    (m.extra?.trailer && !profile.kids
+      ? button("trailer", "Trailer", i.id)
+      : "") +
     button("play", i.position ? "▶ Continuar" : "▶ Assistir", i.id, "hot") +
     button("like", i.liked ? "✓ Na minha lista" : "+ Minha lista", i.id) +
     (screen === "detail" ? "" : button("detail", "Detalhes", i.id)) +
@@ -308,7 +837,7 @@ function hero(i) {
                       '">'
                     : "<span>" + esc(p.Name.slice(0, 1)) + "</span>") +
                   "<b>" +
-                  esc(p.Name) +
+                  button("actor", esc(p.Name), p.Name) +
                   "</b><small>" +
                   esc(p.Role) +
                   "</small></div>",
@@ -354,7 +883,17 @@ function home(type = "home") {
         : list.length
           ? hero(keep[0] || list[0]) +
             row("Continuar assistindo", keep) +
-            row("Adicionados recentemente", list.slice(0, 6)) +
+            shelves() +
+            row(
+              "Adicionados recentemente",
+              list
+                .slice(0, 6)
+                .filter(
+                  (i) =>
+                    localStorage.getItem(pref("hide")) !== "on" ||
+                    !library.history.some((h) => h.item === i.id && h.ends),
+                ),
+            ) +
             row(
               "Filmes",
               list.slice(6).filter((i) => i.kind === "Movie"),
@@ -370,6 +909,19 @@ function home(type = "home") {
       "</div>",
     links(),
   );
+  if (
+    type === "home" &&
+    list.length &&
+    localStorage.getItem(pref("trailer")) === "on" &&
+    !profile.kids
+  )
+    autotrailer = setTimeout(() => {
+      if (
+        !document.hidden &&
+        !window.matchMedia("(prefers-reduced-motion:reduce)").matches
+      )
+        trailer(keep[0] || list[0], true);
+    }, 6500);
   const normal = (s) =>
     s
       .normalize("NFD")
@@ -399,6 +951,27 @@ function detail(id) {
     matches = similar(item);
   draw(
     hero(item) +
+      (item.series
+        ? row(
+            item.series,
+            sorted(
+              library.items.filter(
+                (x) => x.series === item.series && x.id !== item.id,
+              ),
+            ),
+          )
+        : item.meta?.extra?.collection
+          ? row(
+              item.meta.extra.collection,
+              sorted(
+                library.items.filter(
+                  (x) =>
+                    x.meta?.extra?.collection === item.meta.extra.collection &&
+                    x.id !== item.id,
+                ),
+              ),
+            )
+          : "") +
       (matches.length
         ? row("Por gênero ou equipe em comum", matches)
         : row(
@@ -424,6 +997,7 @@ function play(id) {
     links(),
   );
   const video = $("video");
+  enhance(video, item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
@@ -460,12 +1034,16 @@ function play(id) {
   window.onpagehide = save;
   video.onended = () => {
     save();
-    const next = library.items.find(
+    const next = sorted(library.items).find(
       (i) =>
         item.kind === "Episode" &&
-        i.parent === item.parent &&
-        i.parent &&
-        i.episode === item.episode + 1,
+        ((i.parent === item.parent &&
+          i.parent &&
+          i.episode === item.episode + 1) ||
+          (i.series &&
+            i.series === item.series &&
+            i.season === item.season + 1 &&
+            i.episode === 1)),
     );
     if (next) play(next.id);
   };
@@ -539,6 +1117,45 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const { action: a, value: v } = b.dataset;
   try {
+    if (a === "explore") {
+      await refresh();
+      explore();
+    }
+    if (a === "ambient") ambient();
+    if (a === "prefs") preferences();
+    if (a === "random" && library.items.length)
+      detail(
+        library.items[Math.floor(Math.random() * library.items.length)].id,
+      );
+    if (a === "trailer") trailer(library.items.find((i) => i.id === v));
+    if (a === "topic" || a === "actor") {
+      const found = library.items.filter(
+        (i) =>
+          i.meta?.genres?.includes(v) ||
+          i.meta?.people?.some((p) => p.Name === v),
+      );
+      const person = found
+        .flatMap((i) => i.meta.people || [])
+        .find((p) => p.Name === v && p.tmdbId);
+      const bio = person
+        ? (
+            await api("person", {
+              id: found[0].id,
+              person: person.tmdbId,
+            }).catch(() => ({}))
+          ).bio
+        : "";
+      screen = "topic";
+      draw(
+        "<h1>" +
+          esc(v) +
+          "</h1><p>" +
+          esc(bio) +
+          "</p>" +
+          row("No acervo", found),
+        links(),
+      );
+    }
     if (a === "activate") location.assign("/ativar");
     if (a === "profiles") profiles();
     if (a === "pair") await pair();
@@ -548,7 +1165,28 @@ document.addEventListener("click", async (e) => {
       location.replace("/");
     }
     if (a === "choose") {
-      profile = me.profiles.find((p) => p.id === v);
+      await locked;
+      const chosen = me.profiles.find((p) => p.id === v);
+      const pin = chosen.locked
+        ? await new Promise((resolve) => {
+            const d = dialog(
+              '<h2>PIN do perfil</h2><input type="password" inputmode="numeric" maxlength="8"><button id="unlock">Entrar</button>',
+            );
+            const input = d.querySelector("input");
+            input.focus();
+            d.querySelector("#unlock").onclick = () => {
+              resolve(input.value);
+              d.close();
+            };
+            input.onkeydown = (e) => {
+              if (e.key === "Enter") d.querySelector("#unlock").click();
+            };
+            d.addEventListener("close", () => resolve(null));
+          })
+        : "";
+      if (pin === null) return;
+      await api("enter", { profile: v, pin });
+      profile = chosen;
       await refresh();
       home();
     }
@@ -563,7 +1201,7 @@ document.addEventListener("click", async (e) => {
     if (a === "pip") await $("video").requestPictureInPicture();
     if (a === "speed") {
       const t = $("video");
-      t.playbackRate = t.playbackRate >= 2 ? 1 : t.playbackRate + 0.25;
+      t.playbackRate = t.playbackRate >= 2 ? 0.5 : t.playbackRate + 0.25;
       b.textContent = t.playbackRate + "×";
     }
     if (a === "install") {
@@ -617,6 +1255,11 @@ window.addEventListener("beforeinstallprompt", (e) => {
     nav.insertAdjacentHTML("beforeend", button("install", "Instalar"));
 });
 document.addEventListener("keydown", (e) => {
+  if (screen === "ambient") {
+    e.preventDefault();
+    home();
+    return;
+  }
   if (!e.key.startsWith("Arrow") || e.target.matches("input,video")) return;
   const els = [
     ...document.querySelectorAll("a,button,summary,input,video"),

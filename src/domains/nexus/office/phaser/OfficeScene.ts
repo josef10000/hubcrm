@@ -1,3 +1,4 @@
+import {playPosters} from "./playPosters";
 import {currentCue,venueCue} from '../world12/media16';
 import {finishFloor,venuePose,handoff} from './craft15';
 import {tableService} from "./tableService";
@@ -390,6 +391,7 @@ export class OfficeScene extends Phaser.Scene {
     this.obstacles.push(...scenery);
     if(this.kit)this.obstacles.push(...this.kit.walls);
     if(this.activityKey==='cinema'&&this.kit){
+      void playPosters(this,this.background,stretch).catch(()=>{});
       // Near edges sit in front of seated visitors, behind people in the next aisle.
       const backs=new Map<number,Phaser.GameObjects.Graphics>();
       const width=Math.max(.72*stretch,1);

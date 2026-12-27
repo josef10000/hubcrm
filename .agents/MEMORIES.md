@@ -1502,3 +1502,5 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Cinema preparado para filmes.hubsymples.com.br via CINEMA_DOMAIN. Repositório local /workspace/hub-cinema, GitHub recusou criação remota. DNS ainda não alterado.
 
 - Symples Play em integrations/driveflin/cinema. Sessões administrativas e telas pareadas têm permissões diferentes. Preserve MEDIA_KEY e DB ao publicar. Instruções no README da integração.
+
+- Symples Play 4 mantém o player em filmes.hubsymples.com.br. /media administra Google Drive e /media/vps preserva a ponte futura. Consulte integrations/driveflin/README.md para sessão, origem autorizada e testes.

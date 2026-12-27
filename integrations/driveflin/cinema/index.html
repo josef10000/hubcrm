@@ -465,6 +465,240 @@
       font-size: 12px;
       color: #aaa9bc;
     }
+    :root {
+      --coral: #ff6659;
+      color-scheme: dark;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 70% 0%, #291722, transparent 58vh), #09090d;
+    }
+    header {
+      background: linear-gradient(#09090dc9, transparent);
+      position: relative;
+      z-index: 3;
+    }
+    .brand b,
+    .tag {
+      color: var(--coral);
+    }
+    .hot,
+    button.hot {
+      background: var(--coral);
+      color: #100c0c;
+      font-weight: 800;
+    }
+    .hero.art {
+      min-height: 70svh;
+      padding: clamp(24px, 5vw, 84px);
+      border: 0;
+      border-radius: 26px;
+      box-shadow: 0 26px 75px #0006;
+    }
+    .hero.art:after {
+      background:
+        linear-gradient(0deg, #09090ded, transparent 78%),
+        linear-gradient(90deg, #09090ddd, transparent 95%);
+    }
+    .hero iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+    .wordmark {
+      width: min(33vw, 290px);
+      max-height: 100px;
+      object-fit: contain;
+      object-position: left;
+    }
+    .hero h1 {
+      letter-spacing: -0.05em;
+      font-weight: 850;
+    }
+    .tile .art {
+      aspect-ratio: 2/3;
+      border-radius: 14px;
+    }
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(158px, 43%), 1fr));
+      gap: clamp(12px, 1.6vw, 26px);
+    }
+    .tile:hover .poster,
+    .tile:focus-visible .poster {
+      transform: scale(1.065);
+    }
+    .poster {
+      transition: transform 0.45s ease;
+    }
+    .cast button {
+      background: none;
+      padding: 0;
+      color: inherit;
+      text-align: left;
+      white-space: normal;
+    }
+    dialog {
+      background: #191922;
+      color: white;
+      border: 1px solid #ffffff26;
+      border-radius: 22px;
+      max-width: 94vw;
+      max-height: 90vh;
+      padding: 24px;
+    }
+    dialog::backdrop {
+      background: #050509cc;
+      backdrop-filter: blur(8px);
+    }
+    dialog iframe {
+      width: min(78vw, 980px);
+      aspect-ratio: 16/9;
+      display: block;
+      border: none;
+    }
+    .close {
+      float: right;
+    }
+    video::cue {
+      color: var(--cue);
+      font-size: var(--size);
+    }
+    .theater header,
+    .theater footer,
+    .theater h2 {
+      display: none;
+    }
+    .theater main {
+      width: 100%;
+      max-width: none;
+      padding: 0;
+    }
+    .theater video {
+      width: 100%;
+      height: 85vh;
+      background: black;
+    }
+    .tools button {
+      font-size: 0.84rem;
+    }
+    .ambient.art {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      border-radius: 0;
+      display: grid;
+      align-content: end;
+      padding: 7vw;
+      background: #151524;
+      cursor: pointer;
+    }
+    .ambient > div:last-child {
+      font-size: clamp(30px, 5vw, 90px);
+      text-shadow: 0 2px 20px black;
+    }
+    .ambient small {
+      font-size: 14px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      main > *,
+      .brand {
+        animation: arrival 0.42s ease-out;
+      }
+      .ambient .poster {
+        animation: travel 22s ease-in-out forwards;
+      }
+      @keyframes arrival {
+        from {
+          opacity: 0.4;
+          transform: translateY(7px);
+        }
+      }
+      @keyframes travel {
+        to {
+          transform: scale(1.1);
+        }
+      }
+    }
+    @media (max-width: 680px) {
+      .hero.art {
+        min-height: 54svh;
+      }
+      .hero h1 {
+        font-size: 2rem;
+      }
+      .tools {
+        gap: 5px;
+      }
+      header {
+        flex-wrap: wrap;
+      }
+      nav {
+        flex-wrap: wrap;
+      }
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .transport div {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .transport canvas {
+      position: absolute;
+      bottom: 32px;
+      border-radius: 9px;
+      box-shadow: 0 6px 30px #000;
+    }
+    .transport input {
+      accent-color: var(--coral);
+      width: 100%;
+      padding: 0;
+      min-width: 0;
+    }
+    section:fullscreen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #000;
+      padding: 12px;
+      overflow: auto;
+    }
+    section:fullscreen video {
+      max-height: 74vh;
+      flex: 1;
+      min-height: 0;
+    }
+    section:fullscreen h2 {
+      display: none;
+    }
+    .quiet .line,
+    .quiet .transport {
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    :focus-visible {
+      outline: 3px solid var(--coral);
+      outline-offset: 3px;
+    }
+    @media (max-width: 540px) {
+      .transport {
+        gap: 5px;
+      }
+      .transport button {
+        padding: 9px;
+      }
+    }
   </style>
   <header>
     <a class="brand" href="/"

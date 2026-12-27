@@ -270,3 +270,8 @@
     max-width: 100%;
   }
 }
+.ma details{padding:14px 0;border-bottom:1px solid #ffffff17}
+.ma summary{cursor:pointer;padding:6px 0}
+.ma details form{margin-block:14px}
+.ma input[type=checkbox]{width:auto;accent-color:var(--ma)}
+.ma a:hover{color:var(--ma)}

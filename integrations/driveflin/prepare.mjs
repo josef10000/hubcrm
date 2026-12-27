@@ -41,7 +41,16 @@ src = src
     `app.get("/hub-media/health",async c=>{
     await c.env.DB.prepare("SELECT 1 FROM Libraries LIMIT 1").all();
     c.header('Cache-Control','no-store');
-    if(c.req.query('check')==='tmdb' && c.env.TMDB_API_KEY){
+    if(c.req.query('check')==='drive'){
+      const key=new Request(new URL('/internal/quota-v4',c.req.url));
+      const cached=await caches.default.match(key);
+      if(cached)return c.json(await cached.json<any>());
+      const storage=await playQuota(c.env);
+      const result={usage:storage?.usage!=null,limit:!!storage?.limit,drive:storage?.usageInDrive!=null};
+      await caches.default.put(key,new Response(JSON.stringify(result),{headers:{'Cache-Control':'public,max-age=900'}}));
+      return c.json(result);
+    }
+    if(c.req.query('check')==='tmdb'  && c.env.TMDB_API_KEY){
       const cacheKey=new Request(new URL('/internal/tmdb-status-v3',c.req.url));
       const cached=await caches.default.match(cacheKey);
       if(cached)return c.json(await cached.json<any>());
@@ -137,7 +146,7 @@ const routes = ["/", "/ativar", "/gestao"].map(
     JSON.stringify(path) +
     ',c=>{c.header("Cache-Control","no-store");c.header("Referrer-Policy","no-referrer");c.header("Content-Security-Policy",' +
     JSON.stringify(
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://image.tmdb.org; media-src 'self' blob:; frame-ancestors 'none'",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://image.tmdb.org; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
     ) +
     ");return c.html(playPage)})",
 );
@@ -238,4 +247,61 @@ writeFileSync(
       /\/\/ Fallback if details fail[^]*?row.Id\).run\(\);/,
       "continue;",
     ),
+);
+
+// Keep Jellyfin's legacy CORS separate from credentialed administration.
+const entry = read("src/index.ts");
+const corsStart = entry.indexOf('app.use(\n  "*",\n  cors({');
+if (corsStart < 0) throw Error("CORS middleware not found");
+writeFileSync(
+  "src/index.ts",
+  entry.slice(0, corsStart) +
+    `
+const hubOrigin='https://hubcrm.hubsymples.com.br';
+app.use('/cinema/*',async(c,next)=>{
+ if(c.req.header('Origin')!==hubOrigin)return next();
+ if(!['manage','sync','done','profile','edit','remove','revoke','correct','family','style','lookup','city','images','art'].includes(c.req.path.slice(8)))return c.text('Forbidden',403);
+ if(c.req.method!=='OPTIONS')await next();
+ const headers=new Headers(c.req.method==='OPTIONS'?{}:c.res.headers);
+ headers.set('Access-Control-Allow-Origin',hubOrigin);
+ headers.set('Access-Control-Allow-Credentials','true');
+ headers.set('Access-Control-Allow-Headers','Content-Type,X-Cinema');
+ headers.set('Access-Control-Allow-Methods','GET,POST,OPTIONS');
+ headers.set('Vary','Origin');
+ const pre=c.req.method==='OPTIONS';
+ if(!pre){headers.forEach((v,k)=>c.res.headers.set(k,v));return;}
+ return new Response(pre?null:c.res.body,{headers,status:pre?204:c.res.status});
+});
+` +
+    entry.slice(corsStart),
+);
+writeFileSync(
+  "src/tmdb.ts",
+  read("src/tmdb.ts")
+    .replace(
+      "export interface TmdbFullDetails {",
+      "export interface TmdbFullDetails { extra?:any;",
+    )
+    .replace(
+      "append_to_response=credits",
+      "append_to_response=credits,videos,images,release_dates,content_ratings&include_image_language=pt,en,null",
+    )
+    .replace("Name: c.name,", "tmdbId:c.id, Name: c.name,")
+    .replace(
+      "      tagline: data.tagline",
+      `      extra:{
+        runtime:data.runtime||data.episode_run_time?.[0],country:data.production_countries?.map((x:any)=>x.name),
+        collection:data.belongs_to_collection?.name,logo:data.images?.logos?.[0]?.file_path,
+        trailer:data.videos?.results?.find((v:any)=>v.site==='YouTube'&&v.type==='Trailer'&&v.official)?.key,
+        classification:data.release_dates?.results?.find((x:any)=>x.iso_3166_1==='BR')?.release_dates?.find((v:any)=>v.certification)?.certification||data.content_ratings?.results?.find((x:any)=>x.iso_3166_1==='BR')?.rating
+      },
+      tagline: data.tagline`,
+    ),
+);
+writeFileSync(
+  "src/sync.ts",
+  read("src/sync.ts").replace(
+    "id: tmdbDet.id,",
+    "id: tmdbDet.id, extra:tmdbDet.extra,",
+  ),
 );

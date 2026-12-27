@@ -51,3 +51,18 @@ A página principal em https://filmes.hubsymples.com.br é o cliente próprio. O
 Guarde TMDB_API_KEY como segredo do Worker. A rota /hub-media/health indica presença da configuração. Para validar uma consulta fixa em português, use /hub-media/health?check=tmdb. A resposta de diagnóstico fica em cache por cinco minutos. Nenhum título de demonstração é inserido.
 
 A sincronização procura até dez filmes ou séries por rodada. O botão Sincronizar agora também revisita títulos marcados anteriormente como não encontrados. Use nomes como Título (2024).mp4. Recomendações comparam gêneros e pessoas do acervo disponível. As imagens são entregues pelo TMDB.
+
+## Symples Play 4 e administração em Mídia
+
+O proprietário do Hub acessa /media. A página não incorpora o player. Na primeira vez, autorize o navegador no link de administração do Symples Play, volte ao Hub e atualize. Use o mesmo perfil de navegador em https://hubcrm.hubsymples.com.br e https://filmes.hubsymples.com.br. Só o domínio de produção do Hub pode ler respostas com credenciais. O cookie permanece no domínio de filmes. O Worker confere o papel administrativo mesmo se o frontend for ignorado. Uma tela pareada por QR só pode assistir.
+
+- Armazenamento indica a cota compartilhada da conta, o uso do Drive e da lixeira. O índice mede os arquivos de vídeo conhecidos, sem deduplicar referências entre bibliotecas. Envie arquivos pelo Drive, que permanece com permissão de leitura no Worker.
+- Em Metadados, escolha o resultado correspondente do TMDB ou uma arte alternativa. A indicação de possível duplicata compara nome e tamanho. Não verifica integridade.
+- Para o modo infantil, habilite apenas títulos autorizados, proteja os outros perfis com PIN e use uma sessão espectadora na TV. O PIN não substitui a senha administrativa. A troca de perfil interrompe a autorização anterior no dispositivo.
+- Em Personalização, selecione nome, cor e a exibição opcional de cartazes nas laterais do auditório. Os cartazes dependem de sessão administrativa válida. A opção fica neste navegador.
+- No site, Explorar reúne retrospectiva, histórico, agrupamentos e preferências. Trailers oficiais usam o player externo do YouTube, com início automático opcional. Miniaturas da linha do tempo são geradas para os trechos vistos, apenas em memória.
+- Para assistir juntos, abra o mesmo título em dois aparelhos autorizados. Crie a sala em um e informe o código no outro. O anfitrião publica posição e pausa a cada quatro segundos. Salas expiram em seis horas. Esse recurso faz requisições periódicas ao Worker e D1. Não há controle remoto.
+- A rota /media/vps mantém a ponte anterior. Em Pedidos, Preparar no DaVinci transfere o título para o formulário de processamento, sem iniciar downloads. O processamento por IA, a montagem Hetzner e a transcodificação dependem de infraestrutura externa. A reprodução direta depende do suporte do navegador aos codecs e às faixas.
+- /hub-media/health?check=drive consulta presença de uso, limite e uso específico do Drive com cache de quinze minutos. Não devolve os valores privados. A tag de retorno é retorno-pre-symples-play-3. O Worker precisa ser revertido separadamente e as tabelas adicionais podem ser preservadas.
+
+Teste de regressão com Playwright em clone temporário com um vídeo, D1 descartável e Worker local na porta 8802. Defina CINEMA_DISPOSABLE_DB=yes e LOCAL_CINEMA_TEST_PASSWORD com a senha fictícia, então execute node integrations/driveflin/test-local.mjs. O teste altera apenas a base local de teste.

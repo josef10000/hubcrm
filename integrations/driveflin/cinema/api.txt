@@ -1,8 +1,26 @@
+async function playQuota(env: Bindings) {
+  const token = await new GoogleDrive(env).getAccessToken().catch(() => null);
+  const storage = token
+    ? await fetch(
+        "https://www.googleapis.com/drive/v3/about?fields=storageQuota",
+        { headers: { Authorization: "Bearer " + token } },
+      )
+        .then((r) => (r.ok ? r.json<any>() : null))
+        .then((d) => d.storageQuota)
+        .catch(() => null)
+    : null;
+  return storage;
+}
 let cinemaReady = false;
 async function cinemaSchema(db: D1Database) {
   if (cinemaReady) return;
   await db.batch(
     [
+      "CREATE TABLE IF NOT EXISTS CinemaFamily(id TEXT PRIMARY KEY)",
+      "CREATE TABLE IF NOT EXISTS CinemaPrefs(id TEXT PRIMARY KEY,kids INTEGER,pin TEXT,salt TEXT)",
+      "CREATE TABLE IF NOT EXISTS CinemaAccess(device TEXT PRIMARY KEY,profile TEXT,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS CinemaWatch(profile TEXT,item TEXT,day TEXT,seconds REAL,ends INTEGER,PRIMARY KEY(profile,item,day))",
+      "CREATE TABLE IF NOT EXISTS CinemaRooms(code TEXT PRIMARY KEY,owner TEXT,item TEXT,position REAL,playing INTEGER,stamp INTEGER,expiry INTEGER)",
       "CREATE TABLE IF NOT EXISTS CinemaDevices(id TEXT PRIMARY KEY, token TEXT UNIQUE, label TEXT, owner INTEGER, expiry INTEGER)",
       "CREATE TABLE IF NOT EXISTS CinemaPair(code TEXT PRIMARY KEY, proof TEXT, expiry INTEGER, approved INTEGER DEFAULT 0)",
       "CREATE TABLE IF NOT EXISTS CinemaProfiles(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE UNIQUE,avatar INTEGER)",
@@ -35,7 +53,7 @@ app.use("/cinema/*", async (c) => {
     c.req.header("Sec-Fetch-Site") === "cross-site" ||
     (!read &&
       (c.req.method !== "POST" ||
-        c.req.header("Origin") !== url.origin ||
+        ![url.origin, hubOrigin].includes(c.req.header("Origin") || "") ||
         c.req.header("X-Cinema") !== "1"))
   )
     return error("Origem inválida", 403);
@@ -134,13 +152,168 @@ app.use("/cinema/*", async (c) => {
     set("__Host-play", "", 0);
     return c.json({ ok: true });
   }
+  const profilesSql =
+    "SELECT p.id,p.name,p.avatar,coalesce(x.kids,0) kids,x.pin IS NOT NULL locked FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON x.id=p.id ORDER BY p.rowid";
+  const settings = async () =>
+    JSON.parse(
+      (await q(
+        "SELECT Value FROM Config WHERE Key='CinemaStyle'",
+      ).first<string>("Value")) || "{}",
+    );
+  const pinHash = async (pin: string, salt: string) => {
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(pin),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        hash: "SHA-256",
+        salt: enc.encode(salt),
+        iterations: 100000,
+      },
+      base,
+      256,
+    );
+    return btoa(String.fromCharCode(...new Uint8Array(bits)));
+  };
+  const access = await q(
+    "SELECT p.id,x.kids FROM CinemaAccess a JOIN CinemaProfiles p ON a.profile=p.id LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE a.device=? AND a.until>?",
+    device.id,
+    now,
+  ).first<{ id: string; kids: number }>();
+  if (!read && op === "lock") {
+    await q("DELETE FROM CinemaAccess WHERE device=?", device.id).run();
+    return c.json({ ok: true });
+  }
+  if (!read && op === "enter") {
+    const id = String(body.profile || "");
+    const prefs = await q(
+      "SELECT p.id,x.pin,x.salt FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE p.id=?",
+      id,
+    ).first<{ pin: string; salt: string }>();
+    if (!prefs) return error("Perfil indisponível");
+    if (prefs.pin) {
+      const k = "pin" + id + Math.floor(now / 600000);
+      const attempts = await q(
+        "INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",
+        k,
+        now + 600000,
+      ).first<number>("n");
+      if (Number(attempts) > 8) return error("Aguarde dez minutos.", 429);
+      if ((await pinHash(String(body.pin || ""), prefs.salt)) !== prefs.pin)
+        return error("PIN incorreto.", 403);
+      await q("DELETE FROM CinemaRate WHERE k=?", k).run();
+    }
+    await q(
+      "INSERT OR REPLACE INTO CinemaAccess VALUES(?,?,?)",
+      device.id,
+      id,
+      now + 86400000,
+    ).run();
+    return c.json({ ok: true });
+  }
+  if (["video", "room", "stats", "person"].includes(op)) {
+    if (!access) return error("Escolha seu perfil novamente", 403);
+    const id = String(body.id || url.searchParams.get("id") || "");
+    if (
+      op !== "video" &&
+      !(await q("SELECT Id FROM Items WHERE Id=?", id).first())
+    )
+      return error("Título indisponível");
+    if (
+      access.kids &&
+      !(await q("SELECT id FROM CinemaFamily WHERE id=?", id).first())
+    )
+      return error("Título restrito", 403);
+    if (op === "person" && !read && c.env.TMDB_API_KEY) {
+      const person = Number(body.person);
+      if (!Number.isSafeInteger(person) || person < 1)
+        return error("Pessoa inválida");
+      const key = c.env.TMDB_API_KEY.trim();
+      const r = await fetch(
+        "https://api.themoviedb.org/3/person/" +
+          person +
+          "?language=pt-BR" +
+          (key.startsWith("eyJ") ? "" : "&api_key=" + encodeURIComponent(key)),
+        {
+          headers: key.startsWith("eyJ")
+            ? { Authorization: "Bearer " + key }
+            : {},
+        },
+      );
+      if (!r.ok) return error("Biografia indisponível");
+      const data = await r.json<any>();
+      return c.json({ bio: data.biography });
+    }
+    if (op === "stats" && !read) {
+      await q(
+        "INSERT INTO CinemaWatch VALUES(?,?,?,?,?) ON CONFLICT(profile,item,day) DO UPDATE SET seconds=seconds+excluded.seconds,ends=ends+excluded.ends",
+        access.id,
+        id,
+        new Date(now - 10800000).toISOString().slice(0, 10),
+        Math.min(30, Math.max(0, Number(body.seconds) || 0)),
+        body.end ? 1 : 0,
+      ).run();
+      return c.json({ ok: true });
+    }
+    if (op === "room" && !read) {
+      const room = String(body.room || "").toUpperCase();
+      if (!room) {
+        const code = randomHex(5).toUpperCase();
+        await q("DELETE FROM CinemaRooms WHERE expiry<?", now).run();
+        await q(
+          "INSERT INTO CinemaRooms VALUES(?,?,?,?,?,?,?)",
+          code,
+          device.id,
+          id,
+          Number(body.time) || 0,
+          0,
+          now,
+          now + 21600000,
+        ).run();
+        return c.json({ room: code });
+      }
+      if (body.publish)
+        await q(
+          "UPDATE CinemaRooms SET position=?,playing=?,stamp=? WHERE code=? AND owner=? AND item=?",
+          Number(body.time) || 0,
+          body.playing ? 1 : 0,
+          now,
+          room,
+          device.id,
+          id,
+        ).run();
+      const state = await q(
+        "SELECT position,playing,stamp FROM CinemaRooms WHERE code=? AND item=? AND expiry>?",
+        room,
+        id,
+        now,
+      ).first();
+      return state
+        ? c.json({ ...state, now })
+        : error("Sessão indisponível para este vídeo.");
+    }
+  }
   if (read && op === "me")
     return c.json({
       ...device,
-      profiles: (await q("SELECT * FROM CinemaProfiles ORDER BY rowid").all())
-        .results,
+      style: await settings(),
+      profiles: (await q(profilesSql).all()).results,
     });
   if (read && op === "video") {
+    if (
+      access?.kids &&
+      !(await q(
+        "SELECT id FROM CinemaFamily WHERE id=?",
+        url.searchParams.get("id"),
+      ).first())
+    )
+      return error("Restrito", 403);
     const item = await q(
       "SELECT FileId,Name FROM Items WHERE Id=? AND Type IN ('Movie','Episode')",
       url.searchParams.get("id"),
@@ -173,6 +346,7 @@ app.use("/cinema/*", async (c) => {
   }
   if (!read && ["list", "like", "progress", "wish"].includes(op)) {
     const p = String(body.profile || "");
+    if (access?.id !== p) return error("Escolha novamente o perfil", 403);
     if (!(await q("SELECT id FROM CinemaProfiles WHERE id=?", p).first()))
       return error("Escolha um perfil.");
     if (op === "list") {
@@ -188,16 +362,36 @@ app.use("/cinema/*", async (c) => {
         ).meta.changes
       )
         c.executionCtx.waitUntil(
-          runSync({ ...c.env, CINEMA_INCREMENTAL: true }).catch(() =>
-            console.warn("Falha na atualização do cinema"),
-          ),
+          runSync({ ...c.env, CINEMA_INCREMENTAL: true })
+            .then(() =>
+              q(
+                "INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)",
+                String(Date.now()),
+              ).run(),
+            )
+            .catch(() => console.warn("Falha na atualização do cinema")),
         );
       const rows = await q(
-        "SELECT i.Id id,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL ORDER BY i.DateCreated DESC,i.Name",
+        "SELECT i.Id id,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name",
         p,
+        access.kids || 0,
       ).all();
       return c.json({
-        items: rows.results.map(({metadata,...item})=>({...item,meta:typeof metadata==="string"?JSON.parse(metadata):{}})),
+        history: (
+          await q(
+            "SELECT item,day,seconds,ends FROM CinemaWatch WHERE profile=? ORDER BY day DESC LIMIT 2000",
+            p,
+          ).all()
+        ).results,
+        top: (
+          await q(
+            "SELECT item,SUM(seconds) total FROM CinemaWatch GROUP BY item ORDER BY total DESC LIMIT 10",
+          ).all()
+        ).results,
+        items: rows.results.map(({ metadata, ...item }) => ({
+          ...item,
+          meta: typeof metadata === "string" ? JSON.parse(metadata) : {},
+        })),
         wishes: (
           await q(
             "SELECT title,status FROM CinemaWish WHERE profile=? ORDER BY created DESC",
@@ -247,21 +441,179 @@ app.use("/cinema/*", async (c) => {
   }
   if (!device.owner)
     return error("Somente o administrador pode fazer isso.", 403);
+  if (read && op === "city")
+    return c.json({
+      posters: (
+        await q(
+          "SELECT PrimaryImageFileId FROM Items WHERE Type IN ('Movie','Series') AND PrimaryImageFileId IS NOT NULL ORDER BY DateCreated DESC LIMIT 6",
+        ).all()
+      ).results,
+    });
+  if (!read && op === "style") {
+    const color = String(body.color || "");
+    if (!/^#[a-f0-9]{6}$/i.test(color)) return error("Cor inválida");
+    await q(
+      "INSERT OR REPLACE INTO Config VALUES('CinemaStyle',?)",
+      JSON.stringify({
+        color,
+        name: String(body.name || "Symples Play").slice(0, 30),
+      }),
+    ).run();
+    return c.json({ ok: true });
+  }
+  if (!read && op === "family") {
+    await q(
+      body.allow
+        ? "INSERT OR IGNORE INTO CinemaFamily VALUES(?)"
+        : "DELETE FROM CinemaFamily WHERE id=?",
+      body.id,
+    ).run();
+    return c.json({ ok: true });
+  }
+  if (!read && op === "edit") {
+    const id = String(body.id),
+      name = String(body.name || "")
+        .trim()
+        .slice(0, 24),
+      pin = String(body.pin || ""),
+      salt = randomHex(16);
+    if (!name || (pin && !/^\d{4,8}$/.test(pin)))
+      return error("Nome ou PIN inválido");
+    if (
+      await q(
+        "SELECT id FROM CinemaProfiles WHERE name=? AND id<>?",
+        name,
+        id,
+      ).first()
+    )
+      return error("Nome em uso");
+    await db.batch([
+      q(
+        "UPDATE CinemaProfiles SET name=?,avatar=? WHERE id=?",
+        name,
+        Math.abs(Number(body.avatar) || 0) % 6,
+        id,
+      ),
+      q(
+        "INSERT INTO CinemaPrefs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET kids=excluded.kids,pin=CASE WHEN ? THEN excluded.pin ELSE pin END,salt=CASE WHEN ? THEN excluded.salt ELSE salt END",
+        id,
+        body.kids ? 1 : 0,
+        pin ? await pinHash(pin, salt) : null,
+        salt,
+        pin || body.clear ? 1 : 0,
+        pin || body.clear ? 1 : 0,
+      ),
+      q("DELETE FROM CinemaAccess WHERE profile=?", id),
+    ]);
+    return c.json({ ok: true });
+  }
+  if (!read && op === "remove" && body.id !== "home") {
+    await db.batch(
+      ["CinemaState", "CinemaWish", "CinemaWatch", "CinemaAccess"]
+        .map((t) => q("DELETE FROM " + t + " WHERE profile=?", body.id))
+        .concat([
+          q("DELETE FROM CinemaPrefs WHERE id=?", body.id),
+          q("DELETE FROM CinemaProfiles WHERE id=?", body.id),
+        ]),
+    );
+    return c.json({ ok: true });
+  }
+  if (!read && ["images", "art"].includes(op)) {
+    const row = await q(
+      "SELECT Type,TmdbId FROM Items WHERE Id=?",
+      body.id,
+    ).first<{ Type: string; TmdbId: string }>();
+    if (!row || !(Number(row.TmdbId) > 0) || !c.env.TMDB_API_KEY)
+      return error("Identifique primeiro no TMDB");
+    const images = await getTmdbImages(
+      c.env.TMDB_API_KEY,
+      Number(row.TmdbId),
+      row.Type === "Series" ? "Series" : "Movie",
+    );
+    if (op === "images")
+      return c.json({
+        images: ["Primary", "Backdrop"].flatMap((t) =>
+          images.filter((i) => i.type === t).slice(0, 12),
+        ),
+      });
+    const chosen = images.find(
+      (i) => i.url === body.url && i.type === body.type,
+    );
+    if (!chosen) return error("Imagem indisponível");
+    await q(
+      "UPDATE Items SET " +
+        (chosen.type === "Primary"
+          ? "PrimaryImageFileId"
+          : "BackdropImageFileId") +
+        "=? WHERE Id=?",
+      chosen.url,
+      body.id,
+    ).run();
+    return c.json({ ok: true });
+  }
+  if (!read && ["lookup", "correct"].includes(op)) {
+    const kind = await q(
+      "SELECT Type FROM Items WHERE Id=? AND Type IN ('Movie','Series')",
+      body.id,
+    ).first<string>("Type");
+    if (!kind || !c.env.TMDB_API_KEY)
+      return error("Título ou TMDB indisponível");
+    const key = c.env.TMDB_API_KEY.trim();
+    if (op === "lookup") {
+      const path = kind === "Movie" ? "movie" : "tv";
+      const u = new URL("https://api.themoviedb.org/3/search/" + path);
+      u.searchParams.set("query", String(body.title).slice(0, 100));
+      u.searchParams.set("language", "pt-BR");
+      if (!key.startsWith("eyJ")) u.searchParams.set("api_key", key);
+      const r = await fetch(u.href, {
+        headers: key.startsWith("eyJ")
+          ? { Authorization: "Bearer " + key }
+          : {},
+      });
+      if (!r.ok) return error("Falha no TMDB", 502);
+      return c.json({
+        matches: (await r.json<any>()).results
+          .slice(0, 12)
+          .map((x: any) => ({
+            id: x.id,
+            name: x.title || x.name,
+            date: x.release_date || x.first_air_date,
+          })),
+      });
+    }
+    const d = await getTmdbDetails(
+      key,
+      Number(body.tmdb),
+      kind === "Movie" ? "Movie" : "Series",
+    );
+    if (!d) return error("Confira o ID do TMDB");
+    await q(
+      "UPDATE Items SET Name=?,Overview=?,TmdbId=?,PrimaryImageFileId=?,BackdropImageFileId=?,MediaInfo=json_set(CASE WHEN json_valid(MediaInfo) THEN MediaInfo ELSE '{}' END,'$.tmdb',json(?)) WHERE Id=?",
+      d.title,
+      d.overview,
+      String(d.id),
+      d.posterPath,
+      d.backdropPath,
+      JSON.stringify(d),
+      body.id,
+    ).run();
+    return c.json({ ok: true });
+  }
   if (read && op === "manage") {
-    const token = await new GoogleDrive(c.env)
-      .getAccessToken()
-      .catch(() => null);
-    const storage = token
-      ? await fetch(
-          "https://www.googleapis.com/drive/v3/about?fields=storageQuota",
-          { headers: { Authorization: "Bearer " + token } },
-        )
-          .then((r) => r.json<any>())
-          .then((d) => d.storageQuota)
-          .catch(() => null)
-      : null;
+    const storage = await playQuota(c.env);
     return c.json({
       storage,
+      self: device.id,
+      style: await settings(),
+      profiles: (await q(profilesSql).all()).results,
+      synced: await q(
+        "SELECT Value FROM Config WHERE Key='CinemaSuccess'",
+      ).first("Value"),
+      files: (
+        await q(
+          "SELECT Id id,Name name,Size bytes,Type kind,PrimaryImageFileId IS NOT NULL poster,TmdbId tmdb,Id IN (SELECT id FROM CinemaFamily) family FROM Items WHERE Type IN ('Movie','Episode','Series') ORDER BY Name",
+        ).all()
+      ).results,
       devices: (
         await q(
           "SELECT id,label,expiry,owner FROM CinemaDevices WHERE expiry>?",
@@ -313,6 +665,10 @@ app.use("/cinema/*", async (c) => {
       return error("Esse perfil já existe.");
   } else if (op === "sync") {
     await runSync(c.env);
+    await q(
+      "INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)",
+      String(Date.now()),
+    ).run();
   } else return error("Ação desconhecida.");
   return c.json({ ok: true });
 });
