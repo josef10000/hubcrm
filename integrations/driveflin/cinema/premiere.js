@@ -468,8 +468,8 @@ async function event12(a, v, b) {
     case "ticket17":
       ticket17(item());
       break;
+    case "world25":club17();$("#filters17").children[1].click();break;
     case "album25":album25();break;
-    case "orbit25":orbit25(item());break;
     case "club17":
       club17();
       break;
@@ -500,43 +500,16 @@ async function event12(a, v, b) {
       }
       if (paused12) $(".hero iframe")?.remove();
       break;
-    case "hub12":
-      pop12(
-        "Explorar",
-        button("home", "Início") +
-          button("movies", "Filmes") +
-          button("series", "Séries") +
-          button("tv", "Symples TV") +
-          button("studio9", "Sessões e festivais") +
-          button("album25","Ingressos e festivais")+button("club17", "Clube Symples") +
-          button("blind12", "Cinema às cegas") +
-          button("roulette", "Em família") +
-          (profile.kids ? "" : button("discover", "Descobrir")) +
-          button("explore", "Gêneros e coleções") +
-          button("universe", "Universo") +
-          button("ambient", "Cinema Particular") +
-          button("wish", "Pedidos"),
-      );
-      break;
+    case "hub12":menu251(false);break;
+    case "agenda251":agenda251();break;
+    case "plan251":book25(item());break;
+    case "backup251":backup25();break;
+    case "recap251":recap25();break;
     case "blind12":
       studio9();
       $("#blind9").click();
       break;
-    case "user12":
-      pop12(
-        profile.name,
-        button("liked", "Minha lista") +
-          button("studio9", "Sessões e listas") +
-          button("diary", "Histórico e cenas") +
-          button("explore", "Estatísticas") +
-          button("prefs", "Preferências") +
-          button("profiles", "Gerenciar ou trocar perfil") +
-          (install
-            ? button("install", "Instalar aplicativo")
-            : button("help12", "Como instalar")) +
-          button("exit", "Sair deste aparelho"),
-      );
-      break;
+    case "user12":menu251(true);break;
     case "help12":
       dialog(
         "<h2>Instalar Symples Play</h2><p>Use o menu do navegador e escolha Instalar aplicativo ou Adicionar à Tela de Início, se disponível.</p>",

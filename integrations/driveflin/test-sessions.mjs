@@ -24,3 +24,14 @@ test('canal usa apenas os títulos disponíveis',async()=>{
  customTV25(map)
  assert.deepEqual([...map.values()][0],lib.items)
 })
+
+test("agenda ordena várias sessões e preserva calendário antigo",()=>{
+ const {agendaData251,countries25}=Function('location','noteFor',source+';return {agendaData251,countries25}')({},()=> '2030-04-04T15:00')
+ const items=[{id:'movie'}]
+ const dates=agendaData251(items,[{item:'movie',type:'ticket',date:'2030-04-04T14:01'},{item:'movie',type:'ticket',date:'2030-04-04T15:09'},{type:'cancelled',date:'2030-04-04T14:30'}])
+ assert.equal(dates.length,3)
+ assert.ok(dates[1].legacy)
+ const world=JSON.parse(readFileSync(new URL('cinema/world.json',import.meta.url),'utf8'))
+ const groups=countries25(world,['Brazil','Brasil','França','USA','JP','DE'].map(n=>['Passaporte · '+n,items]))
+ assert.equal(groups.size,5)
+})

@@ -21,7 +21,7 @@ async function cinemaSchema(db: D1Database) {
     [
       "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
-      "CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayLooks(id TEXT PRIMARY KEY,photo TEXT,options TEXT)",
       "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
       "CREATE TABLE IF NOT EXISTS CinemaFamily(id TEXT PRIMARY KEY)",
@@ -54,7 +54,7 @@ app.use("/cinema/*", async (c) => {
     db = c.env.DB,
     now = Date.now();
   const read = c.req.method === "GET";
-  const error = (e: string, status: 400 | 401 | 403 | 404 | 429 | 502 = 400) =>
+  const error = (e: string, status: 400 | 401 | 403 | 404 | 409 | 429 | 502 = 400) =>
     c.json({ error: e }, status);
   c.header("Cache-Control", "private,no-store");
   if (
@@ -361,6 +361,39 @@ app.use("/cinema/*", async (c) => {
     if (!access) return error("Selecione o perfil", 403);
     const id = access.id;
     if(body.profile && body.profile!==id)return error("Perfil alterado",403);
+    if(body.vault25){
+      if(!device.owner)return error("Use a tela administradora.",403)
+      const select25="SELECT json_object('format',251,'profile',p.id,'name',p.name,'avatar',p.avatar,'photo',l.photo,'options',l.options,\n'states',(SELECT json_group_array(json_array(item,liked,position,duration,updated)) FROM CinemaState WHERE profile=p.id),\n'history',(SELECT json_group_array(json_array(item,day,seconds,ends)) FROM CinemaWatch WHERE profile=p.id),\n'notes',(SELECT json_group_array(json_array(item,kind,value,stamp)) FROM PlayNotes WHERE profile=p.id),\n'wishes',(SELECT json_group_array(json_array(id,title,status,created)) FROM CinemaWish WHERE profile=p.id)) AS payload FROM CinemaProfiles p LEFT JOIN PlayLooks l ON p.id=l.id WHERE p.id=?"
+      const action25=body.vault25
+      const copy25=async()=>String(await q(select25,id).first("payload")||"")
+      if(action25==="export"){
+        const payload=await copy25()
+        if(!payload||new TextEncoder().encode(payload).length>1750000)return error("Cópia excede o limite de 1,75 MB ou perfil indisponível.")
+        const fingerprint=await cinemaHash(payload)
+        await q("INSERT OR IGNORE INTO PlayExports(id,digest) VALUES(?,?)",id,fingerprint).run()
+        return c.json({payload})
+      }
+      if(!["restore","undo"].includes(action25))return error("Operação inválida.")
+      const data25=action25==="undo"?await q("SELECT payload FROM PlayUndo WHERE id=?",id).first("payload"):body.payload
+      if(typeof data25!=="string"||!data25)return error("Nenhuma cópia disponível.")
+      if(action25==="restore"&&!(await q("SELECT 1 FROM PlayExports WHERE id=? AND digest=?",id,await cinemaHash(data25)).first()))return error("Cópia alterada ou emitida para outro perfil.")
+      const doc25=JSON.parse(data25)
+      if(doc25.profile!==id||doc25.format!==251)return error("Perfil incompatível.")
+      const batch25=[
+        q("INSERT OR REPLACE INTO PlayUndo(id,payload) SELECT ?,payload FROM ("+select25+")",id,id),
+        q("UPDATE CinemaProfiles SET name=?,avatar=? WHERE id=?",doc25.name,doc25.avatar,id),
+        q("INSERT INTO PlayLooks(id,photo,options) VALUES(?,?,json_remove(coalesce(?, '{}'),'$.age','$.private','$.paused')) ON CONFLICT(id) DO UPDATE SET photo=excluded.photo,options=json_patch(excluded.options,json_object('age',json_extract(PlayLooks.options,'$.age'),'private',json_extract(PlayLooks.options,'$.private'),'paused',json_extract(PlayLooks.options,'$.paused')))",id,doc25.photo,doc25.options)
+      ]
+      for(const [table25,field25,columns25] of [["CinemaState","states",5],["CinemaWatch","history",4],["PlayNotes","notes",4],["CinemaWish","wishes",4]] as const){
+        const values25=Array.from({length:columns25},(_,j)=>"json_extract(value,'$["+j+"]')")
+        if(table25==="CinemaWish")values25.splice(1,0,"?")
+        else values25.unshift("?")
+        if(table25==="PlayNotes")values25[4]="CASE WHEN json_extract(value,'$[1]')='studio25' THEN "+now+" ELSE json_extract(value,'$[3]') END"
+        batch25.push(q("DELETE FROM "+table25+" WHERE profile=?",id),q("INSERT INTO "+table25+" SELECT "+values25.join(",")+" FROM json_each(?)",id,JSON.stringify(doc25[field25])))
+      }
+      try{await db.batch(batch25)}catch{return error("Não foi possível restaurar. A transação foi revertida. Confira nomes conflitantes e o tamanho dos dados.")}
+      return c.json({ok:true})
+    }
     if(body.kind==="studio25"){
       const key25=String(body.item||"");
       if(!/^[a-z0-9_-]{1,100}$/i.test(key25)||typeof body.value!=="string"||body.value.length>12000||!Number.isSafeInteger(body.version))return error("Formato inválido");
@@ -546,7 +579,7 @@ app.use("/cinema/*", async (c) => {
           "CinemaPrefs",
           "PlayLooks",
           "CinemaProfiles",
-          "PlayTrash",
+          "PlayExports","PlayUndo","PlayTrash",
         ].map((t, i) =>
           q(
             "DELETE FROM " +

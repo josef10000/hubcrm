@@ -26,9 +26,9 @@ function click25(parent,label,fn){
 function local25(date){return new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 function book25(i,entry){
  const source25=library
- const d=dialog('<small>SYMPLES PLAY　 /　 BILHETERIA</small><h2>'+title(i)+'</h2><form class="book25"><label>Data e horário local<input required type="datetime-local"></label>'+(entry?.legacy?'':'<label>Companhia ou nome da sessão<input maxlength="70" placeholder="Noite em família"></label>')+'<button class="hot">Emitir ingresso</button><p role="alert"></p></form>')
+ const d=dialog('<small>SYMPLES PLAY　 /　 BILHETERIA</small><h2>'+title(i)+'</h2><form class="book25"><label>Data e horário local<input required type="datetime-local"></label>'+(entry?.legacy?'':'<label>Companhia ou nome da sessão<input maxlength="70" placeholder="Noite em família"></label>')+'<button class="hot">Salvar agendamento</button><p role="alert"></p></form>')
  const [date,who]=d.querySelectorAll('input')
- date.value=local25(entry?new Date(entry.date):new Date(Date.now()+3600000))
+ d.classList.add('lounge251');date.min=local25(new Date());date.value=local25(entry?new Date(entry.date):new Date(Date.now()+3600000))
  if(who)who.value=entry?.who||''
  d.querySelector('form').onsubmit=async e=>{
  e.preventDefault();e.stopPropagation()
@@ -40,7 +40,7 @@ function book25(i,entry){
  const data={...entry,type:'ticket',date:dt.toISOString(),item:i.id,who:who?.value||''}
  if(entry?.legacy)await record(i.id,'calendar',data.date)
  const saved=entry?.legacy?data:await put25(data)
- d.close();ticket17(i,saved);refreshAlbum25()
+ d.close();refreshAlbum25();agenda251(saved.id)
  }catch(err){d.querySelector('[role=alert]').textContent=err.message}finally{btn.disabled=false}
  }
 }
@@ -87,6 +87,7 @@ function decorate25(d,i,e){
  if(src){const image=new Image();image.crossOrigin='anonymous';image.onload=()=>{if(d.open)paint(image)};image.src=src}
  card.prepend(canvas);d.classList.add('pass25')
  const tools=document.createElement('div');tools.className='line';card.append(tools)
+ if(!e.archive)click25(tools,'Minha agenda',()=>{d.close();agenda251(e.id)})
  click25(tools,'Baixar PNG',()=>{const a=document.createElement('a');a.href=canvas.toDataURL();a.download='ingresso-'+e.id+'.png';a.click()})
  click25(tools,'Imprimir / PDF',()=>window.print())
  click25(tools,'WhatsApp',()=>window.open('https://wa.me/?text='+encodeURIComponent(i.title+' · '+date.toLocaleString('pt-BR')+' '+url.href),'_blank','noopener'))
@@ -95,7 +96,7 @@ function decorate25(d,i,e){
  click25(tools,'Cancelar sessão',async()=>{
  if(!confirm('Cancelar esta sessão?'))return
  if(e.legacy)await record(i.id,'calendar',null);else await put25({...e,type:'cancelled'})
- d.close();refreshAlbum25();toast('Sessão cancelada')
+ d.close();refreshAlbum25();agenda251();toast('Sessão cancelada')
  })
  click25(tools,'Sala de espera',()=>{d.classList.toggle('waiting25');if(!d.querySelector('.facts25')){const p=document.createElement('p');p.className='facts25';p.textContent=[...(i.meta?.genres||[]),...(i.meta?.people||[]).slice(0,5).map(x=>x.Name)].join(' · ');card.append(p)}})
  if(i.meta?.extra?.trailer)click25(tools,'Trailer',()=>{d.close();trailer(i)})
@@ -108,15 +109,14 @@ function memory25(i,e){
 }
 function album25(){
  screen='album25'
- draw('<section class="club17"><small>SYMPLES PLAY　 /　 BILHETERIA</small><h1>Minhas sessões</h1><div class="line" id="acts25"></div></section><section id="events25"></section><div class="line"><h2>Álbum de ingressos</h2><input type="search" placeholder="Filme, mês, gênero ou companhia" aria-label="Filtrar ingressos" id="filter25"></div><div id="passes25"></div>',links())
+ draw('<section class="club17"><small>SYMPLES PLAY　 /　 CLUBE</small><h1>Festivais e memórias</h1><div class="line" id="acts25"></div></section><section id="events25"></section><div class="line"><h2>Sessões assistidas</h2><input type="search" placeholder="Filme, mês, gênero ou companhia" aria-label="Filtrar ingressos" id="filter25"></div><div id="passes25"></div>',links())
  const rows=entries25(),items=new Map(library.items.map(i=>[i.id,i])),actions=$('#acts25')
- click25(actions,'Agendar filme',()=>pick25(i=>book25(i)))
+ click25(actions,'Minha agenda',agenda251)
  click25(actions,'Criar festival',()=>program25('festival'))
  click25(actions,'Criar canal',()=>program25('channel'))
  click25(actions,'Retrospectiva',recap25)
  click25(actions,'Backup',backup25)
- const data=[...rows.filter(e=>e.type==='ticket'),...library.items.map(legacy25).filter(e=>e.date)]
- for(const x of rows.filter(e=>e.type==='archived'))click25($('#events25'),'Restaurar · '+x.name,async()=>{await put25({...x,type:x.original});album25()})
+ const data=[]
  const saved=new Map(rows.filter(x=>x.type==='memory').map(x=>[x.id,x]))
  for(const h of library.history)if(h.ends&&items.has(h.item)){
  const id='m-'+h.day+'-'+h.item
@@ -203,26 +203,6 @@ function recap25(){
  sel.onchange()
  click25(d,'Salvar retrospectiva',()=>file17('retrospectiva.txt','text/plain',d.innerText))
 }
-function orbit25(i){
- const d=dialog('<small>UNIVERSO DO FILME</small><h2>'+title(i)+'</h2><div class="orbit25"></div><section></section>')
- const tags=x=>[x.series,x.meta?.extra?.collection,...(x.meta?.people||[]).map(p=>p.Name),...(x.meta?.genres||[]),...(x.meta?.extra?.country||[])].filter(Boolean)
- const links=library.items.filter(x=>x.id!==i.id).map(x=>[x,new Set(tags(x))])
- const box=d.querySelector('.orbit25'),list=d.querySelector('section')
- for(const tag of new Set(tags(i))){
- const related=links.filter(([,set])=>set.has(tag)).map(([x])=>x).sort((a,b)=>String(a.meta?.releaseDate).localeCompare(String(b.meta?.releaseDate)))
- if(!related.length)continue
- click25(box,tag+' · '+related.length,()=>{
- list.replaceChildren()
- for(const x of related.slice(0,40)){
- const line=document.createElement('div');list.append(line)
- click25(line,x.title,()=>{d.close();detail(x.id)})
- click25(line,'Explorar →',()=>{d.close();orbit25(x)})
- }
- })
- }
- if(!box.children.length)box.textContent='Nenhuma ligação no catálogo atual.'
- box.querySelector('button')?.click()
-}
 function controls25(video,i){
  const tools=$('.tools')
  let a,b,lock
@@ -265,7 +245,9 @@ function controls25(video,i){
 }
 function backup25(){
  const d=dialog('<h2>Cópia pessoal</h2><p>Contém diário, sessões, histórico disponível, favoritos e posições. Guarde em local privado.</p>')
- click25(d,'Exportar JSON',()=>file17('symples-play.json','application/json',JSON.stringify({version:25,profile:profile.id,notes:library.notes,history:library.history,items:library.items.filter(i=>i.liked||i.position).map(({id,liked,position,duration})=>({id,liked,position,duration}))})))
+ if(me.owner)archive25(d)
+ else d.insertAdjacentHTML('beforeend','<p>Para restauração completa, use a tela administradora com este perfil ativo.</p>')
+ click25(d,'Exportar cópia parcial',()=>file17('symples-play.json','application/json',JSON.stringify({version:25,profile:profile.id,notes:library.notes,history:library.history,items:library.items.filter(i=>i.liked||i.position).map(({id,liked,position,duration})=>({id,liked,position,duration}))})))
 
  const input=document.createElement('input');input.type='file';input.accept='.json';input.setAttribute('aria-label','Cópia do perfil')
  d.append(input)
@@ -285,4 +267,161 @@ function backup25(){
  for(const v of list){if(profile?.id!==owner)throw Error('Perfil alterado');await put25(v)}
  d.close();refreshAlbum25()
  })
+}
+
+function archive25(d){
+ const id=profile.id
+ const call=(vault25,payload)=>api('personal',{profile:id,vault25,payload})
+ const box=document.createElement('section')
+ box.className='restore25'
+ box.innerHTML='<h3>Perfil completo</h3><p>A cópia inclui nome, avatar, foto, preferências, ingressos, pedidos, diário, progresso e histórico. PIN, acesso e controles parentais atuais são preservados. Limite de 1,75 MB.</p><input type="file" accept=".json" aria-label="Cópia completa"><p role="status"></p><div class="line"></div>'
+ d.append(box)
+ const input=box.querySelector('input'),status=box.querySelector('p[role]'),tools=box.querySelector('div')
+ const preview=async()=>{
+ const f=input.files[0]
+ if(!f||f.size>1750000)throw Error('Selecione uma cópia completa válida.')
+ const raw=await f.text(),data=JSON.parse(raw)
+ if(data.profile!==id||data.format!==251||!['notes','states','history','wishes'].every(k=>Array.isArray(data[k])))throw Error('Selecione uma cópia completa deste perfil.')
+ status.textContent=data.name+' · '+data.states.length+' títulos com estado salvo · '+data.history.length+' registros no histórico · '+data.notes.length+' notas · '+data.wishes.length+' pedidos'
+ return raw
+ }
+ input.onchange=()=>preview().catch(e=>status.textContent=e.message)
+ click25(tools,'Baixar perfil completo',async()=>{
+ const result=await call('export')
+ file17('perfil-'+local25(new Date()).slice(0,10)+'.json','application/json',result.payload)
+ })
+ const apply=async undo=>{
+ const raw=undo?undefined:await preview()
+ if(!confirm((undo?'Voltar à cópia anterior':'Substituir os dados atuais')+' de '+profile.name+'? Uma cópia do estado anterior ficará disponível para desfazer.'))return
+ await call(undo?'undo':'restore',raw)
+ for(const k of prefs17)localStorage.removeItem(pref(k))
+ location.replace('/')
+ }
+ click25(tools,'Restaurar perfil',()=>apply(false))
+ click25(tools,'Desfazer restauração',()=>apply(true))
+ d.insertAdjacentHTML('beforeend','<h3>Cópias parciais e antigas</h3>')
+}
+function region25(x){return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function countries25(world,filtered){
+ const names=new Map()
+ for(const country of world)for(const id of country.slice(0,5))if(id&&id!=='-99')names.set(region25(id),country)
+ for(const [alias,key] of Object.entries({eua:'us',usa:'us',uk:'gb','united states':'us','south korea':'kr','coreia do sul':'kr',inglaterra:'gb',england:'gb'}))if(names.has(key))names.set(alias,names.get(key))
+ const groups=new Map()
+ filtered.forEach(([key,items],index)=>{
+ const c=names.get(region25(key.split(' · ')[1]))
+ if(!c)return
+ if(!groups.has(c))groups.set(c,{index,items:new Set()})
+ items.forEach(i=>groups.get(c).items.add(i))
+ })
+ return groups
+}
+async function atlas25(filtered,ids,list){
+ const box=document.createElement('section')
+ box.id='atlas25';list.before(box)
+ box.innerHTML='<div class="line"><b>Passaporte cinematográfico</b><span role="status">Carregando mapa…</span></div><div class="viewport25"><svg viewBox="0 0 1080 540" aria-label="Países de produção"></svg></div><small>Coral · assistido　 Dourado · para descobrir　 Geografia · Natural Earth</small>'
+ const world=await (await fetch('/play-world.json')).json()
+ if(!box.isConnected)return
+ const svg=box.querySelector('svg'),tools=box.querySelector('.line'),status=box.querySelector('span'),view=box.querySelector('.viewport25')
+ const groups=countries25(world,filtered)
+ let visited=0,zoom=1
+ const grow=n=>{zoom=Math.max(1,Math.min(5,n));svg.style.width=zoom*100+'%';svg.style.maxWidth='none'}
+ click25(tools,'−',()=>grow(zoom-1))
+ click25(tools,'+',()=>grow(zoom+1))
+ click25(tools,'Ver mundo',()=>{grow(1);view.scrollTo(0,0)})
+ for(const country of world){
+ const path=document.createElementNS(svg.namespaceURI,'path')
+ path.setAttribute('d',country[5]);svg.append(path)
+ const g=groups.get(country)
+ if(!g)continue
+ const seen=[...g.items].filter(i=>ids.has(i.id)).length
+ if(seen)visited++
+ const name=country[1]+' · '+seen+' de '+g.items.size+' assistidos'
+ path.setAttribute('aria-label',name);path.setAttribute('tabindex','0');path.setAttribute('role','button')
+ path.setAttribute('class',seen?'visited25':'open25')
+ path.onfocus=path.onpointerenter=()=>{status.textContent=name}
+ path.onclick=()=>{
+ status.textContent=name
+ svg.querySelector('[aria-pressed=true]')?.removeAttribute('aria-pressed')
+ path.setAttribute('aria-pressed','true')
+ const films=[...g.items]
+ $('#pieces17').innerHTML=row(country[1],films.slice(0,24))
+ if(films.length>24)click25($('#pieces17'),'Ver todos',()=>moreGrid(country[1],films))
+ list.children[g.index]?.scrollIntoView({block:'nearest'})
+ }
+ path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();path.onclick()}}
+ }
+ status.textContent=visited+' de '+groups.size+' países mapeados visitados'
+}
+
+const marks251={
+ calendar:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 15h3m3 0h2',
+ film:'M3 4h18v16H3zM7 4v16m10-16v16M3 9h4m10 0h4M3 15h4m10 0h4',
+ star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',
+ heart:'M12 21L3 12C-2 4 8-1 12 7 16-1 26 4 21 12Z',
+ compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2 6-6 2 2-6Z',
+ tune:'M3 6h6m4 0h8M3 18h10m4 0h4M9 4v4h4V4zM13 16v4h4v-4z',
+ tv:'M2 5h20v13H2zM9 21h6M10 9l5 3-5 3z',
+ time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+ folder:'M2 5h8l2 3h10v12H2zM3 12h18',
+ home:'M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7',
+ exit:'M9 4H3v16h6M9 12h13m-5-5 5 5-5 5'
+}
+function icon251(name){
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(marks251[name]||icons12[name]||marks251.star)+'"/></svg>'
+}
+function menu251(personal){
+ const groups=personal?[
+ ['Seu cinema',[['agenda251','Minha agenda','calendar'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
+ ['Seu perfil',[['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
+ ]:[
+ ['Assistir',[['home','Início','home'],['movies','Filmes','film'],['series','Séries','folder'],['tv','Symples TV','tv'],['ambient','Cinema particular','star']]],
+ ['Programar',[['agenda251','Minha agenda','calendar'],['studio9','Sessões e listas','film'],['album25','Festivais e memórias','star'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['wish','Pedidos','folder']]],
+ ['Descobrir',[['world25','Passaporte','compass'],['explore','Gêneros e coleções','film'],['club17','Clube Symples','heart'],...(profile.kids?[]:[['discover','Descobrir títulos','search']])]]
+ ]
+ const d=dialog('<small>SYMPLES PLAY　 /　 '+(personal?'PERFIL':'CATÁLOGO')+'</small><h2>'+esc(personal?profile.name:'Explorar')+'</h2>'+groups.map(([label,buttons])=>'<section><h3>'+label+'</h3><div class="tiles251">'+buttons.map(([key,title,icon])=>button(key,icon251(icon)+'<span>'+title+'</span>')).join('')+'</div></section>').join(''))
+ d.classList.add('pop12','lounge251')
+}
+function agendaData251(items,rows){
+ const index=new Map(items.map(i=>[i.id,i]))
+ return [...rows.filter(e=>e.type==='ticket'),...items.map(legacy25).filter(e=>e.date)]
+ .filter(e=>Number.isFinite(Date.parse(e.date)))
+ .map(e=>({...e,movie:index.get(e.item)}))
+ .sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
+}
+function agenda251(selected){
+ const d=dialog('<small>SYMPLES PLAY　 /　 SESSÕES</small><h2>Minha agenda</h2><div class="line"></div><div class="schedule251"></div>')
+ d.classList.add('lounge251')
+ const tools=d.querySelector('.line'),list=d.querySelector('.schedule251')
+ click25(tools,'+ Agendar',()=>{d.close();pick25(i=>book25(i))}).className='hot'
+ const entries=agendaData251(library.items,entries25())
+ const now=Date.now()
+ const upcoming=entries.filter(e=>Date.parse(e.date)>=now),past=entries.filter(e=>Date.parse(e.date)<now).reverse()
+ function render(mode){
+ list.replaceChildren()
+ for(const b of tools.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+ const rows=mode==='Todas'?[...upcoming,...past]:mode==='Próximas'?upcoming:past
+ if(!rows.length)list.textContent='Nenhuma sessão neste período.'
+ let group=''
+ for(const e of rows){
+ const date=new Date(e.date),name=date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+ if(group!==name){group=name;const h=document.createElement('h3');h.textContent=name;list.append(h)}
+ const i=e.movie
+ const b=click25(list,'',()=>{d.close();ticket17(i,e)})
+ b.disabled=!i
+ b.innerHTML='<time>'+date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</time><span><b>'+(i?title(i):'Título indisponível')+'</b><small>'+esc([e.who,i&&duration9(i)?Math.ceil(duration9(i)/60)+' min':'',date<now?'Passada':''].filter(Boolean).join(' · '))+'</small></span><strong>Ingresso ›</strong>'
+ if(e.id===selected){b.classList.add('chosen251');requestAnimationFrame(()=>b.scrollIntoView({block:'nearest'}))}
+ }
+ }
+ for(const mode of ['Todas','Próximas','Passadas'])click25(tools,mode,()=>render(mode)).dataset.mode=mode
+ render('Todas')
+}
+
+function tone251(i){
+ const genres=(i.meta?.genres||[]).join(' ')
+ if(/terror|mistério|suspense/i.test(genres))return 'ruby251'
+ if(/aventura|fantasia|anima/i.test(genres))return 'gold251'
+ if(/document|natureza/i.test(genres))return 'jade251'
+ if(/ficção|espaço/i.test(genres))return 'ice251'
+ if(/romance|comédia/i.test(genres))return 'rose251'
+ return 'violet251'
 }

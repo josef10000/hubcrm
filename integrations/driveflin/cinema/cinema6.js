@@ -940,7 +940,7 @@ function ratings(item) {
       )
       .join("") +
     button("memo6", "Anotar") +
-    button("date6", "Agendar") +
+
     (item.position ? button("forget6", "Remover de continuar") : "") +
     "</div></section>"
   );
@@ -987,47 +987,6 @@ function connectDetails(item) {
         }),
     );
 }
-function universe() {
-  screen = "universe";
-  const groups = new Map();
-  for (const i of library.items)
-    for (const k of [
-      ...(i.meta?.genres || []),
-      ...(i.meta?.people || []).map((p) => p.Name),
-      i.meta?.extra?.collection,
-    ].filter(Boolean))
-      groups.set(k, [...(groups.get(k) || []), i]);
-  const top = [...groups]
-    .sort((a, b) => b[1].length - a[1].length)
-    .slice(0, 10);
-  draw(
-    '<h1>Constelação</h1><div class="orbit">' +
-      top
-        .map(
-          ([name, items], i) =>
-            '<div style="--a:' +
-            (360 * i) / top.length +
-            'deg">' +
-            button("topic", esc(name) + " · " + items.length, name) +
-            "</div>",
-        )
-        .join("") +
-      "<strong>" +
-      library.items.length +
-      ' títulos</strong></div><div id="stars"></div>',
-    links(),
-  );
-  main.querySelectorAll("[data-action=topic]").forEach(
-    (b) =>
-      (b.onclick = (e) => {
-        e.stopPropagation();
-        $("#stars").innerHTML = row(
-          b.dataset.value,
-          groups.get(b.dataset.value),
-        );
-      }),
-  );
-}
 async function events6(a, v) {
   if (a === "edit6") {
     editMode = !editMode;
@@ -1044,7 +1003,7 @@ async function events6(a, v) {
   if (a === "remote6") openRemote(results6[+v]);
   if (a === "diary") diary();
   if (a === "tv") television();
-  if (a === "universe") universe();
+
   if (a === "roulette") pick6();
   if (a === "all") moreGrid("Acervo", library.items);
   if (a === "movies" || a === "series")

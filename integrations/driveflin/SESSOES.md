@@ -1,11 +1,10 @@
-# Symples Play 25
+# Symples Play 25 · Agenda e Passaporte
 
-Em Explorar, abra Ingressos e festivais. A ficha do filme também oferece Agendar. Um perfil pode criar vários ingressos para o mesmo título. Agendamentos antigos continuam em calendar. O cancelamento dos antigos remove a nota. Apenas os ingressos novos cancelados podem ser restaurados pelo álbum. O QR contém referências à sessão e ao título. Ele não concede acesso.
+Em Explorar ou no menu do perfil, escolha Minha agenda. Use Agendar na ficha de um filme para escolher data e horário sem sessões predefinidas. Selecione uma linha na agenda para abrir o ingresso. A agenda também mostra horários antigos do calendário. O álbum de sessões assistidas fica em Festivais e memórias.
 
-Os horários novos usam ISO UTC e são exibidos no fuso do aparelho. O álbum histórico agrupa conclusões por dia e título, sem inferir um horário real. A exportação JSON inclui dados pessoais. A importação aceita sessões e memórias ausentes no mesmo perfil, sem sobrescrever registros. Votos são informados por nome no perfil do organizador.
+O Passaporte carrega cinema/world.json sob demanda. Os limites foram simplificados a partir de Natural Earth, Admin 0 Countries, escala 1:110 milhões, domínio público. Fonte https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson. Territórios sem contorno continuam na lista.
 
-O campo studio25 de PlayNotes usa gravação condicional por versão. Mantenha as notas ao retornar ao código anterior. O teste de unidade usa Node 22 e o comando node --test integrations/driveflin/test-sessions.mjs.
-
+Em Perfil, abra Cópias e restauração no dispositivo administrador. A cópia completa aceita até 1,75 MB e requer o mesmo perfil e o registro de emissão PlayExports no mesmo banco. Exporte sem editar o JSON. Restaurar substitui nome, avatar, foto, preferências, histórico, diário, agenda, pedidos, favoritos e progresso. O servidor mantém uma versão anterior no PlayUndo, em transação D1, para desfazer. PINs, controles de acesso, limite etário, pausa e privacidade atuais são mantidos. Proteja o arquivo como dado pessoal. Backups parciais antigos só permitem importar sessões e memórias ausentes. Isso não substitui um backup do D1. 
 ## Serviço opcional
 
 O adaptador deploy/media/play9.mjs usa PLAY_PROCESSOR e PLAY_PROCESSOR_TOKEN no servidor para transcode, subtitles e recommendations. Antes de habilitar, valide HTTPS, autorização, revisão humana, idempotência por id, isolamento de perfis, fila, retorno de resultados e descarte de dados pessoais. A entrega dos resultados depende de implementação no serviço. O catálogo local e as sessões funcionam com o Worker e D1 sem essas credenciais.

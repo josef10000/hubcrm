@@ -84,7 +84,6 @@ function draw(content, links = "") {
         button("tv", "Symples TV") +
         button("roulette", "Roleta em família") +
         button("diary", "Diário e calendário") +
-        button("universe", "Constelação") +
         "</div>"
       : "") + content;
   nav.innerHTML = links;
@@ -184,7 +183,7 @@ function explore() {
       button("random", "Surpreenda-me") +
       button("ambient", "Modo ambiente") +
       button("prefs", "Preferências") +
-      '</div><h2>Universo do acervo</h2><div class="line">' +
+      '</div><h2>Temas do acervo</h2><div class="line">' +
       top
         .map(([name, n]) => button("topic", esc(name) + " · " + n, name))
         .join("") +
@@ -934,7 +933,7 @@ function hero(i) {
   ].filter(Boolean);
   return (
     '<div class="hero art ' +
-    (screen === "detail" ? "full" : "") +
+    (screen === "detail" ? "full " : "") + tone251(i) +
     '">' +
     artwork(i, true) +
     (/^\/[\w.-]+$/.test(m.extra?.logo || "")
@@ -968,7 +967,7 @@ function hero(i) {
       "hot",
     ) +
     button("like", i.liked ? "✓ Na minha lista" : "+ Minha lista", i.id) +
-    (screen === "detail" ? "" : button("detail", "Detalhes", i.id)) +
+    (screen === "detail" ? button("plan251","Agendar",i.id) : button("detail", "Detalhes", i.id)) +
     "</div></div>" +
     (screen === "detail"
       ? '<section class="credits">' +
@@ -1092,7 +1091,7 @@ function detail(id) {
     button("return6", "← Voltar") +
       hero(item) +
       technical12(item) +
-      button("orbit25","Universo do filme",item.id)+actions9(item) +
+      actions9(item) +
       ratings(item) +
       extras6(item) +
       (item.series

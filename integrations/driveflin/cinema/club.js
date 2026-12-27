@@ -314,7 +314,7 @@ function club17() {
   for (const i of items) {
     const year = parseInt(i.meta?.releaseDate);
     if (year) add("Museu", Math.floor(year / 10) * 10, i);
-    for (const c of i.meta?.extra?.country || []) add("Passaporte", c, i);
+    for (const c of [i.meta?.extra?.country || []].flat()) add("Passaporte", c, i);
     for (const genre of i.meta?.genres || []) add("Gênero", genre, i);
     for (const person of i.meta?.people || [])
       if (["Director", "Actor"].includes(person.Type))
@@ -336,9 +336,6 @@ function club17() {
     [done.length >= 50, "50 títulos"],
     [countries >= 10, "Explorador mundial"],
   ];
-  const tickets = library.notes.filter(
-    (n) => n.kind === "calendar" && items.some((i) => i.id === n.item),
-  );
   draw(
     '<section class="club17"><small>SYMPLES PLAY　 /　 CLUBE</small><h1>Seu cinema em números</h1><p>' +
       done.length +
@@ -371,17 +368,7 @@ function club17() {
       ["Museu", "Passaporte", "Direção", "Elenco", "Gênero"]
         .map((t) => "<button>" + t + "</button>")
         .join("") +
-      '</div><div class="line" id="groups17"></div><div id="pieces17"></div><h2>Ingressos</h2>' +button("album25","Abrir álbum e festivais")+'<div class="line">' +
-      entries25().filter(e=>e.type==='ticket').map(e=>{
-        const movie=items.find(i=>i.id===e.item)
-        return movie?button('pass25',title(movie)+' · '+esc(new Date(e.date).toLocaleDateString('pt-BR')),e.id):''
-      }).join('')+
-      (tickets
-        .map((n) =>
-          button("ticket17", title(items.find((i) => i.id === n.item)), n.item),
-        )
-        .join("") || "") +
-      "</div>",
+      '</div><div class="line" id="groups17"></div><div id="pieces17"></div><div class="line">' +button("agenda251","Minha agenda")+button("album25","Festivais e memórias")+'</div>',
     links(),
   );
   for (const b of $("#filters17").children)
@@ -414,6 +401,8 @@ function club17() {
         list.append(x);
       }
       list.firstElementChild?.click();
+      $('#atlas25')?.remove()
+      if(b.textContent==='Passaporte')atlas25(filtered,ids,list).catch(()=>toast('Mapa indisponível. Escolha um país na lista.'))
     };
   $("#filters17 button").click();
 }

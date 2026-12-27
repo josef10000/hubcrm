@@ -164,6 +164,7 @@ for (const [path, type, data] of [
       "\n" +
       cinemaFile("club.js") + "\n" + cinemaFile("sessions.js"),
   ],
+  ["/play-world.json", "application/json", cinemaFile("world.json")],
   ["/play-qr.js", "text/javascript", cinemaFile("qr.min.js")],
   ["/play.svg", "image/svg+xml", cinemaFile("icon.svg")],
   [
