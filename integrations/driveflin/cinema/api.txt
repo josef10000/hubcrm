@@ -360,6 +360,16 @@ app.use("/cinema/*", async (c) => {
   if (!read && op === "personal") {
     if (!access) return error("Selecione o perfil", 403);
     const id = access.id;
+    if(body.profile && body.profile!==id)return error("Perfil alterado",403);
+    if(body.queue17){
+      const item=String(body.item||"")
+      if(!["hide","done"].includes(body.queue17)||!item||item.length>100)return error("Ação inválida")
+      await db.batch([
+        q("INSERT OR REPLACE INTO PlayNotes VALUES(?,?,?,?,?)",id,item,"state12",body.queue17,now),
+        q("UPDATE CinemaState SET position=0,updated=? WHERE profile=? AND item=?",now,id,item)
+      ])
+      return c.json({ok:true})
+    }
     if (body.clear) {
       if (body.clear === "history")
         await db.batch([
@@ -380,7 +390,7 @@ app.use("/cinema/*", async (c) => {
         ).run();
     }
     if (
-      ["rating", "memo", "bookmark", "calendar", "later","shelf9","state12"].includes(body.kind)
+      ["rating", "memo", "bookmark", "calendar", "later","shelf9","state12","prefs17","markers17","read17","ticket17"].includes(body.kind)
     ) {
       const item = String(body.item || "").slice(0, 100);
       const kind = String(body.kind);
@@ -586,6 +596,36 @@ app.use("/cinema/*", async (c) => {
       Authorization:
         "Bearer " + (await new GoogleDrive(c.env).getAccessToken()),
     });
+    if (url.searchParams.has("subtitles")) {
+      const base = "https://www.googleapis.com/drive/v3/files";
+      const get = async (path:string) => {
+        const res = await fetch(base + path, {headers});
+        if(!res.ok) throw Error("Drive");
+        return await res.json<any>();
+      };
+      try {
+        const movie = await get("/"+encodeURIComponent(item.FileId)+"?fields=name,parents&supportsAllDrives=true");
+        const parent=movie.parents?.[0];
+        if(!parent || !/^[\w-]+$/.test(parent))return c.json([]);
+        const stem=movie.name.replace(/\.[^.]+$/,"").normalize("NFC");
+        if(!stem)return c.json([]);
+        const key=stem.replace(/['\\]/g,"\\$&");
+        const params=new URLSearchParams({q:"'"+parent+"' in parents and trashed=false and name contains '"+key+"'",pageSize:"100",fields:"files(id,name,size)",supportsAllDrives:"true",includeItemsFromAllDrives:"true"});
+        const result=await get("?"+params);
+        const files=result.files.filter((f:any)=>{
+          const name=f.name.normalize("NFC");
+          return Number(f.size)<=5000000 && name.slice(0,stem.length)===stem && /^(?:\.[a-z]{2,3}(?:[-_][a-z]{2})?)?(?:\.forced)?\.(srt|vtt)$/i.test(name.slice(stem.length));
+        });
+        c.header("Cache-Control","private, no-store");
+        const selected=url.searchParams.get("subtitles");
+        if(selected==="list")return c.json(files.map((f:any)=>f.name));
+        const match=files.find((f:any)=>f.name===selected);
+        if(!match)return error("Legenda indisponível",404);
+        const text=await fetch(base+"/"+encodeURIComponent(match.id)+"?alt=media&supportsAllDrives=true",{headers});
+        if(!text.ok)return error("Legenda indisponível",502);
+        return c.text(await text.text());
+      }catch{return error("Falha ao consultar legendas",502)}
+    }
     const range = c.req.header("Range");
     if (range) headers.set("Range", range);
     const res = await fetch(
@@ -695,7 +735,9 @@ app.use("/cinema/*", async (c) => {
       const id = String(body.id || "");
       if (!(await q("SELECT Id FROM Items WHERE Id=?", id).first()))
         return error("Vídeo ausente");
-      if (op === "like")
+      if(op==="like" && typeof body.liked==="boolean")
+        await q("INSERT INTO CinemaState(profile,item,liked) VALUES(?,?,?) ON CONFLICT(profile,item) DO UPDATE SET liked=excluded.liked",p,id,body.liked?1:0).run();
+      else if (op === "like")
         await q(
           "INSERT INTO CinemaState(profile,item,liked) VALUES(?,?,1) ON CONFLICT(profile,item) DO UPDATE SET liked=1-liked",
           p,

@@ -258,6 +258,7 @@ function studio9() {
       (b) => (b.onclick = () => d.close()),
     );
   };
+  double17(available);
   if ($("#festival9"))
     $("#festival9").onclick = () => {
       festival9 = { profile: profile.id, queue: classics.map((i) => i.id) };
@@ -277,6 +278,10 @@ function finish9(item) {
     festival9.queue.shift();
     if (festival9.queue.length) {
       seek6 = 0;
+      if (festival9.pause) {
+        break17(festival9);
+        return true;
+      }
       play(festival9.queue[0]);
       return true;
     }

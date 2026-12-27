@@ -39,7 +39,9 @@ const opts = (p) => {
 const noteFor = (item, kind) =>
   library.notes?.find((n) => n.item === item && n.kind === kind)?.value;
 async function record(item, kind, value) {
-  await api("personal", { item, kind, value });
+  const source = library;
+  await api("personal", { profile: profile.id, item, kind, value });
+  if (source !== library) return;
   library.notes = library.notes.filter(
     (n) => n.item !== item || n.kind !== kind,
   );
@@ -694,7 +696,7 @@ function openRemote(x) {
     '<div class="remoteInfo"><h2>' +
       esc(remoteTitle(x)) +
       "</h2><p>" +
-      esc(x.info || "Sinopse indisponível.") +
+      esc(synopsis17(x) || "Sinopse indisponível.") +
       "</p><p>" +
       esc(x.date) +
       ' · Fora do acervo</p><div class="line">' +
@@ -707,7 +709,7 @@ function openRemote(x) {
     $("#order6").onclick = async () => {
       try {
         await api("wish", { profile: profile.id, title: remoteTitle(x) });
-        await refresh();
+        library.wishes.unshift({ title: remoteTitle(x), status: "Pendente" });
         d.close();
         toast("Pedido enviado para o Hub.");
       } catch (e) {
@@ -735,6 +737,7 @@ function diary() {
   const notes = library.notes.filter(
     (x) =>
       !["state12", "shelf9"].includes(x.kind) &&
+      !x.kind.endsWith("17") &&
       x.kind !== "rating" &&
       x.kind !== "avoid",
   );
@@ -912,6 +915,7 @@ function television() {
       "</div>",
     links(),
   );
+  guide17(channels, schedule);
   main.querySelectorAll(".channel").forEach(
     (b) =>
       (b.onclick = () => {
@@ -952,12 +956,12 @@ function connectDetails(item) {
           const a = b.dataset.action;
           if (a === "rate6") {
             await record(item.id, "rating", b.dataset.value);
-            detail(item.id);
+            main
+              .querySelectorAll("[data-action=rate6]")
+              .forEach((x) => x.classList.toggle("hot", x === b));
           }
           if (a === "forget6") {
-            await api("personal", { clear: "continue", item: item.id });
-            item.position = 0;
-            detail(item.id);
+            await changeQueue17(item, "hide");
           }
           if (a === "memo6" || a === "date6") {
             const d = dialog(
@@ -976,6 +980,7 @@ function connectDetails(item) {
                   value,
                 );
               d.close();
+              if (a === "date6" && value) ticket17(item);
             };
           }
         }),
@@ -1068,7 +1073,7 @@ async function events6(a, v) {
   }
   if (a === "about")
     dialog(
-      '<h2>Sobre o Symples Play</h2><p>Versão 12.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
+      '<h2>Sobre o Symples Play</h2><p>Versão 17.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
     );
 }
 

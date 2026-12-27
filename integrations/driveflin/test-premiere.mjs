@@ -44,9 +44,9 @@ test("Abertura curta, retomada, conclusão e arquivamento", () => {
     "paused,recent",
   );
   context.landing(items);
-  assert.equal(context.ids().includes("recent"), false);
-  assert.equal(context.ids().includes("paused"), false);
-  assert.equal(context.ids().includes("hidden"), false);
+  assert.equal(context.ids().includes("recent"), true);
+  assert.equal(context.ids().includes("paused"), true);
+  assert.equal(context.ids().includes("hidden"), true);
 });
 test("Uma série aparece uma vez com o próximo episódio", () => {
   context.library.history = [{ item: "e1", ends: 1 }];
@@ -74,4 +74,18 @@ test("Destaque editorial fixado e limite de cinco títulos", () => {
   context.landing(items);
   assert.equal(context.ids()[0], 25);
   assert.equal(new Set(context.ids()).size, 5);
+});
+test("Capa continua disponível com todo o acervo em andamento", () => {
+  context.me.style = {};
+  context.library.history = [];
+  context.library.notes = [];
+  const items = ["a", "b", "c"].map((id) => ({
+    id,
+    position: 60,
+    duration: 800,
+    backdrop: "/art.jpg",
+  }));
+  context.landing(items);
+  assert.equal(context.ids().join(), "a,b,c");
+  assert.equal(context.queue12(items).queue.length, 3);
 });

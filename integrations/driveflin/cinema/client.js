@@ -305,10 +305,12 @@ function preferences() {
         .join(""),
   );
   settings12(el);
+  settings17(el);
   el.onchange = (e) => {
     localStorage.setItem(pref(e.target.id), e.target.checked ? "on" : "off");
     resetIdle();
     surface12();
+    savePrefs17();
   };
 }
 function trailer(i, auto = false) {
@@ -558,6 +560,8 @@ function enhance(video, item) {
             }),
         );
         const [file, color, size, line] = el.querySelectorAll("input");
+        subtitles17(video, el, file);
+        for (const ctrl of [color, size, line]) ctrl.onchange = savePrefs17;
         color.value = localStorage.getItem(pref("cue")) || "#ffffff";
         size.value = localStorage.getItem(pref("size")) || 24;
         line.value = localStorage.getItem(pref("line")) || 88;
@@ -573,8 +577,8 @@ function enhance(video, item) {
                 localStorage.setItem(pref(k), v);
               apply();
             };
-        file.onchange = async () => {
-          const f = file.files[0];
+        file.onchange = async (event, fromDrive) => {
+          const f = fromDrive || file.files[0];
           if (!f) return;
           const track = document.createElement("track");
           track.kind = "subtitles";
@@ -841,7 +845,10 @@ async function refresh() {
       }
     data.next = part.next;
   }
-  if (profile?.id === id) library = data;
+  if (profile?.id === id) {
+    library = data;
+    syncPrefs17();
+  }
 }
 const tile = (i) =>
   button(
@@ -925,7 +932,7 @@ function hero(i) {
     "</h1>" +
     (m.tagline ? "<em>" + esc(m.tagline) + "</em>" : "") +
     "<p>" +
-    esc(i.info) +
+    esc(synopsis17(i)) +
     '</p><div class="line">' +
     (m.extra?.trailer && !profile.kids
       ? button("trailer", "Trailer", i.id)
@@ -1110,6 +1117,7 @@ function play(id) {
   deck(video, item);
   player9(video, item);
   player12(video, item);
+  player17(video, item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
@@ -1123,7 +1131,7 @@ function play(id) {
       video.currentTime = seek6 % video.duration;
       seek6 = null;
     } else if (item.position && item.position < video.duration)
-      video.currentTime = Math.max(0, item.position - 5);
+      video.currentTime = Math.max(0, item.position - rewind17(item.updated));
     if (opts(profile).lang)
       for (const t of Array.from(video.audioTracks || []))
         if (t.language === opts(profile).lang) t.enabled = true;
@@ -1271,6 +1279,8 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const { action: a, value: v } = b.dataset;
   try {
+    if (["hide12", "done12", "like", "quick12", "rate6", "forget6"].includes(a))
+      hold17 = performance.now() + 12000;
     if (await event12(a, v, b)) return;
     await events6(a, v);
     if (a === "copy9") copy9(v);
@@ -1384,11 +1394,7 @@ document.addEventListener("click", async (e) => {
       detail(v);
       palette9();
     }
-    if (a === "like") {
-      await api("like", { profile: profile.id, id: v });
-      await refresh();
-      screen === "detail" ? detail(v) : home(screen);
-    }
+    if (a === "like") await like17(v);
     if (a === "pip") await $("video").requestPictureInPicture();
     if (a === "speed") {
       const t = $("video");
@@ -1428,8 +1434,16 @@ document.onsubmit = async (e) => {
       return;
     }
     if (a === "wish") {
-      await refresh();
-      home("wish");
+      const title = String(new FormData(e.target).get("title") || "").trim();
+      if (!library.wishes.some((w) => w.title === title)) {
+        library.wishes.unshift({ title, status: "Pendente" });
+        e.target.insertAdjacentHTML(
+          "afterend",
+          "<p>" + esc(title) + " · Pendente</p>",
+        );
+      }
+      e.target.reset();
+      toast("Pedido registrado.");
       return;
     }
     me = await api("me");

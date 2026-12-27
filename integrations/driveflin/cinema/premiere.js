@@ -140,6 +140,7 @@ function settings12(el) {
       );
       b.onclick = () => {
         localStorage.setItem(pref("skin12"), b.dataset.skin);
+        savePrefs17();
         surface12();
         paint();
         tint12();
@@ -174,7 +175,9 @@ function queue12(items) {
       .map((n) => [n.item, n.value]),
   );
   const finished = (i) =>
-    state.get(i.id) === "done" || (!i.position && done.has(i.id));
+    state.get(i.id) === "done" ||
+    (!i.position && done.has(i.id)) ||
+    (i.duration > 0 && i.position >= i.duration * 0.97);
   const queue = [],
     series = new Set();
   const episodes = sorted(items.filter((i) => i.series));
@@ -193,7 +196,9 @@ function queue12(items) {
           !state.has(j.id),
       );
       if (!pick) continue;
-    } else if (!(i.position >= Math.min(30, (i.duration || 600) * 0.05)))
+    } else if (
+      !(i.position >= Math.max(5, Math.min(30, (i.duration || 600) * 0.05)))
+    )
       continue;
     if (i.series) series.add(i.series);
     queue.push(pick);
@@ -203,7 +208,9 @@ function queue12(items) {
 function rail12(name, items, resume = false) {
   if (!items.length) return "";
   return (
-    '<section class="rail12"><div><h2>' +
+    '<section class="rail12" data-rail="' +
+    (resume ? "resume" : esc(name)) +
+    '"><div><h2>' +
     esc(name) +
     "</h2>" +
     button("left12", "‹", "", "arrow12") +
@@ -261,19 +268,18 @@ function landing(items) {
     (i) =>
       !seen.has(i.id) && !finished(i) && noteFor(i.id, "state12") !== "hide",
   );
-  const ranked = suggestions(fresh);
-  const candidates = [...new Set([...ranked, ...fresh])];
-  const illustrated = candidates.filter((i) => i.backdrop || i.poster);
-  const pool = (illustrated.length ? illustrated : candidates).slice(0, 24);
-  if (!pool.length)
-    pool.push(
-      ...items.filter((i) => !seen.has(i.id) && finished(i)).slice(0, 5),
-    );
-
+  // The feature uses the catalogue in arrival order, independently of personal progress.
   const pin = items.find((i) => i.id === me.style?.focus);
-  const hour = Math.floor(Date.now() / 3600000);
-  if (pool.length) pool.push(...pool.splice(0, hour % pool.length));
-  slides12 = [...new Set([pin, ...pool].filter(Boolean))].slice(0, 5);
+  const represented = new Set(pin?.series ? [pin.series] : []),
+    recent = [];
+  for (const i of items) {
+    if (i.series && represented.has(i.series)) continue;
+    if (i.series) represented.add(i.series);
+    recent.push(i);
+  }
+  const art = recent.filter((i) => i.backdrop || i.poster);
+  slides12 = [...new Set([pin, ...art, ...recent].filter(Boolean))].slice(0, 5);
+  const ranked = suggestions(fresh);
   slide12 = 0;
   paused12 = false;
   if (slides12.length) seen.add(slides12[0].id);
@@ -286,7 +292,8 @@ function landing(items) {
   let html =
     (slides12.length ? '<div id="feature12">' + stage12() + "</div>" : "") +
     '<div id="rails12">' +
-    rail12("Continue assistindo", queue, true);
+    rail12("Continue assistindo", queue, true) +
+    rail12("Minha lista", items.filter((i) => i.liked).slice(0, 12));
   const groups = {
     personal: ["Escolhidos para você", ranked],
     recent: ["Adicionados recentemente", fresh],
@@ -301,11 +308,6 @@ function landing(items) {
     series: ["Séries", fresh.filter((i) => i.series)],
   };
   if (items.length >= 8) {
-    html += take(
-      "Minha lista",
-      items.filter((i) => i.liked),
-      6,
-    );
     for (const key of (
       me.style?.rows || "personal,recent,top,tonight,series"
     ).split(","))
@@ -330,7 +332,10 @@ function landing(items) {
 function stage12() {
   const item = slides12[slide12];
   return (
-    hero(item) +
+    hero(item).replace(
+      'loading="lazy"',
+      'loading="eager" fetchpriority="high"',
+    ) +
     (slides12.length > 1
       ? '<div class="switch12">' +
         slides12
@@ -372,7 +377,7 @@ function start12() {
   };
   host.show12 = (index) => {
     slide12 = index;
-    host.innerHTML = stage12();
+    swapStage17(host);
     change();
   };
   change();
@@ -387,6 +392,7 @@ function start12() {
       $("dialog[open]") ||
       host.querySelector(":focus-visible") ||
       host.querySelector("button:hover") ||
+      performance.now() < hold17 ||
       scrollY > 100
     )
       return;
@@ -402,6 +408,8 @@ function start12() {
       .catch(() => {});
   }
   mood12();
+  if (library.items.length >= 12)
+    $("#mood12")?.insertAdjacentHTML("afterend", roll17(library.items));
 }
 function mood12() {
   if (!$("#mood12") || !weather12?.precipitation) return;
@@ -451,6 +459,12 @@ async function event12(a, v, b) {
   if (parent) parent.close();
   const item = () => library.items.find((i) => i.id === v);
   switch (a) {
+    case "ticket17":
+      ticket17(item());
+      break;
+    case "club17":
+      club17();
+      break;
     case "find12":
       home();
       $("#search").classList.add("open12");
@@ -486,6 +500,7 @@ async function event12(a, v, b) {
           button("series", "Séries") +
           button("tv", "Symples TV") +
           button("studio9", "Sessões e festivais") +
+          button("club17", "Clube Symples") +
           button("blind12", "Cinema às cegas") +
           button("roulette", "Em família") +
           (profile.kids ? "" : button("discover", "Descobrir")) +
@@ -592,10 +607,7 @@ async function event12(a, v, b) {
       break;
     case "done12":
     case "hide12":
-      await record(v, "state12", a === "done12" ? "done" : "hide");
-      await api("personal", { clear: "continue", item: v });
-      item().position = 0;
-      home();
+      await changeQueue17(item(), a === "done12" ? "done" : "hide");
       break;
     default:
       return false;
@@ -673,7 +685,11 @@ function player12(video, item) {
     box
       .requestFullscreen?.()
       .catch(() => toast("Use o controle de tela cheia."));
-  if (setting12("blur12") !== "off" && !reduced12()) {
+  if (
+    setting12("eco17") !== "on" &&
+    setting12("blur12") !== "off" &&
+    !reduced12()
+  ) {
     const canvas = document.createElement("canvas");
     canvas.width = 48;
     canvas.height = 27;
@@ -755,6 +771,20 @@ document.addEventListener(
   "error",
   (e) => {
     const img = e.target;
+    if (
+      img instanceof HTMLImageElement &&
+      img.matches(".hero .poster") &&
+      !img.dataset.retried
+    ) {
+      const id = img.closest(".hero").querySelector("[data-action=like]")
+        ?.dataset.value;
+      const poster = library?.items.find((i) => i.id === id)?.poster;
+      if (/^\/[\w.-]+\.(jpg|png|webp)$/i.test(poster || "")) {
+        img.dataset.retried = "1";
+        img.src = "https://image.tmdb.org/t/p/w500" + poster;
+        return;
+      }
+    }
     if (img instanceof HTMLImageElement && img.matches(".poster,.wordmark"))
       img.remove();
   },

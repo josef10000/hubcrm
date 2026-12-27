@@ -1,0 +1,77 @@
+#feature12 {
+  position: relative;
+}
+#feature12 .fade17 {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  z-index: 2;
+}
+.club17,
+.ticket17 {
+  background:
+    radial-gradient(ellipse at top right, #ff73472e, transparent 70%),
+    linear-gradient(120deg, #211524, #12121a);
+  padding: clamp(1rem, 4vw, 4rem);
+  border-radius: 1.2rem;
+  margin-block: 1rem;
+}
+.ticket17 h2 {
+  border-bottom: 1px dashed #ffffff50;
+  padding-bottom: 1rem;
+}
+.club17 small,
+.ticket17 small,
+#clock17 {
+  color: #ffb991;
+  letter-spacing: 0.1em;
+}
+.club17 progress {
+  accent-color: var(--accent, #ff6a56);
+}
+#groups17,
+#filters17 {
+  flex-wrap: wrap;
+  margin-block: 1rem;
+}
+#groups17 {
+  max-height: 12rem;
+  overflow: auto;
+}
+.pause17,
+.skip17 {
+  position: absolute;
+  right: 4%;
+  z-index: 4;
+  background: #080811cf;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  color: white;
+}
+.pause17 {
+  top: 20%;
+  pointer-events: none;
+}
+.skip17 {
+  bottom: 28%;
+}
+.deck.dim17 video {
+  opacity: 0.25;
+}
+.deck.dim17:hover video {
+  opacity: 1;
+}
+.eco17 .fill12 {
+  display: none;
+}
+.eco17 .tile {
+  animation: none;
+  transition: none;
+}
+details > ol {
+  max-height: 45vh;
+  overflow: auto;
+}
+details > ol li {
+  margin: 0.35rem;
+}

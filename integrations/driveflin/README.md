@@ -108,3 +108,13 @@ O destaque alterna até cinco opções a cada 12 segundos. O filme fixado na adm
 Em Explorar, abra Sessões e festivais, Cinema Particular, TV ou Pedidos. No perfil, escolha Preferências para tema, modo TV, reprodução automática de trailers, movimento dos destaques, abertura e iluminação lateral. Essas escolhas ficam no navegador por perfil. O sino compara o acervo atual com os itens vistos no aparelho e mostra os pedidos e lembretes. Não há notificações push. O clima é opcional. Capítulos precisam estar expostos pelo navegador. A reprodução em tela cheia pode exigir uma ação do usuário.
 
 A interface continua consumindo a biblioteca autorizada do Worker. O processador opcional da versão 9 continua isolado no gateway. A fila, os destaques, o modo ambiente e os temas funcionam sem ele e não enviam histórico a modelos. Para verificar as regras de seleção, execute node --test integrations/driveflin/test-premiere.mjs. Para retornar ao código anterior, use a tag retorno-symples-play-pre-10 e republique o Worker com os mesmos vínculos e segredos. A versão anterior do Worker é d790221f-ccdf-49ce-a97a-0f186e0acdbb. Não restaure nem apague o D1.
+
+### Symples Play 17.0
+
+O destaque usa a seleção editorial e até cinco títulos no total, com prioridade para arte disponível e ordem de entrada no acervo. O progresso do perfil é independente. Teste com `node --test integrations/driveflin/test-premiere.mjs` na raiz. Ao remover o último título em andamento, favoritar e desfavoritar, confirme no navegador que a referência a `.hero` não mudou e que nenhuma requisição a `/cinema/list` foi gerada pela ação.
+
+Em Legendas e áudio, o Worker procura na mesma pasta do vídeo por nomes como `Filme.srt`, `Filme.pt-BR.srt` ou `Filme.en.vtt`. O nome base precisa coincidir. A consulta lê a primeira página de até 100 candidatos e aceita até 5 MB por legenda. Requer acesso de leitura do Drive ao vídeo e à legenda. A seleção é manual. O ajuste de tempo vale durante a reprodução.
+
+Preferências compatíveis e capítulos usam PlayNotes por perfil, sem migração de esquema. O arquivo exportado contém preferências, sem credenciais nem histórico. O agendamento gera um arquivo de calendário local. O guia de TV usa durações do catálogo.
+
+A integração opcional no Hub usa deploy/media/play9.mjs. Configure PLAY_PROCESSOR com uma origem HTTPS e PLAY_PROCESSOR_TOKEN apenas no servidor quando houver processador. O serviço deve receber POST /v1/media/jobs com Idempotency-Key e responder com um id. As operações previstas são transcode, subtitles e recommendations, sujeitas à revisão. O serviço de execução e a entrega dos resultados ao catálogo ainda dependem de integração e testes. O player funciona sem esse serviço.
