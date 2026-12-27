@@ -9,7 +9,7 @@ export const providerIds = ['vps', 'hermes', 'opencode-go', 'evolution', 'auxili
 export const providerIdSchema = z.enum(providerIds);
 export type ProviderId = z.infer<typeof providerIdSchema>;
 
-export const toolNames = ['product.read', 'icp.read', 'funnel.read', 'commerce.read', 'office.read', 'product.create_draft', 'icp.create_draft', 'funnel.create_draft', 'page.create_draft', 'idea.create', 'execution.add_note', 'coding.workspace', 'agent.delegate', 'execution.read'] as const;
+export const toolNames = ['product.read', 'icp.read', 'funnel.read', 'commerce.read', 'office.read', 'finance.read', 'product.create_draft', 'icp.create_draft', 'funnel.create_draft', 'page.create_draft', 'idea.create', 'execution.add_note', 'coding.workspace', 'agent.delegate', 'execution.read'] as const;
 export const toolNameSchema = z.enum(toolNames);
 export type ToolName = z.infer<typeof toolNameSchema>;
 

@@ -1,0 +1,19 @@
+# Hub Fiscal no Financeiro Empresarial
+
+## Uso interno
+
+Abra Financeiro → Contabilidade e informe CNPJ e mês. A competência é criada na primeira gravação. Não existe portal externo. O modo de privacidade remove a área da tela. Somente o proprietário pode gravar, consultar arquivos, exportar e encerrar. Não armazene certificados, senhas ou chaves nos anexos. O ZIP baixado não tem senha.
+
+- Em Lançamentos escolha uma movimentação paga ou preencha uma partida. Revise o CNPJ, a competência, o valor e as contas. A lista de origem é de toda a organização. O vínculo por referência é único no livro, sem exclusão global entre empresas. Use referências próprias para separar taxas e ajustes. Corrija com estorno e nova partida.
+- Em Livros e resultados confira contas, Diário e Razão. Os demonstrativos refletem apenas as partidas do mês. Os saldos anteriores não migram automaticamente. Não use como balanço oficial.
+- Em Fiscal a base e alíquota são informadas pelo usuário. Fator R é uma simulação temporária. Marcar uma guia paga não movimenta dinheiro. Em Documentos vincule a referência à partida. Anexar um XML não verifica assinatura nem autoriza a nota.
+- O encerramento exige registro, documento e conferências manuais. As pendências são alertas. O bloqueio cobre os livros internos, sem paralisar recebimentos ou alterar o extrato. Reabertura exige motivo. Para o pacote em ZIP confira os valores monetários em centavos, a competência e a versão. O pacote inclui apenas os registros e arquivos incorporados.
+- No cadastro de agentes permita finance.read somente ao agente responsável. Selecione o agente em Contabilidade → Agente financeiro. O serviço exige execução interna direta autorizada e permissão específica no livro. Pode revogar mesmo com o mês fechado. O agente recebe resumo determinístico, sem anexos nem poder de escrita. A IA e execução remota dependem da conexão futura.
+
+## Limites e evolução
+
+A implementação inicial usa Firestore privado, um livro por organização, CNPJ e mês, versão otimista e auditoria em transação. Limite preventivo de 780.000 bytes serializados no livro. Arquivos separados de até 600.000 bytes. Não migrar histórico em massa para essa estrutura. Sem processamento de XML, homologação tributária, transmissão oficial, inteligência artificial ativa ou integração com software contábil nesta entrega.
+
+Para escalar, preservar o contrato interno da interface e migrar documentos para armazenamento privado e lançamentos para PostgreSQL. Conciliar saldos e quantidades antes de trocar a fonte. Um evento deve identificar organização, estabelecimento, origem, referência, versão, competência, data de liquidação e moeda. Testar repetição, devoluções parciais, disputa, correção após fechamento e repasse líquido. Evitar gerar receita duas vezes por pedido e extrato.
+
+Cada regra fiscal proposta precisa de fonte oficial, jurisdição, vigência, classificação, versão, memória de cálculo, exemplos independentes, testes e aprovação profissional. Regras sem cobertura devem permanecer indisponíveis. O primeiro recorte depende dos CNAEs, regime, município, UF, produtos e contratos reais. Nenhum dado real, documento fiscal privado ou segredo deve ser versionado no Git.

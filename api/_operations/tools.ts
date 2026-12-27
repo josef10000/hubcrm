@@ -80,7 +80,7 @@ export async function executeOperationTool(ctx: OperationToolContext): Promise<O
     if (policySnapshot.data()?.policy?.paused === true || (policySnapshot.data()?.stoppedAtMs ?? 0) >= execution.startedAtMs) throw new OperationToolError(409, 'OPERATIONS_PAUSED', 'As operações estão pausadas.');
     if (isSummary(toolName)) {
       if (execution.source !== 'hub' || execution.parentExecutionId) throw new OperationToolError(403,'OWNER_ONLY','Consulta disponível apenas para pedidos internos.');
-      return { text: await readSummary(transaction,root,toolName,(parsed.data as {id:string}).id), replayed:false };
+      return { text: await readSummary(transaction,root,toolName,(parsed.data as {id:string}).id,ctx.agentId), replayed:false };
     }
     if (toolName === 'execution.read') return { execution: await readRelatedExecution(transaction, ctx, execution), replayed: false };
     if (receipt.exists) {

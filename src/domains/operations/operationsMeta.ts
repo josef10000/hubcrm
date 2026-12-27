@@ -19,6 +19,7 @@ export const toolLabels: Record<ToolName, string> = {
   'funnel.read': 'Consultar estrutura de funil',
   'commerce.read': 'Consultar catálogo físico',
   'office.read': 'Consultar estado de um agente',
+  'finance.read': 'Consultar resumo contábil autorizado',
   'product.create_draft': 'Criar produto em rascunho', 'icp.create_draft': 'Criar perfil de ICP',
   'funnel.create_draft': 'Criar funil em rascunho', 'page.create_draft': 'Criar página em rascunho',
   'idea.create': 'Guardar ideia', 'execution.add_note': 'Registrar notas na execução', 'coding.workspace': 'Trabalhar em código',

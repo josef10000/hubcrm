@@ -1,3 +1,5 @@
+import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
+const Books58=React.lazy(()=>import('../components/Books58'));
 import {CashCalendar,useFinancialDesk} from '../components/FinancialDesk';
 import { BusinessReview } from '../components/BusinessReview';
 import { SectionNav } from '@/shared/experience/SectionNav';
@@ -24,6 +26,7 @@ import { HubSelect } from '@/shared/components/HubSelect';
 const Intelligence16 = React.lazy(()=>import('../components/Intelligence16'));
 export default function FinanceView() {
   const { user } = useAuth();
+  const {isOwner}=useOrgQueryScope();
   const { 
     newTransaction, 
     setNewTransaction, 
@@ -39,7 +42,7 @@ export default function FinanceView() {
   
   const { data: budgetsData } = useBudgets();
   const budgets = budgetsData || [];
-  const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'conciliation'>('resumo');
+  const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'conciliation' | 'books58'>('resumo');
 
   // subscribeToFinance and CRMStore listener initialization are now handled by React Query
   // Removing manual store subscriptions for finance data
@@ -151,6 +154,7 @@ export default function FinanceView() {
           <SectionNav name="Financeiro" value={activeTab} onChange={id => setActiveTab(id as typeof activeTab)} items={[
             { id: 'resumo', group: 'Operação financeira', label: 'Resumo Corporativo', icon: Activity },
             { id: 'conciliation', group: 'Operação financeira', label: 'Asaas · Categorizar', icon: Receipt },
+            ...(isOwner?[{id:'books58',group:'Operação financeira',label:'Contabilidade',icon:Receipt}]:[]),
             { id: 'dre', group: 'Resultados', label: 'DRE Gerencial', icon: PieChart },
             { id: 'roi', group: 'Resultados', label: 'ROI e inteligência', icon: PieChart },
             { id: 'fluxo', group: 'Planejamento', label: 'Fluxo de Caixa', icon: TrendingUp },
@@ -164,7 +168,7 @@ export default function FinanceView() {
           </div>
         </div>
 
-        {activeTab === 'resumo' ? (
+        {activeTab==='books58'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando livros…</p>}><Books58 key={effectiveOrgId} transactions={transactions}/></React.Suspense></PrivateChart>:activeTab === 'resumo' ? (
           <>
           {desk.controls}
           {desk.visible('review')&&<BusinessReview transactions={desk.filtered} offers={offers} />}

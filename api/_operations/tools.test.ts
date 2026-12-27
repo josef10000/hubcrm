@@ -224,3 +224,18 @@ it('limits summaries to an explicitly permitted internal request and selected fi
   await expect(read()).rejects.toMatchObject({code:'OWNER_ONLY'});
   expect(memory.writes).toBe(0);
 });
+it('limits accounting summaries to the assigned agent and omits raw documents',async()=>{
+ const task=memory.rows.get(currentPath)!;
+ task.source='hub';task.authorizedAtMs=now;task.authorizedVersion=0;
+ const id='04252011000110_2027-01';
+ const book={closed:true,agentId:'other',entries:[],checks:[],files:[{name:'confidential'}],duties:[]};
+ memory.rows.set(root+'/books58/'+id,book);
+ const read=()=>executeOperationTool(context({toolName:'finance.read',args:{id}}));
+ await expect(read()).rejects.toMatchObject({code:'TOOL_NOT_ALLOWED'});
+ book.agentId='davinci';
+ const result=await read();
+ expect(result.text).not.toContain('confidential');
+ expect(JSON.parse(result.text!)).toMatchObject({closed:true,profit:0});
+ book.agentId='';
+ await expect(read()).rejects.toMatchObject({code:'TOOL_NOT_ALLOWED'});
+});
