@@ -553,6 +553,7 @@ export function Dashboard({
               <>
                 <div>
                   <h3>{item.name}</h3>
+                  {item.kind==='Certificado'&&<p>Referência para o Fiscal · <code className="break-all select-all">{item.id}</code></p>}
                   <p>
                     {[providers18[item.provider], item.kind, item.project, environment(item)]
                       .filter(Boolean)

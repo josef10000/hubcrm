@@ -4,8 +4,8 @@ A aplicação continua no Hub Central em Financeiro → Hub Fiscal. O kit técni
 
 ## Primeiro acesso
 
-1. Informe um CNPJ e o mês. Abra a competência. Favoritar mantém o item na lista. Abrir sempre seleciona a empresa padrão e abre o mês corrente no próximo acesso. Remover da lista preserva livros e arquivos. Até 30 favoritos e 10 recentes por usuário dentro da organização.
-2. Abra Cadastro e consulta de CNPJ. Consultar envia o número à BrasilAPI. Confira com o cartão CNPJ, CCMEI, inscrição municipal e estadual. A consulta para números alfanuméricos é manual. Salve os dados. Confirme o regime em Fechamento.
+1. Para o fluxo atual consulte [Empresa e tributação](HUB148.md). O titular é a Hub Central.
+2. Configure a vigência do regime no Financeiro e abra a competência no Fiscal.
 3. Confira quais movimentos da organização pertencem ao estabelecimento. O Financeiro Pessoal requer abertura explícita. Mantenha o PIN e o modo de privacidade. Concilie e classifique antes de encerrar.
 4. Em Prontidão e declarações confira os prazos informados, relatórios, versões e o ano-calendário. A prévia DASN-SIMEI abrange MEI comum sem baixa ou mudança de regime. Confira também meses sem receita. Uma revisão aprovada registra o quadro interno com a referência informada. A entrega ocorre fora do sistema. Registre o protocolo e anexe o recibo em Documentos.
 

@@ -1489,3 +1489,5 @@ Catálogo MEI — preservar IDs xi da Tabela A. Planejamento não altera CCMEI o
 MonthlySources78 usa pagamentos da organização e, sob demanda, livro PF do proprietário respeitando PIN e privacidade. Não persistir dados PF em books58, respostas de agentes ou exportações da empresa.
 
 Fiscal 79–108 • tag retorno-pre-79.0. Books58 e Fiscal78 permanecem canônicos. Favoritos por organização/usuário, consulta BrasilAPI opcional, eventos anuais manuais e revisão DASN com conferência de versões. Consulte docs/fiscal/ESCOPO108.md antes de afirmar homologação. Não ativar envio ou expor PF ao agente. Kit via scripts/fiscal_bundle108.py.
+
+Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central por organização. Financeiro → Empresa e tributação é a origem do regime e do perfil por vigência. O Fiscal não pede o CNPJ nem usa favoritos. Não reintroduzir cadastro concorrente ou transmissão automática. Ver docs/fiscal/HUB148.md. Preservar fechamentos antigos e privacidade PF.

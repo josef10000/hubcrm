@@ -66,13 +66,19 @@ export function calendar108(b: Book) {
 export function segregate108(book: Book, month: string) {
   const revenue: Record<string, number> = {};
   let unclassified = 0;
-  const products = new Map(
-    book.fiscal?.filter((i) => i.area === 'product').map((i) => [i.values[0], i.values]),
-  );
+  const products = new Map<string, string[][]>();
+  for (const i of book.fiscal || []) {
+    if (i.area !== 'product') continue;
+    const k = JSON.stringify([i.values[0], i.values[1]]);
+    const options = products.get(k) || [];
+    options.push(i.values);
+    products.set(k, options);
+  }
   for (const e of book.entries) {
     const value = (Number(e.credit.startsWith('4.1.')) - Number(e.debit.startsWith('4.1.'))) * e.amount;
     if (!value) continue;
-    const p = products.get(e.product);
+    const candidates = products.get(JSON.stringify([e.product, e.line]));
+    const p = candidates?.length === 1 ? candidates[0] : undefined;
     if (!p || p[1] !== e.line) unclassified++;
     const label = p && p[1] === e.line ? [e.line, p[2], p[5], p[6]].join(' · ') : 'Revisar · ' + e.line;
     revenue[label] = (revenue[label] || 0) + value;

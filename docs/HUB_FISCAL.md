@@ -1,5 +1,7 @@
 # Hub Fiscal no Financeiro Empresarial
 
+[Guia atual de operação e limites da versão 148](fiscal/HUB148.md)
+
 ## Direção e operação
 
 O [plano recebido](fiscal/PLANO.md) é uma referência. Prevalece a decisão de acesso exclusivo do proprietário e consulta opcional do agente, sem portal de contador. A implantação da VPS e da IA permanece desativada.
@@ -8,13 +10,13 @@ O [plano recebido](fiscal/PLANO.md) é uma referência. Prevalece a decisão de 
 - [Fontes, casos de referência e homologação](fiscal/HOMOLOGACAO.md)
 - [Manual do agente financeiro](fiscal/AGENTE.md)
 
-Em **Inteligência fiscal**, use o seletor para abrir Diagnóstico, Empresa, Classificação de produtos, Simulador tributário e demais áreas. Simulações rápidas são transitórias. Para manter premissas, use Comparar regimes e salve o cenário. O identificador de cada cenário é único no mês. O histórico de fechamentos preserva a versão existente quando você encerra. Não há reconstrução de versões anteriores à implantação.
+Em **Inteligência fiscal**, use o seletor para abrir Diagnóstico, Classificação de produtos, Simulador tributário e demais áreas. Simulações rápidas são transitórias. Para manter premissas, use Comparar regimes e salve o cenário. O identificador de cada cenário é único no mês. O histórico de fechamentos preserva a versão existente quando você encerra. Não há reconstrução de versões anteriores à implantação.
 
 ## Uso interno
 
-Abra Financeiro → Hub Fiscal e informe CNPJ e mês. A competência é criada na primeira gravação. Não existe portal externo. O modo de privacidade remove a área da tela. Somente o proprietário pode gravar, consultar arquivos, exportar e encerrar. Não armazene certificados, senhas ou chaves nos anexos. O ZIP baixado não tem senha.
+Configure Empresa e tributação no Financeiro e abra Hub Fiscal. O mês atual abre automaticamente. A competência é criada na primeira gravação. Não existe portal externo. O modo de privacidade remove a área da tela. Somente o proprietário pode gravar, consultar arquivos, exportar e encerrar. Não armazene certificados, senhas ou chaves nos anexos. O ZIP baixado não tem senha.
 
-- Em Lançamentos escolha uma movimentação paga ou preencha uma partida. Revise o CNPJ, a competência, o valor e as contas. A lista de origem é de toda a organização. O vínculo por referência é único no livro, sem exclusão global entre empresas. Use referências próprias para separar taxas e ajustes. Corrija com estorno e nova partida.
+- Em Lançamentos escolha uma movimentação paga ou preencha uma partida. Revise a competência, o valor e as contas. A lista de origem é de toda a organização. O vínculo por referência é único no livro, sem exclusão global entre empresas. Use referências próprias para separar taxas e ajustes. Corrija com estorno e nova partida.
 - Em Livros e resultados confira contas, Diário e Razão. Os demonstrativos refletem apenas as partidas do mês. Os saldos anteriores não migram automaticamente. Não use como balanço oficial.
 - Em Tributos a base e alíquota são informadas pelo usuário. Fator R é uma simulação temporária. Marcar uma guia paga não movimenta dinheiro. Em Documentos vincule a referência à partida. Anexar um XML não verifica assinatura nem autoriza a nota.
 - O encerramento exige registro, documento e conferências manuais. As pendências são alertas. O bloqueio cobre os livros internos, sem paralisar recebimentos ou alterar o extrato. Reabertura exige motivo. Para o pacote em ZIP confira os valores monetários em centavos, a competência e a versão. O pacote inclui apenas os registros e arquivos incorporados.
@@ -30,8 +32,8 @@ Cada regra fiscal proposta precisa de fonte oficial, jurisdição, vigência, cl
 
 ## Primeira competência do MEI
 
-1. Em Financeiro → Hub Fiscal → Fechamento, confira o CNPJ e o mês, selecione MEI e use Salvar conferências.
-2. Em Inteligência fiscal → Empresa, confira a abertura, UF, município e CNAEs no CCMEI. A sugestão de SP e digitador independente é opcional e editável. Redação publicitária ou venda de software exigem verificação própria.
+1. Em Financeiro → Empresa e tributação, confirme MEI e o início da vigência.
+2. Na mesma tela, confira abertura, UF, município e CNAE no CCMEI e salve. Abra Hub Fiscal. Redação publicitária ou venda de software exigem verificação própria.
 3. Em MEI, separe receitas com e sem documento por atividade. Grave também os meses sem receita. O acumulado considera os relatórios salvos e pode estar incompleto. Confira o CSV antes da DASN-SIMEI. A meta editável não alimenta o faturamento realizado.
 4. Confira o DAS no PGMEI e registre valor e vencimento da guia em Tributos uma única vez. Os alertas de excesso exigem revisão imediata. Na mudança de regime confira a competência e o arquivamento do relatório.
 
@@ -53,4 +55,4 @@ Abra Ver Financeiro Pessoal para consultar o livro do próprio usuário no mês.
 
 ## Versões 79 a 108
 
-Veja [ativação e empresas favoritas](fiscal/INSTALACAO108.md) e [cobertura por função e pendências](fiscal/ESCOPO108.md). O novo painel está em Prontidão e declarações.
+Veja [guia histórico de integração](fiscal/INSTALACAO108.md) e [cobertura por função e pendências](fiscal/ESCOPO108.md). O novo painel está em Prontidão e declarações.

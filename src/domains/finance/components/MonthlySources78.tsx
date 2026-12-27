@@ -1,41 +1,15 @@
 import { useState, useEffect } from 'react';
-import { getDocsFromServer, and, collection, onSnapshot, or, query, where } from 'firebase/firestore';
+import { and, collection, onSnapshot, or, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useFinancePreferences, FinanceUnlock } from '../personal/FinancePreferences';
 import { useFinancePrivacy } from '../personal/useFinancePrivacy';
 import { getMonthlySummary, getEntryMonth, type LedgerEntry } from '../personal/ledger';
 import { real } from '@/shared/fiscal78';
 
-function PrivateMonth({ uid, month }: { uid: string; month: string }) {
-  const [annual, show] = useState<{ income: number; categories: Record<string, number> }>();
-  const [message, tell] = useState('');
-  async function prepare() {
-    show(undefined);
-    tell('Conferindo documentos…');
-    const year = month.slice(0, 4);
-    try {
-      const snap = await getDocsFromServer(
-        query(
-          collection(db, 'personalFinance', uid, 'entries'),
-          where('date', '>=', year + '-01-01'),
-          where('date', '<=', year + '-12-31'),
-        ),
-      );
-      const categories: Record<string, number> = Object.create(null);
-      let income = 0;
-      for (const d of snap.docs) {
-        const e = d.data() as LedgerEntry;
-        if (e.deletedAt || e.status === 'pending') continue;
-        if (e.kind === 'income') income += e.amountCents;
-        if (e.taxDeductionCategory && ['expense', 'purchase'].includes(e.kind))
-          categories[e.taxDeductionCategory] = (categories[e.taxDeductionCategory] || 0) + e.amountCents;
-      }
-      show({ income, categories });
-      tell('');
-    } catch {
-      tell('Consulta anual indisponível. Tente novamente.');
-    }
-  }
+import type { Transaction } from '@/types';
+import { Personal148 } from './Personal148';
+
+function PrivateMonth({ uid, month, paid }: { uid: string; month: string; paid?: Transaction[] }) {
   const device = useFinancePreferences(uid);
   const hidden = useFinancePrivacy(device.discreet);
   const [result, set] = useState<{ entries: LedgerEntry[]; cached: boolean } | null>();
@@ -78,26 +52,7 @@ function PrivateMonth({ uid, month }: { uid: string; month: string }) {
   );
   return (
     <div className="space-y-2">
-      <button className="text-primary-400" disabled={message.startsWith('Conferindo')} onClick={prepare}>
-        Organizar documentos para IRPF · {month.slice(0, 4)}
-      </button>
-      <p role="status">{message}</p>
-      {annual && (
-        <article className="space-y-1">
-          <p>Entradas pessoais registradas · {real(annual.income)}</p>
-          {Object.entries(annual.categories).map(([name, total]) => (
-            <p key={name}>
-              {name} · {real(total)}
-            </p>
-          ))}
-          <p>
-            Por data do lançamento, inclusive compras no cartão. Confira pagamento, titular, dependentes,
-            reembolsos e comprovantes. Separe informes de rendimentos, bens, dívidas, investimentos e
-            retiradas da empresa. Entradas não equivalem à renda tributável.
-          </p>
-          <button onClick={() => show(undefined)}>Limpar prévia anual</button>
-        </article>
-      )}
+      <Personal148 uid={uid} month={month} entries={result.entries} paid={result.cached ? undefined : paid} />
       {result.cached && (
         <p role="status">Aguardando confirmação do servidor. Os dados locais podem estar incompletos.</p>
       )}
@@ -119,6 +74,7 @@ function PrivateMonth({ uid, month }: { uid: string; month: string }) {
 export default function MonthlySources78({
   uid,
   month,
+  paid,
   received,
   spent,
   pending,
@@ -126,6 +82,7 @@ export default function MonthlySources78({
 }: {
   uid: string;
   month: string;
+  paid?: Transaction[];
   received: number;
   spent: number;
   pending: number;
@@ -141,8 +98,8 @@ export default function MonthlySources78({
         Empresa · entradas recebidas {real(received)} · saídas pagas {real(spent)}
       </p>
       <p className="text-sm">
-        Movimentos disponíveis da organização por data de pagamento. Confira o CNPJ e as taxas antes de
-        classificar. Entradas de caixa podem diferir da receita bruta.
+        Pagamentos da Hub Central por data de liquidação. Confira a origem e as taxas antes de classificar.
+        Entradas de caixa podem diferir da receita bruta.
       </p>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="text-primary-400" onClick={open}>
@@ -152,7 +109,7 @@ export default function MonthlySources78({
           {show ? 'Ocultar' : 'Ver'} Financeiro Pessoal · privado
         </button>
       </div>
-      {show && <PrivateMonth key={uid + month} uid={uid} month={month} />}
+      {show && <PrivateMonth key={uid + month} uid={uid} month={month} paid={paid} />}
     </section>
   );
 }

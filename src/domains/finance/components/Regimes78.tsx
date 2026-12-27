@@ -1,3 +1,6 @@
+import Tax148 from './Tax148';
+import { version148 } from '@/shared/tax148';
+import type { Book } from '@/shared/books58';
 import { useState } from 'react';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { irpf78, dividends78, simples78, mei78, corporate78, annexes, type Annex } from '@/shared/regimes78';
@@ -13,8 +16,23 @@ const modes = [
   'Dividendos · PF residente',
 ];
 const css = 'w-full bg-transparent rounded-lg border border-current/20 p-2';
-export function Regimes78({ month }: { month: string }) {
-  const [mode, pick] = useState(modes[0]),
+export function Regimes78({ month, book }: { month: string; book?: Book }) {
+  const version = version148(month);
+  if (!version)
+    return (
+      <section className="space-y-2">
+        <strong>Simulação indisponível em {month}</strong>
+        <p>
+          Tabelas revisadas somente para 2026. Confira as fontes e as regras vigentes antes de calcular.
+          Nenhuma alíquota foi aplicada a esta competência.
+        </p>
+      </section>
+    );
+  return <Simulator key={month + '-' + book?.regime} month={month} book={book} version={version.id} />;
+}
+function Simulator({ month, book, version }: { month: string; book?: Book; version: string }) {
+  const initial = book?.regime === 'MEI' ? 'MEI geral' : modes.find((m) => m === book?.regime) || modes[0];
+  const [mode, pick] = useState(initial),
     [annex, set] = useState<Annex>('I'),
     [values, update] = useState<string[]>([]);
   const simple = mode === modes[0],
@@ -111,10 +129,9 @@ export function Regimes78({ month }: { month: string }) {
   return (
     <section className="space-y-3">
       <p>
-        Referência de 2026 · simulação sem homologação.{' '}
-        {month.startsWith('2026')
-          ? ''
-          : 'A competência selecionada está fora do ano de referência. Use apenas para comparação histórica.'}
+        {version} · {month} · simulação sem homologação.{' '}
+        {book?.regime && 'Regime registrado no Financeiro · ' + book.regime + '. '}Trocar de cenário mantém o
+        cadastro.
       </p>
       <HubSelect
         className={css}
@@ -174,6 +191,7 @@ export function Regimes78({ month }: { month: string }) {
                 ? 'R$ 6.750 por mês, incluindo o mês de início. Use janeiro para empresa aberta em anos anteriores. Não cobre MEI caminhoneiro.'
                 : 'Informe bases já ajustadas para o regime, sem usar faturamento bruto. IRPJ de 15% e adicional de 10% sobre o excedente de R$ 20 mil por mês do período. CSLL geral de 9%. Não cobre regimes especiais, compensações ou demais tributos.'}
       </p>
+      <Tax148 key={mode} month={month} mode={mode} book={book} />
       {refs.map((n) => (
         <a
           className="block text-primary-400"

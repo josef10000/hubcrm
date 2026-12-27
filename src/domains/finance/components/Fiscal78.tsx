@@ -6,6 +6,7 @@ import {
   areas,
   sections,
   type Field78,
+  key78,
   validateItem,
   insight,
   estimate,
@@ -21,7 +22,8 @@ const field = 'block mt-1 rounded-lg w-full min-w-0 border border-current/20 bg-
 const btn = 'rounded-xl bg-primary-500/15 text-primary-400 font-semibold px-4 py-2 disabled:opacity-40';
 const labels: Record<Area78, string> = {
   profile:
-    'Dados deste estabelecimento. Confira o regime em Fechamento. A sugestão do simulador vale para a organização inteira.',
+    'Dados deste estabelecimento. Confira o regime no Financeiro. A sugestão do simulador vale para a organização inteira.',
+  accountName: 'Personalize o nome usado neste livro sem modificar a natureza contábil ou os totais.',
   product:
     'Selecione uma oferta existente ou informe o SKU. Códigos precisam de revisão por operação e destino.',
   rule: 'O registro documenta a análise humana. Nenhuma regra executável é ativada por este formulário.',
@@ -74,7 +76,7 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
   const choices = [
     ['audit', 'Diagnóstico'],
     ['engine', 'Simulador tributário'],
-    ...areas.map((a) => [a, sections[a].name]),
+    ...areas.filter((a) => a !== 'profile').map((a) => [a, sections[a].name]),
     ['sources', 'Radar e fontes oficiais'],
     ['archive', 'Histórico de fechamentos'],
     ['connections', 'Serviços externos'],
@@ -104,7 +106,7 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
           </option>
         ))}
       </HubSelect>
-      {view === 'engine' && <Regimes78 month={month} />}
+      {view === 'engine' && <Regimes78 book={book} month={month} />}
       {view === 'audit' && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -129,7 +131,7 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
       {area && (
         <>
           <p>{labels[area]}</p>
-          {['profile', 'asset', 'product'].includes(area) &&
+          {['asset', 'product', 'accountName', 'codes'].includes(area) &&
             !book.closed &&
             !editing &&
             (area !== 'profile' || !items.length) && (
@@ -139,11 +141,7 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
                   onClick={() =>
                     run(async () => {
                       const data = (await api({ op: 'prior78' })) as Item78[];
-                      carry(
-                        data.filter(
-                          (i) => i.area === area && !items.some((j) => j.values[0] === i.values[0]),
-                        ),
-                      );
+                      carry(data.filter((i) => i.area === area && !items.some((j) => key78(j) === key78(i))));
                     })
                   }
                 >
@@ -164,48 +162,16 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
                 ))}
               </>
             )}
-          {area === 'profile' && !book.closed && (
-            <div className="flex flex-wrap gap-2 items-center">
-              <button
-                className={btn}
-                onClick={() =>
-                  run(async () => {
-                    const data = (await api({ op: 'lookup108' })) as string[];
-                    if (!Array.isArray(data) || data.length !== 8) throw Error('Consulta indisponível.');
-                    const old = items[0]?.values;
-                    if (old) {
-                      for (const k of [4, 5, 7]) data[k] = old[k];
-                    }
-                    edit(true);
-                    change(data);
-                  })
-                }
-              >
-                Consultar CNPJ na BrasilAPI
-              </button>
-              <small>
-                Envia apenas o CNPJ. Confira os campos preenchidos antes de salvar. Inscrições e regime exigem
-                revisão.
-              </small>
-            </div>
-          )}
-          {area === 'profile' && !editing && !items.length && !book.closed && (
-            <button
-              className={btn}
-              onClick={() => {
-                const copy = Array.from({ length: fields.length }, (_, i) => values[i] || '');
-                copy[1] = 'SP';
-                copy[3] = '8219999';
-                change(copy);
-              }}
-            >
-              Sugerir SP e CNAE de digitador · conferir no CCMEI
-            </button>
-          )}
-          {area === 'profile' && archive?.suggestion && <p>Regime no simulador · {archive.suggestion}</p>}
           {items.map((item) => (
             <article key={item.version} className="border-b border-current/10 py-2 break-words">
-              <strong>{item.values[0]}</strong>
+              <strong>
+                {item.values[0]}{' '}
+                {area === 'product'
+                  ? item.values.slice(4, 7).join(' · ')
+                  : area === 'codes'
+                    ? item.values[2]
+                    : ''}
+              </strong>
               <p>{insight(item, month)}</p>
               <details>
                 <summary>Conferir dados · versão {item.version}</summary>
@@ -256,9 +222,14 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
                     );
                   }
                   if (
-                    !editing &&
-                    items.some((x) => x.values[0].toLowerCase() === item.values[0].toLowerCase())
+                    editing &&
+                    ['product', 'codes'].includes(area) &&
+                    !items.some((x) => key78(x) === key78(item))
                   )
+                    throw Error(
+                      'Para mudar operação, destino ou CFOP, cancele a revisão e crie um novo registro.',
+                    );
+                  if (!editing && items.some((x) => key78(x) === key78(item)))
                     throw Error('Identificador existente. Use Revisar.');
                   await save('fiscal78', { item });
                   reset();

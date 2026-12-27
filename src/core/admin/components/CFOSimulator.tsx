@@ -27,7 +27,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
   const [companyRegime, setCompanyRegime] = useState<'SIMPLES_III' | 'SIMPLES_V' | 'LUCRO_PRESUMIDO'>('SIMPLES_III');
 
   // Configurações Fiscais Oficiais (Salvas no Firestore para DRE e Financeiro real)
-  const [officialRegime, setOfficialRegime] = useState<'Simples Nacional III' | 'Simples Nacional V' | 'Lucro Presumido' | 'MEI'>('Simples Nacional III');
+  const [, setOfficialRegime] = useState<'Simples Nacional III' | 'Simples Nacional V' | 'Lucro Presumido' | 'MEI'>('Simples Nacional III');
   const [officialPorte, setOfficialPorte] = useState<'MEI' | 'ME' | 'EPP' | 'LTDA'>('LTDA');
   const [isOfficialLocked, setIsOfficialLocked] = useState<boolean>(true);
 
@@ -119,7 +119,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
   const handleSaveOfficialConfig = async () => {
     const prefRef = doc(db, 'organizations', effectiveOrgId, 'settings', 'preferences');
     await setDoc(prefRef, {
-      companyRegime: officialRegime,
+
       companyPorte: officialPorte,
       updatedAt: Date.now()
     }, { merge: true });
@@ -244,17 +244,7 @@ export default function CFOSimulator({ effectiveOrgId }: CFOSimulatorProps) {
 
             <div className="space-y-1">
               <span className="text-[10px] font-black uppercase text-gray-500 block ml-1">Regime Fiscal</span>
-              <HubSelect
-                disabled={isOfficialLocked}
-                value={officialRegime}
-                onChange={e => setOfficialRegime(e.target.value as any)}
-                className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-gray-200 focus:outline-none focus:border-primary-500 font-bold cursor-pointer mt-1 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
-              >
-                <option value="MEI" className="bg-[#0f1117] text-white">MEI (DAS Fixo Mensal)</option>
-                <option value="Simples Nacional III" className="bg-[#0f1117] text-white">Simples Nacional - Anexo III (6%)</option>
-                <option value="Simples Nacional V" className="bg-[#0f1117] text-white">Simples Nacional - Anexo V (15.5%)</option>
-                <option value="Lucro Presumido" className="bg-[#0f1117] text-white">Lucro Presumido (~15% total)</option>
-              </HubSelect>
+              <p className="text-xs">Definido em Financeiro → Empresa e tributação. Os cenários abaixo são simulações.</p>
             </div>
 
             {isOfficialLocked ? (

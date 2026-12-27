@@ -52,6 +52,7 @@ it.skipIf(!db)(
   'isolates private books, checks versions, locks and reopens',
   async () => {
     await db.collection('profiles').doc('tester58').set({ orgId: 'demo58' });
+    let financeRevision = 0;
     async function call(input: object, code = 200, actor = '') {
       let status = 200;
       const res: any = {
@@ -64,20 +65,34 @@ it.skipIf(!db)(
         end() {},
       };
       const data = await handler(
-        { method: 'POST', headers: { actor }, body: { company, month, ...input } } as any,
+        { method: 'POST', headers: { actor }, body: { financeRevision, month, ...input } } as any,
         res,
       );
       expect(status).toBe(code);
       return data;
     }
-    await call({ op: 'directory108' }, 403, 'other');
-    expect(await call({ op: 'remember108', action: 'default', name: 'Matriz' })).toMatchObject({
-      preferred: company,
-    });
-    expect(await call({ op: 'directory108' })).toMatchObject({
-      items: [{ company, favorite: true, name: 'Matriz' }],
-    });
-    expect(await call({ op: 'remember108', action: 'forget' })).toMatchObject({ preferred: '', items: [] });
+    await call({ op: 'company148' }, 403, 'other');
+    expect(await call({ op: 'company148' })).toMatchObject({ revision: 0, cnpj: '' });
+    const config = {
+      op: 'configure148',
+      from: '2026-01',
+      cnpj: company,
+      regime: 'MEI',
+      values: ['Teste', 'SP', 'São Paulo', '8219999', 'Verificar', 'Verificar', '2026-01-01', 'Caixa'],
+    };
+    await call({ op: 'read' }, 400);
+    await call({ ...config, revision: 0 });
+    await call({ ...config, revision: 0 }, 400);
+    await call({ ...config, revision: 1, from: '2027-01', regime: 'Simples Nacional' });
+    financeRevision = 2;
+    expect(await call({ op: 'read' })).toMatchObject({ regime: 'Simples Nacional', companyKey: company });
+    await call({ op: 'read', company: '11222333000181' }, 400);
+    await call({ op: 'post', version: 0, rows: [row], financeRevision: 1 }, 400);
+    await call({ op: 'settings', regime: 'MEI', version: 0, checks: [] }, 400);
+    const idle = { month: '2027-03' };
+    await call({ ...idle, op: 'idle148', reason: 'Sem operações neste período', version: 0 });
+    await call({ ...idle, op: 'settings', regime: 'Simples Nacional', checks, version: 1 });
+    expect(await call({ ...idle, op: 'close', version: 2 })).toMatchObject({ closed: true });
     const event = { op: 'record108', form: 'DEFIS', kind: 'Original', reference: 'PROTOCOLO-TESTE' };
     await call(event);
     await call(event, 400);
@@ -85,15 +100,19 @@ it.skipIf(!db)(
     expect(await call({ op: 'dossier108' })).toHaveLength(1);
     const mei = { month: '2026-11' };
     await call({ ...mei, op: 'settings', regime: 'MEI', version: 0, checks: [] });
-    await call({
-      ...mei,
-      op: 'fiscal78',
-      version: 1,
-      item: {
-        area: 'profile',
-        values: ['Teste', 'SP', 'São Paulo', '8219999', 'Verificar', 'Verificar', '2026-01-01', 'Caixa'],
+    await call(
+      {
+        ...mei,
+        op: 'fiscal78',
+        version: 1,
+        item: {
+          area: 'profile',
+          values: ['Teste', 'SP', 'São Paulo', '8219999', 'Verificar', 'Verificar', '2026-01-01', 'Caixa'],
+        },
       },
-    });
+      400,
+    );
+    await call({ ...mei, op: 'settings', regime: 'MEI', version: 1, checks: [] });
     await call({
       ...mei,
       op: 'mei78',
@@ -102,7 +121,9 @@ it.skipIf(!db)(
     });
     expect(await call({ ...mei, op: 'year78' })).toHaveLength(1);
     expect(await call({ ...mei, op: 'simple108' })).toMatchObject([{ month: mei.month, regime: 'MEI' }]);
-    const annual = await call({ ...mei, op: 'annual108' });
+    const annual = (await call({ ...mei, op: 'annual108' })) as unknown as ReturnType<
+      typeof import('../../src/shared/fiscal108').annual108
+    >;
     expect(annual.gross).toBe(50000);
     expect(annual.blockers).toContain('2026-12');
     await call(
@@ -119,6 +140,8 @@ it.skipIf(!db)(
     await call({ ...mei, op: 'year78' }, 403, 'other');
     await call({ ...mei, op: 'das78', date: '2026-12-21', amount: 8605, version: 3 });
     await call({ ...mei, op: 'das78', date: '2026-12-21', amount: 8605, version: 4 }, 400);
+    await call({ ...config, from: '2026-11', regime: 'Lucro Real', revision: 2 });
+    financeRevision = 3;
     await call({ ...mei, op: 'settings', regime: 'Lucro Real', version: 4, checks: [] }, 400);
     await call({ ...mei, op: 'settings', regime: 'Lucro Real', archiveMei: true, version: 4, checks: [] });
     expect(await call({ ...mei, op: 'year78' })).toHaveLength(0);
@@ -155,6 +178,26 @@ it.skipIf(!db)(
     expect(book.fiscal[0].values[0]).toBe('Bem');
     expect(book.entries.at(-1).source).toBe('sale-2999');
     expect(((await call({ op: 'snapshot78', key: 4 })) as any).entries).toHaveLength(1);
+    const org = db.collection('organizations').doc('demo58');
+    const snap = org
+      .collection('books58')
+      .doc(company + '_' + month)
+      .collection('snapshots78')
+      .doc('4')
+      .collection('parts78')
+      .doc('0');
+    const backup = (await snap.get()).data()!;
+    await snap.set({ bytes: Buffer.from('invalid') });
+    await call({ op: 'snapshot78', key: 4 }, 400);
+    await snap.set(backup);
+    expect(await call({ op: 'snapshot78', key: 4 })).toMatchObject({ version: 4, closed: true });
+    await org.collection('finance148').doc('company').delete();
+    expect(await call({ op: 'company148' })).toMatchObject({
+      revision: 0,
+      cnpj: company,
+      prior: { regime: 'Simples Nacional' },
+    });
+    await call({ ...config, revision: 0, cnpj: '' }, 400);
   },
   60000,
 );

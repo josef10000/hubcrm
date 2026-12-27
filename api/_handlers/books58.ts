@@ -1,4 +1,5 @@
-import { segregate108, remember108, annual108, type Directory108 } from '../../src/shared/fiscal108.js';
+import { apply148, configure148, policy148, type Company148 } from '../../src/shared/company148.js';
+import { segregate108, annual108 } from '../../src/shared/fiscal108.js';
 import { reportSchema } from '../../src/shared/mei78.js';
 import { parseInvoice78, read78, write78 } from './ledger78.js';
 import { key78, validateItem } from '../../src/shared/fiscal78.js';
@@ -12,6 +13,7 @@ import {
   accounts,
   checks,
   cnpjValid,
+  canBeIdle148,
   emptyBook,
   folders,
   lines,
@@ -93,6 +95,12 @@ export function updateBook(current: Book, b: Record<string, unknown>, month: str
         .regex(/^[a-zA-Z0-9_-]{0,100}$/)
         .parse(b.agentId);
       break;
+    case 'idle148':
+      if (!canBeIdle148(current))
+        throw Error('Confira os lançamentos, notas, empregados e obrigações do mês.');
+      next.idleReason = z.string().trim().min(12).max(180).parse(b.reason);
+      next.checks = [];
+      break;
     case 'settings':
       next.regime = z.enum(regimes).parse(b.regime);
       if (next.regime !== current.regime && current.mei) {
@@ -170,30 +178,87 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
   try {
     const b = req.body;
     const root = db.collection('organizations').doc(org);
-    const directory = root.collection('fiscalDirectory108').doc(uid);
-    if (b.op === 'directory108')
-      return res.json((await directory.get()).data() || { items: [], preferred: '' });
-    const company = z.string().refine(cnpjValid).parse(b.company);
+    const config = root.collection('finance148').doc('company');
+    if (b.op === 'company148') {
+      const data = (await config.get()).data();
+      if (data) return res.json(data);
+      const [directory, prefs, legacy] = await Promise.all([
+        root.collection('fiscalDirectory108').doc(uid).get(),
+        root.collection('settings').doc('preferences').get(),
+        root.collection('books58').orderBy('__name__').select().limit(241).get(),
+      ]);
+      const firstId = legacy.docs[0]?.id.split('_')[0];
+      const lastId = legacy.docs.at(-1)?.id.split('_')[0];
+      const suggested =
+        (legacy.size < 241 && firstId && firstId === lastId ? firstId : directory.get('preferred')) || '';
+      let prior;
+      if (cnpjValid(suggested)) {
+        const latest = legacy.docs.filter((d) => d.id.startsWith(suggested + '_')).at(-1);
+        if (latest && legacy.size < 241) {
+          const previous = await db.runTransaction((t) => read78(t, latest.ref));
+          const values = previous?.fiscal?.find((x) => x.area === 'profile')?.values;
+          if (values && previous?.regime)
+            prior = { values, regime: previous.regime, from: latest.id.slice(-7) };
+        }
+      }
+      return res.json({
+        revision: 0,
+        prior,
+        timeline: [],
+        cnpj: cnpjValid(suggested) ? suggested : '',
+        suggestion: prefs.get('companyRegime') || '',
+      });
+    }
+    if (b.op === 'configure148') {
+      return res.json(
+        await db.runTransaction(async (t) => {
+          const old = (await t.get(config)).data() as Company148 | undefined;
+          const data = configure148(old, b);
+          if (!old) {
+            const legacy = await t.get(root.collection('books58').limit(1));
+            if (!legacy.empty && !data.cnpj)
+              throw Error(
+                'Informe o CNPJ da Hub Central no Financeiro para preservar o histórico já cadastrado.',
+              );
+          }
+          if (old && !old.cnpj && data.cnpj) {
+            const existing = await t.get(
+              root
+                .collection('books58')
+                .orderBy('__name__')
+                .startAt(data.cnpj + '_')
+                .endAt(data.cnpj + '_9999-12')
+                .limit(1),
+            );
+            if (!existing.empty) throw Error('Confira os livros existentes antes de vincular este CNPJ.');
+          }
+          t.set(config, data);
+          t.create(config.collection('history').doc(String(data.revision)), {
+            uid,
+            at: Date.now(),
+            from: b.from,
+            regime: b.regime,
+            values: b.values,
+            cnpj: data.cnpj,
+          });
+          return data;
+        }),
+      );
+    }
+    if (b.op === 'history148')
+      return res.json(
+        (await config.collection('history').orderBy('at', 'desc').limit(50).get()).docs.map((d) => d.data()),
+      );
+    const finance = (await config.get()).data() as Company148 | undefined;
+    if (b.op !== 'lookup108' && !finance)
+      throw Error('Informe os dados em Financeiro → Empresa e tributação.');
+    const company = b.op === 'lookup108' ? z.string().refine(cnpjValid).parse(b.company) : finance!.key;
+    if (b.op !== 'lookup108' && b.company !== undefined && b.company !== company)
+      throw Error('Confira a empresa no Financeiro.');
     const month = z
       .string()
       .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
       .parse(b.month);
-    if (b.op === 'remember108') {
-      const action = z.enum(['visit', 'star', 'default', 'forget', 'unset']).parse(b.action);
-      const name = z
-        .string()
-        .trim()
-        .max(180)
-        .parse(b.name || '');
-      return res.json(
-        await db.runTransaction(async (t) => {
-          const d = (await t.get(directory)).data() as Directory108 | undefined;
-          const next = remember108(d || { items: [], preferred: '' }, company, action, name);
-          t.set(directory, next);
-          return next;
-        }),
-      );
-    }
     if (b.op === 'lookup108') {
       if (!/^\d{14}$/.test(company)) throw Error('Confira o cadastro manualmente para CNPJ alfanumérico.');
       const response = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + company, {
@@ -223,6 +288,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         'A revisar',
       ]);
     }
+    if (!finance) throw Error('Confira a configuração financeira.');
     const ref = root.collection('books58').doc(company + '_' + month);
     if (b.op === 'simple108') {
       const prefix = company + '_' + month.slice(0, 5);
@@ -277,6 +343,9 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         if ((await t.get(eventRef)).exists) throw Error('Referência já registrada.');
         let snapshot = null;
         if (kind === 'Revisão') {
+          const latest = (await t.get(config)).data() as Company148;
+          if (!latest.cnpj || latest.revision !== finance.revision)
+            throw Error('Confira a identificação da empresa e recarregue.');
           if (form !== 'DASN-SIMEI') throw Error('Confira a declaração.');
           const rows = await t.get(
             root
@@ -285,9 +354,11 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
               .startAt(company + '_' + year + '-01')
               .endAt(company + '_' + year + '-12'),
           );
+          if (rows.docs.some((d) => policy148(latest, d.get('month'))?.regime !== 'MEI'))
+            throw Error('Confira os períodos de opção pelo MEI.');
           snapshot = annual108(
             rows.docs.map((d) => d.data() as import('../../src/shared/mei78.js').Month78),
-            company,
+            latest.cnpj,
             year,
           );
           if (
@@ -316,7 +387,7 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         return res.json(
           annual108(
             results.docs.map((d) => d.data() as import('../../src/shared/mei78.js').Month78),
-            company,
+            finance.cnpj,
             month.slice(0, 4),
           ),
         );
@@ -330,14 +401,23 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           .map((d) => ({ id: d.id, name: d.get('name') || d.id })),
       );
     }
-    if (b.op === 'read') return res.json((await db.runTransaction((t) => read78(t, ref))) || emptyBook());
+    if (b.op === 'read')
+      return res.json({
+        ...apply148((await db.runTransaction((t) => read78(t, ref))) || emptyBook(), finance, month),
+        companyKey: company,
+        companyNumber: finance.cnpj,
+        targetRegime: policy148(finance, month)?.regime,
+        financeRevision: finance.revision,
+      });
     if (b.op === 'prior78') {
       const when = new Date(month + '-01T12:00:00Z');
       when.setUTCMonth(when.getUTCMonth() - 1);
       const previous = root.collection('books58').doc(company + '_' + when.toISOString().slice(0, 7));
       const old = await db.runTransaction((t) => read78(t, previous));
       return res.json(
-        old?.closed ? old.fiscal?.filter((i) => ['profile', 'product', 'asset'].includes(i.area)) || [] : [],
+        old?.closed
+          ? old.fiscal?.filter((i) => ['product', 'asset', 'codes', 'accountName'].includes(i.area)) || []
+          : [],
       );
     }
     if (b.op === 'archive78') {
@@ -354,14 +434,62 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       if (!record) return res.status(404).end();
       return res.json(record);
     }
+    if (b.op === 'xsd148') {
+      const id = z.uuid().parse(b.id);
+      const source = await db.runTransaction((t) => read78(t, ref));
+      const file = source?.files.find((f) => f.id === id && f.invoice);
+      if (!file || !finance.cnpj) throw Error('Confira o XML anexado e o cadastro.');
+      const data = (await ref.collection('files').doc(id).get()).get('data');
+      const bytes = Buffer.from(data, 'base64');
+      if (createHash('sha256').update(bytes).digest('hex') !== file.hash)
+        throw Error('Confira a integridade do arquivo.');
+      parseInvoice78(bytes, finance.cnpj);
+      const { validate148 } = await import('./xsd148.js');
+      return res.json(await validate148(bytes));
+    }
     if (b.op === 'file') {
       const file = await ref.collection('files').doc(z.uuid().parse(b.id)).get();
       if (!file.exists) return res.status(404).end();
       return res.json({ data: file.get('data') });
     }
     const book = await db.runTransaction(async (t) => {
+      const latest = (await t.get(config)).data() as Company148;
+      if (latest.revision !== b.financeRevision)
+        throw Error('Versão do Financeiro alterada. Recarregue a competência.');
       const current = await read78(t, ref);
-      const next = updateBook(current || emptyBook(), b, month);
+      let working = apply148(current || emptyBook(), latest, month);
+      if (b.op === 'fiscal78' && b.item?.area === 'profile')
+        throw Error('Confira o cadastro pelo Financeiro.');
+      if (b.op === 'settings' && b.regime !== policy148(latest, month)?.regime)
+        throw Error('Confira o regime pelo Financeiro.');
+      if (working.policyConflict) {
+        if (b.op !== 'settings' || b.archiveMei !== true)
+          throw Error('Confira a mudança de regime e confirme o arquivamento.');
+        working = { ...working, policyConflict: false };
+      }
+      const next = updateBook(working, b, month);
+      if (b.op === 'fiscal78' && b.item?.area === 'certificate') {
+        const { root18 } = await import('../_operations/access18.js');
+        const vault = (await t.get(root18(org))).data();
+        const [id, , , env] = next.fiscal!.at(-1)!.values;
+        const item = vault?.items?.find(
+          (item: import('../../src/shared/operations/secrets18.js').Item18) => item.id === id,
+        );
+        if (
+          vault?.locked ||
+          !item ||
+          item.kind !== 'Certificado' ||
+          !item.enabled ||
+          item.environment !== (env === 'Produção' ? 'production' : 'test') ||
+          (item.expiresAt && item.expiresAt <= Date.now())
+        )
+          throw Error('Confira a referência, validade e ambiente do certificado no Hub Secrets.');
+      }
+      if (b.op === 'reopen') {
+        delete next.idleReason;
+      }
+      if (!canBeIdle148(next)) delete next.idleReason;
+      if (next.policyConflict) delete next.policyConflict;
       if (b.op === 'access' && next.agentId) {
         const a = await t.get(root.collection('operationAgents').doc(next.agentId));
         if (!a.get('enabled') || !a.get('tools')?.includes('finance.read')) throw Error('Agente inválido');
@@ -375,10 +503,10 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         const id = randomUUID();
         const invoice =
           /\.xml$/i.test(name) && ['NF-e', 'NFC-e', 'XML recebido'].includes(b.folder)
-            ? parseInvoice78(bytes, company)
+            ? parseInvoice78(bytes, finance.cnpj || 'SEM-CNPJ')
             : null;
         if (invoice) {
-          const invoiceKey = root.collection('invoiceKeys78').doc(company + '_' + invoice.key);
+          const invoiceKey = root.collection('invoiceKeys78').doc(finance.cnpj + '_' + invoice.key);
           if ((await t.get(invoiceKey)).exists)
             throw Error('Anexo já registrado em uma competência deste CNPJ.');
           t.create(invoiceKey, { month, id });

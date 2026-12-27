@@ -1,0 +1,32 @@
+name: Revisão das fontes fiscais
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 10 * * 1'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar conteúdo público sem atualizar tabelas
+        run: python3 scripts/fiscal_radar.py "$RUNNER_TEMP/radar.json"
+      - name: Resumir referências para análise humana
+        shell: python
+        run: |
+          import os, pathlib, json
+          rows=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'radar.json').read_text())
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              print('### Fontes fiscais que precisam de revisão',file=out)
+              for name,row in rows.items():
+                  if row['status']!='consultada':
+                      print('-',name,'—',row['status'],file=out)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-fiscal
+          path: ${{ runner.temp }}/radar.json
+          retention-days: 30

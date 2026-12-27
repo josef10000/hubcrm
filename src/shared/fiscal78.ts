@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import sources from './sources60.js';
-import { lines, regimes, type Book, statements, review } from './books58.js';
+import { accounts, lines, regimes, type Book, statements, review } from './books58.js';
 export type Field78 = {
   label: string;
   options?: string[];
@@ -29,6 +29,10 @@ export const sections = {
       date('Início da atividade'),
       menu('Reconhecimento fiscal', ['Competência', 'Caixa', 'A revisar']),
     ],
+  },
+  accountName: {
+    name: 'Plano de contas · nomes internos',
+    fields: [menu('Conta', Object.keys(accounts)), text('Nome interno')],
   },
   product: {
     name: 'Classificação de produtos',
@@ -178,7 +182,7 @@ export const sections = {
   certificate: {
     name: 'Certificados e credenciamento',
     fields: [
-      text('Identificador no Hub Secrets', '^[a-zA-Z][a-zA-Z0-9_.-]{1,48}$'),
+      text('Identificador no Hub Secrets', '^[a-f0-9]{32}$'),
       menu('Uso', ['SEFAZ', 'NFS-e', 'Integra Contador']),
       date('Validade'),
       menu('Ambiente', ['Homologação', 'Produção']),
@@ -202,7 +206,16 @@ export type Area78 = keyof typeof sections;
 export type Item78 = { area: Area78; values: string[]; version: number; at: number };
 export const areas = Object.keys(sections) as Area78[];
 export const key78 = (x: Item78) =>
-  JSON.stringify([x.area, x.area === 'profile' ? '' : x.values[0].toLowerCase()]);
+  JSON.stringify([
+    x.area,
+    x.area === 'profile'
+      ? ''
+      : x.area === 'product'
+        ? [x.values[0].toLowerCase(), x.values[1], x.values[4], x.values[5], x.values[6]]
+        : x.area === 'codes'
+          ? [x.values[0].toLowerCase(), x.values[2]]
+          : x.values[0].toLowerCase(),
+  ]);
 export function validateItem(input: unknown, version: number): Item78 {
   const r = z
     .object({ area: z.enum(areas), values: z.array(z.string().trim().min(1).max(180)).max(12) })

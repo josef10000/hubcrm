@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
-import type { Directory108 } from '@/shared/fiscal108';
+import { useEffect } from 'react';
+
 import Desk108 from './Desk108';
 import MonthlySources78 from './MonthlySources78';
 import Mei78 from './Mei78';
+import { version148 } from '@/shared/tax148';
 import { factor78 } from '@/shared/mei78';
 import Fiscal78 from './Fiscal78';
 import { useState } from 'react';
@@ -15,7 +16,7 @@ import {
   emptyBook,
   folders,
   lines,
-  regimes,
+  canBeIdle148,
   review,
   statements,
   taxes,
@@ -41,6 +42,7 @@ const tabs = [
 ];
 const codes = Object.keys(accounts);
 function Choice({
+  names = accounts,
   label,
   value,
   options,
@@ -48,6 +50,7 @@ function Choice({
 }: {
   label: string;
   value: string;
+  names?: Record<string, string>;
   options: string[];
   set: (s: string) => void;
 }) {
@@ -57,7 +60,7 @@ function Choice({
       <HubSelect aria-label={label} className={field} value={value} onChange={(e) => set(e.target.value)}>
         {options.map((o) => (
           <option key={o} value={o}>
-            {accounts[o] ? o + ' · ' + accounts[o] : o || 'Escolha'}
+            {names[o] ? o + ' · ' + names[o] : o || 'Escolha'}
           </option>
         ))}
       </HubSelect>
@@ -81,7 +84,15 @@ const blank: Posting = {
   credit: '4.1.01',
   flow: 'Operacional',
 };
-export default function Books58({ transactions, uid }: { transactions: Transaction[]; uid: string }) {
+export default function Books58({
+  transactions,
+  uid,
+  configure,
+}: {
+  transactions: Transaction[];
+  uid: string;
+  configure: () => void;
+}) {
   const [company, setCompany] = useState(''),
     [month, setMonth] = useState(day(Date.now()).slice(0, 7)),
     [loaded, load] = useState(false),
@@ -104,34 +115,12 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
   const [agents, list] = useState<{ id: string; name: string }[]>([]),
     [agentId, assign] = useState('');
   const [initial, jump] = useState('audit');
-  const [directory, remember] = useState<Directory108>({ items: [], preferred: '' });
-  const touched = useRef(false);
-  const [search, find] = useState('');
-  async function register(action: string, id = company, name = '') {
-    const d = await api({ op: 'remember108', company: id, action, name });
-    if (Array.isArray(d.items)) remember(d);
-  }
-  function openCompany(id: string) {
-    touched.current = true;
-    reset();
-    setCompany(id);
-    return run(() => save('read', { company: id }));
-  }
+  const [displayCompany, display] = useState('Hub Central');
+  const [financeRevision, revision] = useState(0),
+    [idle, idleText] = useState('');
   useEffect(() => {
-    let active = true;
-    api({ op: 'directory108' })
-      .then((d) => {
-        if (!active || !Array.isArray(d.items) || touched.current) return;
-        remember(d);
-        if (d.preferred) void openCompany(d.preferred);
-      })
-      .catch(() => {
-        if (active && !touched.current) tell('Favoritos indisponíveis. Abra pelo CNPJ.');
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (month && /^\d{4}-\d{2}$/.test(month)) void run(() => save('read'));
+  }, [month]);
   const s = statements(b.entries),
     report = review(b);
   const paid = loaded
@@ -141,13 +130,23 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
   const pending = paid.filter((t) => !linked.has(t.id));
   const paidTotal = (kind: string) =>
     paid.reduce((n, t) => (t.type === kind ? n + Math.round(t.amount * 100) : n), 0);
+  const names = {
+    ...accounts,
+    ...Object.fromEntries((b.fiscal || []).filter((i) => i.area === 'accountName').map((i) => i.values)),
+  };
+  const centers = new Map<string, number>();
+  for (const e of b.entries) {
+    const result = (Number(/^[45]/.test(e.credit)) - Number(/^[45]/.test(e.debit))) * e.amount;
+    const center = e.center || 'Sem centro';
+    centers.set(center, (centers.get(center) || 0) + result);
+  }
   const sorted = [...b.entries].sort((a, c) => a.date.localeCompare(c.date));
   const [archiveMei, allowArchive] = useState(false);
   const dirty = b.regime !== draft.regime || JSON.stringify(b.checks) !== JSON.stringify(draft.checks);
   async function api(body: object) {
     const res = await authFetch('/api/system_handler?action=books58', {
       method: 'POST',
-      body: JSON.stringify({ company, month, version: b.version, ...body }),
+      body: JSON.stringify({ month, version: b.version, financeRevision, ...body }),
     });
     const json = await res.json().catch(() => null);
     if (!res.ok || !json) throw Error(json?.error || 'Acesso indisponível. Confira a sessão.');
@@ -166,30 +165,24 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
   }
   async function save(op: string, body: object = {}) {
     if (dirty && !['settings', 'read'].includes(op)) throw Error('Salve as conferências antes de continuar.');
-    const next: Book = await api({ op, ...body });
+    const next = await api({ op, ...body });
+    if (op === 'read') {
+      setCompany(next.companyKey || 'hub');
+      display(next.companyNumber || 'Hub Central');
+      revision(next.financeRevision);
+    }
+    if (next.policyConflict) choose(tabs[0]);
     allowArchive(false);
-    if (op === 'read' && next.regime === 'MEI') choose(tabs[7]);
+    if (op === 'read' && next.regime === 'MEI' && !next.policyConflict) choose(tabs[7]);
     assign(next.agentId);
     set(next);
-    settings({ regime: next.regime, checks: next.checks });
+    settings({ regime: next.targetRegime || next.regime, checks: next.checks });
     load(true);
-    if (op === 'read' || (op === 'fiscal78' && next.fiscal?.at(-1)?.area === 'profile')) {
-      try {
-        await register(
-          'visit',
-          String((body as { company?: string }).company || company),
-          next.fiscal?.find((i) => i.area === 'profile')?.values[0],
-        );
-      } catch {
-        tell('Livro disponível. Não foi possível atualizar recentes.');
-        return;
-      }
-    }
     why('');
     tell(op === 'read' ? 'Competência carregada.' : 'Registro salvo.');
   }
   function reset() {
-    touched.current = true;
+    idleText('');
     settings({ regime: '', checks: [] });
     jump('audit');
     list([]);
@@ -212,73 +205,12 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
     <fieldset disabled={busy} className="space-y-5 min-w-0 text-sm">
       <header>
         <h2 className="text-xl font-bold">Hub Fiscal</h2>
-        <p>Livros internos por CNPJ e competência · valores em reais</p>
+        <p>Hub Central · livros por competência · valores em reais</p>
       </header>
-      {directory.items.length > 0 && (
-        <details className="space-y-2">
-          <summary className="cursor-pointer font-semibold">
-            Empresas · {directory.items.filter((i) => i.favorite).length} favoritas · recentes
-          </summary>
-          <input
-            value={search}
-            className={field}
-            aria-label="Filtrar empresas"
-            placeholder="Nome ou CNPJ"
-            onChange={(e) => find(e.target.value)}
-          />
-          <div className="max-h-64 overflow-auto overscroll-contain">
-            {directory.items
-              .filter(
-                (i) =>
-                  (i.company + ' ' + i.name).toLowerCase().includes(search.toLowerCase().trim()) ||
-                  i.company.includes(search.replace(/[^0-9A-Za-z]/g, '').toUpperCase()),
-              )
-              .map((i) => (
-                <div
-                  key={i.company}
-                  className="flex flex-wrap items-center gap-3 py-2 border-b border-current/10"
-                >
-                  <button
-                    type="button"
-                    className="text-left flex-1 min-w-40 break-words"
-                    onClick={() => openCompany(i.company)}
-                  >
-                    {i.name || 'Abrir empresa'} · {i.company}
-                    {directory.preferred === i.company ? ' · Padrão' : ''}
-                  </button>
-                  <button type="button" onClick={() => run(() => register('star', i.company))}>
-                    {i.favorite ? '★ Desfavoritar' : '☆ Favoritar'}
-                  </button>
-                  {directory.preferred !== i.company && (
-                    <button type="button" onClick={() => run(() => register('default', i.company))}>
-                      Abrir sempre
-                    </button>
-                  )}
-                  <button type="button" onClick={() => run(() => register('forget', i.company))}>
-                    Remover da lista
-                  </button>
-                </div>
-              ))}
-          </div>
-        </details>
-      )}
       <div className={grid}>
-        <label>
-          CNPJ
-          <input
-            className={field}
-            value={company}
-            onChange={(e) => {
-              reset();
-              setCompany(
-                e.target.value
-                  .toUpperCase()
-                  .replace(/[^A-Z0-9]/g, '')
-                  .slice(0, 14),
-              );
-            }}
-          />
-        </label>
+        <button className={button} onClick={configure}>
+          Empresa e tributação
+        </button>
         <label>
           Competência
           <input
@@ -291,42 +223,23 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
             }}
           />
         </label>
-        <button
-          className={button}
-          disabled={!month || company.length !== 14}
-          onClick={() => run(() => save('read'))}
-        >
+        <button className={button} disabled={!month} onClick={() => run(() => save('read'))}>
           {loaded ? 'Recarregar competência' : 'Abrir competência'}
         </button>
       </div>
-      <p role="status">{busy ? 'Processando…' : msg}</p>
+      <p role="status" className="break-words">
+        {busy ? 'Processando…' : msg}
+      </p>
       {loaded && (
         <>
           <div className="flex gap-3 items-center flex-wrap">
             <strong>{b.fiscal?.find((i) => i.area === 'profile')?.values[0] || company}</strong>
-            <button onClick={() => run(() => register('star'))}>
-              {directory.items.some((i) => i.company === company && i.favorite)
-                ? '★ Favorita'
-                : '☆ Favoritar CNPJ'}
-            </button>
-            <button
-              onClick={() => run(() => register(directory.preferred === company ? 'unset' : 'default'))}
-            >
-              {directory.preferred === company
-                ? 'Desativar abertura automática'
-                : 'Abrir sempre nesta empresa'}
-            </button>
-            <button
-              className={button}
-              onClick={() => {
-                jump('profile');
-                choose(tabs[6]);
-              }}
-            >
-              Cadastro e consulta de CNPJ
-            </button>
+            <span>
+              {b.regime} · {b.closed ? 'Fechamento preservado' : 'Regime definido pelo Financeiro'}
+            </span>
           </div>
           <MonthlySources78
+            paid={paid}
             key={uid + month + company}
             uid={uid}
             month={month}
@@ -373,18 +286,18 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
             <Mei78
               key={company + month + b.version}
               b={b}
-              company={company}
+              company={displayCompany}
               month={month}
               run={run}
               save={save}
               api={api}
-              go={(i) => choose(tabs[i])}
+              go={(i) => (i === 6 || i === 0 ? configure() : choose(tabs[i]))}
             />
           )}
           {tab === tabs[8] && (
             <Desk108
               book={b}
-              company={company}
+              company={displayCompany}
               month={month}
               api={api}
               run={run}
@@ -392,6 +305,7 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
               navigate={(i, area) => {
                 jump(area || 'audit');
                 choose(tabs[i]);
+                if (i === 5) void run(async () => list(await api({ op: 'agents' })));
               }}
             />
           )}
@@ -401,12 +315,31 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
           {tab === tabs[0] && (
             <>
               <fieldset disabled={b.closed} className="space-y-3">
-                <Choice
-                  label="Regime tributário"
-                  value={draft.regime}
-                  options={['', ...regimes]}
-                  set={(regime) => settings({ ...draft, regime })}
-                />
+                {canBeIdle148(b) && !b.policyConflict && (
+                  <details className="space-y-2">
+                    <summary>Competência sem movimento</summary>
+                    <p>
+                      Confirme que não houve operações, folha ou vendas. Confira as obrigações e o DAS mesmo
+                      com receita zero. O relatório mensal do MEI continua obrigatório.
+                    </p>
+                    {b.idleReason && <p>Justificativa registrada · {b.idleReason}</p>}
+                    <input
+                      aria-label="Justificativa do mês sem movimento"
+                      placeholder="Justifique com pelo menos 12 caracteres"
+                      className={field}
+                      value={idle}
+                      onChange={(e) => idleText(e.target.value)}
+                      maxLength={180}
+                    />
+                    <button
+                      className={button}
+                      disabled={idle.trim().length < 12}
+                      onClick={() => run(() => save('idle148', { reason: idle }))}
+                    >
+                      Confirmar ausência de movimento
+                    </button>
+                  </details>
+                )}
                 <progress
                   className="w-full accent-primary-500"
                   value={draft.checks.length}
@@ -491,7 +424,7 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                     const { export58 } = await import('../services/booksExport');
                     await export58(
                       b,
-                      company + '-' + month + '-v' + b.version,
+                      displayCompany + '-' + month + '-v' + b.version,
                       async (id) => (await api({ op: 'file', id })).data,
                     );
                     tell('Pacote gerado. Guarde o ZIP em local seguro.');
@@ -517,6 +450,7 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                             fiscal78: 'Revisão fiscal',
                             post: 'Lançamento',
                             settings: 'Conferência',
+                            idle148: 'Sem movimento',
                             close: 'Encerramento',
                             reopen: 'Reabertura',
                             attach: 'Anexo',
@@ -536,8 +470,8 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
               <details>
                 <summary>Trazer movimentação do Financeiro · {pending.length} disponíveis</summary>
                 <p>
-                  Dados de toda a organização. Confira o CNPJ e a competência antes de registrar. As sugestões
-                  usam o valor do lançamento financeiro.
+                  Pagamentos da Hub Central. Confira a competência e a natureza antes de registrar. As
+                  sugestões usam o valor do lançamento financeiro.
                 </p>
                 <div className="max-h-56 overflow-auto">
                   {pending.map((t) => (
@@ -603,6 +537,7 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                     key={key}
                     label={label}
                     value={r[key]}
+                    names={names}
                     options={[...options]}
                     set={(v) => edit({ ...r, [key]: v })}
                   />
@@ -641,14 +576,22 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                 ))}
               </div>
               <details>
-                <summary>Balancete · débitos, créditos e saldo</summary>
-                {s.trial.map((a) => (
-                  <p key={a.code}>
-                    {a.code} · {a.name} · {brl(a.debit)} / {brl(a.credit)} / {brl(a.balance)}
+                <summary>Resultado por centro de custo</summary>
+                {Array.from(centers, ([center, n]) => (
+                  <p key={center}>
+                    {center} · {brl(n)}
                   </p>
                 ))}
               </details>
-              <Choice label="Razão por conta" value={account} options={codes} set={select} />
+              <details>
+                <summary>Balancete · débitos, créditos e saldo</summary>
+                {s.trial.map((a) => (
+                  <p key={a.code}>
+                    {a.code} · {names[a.code] || a.name} · {brl(a.debit)} / {brl(a.credit)} / {brl(a.balance)}
+                  </p>
+                ))}
+              </details>
+              <Choice names={names} label="Razão por conta" value={account} options={codes} set={select} />
               {sorted
                 .filter((x) => [x.debit, x.credit].includes(account))
                 .map((x) => (
@@ -686,14 +629,16 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                   Folha elegível dos 12 meses
                   <input className={field} value={payroll} onChange={(e) => salary(e.target.value)} />
                 </label>
-                {/^\d{1,9}([,.]\d{1,2})?$/.test(rbt) && /^\d{1,9}([,.]\d{1,2})?$/.test(payroll) && (
-                  <p>
-                    Fator R indicativo · {factor78(cents(rbt), cents(payroll))}% · anexo{' '}
-                    {factor78(cents(rbt), cents(payroll)) >= 28 ? 'III' : 'V'} somente para atividades
-                    sujeitas ao fator. Use folha elegível e receita interna e externa dos 12 meses anteriores.
-                    Em início de atividade, confira o item 8.2.1 do manual PGDAS-D.
-                  </p>
-                )}
+                {version148(month) &&
+                  /^\d{1,9}([,.]\d{1,2})?$/.test(rbt) &&
+                  /^\d{1,9}([,.]\d{1,2})?$/.test(payroll) && (
+                    <p>
+                      Fator R indicativo · {factor78(cents(rbt), cents(payroll))}% · anexo{' '}
+                      {factor78(cents(rbt), cents(payroll)) >= 28 ? 'III' : 'V'} somente para atividades
+                      sujeitas ao fator. Use folha elegível e receita interna e externa dos 12 meses
+                      anteriores. Em início de atividade, confira o item 8.2.1 do manual PGDAS-D.
+                    </p>
+                  )}
               </div>
               <form
                 onSubmit={(e) => {
@@ -800,6 +745,27 @@ export default function Books58({ transactions, uid }: { transactions: Transacti
                     <span className="block break-all">
                       {f.invoice.outgoing ? 'Saída' : 'Entrada'} · {f.invoice.issued} · {brl(f.invoice.cents)}{' '}
                       · {f.invoice.key} · assinatura e autorização não verificadas
+                      <button
+                        className={button}
+                        onClick={() =>
+                          run(async () => {
+                            const result = await api({ op: 'xsd148', id: f.id });
+                            tell(
+                              f.name +
+                                ' · ' +
+                                result.version +
+                                ' · ' +
+                                (result.valid
+                                  ? 'Estrutura do elemento NFe válida'
+                                  : result.count +
+                                    ' inconsistências. Linhas do elemento NFe · ' +
+                                    result.lines.join(', ')),
+                            );
+                          })
+                        }
+                      >
+                        Validar estrutura XML · NF-e 4.00
+                      </button>
                     </span>
                   )}
                 </p>

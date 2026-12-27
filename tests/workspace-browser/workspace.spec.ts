@@ -2268,9 +2268,9 @@ test('Hub Fiscal 78 • proprietário simula exemplo da Receita no celular',asyn
  await page.getByRole('button',{name:'Entrar Agora'}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
- await page.getByLabel('CNPJ',{exact:true}).fill('04252011000110');
+ await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0);
  await page.getByLabel('Competência',{exact:true}).fill('2026-07');
- await page.getByRole('button',{name:'Abrir competência'}).click();
+
  await page.getByRole('button',{name:'Inteligência fiscal'}).click();
  await selectHubOption(page.getByRole('combobox',{name:'Área fiscal'}),'engine');
  await page.getByLabel(/RBT12 de meses/).fill('220000');
@@ -2294,9 +2294,9 @@ test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,
  await page.getByRole('button',{name:'Entrar Agora'}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
- await page.getByLabel('CNPJ',{exact:true}).fill('04252011000110');
+ await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0);
  await page.getByLabel('Competência',{exact:true}).fill('2026-07');
- await page.getByRole('button',{name:'Abrir competência'}).click();
+
  await page.getByRole('button',{name:/Ver Financeiro Pessoal/}).click();
  await expect(page.getByText(/Entradas recebidas ·/)).toContainText('123,45');
  await page.getByRole('button',{name:/Ocultar Financeiro Pessoal/}).click();
@@ -2322,7 +2322,7 @@ test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('Hub Fiscal 108 • reabre favorita e confere consulta e prévia sem transmitir',async({page,request})=>{
+test('Hub Fiscal 148 • abre Hub Central e confere prévia sem transmitir',async({page,request})=>{
  const {email,password}=await seedWorkspace(request,true);
  const company='04252011000110';
  await page.route('**/api/**',r=>r.fulfill({json:{}}));
@@ -2331,7 +2331,7 @@ test('Hub Fiscal 108 • reabre favorita e confere consulta e prévia sem transm
    const {op}=r.request().postDataJSON();
    calls.push(op);
    const json:Record<string,unknown>={
-     directory108:{items:[{company,name:'Matriz',favorite:true}],preferred:company},
+     company148:{revision:0,timeline:[],cnpj:company},
      read:{closed:false,agentId:'',checks:[],files:[],history:[],entries:[],duties:[],version:0,regime:''},
      lookup108:['Loja exemplo','SP','São Paulo','4781400','Conferir','Conferir','2026-01-01','A revisar'],
      dossier108:[],
@@ -2345,16 +2345,17 @@ test('Hub Fiscal 108 • reabre favorita e confere consulta e prévia sem transm
  await page.getByRole('button',{name:'Entrar Agora'}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
- await expect(page.getByLabel('CNPJ',{exact:true})).toHaveValue(company);
- await page.getByRole('button',{name:'Cadastro e consulta de CNPJ'}).click();
+ await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Recarregar competência'})).toBeVisible();
  expect(calls).not.toContain('lookup108');
- await page.getByRole('button',{name:'Consultar CNPJ na BrasilAPI'}).click();
- await expect(page.getByLabel('Razão social')).toHaveValue('Loja exemplo');
  await page.getByRole('button',{name:'Prontidão e declarações'}).click();
  await page.getByText(/Declarações e recibos ·/).click();
  await page.getByRole('button',{name:'Preparar DASN-SIMEI'}).click();
  await expect(page.getByText(/Revisar meses ausentes/)).toContainText('2026-10');
  await expect(page.getByRole('button',{name:/Aprovar prévia/})).toBeDisabled();
  expect(calls).not.toContain('record108');
+ await page.getByRole('button',{name:'Empresa e tributação',exact:true}).last().click();
+ await page.getByRole('button',{name:'Preencher pela BrasilAPI'}).click();
+ await expect(page.getByLabel('Razão social')).toHaveValue('Loja exemplo');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

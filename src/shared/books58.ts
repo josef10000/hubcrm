@@ -42,7 +42,14 @@ export const lines = [
   'Publicidade',
   'Administrativo',
 ];
-export const regimes = ['MEI','Lucro Arbitrado','Simples Nacional', 'Lucro Presumido', 'Lucro Real', 'Outro'];
+export const regimes = [
+  'MEI',
+  'Lucro Arbitrado',
+  'Simples Nacional',
+  'Lucro Presumido',
+  'Lucro Real',
+  'Outro',
+];
 export const taxes = [
   'DAS',
   'ISS',
@@ -98,10 +105,28 @@ export type Posting = {
   source: string;
   flow: string;
 };
-export type Duty = {fixed?:number; name: string; date: string; base: number; rate: number; paid: boolean; ref: string };
-export type File58 = { invoice?:{key:string;cents:number;issued:string;model:string;outgoing:boolean}; name: string; folder: string; ref: string; hash: string; id: string };
+export type Duty = {
+  fixed?: number;
+  name: string;
+  date: string;
+  base: number;
+  rate: number;
+  paid: boolean;
+  ref: string;
+};
+export type File58 = {
+  invoice?: { key: string; cents: number; issued: string; model: string; outgoing: boolean };
+  name: string;
+  folder: string;
+  ref: string;
+  hash: string;
+  id: string;
+};
 export type Book = {
-  mei?:import('./mei78.js').MeiReport;
+  policyRevision?: number;
+  policyConflict?: boolean;
+  idleReason?: string;
+  mei?: import('./mei78.js').MeiReport;
   fiscal?: import('./fiscal78.js').Item78[];
   version: number;
   closed: boolean;
@@ -124,7 +149,7 @@ export const emptyBook = (): Book => ({
   files: [],
   history: [],
 });
-export const taxAmount = (d: Duty) => d.fixed??Math.round((d.base * d.rate) / 10000);
+export const taxAmount = (d: Duty) => d.fixed ?? Math.round((d.base * d.rate) / 10000);
 export function cnpjValid(s: string) {
   if (!/^[A-Z0-9]{12}\d{2}$/.test(s) || /^(.)\1+$/.test(s)) return false;
   for (const n of [12, 13]) {
@@ -181,6 +206,12 @@ export function statements(rows: Posting[]) {
       ),
   };
 }
+export const canBeIdle148 = (book: Book) =>
+  !book.entries.length &&
+  !book.duties.some((d) => d.base > 0 && d.name !== 'DAS') &&
+  !book.files.some((f) => f.invoice) &&
+  !book.mei?.amounts.some(Boolean) &&
+  !book.mei?.employees;
 export function review(b: Book) {
   const s = statements(b.entries);
   const blockers = checks.filter((c) => !b.checks.includes(c));
@@ -188,11 +219,13 @@ export function review(b: Book) {
   if (b.regime === 'MEI') {
     if (!b.mei) blockers.push('Salvar relatório mensal MEI, inclusive com receita zero');
     if (b.mei?.incidence === 'A confirmar') blockers.push('Confirmar incidência do MEI');
-    if (!b.fiscal?.some(item => item.area === 'profile')) blockers.push('Revisar cadastro MEI');
+    if (!b.fiscal?.some((item) => item.area === 'profile')) blockers.push('Revisar cadastro MEI');
   }
-  if (!b.entries.length) blockers.push('Registrar partidas');
+  const idle = !!b.idleReason && canBeIdle148(b);
+  if (b.policyConflict) blockers.push('Revisar a mudança de regime no Financeiro');
+  if (!b.entries.length && !idle) blockers.push('Registrar partidas');
   if (!s.balanced) blockers.push('Revisar partidas');
-  if (!b.files.length) blockers.push('Anexar documentação');
+  if (!b.files.length && !idle) blockers.push('Anexar documentação');
   const unlinked = b.entries.filter(
     (e) =>
       e.credit.startsWith('4.1.') &&

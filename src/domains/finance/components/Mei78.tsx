@@ -90,11 +90,11 @@ export default function Mei78({
       <Goal78 />
       {b.regime !== 'MEI' ? (
         <button className={btn} onClick={() => go(0)}>
-          Escolher MEI em Fechamento e salvar
+          Revisar regime em Empresa e tributação
         </button>
       ) : !profile ? (
         <button className={btn} onClick={() => go(6)}>
-          Completar cadastro em Inteligência fiscal → Empresa
+          Completar cadastro no Financeiro
         </button>
       ) : (
         <>

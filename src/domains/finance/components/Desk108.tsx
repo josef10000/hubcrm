@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { Agenda148, Audit148, Match148 } from './Audit148';
+import { useState, useMemo } from 'react';
 import { HubSelect } from '@/shared/components/HubSelect';
 import type { Transaction } from '@/types';
 import { review, statements, type Book } from '@/shared/books58';
 import { real } from '@/shared/fiscal78';
-import { type segregate108, calendar108, forecast108, type annual108 } from '@/shared/fiscal108';
+import { type segregate108, forecast108, type annual108 } from '@/shared/fiscal108';
 import { reconcile108, statement108 } from '../services/reconcile108';
 const btn = 'rounded-xl px-3 py-2 bg-primary-500/10 text-primary-400 disabled:opacity-50';
 const field = 'w-full p-2 rounded-lg border border-current/20 bg-transparent';
@@ -18,7 +19,6 @@ type Event108 = {
 };
 export default function Desk108({
   book,
-  company,
   month,
   paid,
   api,
@@ -26,7 +26,7 @@ export default function Desk108({
   navigate,
 }: {
   book: Book;
-  company: string;
+  company?: string;
   month: string;
   paid: Transaction[];
   api: (v: object) => Promise<unknown>;
@@ -40,7 +40,11 @@ export default function Desk108({
   const [form, select] = useState('DASN-SIMEI'),
     [kind, change] = useState('Original'),
     [reference, enter] = useState('');
-  const [rows, setRows] = useState<ReturnType<typeof reconcile108>>([]);
+  const [rows, setRows] = useState<ReturnType<typeof statement108>>([]);
+  const matches = useMemo(
+    () => (rows.length ? reconcile108(rows, paid, book, month) : []),
+    [rows, paid, book, month],
+  );
   const [growth, grow] = useState('0'),
     [rate, tax] = useState(''),
     [base, setBase] = useState(String(statements(book.entries).revenue / 100));
@@ -63,7 +67,7 @@ export default function Desk108({
         i.values[4].slice(0, 7) < month),
   );
   const year = month.slice(0, 4);
-  const calendar = calendar108(book);
+
   const load = async () => {
     list((await api({ op: 'dossier108' })) as Event108[]);
     open(true);
@@ -106,7 +110,6 @@ export default function Desk108({
       <div className="flex flex-wrap gap-2">
         {[
           ['Fechamento', 0, ''],
-          ['Cadastro', 6, 'profile'],
           ['Produtos', 6, 'product'],
           ['Simular regimes', 6, 'scenario'],
           ['IBS e CBS', 6, 'transition'],
@@ -119,12 +122,8 @@ export default function Desk108({
         ))}
       </div>
       <details className="space-y-2" open>
-        <summary>Agenda e conferências · {calendar.length} itens</summary>
-        {calendar.map((x, i) => (
-          <p key={i}>
-            {x.date} · {x.name} · {x.state}
-          </p>
-        ))}
+        <summary>Agenda e conferências</summary>
+        <Agenda148 book={book} month={month} context={{ events, mei: annual, simple }} />
         {blockers.map((x) => (
           <p key={x}>○ {x}</p>
         ))}
@@ -138,6 +137,7 @@ export default function Desk108({
           Conferir regras
         </button>
       </details>
+      <Audit148 book={book} month={month} paid={paid} navigate={navigate} />
       <details className="space-y-3">
         <summary>Declarações e recibos · {year}</summary>
         <p>
@@ -158,7 +158,7 @@ export default function Desk108({
         </button>
         {annual && (
           <article className="space-y-2">
-            <h4>Prévia do MEI comum · {company}</h4>
+            <h4>Prévia do MEI comum · {year}</h4>
             <p>Comércio e indústria · {real(annual.declaration.declaracao.valorReceitaComercio * 100)}</p>
             <p>Serviços · {real(annual.declaration.declaracao.valorReceitaServico * 100)}</p>
             <p>
@@ -284,7 +284,27 @@ export default function Desk108({
             </p>
             {events.map((e) => (
               <p key={e.at + e.reference}>
-                {e.period} · {e.form} · {e.kind} · {e.reference} {e.snapshot && real(e.snapshot.gross)}{' '}
+                {e.period} · {e.form} · {e.kind} · {e.reference} {e.snapshot && real(e.snapshot.gross)}
+                {e.snapshot && annual && (
+                  <span className="block">
+                    Diferença da prévia atual · {real(annual.gross - e.snapshot.gross)} · Serviços{' '}
+                    {real(
+                      Math.round(
+                        (annual.declaration.declaracao.valorReceitaServico -
+                          e.snapshot.declaration.declaracao.valorReceitaServico) *
+                          100,
+                      ),
+                    )}{' '}
+                    · Comércio{' '}
+                    {real(
+                      Math.round(
+                        (annual.declaration.declaracao.valorReceitaComercio -
+                          e.snapshot.declaration.declaracao.valorReceitaComercio) *
+                          100,
+                      ),
+                    )}
+                  </span>
+                )}{' '}
                 {e.snapshot &&
                   annual &&
                   JSON.stringify(e.snapshot.versions) !== JSON.stringify(annual.versions) &&
@@ -301,7 +321,7 @@ export default function Desk108({
           organização. Nenhum lançamento será criado.
         </p>
         <label>
-          Extrato OFX ou CSV · data;valor;descricao · AAAA-MM-DD
+          Extrato OFX ou CSV · data;valor;descricao · AAAA-MM-DD ou DD/MM/AAAA
           <input
             className={field}
             type="file"
@@ -309,21 +329,21 @@ export default function Desk108({
             onChange={(e) => {
               const f = e.target.files?.[0];
               setRows([]);
+              e.target.value = '';
               if (f)
                 void run(async () => {
                   if (f.size > 2000000) throw Error('Limite de 2 MB.');
-                  setRows(reconcile108(statement108(await f.text()), paid, book, month));
+                  setRows(statement108(await f.text()));
                 });
             }}
           />
         </label>
-        <div className="max-h-64 overflow-auto">
-          {rows.map((x, i) => (
-            <p key={i}>
-              {x.date} · {real(x.cents)} · {x.memo} · {x.state}
-            </p>
-          ))}
-        </div>
+        {rows.length > 0 && (
+          <button type="button" className={btn} onClick={() => setRows([])}>
+            Limpar prévia do extrato
+          </button>
+        )}
+        <Match148 rows={matches} />
         {transfers.map((t) => (
           <p key={t.id}>
             Conferir natureza · {t.description} · {real(t.amount * 100)} · {t.id}

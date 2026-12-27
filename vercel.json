@@ -1,4 +1,5 @@
 {
+  "functions": { "api/system_handler.ts": { "includeFiles": "{api/_schemas148/*.xsd,node_modules/xmllint-wasm/*}" } },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD . ':!*.md' ':!.gitignore' ':!.env.example' ':!LICENSE'",
   "rewrites": [
     { "source": "/world", "destination": "/world/index.html" },
