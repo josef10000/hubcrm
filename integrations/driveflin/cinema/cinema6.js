@@ -877,10 +877,10 @@ function television() {
       channels.get(label).push(i);
     }
   }
-  const schedule = (arr) => {
+  customTV25(channels);const schedule = (arr,at=Date.now()) => {
     const seconds = (i) => i.duration || 60 * i.meta.extra.runtime;
     let t =
-      Math.floor(Date.now() / 1000) % arr.reduce((n, i) => n + seconds(i), 0);
+      Math.floor(at / 1000) % arr.reduce((n, i) => n + seconds(i), 0);
     for (const i of arr) {
       if (t < seconds(i)) return { i, t, total: seconds(i) };
       t -= seconds(i);
@@ -963,12 +963,13 @@ function connectDetails(item) {
           if (a === "forget6") {
             await changeQueue17(item, "hide");
           }
-          if (a === "memo6" || a === "date6") {
+          if(a==="date6")return book25(item);
+          if (a === "memo6") {
             const d = dialog(
               "<h2>" +
                 title(item) +
                 '</h2><input type="' +
-                (a === "date6" ? "datetime-local" : "text") +
+                "text" +
                 '" placeholder="Anotação"><button class="hot">Salvar no diário</button>',
             );
             d.querySelector(".hot").onclick = async () => {
@@ -976,11 +977,11 @@ function connectDetails(item) {
               if (value)
                 await record(
                   item.id,
-                  a === "date6" ? "calendar" : "memo",
+                  "memo",
                   value,
                 );
               d.close();
-              if (a === "date6" && value) ticket17(item);
+              
             };
           }
         }),
@@ -1073,7 +1074,7 @@ async function events6(a, v) {
   }
   if (a === "about")
     dialog(
-      '<h2>Sobre o Symples Play</h2><p>Versão 17.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
+      '<h2>Sobre o Symples Play</h2><p>Versão 25.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
     );
 }
 

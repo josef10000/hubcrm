@@ -162,7 +162,7 @@ for (const [path, type, data] of [
       "\n" +
       cinemaFile("premiere.js") +
       "\n" +
-      cinemaFile("club.js"),
+      cinemaFile("club.js") + "\n" + cinemaFile("sessions.js"),
   ],
   ["/play-qr.js", "text/javascript", cinemaFile("qr.min.js")],
   ["/play.svg", "image/svg+xml", cinemaFile("icon.svg")],
@@ -202,7 +202,7 @@ writeFileSync(
         JSON.stringify(
           cinemaFile("index.html").replace(
             "</style>",
-            cinemaFile("premiere.css") + cinemaFile("club.css") + "</style>",
+            cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + "</style>",
           ),
         ) +
         ";",

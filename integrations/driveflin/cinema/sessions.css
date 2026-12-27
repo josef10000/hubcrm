@@ -1,0 +1,15 @@
+dialog.pass25{width:min(92vw,760px);max-width:96vw;padding:0;border:0;background:#14111c}
+.pass25.waiting25{width:94vw}.waiting25 #clock17{font-size:clamp(22px,3vw,52px)}
+.pass25 .ticket17{margin:0;padding:clamp(16px,3vw,32px)}
+.pass25 canvas{width:100%;height:auto;display:block;border-radius:12px;margin:12px 0 24px;box-shadow:0 14px 30px #0007}
+.pass25 .line,.orbit25,#events25{display:flex;gap:.6rem;flex-wrap:wrap;margin-block:1rem}
+.pass25 .line button{font-size:.88rem;padding:.6rem .9rem}
+.book25,.book25 label{display:grid;gap:.8rem}
+#passes25{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:1rem}
+#passes25 button{position:relative;isolation:isolate;overflow:hidden;text-align:left;background:#261c31;min-height:155px;border-radius:12px;display:block;white-space:normal}
+#passes25 button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.42}
+#passes25 span{display:grid;gap:8px;text-shadow:0 2px 6px black;border-right:2px dashed #ffc89f99;margin-right:12%;padding-right:.8rem}
+#passes25 small{color:#ffdbb4;letter-spacing:.14em}
+#passes25 b{font-size:1.3rem}
+@media(prefers-reduced-motion:no-preference){.pass25 canvas{animation:issue25 .45s ease-out}@keyframes issue25{from{opacity:0;transform:translateY(-12px) rotate(-2deg)}}body:not(.eco17) .hero .poster{transition:transform 8s ease-out}body:not(.eco17) .hero:hover .poster{transform:scale(1.025)}}
+@media print{body:has(.pass25[open])>*:not(.pass25),.pass25 button,.pass25 section>*:not(canvas){display:none!important}.pass25[open]{position:static;width:100%;max-height:none}.pass25::backdrop{background:white}}

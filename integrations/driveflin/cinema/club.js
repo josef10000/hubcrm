@@ -371,7 +371,7 @@ function club17() {
       ["Museu", "Passaporte", "Direção", "Elenco", "Gênero"]
         .map((t) => "<button>" + t + "</button>")
         .join("") +
-      '</div><div class="line" id="groups17"></div><div id="pieces17"></div><h2>Ingressos</h2><div class="line">' +
+      '</div><div class="line" id="groups17"></div><div id="pieces17"></div><h2>Ingressos</h2>' +button("album25","Abrir álbum e festivais")+'<div class="line">' +
       (tickets
         .map((n) =>
           button("ticket17", title(items.find((i) => i.id === n.item)), n.item),
@@ -413,8 +413,8 @@ function club17() {
     };
   $("#filters17 button").click();
 }
-function ticket17(i) {
-  const stamp = noteFor(i.id, "ticket17") || noteFor(i.id, "calendar");
+function ticket17(i,entry=legacy25(i)) {
+  const stamp=entry?.date;
   if (!stamp) return;
   const date = new Date(stamp);
   const d = dialog(
@@ -429,7 +429,7 @@ function ticket17(i) {
       ' <button id="ics17">Salvar no calendário</button></section>',
   );
   d.querySelector("[data-action=play]").onclick = () => d.close();
-  const tick = () => {
+  decorate25(d,i,entry);const tick = () => {
     const left = Math.ceil((date - Date.now()) / 1000);
     d.querySelector("#clock17").textContent =
       left > 0
@@ -459,7 +459,7 @@ function ticket17(i) {
         "VERSION:2.0",
         "PRODID:-//Symples//Play//PT",
         "BEGIN:VEVENT",
-        "UID:" + crypto.randomUUID() + "@hubsymples.com.br",
+        "UID:" + entry.id + "@hubsymples.com.br",
         "DTSTAMP:" + iso(Date.now()),
         "DTSTART:" + iso(date),
         "DTEND:" + iso(+date + (duration9(i) || 7200) * 1000),
@@ -475,15 +475,18 @@ function guide17(channels, schedule) {
   if (!channels.size) return;
   const panel = document.createElement("details");
   panel.innerHTML =
-    '<summary>Programação das próximas 24 horas</summary><select aria-label="Canal"></select><ol></ol>';
+    '<summary>Programação de sete dias</summary><select aria-label="Canal"></select><ol></ol>';
   const sel = panel.querySelector("select");
   for (const name of channels.keys()) sel.add(new Option(name, name));
-  const render = () => {
+  const day=document.createElement("select");day.setAttribute("aria-label","Dia");sel.after(day)
+ for(let j=0;j<7;j++){const dt=new Date();dt.setDate(dt.getDate()+j);day.add(new Option(j?dt.toLocaleDateString("pt-BR"):"Hoje",j))}
+ day.onchange=()=>render()
+ const render = () => {
     const list = panel.querySelector("ol");
     list.replaceChildren();
     const arr = channels.get(sel.value),
-      now = Date.now(),
-      { i, t } = schedule(arr);
+      now = Date.now()+Number(day.value)*86400000,
+      { i, t } = schedule(arr,now);
     let index = arr.indexOf(i),
       time = now - t * 1000;
     function batch() {

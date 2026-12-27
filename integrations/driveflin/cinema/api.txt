@@ -361,6 +361,15 @@ app.use("/cinema/*", async (c) => {
     if (!access) return error("Selecione o perfil", 403);
     const id = access.id;
     if(body.profile && body.profile!==id)return error("Perfil alterado",403);
+    if(body.kind==="studio25"){
+      const key25=String(body.item||"");
+      if(!/^[a-z0-9_-]{1,100}$/i.test(key25)||typeof body.value!=="string"||body.value.length>12000||!Number.isSafeInteger(body.version))return error("Formato inválido");
+      const change25=body.version?
+        await q("UPDATE PlayNotes SET value=?,stamp=? WHERE profile=? AND item=? AND kind='studio25' AND stamp=?",body.value,now,id,key25,body.version).run():
+        await q("INSERT OR IGNORE INTO PlayNotes VALUES(?,?,?,?,?)",id,key25,"studio25",body.value,now).run();
+      if(!change25.meta.changes)return error("Atualizado em outro dispositivo. Reabra para editar.",409);
+      return c.json({stamp:now})
+    }
     if(body.queue17){
       const item=String(body.item||"")
       if(!["hide","done"].includes(body.queue17)||!item||item.length>100)return error("Ação inválida")

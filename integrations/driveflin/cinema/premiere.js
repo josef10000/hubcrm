@@ -462,6 +462,8 @@ async function event12(a, v, b) {
     case "ticket17":
       ticket17(item());
       break;
+    case "album25":album25();break;
+    case "orbit25":orbit25(item());break;
     case "club17":
       club17();
       break;
@@ -500,7 +502,7 @@ async function event12(a, v, b) {
           button("series", "Séries") +
           button("tv", "Symples TV") +
           button("studio9", "Sessões e festivais") +
-          button("club17", "Clube Symples") +
+          button("album25","Ingressos e festivais")+button("club17", "Clube Symples") +
           button("blind12", "Cinema às cegas") +
           button("roulette", "Em família") +
           (profile.kids ? "" : button("discover", "Descobrir")) +

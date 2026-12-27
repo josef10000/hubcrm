@@ -1021,7 +1021,7 @@ function home(type = "home") {
       "</div>",
     links(),
   );
-  start12();
+  start12(); if(type==="home")arrive25();
   const normal = (s) =>
     s
       .normalize("NFD")
@@ -1062,7 +1062,7 @@ function detail(id) {
     button("return6", "← Voltar") +
       hero(item) +
       technical12(item) +
-      actions9(item) +
+      button("orbit25","Universo do filme",item.id)+actions9(item) +
       ratings(item) +
       extras6(item) +
       (item.series
@@ -1117,7 +1117,7 @@ function play(id) {
   deck(video, item);
   player9(video, item);
   player12(video, item);
-  player17(video, item);
+  player17(video, item);controls25(video,item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
