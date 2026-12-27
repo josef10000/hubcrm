@@ -330,6 +330,7 @@ function PersonalFinance({ uid }: { uid: string }) {
   }, []);
   const ready = !loading && !error && !device.locked;
   const [params, setParams] = useSearchParams();
+  useEffect(()=>{const id=params.get('section');if(id&&['overview','statement','wallet','calendar','planning','reports','investments','tools','spaces'].includes(id))setSection(id as Section)},[params]);
   useEffect(() => {
     if (ready && params.get('action') === 'expense') {
       const next = new URLSearchParams(params);

@@ -1491,3 +1491,8 @@ MonthlySources78 usa pagamentos da organização e, sob demanda, livro PF do pro
 Fiscal 79–108 • tag retorno-pre-79.0. Books58 e Fiscal78 permanecem canônicos. Favoritos por organização/usuário, consulta BrasilAPI opcional, eventos anuais manuais e revisão DASN com conferência de versões. Consulte docs/fiscal/ESCOPO108.md antes de afirmar homologação. Não ativar envio ou expor PF ao agente. Kit via scripts/fiscal_bundle108.py.
 
 Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central por organização. Financeiro → Empresa e tributação é a origem do regime e do perfil por vigência. O Fiscal não pede o CNPJ nem usa favoritos. Não reintroduzir cadastro concorrente ou transmissão automática. Ver docs/fiscal/HUB148.md. Preservar fechamentos antigos e privacidade PF.
+
+## Hub Fiscal 149–188 e busca global
+- Retorno em retorno-pre-149.0 no e7178011. Ver docs/fiscal/HUB188.md. Configuração única por vigência no Financeiro, sem seletor de empresa.
+- Resumo e ano são operações restritas do books58. Agente segue finance.read por competência. Sem transmissão ou integração oficial ativa. Revisar 2027 antes de desbloquear. Relatórios e simulações gerenciais, ZIP privado.
+- Busca reúne diretório, rotas e controles da tela. Consultas paginadas por organização e usuário respeitam privacidade. Manter visíveis os caminhos pela navegação. Na paleta usar MapIcon para o ícone e Map para o índice.

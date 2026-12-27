@@ -1,5 +1,7 @@
 # Hub Fiscal no Financeiro Empresarial
 
+[Guia das versões 149 a 188, busca global e limites](fiscal/HUB188.md)
+
 [Guia atual de operação e limites da versão 148](fiscal/HUB148.md)
 
 ## Direção e operação

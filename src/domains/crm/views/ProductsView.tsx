@@ -1,3 +1,4 @@
+import FiscalBridge188 from '@/shared/components/FiscalBridge188';
 import {useProductContext} from '@/shared/context26';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -122,6 +123,7 @@ export default function ProductsView() {
   if (showContext)
     return (
       <React.Suspense fallback={<p role="status">Carregando contexto…</p>}>
+        {context && isOwner && <FiscalBridge188 ids={[context]} />}
         <ProductContext
           offers={offers}
           selected={context}

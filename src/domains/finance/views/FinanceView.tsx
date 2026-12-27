@@ -1,5 +1,6 @@
 import {useOrgQueryScope} from '@/hooks/queries/useOrgQueryScope';
 const Company148=React.lazy(()=>import('../components/Company148'));
+import {useLocation} from 'react-router-dom';
 const Books58=React.lazy(()=>import('../components/Books58'));
 import {CashCalendar,useFinancialDesk} from '../components/FinancialDesk';
 import { BusinessReview } from '../components/BusinessReview';
@@ -44,6 +45,12 @@ export default function FinanceView() {
   const { data: budgetsData } = useBudgets();
   const budgets = budgetsData || [];
   const [activeTab, setActiveTab] = useState<'resumo' | 'dre' | 'fluxo' | 'orcamento' | 'roi' | 'conciliation' | 'books58' | 'company148'>('resumo');
+  const route=useLocation();
+  React.useEffect(()=>{
+    const params=new URLSearchParams(route.search);
+    const id=params.has('fiscal')?'books58':params.get('tab');
+    if(id&&(['resumo','dre','fluxo','orcamento','roi','conciliation'].includes(id)||(isOwner&&['books58','company148'].includes(id))))setActiveTab(id as typeof activeTab);
+  },[route.key,route.search,isOwner]);
 
   // subscribeToFinance and CRMStore listener initialization are now handled by React Query
   // Removing manual store subscriptions for finance data
@@ -169,7 +176,7 @@ export default function FinanceView() {
           </div>
         </div>
 
-        {activeTab==='company148'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando empresa…</p>}><Company148 key={effectiveOrgId} open={()=>setActiveTab('books58')}/></React.Suspense></PrivateChart>:activeTab==='books58'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando livros…</p>}><Books58 configure={()=>setActiveTab('company148')} uid={user?.uid??''} key={effectiveOrgId} transactions={transactions}/></React.Suspense></PrivateChart>:activeTab === 'resumo' ? (
+        {activeTab==='company148'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando empresa…</p>}><Company148 key={effectiveOrgId} open={()=>setActiveTab('books58')}/></React.Suspense></PrivateChart>:activeTab==='books58'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando livros…</p>}><Books58 configure={()=>setActiveTab('company148')} uid={user?.uid??''} key={effectiveOrgId+route.key} transactions={transactions}/></React.Suspense></PrivateChart>:activeTab === 'resumo' ? (
           <>
           {desk.controls}
           {desk.visible('review')&&<BusinessReview transactions={desk.filtered} offers={offers} />}

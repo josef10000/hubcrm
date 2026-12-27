@@ -1,15 +1,23 @@
+import FiscalBridge188 from '@/shared/components/FiscalBridge188';
 import {Sensitivity17} from './Sensitivity17';
 import { useMemo, useState } from 'react';
 import type { FunnelBlueprint } from '@/types';
 import { modelPaths, compareVariants } from '../scenario';
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export function FunnelLab({ funnel, reach }: { funnel: FunnelBlueprint; reach: number }) {
+  const [tax, setTax] = useState(0);
+  const [cost, setCost] = useState(0);
+  const ids = funnel.nodes.flatMap(node => {
+    const id = node.dataBinding?.source === 'offers' ? node.dataBinding.id : node.offerId;
+    return id ? [id] : [];
+  });
   const [scale, setScale] = useState(100);
   const [counts, setCounts] = useState(['', '', '', '']);
   const { result, paths, partial } = useMemo(
     () => modelPaths(funnel, (reach * scale) / 100),
     [funnel, reach, scale],
   );
+  const projected = result.netProfit - result.totalRevenue * (tax + cost) / 100;
   const ab = counts.every(Boolean)
     ? compareVariants(Number(counts[0]), Number(counts[1]), Number(counts[2]), Number(counts[3]))
     : null;
@@ -36,6 +44,22 @@ export function FunnelLab({ funnel, reach }: { funnel: FunnelBlueprint; reach: n
         CPC e conversão constantes. Sem impostos ou custo do produto. Valores distribuídos igualmente entre
         saídas ativas.
       </p>
+      <details className="my-2">
+        <summary className="cursor-pointer">Simular custos e impostos</summary>
+        <label className="block">Tributos efetivos · {tax}%
+          <input type="range" className="w-full" min="0" max="100" step="0.1" value={tax}
+            onChange={e => setTax(Number(e.target.value))} />
+        </label>
+        <label className="block">Custos e taxas sem mídia · {cost}%
+          <input type="range" className="w-full" min="0" max="100" step="0.1" value={cost}
+            onChange={e => setCost(Number(e.target.value))} />
+        </label>
+        <p>Após mídia, custos e tributos · {money(projected)}
+          {result.totalRevenue > 0 && ' · Margem ' + (projected / result.totalRevenue).toLocaleString('pt-BR', {style: 'percent', maximumFractionDigits: 1})}
+        </p>
+        <p>Estimativa sobre receita simulada. Ajuste os percentuais conforme a operação.</p>
+      </details>
+      {ids.length > 0 && <FiscalBridge188 ids={ids} />}
       {!paths.length || !funnel.connections.length ? (
         <p>Conecte um canal ao fluxo para comparar caminhos.</p>
       ) : partial ? (

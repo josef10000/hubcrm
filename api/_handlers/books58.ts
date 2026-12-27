@@ -1,7 +1,8 @@
+import { summary188 } from '../../src/shared/fiscalBridge188.js';
 import { apply148, configure148, policy148, type Company148 } from '../../src/shared/company148.js';
 import { segregate108, annual108 } from '../../src/shared/fiscal108.js';
 import { reportSchema } from '../../src/shared/mei78.js';
-import { parseInvoice78, read78, write78 } from './ledger78.js';
+import { calendar188, parseInvoice78, read78, write78 } from './ledger78.js';
 import { key78, validateItem } from '../../src/shared/fiscal78.js';
 import type { VercelResponse } from '@vercel/node';
 import { z } from 'zod';
@@ -290,6 +291,42 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
     }
     if (!finance) throw Error('Confira a configuração financeira.');
     const ref = root.collection('books58').doc(company + '_' + month);
+    if (b.op === 'summary188')
+      return res.json(
+        summary188(
+          apply148((await db.runTransaction((t) => read78(t, ref))) || emptyBook(), finance, month),
+          month,
+        ),
+      );
+    if (b.op === 'year188') {
+      const rows = await db.runTransaction(
+        async (t) => {
+          const result = [];
+          const refs = Array.from({ length: 12 }, (_, i) =>
+            root
+              .collection('books58')
+              .doc(company + '_' + month.slice(0, 5) + String(i + 1).padStart(2, '0')),
+          );
+          for (const doc of await t.getAll(...refs)) {
+            const key = doc.id.slice(-7);
+            const head = doc.data();
+            if (!head) {
+              result.push({ key });
+              continue;
+            }
+            if (head.pages78 && head.calendar188) {
+              result.push({ key, ...head.calendar188 });
+              continue;
+            }
+            const data = head.pages78 ? await read78(t, doc.ref) : (head as Book);
+            result.push(data ? { key, ...calendar188(data) } : { key });
+          }
+          return result;
+        },
+        { readOnly: true },
+      );
+      return res.json({ rows, revision: finance.revision });
+    }
     if (b.op === 'simple108') {
       const prefix = company + '_' + month.slice(0, 5);
       const rows = await db.runTransaction(

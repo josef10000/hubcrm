@@ -15,6 +15,15 @@ export async function read78(t: Tx, ref: Ref): Promise<Book | undefined> {
   if (hash(data) !== head.hash78) throw Error('Livro inconsistente');
   return JSON.parse(data.toString());
 }
+export function calendar188(data: Book) {
+  return {
+    version: data.version,
+    closed: data.closed,
+    regime: data.regime,
+    ...review(data),
+    events: data.duties.map(({ date, name, paid }) => ({ date, name, paid })),
+  };
+}
 export function write78(t: Tx, ref: Ref, next: Book, month: string, snapshot = false) {
   const bytes = Buffer.from(JSON.stringify(next));
   if (bytes.length > 3500000)
@@ -29,7 +38,12 @@ export function write78(t: Tx, ref: Ref, next: Book, month: string, snapshot = f
   const pages78 = Math.ceil(bytes.length / 400000);
   for (let i = 0; i < pages78; i++)
     t.set(ref.collection('parts78').doc(String(i)), { bytes: bytes.subarray(i * 400000, (i + 1) * 400000) });
-  t.set(ref, { ...head, pages78 });
+  const calendar = calendar188(next);
+  t.set(ref, {
+    ...head,
+    pages78,
+    ...(!snapshot && JSON.stringify(calendar).length < 60000 ? { calendar188: calendar } : {}),
+  });
   return hash78;
 }
 export function parseInvoice78(bytes: Buffer, company: string) {

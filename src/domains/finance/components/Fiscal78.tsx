@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import { Regimes78 } from './Regimes78';
 import { useState } from 'react';
 import { HubSelect } from '@/shared/components/HubSelect';
@@ -55,7 +56,7 @@ type Props = {
 export default function Fiscal78({ initial, book, month, api, run, save }: Props) {
   const { offers = [] } = useCRM();
   const [view, select] = useState(initial || 'audit'),
-    [values, change] = useState<string[]>([]),
+    [values, change] = useState<string[]>(()=>initial==='product'?new URLSearchParams(window.location.search).getAll('product').slice(0,1):[]),
     [editing, edit] = useState(false);
   const [archive, store] = useState<{ versions: number[]; suggestion: string }>(),
     [snapshot, preview] = useState<Book>();
@@ -372,6 +373,7 @@ export default function Fiscal78({ initial, book, month, api, run, save }: Props
       )}
       {view === 'connections' && (
         <>
+          <Link className="text-primary-400" to="/operations?tab=secrets">Administrar credenciais no Cofre →</Link>
           {[
             'Open Finance',
             'Integra Contador',

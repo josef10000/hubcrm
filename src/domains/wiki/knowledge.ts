@@ -1,3 +1,5 @@
+import {visibleTo} from '@/shared/articleAccess';
+export {visibleTo};
 import type { WikiArticle, WikiCategory } from '@/types';
 
 export const topics: WikiCategory[] = [
@@ -14,16 +16,6 @@ export const topics: WikiCategory[] = [
   'Recuperação',
   'Sistema',
 ];
-
-export function visibleTo(article: Partial<WikiArticle>, uid?: string, role?: string, admin = false) {
-  const { allowedRoles: roles = [], allowedUserIds: users = [] } = article;
-  return (
-    admin ||
-    (!roles.length && !users.length) ||
-    (!!uid && users.includes(uid)) ||
-    (!!role && roles.some((r) => (typeof r === 'string' ? r : r.id) === role))
-  );
-}
 
 // The future bridge must also authenticate the service and enforce organization and reader permissions.
 export function eligibleForDavinci(article: Partial<WikiArticle>) {

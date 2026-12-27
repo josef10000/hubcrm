@@ -1,3 +1,4 @@
+import FiscalBridge188 from '@/shared/components/FiscalBridge188';
 import { useState, useEffect } from 'react';
 import { AlertTriangle, Check, CircleDollarSign } from 'lucide-react';
 import { HubSelect } from '@/shared/components/HubSelect';
@@ -66,6 +67,7 @@ export function PricingPanel({ data, onSaveChannel, onSaveVariant }: { data: Com
         </div>
         <div className="ecom-price-result"><span>{affiliate ? 'Comissão estimada no preço do parceiro' : 'Preço sugerido neste canal'}</span><strong>{affiliate ? brl(recognizedItemRevenue) : denominator > 0 ? brl(suggestedCents) : 'Taxas e margem acima de 100%'}</strong><small>{selected ? 'Preço de referência: ' + brl(priceCents) + ' · contribuição estimada: ' + brl(currentContribution) : 'Selecione um produto ativo para simular.'}</small></div>
         {selected && !affiliate && <div className="ecom-row-actions"><button type="button" className="ecom-button ecom-button-small ecom-button-secondary" disabled={denominator <= 0} onClick={() => setChannelPriceInput((suggestedCents / 100).toFixed(2).replace('.', ','))}>Usar preço sugerido</button><button type="button" className="ecom-button ecom-button-small" onClick={() => onSaveVariant(selected.product, selected.variant, channelId, Math.max(0, cents(channelPriceInput)))}>Salvar preço deste SKU no canal</button></div>}
+        {selected && <FiscalBridge188 ids={[selected.variant.sku || selected.product.id]} />}
         <div className="ecom-inline-note"><AlertTriangle size={15}/> Valores de taxas e impostos são informados por você e servem como estimativa de gestão; confira as regras reais do canal e do seu regime fiscal.</div>
         <button type="button" className="ecom-button" onClick={() => onSaveChannel({ ...config, id: channelId, name: currentOption.name })}>Salvar custos deste canal</button>
       </div>

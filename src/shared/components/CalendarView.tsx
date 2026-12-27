@@ -1,3 +1,5 @@
+import { authFetch } from '@/lib/authFetch';
+import { useHubPrivacy } from '@/shared/hooks/useHubPrivacy';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -27,6 +29,7 @@ import type { GrowthOverview } from '@/shared/growth/contracts';
 
 const views = { day: 'Dia', week: 'Semana', month: 'Mês', list: 'Lista' };
 const sources = {
+  fiscal: ['Fiscal', 'bg-teal-400'],
   finance: ['Financeiro', 'bg-emerald-400'],
   production: ['Entregas', 'bg-primary-400'],
   holiday: ['Feriados', 'bg-amber-400'],
@@ -47,12 +50,19 @@ export default function CalendarView({
   onClientClick: (client: Client) => void;
   role?: string;
 }) {
-  const { uid, orgId, can } = useOrgQueryScope();
+  const masked = useHubPrivacy();
+  const { uid, orgId, can, isOwner } = useOrgQueryScope();
   const [date, setDate] = useState(() => new Date());
   const [view, change] = useState<keyof typeof views>('month');
   const [filters, set] = useState<Source[]>(['finance', 'production', 'holiday']);
   const allowed = (s: Source) =>
-    s === 'finance' ? can('MANAGE_FINANCE') : s === 'launch' || s === 'agent' ? can('MANAGE_SETTINGS') : true;
+    s === 'fiscal'
+      ? isOwner && !masked && can('MANAGE_FINANCE')
+      : s === 'finance'
+        ? can('MANAGE_FINANCE')
+        : s === 'launch' || s === 'agent'
+          ? can('MANAGE_SETTINGS')
+          : true;
   const active = (s: Source) => allowed(s) && filters.includes(s);
   const start = view === 'week' ? startOfWeek(date) : view === 'day' ? date : startOfMonth(date);
   const end = view === 'week' ? endOfWeek(date) : view === 'day' ? date : endOfMonth(date);
@@ -129,6 +139,31 @@ export default function CalendarView({
       });
     },
   });
+  const years = Array.from(new Set([start.getFullYear() - 1, start.getFullYear(), end.getFullYear()]));
+  const fiscal = useQuery({
+    queryKey: ['agendaFiscal188', uid, orgId, years],
+    enabled: active('fiscal'),
+    retry: false,
+    staleTime: 120000,
+    queryFn: async () => {
+      const results = await Promise.all(
+        years.map(async (year) => {
+          const response = await authFetch('/api/system_handler?action=books58', {
+            method: 'POST',
+            body: JSON.stringify({ op: 'year188', month: year + '-01' }),
+          });
+          if (!response.ok) throw Error('Falha na agenda fiscal');
+          const data = (await response.json()) as {
+            rows: { key: string; events?: { name: string; date: string; paid: boolean }[] }[];
+          };
+          return data.rows.flatMap((row) =>
+            (row.events || []).map((event) => ({ ...event, month: row.key })),
+          );
+        }),
+      );
+      return results.flat();
+    },
+  });
   const events = new Map<string, Item[]>();
   function add(day: string | undefined, item: Item) {
     if (day && active(item.source)) {
@@ -137,6 +172,13 @@ export default function CalendarView({
       events.set(day, values);
     }
   }
+  fiscal.data?.forEach((item) =>
+    add(item.date, {
+      source: 'fiscal',
+      title: item.name + (item.paid ? ' · Pago' : ' · Aberto'),
+      href: '/finance?fiscal=tributos&month=' + item.month,
+    }),
+  );
   clients.forEach((client) => {
     add(client.nextDueDate, { source: 'finance', client, title: client.name });
     add(client.deliveryDate, { source: 'production', client, title: client.name });
@@ -192,6 +234,7 @@ export default function CalendarView({
         </div>
         {(
           [
+            ['fiscal', fiscal],
             ['holiday', holidays],
             ['personal', personal],
             ['launch', launch],
@@ -205,11 +248,13 @@ export default function CalendarView({
                   ? sources[s][0] + ' indisponíveis.'
                   : q.isFetching
                     ? 'Consultando ' + sources[s][0] + '…'
-                    : s === 'agent'
-                      ? 'Prazos com agente vinculado nos primeiros 60 funis.'
-                      : s === 'launch'
-                        ? 'Até 100 itens da fila de publicações, no horário do dispositivo.'
-                        : ''}
+                    : s === 'fiscal'
+                      ? 'Vencimentos registrados nas competências do período e do ano anterior.'
+                      : s === 'agent'
+                        ? 'Prazos com agente vinculado nos primeiros 60 funis.'
+                        : s === 'launch'
+                          ? 'Até 100 itens da fila de publicações, no horário do dispositivo.'
+                          : ''}
               </p>
             ),
         )}
@@ -264,7 +309,9 @@ export default function CalendarView({
             {!dated.length && <p>Nenhum compromisso no período selecionado.</p>}
             {dated.map((d) => (
               <div key={key(d)}>
-                <h3 className="font-semibold capitalize mb-2">{format(d, 'EEEE, dd MMM', { locale: ptBR })}</h3>
+                <h3 className="font-semibold capitalize mb-2">
+                  {format(d, 'EEEE, dd MMM', { locale: ptBR })}
+                </h3>
                 {!events.has(key(d)) && (
                   <p className="text-sm text-text-muted">Sem compromissos nas fontes selecionadas.</p>
                 )}

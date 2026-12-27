@@ -1,3 +1,4 @@
+import FiscalBridge188 from '@/shared/components/FiscalBridge188';
 import {useProductContext} from '@/shared/context26';
 import { usePermissions } from '@auth';
 import { Drawer } from '@/shared/experience/Drawer';
@@ -318,6 +319,9 @@ function BusinessWorkspace({ scope }: { scope: string }) {
             </>
           )}
         </div>
+      )}
+      {!privateMode && [0, 15, 1, 2].includes(active) && (
+        <FiscalBridge188 ids={product ? [product] : segment.niche ? matchingOffers.map(o => o.id) : undefined} />
       )}
       <div className="mt-4 min-w-0">
         {active === 15 ? (

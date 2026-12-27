@@ -138,7 +138,7 @@ export default function Desk108({
         </button>
       </details>
       <Audit148 book={book} month={month} paid={paid} navigate={navigate} />
-      <details className="space-y-3">
+      <details className="space-y-3" open={new URLSearchParams(window.location.search).get('fiscal')==='declaracoes'}>
         <summary>Declarações e recibos · {year}</summary>
         <p>
           Consulte os relatórios salvos antes da revisão. Alterações ainda abertas no formulário ficam de

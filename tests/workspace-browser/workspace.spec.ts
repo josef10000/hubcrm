@@ -2359,3 +2359,30 @@ test('Hub Fiscal 148 • abre Hub Central e confere prévia sem transmitir',asyn
  await expect(page.getByLabel('Razão social')).toHaveValue('Loja exemplo');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('Hub Fiscal 188 • busca global abre calendário no celular',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true);
+ await page.route('**/api/**',r=>r.fulfill({json:{}}));
+ await page.route('**/api/system_handler?action=books58',r=>{
+ const {op}=r.request().postDataJSON();
+ return r.fulfill({json:op==='year188'?{revision:1,rows:[{key:'2026-05'}]}:op==='company148'?{revision:1,timeline:[],cnpj:'04252011000110'}:{closed:false,agentId:'',checks:[],files:[],history:[],entries:[],duties:[],version:0,regime:'MEI'}});
+ });
+ await page.goto('/finance');
+ await page.getByPlaceholder('seu@email.com').fill(email);
+ await page.locator('input[type=password]').fill(password);
+ await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.setViewportSize({width:390,height:844});
+ await visit19(page,'Financeiro','Hub Fiscal');
+ await page.keyboard.press('Control+k');
+ const field=page.locator('input[aria-controls="hub-command-results"]');
+ await page.evaluate(()=>{document.documentElement.dataset.hubPrivacy='active'});
+ await field.fill('historico anual fiscal');
+ await expect(page.locator('#hub-command-results')).toContainText('Histórico anual');
+ await expect(page.locator('#hub-command-results')).not.toContainText('Nesta tela');
+ await page.evaluate(()=>{delete document.documentElement.dataset.hubPrivacy});
+ await field.fill('historico anual fiscal');
+ await field.press('Enter');
+ await expect(page.getByText('Sem livro',{exact:false}).first()).toBeVisible();
+ await page.locator('a[href*="month=2026-05"]').click();
+ await expect(page.getByText(/Movimento do mês. Inclua/)).toBeVisible();
+});

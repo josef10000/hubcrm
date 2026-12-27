@@ -175,6 +175,14 @@ it.skipIf(!db)(
     }
     const book = (await call({ op: 'read' })) as any;
     expect(book.entries).toHaveLength(3001);
+    await call({op:'summary188'},403,'staff');
+    await call({op:'year188'},403,'staff');
+    const summary=await call({op:'summary188'});
+    expect(summary).toMatchObject({month});
+    expect(summary).not.toHaveProperty('entries');
+    const year=await call({op:'year188'}) as unknown as {rows:{key:string;version:number}[]};
+    expect(year.rows).toHaveLength(12);
+    expect(year.rows.find(r=>r.key===month)?.version).toBe(book.version);
     expect(book.fiscal[0].values[0]).toBe('Bem');
     expect(book.entries.at(-1).source).toBe('sale-2999');
     expect(((await call({ op: 'snapshot78', key: 4 })) as any).entries).toHaveLength(1);

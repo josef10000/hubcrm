@@ -5,6 +5,9 @@ import MonthlySources78 from './MonthlySources78';
 import Mei78 from './Mei78';
 import { version148 } from '@/shared/tax148';
 import { factor78 } from '@/shared/mei78';
+import Accounting188 from './Accounting188';
+import Scenario188 from './Scenario188';
+import Year188 from './Year188';
 import Fiscal78 from './Fiscal78';
 import { useState } from 'react';
 import { authFetch } from '@/lib/authFetch';
@@ -39,6 +42,8 @@ const tabs = [
   'Inteligência fiscal',
   'MEI',
   'Prontidão e declarações',
+  'Cenários',
+  'Histórico anual',
 ];
 const codes = Object.keys(accounts);
 function Choice({
@@ -94,7 +99,11 @@ export default function Books58({
   configure: () => void;
 }) {
   const [company, setCompany] = useState(''),
-    [month, setMonth] = useState(day(Date.now()).slice(0, 7)),
+    [month, setMonth] = useState(
+      () =>
+        new URLSearchParams(window.location.search).get('month')?.match(/^20\d\d-(0[1-9]|1[012])$/)?.[0] ||
+        day(Date.now()).slice(0, 7),
+    ),
     [loaded, load] = useState(false),
     [b, set] = useState<Book>(emptyBook),
     [tab, choose] = useState(tabs[0]),
@@ -173,7 +182,49 @@ export default function Books58({
     }
     if (next.policyConflict) choose(tabs[0]);
     allowArchive(false);
-    if (op === 'read' && next.regime === 'MEI' && !next.policyConflict) choose(tabs[7]);
+    if (op === 'read' && !next.policyConflict) {
+      const dest = new URLSearchParams(window.location.search).get('fiscal') || '';
+      const idx = [
+        'fechamento',
+        'lancamentos',
+        'livros',
+        'tributos',
+        'documentos',
+        'agente',
+        'auditoria',
+        'mei',
+        'declaracoes',
+        'cenarios',
+        'ano',
+      ].indexOf(dest);
+      if (
+        [
+          'scenario',
+          'product',
+          'produto',
+          'asset',
+          'credit',
+          'codes',
+          'rule',
+          'risk',
+          'connections',
+          'certificate',
+          'partner',
+          'transition',
+          'task',
+          'movement',
+          'sources',
+          'archive',
+          'engine',
+        ].includes(dest)
+      ) {
+        jump(dest === 'produto' ? 'product' : dest);
+        choose(tabs[6]);
+      } else if (idx >= 0) {
+        choose(tabs[idx]);
+        if (idx === 5) list(await api({ op: 'agents' }));
+      } else if (next.regime === 'MEI') choose(tabs[7]);
+    }
     assign(next.agentId);
     set(next);
     settings({ regime: next.targetRegime || next.regime, checks: next.checks });
@@ -282,6 +333,15 @@ export default function Books58({
             {b.closed ? 'Encerrada · livros bloqueados' : 'Em revisão'} · versão {b.version} ·{' '}
             {b.entries.length} partidas
           </p>
+          {tab === tabs[9] && (
+            <Scenario188
+              book={b}
+              month={month}
+              paid={paid}
+              product={new URLSearchParams(window.location.search).get('product') || undefined}
+            />
+          )}
+          {tab === tabs[10] && <Year188 key={month} month={month} api={api} run={run} />}
           {tab === tabs[7] && (
             <Mei78
               key={company + month + b.version}
@@ -560,6 +620,7 @@ export default function Books58({
           )}
           {tab === tabs[2] && (
             <>
+              <Accounting188 book={b} month={month} paid={paid} />
               <p>Movimento do mês. Inclua os saldos de abertura para interpretar o balanço.</p>
               <div className={grid}>
                 {Object.entries({

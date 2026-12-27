@@ -24,6 +24,8 @@ export default function HubCentralCommandView() {
   return <Dashboard key={storage} storage={storage} org={orgId} uid={uid} finance={can('MANAGE_FINANCE')} owner={isOwner} />;
 }
 
+const FiscalBridge188 = lazy(() => import('@/shared/components/FiscalBridge188'));
+
 function Dashboard({ storage, org, uid, finance, owner }: {
   storage: string; org?: string; uid?: string; finance: boolean; owner: boolean;
 }) {
@@ -116,6 +118,9 @@ function Dashboard({ storage, org, uid, finance, owner }: {
         <AgentPanel org={org} large={large} masked={masked} /> :
         <CashPanel revenue={id === 'revenue'} large={large} totals={cash?.totals}
           message={!finance ? 'Acesso restrito' : masked ? 'R$ ****' : cash?.message} />)}
+      {expanded && awake && id === 'cash' && owner && !masked && !replay && !ambient && (
+        <Suspense fallback={null}><FiscalBridge188 /></Suspense>
+      )}
     </section>;
   };
   return <div ref={orbitRef} className="orbit" data-focus={!visible.length} data-ambient={ambient} data-replay={replay}>

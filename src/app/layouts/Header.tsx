@@ -134,7 +134,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
                     className="text-gray-500 group-hover:text-primary-400 transition-colors shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="truncate">Buscar clientes, ofertas, agentes IA...</span>
+                  <span className="truncate">Buscar em todo o Hub…</span>
                 </span>
                 <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-black/40 border border-white/10 text-[10px] font-mono text-gray-400 shrink-0 ml-2">
                   Ctrl K
@@ -151,6 +151,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          {!isDashboard&&<button aria-label="Buscar em todo o Hub" title="Buscar em todo o Hub (Ctrl K)" className="flex gap-2 items-center p-2 text-xs" onClick={()=>window.dispatchEvent(new CustomEvent('hub:open-command-palette',{detail:{query:globalSearch}}))}><Search size={16}/><span className="hidden lg:inline">Buscar no Hub</span></button>}
           {!isDashboard && (
             <div className="hidden md:flex items-center w-52 lg:w-64 relative" role="search">
               <Search
@@ -162,6 +163,7 @@ export function Header({ currentPath, navigate }: HeaderProps) {
                 type="text"
                 placeholder="Filtrar nesta tela..."
                 value={globalSearch}
+                onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){window.dispatchEvent(new CustomEvent('hub:open-command-palette',{detail:{query:globalSearch}}));setGlobalSearch('')}}}
                 onChange={e => setGlobalSearch(e.target.value)}
                 className="w-full bg-white/5 border border-white/10 text-white text-xs rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:border-cyan-500/50 transition-all placeholder-gray-500"
                 aria-label="Busca na tela"
