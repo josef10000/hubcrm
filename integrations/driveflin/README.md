@@ -98,3 +98,5 @@ Configure o gateway de mídia existente e o seu pareamento HTTPS. Somente na VPS
 ```
 
 Aceita transcode, subtitles e recommendations. O serviço deve deduplicar pela chave, conferir autorização sobre o acervo, resolver o título no armazenamento autorizado, rejeitar ambiguidades, manter os resultados em revisão e retornar 202 com {"id":"job_1"}. O protocolo confirma apenas recebimento. O processador externo, modelos, retorno dos arquivos e revisão de resultados ainda dependem do serviço a instalar. O gateway não encaminha o histórico, credenciais do Drive ou dados do perfil.
+
+O botão Assistir offline oferece uma cópia local para o administrador no perfil principal. A cópia sai do controle de acesso do site. Use somente mídia autorizada e aparelhos pessoais. Não há armazenamento automático dos vídeos no cache da aplicação.

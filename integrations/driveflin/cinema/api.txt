@@ -556,6 +556,8 @@ app.use("/cinema/*", async (c) => {
       profiles: (await q(profilesSql).all()).results,
     });
   if (read && op === "video") {
+    const copy=url.searchParams.get("copy")==="1";
+    if(copy && (!device.owner || access?.id!=="home"))return error("Apenas o administrador no perfil principal.",403);
     if (access) {
       const level = await limits(access.id);
       if (level?.age != null && level.age < 18) {
@@ -603,6 +605,12 @@ app.use("/cinema/*", async (c) => {
     });
     for (const k of ["content-length", "content-range"])
       if (res.headers.has(k)) h.set(k, res.headers.get(k)!);
+    if(copy) {
+      const ext:Record<string,string>={"video/mp4":"mp4","video/webm":"webm","video/x-matroska":"mkv","video/quicktime":"mov","video/x-msvideo":"avi"};
+      const suffix=ext[(h.get("Content-Type")||"").split(";")[0]]||"video";
+      const name=String(item.Name).replace(/[^a-z0-9 ._-]/gi,"_").slice(0,110).replace(/\.(mp4|webm|mkv|mov|avi)$/i,"");
+      h.set("Content-Disposition",'attachment; filename="'+name+'.'+suffix+'"');
+    }
     return new Response(res.body, { status: res.status, headers: h });
   }
   if (!read && ["list", "like", "progress", "wish"].includes(op)) {

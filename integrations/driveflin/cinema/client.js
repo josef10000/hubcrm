@@ -1271,6 +1271,7 @@ document.addEventListener("click", async (e) => {
   const { action: a, value: v } = b.dataset;
   try {
     await events6(a, v);
+    if (a === "copy9") copy9(v);
     if (a === "shelf9") shelf9(v);
     if (a === "studio9") studio9();
     if (a === "inspect9") inspect9(v);
@@ -1367,6 +1368,7 @@ document.addEventListener("click", async (e) => {
     if (["home", "liked", "wish"].includes(a)) home(a);
     if (["home", "profiles", "liked", "wish"].includes(a)) search9 = null;
     if (a === "play") {
+      channel6 = null;
       history.pushState({ cinema: "player", id: v }, "", location.pathname);
       play(v);
     }

@@ -909,9 +909,14 @@ function television() {
     if (!i.duration && !i.meta?.extra?.runtime) continue;
     for (const label of [
       i.kind === "Episode" ? "Séries" : "Cinema",
+      ...(i.liked ? ["Minha lista"] : []),
+      ...labels9(i.id).map((name) => "Lista · " + name),
+      ...(parseInt(i.meta?.releaseDate) < 1960 ? ["Clássicos"] : []),
       ...(i.meta?.genres || []),
-    ])
-      channels.set(label, [...(channels.get(label) || []), i]);
+    ]) {
+      if (!channels.has(label)) channels.set(label, []);
+      channels.get(label).push(i);
+    }
   }
   const schedule = (arr) => {
     const seconds = (i) => i.duration || 60 * i.meta.extra.runtime;

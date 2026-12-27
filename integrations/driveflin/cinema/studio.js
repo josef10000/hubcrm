@@ -72,6 +72,9 @@ function actions9(i) {
     button("inspect9", "Verificar reprodução", i.id) +
     button("map9", "Explorar conexões", i.id) +
     button("shelf9", "Organizar em listas", i.id) +
+    (me.owner && profile.id === "home"
+      ? button("copy9", "Assistir offline", i.id)
+      : "") +
     seasons.map((s) => button("season9", "Temporada " + esc(s), s)).join("") +
     "</div>"
   );
@@ -159,6 +162,7 @@ function inspect9(id) {
   v.src = "/cinema/video?id=" + encodeURIComponent(id);
 }
 function studio9() {
+  channel6 = null;
   screen = "studio";
   const available = library.items.filter(
     (i) => !["bad", "never"].includes(rating(i)),
@@ -214,6 +218,7 @@ function studio9() {
       "　 Elenco · " +
       top("Actor") +
       "</p>" +
+      recap9(hist) +
       button("diary", "Meu diário") +
       "</section>" +
       shelves9(),
@@ -455,4 +460,55 @@ function subtitleSearch9(video, track) {
       if (!box.childElementCount) box.textContent = "Nenhuma fala encontrada.";
     };
   };
+}
+function copy9(id) {
+  const i = library.items.find((x) => x.id === id);
+  if (!i || !me.owner || profile.id !== "home") return;
+  const d = dialog(
+    "<h2>Assistir sem conexão</h2><p>" +
+      title(i) +
+      " · " +
+      (i.bytes
+        ? Math.ceil(i.bytes / 1048576) + " MB"
+        : "tamanho desconhecido") +
+      "</p><p>Salve apenas arquivos autorizados em um dispositivo pessoal. A cópia pode ser aberta fora do Symples Play e permanece após sair do perfil.</p><a>Salvar vídeo no aparelho</a>",
+  );
+  const link = d.querySelector("a");
+  link.download = i.title.replace(/[\\/:*?"<>|]/g, "-").replace(/\.$/, "");
+  link.href = "/cinema/video?copy=1&id=" + encodeURIComponent(id);
+}
+function recap9(hist) {
+  const days = new Map(),
+    months = new Map();
+  for (const h of hist) {
+    const month = h.day.slice(0, 7);
+    days.set(h.day, (days.get(h.day) || 0) + Number(h.seconds));
+    months.set(month, (months.get(month) || 0) + Number(h.seconds));
+  }
+  const peak = [...days].sort((a, b) => b[1] - a[1])[0];
+  if (!peak) return "";
+  const maximum = Math.max(1, ...months.values());
+  return (
+    "<details><summary>" +
+    days.size +
+    " dias de cinema · maior tempo em um dia " +
+    Math.round(peak[1] / 60) +
+    " min</summary>" +
+    [...months]
+      .sort()
+      .map(
+        ([date, seconds]) =>
+          "<p>" +
+          esc(date.split("-").reverse().join("/")) +
+          '　 <progress max="' +
+          maximum +
+          '" value="' +
+          seconds +
+          '"></progress>　 ' +
+          Math.round(seconds / 60) +
+          " min</p>",
+      )
+      .join("") +
+    "</details>"
+  );
 }
