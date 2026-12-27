@@ -154,7 +154,7 @@ export default function FinanceView() {
           <SectionNav name="Financeiro" value={activeTab} onChange={id => setActiveTab(id as typeof activeTab)} items={[
             { id: 'resumo', group: 'Operação financeira', label: 'Resumo Corporativo', icon: Activity },
             { id: 'conciliation', group: 'Operação financeira', label: 'Asaas · Categorizar', icon: Receipt },
-            ...(isOwner?[{id:'books58',group:'Operação financeira',label:'Contabilidade',icon:Receipt}]:[]),
+            ...(isOwner?[{id:'books58',group:'Operação financeira',label:'Hub Fiscal',icon:Receipt}]:[]),
             { id: 'dre', group: 'Resultados', label: 'DRE Gerencial', icon: PieChart },
             { id: 'roi', group: 'Resultados', label: 'ROI e inteligência', icon: PieChart },
             { id: 'fluxo', group: 'Planejamento', label: 'Fluxo de Caixa', icon: TrendingUp },

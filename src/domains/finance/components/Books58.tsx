@@ -1,3 +1,4 @@
+import Fiscal78 from './Fiscal78';
 import { useState } from 'react';
 import { authFetch } from '@/lib/authFetch';
 import { HubSelect } from '@/shared/components/HubSelect';
@@ -25,9 +26,9 @@ const tabs = [
   'Fechamento',
   'Lançamentos',
   'Livros e resultados',
-  'Fiscal',
+  'Tributos',
   'Documentos',
-  'Agente financeiro',
+  'Agente financeiro','Inteligência fiscal',
 ];
 const codes = Object.keys(accounts);
 function Choice({
@@ -154,7 +155,7 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
   return (
     <fieldset disabled={busy} className="space-y-5 min-w-0 text-sm">
       <header>
-        <h2 className="text-xl font-bold">Contabilidade</h2>
+        <h2 className="text-xl font-bold">Hub Fiscal</h2>
         <p>Livros internos por CNPJ e competência · valores em reais</p>
       </header>
       <div className={grid}>
@@ -230,6 +231,7 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
             {b.closed ? 'Encerrada · livros bloqueados' : 'Em revisão'} · versão {b.version} ·{' '}
             {b.entries.length} partidas
           </p>
+          {tab===tabs[6]&&<Fiscal78 book={b} month={month} api={api} run={run} save={save}/> }
           {tab === tabs[0] && (
             <>
               <fieldset disabled={b.closed} className="space-y-3">
@@ -330,7 +332,7 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
                         (
                           {
                             access: 'Permissão do agente',
-                            post: 'Lançamento',
+                            fiscal78:'Revisão fiscal',post: 'Lançamento',
                             settings: 'Conferência',
                             close: 'Encerramento',
                             reopen: 'Reabertura',
@@ -609,6 +611,7 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
               {b.files.map((f) => (
                 <p key={f.id}>
                   {f.folder} · {f.name} · {f.ref}
+                  {f.invoice&&<span className="block break-all">{f.invoice.outgoing?'Saída':'Entrada'} · {f.invoice.issued} · {brl(f.invoice.cents)} · {f.invoice.key} · assinatura e autorização não verificadas</span>}
                 </p>
               ))}
             </>

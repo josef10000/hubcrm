@@ -22,7 +22,7 @@ export async function readSummary(tx: FirebaseFirestore.Transaction, root: strin
   switch (name) {
     case 'finance.read': {
       if(!agentId||data.agentId!==agentId)throw new OperationToolError(403,'TOOL_NOT_ALLOWED','Competência não autorizada.');
-      return JSON.stringify({closed:data.closed,unit:'BRL cents',...review(data)});
+      return JSON.stringify({closed:data.closed,unit:'BRL cents',...(data.pages78?data.summary:review(data))});
     }
     case 'product.read': return JSON.stringify({id,title,price:number(data.price),active:data.active === true,type:clean(data.type)});
     case 'icp.read': return JSON.stringify({id,title,niche:clean(data.niche),ageGroup:clean(data.ageGroup),avgTicket:number(data.avgTicket)});

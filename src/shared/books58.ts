@@ -42,7 +42,7 @@ export const lines = [
   'Publicidade',
   'Administrativo',
 ];
-export const regimes = ['Simples Nacional', 'Lucro Presumido', 'Lucro Real', 'Outro'];
+export const regimes = ['MEI','Lucro Arbitrado','Simples Nacional', 'Lucro Presumido', 'Lucro Real', 'Outro'];
 export const taxes = [
   'DAS',
   'ISS',
@@ -99,8 +99,9 @@ export type Posting = {
   flow: string;
 };
 export type Duty = { name: string; date: string; base: number; rate: number; paid: boolean; ref: string };
-export type File58 = { name: string; folder: string; ref: string; hash: string; id: string };
+export type File58 = { invoice?:{key:string;cents:number;issued:string;model:string;outgoing:boolean}; name: string; folder: string; ref: string; hash: string; id: string };
 export type Book = {
+  fiscal?: import('./fiscal78.js').Item78[];
   version: number;
   closed: boolean;
   agentId: string;

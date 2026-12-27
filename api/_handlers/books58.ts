@@ -1,3 +1,5 @@
+import { parseInvoice78, read78, write78 } from './ledger78.js';
+import { key78, validateItem } from '../../src/shared/fiscal78.js';
 import type { VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { createHash, randomUUID } from 'node:crypto';
@@ -47,6 +49,12 @@ export function updateBook(current: Book, b: Record<string, unknown>, month: str
   if (current.version !== b.version) throw Error('Versão desatualizada. Recarregue a competência.');
   if (current.closed && b.op !== 'reopen' && b.op !== 'access') throw Error('Competência encerrada.');
   switch (b.op) {
+    case 'fiscal78': {
+      const item = validateItem(b.item, current.version + 1);
+      next.fiscal = [...(current.fiscal || []).filter((x) => key78(x) !== key78(item)), item];
+      next.checks = [];
+      break;
+    }
     case 'reopen':
       if (!current.closed || reason.length < 8) throw Error('Informe o motivo da reabertura.');
       next.closed = false;
@@ -128,14 +136,37 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           .map((d) => ({ id: d.id, name: d.get('name') || d.id })),
       );
     }
-    if (b.op === 'read') return res.json((await ref.get()).data() || emptyBook());
+    if (b.op === 'read') return res.json((await db.runTransaction((t) => read78(t, ref))) || emptyBook());
+    if (b.op === 'prior78') {
+      const when = new Date(month + '-01T12:00:00Z');
+      when.setUTCMonth(when.getUTCMonth() - 1);
+      const previous = root.collection('books58').doc(company + '_' + when.toISOString().slice(0, 7));
+      const old = await db.runTransaction((t) => read78(t, previous));
+      return res.json(
+        old?.closed ? old.fiscal?.filter((i) => ['profile', 'product', 'asset'].includes(i.area)) || [] : [],
+      );
+    }
+    if (b.op === 'archive78') {
+      const versions = await ref.collection('snapshots78').select('version', 'hash78').get();
+      const prefs = await root.collection('settings').doc('preferences').get();
+      return res.json({
+        versions: versions.docs.map((d) => d.get('version')).sort((a, b) => b - a),
+        suggestion: prefs.get('companyRegime') || '',
+      });
+    }
+    if (b.op === 'snapshot78') {
+      const key = String(z.number().int().positive().parse(b.key));
+      const record = await db.runTransaction((t) => read78(t, ref.collection('snapshots78').doc(key)));
+      if (!record) return res.status(404).end();
+      return res.json(record);
+    }
     if (b.op === 'file') {
       const file = await ref.collection('files').doc(z.uuid().parse(b.id)).get();
       if (!file.exists) return res.status(404).end();
       return res.json({ data: file.get('data') });
     }
     const book = await db.runTransaction(async (t) => {
-      const current = (await t.get(ref)).data() as Book | undefined;
+      const current = await read78(t, ref);
       const next = updateBook(current || emptyBook(), b, month);
       if (b.op === 'access' && next.agentId) {
         const a = await t.get(root.collection('operationAgents').doc(next.agentId));
@@ -148,7 +179,25 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         const hash = createHash('sha256').update(bytes).digest('hex');
         if (next.files.some((f) => f.hash === hash)) throw Error('Anexo já registrado.');
         const id = randomUUID();
+        const invoice =
+          /\.xml$/i.test(name) && ['NF-e', 'NFC-e', 'XML recebido'].includes(b.folder)
+            ? parseInvoice78(bytes, company)
+            : null;
+        if (invoice) {
+          const invoiceKey = root.collection('invoiceKeys78').doc(company + '_' + invoice.key);
+          if ((await t.get(invoiceKey)).exists)
+            throw Error('Anexo já registrado em uma competência deste CNPJ.');
+          t.create(invoiceKey, { month, id });
+          if (next.files.some((f) => f.invoice?.key === invoice.key))
+            throw Error('Anexo com chave repetida.');
+          if (
+            b.folder !== 'XML recebido' &&
+            (!invoice.outgoing || (b.folder === 'NF-e') !== (invoice.model === '55'))
+          )
+            throw Error('Confira a pasta de destino do XML.');
+        }
         next.files.push({
+          ...(invoice ? { invoice } : {}),
           name,
           folder: z.enum(folders).parse(b.folder),
           ref: required.parse(b.ref),
@@ -157,11 +206,13 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
         });
         t.create(ref.collection('files').doc(id), { data, hash });
       }
-      if (Buffer.byteLength(JSON.stringify(next)) > 780000)
-        throw Error('Limite seguro da competência atingido.');
-      t.set(ref, next);
+      const digest = write78(t, ref, next, month);
+      if (b.op === 'close')
+        write78(t, ref.collection('snapshots78').doc(String(next.version)), next, month, true);
       t.create(ref.collection('audit').doc(String(next.version)), {
         uid,
+        digest,
+        ...(b.op === 'fiscal78' ? { revision: next.fiscal?.at(-1) } : {}),
         ...next.history.at(-1),
         version: next.version,
       });

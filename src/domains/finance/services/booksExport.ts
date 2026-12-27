@@ -1,3 +1,4 @@
+import {sections} from '@/shared/fiscal78';
 import { zipSync, strToU8 } from 'fflate';
 import { accounts, statements, csv58, taxAmount, review, type Book } from '@/shared/books58';
 export async function export58(book: Book, key: string, file: (id: string) => Promise<string>) {
@@ -101,6 +102,7 @@ export async function export58(book: Book, key: string, file: (id: string) => Pr
       2,
     ),
   );
+  csv('Memória fiscal',[['Área','Versão','Campo','Valor'],...(book.fiscal||[]).flatMap(i=>sections[i.area].fields.map((f,k)=>[sections[i.area].name,i.version,f.label,i.values[k]]))]);
   for (const f of book.files) {
     const bytes = Uint8Array.from(atob(await file(f.id)), (x) => x.charCodeAt(0));
     const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (n) =>

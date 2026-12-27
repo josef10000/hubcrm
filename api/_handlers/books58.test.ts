@@ -48,36 +48,78 @@ it('validates books and prevents duplicate entries', () => {
   for (const rows of [[row, row], [{ ...row, credit: row.debit }], [{ ...row, date: '2027-02-01' }]])
     expect(() => updateBook(emptyBook(), { op: 'post', rows, version: 0 }, month)).toThrow();
 });
-it.skipIf(!db)('isolates private books, checks versions, locks and reopens', async () => {
-  await db.collection('profiles').doc('tester58').set({ orgId: 'demo58' });
-  async function call(input: object, code = 200, actor = '') {
-    let status = 200;
-    const res: any = {
-      setHeader() {},
-      status(n: number) {
-        status = n;
-        return res;
-      },
-      json: (v: unknown) => v,
-      end() {},
-    };
-    const data = await handler(
-      { method: 'POST', headers: { actor }, body: { company, month, ...input } } as any,
-      res,
-    );
-    expect(status).toBe(code);
-    return data;
-  }
-  await call({ op: 'read' }, 403, 'staff');
-  await call({ op: 'post', version: 0, rows: [row] });
-  await call({ op: 'close', version: 1 }, 400);
-  await call({ op: 'post', version: 0, rows: [row] }, 400);
-  await call({ op: 'attach', version: 1, data: 'YWJj', folder: 'NF-e', name: 'test.xml', ref: 'p' });
-  await call({ op: 'settings', version: 2, checks, regime: 'Simples Nacional' });
-  expect(await call({ op: 'close', version: 3 })).toMatchObject({ closed: true });
-  await call({ op: 'settings', version: 4, checks, regime: 'Simples Nacional' }, 400);
-  expect(await call({ op: 'reopen', version: 4, reason: 'Corrigir lançamento' })).toMatchObject({
-    closed: false,
-    checks: [],
-  });
+it.skipIf(!db)(
+  'isolates private books, checks versions, locks and reopens',
+  async () => {
+    await db.collection('profiles').doc('tester58').set({ orgId: 'demo58' });
+    async function call(input: object, code = 200, actor = '') {
+      let status = 200;
+      const res: any = {
+        setHeader() {},
+        status(n: number) {
+          status = n;
+          return res;
+        },
+        json: (v: unknown) => v,
+        end() {},
+      };
+      const data = await handler(
+        { method: 'POST', headers: { actor }, body: { company, month, ...input } } as any,
+        res,
+      );
+      expect(status).toBe(code);
+      return data;
+    }
+    await call({ op: 'read' }, 403, 'staff');
+    await call({ op: 'post', version: 0, rows: [row] });
+    await call({ op: 'close', version: 1 }, 400);
+    await call({ op: 'post', version: 0, rows: [row] }, 400);
+    await call({ op: 'attach', version: 1, data: 'YWJj', folder: 'NF-e', name: 'test.pdf', ref: 'p' });
+    await call({ op: 'settings', version: 2, checks, regime: 'Simples Nacional' });
+    expect(await call({ op: 'close', version: 3 })).toMatchObject({ closed: true });
+    await call({ op: 'settings', version: 4, checks, regime: 'Simples Nacional' }, 400);
+    expect(await call({ op: 'reopen', version: 4, reason: 'Corrigir lançamento' })).toMatchObject({
+      closed: false,
+      checks: [],
+    });
+
+    expect(await call({ op: 'snapshot78', key: 4 })).toMatchObject({ closed: true, version: 4 });
+    await call({ op: 'snapshot78', key: 4 }, 403, 'staff');
+    await call({
+      op: 'fiscal78',
+      version: 5,
+      item: { area: 'asset', values: ['Bem', '2026-01-01', '1200', '0', '12', 'Depreciação', 'NF1'] },
+    });
+    for (let i = 0; i < 6; i++) {
+      const rows = Array.from({ length: 500 }, (_, j) => ({
+        ...row,
+        source: 'sale-' + (500 * i + j),
+        memo: 'Registro de venda de produto para testar o volume mensal e garantir leitura consistente do livro.',
+      }));
+      await call({ op: 'post', version: i + 6, rows });
+    }
+    const book = (await call({ op: 'read' })) as any;
+    expect(book.entries).toHaveLength(3001);
+    expect(book.fiscal[0].values[0]).toBe('Bem');
+    expect(book.entries.at(-1).source).toBe('sale-2999');
+    expect(((await call({ op: 'snapshot78', key: 4 })) as any).entries).toHaveLength(1);
+  },
+  60000,
+);
+
+import { parseInvoice78 } from './ledger78';
+it('checks invoice ownership, value and rejects declarations', () => {
+  const prefix = '352601' + company + '55' + '0'.repeat(21);
+  let sum = 0;
+  for (let i = 0; i < 43; i++) sum += Number(prefix[i]) * (2 + ((42 - i) % 8));
+  const xml =
+    '<NFe><infNFe Id="NFe' +
+    prefix +
+    (((11 - (sum % 11)) % 11) % 10) +
+    '"><ide><mod>55</mod></ide><emit><CNPJ>' +
+    company +
+    '</CNPJ></emit><total><ICMSTot><vNF>123.45</vNF></ICMSTot></total></infNFe></NFe>';
+  expect(parseInvoice78(Buffer.from(xml), company)).toMatchObject({ outgoing: true, cents: 12345 });
+  expect(() => parseInvoice78(Buffer.from(xml), 'other')).toThrow();
+  expect(() => parseInvoice78(Buffer.from('<!DOCTYPE NFe>' + xml), company)).toThrow();
 });

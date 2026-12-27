@@ -2257,3 +2257,24 @@ test('Hub 48 abre o registro de operação em tela estreita',async({page,request
  await expect(page.getByText(/Orçamento mensal/)).toContainText('10,50');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('Hub Fiscal 78 • proprietário simula exemplo da Receita no celular',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true);
+ await page.route('**/api/**',r=>r.fulfill({json:{}}));
+ await page.route('**/api/system_handler?action=books58',r=>r.fulfill({json:{closed:false,agentId:'',checks:[],files:[],history:[],entries:[],duties:[],version:0,regime:''}}));
+ await page.goto('/finance');
+ await page.getByPlaceholder('seu@email.com').fill(email);
+ await page.locator('input[type=password]').fill(password);
+ await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.setViewportSize({width:390,height:844});
+ await visit19(page,'Financeiro','Hub Fiscal');
+ await page.getByLabel('CNPJ',{exact:true}).fill('04252011000110');
+ await page.getByLabel('Competência',{exact:true}).fill('2026-07');
+ await page.getByRole('button',{name:'Abrir competência'}).click();
+ await page.getByRole('button',{name:'Inteligência fiscal'}).click();
+ await selectHubOption(page.getByRole('combobox',{name:'Área fiscal'}),'engine');
+ await page.getByLabel(/RBT12 de meses/).fill('220000');
+ await page.getByLabel(/Receita mensal do anexo/).fill('25000');
+ await expect(page.getByText(/estimativa bruta/)).toContainText('1.150,00');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

@@ -1,0 +1,308 @@
+{
+  "Receita Federal": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "3193d1a7bbd4f3d3449299bfeec1befcb245d8e45fb93b719bf24c33c9f349c9"
+  },
+  "Simples Nacional": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "f8039cb732bd2895540ea012b86f90ef393266177e856aaa79900b7e9d48f67b"
+  },
+  "Receita Integra": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "83fd2ee8d411b256302c4cb084e8e961936c21f368249b04b42292b7459e7058"
+  },
+  "PGDAS-D 2027": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "4a5e4f67cb85fd0788b557413f983f44355b948b570f80eef602a746fcd74af0"
+  },
+  "SPED": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "643e6c47625454111c1d480c14df94eb179aa1d006e484ca420bab24e6ad5354"
+  },
+  "ECD": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "6500edcf97aa5d7df2a5af0e9a6548e0ad4f3b3a92d2f7a9e826f77e43e1a1c5"
+  },
+  "ECF": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "9d8456bb6499ab28ddf0066a704cc2f0388d308d837430458beb2246f710d630"
+  },
+  "NF-e/NFC-e": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "NFS-e nacional": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "6c1a62dd8ca40bcd6cb883ead0617aee6e666abd7acc27eb23eb38fd9e12ae9c"
+  },
+  "NFS-e documentação": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "988b42280acf2eaaa19ca1afd3a6dd5df4f26ee4d995b9c85355075caeaafde6"
+  },
+  "DCTFWeb/MIT": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "5e5138f121bf0a77c9c2c60cb3a1c40b8b3e7f70d44198caca0c7609cf075dbd"
+  },
+  "EFD-Reinf": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "5b013ea2e20487a527b3aa2168991952f25b1afa42b8c46e13337ddce3e58517"
+  },
+  "eSocial": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "94728038b1e7c717c8900b165393ceb0fdad3eff8ad60e3de01b7b89840d20ff"
+  },
+  "CONFAZ": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "8ed59e705c72b2399fd1abce4a8b2394790a463eb07c5d739db7f39a35da18f6"
+  },
+  "Planalto": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "DOU": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "607a4d014c40022f129a86924c59a680cf7f2bb19292ef3090d9640bb913daaa"
+  },
+  "CONCLA/IBGE": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "4a490e6eac5bddad39355d8f1e2c23e6254e92927abeb3e6f90af7f15e2031cc"
+  },
+  "REDESIM": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "c44f66c7aedfe3fac72a941fc8b8631595db13f7dac8437c089f5321af02d047"
+  },
+  "CFC": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "f9672936fec25e0235a5708da702402d80a1c63723c6ac1eeb4dfe5b930aeb35"
+  },
+  "CFC normas PMEs": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "4d00b258691591c288216dd11544da55ee369cbb12aa4cc748da0d3af40a0fbb"
+  },
+  "CFC normas específicas": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "aee85e501081aaff1919d0e8269e236a1fcd9f6ebab9142848d02264a504025f"
+  },
+  "CPC": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "dd19ca86552666a72e7f9ffa3f2f816840d1c5f3a17e8c193df385b17f1663bc"
+  },
+  "Banco Central": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "f00a80adef25e6f53c2bbf373adbf1dfcaa2c4d82bc23615b9ec276453fd3b38"
+  },
+  "NCM JSON": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "3174707e04e2d0b6b15b795e9659ba828dc5d874e21ba3278f9ef739696ec36f"
+  },
+  "Lei 5.172/1966": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "LC 123/2006": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 9.249/1995": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 9.430/1996": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Decreto 9.580/2018": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "LC 87/1996": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "LC 116/2003": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 10.637/2002": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 10.833/2003": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 8.212/1991": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "EC 132/2023": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "LC 214/2025": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "LC 227/2026": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 15.270/2025": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Lei 13.709/2018": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Código Civil": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Decreto-Lei 9.295/1946": {
+    "checked": "2026-12-26",
+    "status": "indisponível"
+  },
+  "Resolução CFC 1.640/2021": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "ef3edd4ce422c8c32be33b8e7f7722dc99737145892e2c853b984b81cbe4cefa"
+  },
+  "LC 123/2006 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "7d55536525fee478097973f81723bbb08632ddebfe0a5e3ac854f40f6bdd8b5a"
+  },
+  "LC 214/2025 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "1b46178bcbe3fb623e2460a8a1cd9faf9aa18eba52b508d75946caeb23af435b"
+  },
+  "LC 227/2026 · Câmara (original)": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "7409c8710cab134ebf7973b50f15bbdf4f48ab2bdb78e25e218e6162ce602da1"
+  },
+  "Receita · Perguntas e respostas SN": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "08667b6c34527f12bce5db5391b377e3ed84f8dff6ba37b142427bb05a50d73f"
+  },
+  "Receita · Manual PGDAS-D": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "1786a9badcd6676567b8a2ce27c6f11466b3abaf1ea1330a27eef31ec013119f"
+  },
+  "Receita · IRPJ": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "72dbea64277b57eb83712ecc61a6a505090a9ab97412410fc224b73f62ec1c58"
+  },
+  "Receita · CSLL": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "d9b57b763374a2f919819f3e5e0cd4a25a984c203e472f68edf34c7cd5f2331f"
+  },
+  "Receita · MEI e Simei": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "1077686dd7a1332283a765f815e4b0e2db8f4ecc788a3ce386f50811a50aa757"
+  },
+  "Portal SVRS · NF-e": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "001ac8641359c5873e7e11b5e41e50595ec87c9ab058f0237924ab86b1473e8d"
+  },
+  "Lei 9.430/1996 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "e32de6971982d9bc10ef803b8c6abfdb4df33020ac1eefc8732325855e1a29ac"
+  },
+  "Lei 9.249/1995 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "03577f99b22dcfcb376fd0bdf9e7bfb13c62d774080c935db415ac5a481124cd"
+  },
+  "Lei 10.637/2002 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "634877970c4f749e2afb7c0e96b7ee798eb131c7a062d7f75e62946d51ae822d"
+  },
+  "Lei 8.212/1991 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "e595af04a59bb8f95ecff6acc80bd15536047c2aed5d780a83eff9e40ccfa36b"
+  },
+  "LC 116/2003 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "9f3ea2baf131b8f9712267d503a5a2153ec5c9616d8e8bdd002e4797c70b9a90"
+  },
+  "Lei 5.172/1966 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "dc32f69ddba5b4c0cdd7952091c74d755c1e0e699a444aa3566819b94422b650"
+  },
+  "LC 87/1996 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "3498199298b3a4ae43e142c5ab87dd0dab22a82a3fe3f520e7e52e6f81aeaa0f"
+  },
+  "Lei 13.709/2018 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "5ade20f12d206504f3beb13a0595d144efc891229ad0e6badcebfa97a8a83596"
+  },
+  "Lei 10.833/2003 · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "561ef82456b41002056a2199b9302ec93ff8110e40a331e729753ba5c2275152"
+  },
+  "Código Civil · Câmara": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "fd56e0293f86adda653a0ca404dd877dbc26215e161bc4f6ed39864eadd855af"
+  },
+  "EC 132/2023 · LexML": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "a60063c5b8ae44559085a3fb54ea406ce8f1ae81d5967b95373e5df4d2c08f99"
+  },
+  "Decreto-Lei 9.295/1946 · LexML": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "a63cb77d3a40f3e8aed218957a4ab3e28709163e48d01645c5333ba233277e26"
+  },
+  "Lei 15.270/2025 · LexML": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "2b2511620b8d0a27721c2c8dde62cdda62a711bef058c4ee523960642f570d8c"
+  },
+  "LC 224/2025 · LexML": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "b8dbd04878900d9b014e499f6bbdfd34086f4bbef243bdbb0003d581c798962d"
+  }
+}
