@@ -294,22 +294,25 @@ function backup25(){
 
 function archive25(d){
  const id=profile.id
- let signature=null;const call=(vault25,payload)=>api('personal',{profile:id,vault25,payload,signature})
+ let signature=null;const call=(vault25,payload)=>api('personal',{profile:id,target40:id,vault25,payload,signature})
  const box=document.createElement('section')
  box.className='restore25'
- box.innerHTML='<h3>Perfil completo</h3><p>A cópia inclui nome, avatar, foto, preferências, ingressos, pedidos, diário, progresso e histórico. PIN, acesso e controles parentais atuais são preservados. Até 8 MB. Transferência entre instalações exige a mesma chave de migração e o mesmo identificador de perfil.</p><input type="file" accept=".json" aria-label="Cópia completa"><p role="status"></p><div class="line"></div>'
+ box.innerHTML='<h3>Perfil completo</h3><p>A cópia inclui nome, avatar, foto, preferências, ingressos, pedidos, diário, progresso e histórico. PIN, acesso e controles parentais atuais são preservados. Até 8 MB. Uma cópia assinada pode ser importada em outro perfil. Se o nome estiver em uso, o nome de destino será mantido. O arquivo contém dados pessoais. Guarde-o em local seguro.</p><input type="file" accept=".json" aria-label="Cópia completa"><p role="status"></p><div class="line"></div>'
  d.append(box)
  const input=box.querySelector('input'),status=box.querySelector('p[role]'),tools=box.querySelector('div')
  const preview=async()=>{
  const f=input.files[0]
  if(!f||f.size>16500000)throw Error('Selecione uma cópia completa válida.')
  const file32=await f.text(),bundle=JSON.parse(file32),raw=bundle.transfer32?bundle.payload:file32,data=JSON.parse(raw);signature=bundle.transfer32?bundle.signature:null
- if(data.profile!==id||data.format!==251||!['notes','states','history','wishes'].every(k=>Array.isArray(data[k])))throw Error('Selecione uma cópia completa deste perfil.')
- status.textContent=data.name+' · '+data.states.length+' títulos com estado salvo · '+data.history.length+' registros no histórico · '+data.notes.length+' notas · '+data.wishes.length+' pedidos'
+ if(!data.profile||data.format!==251||!['notes','states','history','wishes'].every(k=>Array.isArray(data[k])))throw Error('Selecione uma cópia completa deste perfil.')
+ status.textContent=data.name+' → '+profile.name+' · '+data.states.length+' títulos com estado salvo · '+data.history.length+' registros no histórico · '+data.notes.length+' notas · '+data.wishes.length+' pedidos'
  return raw
  }
  input.onchange=()=>preview().catch(e=>status.textContent=e.message)
  click25(tools,'Baixar perfil completo',async()=>{
+ const values=JSON.stringify(Object.fromEntries(prefs17.map(k=>[k,setting12(k)])))
+ if(values.length>12000)throw Error('Ajustes pessoais acima do limite. Reduza os ajustes manuais de gosto.')
+ await record('settings','prefs17',values)
  const result=await call('export')
  file17('perfil-'+local25(new Date()).slice(0,10)+'.json','application/json',result.signature?JSON.stringify({...result,transfer32:true}):result.payload)
  })
@@ -478,6 +481,7 @@ function ticketTools32(d,e){
  const next=[...tools.children].find(b=>b.textContent===(e.archive?'Minha memória':'Reagendar'))
  if(next)primary.append(next)
  if(!e.archive)tools.prepend(box.querySelector('#ics17'))
+ click25(tools,'Abrir sessão de cinema',()=>{d.close();prelude40(e.item)})
  more.append(tools)
 }
 function pt32(c){
@@ -496,7 +500,7 @@ function paint32(){
 }
 function identity32(){
  const v=cfg32('identity32')
- const d=dialog('<small>MEU PERFIL · NESTE APARELHO</small><h2>'+esc(profile.name)+'</h2><div class="identity32"></div><label>Cor de destaque <input type="color"></label><p><label><input type="checkbox"> Reduzir efeitos e movimentos</label></p><div class="line"></div>')
+ const d=dialog('<small>MEU PERFIL · SYMPLES PLAY</small><h2>'+esc(profile.name)+'</h2><div class="identity32"></div><label>Cor de destaque <input type="color"></label><p><label><input type="checkbox"> Reduzir efeitos e movimentos</label></p><div class="line"></div>')
  d.classList.add('lounge251')
  const [color,plain]=d.querySelectorAll('input'),actions=d.querySelector('.line'),preview=d.querySelector('.identity32')
  color.value=v.color||'#ff8d71';plain.checked=!!v.plain
@@ -504,7 +508,7 @@ function identity32(){
  color.oninput=render;render()
  click25(actions,'Escolher capa',()=>pick25(i=>{v.cover=i.id;render()}))
  click25(actions,'Remover capa',()=>{delete v.cover;render()})
- click25(actions,'Salvar',()=>{localStorage.setItem(pref('identity32'),JSON.stringify({...v,color:color.value,plain:plain.checked}));paint32();d.close();menu251(true)}).className='hot'
+ click25(actions,'Salvar',()=>{localStorage.setItem(pref('identity32'),JSON.stringify({...v,color:color.value,plain:plain.checked}));savePrefs17();paint32();d.close();menu251(true)}).className='hot'
 }
 function colors32(img){
  if(!img||document.body.classList.contains('plain32')||setting12('eco17')==='on')return
@@ -562,12 +566,12 @@ function why32(i){
  for(const [t,n] of taste32()(i)){
  const line=document.createElement('div');line.className='taste32'
  const label=document.createElement('span');label.textContent=t+' · '+n+' pts';line.append(label);target.append(line)
- for(const [key,amount] of [['−',-5],['+',5]])click25(line,key,()=>{const v=cfg32('tastes32');v[t]=Math.max(-100,Math.min(100,Number(v[t]||0)+amount));localStorage.setItem(pref('tastes32'),JSON.stringify(v));render()}).setAttribute('aria-label',key+' '+t)
+ for(const [key,amount] of [['−',-5],['+',5]])click25(line,key,()=>{const v=cfg32('tastes32');v[t]=Math.max(-100,Math.min(100,Number(v[t]||0)+amount));localStorage.setItem(pref('tastes32'),JSON.stringify(v));savePrefs17();render()}).setAttribute('aria-label',key+' '+t)
  }
  if(!target.children.length)target.textContent='Ainda não há metadados para esse título.'
  }
  render()
- click25(d,'Zerar ajustes manuais',()=>{localStorage.removeItem(pref('tastes32'));render()})
+ click25(d,'Zerar ajustes manuais',()=>{localStorage.removeItem(pref('tastes32'));savePrefs17();render()})
 }
 function pick32(){
  const d=dialog('<small>SESSÃO SOB MEDIDA</small><h2>O que você quer sentir?</h2><div class="line moods32"></div><div class="line"><label>Terminar até <input type="time"></label><label>Intervalo (min) <input type="number" min="0" max="120" value="0"></label></div><div class="line actions32"></div><section class="picks32"></section>')
@@ -688,7 +692,7 @@ function player32(video,item){
  if(setting12('preset32'))apply(Number(setting12('preset32')))
  click25(tools,'Tela e legendas',()=>{
  const d=dialog('<h2>Perfil desta tela</h2><p>Tamanho da legenda e dos controles neste aparelho</p>')
- presets.forEach((label,n)=>click25(d,label,()=>{apply(n);localStorage.setItem(pref('preset32'),String(n));d.close()}))
+ presets.forEach((label,n)=>click25(d,label,()=>{apply(n);localStorage.setItem(pref('preset32'),String(n));savePrefs17();d.close()}))
  })
  click25(tools,'Ler diálogos',()=>{
  const track=[...video.textTracks].find(t=>t.mode==='showing'&&t.cues?.length)
@@ -922,6 +926,7 @@ function feature40(){
  const i=slides12[slide12],genres=i?.meta?.genres?.join(' ')||''
  const palette=[[/terror|crime/i,'#9a2644'],[/romance/i,'#d06273'],[/anima/i,'#b157c8'],[/document/i,'#278675'],[/ficção/i,'#5145ad'],[/aventura/i,'#ac632b']]
  host.style.setProperty('--light40',palette.find(([re])=>re.test(genres))?.[1]||'#854750')
+ if(i)gallery40(host.querySelector('.hero'),i,6200)
  const idle=()=>{if(img.isConnected)next40()}
  if(img.complete)setTimeout(idle,700);else img.addEventListener('load',idle,{once:true})
 }
@@ -986,4 +991,100 @@ function trackTV40(channels,schedule){
  }
  }
  const timer40=setInterval(tick,5000);tick()
+}
+
+// Cache only catalogue metadata. A fresh authenticated response authorizes every page.
+async function catalogPage40(request){
+ if(!globalThis.caches||!globalThis.crypto?.subtle||opts(profile).private)return api('list',request)
+ const url='/__play_catalog/'+encodeURIComponent(request.profile)+'/'+(request.offset||0)
+ let cache,hit
+ try{
+  cache=await caches.open('catalog-40')
+  hit=await cache.match(url)
+ }catch{return api('list',request)}
+ const data=await api('list',{...request,catalog40:hit?.headers.get('X-Play-Revision')||'new'})
+ if(!data.digest40||!data.unlock40)return data
+ const {unlock40,digest40}=data
+ delete data.unlock40
+ try{
+  const bytes=new Uint8Array(unlock40.match(/../g).map(v=>parseInt(v,16)))
+  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt'])
+  if(data.same40){
+   const raw=new Uint8Array(await hit.arrayBuffer())
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))
+   const items=JSON.parse(new TextDecoder().decode(plain))
+   if(items.length!==data.items.length)throw Error('Página incompleta')
+   data.items=items.map((i,n)=>({...i,...data.items[n]}))
+  }else{
+   const base=data.items.map(({liked,position,duration,updated,...item})=>item)
+   const iv=crypto.getRandomValues(new Uint8Array(12))
+   const payload=new TextEncoder().encode(JSON.stringify(base))
+   crypto.subtle.encrypt({name:'AES-GCM',iv},key,payload).then(raw=>cache.put(url,new Response(new Blob([iv,raw]),{headers:{'X-Play-Revision':digest40}}))).catch(()=>{})
+  }
+ }catch{
+  if(data.same40){await cache.delete(url).catch(()=>{});return api('list',request)}
+ }
+ return data
+}
+
+function prelude40(id){
+ const source=library,i=source.items.find(m=>m.id===id)
+ if(!i)return
+ const d=dialog('<section class="curtain40"><div class="art">'+artwork(i,true)+'</div><div class="credits40"><small>SYMPLES PLAY　/　APRESENTA</small><h2>'+title(i)+'</h2><p></p><div class="line"></div></div></section>')
+ d.classList.add('premiere40')
+ const duration=duration9(i),left=duration-Math.max(0,Number(i.position)||0)
+ const end=left>0?time9(Date.now()+left*1000):''
+ const slides=[
+ [i.meta?.releaseDate?.slice(0,4),...(i.meta?.genres||[]).slice(0,2)].filter(Boolean).join('   ·   '),
+ i.meta?.tagline,
+ (i.meta?.people||[]).filter(p=>p.Type==='Director').map(p=>'Direção de '+p.Name).join(' · '),
+ end?'Término previsto às '+end+' em velocidade normal':''
+ ].filter(Boolean)
+ const p=d.querySelector('p'),tools=d.querySelector('.line')
+ let n=0
+ const next=()=>{p.textContent=slides[n++%slides.length]||''}
+ next()
+ const timer=slides.length>1&&!reduced12()?setInterval(next,4000):0
+ d.addEventListener('close',()=>clearInterval(timer))
+ click25(tools,i.position?'Continuar':'Iniciar filme',async()=>{
+ if(library!==source)return d.close()
+ if(noteFor(id,'state12'))await record(id,'state12',null)
+ if(library!==source||!d.open)return
+ d.close();channel6=null;history.pushState({cinema:'player',id},'',location.pathname);play(id)
+ }).className='hot'
+ if(slides.length>1)click25(tools,'Próxima ficha',next)
+ if(!reduced12())d.classList.add('motion40')
+ gallery40(d,i,7100)
+}
+
+// One image at a time. Keep the previous frame until its replacement has decoded.
+function gallery40(host,item,interval){
+ if(reduced12()||item.kind==='Episode'||setting12('rotate12')==='off')return
+ const frames=[...new Set([...(item.meta?.extra?.gallery||[]),item.backdrop].filter(p=>/^\/[\w.-]+\.(png|jpg|webp)$/i.test(p)))]
+ let old=host?.querySelector('img.poster')
+ if(!old||frames.length<2)return
+ let n=0
+ const advance=async()=>{
+ if(!old.isConnected)return
+ if(!document.hidden&&!host.querySelector('iframe')&&(!host.closest('#feature12')||(!paused12&&scrollY<100&&!$('dialog[open]')))){
+ const img=old.cloneNode(false)
+ img.fetchPriority='low';img.loading='eager';img.alt=''
+ const url='https://image.tmdb.org/t/p/'+(innerWidth<800?'w780':'w1280')
+ let path=frames[n++%frames.length]
+ if(old.src.endsWith(path))path=frames[n++%frames.length]
+ img.src=url+path
+ try{
+ await img.decode()
+ if(!old.isConnected||document.hidden||reduced12())return
+ if(!host.closest('#feature12')||(!paused12&&!$('dialog[open]'))){
+ const prior=old
+ prior.after(img);old=img
+ const motion=img.animate([{opacity:0},{opacity:1}],{duration:850,easing:'ease-in-out'})
+ motion.onfinish=()=>prior.remove()
+ }
+ }catch{}
+ }
+ if(old.isConnected)setTimeout(advance,interval)
+ }
+ setTimeout(advance,interval)
 }

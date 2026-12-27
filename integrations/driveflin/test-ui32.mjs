@@ -1,7 +1,7 @@
 // Playwright smoke test. Run against a staging URL with mocked data.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch()
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
 try {
  for(const [width,height] of [[360,760],[1000,670],[1920,1080]]){
  const p=await browser.newPage({viewport:{width,height},serviceWorkers:'block'})

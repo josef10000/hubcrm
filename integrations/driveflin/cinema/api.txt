@@ -334,6 +334,7 @@ app.use("/cinema/*", async (c) => {
       "SELECT p.id,x.kids,json_extract(l.options,'$.age') age FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON x.id=p.id LEFT JOIN PlayLooks l ON l.id=p.id WHERE p.id IN (SELECT value FROM json_each(?))",
       JSON.stringify(people),
     ).all<{ id: string; kids: number; age: number }>();
+    if(group.results.length!==new Set(people).size)return error("Seleção indisponível.")
     const kids = group.results.some((x) => x.kids),
       age = Math.min(...group.results.map((x) => x.age ?? 18));
     const rows = await q(
@@ -341,11 +342,12 @@ app.use("/cinema/*", async (c) => {
       kids ? 1 : 0,
       JSON.stringify(people),
     ).all<{ id: string; rating: string }>();
+    const allowed40=new Set(rows.results.filter(x=>suitable9(age,x.rating)).map(x=>x.id))
+    const common40=body.unseen40?new Set((await q("SELECT DISTINCT item FROM CinemaWatch WHERE ends>0 AND profile IN (SELECT value FROM json_each(?)) AND profile NOT IN (SELECT id FROM PlayLooks WHERE json_extract(options,'$.private')=1) AND profile NOT IN (SELECT id FROM CinemaPrefs WHERE pin IS NOT NULL AND id<>?)",JSON.stringify(people),access.id).all()).results.map(h=>h.item)):null
+    if(common40)for(const item of common40)allowed40.delete(String(item))
     return c.json({
-      votes:Object.fromEntries((await q("SELECT item,count(distinct profile) n FROM PlayNotes WHERE profile IN (SELECT value FROM json_each(?)) AND kind='rating' AND value IN ('love','like') GROUP BY item",JSON.stringify([...new Set(people)])).all()).results.filter(v=>rows.results.some(r=>r.id===v.item && suitable9(age,r.rating))).map(v=>[v.item,v.n])),
-      ids: rows.results
-        .filter((x) => suitable9(age,x.rating))
-        .map((x) => x.id),
+      votes:Object.fromEntries((await q("SELECT item,count(distinct profile) n FROM PlayNotes WHERE profile IN (SELECT value FROM json_each(?)) AND kind='rating' AND value IN ('love','like') GROUP BY item",JSON.stringify([...new Set(people)])).all()).results.filter(v=>allowed40.has(String(v.item))).map(v=>[v.item,v.n])),
+      ids: [...allowed40],
     });
   }
   if (!read && op === "fault" && access) {
@@ -406,28 +408,49 @@ app.use("/cinema/*", async (c) => {
       const secret32=String((c.env as any).PLAY_TRANSFER_KEY||"")
       const transfer32=secret32.length>=32?await crypto.subtle.importKey("raw",encode32.encode(secret32),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]):null
       const read32=async(undo:boolean)=>{
-       const parts32=await db.batch(sets32.map(([section,sql])=>undo?q("SELECT payload FROM PlayUndoRows WHERE id=? AND section=?",id,section):q(sql,id)))
+       const parts32=await db.batch<{payload:string}>(sets32.map(([section,sql])=>undo?q("SELECT payload FROM PlayUndoRows WHERE id=? AND section=?",id,section):q(sql,id)))
        if(!parts32[0].results.length)return ""
        const content32=JSON.parse(String(parts32[0].results[0].payload))
        for(let j=1;j<sets32.length;j++)content32[sets32[j][0]]=parts32[j].results.map(r=>JSON.parse(String(r.payload)))
        return JSON.stringify(content32)
       }
+      const algo40={name:"ECDSA",namedCurve:"P-256"}
+      const sign40={name:"ECDSA",hash:"SHA-256"}
+      const trusted40:JsonWebKey={kty:"EC",crv:"P-256",x:"S1jxsfvl-p5ptJ1g6bfkwaTpjL4zBRelakEX1qxoQ4I",y:"qPcsvXBEujuehS_4vupZvEc99WlR3DTp3Xe3DDitCao"}
       if(action25==="export"){
         const payload=await read32(false)
         if(!payload||encode32.encode(payload).length>8000000)return error("Perfil indisponível ou maior que 8 MB.")
         const fingerprint=await cinemaHash(payload)
         await q("INSERT OR IGNORE INTO PlayExports(id,digest) VALUES(?,?)",id,fingerprint).run()
         const signature=transfer32?Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",transfer32,encode32.encode(payload)))):null
+        const signer=(c.env as any).PLAY_BACKUP_SIGNER
+        if(signer){
+         const key=await crypto.subtle.importKey("jwk",JSON.parse(signer),algo40,false,["sign"])
+         const proof=await crypto.subtle.sign(sign40,key,encode32.encode(payload))
+         return c.json({payload,signature:Array.from(new Uint8Array(proof))})
+        }
         return c.json({payload,signature})
       }
       if(!["restore","undo"].includes(action25))return error("Operação inválida.")
       const data25=action25==="undo"?(await read32(true)||await q("SELECT payload FROM PlayUndo WHERE id=?",id).first("payload")):body.payload
       if(typeof data25!=="string"||!data25||encode32.encode(data25).length>8000000)return error("Cópia ausente ou acima de 8 MB.")
-      if(action25==="restore"&&!(await q("SELECT 1 FROM PlayExports WHERE id=? AND digest=?",id,await cinemaHash(data25)).first())){
-       if(!transfer32||!Array.isArray(body.signature)||body.signature.length!==32||!await crypto.subtle.verify("HMAC",transfer32,new Uint8Array(body.signature),encode32.encode(data25)))return error("Cópia não reconhecida nesta instalação.")
+      let doc25:any
+      try{doc25=JSON.parse(data25)}catch{return error("Arquivo inválido.")}
+      if(doc25?.format!==251||typeof doc25.profile!=="string"||!["states","history","notes","wishes"].every(k=>Array.isArray(doc25[k])))return error("Perfil incompatível.")
+      const remap40=doc25.profile!==id
+      if(remap40&&(action25!=="restore"||body.target40!==id))return error("Confirme o perfil de destino.")
+      if(action25==="restore"&&!(await q("SELECT 1 FROM PlayExports WHERE id=? AND digest=?",doc25.profile,await cinemaHash(data25)).first())){
+       const proof=body.signature
+       if(!Array.isArray(proof)||![32,64].includes(proof.length))return error("Cópia sem assinatura reconhecida.")
+       const key=proof.length===64?await crypto.subtle.importKey("jwk",trusted40,algo40,false,["verify"]):transfer32
+       if(!key||!await crypto.subtle.verify(proof.length===64?sign40:"HMAC",key,new Uint8Array(proof),encode32.encode(data25)))return error("Assinatura inválida.")
       }
-      const doc25=JSON.parse(data25)
-      if(doc25.profile!==id||doc25.format!==251)return error("Perfil incompatível.")
+      if(remap40){
+       // Wishes have globally unique IDs. Keep existing requests on the source profile intact.
+       doc25.wishes=doc25.wishes.map((row:any[])=>[randomHex(12),...row.slice(1)])
+       if(await q("SELECT id FROM CinemaProfiles WHERE name=? AND id<>?",doc25.name,id).first())
+         doc25.name=await q("SELECT name FROM CinemaProfiles WHERE id=?",id).first("name")
+      }
       const batch25=[
         q("DELETE FROM PlayUndoRows WHERE id=?",id),
         q("DELETE FROM PlayUndo WHERE id=?",id),
@@ -509,7 +532,7 @@ app.use("/cinema/*", async (c) => {
           id,
           item,
           kind,
-          String(body.value).slice(0, 500),
+          String(body.value).slice(0, kind==="prefs17"?12000:500),
           now,
         ).run();
     }
@@ -793,6 +816,16 @@ app.use("/cinema/*", async (c) => {
       const page={next:paging && rows.results.length===100 ? offset+100 : null,
         items:rows.results.filter(r=>suitable9(age,r.metadata && JSON.parse(String(r.metadata)).extra?.classification))
         .map(({metadata,...item})=>({...item,meta:typeof metadata==="string"?JSON.parse(metadata):{}}))};
+      if(paging&&body.catalog40){
+       const base=page.items.map(({liked,position,duration,updated,...i}:any)=>i)
+       const digest40=await cinemaHash(JSON.stringify(base))
+       const same=digest40===body.catalog40
+       const key40=await crypto.subtle.importKey("raw",new TextEncoder().encode(cookie("__Host-play")),{name:"HMAC",hash:"SHA-256"},false,["sign"])
+       const auth40=await crypto.subtle.sign("HMAC",key40,new TextEncoder().encode(JSON.stringify(["play-cache-v1",p,offset,digest40])))
+       const unlock40=Array.from(new Uint8Array(auth40),n=>n.toString(16).padStart(2,"0")).join("")
+       Object.assign(page,{digest40,same40:same,unlock40})
+       if(same)(page as any).items=page.items.map(({liked,position,duration,updated}:any)=>({liked,position,duration,updated}))
+      }
       if(offset)return c.json(page);
       return c.json({...page,
         notes: (

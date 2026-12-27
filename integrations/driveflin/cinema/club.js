@@ -138,6 +138,7 @@ function rewind17(updated) {
   return hours >= 720 ? 60 : hours >= 168 ? 30 : hours >= 24 ? 15 : 5;
 }
 const prefs17 = [
+  "identity32","tastes32","preset32","prelude40",
   "skin12",
   "rotate12",
   "intro12",

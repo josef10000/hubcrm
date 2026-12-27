@@ -819,7 +819,7 @@ function pick6() {
     const ids = [...d.querySelectorAll("[name=family6]:checked")].map(
       (i) => i.value,
     );
-    const group = ids.length ? await api("family6", { ids }) : null,
+    const group = ids.length ? await api("family6", { ids, unseen40:$("#unseen").checked }) : null,
       allowed = group?.ids;
     const items = library.items.filter(
       (i) =>
@@ -830,7 +830,7 @@ function pick6() {
           (duration9(i) > 0 &&
             duration9(i) <= 60 * Number($("#mins").value))) &&
         (!$("#unseen").checked ||
-          !library.history.some((h) => h.item === i.id)) &&
+          !library.history.some((h) => h.item === i.id && h.ends)) &&
         !["bad", "never"].includes(rating(i)),
     );
     if (!items.length) {
@@ -843,7 +843,7 @@ function pick6() {
         .sort((a, b) => (group.votes[b.id] || 0) - (group.votes[a.id] || 0))
         .slice(0, 3);
       $("#spinResult").innerHTML =
-        "Sem vetos · ordenados por avaliações positivas" +
+        "Sem vetos · perfis privados ou protegidos não compartilham o histórico" +
         picks.map((i) => button("detail", title(i), i.id)).join("");
       $("#spinResult").onclick = () => d.close();
       return;

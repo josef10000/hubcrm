@@ -180,7 +180,7 @@ for (const [path, type, data] of [
       icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
     }),
   ],
-  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-401'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=401'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
+  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-402'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=402'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
 ])
   routes.push(
     "app.get(" +
@@ -330,6 +330,12 @@ writeFileSync(
 
 // Fail closed on partial scans. Keep a bounded audit trail without Drive paths.
 const scan = read("src/sync.ts")
+  .replace("const gdrive = new GoogleDrive(env);","const gdrive = env.deltaDrive;")
+  .replace("seenIds.push(rowId);\n        pending.push", "seenIds.push(rowId);\n        if(env.dirty40&&!env.dirty40.has(fileId))continue;\n        pending.push")
+  .replace("SELECT Id FROM Items WHERE LibraryId", "SELECT Id,FileId FROM Items WHERE LibraryId")
+  .replace("(allLibItems.results || []).map","(allLibItems.results || []).filter((row:any)=>!env.CINEMA_INCREMENTAL||env.confirmedGone.has(row.FileId)).map")
+  .replace("if (!env.CINEMA_INCREMENTAL && toDelete.length > 0)", "if (toDelete.length > 0)")
+  .replace("if (seenIds.length > 0)", "if (seenIds.length > 0 || env.confirmedGone.size)")
   .replace("export async function runSync", "async function scanCinema")
   .replace(
     /console.error\(([`"])Error syncing/g,
@@ -340,8 +346,8 @@ const scan = read("src/sync.ts")
     'throw new Error("TMDB indisponível");',
   )
   .replace(
-    "if (seenIds.length > 0)",
-    "env.report.seen += seenIds.length; if (seenIds.length > 0)",
+    "if (seenIds.length > 0 || env.confirmedGone.size)",
+    "env.report.seen += seenIds.length; if (seenIds.length > 0 || env.confirmedGone.size)",
   )
   .replace(
     "bind(...chunk).run();",
@@ -353,12 +359,12 @@ const scan = read("src/sync.ts")
   );
 if (
   scan.includes("console.error(`Error syncing") ||
-  !scan.includes("env.report.seen")
+  !scan.includes("env.report.seen") || !scan.includes("env.dirty40")
 )
   throw Error("Revisar sincronização");
 writeFileSync(
   "src/sync.ts",
-  scan +
+  scan + cinemaFile("drive-delta.ts") +
     `
 export async function runSync(env:any){
  const db=env.DB, at=Date.now(), key=String(at);
@@ -366,29 +372,11 @@ export async function runSync(env:any){
  if(!lock.meta.changes) throw Error("Sincronização em andamento");
  const report={at,auto:!!env.CINEMA_INCREMENTAL,seen:0,removed:0,metadata:0,ok:false};
  try{
-  const feed32="https://www.googleapis.com/drive/v3/changes"
-  let token32="",skip32=false
-  if(env.CINEMA_INCREMENTAL){
-   try{
-    const headers32={Authorization:"Bearer "+await new GoogleDrive(env).getAccessToken()}
-    const old32=JSON.parse(String(await db.prepare("SELECT Value FROM Config WHERE Key='CinemaChanges32'").first("Value")||"{}"))
-    if(old32.token&&at-old32.scan<86400000){
-     const reply32=await fetch(feed32+"?pageSize=1&fields=nextPageToken,newStartPageToken,changes(fileId)&pageToken="+encodeURIComponent(old32.token),{headers:headers32})
-     if(reply32.ok){
-      const data32:any=await reply32.json()
-      skip32=!!data32.newStartPageToken&&!data32.nextPageToken&&Array.isArray(data32.changes)&&data32.changes.length===0
-     }
-    }
-    if(!skip32){
-     const first32=await fetch(feed32+"/startPageToken",{headers:headers32})
-     if(first32.ok)token32=String(((await first32.json()) as any).startPageToken||"")
-    }
-   }catch{}
-  }
-  if(!skip32){
-   await scanCinema({...env,report})
-   if(token32)await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaChanges32',?)").bind(JSON.stringify({token:token32,scan:at})).run()
-  }else Object.assign(report,{unchanged:true});
+  const deltaDrive=new GoogleDrive(env)
+  const delta=await driveDelta(env,deltaDrive,at,report)
+  if(!delta.skip)await scanCinema({...env,report,deltaDrive,dirty40:delta.dirty,confirmedGone:delta.removed})
+  else Object.assign(report,{unchanged:true})
+  await delta.commit()
   await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)").bind(String(Date.now())).run();
   report.ok=true;
   return {success:true};

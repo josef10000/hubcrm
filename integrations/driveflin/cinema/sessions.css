@@ -125,3 +125,20 @@ dialog.scene40{background:radial-gradient(ellipse at 100% 0,#412138,transparent 
 .scene40 .picks32 video{width:100%;max-height:39dvh;background:black;border-radius:14px}
 .scene40 .line input[type=search]{width:100%;min-width:0}
 @media(max-height:400px){.welcome .art{min-height:160px;padding:16px}.welcome .art h1{margin:0;font-size:28px}}
+dialog.premiere40{padding:0;width:min(1040px,95vw);max-width:none;background:#090913;border:1px solid #ffffff28;overflow:auto;border-radius:23px}
+.premiere40::backdrop{background:#050509ed}
+.premiere40 .close{z-index:5}
+.curtain40{position:relative;isolation:isolate;display:flex;align-items:end;min-height:min(70dvh,590px);overflow:hidden}
+.curtain40 .art,.curtain40 .art::after{position:absolute;inset:0;width:100%;height:100%;border-radius:0;z-index:-2}
+.curtain40 .art::after{content:"";z-index:1;background:linear-gradient(0deg,#080711 1%,#0909129c 55%,transparent),linear-gradient(90deg,#140a19ad,transparent)}
+.curtain40 .poster{object-fit:cover;height:100%;width:100%;object-position:60% 35%}
+.credits40{padding:clamp(58px,7vw,110px) clamp(18px,5vw,64px) clamp(26px,5vw,60px);width:100%;color:#fff;text-shadow:0 3px 18px #000}
+.credits40 small{font-weight:700;letter-spacing:.17em;color:#ffc0a3}
+.credits40 h2{max-width:18ch;font-size:clamp(32px,5.4vw,78px);line-height:1.04;overflow-wrap:anywhere;letter-spacing:-.045em;margin:18px 0}
+.credits40 p{min-height:2.6em;text-wrap:balance}
+.credits40 .line{display:flex;flex-wrap:wrap;gap:10px}
+@media(prefers-reduced-motion:no-preference){
+.motion40 .curtain40 .poster{animation:camera40 17s ease-out both}
+.motion40 .credits40{animation:enter251 .54s ease-out}
+@keyframes camera40{from{transform:scale(1.07)}to{transform:scale(1)}}
+}

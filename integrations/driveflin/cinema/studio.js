@@ -69,6 +69,7 @@ function actions9(i) {
     : [];
   return (
     '<div class="line">' +
+    button("prelude40","Abrir sessão de cinema",i.id) +
     button("inspect9", "Verificar reprodução", i.id) +
     button("map9", "Explorar conexões", i.id) +
     button("shelf9", "Organizar em listas", i.id) +

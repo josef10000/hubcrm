@@ -68,6 +68,8 @@ type Data = {
   syncLog?: {
     at: number;
     auto: boolean;
+    incremental?: boolean;
+    updatedFolders?: number;
     unchanged?: boolean;
     seen: number;
     removed: number;
@@ -383,7 +385,7 @@ export default function DrivePanel({
                       <p key={r.at}>
                         {new Date(r.at).toLocaleString("pt-BR")} ·{" "}
                         {r.auto ? "Automática" : "Manual"} ·{" "}
-                        {r.unchanged ? "Sem mudanças no Drive" : <>{r.ok ? "Concluída" : "Incompleta"} · {r.seen} itens lidos · {r.removed} removidos do índice · {r.metadata} na seleção do TMDB</>}
+                        {r.incremental && !r.unchanged && <>Incremental · {r.updatedFolders ?? 0} pastas atualizadas · </>}{r.unchanged ? "Sem mudanças na biblioteca" : <>{r.ok ? "Concluída" : "Incompleta"} · {r.seen} itens lidos · {r.removed} removidos do índice · {r.metadata} na seleção do TMDB</>}
                       </p>
                     ))}
                   </details>

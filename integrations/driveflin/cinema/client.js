@@ -236,6 +236,7 @@ function ambient() {
       "</p><small>" +
       esc(weather) +
       " · Toque para voltar</small></div></div>";
+    gallery40(main,i,6600);
   };
   screen = "ambient";
   draw("");
@@ -838,11 +839,11 @@ const title = (i) => esc(i.title.replace(/\.(mp4|mkv|webm|avi)$/i, ""));
 const links = nav12;
 async function refresh() {
   const id = profile.id, t40=performance.now(),
-    data = await api("list", { profile: id, pageSize: 100 });data.list40=performance.now()-t40;
+    data = await catalogPage40({ profile: id, pageSize: 100 });data.list40=performance.now()-t40;
   const ids = new Set(data.items.map((i) => i.id));
   const begin=async()=>{
   while (data.next && profile?.id === id && library===data) {
-    const part = await api("list", {
+    const part = await catalogPage40({
       profile: id,
       pageSize: 100,
       offset: data.next,
@@ -1321,6 +1322,7 @@ document.addEventListener("click", async (e) => {
     if (a === "copy9") copy9(v);
     if (a === "shelf9") shelf9(v);
     if (a === "studio9") studio9();
+    if (a === "prelude40") prelude40(v);
     if (a === "inspect9") inspect9(v);
     if (a === "map9") map9(v);
     if (a === "season9")
@@ -1384,6 +1386,7 @@ document.addEventListener("click", async (e) => {
     if (a === "exit") {
       localStorage.removeItem("playDefault");
       await api("exit", {});
+      try{await caches.delete("catalog-40")}catch{}
       location.replace("/");
     }
     if (a === "choose") {
