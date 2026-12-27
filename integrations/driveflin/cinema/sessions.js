@@ -395,7 +395,7 @@ function icon251(name){
 function menu251(personal){
  const groups=personal?[
  ['Seu cinema',[['agenda251','Minha agenda','calendar'],['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
- ['Seu perfil',[...(me.owner?[['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
+ ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
  ]:[
  ['Assistir',[['home','Início','home'],['movies','Filmes','film'],['series','Séries','folder'],['tv','Symples TV','tv'],['ambient','Cinema particular','star']]],
  ['Programar',[['agenda251','Minha agenda','calendar'],['studio9','Sessões e listas','film'],['album25','Festivais e memórias','star'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['wish','Pedidos','folder']]],
@@ -924,4 +924,66 @@ function feature40(){
  host.style.setProperty('--light40',palette.find(([re])=>re.test(genres))?.[1]||'#854750')
  const idle=()=>{if(img.isConnected)next40()}
  if(img.complete)setTimeout(idle,700);else img.addEventListener('load',idle,{once:true})
+}
+
+function visitor40(){
+ const source=library,d=scene40('Sessão de convidado'),tools=d.querySelector('.line'),list=d.querySelector('section')
+ const note=document.createElement('p')
+ note.textContent='Usa o catálogo permitido neste perfil. Não grava histórico, avaliações nem progresso. Fechar encerra a sessão.'
+ tools.before(note)
+ const q=document.createElement('input')
+ q.type='search';q.placeholder='Buscar no catálogo';q.setAttribute('aria-label','Buscar no catálogo');tools.append(q)
+ let video
+ function stop(){if(video){video.pause();video.removeAttribute('src');video.load();video.remove();video=null}}
+ function render(){
+ stop()
+ if(source!==library)return d.close()
+ list.replaceChildren();q.hidden=false
+ const term=region25(q.value),pool=source.items.filter(i=>region25(i.title).includes(term)).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'))
+ let n=0
+ function batch(){
+ for(const i of pool.slice(n,n+24)){
+ click25(list,i.title,()=>{
+ if(library!==source)return d.close()
+ list.replaceChildren();q.hidden=true
+ video=document.createElement('video')
+ video.controls=true;video.playsInline=true;video.autoplay=true;video.disablePictureInPicture=true
+ video.setAttribute('aria-label',i.title)
+ video.src='/cinema/video?id='+encodeURIComponent(i.id)
+ list.append(video);click25(list,'Voltar ao catálogo',render)
+ })
+ }
+ n+=24
+ if(n<pool.length){const b=click25(list,'Mostrar mais',()=>{b.remove();batch()})}
+ }
+ batch()
+ if(!pool.length)list.textContent='Nenhum título encontrado.'
+ }
+ q.oninput=render;d.addEventListener('close',stop);render()
+}
+function trackTV40(channels,schedule){
+ const cards=[...main.querySelectorAll('.channel')]
+ if(!cards.length)return
+ let last=''
+ function tick(){
+ if(!cards[0].isConnected)return clearInterval(timer40)
+ if(document.hidden)return
+ const stamp=Math.floor(Date.now()/10000)
+ if(last===stamp)return
+ last=stamp
+ for(const el of cards){
+ const items=channels.get(el.dataset.value)
+ if(!items?.length)continue
+ const {i,t,total}=schedule(items),bar=el.querySelector('progress'),h=el.querySelector('h2')
+ if(!bar||!h)continue
+ if(el.dataset.now40!==i.id){
+ el.dataset.now40=i.id;h.textContent=i.title
+ while(bar.nextSibling)bar.nextSibling.remove()
+ bar.insertAdjacentHTML('afterend',' Agora · '+clock6(t)+guide9(items,i,total-t))
+ }
+ bar.max=total;bar.value=t
+ if(bar.nextSibling?.nodeType===3)bar.nextSibling.nodeValue=' Agora · '+clock6(t)
+ }
+ }
+ const timer40=setInterval(tick,5000);tick()
 }

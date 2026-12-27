@@ -488,7 +488,7 @@ async function event12(a, v, b) {
       if (paused12) $(".hero iframe")?.remove();
       break;
     case "hub12":menu251(false);break;
-    case "lab40":discovery40();break;case "health40":health40();break;case "pick32":pick32();break;
+    case "visitor40":visitor40();break;case "lab40":discovery40();break;case "health40":health40();break;case "pick32":pick32();break;
     case "mem32":mem32();break;
     case "why32":why32(item());break;
     case "identity32":identity32();break;

@@ -914,7 +914,7 @@ function television() {
       "</div>",
     links(),
   );
-  guide17(channels, schedule);
+  guide17(channels, schedule);trackTV40(channels,schedule);
   main.querySelectorAll(".channel").forEach(
     (b) =>
       (b.onclick = () => {

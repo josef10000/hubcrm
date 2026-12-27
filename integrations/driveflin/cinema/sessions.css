@@ -120,3 +120,8 @@ dialog.scene40{background:radial-gradient(ellipse at 100% 0,#412138,transparent 
 #feature12{background:radial-gradient(ellipse at 10% 95%,var(--light40),transparent 76%)}
 #feature12 .hero{background-color:#090a138c}
 @media(prefers-reduced-motion:reduce){.hero *,.scene40 *{transition:none!important;animation:none!important}}
+
+.welcome .art{min-height:185px}
+.scene40 .picks32 video{width:100%;max-height:39dvh;background:black;border-radius:14px}
+.scene40 .line input[type=search]{width:100%;min-width:0}
+@media(max-height:400px){.welcome .art{min-height:160px;padding:16px}.welcome .art h1{margin:0;font-size:28px}}
