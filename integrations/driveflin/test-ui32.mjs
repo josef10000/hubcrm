@@ -1,0 +1,32 @@
+// Playwright smoke test. Run against a staging URL with mocked data.
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch()
+try {
+ for(const [width,height] of [[360,760],[1000,670],[1920,1080]]){
+ const p=await browser.newPage({viewport:{width,height},serviceWorkers:'block'})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ const items=['Viagem à Lua','Frankenstein','Teste'].map((title,n)=>({id:'movie'+n,title,kind:'Movie',duration:600,meta:{genres:['Aventura'],extra:{country:['Brazil']}}}))
+ await p.route('**/cinema/**',r=>{
+ const op=new URL(r.request().url()).pathname.split('/').pop()
+ return r.fulfill({json:op==='me'?{owner:true,active:'p',profiles:[{id:'p',name:'Teste'}],style:{}}:op==='list'?{items,history:[],top:[],wishes:[],notes:items.map((i,n)=>({item:'note'+n,kind:'studio25',value:JSON.stringify({item:i.id,type:'ticket',date:'2031-12-01T20:00'})}))}:{}})
+ })
+ await p.goto(process.env.PLAY_URL||'https://filmes.hubsymples.com.br/')
+ await p.waitForSelector('.hero')
+ for(const action of ['user12','hub12']){
+ await p.locator('[data-action='+action+']:visible').first().click()
+ const menu=p.locator('.menu32[open]')
+ await menu.waitFor()
+ assert.ok(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await p.screenshot({path:'play-'+width+'-'+action+'.png'})
+ await menu.locator('[data-action=agenda251]').click()
+ await p.locator('.schedule251 button').first().click()
+ await p.locator('.ticket17 canvas').waitFor()
+ assert.equal(await p.locator('.primary32 button').count(),2)
+ await p.keyboard.press('Escape')
+ }
+ assert.deepEqual(errors,[])
+ await p.close()
+ }
+}finally{await browser.close()}

@@ -204,7 +204,7 @@ function explore() {
 }
 function ambient() {
   if (!library?.items.length) return;
-  const items = library.items;
+  const items = library.items.filter(i=>rating(i)!=="never");if(!items.length)return;
   let weather = "";
   api("weather", {})
     .then(
@@ -232,7 +232,7 @@ function ambient() {
       "</span><h2>" +
       title(i) +
       "</h2><p>" +
-      esc(i.meta?.tagline) +
+      esc([i.meta?.releaseDate?.slice(0,4),...(i.meta?.people||[]).filter(p=>p.Type==="Director").map(p=>p.Name),i.meta?.tagline].filter(Boolean).join(" · ")) +
       "</p><small>" +
       esc(weather) +
       " · Toque para voltar</small></div></div>";
@@ -560,15 +560,19 @@ function enhance(video, item) {
         );
         const [file, color, size, line] = el.querySelectorAll("input");
         subtitles17(video, el, file);
-        for (const ctrl of [color, size, line]) ctrl.onchange = savePrefs17;
-        color.value = localStorage.getItem(pref("cue")) || "#ffffff";
-        size.value = localStorage.getItem(pref("size")) || 24;
-        line.value = localStorage.getItem(pref("line")) || 88;
+        const scoped=document.createElement('input');scoped.type='checkbox';scoped.checked=!!setting12('cc32-'+item.id)
+        const captionLabel=document.createElement('label');captionLabel.append(scoped,' Somente neste título e aparelho')
+        el.append(captionLabel)
+        scoped.onchange=()=>{if(!scoped.checked){localStorage.removeItem(pref('cc32-'+item.id));apply()}else color.oninput()}
+        for (const ctrl of [color, size, line]) ctrl.onchange = ()=>{if(!scoped.checked)savePrefs17()};
+        color.value = (cfg32("cc32-"+item.id).cue || localStorage.getItem(pref("cue"))) || "#ffffff";
+        size.value = (cfg32("cc32-"+item.id).size || localStorage.getItem(pref("size"))) || 24;
+        line.value = (cfg32("cc32-"+item.id).line || localStorage.getItem(pref("line"))) || 88;
         color.oninput =
           size.oninput =
           line.oninput =
             () => {
-              for (const [k, v] of Object.entries({
+              if(scoped.checked)localStorage.setItem(pref("cc32-"+item.id),JSON.stringify({cue:color.value,size:size.value,line:line.value}));else for (const [k, v] of Object.entries({
                 cue: color.value,
                 size: size.value,
                 line: line.value,
@@ -613,16 +617,17 @@ function enhance(video, item) {
   function apply() {
     video.style.setProperty(
       "--cue",
-      localStorage.getItem(pref("cue")) || "#fff",
+      (cfg32("cc32-"+item.id).cue || localStorage.getItem(pref("cue"))) || "#fff",
     );
     video.style.setProperty(
       "--size",
-      (localStorage.getItem(pref("size")) || 24) + "px",
+      ((cfg32("cc32-"+item.id).size || localStorage.getItem(pref("size"))) || 24) + "px",
     );
     for (const track of Array.from(video.textTracks))
       for (const cue of Array.from(track.cues || [])) {
+        if(track===video.querySelector('track[data-second]')?.track)continue;
         cue.snapToLines = false;
-        cue.line = Number(localStorage.getItem(pref("line")) || 88);
+        cue.line = Number((cfg32("cc32-"+item.id).line || localStorage.getItem(pref("line"))) || 88);
       }
   }
   apply();
@@ -808,6 +813,10 @@ function profiles() {
   );
 }
 function artwork(item, large = false) {
+  if(item.kind==="Episode"&&profile&&library&&setting12("spoiler17")!=="off"&&!item.position&&!library.history.some(h=>h.item===item.id&&h.ends)&&noteFor(item.id,'state12')!=='done'){
+    const cover=library.items.find(x=>x.series&&x.series===item.series&&x.poster)
+    return landscape+(cover?.poster&&/^\/[\w.-]+\.(jpg|webp|png)$/i.test(cover.poster)?'<img class="poster" loading="lazy" alt="" src="https://image.tmdb.org/t/p/w500'+cover.poster+'">':'')
+  }
   const src = large
     ? item.backdrop || item.poster
     : item.poster || item.backdrop;
@@ -967,6 +976,7 @@ function hero(i) {
       "hot",
     ) +
     button("like", i.liked ? "✓ Na minha lista" : "+ Minha lista", i.id) +
+    (screen === "detail"?button("why32","Afinidade",i.id):"")+
     (screen === "detail" ? button("plan251","Agendar",i.id) : button("detail", "Detalhes", i.id)) +
     "</div></div>" +
     (screen === "detail"
@@ -1165,12 +1175,19 @@ function play(id) {
       for (const t of Array.from(video.audioTracks || []))
         if (t.language === opts(profile).lang) t.enabled = true;
   };
-  let retried = false;
+  let retried = 0;
+  let last32=0
+  video.addEventListener("timeupdate",()=>{if(video.currentTime>0)last32=video.currentTime})
+  function reconnect32(){
+    if(!video.isConnected)return
+    seek6=last32||item.position||0
+    video.load()
+    video.play().catch(()=>{})
+  }
   video.onerror = () => {
     if (!video.isConnected) return;
-    if (!retried && video.error?.code === 2 && navigator.onLine) {
-      retried = true;
-      video.load();
+    if (retried<2 && video.error?.code === 2 && navigator.onLine) {
+      setTimeout(reconnect32,1200*++retried);
       return;
     }
     api("fault", { id, code: video.error?.code }).catch(() => {});
@@ -1178,7 +1195,7 @@ function play(id) {
       'Verifique a conexão ou o formato do vídeo. <button id="retry6">Tentar de novo</button>';
     $("#retry6").onclick = () => {
       $("#videoError").textContent = "";
-      video.load();
+      retried=0;reconnect32();
     };
   };
   function save() {

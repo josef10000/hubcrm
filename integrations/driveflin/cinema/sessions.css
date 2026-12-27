@@ -62,3 +62,45 @@ body .hero.art:after{box-shadow:inset 0 -55px 95px -66px color-mix(in srgb,var(-
 body .rail12 .tile:is(:hover,:focus-visible){outline:2px solid var(--rail251);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){body:not(.eco17):not([data-motion=off]) .lounge251[open]{animation:enter251 .22s ease-out}body:not(.eco17):not([data-motion=off]) .hero.full .poster{animation:pan251 18s ease-out both}@keyframes enter251{from{transform:translateY(9px);opacity:.25}}@keyframes pan251{from{transform:scale(1.04)}to{transform:scale(1)}}}
 body[data-motion=off] .hero:hover .poster,body.eco17 .hero:hover .poster{transform:none!important;transition:none!important}
+dialog.menu32{width:min(94vw,900px);padding:clamp(18px,2.6vw,28px);scrollbar-width:thin}
+.menu32 h2{margin:.15em 0;font-size:clamp(22px,3vw,32px)}
+.menu32 h3{margin:.85rem 0 .4rem;color:#e6e0f4}
+.menu32 .tiles251{grid-template-columns:repeat(auto-fit,minmax(min(182px,100%),1fr))}
+.menu32 .tiles251 button{padding:10px 12px;font-size:14px;line-height:1.2;min-height:44px}
+.menu32 .tiles251 [data-action=agenda251],.menu32 .tiles251 [data-action=liked]{--tone:var(--mine32)!important}
+.identity32,.summary32{display:grid;position:relative;isolation:isolate;overflow:hidden;align-items:end;min-height:72px;margin:.7rem 0;border-radius:14px;border:1px solid var(--mine32);background:linear-gradient(110deg,#242138,#131225)}
+.identity32{min-height:150px}
+:is(.identity32,.summary32) :is(.poster,svg,.sun){position:absolute;width:100%;height:100%;object-fit:cover;inset:0;z-index:-1}
+:is(.identity32,.summary32) :is(span,b){display:block;padding:16px;background:linear-gradient(85deg,#100f1eff,transparent);text-shadow:0 1px 5px #000}
+.identity32 b{font-size:24px}
+#clock17{font-size:clamp(16px,2vw,22px);letter-spacing:0;line-height:1.4}
+.pass25 details{margin:1rem 0 .25rem}
+.pass25 summary{cursor:pointer;color:#ffd2bc}
+.pass25 .primary32{margin:.6rem 0}
+.pass25 .primary32 button{flex:1;font-weight:700;padding:.9rem}
+.pass25 .ticket17>p:not(#clock17):not(.facts25){display:none}
+.lounge251 .line,.taste32,.picks32{display:flex;gap:8px;flex-wrap:wrap}
+.taste32{align-items:center;margin:.45rem 0}
+.taste32 span{margin-right:auto}
+.taste32 button{width:40px;padding:7px}
+.picks32{max-height:48vh;overflow:auto}
+.picks32 button,.memory32{display:flex;gap:12px;width:100%;white-space:normal;text-align:left;align-items:center}
+.memory32{margin:.55rem 0;flex-wrap:wrap}
+.memory32 time{color:#ffb797}
+.memory32 span{color:#bdbae2}
+#loading25{position:fixed;bottom:10px;left:12px;padding:6px 12px;background:#111124ed;border-radius:20px;z-index:10;font-size:.8rem}
+.deck.night32 video{filter:brightness(.68) sepia(.16)}
+.deck[data-preset="1"] button{min-height:52px;font-size:18px}
+.deck[data-preset="3"] .tools button{padding:.6rem;font-size:14px}
+body .hero.art:after{box-shadow:inset 0 -80px 126px -68px color-mix(in srgb,var(--wash32,var(--cinema251)) 52%,transparent)}
+body .hero.art [data-action=like]{border-color:color-mix(in srgb,var(--cinema251) 45%,transparent)}
+body.plain32 :is(.hero,.ambient,.tile,.pass25,.lounge251) *{animation:none!important;transition:none!important;transform:none!important}
+.rail12{content-visibility:auto;contain-intrinsic-size:auto 260px}
+@media(max-height:720px) and (min-width:760px){dialog.menu32{max-height:94dvh;padding:17px 23px}.menu32 .tiles251{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.menu32 .tiles251 button{font-size:13px;padding:7px;gap:7px}.menu32 .tiles251 button svg{width:18px}.menu32 h3{margin:.55rem 0 .3rem}}
+@media(max-width:670px){dialog.menu32{padding:16px;max-height:94dvh}.menu32 .tiles251{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.menu32 .tiles251 button{font-size:13px;gap:6px;padding:8px;min-width:0;overflow-wrap:anywhere}.menu32 .tiles251 button svg{width:18px}.menu32 h2{margin:.4rem 0}.menu32>small{font-size:10px}.pass25 .ticket17 canvas{margin:25px 0 16px}.pass25 .ticket17>small{display:none}.pass25 h2{font-size:20px}.pass25 .primary32 button{padding:10px;font-size:14px}.pass25 .line{gap:6px}}
+
+.awards32>div{position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border-radius:19px;display:grid;align-items:end}
+.awards32>div :is(img,svg,.sun){position:absolute;inset:0;height:100%;width:100%;object-fit:cover;z-index:-1}
+.awards32 b{font-size:clamp(19px,3vw,34px);color:#ffe098;padding:50px 16px 16px;background:linear-gradient(transparent,#140d1a)}
+.award32{color:#ffd67f}
+@media(prefers-reduced-motion:no-preference){.awards32 b{animation:enter251 .9s ease-out}.prefs32{animation:enter251 .35s ease-out}}

@@ -366,7 +366,29 @@ export async function runSync(env:any){
  if(!lock.meta.changes) throw Error("Sincronização em andamento");
  const report={at,auto:!!env.CINEMA_INCREMENTAL,seen:0,removed:0,metadata:0,ok:false};
  try{
-  await scanCinema({...env,report});
+  const feed32="https://www.googleapis.com/drive/v3/changes"
+  let token32="",skip32=false
+  if(env.CINEMA_INCREMENTAL){
+   try{
+    const headers32={Authorization:"Bearer "+await new GoogleDrive(env).getAccessToken()}
+    const old32=JSON.parse(String(await db.prepare("SELECT Value FROM Config WHERE Key='CinemaChanges32'").first("Value")||"{}"))
+    if(old32.token&&at-old32.scan<86400000){
+     const reply32=await fetch(feed32+"?pageSize=1&fields=nextPageToken,newStartPageToken,changes(fileId)&pageToken="+encodeURIComponent(old32.token),{headers:headers32})
+     if(reply32.ok){
+      const data32:any=await reply32.json()
+      skip32=!!data32.newStartPageToken&&!data32.nextPageToken&&Array.isArray(data32.changes)&&data32.changes.length===0
+     }
+    }
+    if(!skip32){
+     const first32=await fetch(feed32+"/startPageToken",{headers:headers32})
+     if(first32.ok)token32=String(((await first32.json()) as any).startPageToken||"")
+    }
+   }catch{}
+  }
+  if(!skip32){
+   await scanCinema({...env,report})
+   if(token32)await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaChanges32',?)").bind(JSON.stringify({token:token32,scan:at})).run()
+  }else Object.assign(report,{unchanged:true});
   await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)").bind(String(Date.now())).run();
   report.ok=true;
   return {success:true};

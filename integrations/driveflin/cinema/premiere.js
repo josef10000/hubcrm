@@ -67,6 +67,7 @@ function surface12() {
   if (!active) return;
   if (screen !== "home") clearInterval(rotation12);
   if (screen === "detail") tint12();
+  paint32();
   nav
     .querySelector(
       '[data-action="' +
@@ -150,6 +151,7 @@ function settings12(el) {
 }
 function tint12() {
   const img = $(".hero img.poster");
+  colors32(img);
   if (!img || document.body.dataset.skin !== "dynamic") return;
   const source = new Image();
   source.crossOrigin = "anonymous";
@@ -278,8 +280,9 @@ function landing(items) {
     recent.push(i);
   }
   const art = recent.filter((i) => i.backdrop || i.poster);
+  if(typeof balance32==="function")balance32(art);
   slides12 = [...new Set([pin, ...art, ...recent].filter(Boolean))].slice(0, 5);
-  const ranked = suggestions(fresh);
+  const ranked = typeof rank32==="function"?rank32(fresh):suggestions(fresh);
   slide12 = 0;
   paused12 = false;
   if (slides12.length) seen.add(slides12[0].id);
@@ -501,6 +504,10 @@ async function event12(a, v, b) {
       if (paused12) $(".hero iframe")?.remove();
       break;
     case "hub12":menu251(false);break;
+    case "pick32":pick32();break;
+    case "mem32":mem32();break;
+    case "why32":why32(item());break;
+    case "identity32":identity32();break;
     case "agenda251":agenda251();break;
     case "plan251":book25(item());break;
     case "backup251":backup25();break;

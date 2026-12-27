@@ -35,3 +35,17 @@ test("agenda ordena várias sessões e preserva calendário antigo",()=>{
  const groups=countries25(world,['Brazil','Brasil','França','USA','JP','DE'].map(n=>['Passaporte · '+n,items]))
  assert.equal(groups.size,5)
 })
+
+test('contagem e tradução',()=>{
+ const {countdown32,pt32}=Function('location',source+';return {countdown32,pt32}')({})
+ const start=new Date(2030,3,1,15,0)
+ assert.match(countdown32(new Date(+start+300000),start,600),/5 min 0+ s/)
+ assert.match(countdown32(new Date(+start+86400000),start,600),/Amanhã/)
+ assert.doesNotMatch(countdown32(new Date(2031,3,1),start,600),/ h /)
+ assert.equal(pt32('Brazil'),'Brasil')
+})
+test('recomendação considera o histórico fora da seleção',()=>{
+ const a={id:'a',meta:{genres:['Ficção']}},b={...a,id:'b'},c={id:'c'}
+ const rank=Function('location','library','rating','opts','profile','setting12',source+';return rank32')({},{items:[a,b,c],history:[{item:'a',ends:1}]},()=>null,()=>({}),{},()=>null)
+ assert.deepEqual(rank([c,b]),[b])
+})

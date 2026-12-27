@@ -21,7 +21,7 @@ async function cinemaSchema(db: D1Database) {
     [
       "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
-      "CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS PlayUndoRows(id TEXT,section TEXT,payload TEXT)","CREATE INDEX IF NOT EXISTS playUndoOwner ON PlayUndoRows(id)","CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayLooks(id TEXT PRIMARY KEY,photo TEXT,options TEXT)",
       "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
       "CREATE TABLE IF NOT EXISTS CinemaFamily(id TEXT PRIMARY KEY)",
@@ -361,26 +361,76 @@ app.use("/cinema/*", async (c) => {
     if (!access) return error("Selecione o perfil", 403);
     const id = access.id;
     if(body.profile && body.profile!==id)return error("Perfil alterado",403);
+    if(body.fest32){
+      const key32=String(body.fest32)
+      if(!/^[a-f0-9-]{36}$/.test(key32))return error("Convite inválido.")
+      const film32=await q("SELECT value FROM PlayNotes WHERE item=? AND kind='studio25' AND profile NOT IN (SELECT id FROM PlayTrash) LIMIT 1",key32).first("value")
+      const fest32=JSON.parse(String(film32||"null"))
+      if(fest32?.type!=="festival"||!Array.isArray(fest32.ids))return error("Festival indisponível.")
+      const level32=await limits(id)
+      const pool32=await q("SELECT Id id,CASE WHEN json_valid(MediaInfo) THEN json_extract(MediaInfo,'$.tmdb.extra.classification') END rating FROM Items WHERE Id IN (SELECT value FROM json_each(?)) AND (?=0 OR Id IN (SELECT id FROM CinemaFamily))",JSON.stringify(fest32.ids.slice(0,60)),access.kids||0).all()
+      const available32=pool32.results.filter(x=>suitable9(level32?.age??18,x.rating)).map(x=>x.id)
+      if(!available32.length)return error("Nenhum título liberado para o perfil.")
+      if(body.choice){
+       if(!available32.includes(body.choice))return error("Escolha inválida.")
+       await q("INSERT OR REPLACE INTO PlayNotes VALUES(?,?,?,?,?)",id,key32,"vote32",body.choice,now).run()
+      }
+      const totals32=await q("SELECT value,count(*) total FROM PlayNotes WHERE kind='vote32' AND item=? AND profile NOT IN (SELECT id FROM PlayTrash) GROUP BY value",key32).all()
+      return c.json({id:key32,type:"festival",name:String(fest32.name),ids:available32,scores:Object.fromEntries(totals32.results.filter(x=>available32.includes(x.value)).map(x=>[x.value,x.total]))})
+    }
+    if(body.history32){
+      const after32=body.cursor
+      if(after32&&(!Array.isArray(after32)||after32.length!==2||after32.some((v:unknown)=>typeof v!=="string")))return error("Cursor inválido.")
+      const page32=(await q("SELECT item,day,seconds,ends FROM CinemaWatch WHERE profile=?"+(after32?" AND (day,item)<(?,?)":"")+" ORDER BY day DESC,item DESC LIMIT 500",id,...(after32||[])).all()).results
+      const tail32=page32[page32.length-1]
+      return c.json({rows:page32,next:page32.length===500?[tail32.day,tail32.item]:null})
+    }
+    if(body.weekly32){
+      const group32=body.weekly32
+      if(!Array.isArray(group32)||![4,8].includes(group32.length)||group32.some((r:any)=>!r||!/^[a-f0-9-]{36}$/.test(r.id)||typeof r.value!=="string"||r.value.length>700))return error("Programação inválida.")
+      await db.batch(group32.map((r:any)=>q("INSERT INTO PlayNotes VALUES(?,?,?,?,?)",id,r.id,"studio25",r.value,now)))
+      return c.json({stamp:now})
+    }
     if(body.vault25){
       if(!device.owner)return error("Use a tela administradora.",403)
-      const select25="SELECT json_object('format',251,'profile',p.id,'name',p.name,'avatar',p.avatar,'photo',l.photo,'options',l.options,\n'states',(SELECT json_group_array(json_array(item,liked,position,duration,updated)) FROM CinemaState WHERE profile=p.id),\n'history',(SELECT json_group_array(json_array(item,day,seconds,ends)) FROM CinemaWatch WHERE profile=p.id),\n'notes',(SELECT json_group_array(json_array(item,kind,value,stamp)) FROM PlayNotes WHERE profile=p.id),\n'wishes',(SELECT json_group_array(json_array(id,title,status,created)) FROM CinemaWish WHERE profile=p.id)) AS payload FROM CinemaProfiles p LEFT JOIN PlayLooks l ON p.id=l.id WHERE p.id=?"
       const action25=body.vault25
-      const copy25=async()=>String(await q(select25,id).first("payload")||"")
+      const sets32=[
+       ["identity","SELECT json_object('format',251,'profile',p.id,'name',p.name,'avatar',p.avatar,'photo',l.photo,'options',l.options) payload FROM CinemaProfiles p LEFT JOIN PlayLooks l ON p.id=l.id WHERE p.id=?"],
+       ["states","SELECT json_array(item,liked,position,duration,updated) payload FROM CinemaState WHERE profile=?"],
+       ["history","SELECT json_array(item,day,seconds,ends) payload FROM CinemaWatch WHERE profile=?"],
+       ["notes","SELECT json_array(item,kind,value,stamp) payload FROM PlayNotes WHERE profile=?"],
+       ["wishes","SELECT json_array(id,title,status,created) payload FROM CinemaWish WHERE profile=?"]
+      ]
+      const encode32=new TextEncoder()
+      const secret32=String((c.env as any).PLAY_TRANSFER_KEY||"")
+      const transfer32=secret32.length>=32?await crypto.subtle.importKey("raw",encode32.encode(secret32),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]):null
+      const read32=async(undo:boolean)=>{
+       const parts32=await db.batch(sets32.map(([section,sql])=>undo?q("SELECT payload FROM PlayUndoRows WHERE id=? AND section=?",id,section):q(sql,id)))
+       if(!parts32[0].results.length)return ""
+       const content32=JSON.parse(String(parts32[0].results[0].payload))
+       for(let j=1;j<sets32.length;j++)content32[sets32[j][0]]=parts32[j].results.map(r=>JSON.parse(String(r.payload)))
+       return JSON.stringify(content32)
+      }
       if(action25==="export"){
-        const payload=await copy25()
-        if(!payload||new TextEncoder().encode(payload).length>1750000)return error("Cópia excede o limite de 1,75 MB ou perfil indisponível.")
+        const payload=await read32(false)
+        if(!payload||encode32.encode(payload).length>8000000)return error("Perfil indisponível ou maior que 8 MB.")
         const fingerprint=await cinemaHash(payload)
         await q("INSERT OR IGNORE INTO PlayExports(id,digest) VALUES(?,?)",id,fingerprint).run()
-        return c.json({payload})
+        const signature=transfer32?Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",transfer32,encode32.encode(payload)))):null
+        return c.json({payload,signature})
       }
       if(!["restore","undo"].includes(action25))return error("Operação inválida.")
-      const data25=action25==="undo"?await q("SELECT payload FROM PlayUndo WHERE id=?",id).first("payload"):body.payload
-      if(typeof data25!=="string"||!data25)return error("Nenhuma cópia disponível.")
-      if(action25==="restore"&&!(await q("SELECT 1 FROM PlayExports WHERE id=? AND digest=?",id,await cinemaHash(data25)).first()))return error("Cópia alterada ou emitida para outro perfil.")
+      const data25=action25==="undo"?(await read32(true)||await q("SELECT payload FROM PlayUndo WHERE id=?",id).first("payload")):body.payload
+      if(typeof data25!=="string"||!data25||encode32.encode(data25).length>8000000)return error("Cópia ausente ou acima de 8 MB.")
+      if(action25==="restore"&&!(await q("SELECT 1 FROM PlayExports WHERE id=? AND digest=?",id,await cinemaHash(data25)).first())){
+       if(!transfer32||!Array.isArray(body.signature)||body.signature.length!==32||!await crypto.subtle.verify("HMAC",transfer32,new Uint8Array(body.signature),encode32.encode(data25)))return error("Cópia não reconhecida nesta instalação.")
+      }
       const doc25=JSON.parse(data25)
       if(doc25.profile!==id||doc25.format!==251)return error("Perfil incompatível.")
       const batch25=[
-        q("INSERT OR REPLACE INTO PlayUndo(id,payload) SELECT ?,payload FROM ("+select25+")",id,id),
+        q("DELETE FROM PlayUndoRows WHERE id=?",id),
+        q("DELETE FROM PlayUndo WHERE id=?",id),
+        ...sets32.map(([section,sql])=>q("INSERT INTO PlayUndoRows SELECT ?,?,payload FROM ("+sql+")",id,section,id)),
         q("UPDATE CinemaProfiles SET name=?,avatar=? WHERE id=?",doc25.name,doc25.avatar,id),
         q("INSERT INTO PlayLooks(id,photo,options) VALUES(?,?,json_remove(coalesce(?, '{}'),'$.age','$.private','$.paused')) ON CONFLICT(id) DO UPDATE SET photo=excluded.photo,options=json_patch(excluded.options,json_object('age',json_extract(PlayLooks.options,'$.age'),'private',json_extract(PlayLooks.options,'$.private'),'paused',json_extract(PlayLooks.options,'$.paused')))",id,doc25.photo,doc25.options)
       ]
@@ -389,7 +439,15 @@ app.use("/cinema/*", async (c) => {
         if(table25==="CinemaWish")values25.splice(1,0,"?")
         else values25.unshift("?")
         if(table25==="PlayNotes")values25[4]="CASE WHEN json_extract(value,'$[1]')='studio25' THEN "+now+" ELSE json_extract(value,'$[3]') END"
-        batch25.push(q("DELETE FROM "+table25+" WHERE profile=?",id),q("INSERT INTO "+table25+" SELECT "+values25.join(",")+" FROM json_each(?)",id,JSON.stringify(doc25[field25])))
+        batch25.push(q("DELETE FROM "+table25+" WHERE profile=?",id))
+        let chunk32:string[]=[],bytes32=0
+        const flush32=()=>{if(chunk32.length)batch25.push(q("INSERT INTO "+table25+" SELECT "+values25.join(",")+" FROM json_each(?)",id,"["+chunk32.join(",")+"]"));bytes32=0;chunk32=[]}
+        for(const row32 of doc25[field25]){
+         const str32=JSON.stringify(row32),size32=encode32.encode(str32).length+1
+         if(bytes32+size32>700000)flush32()
+         chunk32.push(str32);bytes32+=size32
+        }
+        flush32()
       }
       try{await db.batch(batch25)}catch{return error("Não foi possível restaurar. A transação foi revertida. Confira nomes conflitantes e o tamanho dos dados.")}
       return c.json({ok:true})
@@ -579,7 +637,7 @@ app.use("/cinema/*", async (c) => {
           "CinemaPrefs",
           "PlayLooks",
           "CinemaProfiles",
-          "PlayExports","PlayUndo","PlayTrash",
+          "PlayExports","PlayUndo","PlayUndoRows","PlayTrash",
         ].map((t, i) =>
           q(
             "DELETE FROM " +

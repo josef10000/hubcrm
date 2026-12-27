@@ -314,7 +314,7 @@ function club17() {
   for (const i of items) {
     const year = parseInt(i.meta?.releaseDate);
     if (year) add("Museu", Math.floor(year / 10) * 10, i);
-    for (const c of [i.meta?.extra?.country || []].flat()) add("Passaporte", c, i);
+    for (const c of [i.meta?.extra?.country || []].flat()) add("Passaporte", pt32(c), i);
     for (const genre of i.meta?.genres || []) add("Gênero", genre, i);
     for (const person of i.meta?.people || [])
       if (["Director", "Actor"].includes(person.Type))
@@ -422,18 +422,9 @@ function ticket17(i,entry=legacy25(i)) {
       ' <button id="ics17">Salvar no calendário</button></section>',
   );
   d.querySelector("[data-action=play]").onclick = () => d.close();
-  decorate25(d,i,entry);const tick = () => {
+  decorate25(d,i,entry);ticketTools32(d,entry);const tick = () => {
     const left = Math.ceil((date - Date.now()) / 1000);
-    d.querySelector("#clock17").textContent =
-      left > 0
-        ? "Faltam " +
-          Math.floor(left / 3600) +
-          " h " +
-          Math.floor((left % 3600) / 60) +
-          " min " +
-          (left % 60) +
-          " s"
-        : "Sala aberta";
+    d.querySelector("#clock17").textContent = countdown32(date,new Date(),duration9(i));
   };
   tick();
   const interval = setInterval(tick, 1000);
@@ -589,7 +580,7 @@ function player17(video, item) {
             .slice(0, 40);
         const val = key === "reset" ? {} : next;
         try {
-          await record(item.id, "markers17", JSON.stringify(val));
+          await record(item.id, "markers17", JSON.stringify(val));if(key==="chapter")snap32(video,item,t);
           marks = val;
           update();
           d.close();
@@ -606,7 +597,7 @@ function player17(video, item) {
         video.currentTime = t;
         d.close();
       };
-      d.querySelector("section").append(b);
+      thumb32(b,item,t);d.querySelector("section").append(b);
     }
   };
 }

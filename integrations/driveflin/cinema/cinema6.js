@@ -238,7 +238,7 @@ function deck(video, item) {
           d.querySelector("input").value || "Cena favorita",
         );
         d.close();
-        toast("Cena salva no diário.");
+        snap32(video,item,time);toast("Cena salva no diário.");
       } catch (e) {
         toast(e.message);
       }
@@ -1033,7 +1033,7 @@ async function events6(a, v) {
   }
   if (a === "about")
     dialog(
-      '<h2>Sobre o Symples Play</h2><p>Versão 25.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
+      '<h2>Sobre o Symples Play</h2><p>Versão 32.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
     );
 }
 
