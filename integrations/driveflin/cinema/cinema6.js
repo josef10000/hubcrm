@@ -578,53 +578,6 @@ function suggestions(items) {
     .sort((a, b) => b.score - a.score)
     .map((x) => x.i);
 }
-function landing(items, keep) {
-  const pick =
-    items.find((i) => i.id === me.style?.focus) || keep[0] || items[0];
-  const seen = new Set([pick.id]);
-  function take(label, all, limit = 12) {
-    const unique = all.filter((x) => x && !seen.has(x.id)).slice(0, limit);
-    unique.forEach((x) => seen.add(x.id));
-    return row(label, unique);
-  }
-  const groups = {
-    continue: ["Continue assistindo", keep],
-    recent: [
-      "Novidades",
-      items.filter(
-        (i) =>
-          localStorage.getItem(pref("hide")) !== "on" ||
-          !library.history.some((h) => h.item === i.id && h.ends),
-      ),
-    ],
-    top: [
-      "Top da casa",
-      library.top.map((t) => items.find((i) => i.id === t.item)),
-    ],
-    personal: ["Para você · gêneros e elenco em comum", suggestions(items)],
-    tonight: [
-      "Cinema de hoje",
-      items.filter(
-        (i) =>
-          i.meta?.extra?.runtime &&
-          i.meta.extra.runtime <= (new Date().getHours() >= 22 ? 95 : 145),
-      ),
-    ],
-    series: ["Séries", items.filter((i) => i.kind === "Episode")],
-  };
-  const order = (
-    me.style?.rows || "continue,personal,top,tonight,recent,series"
-  ).split(",");
-  return (
-    hero(pick) +
-    order
-      .filter((k) => Object.hasOwn(groups, k))
-      .map((k) => take(...groups[k], k === "recent" ? 8 : 10))
-      .join("") +
-    take("Biblioteca", items, 40) +
-    (items.length > seen.size ? button("all", "Ver todo o catálogo") : "")
-  );
-}
 function moreGrid(label, list) {
   screen = "browse";
   draw(
@@ -780,7 +733,10 @@ function diary() {
     hist.some((h) => h.seconds >= 10800) && "Maratona",
   ].filter(Boolean);
   const notes = library.notes.filter(
-    (x) => x.kind !== "rating" && x.kind !== "avoid",
+    (x) =>
+      !["state12", "shelf9"].includes(x.kind) &&
+      x.kind !== "rating" &&
+      x.kind !== "avoid",
   );
   draw(
     '<div class="stack"><span class="tag">Sua história</span><h1>Diário e calendário</h1><p>' +
@@ -1112,7 +1068,7 @@ async function events6(a, v) {
   }
   if (a === "about")
     dialog(
-      '<h2>Sobre o Symples Play</h2><p>Versão 9.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
+      '<h2>Sobre o Symples Play</h2><p>Versão 12.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
     );
 }
 

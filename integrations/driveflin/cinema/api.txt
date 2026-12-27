@@ -380,7 +380,7 @@ app.use("/cinema/*", async (c) => {
         ).run();
     }
     if (
-      ["rating", "memo", "bookmark", "calendar", "later","shelf9"].includes(body.kind)
+      ["rating", "memo", "bookmark", "calendar", "later","shelf9","state12"].includes(body.kind)
     ) {
       const item = String(body.item || "").slice(0, 100);
       const kind = String(body.kind);
@@ -410,9 +410,9 @@ app.use("/cinema/*", async (c) => {
     const cached = await caches.default.match(key);
     if (cached) return c.json(await cached.json<any>());
     const r = await fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=-23.52&longitude=-46.84&current=temperature_2m,precipitation&timezone=America%2FSao_Paulo",
-    );
-    if (!r.ok) return error("Clima indisponível", 502);
+      "https://api.open-meteo.com/v1/forecast?latitude=-23.52&longitude=-46.84&current=temperature_2m,precipitation&timezone=America%2FSao_Paulo", {signal:AbortSignal.timeout(4500)}
+    ).catch(()=>null);
+    if (!r?.ok) return error("Clima indisponível", 502);
     const current = (await r.json<any>()).current;
     await caches.default.put(
       key,

@@ -190,7 +190,9 @@ function studio9() {
     return esc([...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || "—");
   };
   draw(
-    '<section class="salon9"><small>SYMPLES PLAY　 /　 SESSÕES</small><h1>O que cabe na sua noite?</h1><div class="line"><label>Terminar até <input type="time" id="until9" value="' +
+    '<section class="salon9"><small>SYMPLES PLAY　 /　 SESSÕES</small><h1>' +
+      greeting12() +
+      '</h1><div class="line"><label>Terminar até <input type="time" id="until9" value="' +
       time9(Date.now() + 7200000) +
       '"></label><button id="fit9" class="hot">Encontrar títulos</button><button id="blind9">Cinema às cegas</button>' +
       button("roulette", "Em família") +
@@ -224,6 +226,7 @@ function studio9() {
       shelves9(),
     links(),
   );
+  sessions12(available);
   $("#fit9").onclick = () => {
     if (!$("#until9").value) return;
     const [h, m] = $("#until9").value.split(":").map(Number),
@@ -398,6 +401,7 @@ function shelf9(id) {
       esc(labels9(id).join(", ")) +
       '"></label><p>Veja as listas em Sessões. Apague o nome para retirar o título.</p><button class="hot">Salvar</button>',
   );
+  occasions12(d);
   d.querySelector(".hot").onclick = async () => {
     try {
       await record(id, "shelf9", d.querySelector("input").value.trim() || null);
@@ -491,7 +495,8 @@ function recap9(hist) {
   return (
     "<details><summary>" +
     days.size +
-    " dias de cinema · maior tempo em um dia " +
+    (days.size === 1 ? " dia" : " dias") +
+    " de cinema · maior tempo em um dia " +
     Math.round(peak[1] / 60) +
     " min</summary>" +
     [...months]

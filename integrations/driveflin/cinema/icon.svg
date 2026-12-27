@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#fff2b8"/><stop offset=".54" stop-color="#ff9a65"/><stop offset="1" stop-color="#f0488f"/></linearGradient></defs><rect width="100" height="100" rx="29" fill="#191226"/><path d="M25 23Q25 10 38 17L82 43Q94 50 82 57L38 83Q25 91 25 76Z" fill="url(#a)"/><path d="M38 35L64 50 38 65Z" fill="#201526"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="sun" x1="15" y1="7" x2="76" y2="75" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE4AA"/><stop offset=".5" stop-color="#FFA563"/><stop offset="1" stop-color="#FF544D"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="79" y1="45" x2="14" y2="85" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFAC67"/><stop offset=".52" stop-color="#FF5B56"/><stop offset="1" stop-color="#D9336B"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="26" fill="#16121E"/>
+  <path d="M17 61V24C17 14 28 9 37 14L78 38Q87 43 82 53L65 63L35 45V31L53 42L62 47L34 63L17 73Z" fill="url(#sun)"/>
+  <path d="M17 61L54 40L67 48L34 67V77L17 75Z" fill="#16121E"/>
+  <path d="M17 70L64 43Q77 36 82 44Q88 54 77 60L36 84Q20 92 17 76Z" fill="url(#ember)"/>
+</svg>

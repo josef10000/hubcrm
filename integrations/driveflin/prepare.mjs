@@ -158,7 +158,9 @@ for (const [path, type, data] of [
       "\n" +
       cinemaFile("cinema6.js") +
       "\n" +
-      cinemaFile("studio.js"),
+      cinemaFile("studio.js") +
+      "\n" +
+      cinemaFile("premiere.js"),
   ],
   ["/play-qr.js", "text/javascript", cinemaFile("qr.min.js")],
   ["/play.svg", "image/svg+xml", cinemaFile("icon.svg")],
@@ -194,7 +196,14 @@ writeFileSync(
   "src/index.ts",
   original.replace(marker, () =>
     [
-      "const playPage=" + JSON.stringify(cinemaFile("index.html")) + ";",
+      "const playPage=" +
+        JSON.stringify(
+          cinemaFile("index.html").replace(
+            "</style>",
+            cinemaFile("premiere.css") + "</style>",
+          ),
+        ) +
+        ";",
       ...routes,
       cinemaFile("api.txt"),
       marker,
