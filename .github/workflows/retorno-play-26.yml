@@ -1,0 +1,14 @@
+name: Tag de retorno do Symples Play
+on:
+  push:
+    branches: [ops/retorno-play-26]
+permissions:
+  contents: write
+jobs:
+  retorno:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preservar versão 25
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/josef10000/hubcrm/git/refs -f ref=refs/tags/retorno-symples-play-pre-26.0 -f sha=01d0f73d51010de8b612ae39cc360d72e4830c45
