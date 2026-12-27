@@ -36,3 +36,17 @@ Cada regra fiscal proposta precisa de fonte oficial, jurisdição, vigência, cl
 4. Confira o DAS no PGMEI e registre valor e vencimento da guia em Tributos uma única vez. Os alertas de excesso exigem revisão imediata. Na mudança de regime confira a competência e o arquivamento do relatório.
 
 Antes de reverter o código, faça backup integral dos dados e teste a restauração em ambiente separado. Livros grandes gravados em blocos exigem conversão ou leitor compatível. A tag de retorno não restaura o banco.
+
+### Planejar uma atividade e conferir o mês
+
+Em MEI → Escolher atividades, combine até 16 referências e descreva a entrega no campo de ocupações. As opções ficam no relatório da competência. Os identificadores xi1 a xi467 são permanentes e correspondem ao recorte da Tabela A do Anexo XI consultado. Não os reatribua em novas versões. O transporte da tabela B tem regras próprias e fica fora desta tela.
+
+O catálogo distingue a ocupação de exemplos de contrato que precisam de análise. Para um site, diferencie programação, design e hospedagem. Para um e-book, identifique autoria, edição e revenda. Para roupas, separe produção e revenda. Um canal de venda não determina o CNAE. Confira o CCMEI, a nota e a operação efetiva antes de confirmar a incidência.
+
+Use Revisar antes de salvar e confira CNPJ, período e as seis parcelas. Editar os valores exige nova conferência. Confirmar grava o relatório interno. O fechamento tem conferências próprias e exige cadastro, relatório e incidência definidos. Aprovar no Hub não altera o registro oficial, não paga o DAS e não entrega a DASN-SIMEI.
+
+### Fontes do mês
+
+O painel do proprietário usa os pagamentos da organização ativa, pela data de pagamento ou pela data do lançamento quando ausente. O Financeiro pode reunir mais de um estabelecimento. Confirme o CNPJ antes de vincular a movimentação. Conferir lançamentos abre a lista de movimentos disponíveis sem vínculo. Lançar em conta contábil e classificar a receita bruta são decisões separadas.
+
+Abra Ver Financeiro Pessoal para consultar o livro do próprio usuário no mês. O resumo segue o mês da fatura para compras e créditos. Não soma transferências nem quitações de faturas à receita. Confira comprovantes e elegibilidade de cada dedução. O resumo não entra nos livros empresariais, no ZIP ou nas respostas ao agente. A consulta é encerrada ao recolher. O PIN do dispositivo e o modo privado continuam válidos.

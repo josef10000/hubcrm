@@ -168,7 +168,7 @@ export default function FinanceView() {
           </div>
         </div>
 
-        {activeTab==='books58'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando livros…</p>}><Books58 key={effectiveOrgId} transactions={transactions}/></React.Suspense></PrivateChart>:activeTab === 'resumo' ? (
+        {activeTab==='books58'&&isOwner?<PrivateChart><React.Suspense fallback={<p>Carregando livros…</p>}><Books58 uid={user?.uid??''} key={effectiveOrgId} transactions={transactions}/></React.Suspense></PrivateChart>:activeTab === 'resumo' ? (
           <>
           {desk.controls}
           {desk.visible('review')&&<BusinessReview transactions={desk.filtered} offers={offers} />}

@@ -2280,7 +2280,12 @@ test('Hub Fiscal 78 • proprietário simula exemplo da Receita no celular',asyn
 });
 
 test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,request})=>{
- const {email,password}=await seedWorkspace(request,true);
+ const {email,password,uid}=await seedWorkspace(request,true);
+ for (const kind of ['income','transfer']) {
+   await expect(await request.patch(`${emulatorPaths}/personalFinance/${uid}/entries/${kind}`,{
+     headers:adminHeaders,data:{fields:{kind:stringValue(kind),status:stringValue('paid'),date:stringValue('2026-07-03'),amountCents:{integerValue:'12345'}}}
+   })).toBeOK();
+ }
  await page.route('**/api/**',r=>r.fulfill({json:{}}));
  await page.route('**/api/system_handler?action=books58',r=>r.fulfill({json:{closed:false,agentId:'',checks:[],files:[],history:[],entries:[],duties:[],version:0,regime:'MEI',fiscal:[{area:'profile',version:1,values:['Empresa de teste','SP','São Paulo','8219999','Revisar','Revisar','2026-01-01','Caixa']}]}}));
  await page.goto('/finance');
@@ -2292,13 +2297,27 @@ test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,
  await page.getByLabel('CNPJ',{exact:true}).fill('04252011000110');
  await page.getByLabel('Competência',{exact:true}).fill('2026-07');
  await page.getByRole('button',{name:'Abrir competência'}).click();
+ await page.getByRole('button',{name:/Ver Financeiro Pessoal/}).click();
+ await expect(page.getByText(/Entradas recebidas ·/)).toContainText('123,45');
+ await page.getByRole('button',{name:/Ocultar Financeiro Pessoal/}).click();
+ await expect(page.getByText(/Entradas recebidas ·/)).toHaveCount(0);
  await selectHubOption(page.getByRole('combobox',{name:'Incidência'}),'ISS');
+ await expect(page.getByText(/DAS mensal estimado/)).toContainText('86,05');
+ await page.getByText(/Escolher atividades ·/).click();
+ await page.getByRole('checkbox',{name:/COMERCIANTE DE ARTIGOS DO VESTUÁRIO/}).check();
+ await expect(page.getByText(/Mercadorias · confira/)).toBeVisible();
+ await page.getByRole('button',{name:'Sites e software'}).click();
+ await page.getByRole('checkbox',{name:/SaaS ou micro/}).check();
+ await expect(page.getByText(/Há atividade sem enquadramento/)).toBeVisible();
  await expect(page.getByText(/DAS mensal estimado/)).toContainText('86,05');
  await page.getByLabel('Ocupações e atividades adicionais').fill('Digitação');
  for(const label of ['Serviços com nota','Serviços sem nota','Revenda com nota','Revenda sem nota','Indústria com nota','Indústria sem nota']){
    await page.getByLabel(label+' (R$)',{exact:true}).fill(label==='Serviços com nota'?'1300':'0');
  }
  await expect(page.getByText(/Receita bruta ·/)).toContainText('1.300,00');
- await expect(page.getByRole('button',{name:'Salvar receita do mês'})).toBeEnabled();
+ await page.getByRole('button',{name:'Revisar antes de salvar'}).click();
+ await expect(page.getByRole('region',{name:'Conferência mensal'})).toContainText('2 atividades em planejamento');
+ await page.getByLabel('Serviços com nota (R$)',{exact:true}).fill('1301');
+ await expect(page.getByRole('button',{name:'Confirmar e salvar relatório'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -185,6 +185,11 @@ export function review(b: Book) {
   const s = statements(b.entries);
   const blockers = checks.filter((c) => !b.checks.includes(c));
   if (!b.regime) blockers.push('Definir regime');
+  if (b.regime === 'MEI') {
+    if (!b.mei) blockers.push('Salvar relatório mensal MEI, inclusive com receita zero');
+    if (b.mei?.incidence === 'A confirmar') blockers.push('Confirmar incidência do MEI');
+    if (!b.fiscal?.some(item => item.area === 'profile')) blockers.push('Revisar cadastro MEI');
+  }
   if (!b.entries.length) blockers.push('Registrar partidas');
   if (!s.balanced) blockers.push('Revisar partidas');
   if (!b.files.length) blockers.push('Anexar documentação');

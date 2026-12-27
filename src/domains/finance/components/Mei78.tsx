@@ -1,3 +1,4 @@
+import Activities78 from './Activities78';
 import { useState } from 'react';
 import { HubSelect } from '@/shared/components/HubSelect';
 import { salesPlan78, bands78, das78, year78, sum78, type MeiReport, type Month78 } from '@/shared/mei78';
@@ -25,6 +26,7 @@ export default function Mei78({
 }) {
   const profile = b.fiscal?.find((i) => i.area === 'profile')?.values;
   const [amounts, set] = useState(b.mei?.amounts.map((n) => (n / 100).toFixed(2)) || bands78.map(() => ''));
+  const [plans, changePlans] = useState<string[]>(b.mei?.plans || []);
   const [activity, describe] = useState(b.mei?.activity || '');
   const [incidence, mode] = useState<MeiReport['incidence']>(b.mei?.incidence || 'A confirmar');
   const [employees, hire] = useState(b.mei?.employees || false);
@@ -39,12 +41,16 @@ export default function Mei78({
     employees,
     incidence,
     activity,
+    plans,
   };
+  const [preview, reviewReport] = useState('');
+  const fingerprint = JSON.stringify([company, month, b.version, report]);
   const annual = reports && profile ? year78(reports, profile[6], month) : null;
   const dirty =
     !b.mei ||
     !valid ||
     sum78(b.mei) !== sum78(report) ||
+    JSON.stringify(plans) !== JSON.stringify(b.mei.plans || []) ||
     activity !== b.mei.activity ||
     employees !== b.mei.employees ||
     incidence !== b.mei.incidence ||
@@ -107,6 +113,7 @@ export default function Mei78({
             relatório não cria nova venda.
           </p>
           <fieldset disabled={b.closed} className="space-y-3">
+            <Activities78 ids={plans} change={changePlans} />
             <div className="grid sm:grid-cols-2 gap-3">
               <label>
                 Ocupações e atividades adicionais
@@ -162,18 +169,52 @@ export default function Mei78({
                 Para estimar o DAS, confirme a incidência e use uma competência com tabela disponível (2026).
               </p>
             )}
-            <button
-              className={btn}
-              disabled={!dirty || !valid || !activity.trim()}
-              onClick={() =>
-                run(async () => {
-                  await save('mei78', { report });
-                  load(undefined);
-                })
-              }
-            >
-              Salvar receita do mês
-            </button>
+            {dirty && valid && preview === fingerprint ? (
+              <section
+                className="space-y-2 rounded-xl border border-current/20 p-3"
+                aria-label="Conferência mensal"
+              >
+                <strong>Confira o relatório de {month}</strong>
+                <p>
+                  {company} · {activity} · {incidence} · {employees ? 'Com empregado' : 'Sem empregado'}
+                </p>
+                {bands78.map((band, i) => (
+                  <p key={band}>
+                    {band} · {real(report.amounts[i])}
+                  </p>
+                ))}
+                <p>Total do mês · {real(sum78(report))}</p>
+                <p>
+                  {plans.length} atividades em planejamento. Esta aprovação grava o relatório interno e
+                  reinicia as conferências do fechamento. Não gera guia nem transmite declaração.
+                </p>
+                <button type="button" className={btn} onClick={() => reviewReport('')}>
+                  Voltar e editar
+                </button>
+                <button
+                  type="button"
+                  className={btn}
+                  onClick={() =>
+                    run(async () => {
+                      await save('mei78', { report });
+                      reviewReport('');
+                      load(undefined);
+                    })
+                  }
+                >
+                  Confirmar e salvar relatório
+                </button>
+              </section>
+            ) : (
+              <button
+                type="button"
+                className={btn}
+                disabled={!dirty || !valid || !activity.trim()}
+                onClick={() => reviewReport(fingerprint)}
+              >
+                Revisar antes de salvar
+              </button>
+            )}
           </fieldset>
           {existing ? (
             <p>

@@ -1,3 +1,4 @@
+import MonthlySources78 from './MonthlySources78';
 import Mei78 from './Mei78';
 import { factor78 } from '@/shared/mei78';
 import Fiscal78 from './Fiscal78';
@@ -76,7 +77,7 @@ const blank: Posting = {
   credit: '4.1.01',
   flow: 'Operacional',
 };
-export default function Books58({ transactions }: { transactions: Transaction[] }) {
+export default function Books58({ transactions, uid }: { transactions: Transaction[]; uid: string }) {
   const [company, setCompany] = useState(''),
     [month, setMonth] = useState(day(Date.now()).slice(0, 7)),
     [loaded, load] = useState(false),
@@ -100,14 +101,13 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
     [agentId, assign] = useState('');
   const s = statements(b.entries),
     report = review(b);
-  const pending = loaded
-    ? transactions.filter(
-        (t) =>
-          t.status === 'PAID' &&
-          day(t.paymentDate || t.date).startsWith(month) &&
-          !b.entries.some((e) => e.source === t.id),
-      )
+  const paid = loaded
+    ? transactions.filter((t) => t.status === 'PAID' && day(t.paymentDate || t.date).startsWith(month))
     : [];
+  const linked = new Set(b.entries.map((e) => e.source));
+  const pending = paid.filter((t) => !linked.has(t.id));
+  const paidTotal = (kind: string) =>
+    paid.reduce((n, t) => (t.type === kind ? n + Math.round(t.amount * 100) : n), 0);
   const sorted = [...b.entries].sort((a, c) => a.date.localeCompare(c.date));
   const [archiveMei, allowArchive] = useState(false);
   const dirty = b.regime !== draft.regime || JSON.stringify(b.checks) !== JSON.stringify(draft.checks);
@@ -206,6 +206,15 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
       <p role="status">{busy ? 'Processando…' : msg}</p>
       {loaded && (
         <>
+          <MonthlySources78
+            key={uid + month + company}
+            uid={uid}
+            month={month}
+            received={paidTotal('INCOME')}
+            spent={paidTotal('EXPENSE')}
+            pending={pending.length}
+            open={() => choose(tabs[1])}
+          />
           <div className={grid}>
             {[
               ['Resultado do mês', s.profit],

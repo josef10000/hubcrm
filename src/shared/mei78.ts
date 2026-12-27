@@ -12,6 +12,10 @@ export const reportSchema = z.object({
   amounts: z.array(z.number().int().min(0).max(99999999999)).length(6),
   employees: z.boolean(),
   incidence: z.enum(['ISS', 'ICMS', 'ISS e ICMS', 'A confirmar']),
+  plans: z
+    .array(z.string().regex(/^[a-z0-9/-]{1,20}$/))
+    .max(16)
+    .optional(),
   activity: z.string().trim().min(1).max(120),
 });
 export type MeiReport = z.infer<typeof reportSchema>;
