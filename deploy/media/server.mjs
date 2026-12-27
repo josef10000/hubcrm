@@ -1,3 +1,4 @@
+import { enqueuePlay } from "./play9.mjs";
 import { library } from './library17.mjs';
 import { diagnostics } from './diagnostics.mjs';
 import { createServer } from 'node:http';
@@ -78,6 +79,13 @@ export function gateway(origin, backend, authorize = consume, storage = () => st
         return send(200, { ok: true, session: access });
       }
       if (admin) {
+        if(url.pathname==="/play/jobs" && req.method==="POST"){
+          let body="";
+          req.setEncoding("utf8");
+          for await (const chunk of req){body+=chunk;if(body.length>2048)return send(413,{})}
+          const [status,result]=await enqueuePlay(admin.env,body);
+          return send(status,result);
+        }
         if (url.pathname === '/cue' && req.method === 'GET') {
           const [video, audio] = await Promise.all([
             admin.monitor.watching().catch(() => false),

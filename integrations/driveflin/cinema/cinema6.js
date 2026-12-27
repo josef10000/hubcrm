@@ -459,9 +459,16 @@ function editProfile(p) {
       $("#feedback").textContent = e.message;
     }
   }
+  $("#saveP").insertAdjacentHTML(
+    "beforebegin",
+    '<label>Gêneros favoritos<input id="genres9" maxlength="160" placeholder="Aventura, comédia" value="' +
+      esc(o.genres || "") +
+      '"></label>',
+  );
   $("#saveP").onclick = () => {
     o = {
       ...o,
+      genres: $("#genres9").value,
       lang: $("#lang").value,
       age: +$("#age").value,
       next: $("#autoNext").checked,
@@ -538,12 +545,24 @@ function rating(i) {
 }
 function suggestions(items) {
   const weights = new Map();
+  const favorite = String(opts(profile).genres || "")
+    .toLowerCase()
+    .split(",")
+    .map((t) => t.trim());
+  for (const tag of new Set(items.flatMap((i) => i.meta?.genres || [])))
+    if (favorite.includes(tag.toLowerCase())) weights.set(tag, 6);
   const tags = (i) => [
     ...(i.meta?.genres || []),
     ...(i.meta?.people || []).map((p) => p.Name),
   ];
   for (const i of items) {
     const score =
+      (i.position > 0 &&
+      i.duration &&
+      i.position / i.duration < 0.15 &&
+      Date.now() - i.updated > 14 * 86400000
+        ? -1
+        : 0) +
       ({ love: 5, like: 3, bad: -3, never: -5 }[rating(i)] || 0) +
       (i.liked ? 2 : 0) +
       (library.history.some((h) => h.item === i.id && h.ends) ? 2 : 0);
@@ -842,14 +861,16 @@ function pick6() {
     const ids = [...d.querySelectorAll("[name=family6]:checked")].map(
       (i) => i.value,
     );
-    const allowed = ids.length ? (await api("family6", { ids })).ids : null;
+    const group = ids.length ? await api("family6", { ids }) : null,
+      allowed = group?.ids;
     const items = library.items.filter(
       (i) =>
         (!allowed || allowed.includes(i.id)) &&
         (!$("#mood").value || i.meta?.genres?.includes($("#mood").value)) &&
         (!$("#kind").value || i.kind === $("#kind").value) &&
         (!$("#mins").value ||
-          i.meta?.extra?.runtime <= Number($("#mins").value)) &&
+          (duration9(i) > 0 &&
+            duration9(i) <= 60 * Number($("#mins").value))) &&
         (!$("#unseen").checked ||
           !library.history.some((h) => h.item === i.id)) &&
         !["bad", "never"].includes(rating(i)),
@@ -857,6 +878,16 @@ function pick6() {
     if (!items.length) {
       $("#spinResult").textContent =
         "Nenhum título atende aos filtros com os dados disponíveis.";
+      return;
+    }
+    if (group) {
+      const picks = items
+        .sort((a, b) => (group.votes[b.id] || 0) - (group.votes[a.id] || 0))
+        .slice(0, 3);
+      $("#spinResult").innerHTML =
+        "Sem vetos · ordenados por avaliações positivas" +
+        picks.map((i) => button("detail", title(i), i.id)).join("");
+      $("#spinResult").onclick = () => d.close();
       return;
     }
     const item = items[Math.floor(Math.random() * items.length)];
@@ -909,7 +940,8 @@ function television() {
               '" value="' +
               t +
               '"></progress> Agora · ' +
-              clock6(t),
+              clock6(t) +
+              guide9(arr, i, total - t),
             label,
             "channel",
           );
@@ -1066,14 +1098,16 @@ async function events6(a, v) {
     play(id);
   }
   if (a === "return6") {
-    if (lastBrowse === "explore") explore();
+    if (lastBrowse === "studio") studio9();
+    else if (lastBrowse === "explore") explore();
     else if (lastBrowse === "discover") discover();
     else home(lastBrowse === "liked" ? "liked" : "home");
+    restore9();
     window.scrollTo(0, scroll6);
   }
   if (a === "about")
     dialog(
-      '<h2>Sobre o Symples Play</h2><p>Versão 6.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
+      '<h2>Sobre o Symples Play</h2><p>Versão 9.0</p><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Clima · Open-Meteo</p>',
     );
 }
 
@@ -1091,7 +1125,11 @@ window.addEventListener("popstate", (e) => {
     library.items.some((i) => i.id === e.state.id)
   )
     return detail(e.state.id);
-  home();
+  if (lastBrowse === "studio") studio9();
+  else {
+    home();
+    restore9();
+  }
   window.scrollTo(0, scroll6);
 });
 window.addEventListener("offline", () =>

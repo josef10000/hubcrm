@@ -1,3 +1,6 @@
+function suitable9(age:number,rating:any){
+  return age>=18 || /^(L|Livre|0|10|12|14|16|18)$/i.test(String(rating)) && (Number(rating)||0)<=age;
+}
 async function playQuota(env: Bindings) {
   const token = await new GoogleDrive(env).getAccessToken().catch(() => null);
   const storage = token
@@ -339,8 +342,9 @@ app.use("/cinema/*", async (c) => {
       JSON.stringify(people),
     ).all<{ id: string; rating: string }>();
     return c.json({
+      votes:Object.fromEntries((await q("SELECT item,count(distinct profile) n FROM PlayNotes WHERE profile IN (SELECT value FROM json_each(?)) AND kind='rating' AND value IN ('love','like') GROUP BY item",JSON.stringify([...new Set(people)])).all()).results.filter(v=>rows.results.some(r=>r.id===v.item && suitable9(age,r.rating))).map(v=>[v.item,v.n])),
       ids: rows.results
-        .filter((x) => !x.rating || !(Number(x.rating) > age))
+        .filter((x) => suitable9(age,x.rating))
         .map((x) => x.id),
     });
   }
@@ -376,7 +380,7 @@ app.use("/cinema/*", async (c) => {
         ).run();
     }
     if (
-      ["rating", "memo", "bookmark", "calendar", "later"].includes(body.kind)
+      ["rating", "memo", "bookmark", "calendar", "later","shelf9"].includes(body.kind)
     ) {
       const item = String(body.item || "").slice(0, 100);
       const kind = String(body.kind);
@@ -554,12 +558,12 @@ app.use("/cinema/*", async (c) => {
   if (read && op === "video") {
     if (access) {
       const level = await limits(access.id);
-      if (level && level.age < 18) {
+      if (level?.age != null && level.age < 18) {
         const classification = await q(
-          "SELECT CASE WHEN json_valid(MediaInfo) THEN json_extract(MediaInfo,'$.tmdb.extra.classification') END age FROM Items WHERE Id=?",
+          "SELECT COALESCE(CASE WHEN json_valid(s.MediaInfo) THEN json_extract(s.MediaInfo,'$.tmdb.extra.classification') END,CASE WHEN json_valid(i.MediaInfo) THEN json_extract(i.MediaInfo,'$.tmdb.extra.classification') END) age FROM Items i LEFT JOIN Items p ON p.Id=i.ParentId LEFT JOIN Items s ON s.Id=CASE WHEN p.Type='Series' THEN p.Id ELSE p.ParentId END AND s.Type='Series' WHERE i.Id=?",
           url.searchParams.get("id"),
         ).first<string>("age");
-        if (Number(classification) > level.age)
+        if (!suitable9(level.age,classification))
           return error("Restrito por idade", 403);
       }
     }
@@ -606,9 +610,12 @@ app.use("/cinema/*", async (c) => {
     if (access?.id !== p) return error("Escolha novamente o perfil", 403);
     if (!(await q("SELECT id FROM CinemaProfiles WHERE id=?", p).first()))
       return error("Escolha um perfil.");
+    if(op==="progress" && (await limits(p))?.hidden) return c.json({ok:true});
     if (op === "list") {
+      const offset=Math.max(0,Math.floor(Number(body.offset)||0));
+      const paging=body.pageSize===100;
       if (
-        url.protocol === "https:" &&
+        !offset && url.protocol === "https:" &&
         c.env.GDRIVE_REFRESH_TOKEN &&
         (
           await q(
@@ -630,11 +637,15 @@ app.use("/cinema/*", async (c) => {
         );
       const age = (await limits(p))?.age ?? 18;
       const rows = await q(
-        "SELECT i.Id id,i.TmdbId tmdbId,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name",
+        "SELECT i.Id id,i.TmdbId tmdbId,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name,i.Id LIMIT ? OFFSET ?",
         p,
-        access.kids || 0,
+        access.kids || 0,paging?100:-1,offset,
       ).all();
-      return c.json({
+      const page={next:paging && rows.results.length===100 ? offset+100 : null,
+        items:rows.results.filter(r=>suitable9(age,r.metadata && JSON.parse(String(r.metadata)).extra?.classification))
+        .map(({metadata,...item})=>({...item,meta:typeof metadata==="string"?JSON.parse(metadata):{}}))};
+      if(offset)return c.json(page);
+      return c.json({...page,
         notes: (
           await q(
             "SELECT item,kind,value,stamp FROM PlayNotes WHERE profile=? ORDER BY stamp DESC",
@@ -652,20 +663,6 @@ app.use("/cinema/*", async (c) => {
             "SELECT item,SUM(seconds) total FROM CinemaWatch GROUP BY item ORDER BY total DESC LIMIT 10",
           ).all()
         ).results,
-        items: rows.results
-          .filter(
-            (r) =>
-              age >= 18 ||
-              !r.metadata ||
-              !(
-                Number(JSON.parse(String(r.metadata)).extra?.classification) >
-                age
-              ),
-          )
-          .map(({ metadata, ...item }) => ({
-            ...item,
-            meta: typeof metadata === "string" ? JSON.parse(metadata) : {},
-          })),
         wishes: (
           await q(
             "SELECT title,status FROM CinemaWish WHERE profile=? ORDER BY created DESC",
@@ -822,7 +819,7 @@ app.use("/cinema/*", async (c) => {
       ).first()
     )
       return error("Nome em uso");
-    if (body.options && JSON.stringify(body.options).length > 1800)
+    if (body.options && (JSON.stringify(body.options).length > 1800 || (body.options.age != null && ![0,10,12,14,16,18].includes(body.options.age))))
       return error("Preferências inválidas");
     const photo = String(body.photo || "");
     if (
@@ -981,6 +978,7 @@ app.use("/cinema/*", async (c) => {
       self: device.id,
       style: await settings(),
       profiles: (await q(profilesSql).all()).results,
+      syncLog:(await q("SELECT Value FROM Config WHERE Key LIKE 'CinemaRun:%' ORDER BY Key DESC LIMIT 8").all()).results.map(r=>JSON.parse(String(r.Value))),
       synced: await q(
         "SELECT Value FROM Config WHERE Key='CinemaSuccess'",
       ).first("Value"),
@@ -991,8 +989,8 @@ app.use("/cinema/*", async (c) => {
       ).results,
       devices: (
         await q(
-          "SELECT id,label,expiry,owner FROM CinemaDevices WHERE expiry>?",
-          now,
+          "SELECT d.id,d.label,d.expiry,d.owner,p.name activeName FROM CinemaDevices d LEFT JOIN CinemaAccess a ON a.device=d.id AND a.until>? LEFT JOIN CinemaProfiles p ON p.id=a.profile WHERE d.expiry>?",
+          now,now,
         ).all()
       ).results,
       requests: (
@@ -1019,8 +1017,8 @@ app.use("/cinema/*", async (c) => {
     await q("DELETE FROM CinemaDevices WHERE id=?", body.id).run();
   else if (op === "done")
     await q(
-      "UPDATE CinemaWish SET status='Concluído' WHERE id=?",
-      body.id,
+      "UPDATE CinemaWish SET status=? WHERE id=?",
+      ["Pendente","Em análise","Preparando","Indisponível","Concluído"].includes(body.status)?body.status:"Concluído",body.id,
     ).run();
   else if (op === "profile") {
     const name = String(body.name || "")
@@ -1039,7 +1037,7 @@ app.use("/cinema/*", async (c) => {
     )
       return error("Esse perfil já existe.");
   } else if (op === "sync") {
-    await runSync(c.env);
+    try {await runSync(c.env);}catch{return error("Sincronização incompleta. Confira o histórico e tente novamente.",502)}
     await q(
       "INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)",
       String(Date.now()),

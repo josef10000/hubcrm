@@ -24,7 +24,7 @@ src = src
   )
   .replace(
     "ctx.waitUntil(withPersistedVars(rawEnv, ctx).then((env) => runSync(env)));",
-    "if(rawEnv.ADMIN_PASSWORD && rawEnv.ADMIN_PASSWORD.length>=20)ctx.waitUntil(runSync(rawEnv));",
+    "if(rawEnv.ADMIN_PASSWORD && rawEnv.ADMIN_PASSWORD.length>=20)ctx.waitUntil(scheduled9(rawEnv));",
   )
   .replace('ServerName: "DriveFlin",', 'ServerName: "Hub Media · DriveFlin",')
   .replace(
@@ -154,7 +154,11 @@ for (const [path, type, data] of [
   [
     "/play.js",
     "text/javascript",
-    cinemaFile("client.js") + "\n" + cinemaFile("cinema6.js"),
+    cinemaFile("client.js") +
+      "\n" +
+      cinemaFile("cinema6.js") +
+      "\n" +
+      cinemaFile("studio.js"),
   ],
   ["/play-qr.js", "text/javascript", cinemaFile("qr.min.js")],
   ["/play.svg", "image/svg+xml", cinemaFile("icon.svg")],
@@ -310,4 +314,86 @@ writeFileSync(
     "id: tmdbDet.id,",
     "id: tmdbDet.id, extra:tmdbDet.extra,",
   ),
+);
+
+// Fail closed on partial scans. Keep a bounded audit trail without Drive paths.
+const scan = read("src/sync.ts")
+  .replace("export async function runSync", "async function scanCinema")
+  .replace(
+    /console.error\(([`"])Error syncing/g,
+    "throw new Error('Leitura incompleta'); // $1Error syncing",
+  )
+  .replace(
+    'console.error("Error auto-fetching TMDB metadata:", err);',
+    'throw new Error("TMDB indisponível");',
+  )
+  .replace(
+    "if (seenIds.length > 0)",
+    "env.report.seen += seenIds.length; if (seenIds.length > 0)",
+  )
+  .replace(
+    "bind(...chunk).run();",
+    "bind(...chunk).run(); env.report.removed+=chunk.length;",
+  )
+  .replace(
+    "if(env.TMDB_API_KEY) for",
+    "env.report.metadata=env.TMDB_API_KEY ? missingMetadata.results.length : 0; if(env.TMDB_API_KEY) for",
+  );
+if (
+  scan.includes("console.error(`Error syncing") ||
+  !scan.includes("env.report.seen")
+)
+  throw Error("Revisar sincronização");
+writeFileSync(
+  "src/sync.ts",
+  scan +
+    `
+export async function runSync(env:any){
+ const db=env.DB, at=Date.now(), key=String(at);
+ const lock=await db.prepare("INSERT INTO Config(Key,Value) VALUES('CinemaLock',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Config.Value AS INTEGER)<?").bind(key,at-900000).run();
+ if(!lock.meta.changes) throw Error("Sincronização em andamento");
+ const report={at,auto:!!env.CINEMA_INCREMENTAL,seen:0,removed:0,metadata:0,ok:false};
+ try{
+  await scanCinema({...env,report});
+  await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)").bind(String(Date.now())).run();
+  report.ok=true;
+  return {success:true};
+ } finally {
+  await db.batch([
+   db.prepare("DELETE FROM Config WHERE Key='CinemaLock' AND Value=?").bind(key),
+   db.prepare("INSERT OR REPLACE INTO Config VALUES(?,?)").bind("CinemaRun:"+key,JSON.stringify(report)),
+   db.prepare("DELETE FROM Config WHERE Key LIKE 'CinemaRun:%' AND Key<?").bind("CinemaRun:"+(at-7*86400000))
+  ]);
+ }
+}
+`,
+);
+writeFileSync(
+  "wrangler.toml",
+  read("wrangler.toml").replace(
+    "[[d1_databases]]",
+    '[triggers]\ncrons = ["17 */6 * * *"]\n\n[[d1_databases]]',
+  ),
+);
+// Distinguish upstream errors from a valid response with no matching title.
+writeFileSync(
+  "src/tmdb.ts",
+  read("src/tmdb.ts").replace(
+    /console.warn\("Falha na consulta TMDB"\);/g,
+    'throw Error("Falha na consulta TMDB");',
+  ),
+);
+writeFileSync(
+  "src/index.ts",
+  read("src/index.ts") +
+    `
+async function scheduled9(rawEnv:Bindings){
+ const env=await connectedEnv(rawEnv);
+ if(!env.GDRIVE_REFRESH_TOKEN)return;
+ await cinemaSchema(env.DB);
+ const quota=await playQuota(env);
+ if(quota?.limit && quota.usage!=null)await env.DB.prepare("INSERT OR REPLACE INTO PlayDaily VALUES(?,?,?)").bind(new Date(Date.now()-10800000).toISOString().slice(0,10),Number(quota.usage),Number(quota.limit)).run();
+ await runSync({...env,CINEMA_INCREMENTAL:true});
+}
+`,
 );

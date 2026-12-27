@@ -56,6 +56,13 @@ const button = (a, title, v = "", style = "") =>
   title +
   "</button>";
 function draw(content, links = "") {
+  if (screen === "player") {
+    if (festival9?.queue[0] === $("video")?.dataset.item) festival9 = null;
+    sleep9 = false;
+  }
+  document
+    .querySelectorAll("track[data-local]")
+    .forEach((t) => URL.revokeObjectURL(t.src));
   cleanup();
   cleanup = () => {};
   clearTimeout(autotrailer);
@@ -67,6 +74,7 @@ function draw(content, links = "") {
   window.onpagehide = null;
   clearTimeout(timer);
   document.body.classList.remove("watch6");
+  main.style.background = "";
   document.body.dataset.shape = me?.style?.shape || "portrait";
   document.body.dataset.motion = me?.style?.motion || "on";
   if (me?.style?.logo) $(".brand img").src = me.style.logo;
@@ -360,9 +368,11 @@ function transport(video) {
       frames.set(bin, frame);
     }
   });
+  const peek = preview9(video, thumb, frames);
   slider.onpointermove = (e) => {
     const fraction = Math.max(0, Math.min(1, e.offsetX / slider.clientWidth));
     const frame = frames.get(Math.floor(fraction * 90));
+    peek(frame ? null : fraction);
     thumb.hidden = !frame;
     if (frame) {
       thumb.style.left =
@@ -370,7 +380,10 @@ function transport(video) {
       thumb.getContext("2d").drawImage(frame, 0, 0);
     }
   };
-  slider.onpointerleave = () => (thumb.hidden = true);
+  slider.onpointerleave = () => {
+    peek(null);
+    thumb.hidden = true;
+  };
   let timeout;
   function reveal() {
     bar.parentElement?.classList.remove("quiet");
@@ -387,6 +400,7 @@ function transport(video) {
 
 function enhance(video, item) {
   transport(video);
+  const stopPreview = cleanup;
   screen = "player";
   const box = video.parentElement;
   const controls = document.createElement("div");
@@ -515,7 +529,7 @@ function enhance(video, item) {
       if (a === "captions") {
         const tracks = Array.from(video.audioTracks || []);
         const el = dialog(
-          '<h2>Legendas e áudio</h2><p>Legenda local WebVTT</p><input type="file" accept=".vtt"><p>Cor e tamanho</p><input type="color"><input type="range" min="14" max="48"><p>Posição</p><input type="range" min="10" max="95"><p>' +
+          '<h2>Legendas e áudio</h2><p>Legenda local · SRT ou WebVTT</p><input type="file" accept=".vtt,.srt"><p>Cor e tamanho</p><input type="color"><input type="range" min="14" max="48"><p>Posição</p><input type="range" min="10" max="95"><p>' +
             (tracks.length
               ? "Faixas disponíveis"
               : "O navegador gerencia a faixa original.") +
@@ -554,17 +568,34 @@ function enhance(video, item) {
                 localStorage.setItem(pref(k), v);
               apply();
             };
-        file.onchange = () => {
+        file.onchange = async () => {
           const f = file.files[0];
           if (!f) return;
           const track = document.createElement("track");
           track.kind = "subtitles";
           track.label = "Local";
           track.default = true;
-          track.src = URL.createObjectURL(f);
+          if (f.size > 5000000) return toast("Legenda muito grande");
+          const raw = (await f.text())
+            .replace(/^\uFEFF/, "")
+            .replace(/\r/g, "");
+          const text = raw.startsWith("WEBVTT")
+            ? raw
+            : "WEBVTT\n\n" + raw.replace(/(\d+:\d+:\d+),(\d{3})/g, "$1.$2");
+          for (const old of video.querySelectorAll("track[data-local]")) {
+            URL.revokeObjectURL(old.src);
+            old.remove();
+          }
+          track.dataset.local = "1";
+          track.src = URL.createObjectURL(
+            new Blob([text], { type: "text/vtt" }),
+          );
           video.append(track);
           track.track.mode = "showing";
-          track.onload = apply;
+          track.onload = () => {
+            apply();
+            subtitleSearch9(video, track);
+          };
         };
       }
     } catch (err) {
@@ -595,6 +626,7 @@ function enhance(video, item) {
   const hide = () => flush(false);
   window.addEventListener("pagehide", hide);
   cleanup = () => {
+    stopPreview();
     active = false;
     flush(false);
     window.removeEventListener("pagehide", hide);
@@ -786,6 +818,7 @@ function artwork(item, large = false) {
 const title = (i) => esc(i.title.replace(/\.(mp4|mkv|webm|avi)$/i, ""));
 const links = () =>
   button("home", "Início") +
+  button("studio9", "Sessões") +
   button("movies", "Filmes") +
   button("series", "Séries") +
   (profile.kids ? "" : button("discover", "Descobrir")) +
@@ -794,7 +827,23 @@ const links = () =>
   button("wish", "Pedidos") +
   button("profiles", "◉ " + esc(profile.name));
 async function refresh() {
-  library = await api("list", { profile: profile.id });
+  const id = profile.id,
+    data = await api("list", { profile: id, pageSize: 100 });
+  const ids = new Set(data.items.map((i) => i.id));
+  while (data.next && profile?.id === id) {
+    const part = await api("list", {
+      profile: id,
+      pageSize: 100,
+      offset: data.next,
+    });
+    for (const i of part.items)
+      if (!ids.has(i.id)) {
+        ids.add(i.id);
+        data.items.push(i);
+      }
+    data.next = part.next;
+  }
+  if (profile?.id === id) library = data;
 }
 const tile = (i) =>
   button(
@@ -991,21 +1040,22 @@ function home(type = "home") {
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
   $("#search").oninput = (e) => {
-    $("#content").innerHTML = e.target.value
-      ? row(
-          "Resultados",
-          list.filter((i) =>
-            normal(
-              [
-                i.title,
-                i.info,
-                ...(i.meta?.genres || []),
-                ...(i.meta?.people || []).map((p) => p.Name),
-              ].join(" "),
-            ).includes(normal(e.target.value)),
-          ),
-        ) || "<p>Nenhum título encontrado.</p>"
-      : content;
+    clearTimeout(autotrailer);
+    const results = e.target.value
+      ? list.filter((i) =>
+          normal(
+            [
+              i.title,
+              i.info,
+              ...(i.meta?.genres || []),
+              ...(i.meta?.people || []).map((p) => p.Name),
+            ].join(" "),
+          ).includes(normal(e.target.value)),
+        )
+      : null;
+    search9 = { id: profile.id, type, query: e.target.value, page: 0 };
+    if (!results) $("#content").innerHTML = content;
+    else pages9(results);
   };
 }
 function detail(id) {
@@ -1016,6 +1066,7 @@ function detail(id) {
   draw(
     button("return6", "← Voltar") +
       hero(item) +
+      actions9(item) +
       ratings(item) +
       extras6(item) +
       (item.series
@@ -1068,6 +1119,7 @@ function play(id) {
   document.body.classList.add("watch6");
   enhance(video, item);
   deck(video, item);
+  player9(video, item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
@@ -1129,6 +1181,7 @@ function play(id) {
   window.onpagehide = save;
   video.onended = () => {
     save();
+    if (finish9(item)) return;
     const next = sorted(library.items).find(
       (i) =>
         item.kind === "Episode" &&
@@ -1218,6 +1271,19 @@ document.addEventListener("click", async (e) => {
   const { action: a, value: v } = b.dataset;
   try {
     await events6(a, v);
+    if (a === "shelf9") shelf9(v);
+    if (a === "studio9") studio9();
+    if (a === "inspect9") inspect9(v);
+    if (a === "map9") map9(v);
+    if (a === "season9")
+      moreGrid(
+        "Temporada " + v,
+        sorted(
+          library.items.filter(
+            (i) => i.series === series9 && String(i.season) === v,
+          ),
+        ),
+      );
     if (a === "extra6") trailer({ meta: { extra: { trailer: v } } });
     if (a === "explore") {
       await refresh();
@@ -1260,6 +1326,7 @@ document.addEventListener("click", async (e) => {
     }
     if (a === "activate") location.assign("/ativar");
     if (a === "profiles") {
+      search9 = null;
       editMode = false;
       me = await api("me");
       profiles();
@@ -1298,6 +1365,7 @@ document.addEventListener("click", async (e) => {
       home();
     }
     if (["home", "liked", "wish"].includes(a)) home(a);
+    if (["home", "profiles", "liked", "wish"].includes(a)) search9 = null;
     if (a === "play") {
       history.pushState({ cinema: "player", id: v }, "", location.pathname);
       play(v);
@@ -1309,6 +1377,7 @@ document.addEventListener("click", async (e) => {
         scroll6 = scrollY;
       }
       detail(v);
+      palette9();
     }
     if (a === "like") {
       await api("like", { profile: profile.id, id: v });

@@ -80,3 +80,21 @@ Retorno do código em retorno-symples-play-4. Para reverter o site também resta
 - Explorar inclui diário, roleta, constelação e Symples TV. Os canais calculam a posição pelo relógio e a duração local ou informada pelo TMDB. A programação muda com o catálogo. O calendário fica no site, sem notificações externas. Recomendações e filtros familiares são determinísticos.
 - Em Mídia, Personalização controla cores, logo HTTPS, formato de capa, destaque, ordem das fileiras, trailers e ambiente. A prévia é resumida. As consultas administrativas com cota válida registram um ponto diário. O histórico não é preenchido retroativamente. Diagnóstico registra identificador de mídia, horário e código de erro, sem dados de acesso.
 - VPS e IA continuam opcionais. A fila de pedidos, o encaminhamento para o formulário do DaVinci e a ponte /media/vps permanecem disponíveis. Transcodificação, variantes adaptativas, verificação integral dos arquivos, geração de miniaturas antecipadas e identificação de elenco por cena exigem serviços adicionais e não são simuladas.
+
+## Symples Play 9
+
+Em Sessões, filtre pela hora de término, sorteie inéditos e consulte as listas do perfil. O festival usa filmes com ano identificado antes de 1930. A grade da TV e o filtro de horário usam a duração medida durante a reprodução ou a estimativa do TMDB. O teste de compatibilidade solicita trechos do vídeo e tenta avançar até a metade. Isso consome tráfego. Legendas locais SRT ou VTT ficam abertas somente durante aquela reprodução.
+
+A consulta do catálogo usa páginas de 100 registros e ainda monta o índice na memória do navegador. A busca renderiza 48 resultados por página. A idade máxima abaixo de 18 exige classificação conhecida. O modo infantil também exige liberação explícita por título. A opção privada ignora novas gravações de progresso e estatísticas. Listas, favoritos e anotações explícitas continuam salvos.
+
+O Worker consulta o Drive às 00h17, 06h17, 12h17 e 18h17 UTC. O agendamento requer um subdomínio da conta Workers registrado e não requer uma rota pública workers.dev. A varredura automática não apaga entradas. A sincronização manual pode limpar registros ausentes de bibliotecas não vazias. Nunca remove arquivos do Drive. Confira no painel Mídia as oito tentativas mais recentes dos últimos sete dias. Em caso de erro, confira a conexão e repita. Os lotes do TMDB tratam até dez itens por ciclo. Antes de reverter o código pelo ponto retorno-symples-play-pre-7, remova o cron do Worker. Não recrie o D1 nem sobrescreva segredos.
+
+### Processamento opcional
+
+Configure o gateway de mídia existente e o seu pareamento HTTPS. Somente na VPS, no segredo servers, defina PLAY_PROCESSOR com a origem HTTPS do processador e PLAY_PROCESSOR_TOKEN com o token dedicado. Reinicie o gateway. A opção Mídia → Processamento → Symples Play usa POST /play/jobs na sessão autenticada. O gateway chama POST /v1/media/jobs com Bearer e Idempotency-Key. Corpo de exemplo:
+
+```json
+{"version":1,"operation":"subtitles","title":"Viagem à Lua","locale":"pt-BR","reviewRequired":true}
+```
+
+Aceita transcode, subtitles e recommendations. O serviço deve deduplicar pela chave, conferir autorização sobre o acervo, resolver o título no armazenamento autorizado, rejeitar ambiguidades, manter os resultados em revisão e retornar 202 com {"id":"job_1"}. O protocolo confirma apenas recebimento. O processador externo, modelos, retorno dos arquivos e revisão de resultados ainda dependem do serviço a instalar. O gateway não encaminha o histórico, credenciais do Drive ou dados do perfil.

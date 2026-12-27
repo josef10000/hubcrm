@@ -1,3 +1,4 @@
+import { HubSelect } from "@/shared/components/HubSelect";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -41,7 +42,13 @@ type Data = {
     usageInDriveTrash: string;
   };
   files: FileRow[];
-  devices: { id: string; label: string; expiry: number; owner: number }[];
+  devices: {
+    id: string;
+    label: string;
+    expiry: number;
+    activeName?: string;
+    owner: number;
+  }[];
   profiles: Profile[];
   requests: { id: string; title: string; profile: string; status: string }[];
   folders: { Name: string; FolderId: string }[];
@@ -57,6 +64,14 @@ type Data = {
     motion?: string;
   };
   synced: string;
+  syncLog?: {
+    at: number;
+    auto: boolean;
+    seen: number;
+    removed: number;
+    metadata: number;
+    ok: boolean;
+  }[];
   tmdb: boolean;
 };
 type Match = { id: number; name: string; date: string };
@@ -346,6 +361,25 @@ export default function DrivePanel({
                       : "sem registro"}
                   </small>
                 </div>
+                {!!d.syncLog?.length && (
+                  <details>
+                    <summary>
+                      Histórico de sincronização ·{" "}
+                      {d.syncLog[0].ok
+                        ? "Concluída"
+                        : "Falha na última tentativa"}
+                    </summary>
+                    {d.syncLog.map((r) => (
+                      <p key={r.at}>
+                        {new Date(r.at).toLocaleString("pt-BR")} ·{" "}
+                        {r.auto ? "Automática" : "Manual"} ·{" "}
+                        {r.ok ? "Concluída" : "Incompleta"} · {r.seen} itens
+                        lidos · {r.removed} removidos do índice · {r.metadata}{" "}
+                        na seleção do TMDB
+                      </p>
+                    ))}
+                  </details>
+                )}
                 <div className="ma-row">
                   <button onClick={() => go("library")}>
                     {
@@ -442,6 +476,7 @@ export default function DrivePanel({
                 {d.devices.map((o) => (
                   <div className="ma-line" key={o.id}>
                     {o.label} #{o.id.slice(-6).toUpperCase()} ·{" "}
+                    {o.activeName && <strong>{o.activeName} · </strong>}
                     {o.owner ? "Admin" : "Espectador"} · até{" "}
                     {new Date(o.expiry).toLocaleDateString("pt-BR")}
                     {o.id !== d.self && (
@@ -470,11 +505,23 @@ export default function DrivePanel({
                       Preparar no DaVinci ↗
                     </Link>
                   )}
-                  {r.status !== "Concluído" && (
-                    <button onClick={() => load("done", { id: r.id })}>
-                      Concluir
-                    </button>
-                  )}
+                  <HubSelect
+                    aria-label={"Etapa de " + r.title}
+                    value={r.status}
+                    onChange={(e) =>
+                      load("done", { id: r.id, status: e.target.value })
+                    }
+                  >
+                    {[
+                      "Pendente",
+                      "Em análise",
+                      "Preparando",
+                      "Indisponível",
+                      "Concluído",
+                    ].map((status) => (
+                      <option key={status}>{status}</option>
+                    ))}
+                  </HubSelect>
                 </div>
               ))}
             </section>

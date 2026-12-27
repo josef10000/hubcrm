@@ -186,6 +186,20 @@ export function Processing({ b, initial }: { b: Bridge; initial: string }) {
   useEffect(() => {
     if (!b.connected) list([]);
   }, [b.connected]);
+  const [operation, chooseOperation] = useState('transcode');
+  const lastJob = useRef({key:'',id:''});
+  async function preparePlay() {
+    const title=q.trim(), key=JSON.stringify([operation,title]);
+    if(!title || busy || !b.connected)return;
+    if(lastJob.current.key!==key)lastJob.current={key,id:crypto.randomUUID()};
+    wait(true);
+    try {
+      const result=await b.call('/play/jobs','POST',JSON.stringify({operation,title,id:lastJob.current.id}));
+      tell('Enviado para revisão · protocolo '+result.id);
+      lastJob.current={key:'',id:''};
+    }catch(e){tell(e instanceof Error?e.message:'Serviço indisponível.')}
+    finally{wait(false)}
+  }
   async function run(path: string) {
     wait(true);
     tell('');
@@ -249,6 +263,18 @@ export function Processing({ b, initial }: { b: Bridge; initial: string }) {
             </button>
           </div>
         ))}
+        <details>
+          <summary>Symples Play · processamento opcional</summary>
+          <p>Use o título acima. A VPS envia somente o nome e a operação ao serviço configurado. A publicação exige revisão.</p>
+          <div className="ma-row">
+            <HubSelect aria-label="Operação de mídia" value={operation} onChange={e=>chooseOperation(e.target.value)}>
+              <option value="transcode">Preparar versão compatível</option>
+              <option value="subtitles">Gerar legendas em português</option>
+              <option value="recommendations">Sugerir títulos relacionados</option>
+            </HubSelect>
+            <button disabled={busy||!b.connected||!q.trim()||q.trim().length>160} onClick={()=>void preparePlay()}>Enviar para revisão</button>
+          </div>
+        </details>
         <p role="status">{notice}</p>
       </section>
       <section className="hub-panel p-5">
