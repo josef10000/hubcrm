@@ -372,11 +372,15 @@ function club17() {
         .map((t) => "<button>" + t + "</button>")
         .join("") +
       '</div><div class="line" id="groups17"></div><div id="pieces17"></div><h2>Ingressos</h2>' +button("album25","Abrir álbum e festivais")+'<div class="line">' +
+      entries25().filter(e=>e.type==='ticket').map(e=>{
+        const movie=items.find(i=>i.id===e.item)
+        return movie?button('pass25',title(movie)+' · '+esc(new Date(e.date).toLocaleDateString('pt-BR')),e.id):''
+      }).join('')+
       (tickets
         .map((n) =>
           button("ticket17", title(items.find((i) => i.id === n.item)), n.item),
         )
-        .join("") || "<p>Escolha Agendar na ficha de um filme.</p>") +
+        .join("") || "") +
       "</div>",
     links(),
   );
@@ -423,7 +427,7 @@ function ticket17(i,entry=legacy25(i)) {
       "</h2><p>" +
       esc(profile.name) +
       "　 ·　 " +
-      date.toLocaleString("pt-BR") +
+      (entry.archive?date.toLocaleDateString("pt-BR"):date.toLocaleString("pt-BR")) +
       '</p><p id="clock17"></p>' +
       button("play", "Assistir", i.id, "hot") +
       ' <button id="ics17">Salvar no calendário</button></section>',
@@ -485,16 +489,17 @@ function guide17(channels, schedule) {
     const list = panel.querySelector("ol");
     list.replaceChildren();
     const arr = channels.get(sel.value),
-      now = Date.now()+Number(day.value)*86400000,
+      now = Number(day.value) ? new Date(new Date().setHours(24*Number(day.value),0,0,0)).getTime() : Date.now(),
+      until = new Date(new Date(now).setHours(24,0,0,0)).getTime(),
       { i, t } = schedule(arr,now);
     let index = arr.indexOf(i),
       time = now - t * 1000;
     function batch() {
-      for (let n = 0; n < 48 && time < now + 86400000; n++) {
+      for (let n = 0; n < 48 && time < until; n++) {
         const it = arr[index++ % arr.length],
           li = document.createElement("li");
         li.innerHTML =
-          new Date(time).toLocaleTimeString("pt-BR", {
+          (time<now?"Em exibição · ":"")+new Date(time).toLocaleTimeString("pt-BR", {
             hour: "2-digit",
             minute: "2-digit",
           }) +
@@ -503,7 +508,7 @@ function guide17(channels, schedule) {
         list.append(li);
         time += Math.max(1, it.duration || 60 * it.meta.extra.runtime) * 1000;
       }
-      if (time < now + 86400000) {
+      if (time < until) {
         const more = document.createElement("button");
         more.textContent = "Mais horários";
         more.onclick = () => {

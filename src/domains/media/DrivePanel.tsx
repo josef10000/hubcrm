@@ -159,6 +159,14 @@ export default function DrivePanel({
     total = Number(q?.limit),
     used = Number(q?.usage),
     available = Math.max(0, total - used);
+  const byTitle = new Map<string, FileRow[]>();
+  for (const f of video) {
+    const key = f.name.normalize("NFC").trim().toLowerCase() + "|" + f.bytes;
+    const group = byTitle.get(key) || [];
+    group.push(f);
+    byTitle.set(key, group);
+  }
+  const duplicates = Array.from(byTitle.values()).filter(group => group.length > 1 && Number(group[0]?.bytes) > 0);
   const pending = d?.requests.filter((r) => r.status !== "Concluído") || [];
   const folders = d?.folders.map((f) => (
     <a
@@ -401,6 +409,13 @@ export default function DrivePanel({
           {tab === "infra" && (
             <section>
               <h2>Serviços do Symples Play</h2>
+              <details>
+                <summary>Integridade do acervo · {video.length} vídeos</summary>
+                <p>{video.filter(f => f.tmdb).length} com identificação TMDB · {video.filter(f => !Number(f.bytes)).length} sem tamanho registrado</p>
+                <p>{duplicates.length} possíveis duplicatas por nome e tamanho. Confira os arquivos no Drive antes de alterar o acervo.</p>
+                {duplicates.map(group => <p key={group[0]?.id}>{group[0]?.name} · {group.length} arquivos</p>)}
+                <p>As legendas externas são verificadas ao abrir o painel de áudio durante a reprodução.</p>
+              </details>
               <p>
                 Últimos 30 dias · {d.totals?.titles || 0} títulos ·{" "}
                 {Math.round((d.totals?.seconds || 0) / 60)} min ·{" "}

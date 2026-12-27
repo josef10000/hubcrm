@@ -1,0 +1,26 @@
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+const source=readFileSync(new URL('cinema/sessions.js',import.meta.url),'utf8')
+const lib={items:[{id:'a',duration:720}],notes:[]}
+let version=0
+const api=async(_,request)=>({stamp:++version})
+const {put25,entries25,legacy25,customTV25}=Function('location','library','profile','api','noteFor',source+';return {put25,entries25,legacy25,customTV25}')({},lib,{id:'p'},api,()=> '2030-08-18T20:00')
+test('agendamento antigo e duas sessões no mesmo título',async()=>{
+ assert.equal(legacy25(lib.items[0]).date,'2030-08-18T20:00')
+ const a=await put25({type:'ticket',item:'a',date:'2030-08-18'})
+ const b=await put25({...a,date:'2030-08-19'})
+ assert.equal(a.id,b.id)
+ await put25({type:'ticket',item:'a',date:'2030-08-20'})
+ assert.equal(entries25().length,2)
+ const cancelled=await put25({...b,type:'cancelled'})
+ assert.equal(entries25().filter(e=>e.type==='ticket').length,1)
+ await put25({...cancelled,type:'ticket'})
+ assert.equal(entries25().filter(e=>e.type==='ticket').length,2)
+})
+test('canal usa apenas os títulos disponíveis',async()=>{
+ await put25({type:'channel',name:'teste',ids:['a','oculto']})
+ const map=new Map()
+ customTV25(map)
+ assert.deepEqual([...map.values()][0],lib.items)
+})

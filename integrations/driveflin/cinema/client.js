@@ -832,7 +832,8 @@ async function refresh() {
   const id = profile.id,
     data = await api("list", { profile: id, pageSize: 100 });
   const ids = new Set(data.items.map((i) => i.id));
-  while (data.next && profile?.id === id) {
+  const begin=async()=>{
+  while (data.next && profile?.id === id && library===data) {
     const part = await api("list", {
       profile: id,
       pageSize: 100,
@@ -845,9 +846,32 @@ async function refresh() {
       }
     data.next = part.next;
   }
+  };
   if (profile?.id === id) {
     library = data;
     syncPrefs17();
+    if(!data.next)return
+    data.loading=true
+    begin().catch(()=>{data.failed=true}).finally(()=>{
+      data.loading=false
+      if(library!==data||profile?.id!==id)return
+      const hint=$('#loading25')
+      if(hint){
+       if(data.failed){hint.textContent='Catálogo parcial. ';click25(hint,'Tentar novamente',async()=>{await refresh();home()})}
+       else hint.remove()
+      }
+      if(screen!=='home')return
+      const search=$('#search')
+      if(search?.value)search.dispatchEvent(new Event('input'))
+      else if(!data.failed){
+        if(!$('#feature12')&&data.items.length)home()
+        else{
+          reconcile17('Continue assistindo',queue12(data.items).queue,true)
+          reconcile17('Minha lista',data.items.filter(i=>i.liked).slice(0,12))
+          arrive25()
+        }
+      }
+    })
   }
 }
 const tile = (i) =>
@@ -1021,7 +1045,13 @@ function home(type = "home") {
       "</div>",
     links(),
   );
-  start12(); if(type==="home")arrive25();
+  if(library.loading||library.failed){
+    const hint=document.createElement('div');hint.id='loading25';hint.setAttribute('role','status')
+    hint.textContent=library.loading?'Atualizando catálogo…':'Catálogo parcial. '
+    if(library.failed)click25(hint,'Tentar novamente',async()=>{await refresh();home()})
+    main.append(hint)
+  }
+  start12(); if(type==="home")queueMicrotask(()=>{if(screen==='home')arrive25()});
   const normal = (s) =>
     s
       .normalize("NFD")
@@ -1048,7 +1078,7 @@ function home(type = "home") {
     search9 = { id: profile.id, type, query: e.target.value, page: 0 };
     if (!results) {
       e.target.classList.remove("open12");
-      $("#content").innerHTML = content;
+      $("#content").innerHTML = type==="home"&&list.length?landing(list.filter(i=>rating(i)!=="never")):content;
       start12();
     } else pages9(results);
   };

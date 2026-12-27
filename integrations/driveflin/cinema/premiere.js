@@ -459,6 +459,12 @@ async function event12(a, v, b) {
   if (parent) parent.close();
   const item = () => library.items.find((i) => i.id === v);
   switch (a) {
+    case "pass25": {
+      const e=entries25().find(x=>x.id===v&&x.type==="ticket")
+      const movie=e&&library.items.find(i=>i.id===e.item)
+      if(movie)ticket17(movie,e)
+      break
+    }
     case "ticket17":
       ticket17(item());
       break;
@@ -542,6 +548,10 @@ async function event12(a, v, b) {
       const recent = library.items.filter((i) => !known.has(i.id));
       pop12(
         "Novidades",
+        entries25().filter(e=>e.type==='ticket'&&Date.parse(e.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)).slice(0,6).map(e=>{
+          const movie=library.items.find(i=>i.id===e.item)
+          return movie?button('pass25',title(movie)+' · '+esc(new Date(e.date).toLocaleString('pt-BR')),e.id):''
+        }).join('')+
         library.notes
           .filter(
             (n) =>

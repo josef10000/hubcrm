@@ -25,6 +25,7 @@ function click25(parent,label,fn){
 }
 function local25(date){return new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 function book25(i,entry){
+ const source25=library
  const d=dialog('<small>SYMPLES PLAY　 /　 BILHETERIA</small><h2>'+title(i)+'</h2><form class="book25"><label>Data e horário local<input required type="datetime-local"></label>'+(entry?.legacy?'':'<label>Companhia ou nome da sessão<input maxlength="70" placeholder="Noite em família"></label>')+'<button class="hot">Emitir ingresso</button><p role="alert"></p></form>')
  const [date,who]=d.querySelectorAll('input')
  date.value=local25(entry?new Date(entry.date):new Date(Date.now()+3600000))
@@ -35,6 +36,7 @@ function book25(i,entry){
  try{
  const dt=new Date(date.value)
  if(!(dt>Date.now()))throw Error('Escolha um horário futuro.')
+ if(library!==source25)throw Error('Perfil alterado.')
  const data={...entry,type:'ticket',date:dt.toISOString(),item:i.id,who:who?.value||''}
  if(entry?.legacy)await record(i.id,'calendar',data.date)
  const saved=entry?.legacy?data:await put25(data)
@@ -50,7 +52,7 @@ function arrive25(){
  if(!i)return
  route25.delete('sessao')
  const entry=entries25().find(x=>x.id===route25.get('bilhete')&&x.item===id&&x.type==='ticket')
- if(entry)ticket17(i,entry);else detail(id)
+ if(entry)ticket17(i,entry);else if(legacy25(i).date&&route25.get('bilhete')===legacy25(i).id)ticket17(i);else detail(id)
 }
 function decorate25(d,i,e){
  const card=d.querySelector('section'),date=new Date(e.date),url=new URL('/',location.origin)
@@ -114,6 +116,7 @@ function album25(){
  click25(actions,'Retrospectiva',recap25)
  click25(actions,'Backup',backup25)
  const data=[...rows.filter(e=>e.type==='ticket'),...library.items.map(legacy25).filter(e=>e.date)]
+ for(const x of rows.filter(e=>e.type==='archived'))click25($('#events25'),'Restaurar · '+x.name,async()=>{await put25({...x,type:x.original});album25()})
  const saved=new Map(rows.filter(x=>x.type==='memory').map(x=>[x.id,x]))
  for(const h of library.history)if(h.ends&&items.has(h.item)){
  const id='m-'+h.day+'-'+h.item
@@ -263,4 +266,23 @@ function controls25(video,i){
 function backup25(){
  const d=dialog('<h2>Cópia pessoal</h2><p>Contém diário, sessões, histórico disponível, favoritos e posições. Guarde em local privado.</p>')
  click25(d,'Exportar JSON',()=>file17('symples-play.json','application/json',JSON.stringify({version:25,profile:profile.id,notes:library.notes,history:library.history,items:library.items.filter(i=>i.liked||i.position).map(({id,liked,position,duration})=>({id,liked,position,duration}))})))
+
+ const input=document.createElement('input');input.type='file';input.accept='.json';input.setAttribute('aria-label','Cópia do perfil')
+ d.append(input)
+ click25(d,'Restaurar sessões e memórias ausentes',async()=>{
+ const file=input.files[0]
+ if(!file||file.size>10000000)throw Error('Selecione um arquivo JSON de até 10 MB.')
+ const data=JSON.parse(await file.text())
+ if(data.version!==25||data.profile!==profile.id||!Array.isArray(data.notes))throw Error('Cópia incompatível com o perfil.')
+ const allowed=new Set(library.items.map(i=>i.id)),owner=profile.id
+ const list=data.notes.filter(n=>n.kind==='studio25'&&!noteFor(n.item,n.kind)).map(n=>{
+ const v=JSON.parse(n.value)
+ if(!['memory','ticket'].includes(v.type)||!allowed.has(v.item)||!Number.isFinite(Date.parse(v.date))||!/^[a-z0-9_-]{1,100}$/i.test(n.item))return null
+ return {id:n.item,type:v.type,date:v.date,item:v.item,archive:v.type==='memory',memo:String(v.memo||'').slice(0,1200),who:String(v.who||'').slice(0,70),remind:String(v.remind||'').slice(0,10)}
+ }).filter(Boolean)
+ if(!list.length)throw Error('Nenhuma sessão ou memória ausente neste acervo.')
+ if(!confirm('Adicionar '+list.length+' registros sem substituir os existentes?'))return
+ for(const v of list){if(profile?.id!==owner)throw Error('Perfil alterado');await put25(v)}
+ d.close();refreshAlbum25()
+ })
 }
