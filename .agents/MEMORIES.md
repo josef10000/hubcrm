@@ -1504,3 +1504,5 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Symples Play em integrations/driveflin/cinema. Sessões administrativas e telas pareadas têm permissões diferentes. Preserve MEDIA_KEY e DB ao publicar. Instruções no README da integração.
 
 - Symples Play 4 mantém o player em filmes.hubsymples.com.br. /media administra Google Drive e /media/vps preserva a ponte futura. Consulte integrations/driveflin/README.md para sessão, origem autorizada e testes.
+
+- Symples Play 6.0 usa uma barra sobreposta, perfis recuperáveis, editor em Mídia e decisão de sessão no Worker. Tag retorno-symples-play-4. Ver integrations/driveflin/README.md.

@@ -146,12 +146,16 @@ const routes = ["/", "/ativar", "/gestao"].map(
     JSON.stringify(path) +
     ',c=>{c.header("Cache-Control","no-store");c.header("Referrer-Policy","no-referrer");c.header("Content-Security-Policy",' +
     JSON.stringify(
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://image.tmdb.org; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
     ) +
     ");return c.html(playPage)})",
 );
 for (const [path, type, data] of [
-  ["/play.js", "text/javascript", cinemaFile("client.js")],
+  [
+    "/play.js",
+    "text/javascript",
+    cinemaFile("client.js") + "\n" + cinemaFile("cinema6.js"),
+  ],
   ["/play-qr.js", "text/javascript", cinemaFile("qr.min.js")],
   ["/play.svg", "image/svg+xml", cinemaFile("icon.svg")],
   [
@@ -260,7 +264,7 @@ writeFileSync(
 const hubOrigin='https://hubcrm.hubsymples.com.br';
 app.use('/cinema/*',async(c,next)=>{
  if(c.req.header('Origin')!==hubOrigin)return next();
- if(!['manage','sync','done','profile','edit','remove','revoke','correct','family','style','lookup','city','images','art'].includes(c.req.path.slice(8)))return c.text('Forbidden',403);
+ if(!['manage','sync','done','profile','edit','remove','revoke','correct','family','style','lookup','city','images','art','batch6'].includes(c.req.path.slice(8)))return c.text('Forbidden',403);
  if(c.req.method!=='OPTIONS')await next();
  const headers=new Headers(c.req.method==='OPTIONS'?{}:c.res.headers);
  headers.set('Access-Control-Allow-Origin',hubOrigin);
@@ -290,6 +294,8 @@ writeFileSync(
     .replace(
       "      tagline: data.tagline",
       `      extra:{
+        gallery:(data.images?.backdrops||[]).slice(0,6).map((x:any)=>x.file_path),
+        extras:(data.videos?.results||[]).filter((v:any)=>v.site==='YouTube'&&v.official).slice(0,6).map((v:any)=>({key:v.key,name:v.name})),
         runtime:data.runtime||data.episode_run_time?.[0],country:data.production_countries?.map((x:any)=>x.name),
         collection:data.belongs_to_collection?.name,logo:data.images?.logos?.[0]?.file_path,
         trailer:data.videos?.results?.find((v:any)=>v.site==='YouTube'&&v.type==='Trailer'&&v.official)?.key,

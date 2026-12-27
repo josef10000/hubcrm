@@ -31,6 +31,9 @@ type Profile = {
 };
 type Data = {
   self: string;
+  daily?: { day: string; used: number; capacity: number }[];
+  faults?: { name: string; code: number; stamp: number }[];
+  totals?: { titles: number; seconds: number; ends: number };
   storage?: {
     usage: string;
     limit?: string;
@@ -42,7 +45,17 @@ type Data = {
   profiles: Profile[];
   requests: { id: string; title: string; profile: string; status: string }[];
   folders: { Name: string; FolderId: string }[];
-  style: { name?: string; color?: string };
+  style: {
+    name?: string;
+    color?: string;
+    shape?: string;
+    focus?: string;
+    rows?: string;
+    logo?: string;
+    idle?: number;
+    trailers?: boolean;
+    motion?: string;
+  };
   synced: string;
   tmdb: boolean;
 };
@@ -85,6 +98,7 @@ export default function DrivePanel({
   go: (s: string) => void;
   disk: (h: { available: number; total: number }) => ReactNode;
 }) {
+  const [selected, select] = useState<string[]>([]);
   const [art, setArt] = useState<{
     id: string;
     images: { type: string; thumbnailUrl: string; url: string }[];
@@ -102,6 +116,7 @@ export default function DrivePanel({
       set(await request<Data>("manage"));
       show(undefined);
       setArt(undefined);
+      select([]);
       note(
         (data ? "Alteração concluída · " : "") +
           "Consulta às " +
@@ -206,7 +221,11 @@ export default function DrivePanel({
           disabled={busy}
           onClick={() => {
             if (
-              confirm("Excluir " + p.name + " e seu histórico permanentemente?")
+              confirm(
+                "Excluir " +
+                  p.name +
+                  " e guardar por 30 dias na lixeira do Symples Play?",
+              )
             )
               void load("remove", { id: p.id });
           }}
@@ -298,6 +317,7 @@ export default function DrivePanel({
               {tab === "storage" && q && (
                 <section>
                   <h2>Distribuição da conta</h2>
+                  <Usage days={d.daily || []} />
                   {[
                     ["Drive", +q.usageInDrive],
                     ["Lixeira do Drive (incluída)", +q.usageInDriveTrash],
@@ -347,6 +367,31 @@ export default function DrivePanel({
           {tab === "infra" && (
             <section>
               <h2>Serviços do Symples Play</h2>
+              <p>
+                Últimos 30 dias · {d.totals?.titles || 0} títulos ·{" "}
+                {Math.round((d.totals?.seconds || 0) / 60)} min ·{" "}
+                {d.totals?.ends || 0} conclusões
+              </p>
+              <details>
+                <summary>
+                  Falhas de reprodução ({d.faults?.length || 0})
+                </summary>
+                {d.faults?.map((x) => (
+                  <p key={x.stamp}>
+                    {x.name} ·{" "}
+                    {
+                      [
+                        "Indefinida",
+                        "Cancelada",
+                        "Rede",
+                        "Decodificação",
+                        "Formato ou origem",
+                      ][x.code]
+                    }{" "}
+                    · {new Date(x.stamp).toLocaleString("pt-BR")}
+                  </p>
+                ))}
+              </details>
               <p>Google Drive · {q ? "cota recebida" : "revisar acesso"}</p>
               <p>TMDB · {d.tmdb ? "chave configurada" : "sem chave"}</p>
               <p>Cloudflare D1 · painel conectado</p>
@@ -480,6 +525,103 @@ export default function DrivePanel({
                     defaultValue={d.style.color || "#ff6154"}
                   />
                 </label>
+                <label>
+                  Logo HTTPS
+                  <input
+                    type="url"
+                    name="logo"
+                    placeholder="https://..."
+                    defaultValue={d.style.logo}
+                  />
+                </label>
+                <label>
+                  Intervalo para modo ambiente (min)
+                  <input
+                    type="number"
+                    min="1"
+                    max="60"
+                    name="idle"
+                    defaultValue={d.style.idle || 4}
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="shape"
+                    value="wide"
+                    defaultChecked={d.style.shape === "wide"}
+                  />{" "}
+                  Capas horizontais
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="motion"
+                    value="off"
+                    defaultChecked={d.style.motion === "off"}
+                  />{" "}
+                  Reduzir movimentos
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    name="trailers"
+                    value="off"
+                    defaultChecked={d.style.trailers === false}
+                  />{" "}
+                  Desligar trailers automáticos
+                </label>
+                <details>
+                  <summary>Filme de destaque</summary>
+                  <label>
+                    <input
+                      type="radio"
+                      name="focus"
+                      value=""
+                      defaultChecked={!d.style.focus}
+                    />
+                    Automático
+                  </label>
+                  {files
+                    .filter((f) => f.kind !== "Series")
+                    .map((f) => (
+                      <label key={f.id}>
+                        <input
+                          type="radio"
+                          name="focus"
+                          value={f.id}
+                          defaultChecked={d.style.focus === f.id}
+                        />
+                        {f.name}
+                      </label>
+                    ))}
+                </details>
+                <Shelves key={d.style.rows} initial={d.style.rows} />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const form = e.currentTarget.form;
+                    if (!form) return;
+                    const data = new FormData(form);
+                    const preview = form.querySelector("output");
+                    if (preview) {
+                      preview.hidden = false;
+                      preview.style.color = String(data.get("color"));
+                      preview.textContent =
+                        String(data.get("name")) +
+                        " · " +
+                        (data.get("shape")
+                          ? "Capas horizontais"
+                          : "Capas verticais") +
+                        " · " +
+                        (files.find((f) => f.id === data.get("focus"))?.name ||
+                          "Destaque automático");
+                    }
+                  }}
+                >
+                  Prévia
+                </button>
+                <output hidden />
                 <button>Salvar</button>
               </form>
             </section>
@@ -491,6 +633,52 @@ export default function DrivePanel({
                 placeholder="Filtrar títulos"
                 onChange={(e) => search(e.target.value)}
               />
+              <details>
+                <summary>Acesso infantil em lote · até 50 títulos</summary>
+                <div className="ma-row">
+                  {[true, false].map((allow) => (
+                    <button
+                      disabled={!selected.length || busy}
+                      key={String(allow)}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Atualizar acesso de " +
+                              selected.length +
+                              " títulos?",
+                          )
+                        )
+                          void load("batch6", { ids: selected, allow });
+                      }}
+                    >
+                      {allow ? "Liberar" : "Restringir"}
+                    </button>
+                  ))}
+                </div>
+                {video
+                  .filter((f) =>
+                    f.name.toLowerCase().includes(filter.toLowerCase()),
+                  )
+                  .map((f) => (
+                    <label key={f.id} style={{ display: "block" }}>
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(f.id)}
+                        disabled={
+                          selected.length >= 50 && !selected.includes(f.id)
+                        }
+                        onChange={(e) =>
+                          select(
+                            e.target.checked
+                              ? [...selected, f.id]
+                              : selected.filter((k) => k !== f.id),
+                          )
+                        }
+                      />
+                      {f.name}
+                    </label>
+                  ))}
+              </details>
               {files
                 .filter((f) =>
                   f.name.toLowerCase().includes(filter.toLowerCase()),
@@ -622,5 +810,87 @@ export default function DrivePanel({
         </>
       )}
     </div>
+  );
+}
+
+const names: Record<string, string> = {
+  continue: "Continuar assistindo",
+  personal: "Para você",
+  top: "Top da casa",
+  tonight: "Cinema de hoje",
+  recent: "Novidades",
+  series: "Séries",
+};
+function Shelves({ initial }: { initial?: string }) {
+  const [rows, change] = useState(() =>
+    initial ? initial.split(",").filter((k) => names[k]) : Object.keys(names),
+  );
+  return (
+    <details>
+      <summary>Ordem das fileiras</summary>
+      <input type="hidden" name="rows" value={rows.join(",") || "none"} />
+      {[...rows, ...Object.keys(names).filter((k) => !rows.includes(k))].map(
+        (k, i) => (
+          <div className="ma-row" key={k}>
+            <label>
+              <input
+                type="checkbox"
+                checked={rows.includes(k)}
+                onChange={() =>
+                  change(
+                    rows.includes(k)
+                      ? rows.filter((v) => v !== k)
+                      : [...rows, k],
+                  )
+                }
+              />
+              {names[k]}
+            </label>
+            {rows.includes(k) && (
+              <button
+                type="button"
+                disabled={!i}
+                onClick={() => {
+                  const copy = [...rows];
+                  copy.splice(i, 1);
+                  copy.splice(i - 1, 0, k);
+                  change(copy);
+                }}
+              >
+                Mover acima
+              </button>
+            )}
+          </div>
+        ),
+      )}
+    </details>
+  );
+}
+
+function Usage({ days }: { days: NonNullable<Data["daily"]> }) {
+  const newest = days[0],
+    prior = days.filter((d) => d.capacity === newest.capacity).at(-1);
+  const delta =
+    prior && newest ? Date.parse(newest.day) - Date.parse(prior.day) : 0;
+  const rate =
+    prior && delta > 0 ? ((newest.used - prior.used) * 86400000) / delta : 0;
+  return (
+    <details>
+      <summary>Ocupação nas consultas · {days.length} dias registrados</summary>
+      <p>
+        {days.length >= 3 && rate > 0
+          ? "Estimativa de " +
+            Math.max(0, Math.floor((newest.capacity - newest.used) / rate)) +
+            " dias até esgotar a cota."
+          : "A previsão exige ao menos três dias registrados e crescimento positivo."}
+      </p>
+      {days.map((d) => (
+        <div className="ma-line" key={d.day}>
+          {d.day}
+          <progress value={d.used} max={d.capacity} />
+          {bytes(d.used)}
+        </div>
+      ))}
+    </details>
   );
 }

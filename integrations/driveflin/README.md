@@ -66,3 +66,17 @@ O proprietário do Hub acessa /media. A página não incorpora o player. Na prim
 - /hub-media/health?check=drive consulta presença de uso, limite e uso específico do Drive com cache de quinze minutos. Não devolve os valores privados. A tag de retorno é retorno-pre-symples-play-3. O Worker precisa ser revertido separadamente e as tabelas adicionais podem ser preservadas.
 
 Teste de regressão com Playwright em clone temporário com um vídeo, D1 descartável e Worker local na porta 8802. Defina CINEMA_DISPOSABLE_DB=yes e LOCAL_CINEMA_TEST_PASSWORD com a senha fictícia, então execute node integrations/driveflin/test-local.mjs. O teste altera apenas a base local de teste.
+
+## Symples Play 6.0
+
+Retorno do código em retorno-symples-play-4. Para reverter o site também restaure a versão anterior do Worker, preservando DB, MEDIA_KEY e todos os segredos. Não recrie o banco. A interface usa client.js e cinema6.js juntos, empacotados por prepare.mjs.
+
+### Uso e limites
+
+- A logo retorna ao catálogo na sessão atual. O aparelho mantém a autorização de longo prazo e o servidor verifica o perfil ativo por até 24 horas. O perfil padrão deste navegador só entra sozinho sem PIN. Trocar perfil encerra a seleção anterior para as guias do aparelho.
+- Em Gerenciar perfis, o administrador pode editar, transferir favoritos e recuperar um perfil em até 30 dias. Após o prazo, a próxima consulta do administrador limpa os dados da lixeira. O perfil Casa permanece protegido contra exclusão. Em telas compartilhadas use a autorização de espectador. A classificação etária depende dos dados brasileiros disponíveis. Para crianças mantenha a lista explícita de títulos liberados.
+- O player utiliza reprodução direta, uma única barra personalizada e tela cheia do navegador. Miniaturas são capturadas apenas nas posições assistidas. Opções de áudio e tela cheia dependem do dispositivo. Estatísticas de consumo são aproximadas. O modo privado impede novos envios de progresso e estatísticas pelo player.
+- Descobrir consulta o TMDB em português e armazena resultados públicos temporariamente na borda. Um pedido segue para o painel do proprietário. Nunca inicia download. Biografias, trailers e imagens dependem de disponibilidade. Metadados antigos podem ser atualizados manualmente em Mídia.
+- Explorar inclui diário, roleta, constelação e Symples TV. Os canais calculam a posição pelo relógio e a duração local ou informada pelo TMDB. A programação muda com o catálogo. O calendário fica no site, sem notificações externas. Recomendações e filtros familiares são determinísticos.
+- Em Mídia, Personalização controla cores, logo HTTPS, formato de capa, destaque, ordem das fileiras, trailers e ambiente. A prévia é resumida. As consultas administrativas com cota válida registram um ponto diário. O histórico não é preenchido retroativamente. Diagnóstico registra identificador de mídia, horário e código de erro, sem dados de acesso.
+- VPS e IA continuam opcionais. A fila de pedidos, o encaminhamento para o formulário do DaVinci e a ponte /media/vps permanecem disponíveis. Transcodificação, variantes adaptativas, verificação integral dos arquivos, geração de miniaturas antecipadas e identificação de elenco por cena exigem serviços adicionais e não são simuladas.

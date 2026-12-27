@@ -16,6 +16,11 @@ async function cinemaSchema(db: D1Database) {
   if (cinemaReady) return;
   await db.batch(
     [
+      "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
+      "CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
+      "CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS PlayLooks(id TEXT PRIMARY KEY,photo TEXT,options TEXT)",
+      "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
       "CREATE TABLE IF NOT EXISTS CinemaFamily(id TEXT PRIMARY KEY)",
       "CREATE TABLE IF NOT EXISTS CinemaPrefs(id TEXT PRIMARY KEY,kids INTEGER,pin TEXT,salt TEXT)",
       "CREATE TABLE IF NOT EXISTS CinemaAccess(device TEXT PRIMARY KEY,profile TEXT,until INTEGER)",
@@ -153,7 +158,7 @@ app.use("/cinema/*", async (c) => {
     return c.json({ ok: true });
   }
   const profilesSql =
-    "SELECT p.id,p.name,p.avatar,coalesce(x.kids,0) kids,x.pin IS NOT NULL locked FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON x.id=p.id ORDER BY p.rowid";
+    "SELECT p.id,p.name,p.avatar,l.photo,l.options,coalesce(x.kids,0) kids,x.pin IS NOT NULL locked FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON x.id=p.id LEFT JOIN PlayLooks l ON l.id=p.id WHERE p.id NOT IN (SELECT id FROM PlayTrash) ORDER BY p.rowid";
   const settings = async () =>
     JSON.parse(
       (await q(
@@ -182,7 +187,7 @@ app.use("/cinema/*", async (c) => {
     return btoa(String.fromCharCode(...new Uint8Array(bits)));
   };
   const access = await q(
-    "SELECT p.id,x.kids FROM CinemaAccess a JOIN CinemaProfiles p ON a.profile=p.id LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE a.device=? AND a.until>?",
+    "SELECT p.id,x.kids FROM CinemaAccess a JOIN CinemaProfiles p ON a.profile=p.id LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE a.device=? AND a.until>? AND p.id NOT IN (SELECT id FROM PlayTrash)",
     device.id,
     now,
   ).first<{ id: string; kids: number }>();
@@ -193,9 +198,16 @@ app.use("/cinema/*", async (c) => {
   if (!read && op === "enter") {
     const id = String(body.profile || "");
     const prefs = await q(
-      "SELECT p.id,x.pin,x.salt FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE p.id=?",
+      "SELECT p.id,x.pin,x.salt FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE p.id=? AND p.id NOT IN (SELECT id FROM PlayTrash)",
       id,
     ).first<{ pin: string; salt: string }>();
+    if (
+      await q(
+        "SELECT 1 FROM PlayLooks WHERE id=? AND json_extract(options,'$.paused')=1",
+        id,
+      ).first()
+    )
+      return error("Perfil suspenso", 403);
     if (!prefs) return error("Perfil indisponível");
     if (prefs.pin) {
       const k = "pin" + id + Math.floor(now / 600000);
@@ -251,6 +263,13 @@ app.use("/cinema/*", async (c) => {
       return c.json({ bio: data.biography });
     }
     if (op === "stats" && !read) {
+      if (
+        await q(
+          "SELECT 1 FROM PlayLooks WHERE id=? AND json_extract(options,'$.private')=1",
+          access.id,
+        ).first()
+      )
+        return c.json({ ok: true });
       await q(
         "INSERT INTO CinemaWatch VALUES(?,?,?,?,?) ON CONFLICT(profile,item,day) DO UPDATE SET seconds=seconds+excluded.seconds,ends=ends+excluded.ends",
         access.id,
@@ -299,13 +318,251 @@ app.use("/cinema/*", async (c) => {
         : error("Sessão indisponível para este vídeo.");
     }
   }
+  const limits = (id: string) =>
+    q(
+      "SELECT json_extract(options,'$.age') age,json_extract(options,'$.paused') paused,json_extract(options,'$.private') hidden FROM PlayLooks WHERE id=?",
+      id,
+    ).first<{ age: number; paused: number; hidden: number }>();
+  if (!read && op === "family6") {
+    if (!access || !Array.isArray(body.ids) || body.ids.length > 24)
+      return error("Seleção inválida");
+    const people = [access.id, ...body.ids.map(String)];
+    const group = await q(
+      "SELECT p.id,x.kids,json_extract(l.options,'$.age') age FROM CinemaProfiles p LEFT JOIN CinemaPrefs x ON x.id=p.id LEFT JOIN PlayLooks l ON l.id=p.id WHERE p.id IN (SELECT value FROM json_each(?))",
+      JSON.stringify(people),
+    ).all<{ id: string; kids: number; age: number }>();
+    const kids = group.results.some((x) => x.kids),
+      age = Math.min(...group.results.map((x) => x.age ?? 18));
+    const rows = await q(
+      "SELECT Id id,CASE WHEN json_valid(MediaInfo) THEN json_extract(MediaInfo,'$.tmdb.extra.classification') END rating FROM Items WHERE Type IN ('Movie','Episode') AND (?=0 OR Id IN (SELECT id FROM CinemaFamily)) AND Id NOT IN (SELECT item FROM PlayNotes WHERE profile IN (SELECT value FROM json_each(?)) AND kind='rating' AND value IN ('bad','never'))",
+      kids ? 1 : 0,
+      JSON.stringify(people),
+    ).all<{ id: string; rating: string }>();
+    return c.json({
+      ids: rows.results
+        .filter((x) => !x.rating || !(Number(x.rating) > age))
+        .map((x) => x.id),
+    });
+  }
+  if (!read && op === "fault" && access) {
+    await q(
+      "INSERT OR REPLACE INTO PlayFault VALUES(?,?,?)",
+      String(body.id).slice(0, 80),
+      Number(body.code) || 0,
+      now,
+    ).run();
+    return c.json({ ok: true });
+  }
+  if (!read && op === "personal") {
+    if (!access) return error("Selecione o perfil", 403);
+    const id = access.id;
+    if (body.clear) {
+      if (body.clear === "history")
+        await db.batch([
+          q("DELETE FROM CinemaWatch WHERE profile=?", id),
+          q("UPDATE CinemaState SET position=0,updated=0 WHERE profile=?", id),
+        ]);
+      if (body.clear === "ratings")
+        await q(
+          "DELETE FROM PlayNotes WHERE profile=? AND kind=?",
+          id,
+          "rating",
+        ).run();
+      if (body.clear === "continue")
+        await q(
+          "UPDATE CinemaState SET position=0 WHERE profile=? AND item=?",
+          id,
+          String(body.item),
+        ).run();
+    }
+    if (
+      ["rating", "memo", "bookmark", "calendar", "later"].includes(body.kind)
+    ) {
+      const item = String(body.item || "").slice(0, 100);
+      const kind = String(body.kind);
+      if (!item) return error("Título inválido");
+      if (body.value === null)
+        await q(
+          "DELETE FROM PlayNotes WHERE profile=? AND item=? AND kind=?",
+          id,
+          item,
+          kind,
+        ).run();
+      else
+        await q(
+          "INSERT OR REPLACE INTO PlayNotes VALUES(?,?,?,?,?)",
+          id,
+          item,
+          kind,
+          String(body.value).slice(0, 500),
+          now,
+        ).run();
+    }
+    return c.json({ ok: true });
+  }
+  if (!read && op === "weather") {
+    if (!access) return error("Escolha um perfil", 403);
+    const key = new Request(url.origin + "/internal/weather-carapicuiba");
+    const cached = await caches.default.match(key);
+    if (cached) return c.json(await cached.json<any>());
+    const r = await fetch(
+      "https://api.open-meteo.com/v1/forecast?latitude=-23.52&longitude=-46.84&current=temperature_2m,precipitation&timezone=America%2FSao_Paulo",
+    );
+    if (!r.ok) return error("Clima indisponível", 502);
+    const current = (await r.json<any>()).current;
+    await caches.default.put(
+      key,
+      new Response(JSON.stringify(current), {
+        headers: { "Cache-Control": "public,max-age=1800" },
+      }),
+    );
+    return c.json(current);
+  }
+  if (!read && op === "discover") {
+    if (!access || access.kids) return error("Descoberta restrita", 403);
+    if (!c.env.TMDB_API_KEY) return error("TMDB indisponível");
+    const key = c.env.TMDB_API_KEY.trim()
+      .replace(/^Bearer +/i, "")
+      .replace(/^["']|["']$/g, "");
+    const mode = String(body.mode),
+      search = String(body.term || "")
+        .trim()
+        .slice(0, 100);
+    const routes: Record<string, string> = {
+      trending: "trending/all/week",
+      popular: "movie/popular",
+      series: "tv/popular",
+      best: "movie/top_rated",
+      soon: "movie/upcoming",
+      new: "movie/now_playing",
+      search: "search/multi",
+      franchise: "search/collection",
+    };
+    let path = Object.hasOwn(routes, mode) ? routes[mode] : "trending/all/week";
+    if (
+      ["person", "collection"].includes(mode) &&
+      /^\d+$/.test(String(body.ref))
+    )
+      path =
+        mode +
+        "/" +
+        Number(body.ref) +
+        (mode === "person" ? "/combined_credits" : "");
+    const u = new URL("https://api.themoviedb.org/3/" + path);
+    u.searchParams.set("language", "pt-BR");
+    u.searchParams.set("region", "BR");
+    u.searchParams.set("include_adult", "false");
+    if (path.startsWith("search/")) u.searchParams.set("query", search);
+    u.searchParams.set(
+      "page",
+      String(Math.min(100, Math.max(1, Number(body.page) || 1))),
+    );
+    const cache = new Request(
+      url.origin + "/internal/d/" + (await cinemaHash(u.href)),
+    );
+    const hit = await caches.default.match(cache);
+    if (hit) return c.json(await hit.json<any>());
+    const count = await q(
+      "INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",
+      "discover" + device.id + Math.floor(now / 60000),
+      now + 60000,
+    ).first<number>("n");
+    if (Number(count) > 35) return error("Aguarde um minuto", 429);
+    if (!key.startsWith("eyJ")) u.searchParams.set("api_key", key);
+    const r = await fetch(u.href, {
+      headers: key.startsWith("eyJ") ? { Authorization: "Bearer " + key } : {},
+    });
+    if (!r.ok) return error("Consulta indisponível", 502);
+    const d = await r.json<any>();
+    const results = (
+      d.parts ||
+      d.results || [
+        ...(d.cast || []),
+        ...(d.crew || []).filter((x: any) => x.job === "Director"),
+      ]
+    )
+      .filter((x: any) => !x.adult)
+      .slice(0, 80)
+      .map((x: any) => ({
+        id: x.id,
+        kind:
+          x.media_type ||
+          (mode === "franchise"
+            ? "collection"
+            : mode === "series"
+              ? "tv"
+              : "movie"),
+        title: x.title || x.name,
+        poster: x.poster_path || x.profile_path,
+        date: x.release_date || x.first_air_date,
+        info: x.overview,
+        rating: x.vote_average,
+      }));
+    const out = { results, pages: d.total_pages || 1 };
+    await caches.default.put(
+      cache,
+      new Response(JSON.stringify(out), {
+        headers: { "Cache-Control": "public,max-age=1800" },
+      }),
+    );
+    return c.json(out);
+  }
+  if (read && op === "me" && device.owner) {
+    const expired = await q(
+      "SELECT id FROM PlayTrash WHERE until<=?",
+      now,
+    ).all();
+    if (expired.results.length)
+      await db.batch(
+        [
+          "CinemaState",
+          "CinemaWatch",
+          "CinemaWish",
+          "CinemaAccess",
+          "PlayNotes",
+          "CinemaPrefs",
+          "PlayLooks",
+          "CinemaProfiles",
+          "PlayTrash",
+        ].map((t, i) =>
+          q(
+            "DELETE FROM " +
+              t +
+              " WHERE " +
+              (i < 5 ? "profile" : "id") +
+              " IN (SELECT id FROM PlayTrash WHERE until<=?)",
+            now,
+          ),
+        ),
+      );
+  }
   if (read && op === "me")
     return c.json({
       ...device,
+      active: access?.id,
+      trash: device.owner
+        ? (
+            await q(
+              "SELECT p.name,t.id,t.until FROM PlayTrash t JOIN CinemaProfiles p ON t.id=p.id WHERE t.until>?",
+              now,
+            ).all()
+          ).results
+        : [],
       style: await settings(),
       profiles: (await q(profilesSql).all()).results,
     });
   if (read && op === "video") {
+    if (access) {
+      const level = await limits(access.id);
+      if (level && level.age < 18) {
+        const classification = await q(
+          "SELECT CASE WHEN json_valid(MediaInfo) THEN json_extract(MediaInfo,'$.tmdb.extra.classification') END age FROM Items WHERE Id=?",
+          url.searchParams.get("id"),
+        ).first<string>("age");
+        if (Number(classification) > level.age)
+          return error("Restrito por idade", 403);
+      }
+    }
     if (
       access?.kids &&
       !(await q(
@@ -371,12 +628,19 @@ app.use("/cinema/*", async (c) => {
             )
             .catch(() => console.warn("Falha na atualização do cinema")),
         );
+      const age = (await limits(p))?.age ?? 18;
       const rows = await q(
-        "SELECT i.Id id,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name",
+        "SELECT i.Id id,i.TmdbId tmdbId,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name",
         p,
         access.kids || 0,
       ).all();
       return c.json({
+        notes: (
+          await q(
+            "SELECT item,kind,value,stamp FROM PlayNotes WHERE profile=? ORDER BY stamp DESC",
+            p,
+          ).all()
+        ).results,
         history: (
           await q(
             "SELECT item,day,seconds,ends FROM CinemaWatch WHERE profile=? ORDER BY day DESC LIMIT 2000",
@@ -388,10 +652,20 @@ app.use("/cinema/*", async (c) => {
             "SELECT item,SUM(seconds) total FROM CinemaWatch GROUP BY item ORDER BY total DESC LIMIT 10",
           ).all()
         ).results,
-        items: rows.results.map(({ metadata, ...item }) => ({
-          ...item,
-          meta: typeof metadata === "string" ? JSON.parse(metadata) : {},
-        })),
+        items: rows.results
+          .filter(
+            (r) =>
+              age >= 18 ||
+              !r.metadata ||
+              !(
+                Number(JSON.parse(String(r.metadata)).extra?.classification) >
+                age
+              ),
+          )
+          .map(({ metadata, ...item }) => ({
+            ...item,
+            meta: typeof metadata === "string" ? JSON.parse(metadata) : {},
+          })),
         wishes: (
           await q(
             "SELECT title,status FROM CinemaWish WHERE profile=? ORDER BY created DESC",
@@ -439,6 +713,37 @@ app.use("/cinema/*", async (c) => {
     }
     return c.json({ ok: true });
   }
+  if (device.owner && !read && op === "restore") {
+    const r = await q(
+      "DELETE FROM PlayTrash WHERE id=? AND until>?",
+      body.id,
+      now,
+    ).run();
+    if (!r.meta.changes) return error("Perfil não disponível");
+    return c.json({ ok: true });
+  }
+  if (device.owner && !read && op === "copy") {
+    const src = String(body.src),
+      dest = String(body.dest);
+    if (
+      src === dest ||
+      !(await q("SELECT id FROM CinemaProfiles WHERE id=?", dest).first())
+    )
+      return error("Destino inválido");
+    if (body.likes)
+      await q(
+        "INSERT INTO CinemaState(profile,item,liked) SELECT ?,item,1 FROM CinemaState WHERE profile=? AND liked=1 ON CONFLICT(profile,item) DO UPDATE SET liked=1",
+        dest,
+        src,
+      ).run();
+    else
+      await q(
+        "INSERT OR REPLACE INTO PlayLooks SELECT ?,photo,options FROM PlayLooks WHERE id=?",
+        dest,
+        src,
+      ).run();
+    return c.json({ ok: true });
+  }
   if (!device.owner)
     return error("Somente o administrador pode fazer isso.", 403);
   if (read && op === "city")
@@ -456,9 +761,39 @@ app.use("/cinema/*", async (c) => {
       "INSERT OR REPLACE INTO Config VALUES('CinemaStyle',?)",
       JSON.stringify({
         color,
+        shape: body.shape === "wide" ? "wide" : "portrait",
+        focus: String(body.focus || "").slice(0, 120),
+        rows: String(body.rows || "").slice(0, 150),
+        trailers: body.trailers !== "off",
+        idle: Math.max(1, Math.min(60, Number(body.idle) || 4)),
+        motion: body.motion === "off" ? "off" : "on",
+        logo: /^https:\/\/[a-zA-Z0-9.-]+\/[a-zA-Z0-9._/-]+$/.test(
+          String(body.logo),
+        )
+          ? String(body.logo)
+          : "",
         name: String(body.name || "Symples Play").slice(0, 30),
       }),
     ).run();
+    return c.json({ ok: true });
+  }
+  if (
+    !read &&
+    op === "batch6" &&
+    Array.isArray(body.ids) &&
+    body.ids.length > 0 &&
+    body.ids.length <= 50
+  ) {
+    await db.batch(
+      body.ids.map((i: string) =>
+        q(
+          body.allow
+            ? "INSERT OR IGNORE INTO CinemaFamily SELECT Id FROM Items WHERE Id=? AND Type IN ('Movie','Episode')"
+            : "DELETE FROM CinemaFamily WHERE id=?",
+          String(i),
+        ),
+      ),
+    );
     return c.json({ ok: true });
   }
   if (!read && op === "family") {
@@ -487,7 +822,29 @@ app.use("/cinema/*", async (c) => {
       ).first()
     )
       return error("Nome em uso");
+    if (body.options && JSON.stringify(body.options).length > 1800)
+      return error("Preferências inválidas");
+    const photo = String(body.photo || "");
+    if (
+      photo &&
+      (!/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(photo) ||
+        photo.length > 42000)
+    )
+      return error("Imagem inválida");
     await db.batch([
+      ...(body.options
+        ? [
+            q(
+              "INSERT OR REPLACE INTO PlayLooks VALUES(?,?,?)",
+              id,
+              photo,
+              JSON.stringify({
+                ...body.options,
+                paused: id === "home" ? false : !!body.options.paused,
+              }),
+            ),
+          ]
+        : []),
       q(
         "UPDATE CinemaProfiles SET name=?,avatar=? WHERE id=?",
         name,
@@ -508,14 +865,16 @@ app.use("/cinema/*", async (c) => {
     return c.json({ ok: true });
   }
   if (!read && op === "remove" && body.id !== "home") {
-    await db.batch(
-      ["CinemaState", "CinemaWish", "CinemaWatch", "CinemaAccess"]
-        .map((t) => q("DELETE FROM " + t + " WHERE profile=?", body.id))
-        .concat([
-          q("DELETE FROM CinemaPrefs WHERE id=?", body.id),
-          q("DELETE FROM CinemaProfiles WHERE id=?", body.id),
-        ]),
-    );
+    const id = String(body.id);
+    if (id === "home") return error("Perfil principal protegido");
+    await db.batch([
+      q(
+        "INSERT OR REPLACE INTO PlayTrash VALUES(?,?)",
+        id,
+        now + 30 * 86400000,
+      ),
+      q("DELETE FROM CinemaAccess WHERE profile=?", id),
+    ]);
     return c.json({ ok: true });
   }
   if (!read && ["images", "art"].includes(op)) {
@@ -572,13 +931,11 @@ app.use("/cinema/*", async (c) => {
       });
       if (!r.ok) return error("Falha no TMDB", 502);
       return c.json({
-        matches: (await r.json<any>()).results
-          .slice(0, 12)
-          .map((x: any) => ({
-            id: x.id,
-            name: x.title || x.name,
-            date: x.release_date || x.first_air_date,
-          })),
+        matches: (await r.json<any>()).results.slice(0, 12).map((x: any) => ({
+          id: x.id,
+          name: x.title || x.name,
+          date: x.release_date || x.first_air_date,
+        })),
       });
     }
     const d = await getTmdbDetails(
@@ -601,8 +958,26 @@ app.use("/cinema/*", async (c) => {
   }
   if (read && op === "manage") {
     const storage = await playQuota(c.env);
+    if (storage?.limit && storage.usage != null)
+      await q(
+        "INSERT OR REPLACE INTO PlayDaily VALUES(?,?,?)",
+        new Date(now - 10800000).toISOString().slice(0, 10),
+        Number(storage.usage),
+        Number(storage.limit),
+      ).run();
     return c.json({
       storage,
+      daily: (
+        await q("SELECT * FROM PlayDaily ORDER BY day DESC LIMIT 90").all()
+      ).results,
+      faults: (
+        await q(
+          "SELECT i.Name name,f.code,f.stamp FROM PlayFault f JOIN Items i ON i.Id=f.item ORDER BY f.stamp DESC LIMIT 50",
+        ).all()
+      ).results,
+      totals: await q(
+        "SELECT sum(seconds) seconds,sum(ends) ends,count(distinct item) titles FROM CinemaWatch WHERE day>=date('now','-30 days')",
+      ).first(),
       self: device.id,
       style: await settings(),
       profiles: (await q(profilesSql).all()).results,

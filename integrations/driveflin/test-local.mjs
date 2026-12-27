@@ -47,7 +47,26 @@ assert.equal(
 );
 await op("stats", { id, seconds: 8, end: true });
 assert.equal((await op("list", { profile })).history[0].seconds, 8);
+assert.equal((await op("me")).active, profile);
+await op("discover", { mode: "trending" }, baseURL, 403);
+await op("personal", { kind: "rating", item: id, value: "love" });
+assert.equal((await op("list", { profile })).notes[0].value, "love");
+assert.ok((await op("family6", { ids: ["home"] })).ids.includes(id));
+await op(
+  "edit",
+  { id: profile, name, options: { paused: true }, kids: true },
+  hub,
+);
+await op("enter", { profile, pin: "7283" }, baseURL, 403);
+await op("edit", { id: profile, name, options: { age: 14 }, kids: true }, hub);
+await op("enter", { profile, pin: "7283" });
 await op("remove", { id: profile }, hub);
 await op("list", { profile }, baseURL, 403);
+assert.ok((await op("me")).trash.some((t) => t.id === profile));
+await op("enter", { profile, pin: "7283" }, baseURL, 400);
+await op("restore", { id: profile });
+await op("enter", { profile, pin: "7283" });
+assert.equal((await op("list", { profile })).notes[0].value, "love");
+await op("remove", { id: profile }, hub);
 await op("exit", {});
 console.log("PASS");

@@ -66,7 +66,19 @@ function draw(content, links = "") {
   );
   window.onpagehide = null;
   clearTimeout(timer);
-  main.innerHTML = content;
+  document.body.classList.remove("watch6");
+  document.body.dataset.shape = me?.style?.shape || "portrait";
+  document.body.dataset.motion = me?.style?.motion || "on";
+  if (me?.style?.logo) $(".brand img").src = me.style.logo;
+  main.innerHTML =
+    (screen === "explore"
+      ? '<div class="line destinations">' +
+        button("tv", "Symples TV") +
+        button("roulette", "Roleta em família") +
+        button("diary", "Diário e calendário") +
+        button("universe", "Constelação") +
+        "</div>"
+      : "") + content;
   nav.innerHTML = links + (install ? button("install", "Instalar") : "");
   window.scrollTo(0, 0);
 }
@@ -185,17 +197,35 @@ function explore() {
 function ambient() {
   if (!library?.items.length) return;
   const items = library.items;
+  let weather = "";
+  api("weather", {})
+    .then(
+      (d) =>
+        (weather =
+          "Carapicuíba · " +
+          Math.round(d.temperature_2m) +
+          " °C" +
+          (d.precipitation ? " · Chuva" : "")),
+    )
+    .catch(() => {});
   let n = 0;
   const paint = () => {
     const i = items[n++ % items.length];
     main.innerHTML =
       '<div class="ambient art" data-action="home">' +
       artwork(i, true) +
-      "<div><span>" +
-      new Date().toLocaleTimeString("pt-BR", { timeStyle: "short" }) +
+      '<div style="transform:translateY(' +
+      (n % 5) * -6 +
+      'px)"><span>' +
+      new Date().toLocaleTimeString("pt-BR", {
+        timeStyle: "short",
+        timeZone: "America/Sao_Paulo",
+      }) +
       "</span><h2>" +
       title(i) +
-      "</h2><small>Toque para voltar</small></div></div>";
+      "</h2><small>" +
+      esc(weather) +
+      " · Toque para voltar</small></div></div>";
   };
   screen = "ambient";
   draw("");
@@ -211,24 +241,27 @@ function resetIdle() {
     !$("iframe") &&
     localStorage.getItem(pref("idle")) !== "off"
   )
-    idle = setTimeout(() => {
-      if (
-        !document.hidden &&
-        profile &&
-        !$("video") &&
-        !$("iframe") &&
-        !$("dialog[open]") &&
-        ["home", "explore", "liked"].includes(screen)
-      )
-        ambient();
-    }, 240000);
+    idle = setTimeout(
+      () => {
+        if (
+          !document.hidden &&
+          profile &&
+          !$("video") &&
+          !$("iframe") &&
+          !$("dialog[open]") &&
+          ["home", "explore", "liked"].includes(screen)
+        )
+          ambient();
+      },
+      (me.style?.idle || 4) * 60000,
+    );
 }
 for (const ev of ["pointermove", "keydown", "click"])
   document.addEventListener(ev, resetIdle);
 function dialog(html) {
   const el = document.createElement("dialog");
   el.innerHTML = '<button aria-label="Fechar" class="close">×</button>' + html;
-  document.body.append(el);
+  (document.fullscreenElement || document.body).append(el);
   el.querySelector("button").onclick = () => el.close();
   el.onclick = (e) => {
     if (e.target === el) el.close();
@@ -377,7 +410,7 @@ function enhance(video, item) {
     roomTimer,
     active = true;
   const flush = (end) => {
-    if (!seconds && !end) return;
+    if (opts(profile).private || (!seconds && !end)) return;
     const n = seconds;
     seconds = 0;
     fetch("/cinema/stats", {
@@ -585,7 +618,7 @@ function start() {
       ? activate()
       : location.pathname === "/gestao"
         ? manage()
-        : profiles();
+        : resume6();
   draw(
     '<div class="welcome"><div class="art">' +
       landscape +
@@ -680,16 +713,34 @@ function profiles() {
       me.profiles
         .map((p) =>
           button(
-            "choose",
-            avatar(p.avatar) +
+            editMode ? "open6" : "choose",
+            portrait(p) +
               esc(p.name) +
-              (p.locked ? " · PIN" : p.kids ? " · Infantil" : ""),
+              (editMode
+                ? " · Editar"
+                : opts(p).paused
+                  ? " · Suspenso"
+                  : p.locked
+                    ? " · PIN"
+                    : p.kids
+                      ? " · Infantil"
+                      : ""),
             p.id,
             "face",
           ),
         )
         .join("") +
       "</div>" +
+      (me.owner
+        ? button("edit6", editMode ? "Concluir edição" : "Gerenciar perfis") +
+          (editMode
+            ? me.trash
+                .map((t) =>
+                  button("restore6", "Restaurar " + esc(t.name), t.id),
+                )
+                .join("")
+            : "")
+        : "") +
       (me.owner
         ? '<details><summary>Adicionar perfil</summary><form id="profile" style="justify-content:center"><input name="name" maxlength="24" required placeholder="Nome do perfil"><fieldset style="border:0">' +
           colors
@@ -735,6 +786,9 @@ function artwork(item, large = false) {
 const title = (i) => esc(i.title.replace(/\.(mp4|mkv|webm|avi)$/i, ""));
 const links = () =>
   button("home", "Início") +
+  button("movies", "Filmes") +
+  button("series", "Séries") +
+  (profile.kids ? "" : button("discover", "Descobrir")) +
   button("explore", "Explorar") +
   button("liked", "Minha lista") +
   button("wish", "Pedidos") +
@@ -747,6 +801,22 @@ const tile = (i) =>
     "detail",
     '<div class="art">' +
       artwork(i) +
+      '<span class="quick">' +
+      esc(
+        [
+          i.meta?.releaseDate?.slice(0, 4),
+          i.meta?.extra?.runtime ? i.meta.extra.runtime + " min" : "",
+          i.meta?.extra?.classification,
+          i.position
+            ? "Continuar"
+            : library.history.some((h) => h.item === i.id && h.ends)
+              ? "Assistido"
+              : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      ) +
+      "</span>" +
       "</div><b>" +
       title(i) +
       "</b>" +
@@ -782,6 +852,7 @@ function hero(i) {
     m.extra?.runtime ? m.extra.runtime + " min" : "",
     m.extra?.classification ? "BR " + m.extra.classification : "",
     m.extra?.country?.[0],
+    localStorage.getItem("playFormat" + i.id),
     ...(m.genres || []).slice(0, 3),
   ].filter(Boolean);
   return (
@@ -813,7 +884,12 @@ function hero(i) {
     (m.extra?.trailer && !profile.kids
       ? button("trailer", "Trailer", i.id)
       : "") +
-    button("play", i.position ? "▶ Continuar" : "▶ Assistir", i.id, "hot") +
+    button(
+      "play",
+      icon("play") + (i.position ? "Continuar" : "Assistir"),
+      i.id,
+      "hot",
+    ) +
     button("like", i.liked ? "✓ Na minha lista" : "+ Minha lista", i.id) +
     (screen === "detail" ? "" : button("detail", "Detalhes", i.id)) +
     "</div></div>" +
@@ -864,6 +940,7 @@ function similar(item) {
     .map((x) => x.i);
 }
 function home(type = "home") {
+  channel6 = null;
   screen = type;
   const list = library.items,
     keep = list
@@ -881,26 +958,11 @@ function home(type = "home") {
             .map((w) => "<p>" + esc(w.title) + " · " + esc(w.status) + "</p>")
             .join("")
         : list.length
-          ? hero(keep[0] || list[0]) +
-            row("Continuar assistindo", keep) +
-            shelves() +
-            row(
-              "Adicionados recentemente",
-              list
-                .slice(0, 6)
-                .filter(
-                  (i) =>
-                    localStorage.getItem(pref("hide")) !== "on" ||
-                    !library.history.some((h) => h.item === i.id && h.ends),
-                ),
-            ) +
-            row(
-              "Filmes",
-              list.slice(6).filter((i) => i.kind === "Movie"),
-            ) +
-            row(
-              "Séries",
-              list.filter((i) => i.kind === "Episode"),
+          ? landing(
+              list.filter((i) => rating(i) !== "never").length
+                ? list.filter((i) => rating(i) !== "never")
+                : list,
+              keep,
             )
           : "<h2>Sua sala está pronta.</h2><p>O catálogo ainda está vazio. Sincronize uma pasta na gestão do cinema.</p>";
   draw(
@@ -915,13 +977,14 @@ function home(type = "home") {
     localStorage.getItem(pref("trailer")) === "on" &&
     !profile.kids
   )
-    autotrailer = setTimeout(() => {
-      if (
-        !document.hidden &&
-        !window.matchMedia("(prefers-reduced-motion:reduce)").matches
-      )
-        trailer(keep[0] || list[0], true);
-    }, 6500);
+    if (me.style?.trailers !== false)
+      autotrailer = setTimeout(() => {
+        if (
+          !document.hidden &&
+          !window.matchMedia("(prefers-reduced-motion:reduce)").matches
+        )
+          trailer(keep[0] || list[0], true);
+      }, 6500);
   const normal = (s) =>
     s
       .normalize("NFD")
@@ -946,11 +1009,15 @@ function home(type = "home") {
   };
 }
 function detail(id) {
+  channel6 = null;
   screen = "detail";
   const item = library.items.find((i) => i.id === id),
     matches = similar(item);
   draw(
-    hero(item) +
+    button("return6", "← Voltar") +
+      hero(item) +
+      ratings(item) +
+      extras6(item) +
       (item.series
         ? row(
             item.series,
@@ -980,6 +1047,7 @@ function detail(id) {
           )),
     links(),
   );
+  connectDetails(item);
 }
 function play(id) {
   const item = library.items.find((i) => i.id === id),
@@ -987,7 +1055,7 @@ function play(id) {
   draw(
     '<section class="stack"><h2>' +
       title(item) +
-      '</h2><video playsinline autoplay controls src="/cinema/video?id=' +
+      '</h2><video playsinline autoplay src="/cinema/video?id=' +
       encodeURIComponent(id) +
       '"></video><div class="line">' +
       button("speed", "Velocidade · 1×") +
@@ -997,18 +1065,45 @@ function play(id) {
     links(),
   );
   const video = $("video");
+  document.body.classList.add("watch6");
   enhance(video, item);
+  deck(video, item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
-    if (item.position && item.position < video.duration)
-      video.currentTime = item.position;
+    if (video.videoHeight && video.videoWidth)
+      localStorage.setItem(
+        "playFormat" + item.id,
+        video.videoWidth + " × " + video.videoHeight,
+      );
+
+    if (seek6 != null) {
+      video.currentTime = seek6 % video.duration;
+      seek6 = null;
+    } else if (item.position && item.position < video.duration)
+      video.currentTime = Math.max(0, item.position - 5);
+    if (opts(profile).lang)
+      for (const t of Array.from(video.audioTracks || []))
+        if (t.language === opts(profile).lang) t.enabled = true;
   };
-  video.onerror = () =>
-    ($("#videoError").textContent =
-      "Falha na reprodução direta. Confira o acesso ao Drive e o formato do arquivo.");
+  let retried = false;
+  video.onerror = () => {
+    if (!video.isConnected) return;
+    if (!retried && video.error?.code === 2 && navigator.onLine) {
+      retried = true;
+      video.load();
+      return;
+    }
+    api("fault", { id, code: video.error?.code }).catch(() => {});
+    $("#videoError").innerHTML =
+      'Verifique a conexão ou o formato do vídeo. <button id="retry6">Tentar de novo</button>';
+    $("#retry6").onclick = () => {
+      $("#videoError").textContent = "";
+      video.load();
+    };
+  };
   function save() {
-    if (!Number.isFinite(video.duration)) return;
+    if (opts(profile).private || !Number.isFinite(video.duration)) return;
     item.position = video.ended ? 0 : video.currentTime;
     item.duration = video.duration;
     item.updated = Date.now();
@@ -1045,7 +1140,12 @@ function play(id) {
             i.season === item.season + 1 &&
             i.episode === 1)),
     );
-    if (next) play(next.id);
+    if (channel6) {
+      const { i, t } = channel6.schedule(channel6.items);
+      seek6 = t;
+      play(i.id);
+    } else if (next && opts(profile).next !== false) play(next.id);
+    else detail(item.id);
   };
 }
 async function manage() {
@@ -1117,6 +1217,8 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const { action: a, value: v } = b.dataset;
   try {
+    await events6(a, v);
+    if (a === "extra6") trailer({ meta: { extra: { trailer: v } } });
     if (a === "explore") {
       await refresh();
       explore();
@@ -1157,10 +1259,15 @@ document.addEventListener("click", async (e) => {
       );
     }
     if (a === "activate") location.assign("/ativar");
-    if (a === "profiles") profiles();
+    if (a === "profiles") {
+      editMode = false;
+      me = await api("me");
+      profiles();
+    }
     if (a === "pair") await pair();
     if (a === "manage") await manage();
     if (a === "exit") {
+      localStorage.removeItem("playDefault");
       await api("exit", {});
       location.replace("/");
     }
@@ -1191,8 +1298,18 @@ document.addEventListener("click", async (e) => {
       home();
     }
     if (["home", "liked", "wish"].includes(a)) home(a);
-    if (a === "play") play(v);
-    if (a === "detail") detail(v);
+    if (a === "play") {
+      history.pushState({ cinema: "player", id: v }, "", location.pathname);
+      play(v);
+    }
+    if (a === "detail") {
+      history.pushState({ cinema: "detail", id: v }, "", location.pathname);
+      if (!["detail", "player"].includes(screen)) {
+        lastBrowse = screen;
+        scroll6 = scrollY;
+      }
+      detail(v);
+    }
     if (a === "like") {
       await api("like", { profile: profile.id, id: v });
       await refresh();
@@ -1260,11 +1377,37 @@ document.addEventListener("keydown", (e) => {
     home();
     return;
   }
+  if ($("dialog[open]")) return;
+  if (screen === "player" && e.target.matches("input")) return;
   if (!e.key.startsWith("Arrow") || e.target.matches("input,video")) return;
   const els = [
     ...document.querySelectorAll("a,button,summary,input,video"),
   ].filter((b) => b.offsetWidth && !b.disabled);
   const i = els.indexOf(document.activeElement);
+  if (i >= 0) {
+    const rect = e.target.getBoundingClientRect(),
+      dx = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0,
+      dy = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    const best = els
+      .map((el) => {
+        const r = el.getBoundingClientRect(),
+          x = r.left + r.width / 2 - rect.left - rect.width / 2,
+          y = r.top + r.height / 2 - rect.top - rect.height / 2;
+        return {
+          el,
+          dist:
+            x * dx + y * dy > 3
+              ? Math.hypot(x, y) + Math.abs(x * dy + y * dx) * 3
+              : Infinity,
+        };
+      })
+      .sort((a, b) => a.dist - b.dist)[0];
+    if (best && isFinite(best.dist)) {
+      e.preventDefault();
+      best.el.focus();
+      return;
+    }
+  }
   e.preventDefault();
   els[
     i < 0
