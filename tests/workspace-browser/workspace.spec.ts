@@ -2278,3 +2278,27 @@ test('Hub Fiscal 78 • proprietário simula exemplo da Receita no celular',asyn
  await expect(page.getByText(/estimativa bruta/)).toContainText('1.150,00');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,request})=>{
+ const {email,password}=await seedWorkspace(request,true);
+ await page.route('**/api/**',r=>r.fulfill({json:{}}));
+ await page.route('**/api/system_handler?action=books58',r=>r.fulfill({json:{closed:false,agentId:'',checks:[],files:[],history:[],entries:[],duties:[],version:0,regime:'MEI',fiscal:[{area:'profile',version:1,values:['Empresa de teste','SP','São Paulo','8219999','Revisar','Revisar','2026-01-01','Caixa']}]}}));
+ await page.goto('/finance');
+ await page.getByPlaceholder('seu@email.com').fill(email);
+ await page.locator('input[type=password]').fill(password);
+ await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.setViewportSize({width:390,height:844});
+ await visit19(page,'Financeiro','Hub Fiscal');
+ await page.getByLabel('CNPJ',{exact:true}).fill('04252011000110');
+ await page.getByLabel('Competência',{exact:true}).fill('2026-07');
+ await page.getByRole('button',{name:'Abrir competência'}).click();
+ await selectHubOption(page.getByRole('combobox',{name:'Incidência'}),'ISS');
+ await expect(page.getByText(/DAS mensal estimado/)).toContainText('86,05');
+ await page.getByLabel('Ocupações e atividades adicionais').fill('Digitação');
+ for(const label of ['Serviços com nota','Serviços sem nota','Revenda com nota','Revenda sem nota','Indústria com nota','Indústria sem nota']){
+   await page.getByLabel(label+' (R$)',{exact:true}).fill(label==='Serviços com nota'?'1300':'0');
+ }
+ await expect(page.getByText(/Receita bruta ·/)).toContainText('1.300,00');
+ await expect(page.getByRole('button',{name:'Salvar receita do mês'})).toBeEnabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

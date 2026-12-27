@@ -27,3 +27,12 @@ A implementação inicial usa Firestore privado, um livro por organização, CNP
 Para escalar, preservar o contrato interno da interface e migrar documentos para armazenamento privado e lançamentos para PostgreSQL. Conciliar saldos e quantidades antes de trocar a fonte. Um evento deve identificar organização, estabelecimento, origem, referência, versão, competência, data de liquidação e moeda. Testar repetição, devoluções parciais, disputa, correção após fechamento e repasse líquido. Evitar gerar receita duas vezes por pedido e extrato.
 
 Cada regra fiscal proposta precisa de fonte oficial, jurisdição, vigência, classificação, versão, memória de cálculo, exemplos independentes, testes e aprovação profissional. Regras sem cobertura devem permanecer indisponíveis. O primeiro recorte depende dos CNAEs, regime, município, UF, produtos e contratos reais. Nenhum dado real, documento fiscal privado ou segredo deve ser versionado no Git.
+
+## Primeira competência do MEI
+
+1. Em Financeiro → Hub Fiscal → Fechamento, confira o CNPJ e o mês, selecione MEI e use Salvar conferências.
+2. Em Inteligência fiscal → Empresa, confira a abertura, UF, município e CNAEs no CCMEI. A sugestão de SP e digitador independente é opcional e editável. Redação publicitária ou venda de software exigem verificação própria.
+3. Em MEI, separe receitas com e sem documento por atividade. Grave também os meses sem receita. O acumulado considera os relatórios salvos e pode estar incompleto. Confira o CSV antes da DASN-SIMEI. A meta editável não alimenta o faturamento realizado.
+4. Confira o DAS no PGMEI e registre valor e vencimento da guia em Tributos uma única vez. Os alertas de excesso exigem revisão imediata. Na mudança de regime confira a competência e o arquivamento do relatório.
+
+Antes de reverter o código, faça backup integral dos dados e teste a restauração em ambiente separado. Livros grandes gravados em blocos exigem conversão ou leitor compatível. A tag de retorno não restaura o banco.

@@ -47,3 +47,41 @@ it('stores assumptions and rejects impossible deductions', () => {
   expect(() => validateItem(item, 2)).toThrow();
   expect(audit78(emptyBook(), '2026-07').notices).toContain('Cadastro fiscal incompleto');
 });
+
+import { irpf78, dividends78 } from './regimes78';
+import { salesPlan78, year78, das78, factor78, type Month78 } from './mei78';
+it('uses 2026 Receita examples and tests dividend threshold against cumulative amount', () => {
+  expect(irpf78(600000, 64960)).toMatchObject({ base: 535040, tax: 56263, reduction: 17975, net: 38288 });
+  expect(irpf78(500000, 50000).net).toBe(0);
+  expect(dividends78(5000000, 0).total).toBe(0);
+  expect(dividends78(6000000, 510000).remaining).toBe(90000);
+});
+it('applies PGDAS-D item 8.2.1 without rounding up', () => {
+  expect(factor78(10000, 2774)).toBe(27);
+  expect(factor78(0, 1000)).toBe(28);
+  expect(factor78(0, 0)).toBe(1);
+  expect(factor78(10000, 2800)).toBe(28);
+});
+it('separates missing months, accumulated revenue, exact 20 percent and start date', () => {
+  const row: Month78 = {
+    month: '2026-11',
+    opening: '2026-11-21',
+    report: { amounts: [1620000, 0, 0, 0, 0, 0], activity: 'test', employees: false, incidence: 'ISS' },
+    version: 1,
+    closed: true,
+  };
+  expect(year78([row], row.opening, '2026-12')).toMatchObject({
+    limit: 1350000,
+    partial: true,
+    excess: 'within',
+    missing: ['2026-12'],
+  });
+  row.report.amounts[0]++;
+  expect(year78([row], row.opening, '2026-11').excess).toBe('above');
+  expect(das78(row.month, 'ISS')).toBe(8605);
+  expect(das78('2027-01', 'ISS')).toBe(null);
+});
+it('keeps annual planning separate from the actual MEI ledger', () => {
+  expect(salesPlan78(20, 5, 2000)).toEqual({ daily: 200000, month: 6000000, year: 73000000, over: 41 });
+  expect(salesPlan78(1, 0, 20)).toBeNull();
+});

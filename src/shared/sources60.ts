@@ -63,5 +63,14 @@ export default {
   "EC 132/2023 · LexML": "https://www.lexml.gov.br/urn/urn:lex:br:federal:emenda.constitucional:2023-12-20;132",
   "Decreto-Lei 9.295/1946 · LexML": "https://www.lexml.gov.br/urn/urn:lex:br:federal:decreto.lei:1946-05-27;9295",
   "Lei 15.270/2025 · LexML": "https://www.lexml.gov.br/urn/urn:lex:br:federal:lei:2025-11-26;15270",
-  "LC 224/2025 · LexML": "https://www.lexml.gov.br/urn/urn:lex:br:federal:lei.complementar:2025-12-26;224"
+  "LC 224/2025 · LexML": "https://www.lexml.gov.br/urn/urn:lex:br:federal:lei.complementar:2025-12-26;224",
+  "IBGE · 8219-9/99": "https://servicodados.ibge.gov.br/api/v2/cnae/subclasses/8219999",
+  "Receita · Anexo XI": "https://www8.receita.fazenda.gov.br/SimplesNacional/Arquivos/manual/Anexo_XI.pdf",
+  "PGMEI · emitir DAS": "https://www8.receita.fazenda.gov.br/SimplesNacional/Aplicacoes/ATSPO/pgmei.app/",
+  "INSS · contribuições": "https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal",
+  "LC 224/2025 · Câmara (original)": "https://www2.camara.leg.br/legin/fed/leicom/2025/leicomplementar-224-26-dezembro-2025-798608-publicacaooriginal-177629-pl.html",
+  "Lei 15.270/2025 · Câmara (original)": "https://www2.camara.leg.br/legin/fed/lei/2025/lei-15270-26-novembro-2025-798354-publicacaooriginal-177117-pl.html",
+  "Receita · IRPF 2026": "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026",
+  "Receita · exemplos IRPF": "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/exemplos-de-aplicacao-da-lei-15-270-2025",
+  "Decreto 9.580/2018 · LexML": "https://www.lexml.gov.br/urn/urn:lex:br:federal:decreto:2018-11-22;9580"
 }

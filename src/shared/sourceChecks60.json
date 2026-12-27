@@ -304,5 +304,50 @@
     "checked": "2026-12-26",
     "status": "consultada",
     "hash": "b8dbd04878900d9b014e499f6bbdfd34086f4bbef243bdbb0003d581c798962d"
+  },
+  "IBGE · 8219-9/99": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "7b87d11e5b1a5a0fb95778cdba7d5372da29978d66c691027552bd6a5ae43618"
+  },
+  "Receita · Anexo XI": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "cb3845804f3c14cb9cb1320aee19bf14498cf15988cd9263fd4618d8faaab8b6"
+  },
+  "PGMEI · emitir DAS": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "eb28340e510398c35f9b4cd2bd5bd1b919f65f367569920e828e4ced8c7ddb30"
+  },
+  "INSS · contribuições": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "31794a81b54d537713b825ca0f4b28c09cbb3c5ec4d70fc361ab879c88e2fb09"
+  },
+  "LC 224/2025 · Câmara (original)": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "c2dd46a2617a289ae7ad28d88a0018d130590a6a72e13caa79532d1a196056b3"
+  },
+  "Lei 15.270/2025 · Câmara (original)": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "a3b3798b0b0d44451fc7922fa4ee63a7b2686c7c58c8c6b81baaf0450f3d11f9"
+  },
+  "Receita · IRPF 2026": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "4785abdc3e3ec743750fdb599c91f4ad5752e7dfb5bf17b7b335ee3b5852b8d0"
+  },
+  "Receita · exemplos IRPF": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "0441b461e6e2daee24906cf3e91c9d3e5a3af19b2f7d805ae38cde98f766cda9"
+  },
+  "Decreto 9.580/2018 · LexML": {
+    "checked": "2026-12-26",
+    "status": "consultada",
+    "hash": "26436150855a3d01b904b9eb7b209097c242507067eabecc3f657929aa4e9d0e"
   }
 }

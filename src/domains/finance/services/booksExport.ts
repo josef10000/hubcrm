@@ -78,8 +78,8 @@ export async function export58(book: Book, key: string, file: (id: string) => Pr
       d.name,
       d.ref,
       d.date,
-      d.base,
-      d.rate / 100,
+      d.fixed?'':d.base,
+      d.fixed?'Fixo':d.rate / 100,
       taxAmount(d),
       d.paid ? 'Sim' : 'Não',
     ]),
@@ -92,7 +92,7 @@ export async function export58(book: Book, key: string, file: (id: string) => Pr
     JSON.stringify(
       {
         key,
-        regime: book.regime,
+        regime: book.regime,mei:book.mei,
         closed: book.closed,
         checks: book.checks,
         history: book.history,

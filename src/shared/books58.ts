@@ -98,9 +98,10 @@ export type Posting = {
   source: string;
   flow: string;
 };
-export type Duty = { name: string; date: string; base: number; rate: number; paid: boolean; ref: string };
+export type Duty = {fixed?:number; name: string; date: string; base: number; rate: number; paid: boolean; ref: string };
 export type File58 = { invoice?:{key:string;cents:number;issued:string;model:string;outgoing:boolean}; name: string; folder: string; ref: string; hash: string; id: string };
 export type Book = {
+  mei?:import('./mei78.js').MeiReport;
   fiscal?: import('./fiscal78.js').Item78[];
   version: number;
   closed: boolean;
@@ -123,7 +124,7 @@ export const emptyBook = (): Book => ({
   files: [],
   history: [],
 });
-export const taxAmount = (d: Duty) => Math.round((d.base * d.rate) / 10000);
+export const taxAmount = (d: Duty) => d.fixed??Math.round((d.base * d.rate) / 10000);
 export function cnpjValid(s: string) {
   if (!/^[A-Z0-9]{12}\d{2}$/.test(s) || /^(.)\1+$/.test(s)) return false;
   for (const n of [12, 13]) {

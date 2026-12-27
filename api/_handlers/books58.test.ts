@@ -70,6 +70,30 @@ it.skipIf(!db)(
       expect(status).toBe(code);
       return data;
     }
+    const mei = { month: '2026-11' };
+    await call({ ...mei, op: 'settings', regime: 'MEI', version: 0, checks: [] });
+    await call({
+      ...mei,
+      op: 'fiscal78',
+      version: 1,
+      item: {
+        area: 'profile',
+        values: ['Teste', 'SP', 'São Paulo', '8219999', 'Verificar', 'Verificar', '2026-01-01', 'Caixa'],
+      },
+    });
+    await call({
+      ...mei,
+      op: 'mei78',
+      version: 2,
+      report: { amounts: [50000, 0, 0, 0, 0, 0], incidence: 'ISS', employees: false, activity: 'Teste' },
+    });
+    expect(await call({ ...mei, op: 'year78' })).toHaveLength(1);
+    await call({ ...mei, op: 'year78' }, 403, 'other');
+    await call({ ...mei, op: 'das78', date: '2026-12-21', amount: 8605, version: 3 });
+    await call({ ...mei, op: 'das78', date: '2026-12-21', amount: 8605, version: 4 }, 400);
+    await call({ ...mei, op: 'settings', regime: 'Lucro Real', version: 4, checks: [] }, 400);
+    await call({ ...mei, op: 'settings', regime: 'Lucro Real', archiveMei: true, version: 4, checks: [] });
+    expect(await call({ ...mei, op: 'year78' })).toHaveLength(0);
     await call({ op: 'read' }, 403, 'staff');
     await call({ op: 'post', version: 0, rows: [row] });
     await call({ op: 'close', version: 1 }, 400);

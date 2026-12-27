@@ -80,3 +80,40 @@ export function corporate78(irBase: number, csBase: number, months: number) {
   const csll = fraction(BigInt(csBase) * 9n, 100n);
   return { irpj, additional, csll, total: irpj + additional + csll };
 }
+
+// Monthly taxable earnings in 2026 only. Excludes exempt and separately taxed amounts.
+export function irpf78(gross: number, legal: number) {
+  positive(gross, legal);
+  if (legal > gross) throw Error('Dedução acima dos rendimentos');
+  const deduction = Math.max(60720, legal);
+  const base = Math.max(0, gross - deduction);
+  const [bp, parcel] =
+    base <= 242880
+      ? [0, 0]
+      : base <= 282665
+        ? [750, 18216]
+        : base <= 375105
+          ? [1500, 39416]
+          : base <= 466468
+            ? [2250, 67549]
+            : [2750, 90873];
+  const tax = Math.max(0, fraction(BigInt(base) * BigInt(bp), 10000n) - parcel);
+  const reduction = Math.max(
+    0,
+    Math.min(
+      tax,
+      gross <= 500000
+        ? 31289
+        : gross >= 735000
+          ? 0
+          : fraction(97862000000n - 133145n * BigInt(gross), 1000000n),
+    ),
+  );
+  return { base, tax, reduction, net: tax - reduction };
+}
+export function dividends78(value: number, previous: number) {
+  positive(value, previous);
+  const total = value > 5000000 ? fraction(BigInt(value), 10n) : 0;
+  if (previous > total) throw Error('Revise retenções anteriores');
+  return { total, remaining: total - previous };
+}

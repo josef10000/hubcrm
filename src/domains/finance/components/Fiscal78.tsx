@@ -157,6 +157,19 @@ export default function Fiscal78({ book, month, api, run, save }: Props) {
                 ))}
               </>
             )}
+          {area === 'profile' && !editing && !items.length && !book.closed && (
+            <button
+              className={btn}
+              onClick={() => {
+                const copy = Array.from({ length: fields.length }, (_, i) => values[i] || '');
+                copy[1] = 'SP';
+                copy[3] = '8219999';
+                change(copy);
+              }}
+            >
+              Sugerir SP e CNAE de digitador · conferir no CCMEI
+            </button>
+          )}
           {area === 'profile' && archive?.suggestion && <p>Regime no simulador · {archive.suggestion}</p>}
           {items.map((item) => (
             <article key={item.version} className="border-b border-current/10 py-2 break-words">

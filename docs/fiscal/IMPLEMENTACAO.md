@@ -5,7 +5,7 @@ Decisões para uso próprio. O plano original descreve o destino do projeto. Est
 | Ciclo | Entrega utilizável ou contrato | Ainda necessário |
 |---|---|---|
 | 59 | Uma entrada no Financeiro, mesma API e acesso do proprietário | Homologação técnica externa |
-| 60 | Biblioteca com 65 referências, data e impressões digitais quando acessíveis | Revisar conteúdo, termos, legislação municipal e estadual |
+| 60 | Biblioteca com 74 referências, data e impressões digitais quando acessíveis | Revisar conteúdo, termos, legislação municipal e estadual |
 | 61 | Cadastro por organização, CNPJ e mês, CNAE, UF, município, inscrições e regime existente | Verificar dados reais no cadastro oficial e demais estabelecimentos |
 | 62 | Perfil da oferta ou SKU, código fiscal, natureza, destino, referência | Conferência da classificação e combinações por operação |
 | 63 | Regras com fonte, vigência, jurisdição, versão, parecer e alertas | Revisão profissional e casos independentes por regra |

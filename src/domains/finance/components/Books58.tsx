@@ -1,3 +1,5 @@
+import Mei78 from './Mei78';
+import { factor78 } from '@/shared/mei78';
 import Fiscal78 from './Fiscal78';
 import { useState } from 'react';
 import { authFetch } from '@/lib/authFetch';
@@ -28,7 +30,9 @@ const tabs = [
   'Livros e resultados',
   'Tributos',
   'Documentos',
-  'Agente financeiro','Inteligência fiscal',
+  'Agente financeiro',
+  'Inteligência fiscal',
+  'MEI',
 ];
 const codes = Object.keys(accounts);
 function Choice({
@@ -105,6 +109,7 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
       )
     : [];
   const sorted = [...b.entries].sort((a, c) => a.date.localeCompare(c.date));
+  const [archiveMei, allowArchive] = useState(false);
   const dirty = b.regime !== draft.regime || JSON.stringify(b.checks) !== JSON.stringify(draft.checks);
   async function api(body: object) {
     const res = await authFetch('/api/system_handler?action=books58', {
@@ -129,6 +134,8 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
   async function save(op: string, body: object = {}) {
     if (dirty && !['settings', 'read'].includes(op)) throw Error('Salve as conferências antes de continuar.');
     const next: Book = await api({ op, ...body });
+    allowArchive(false);
+    if (op === 'read' && next.regime === 'MEI') choose(tabs[7]);
     assign(next.agentId);
     set(next);
     settings({ regime: next.regime, checks: next.checks });
@@ -139,6 +146,7 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
   function reset() {
     list([]);
     assign('');
+    allowArchive(false);
     load(false);
     set(emptyBook());
     choose(tabs[0]);
@@ -231,7 +239,19 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
             {b.closed ? 'Encerrada · livros bloqueados' : 'Em revisão'} · versão {b.version} ·{' '}
             {b.entries.length} partidas
           </p>
-          {tab===tabs[6]&&<Fiscal78 book={b} month={month} api={api} run={run} save={save}/> }
+          {tab === tabs[7] && (
+            <Mei78
+              key={company + month + b.version}
+              b={b}
+              company={company}
+              month={month}
+              run={run}
+              save={save}
+              api={api}
+              go={(i) => choose(tabs[i])}
+            />
+          )}
+          {tab === tabs[6] && <Fiscal78 book={b} month={month} api={api} run={run} save={save} />}
           {tab === tabs[0] && (
             <>
               <fieldset disabled={b.closed} className="space-y-3">
@@ -269,7 +289,21 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
                     </label>
                   ))}
                 </div>
-                <button className={button} onClick={() => run(() => save('settings', draft))}>
+                {b.mei && draft.regime !== 'MEI' && (
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      checked={archiveMei}
+                      onChange={(e) => allowArchive(e.target.checked)}
+                    />{' '}
+                    Arquivar relatório MEI desta competência e excluir seus valores do acumulado ao mudar o
+                    regime.
+                  </label>
+                )}
+                <button
+                  className={button}
+                  onClick={() => run(() => save('settings', { ...draft, archiveMei }))}
+                >
                   Salvar conferências
                 </button>
                 <p>{report.blockers.join(' · ')}</p>
@@ -332,7 +366,10 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
                         (
                           {
                             access: 'Permissão do agente',
-                            fiscal78:'Revisão fiscal',post: 'Lançamento',
+                            das78: 'Guia DAS do MEI',
+                            mei78: 'Relatório mensal do MEI',
+                            fiscal78: 'Revisão fiscal',
+                            post: 'Lançamento',
                             settings: 'Conferência',
                             close: 'Encerramento',
                             reopen: 'Reabertura',
@@ -503,10 +540,12 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
                   Folha elegível dos 12 meses
                   <input className={field} value={payroll} onChange={(e) => salary(e.target.value)} />
                 </label>
-                {Number(rbt.replace(',', '.')) > 0 && payroll && (
+                {/^\d{1,9}([,.]\d{1,2})?$/.test(rbt) && /^\d{1,9}([,.]\d{1,2})?$/.test(payroll) && (
                   <p>
-                    Fator R indicativo ·{' '}
-                    {((Number(payroll.replace(',', '.')) * 100) / Number(rbt.replace(',', '.'))).toFixed(2)}%
+                    Fator R indicativo · {factor78(cents(rbt), cents(payroll))}% · anexo{' '}
+                    {factor78(cents(rbt), cents(payroll)) >= 28 ? 'III' : 'V'} somente para atividades
+                    sujeitas ao fator. Use folha elegível e receita interna e externa dos 12 meses anteriores.
+                    Em início de atividade, confira o item 8.2.1 do manual PGDAS-D.
                   </p>
                 )}
               </div>
@@ -611,7 +650,12 @@ export default function Books58({ transactions }: { transactions: Transaction[] 
               {b.files.map((f) => (
                 <p key={f.id}>
                   {f.folder} · {f.name} · {f.ref}
-                  {f.invoice&&<span className="block break-all">{f.invoice.outgoing?'Saída':'Entrada'} · {f.invoice.issued} · {brl(f.invoice.cents)} · {f.invoice.key} · assinatura e autorização não verificadas</span>}
+                  {f.invoice && (
+                    <span className="block break-all">
+                      {f.invoice.outgoing ? 'Saída' : 'Entrada'} · {f.invoice.issued} · {brl(f.invoice.cents)}{' '}
+                      · {f.invoice.key} · assinatura e autorização não verificadas
+                    </span>
+                  )}
                 </p>
               ))}
             </>

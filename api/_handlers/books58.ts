@@ -1,3 +1,4 @@
+import { reportSchema } from '../../src/shared/mei78.js';
 import { parseInvoice78, read78, write78 } from './ledger78.js';
 import { key78, validateItem } from '../../src/shared/fiscal78.js';
 import type { VercelResponse } from '@vercel/node';
@@ -49,6 +50,14 @@ export function updateBook(current: Book, b: Record<string, unknown>, month: str
   if (current.version !== b.version) throw Error('Versão desatualizada. Recarregue a competência.');
   if (current.closed && b.op !== 'reopen' && b.op !== 'access') throw Error('Competência encerrada.');
   switch (b.op) {
+    case 'mei78': {
+      const profile = current.fiscal?.find((i) => i.area === 'profile');
+      if (current.regime !== 'MEI' || !profile || profile.values[6].slice(0, 7) > month)
+        throw Error('Confira regime e início das atividades no cadastro.');
+      next.mei = reportSchema.parse(b.report);
+      next.checks = [];
+      break;
+    }
     case 'fiscal78': {
       const item = validateItem(b.item, current.version + 1);
       next.fiscal = [...(current.fiscal || []).filter((x) => key78(x) !== key78(item)), item];
@@ -72,8 +81,16 @@ export function updateBook(current: Book, b: Record<string, unknown>, month: str
       break;
     case 'settings':
       next.regime = z.enum(regimes).parse(b.regime);
+      if (next.regime !== current.regime && current.mei) {
+        if (b.archiveMei !== true) throw Error('Confira o arquivamento do relatório MEI.');
+        delete next.mei;
+        next.checks = [];
+      }
 
-      next.checks = [...new Set(z.array(z.enum(checks)).max(checks.length).parse(b.checks))];
+      next.checks =
+        current.mei && !next.mei
+          ? []
+          : [...new Set(z.array(z.enum(checks)).max(checks.length).parse(b.checks))];
       break;
     case 'post': {
       const rows = z.array(posting).min(1).max(500).parse(b.rows);
@@ -87,8 +104,25 @@ export function updateBook(current: Book, b: Record<string, unknown>, month: str
       next.checks = [];
       break;
     }
+    case 'das78': {
+      if (current.regime !== 'MEI' || current.duties.some((d) => d.name === 'DAS'))
+        throw Error('Confira o regime e os registros de DAS deste mês.');
+      next.duties.push({
+        name: 'DAS',
+        date: z.iso.date().parse(b.date),
+        base: 0,
+        rate: 0,
+        fixed: money.min(1).parse(b.amount),
+        ref: 'DAS-MEI-' + month,
+        paid: false,
+      });
+      next.checks = [];
+      break;
+    }
     case 'duty': {
       const d = duty.parse(b.duty);
+      if (d.name === 'DAS' && current.regime === 'MEI' && current.duties.some((x) => x.name === 'DAS'))
+        throw Error('Confira a guia já registrada.');
       if (next.duties.some((x) => x.ref === d.ref)) throw Error('Referência fiscal repetida.');
       next.duties.push(d);
       next.checks = [];
@@ -128,6 +162,17 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
       .parse(b.month);
     const root = db.collection('organizations').doc(org);
     const ref = root.collection('books58').doc(company + '_' + month);
+    if (b.op === 'year78') {
+      const start = company + '_' + month.slice(0, 5);
+      const results = await root
+        .collection('meiMonths78')
+        .orderBy('__name__')
+        .startAt(start + '01')
+        .endAt(company + '_' + month)
+        .limit(12)
+        .get();
+      return res.json(results.docs.map((d) => d.data()));
+    }
     if (b.op === 'agents') {
       const agents = await root.collection('operationAgents').select('name', 'tools', 'enabled').get();
       return res.json(
@@ -205,6 +250,25 @@ export default async function handler(req: AuthenticatedRequest, res: VercelResp
           id,
         });
         t.create(ref.collection('files').doc(id), { data, hash });
+      }
+      if (current?.mei && !next.mei) {
+        t.create(ref.collection('meiArchive78').doc(String(current.version)), {
+          report: current.mei,
+          uid,
+          at: Date.now(),
+        });
+        t.delete(root.collection('meiMonths78').doc(ref.id));
+      }
+      if (next.mei) {
+        const opening = next.fiscal?.find((i) => i.area === 'profile')?.values[6];
+        if (!opening || opening.slice(0, 7) > month) throw Error('Confira o início das atividades.');
+        t.set(root.collection('meiMonths78').doc(ref.id), {
+          month,
+          opening,
+          version: next.version,
+          closed: next.closed,
+          report: next.mei,
+        });
       }
       const digest = write78(t, ref, next, month);
       if (b.op === 'close')
