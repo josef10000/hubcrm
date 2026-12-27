@@ -1496,3 +1496,6 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Retorno em retorno-pre-149.0 no e7178011. Ver docs/fiscal/HUB188.md. Configuração única por vigência no Financeiro, sem seletor de empresa.
 - Resumo e ano são operações restritas do books58. Agente segue finance.read por competência. Sem transmissão ou integração oficial ativa. Revisar 2027 antes de desbloquear. Relatórios e simulações gerenciais, ZIP privado.
 - Busca reúne diretório, rotas e controles da tela. Consultas paginadas por organização e usuário respeitam privacidade. Manter visíveis os caminhos pela navegação. Na paleta usar MapIcon para o ícone e Map para o índice.
+
+## Hub Media 2.0
+- Tag retorno-pre-driveflin-44308f92. Piloto isolado, instalação manual em integrations/driveflin/README.md. Testado com Wrangler e D1 locais, vídeo sintético e simulação Google. Não considerar credenciais presentes como comprovação de streaming. Conferir /setup/test e reprodução após OAuth. Não usar schema.sql upstream em banco real.

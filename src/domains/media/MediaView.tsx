@@ -1,3 +1,4 @@
+import DrivePilot from './DrivePilot';
 import { SectionNav } from '@/shared/experience/SectionNav';
 import { ServiceMap } from './ServiceMap';
 import { Library17, Scene17 } from './Library17';
@@ -383,6 +384,7 @@ function Admin({ base }: { base: string }) {
           ][i],
         }))}
       />
+      {tab === "infra" && <DrivePilot scope={base}/>}
       <div hidden={tab !== 'infra' && !(tab === '' && b.connected)}>
         <ServiceMap connected={b.connected} health={b.health} go={go} />
       </div>

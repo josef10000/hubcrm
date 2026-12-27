@@ -1,0 +1,55 @@
+app.get("/setup/test", async c=>{
+  c.header("Cache-Control","no-store");
+  const drive=new GoogleDrive(c.env);
+  if(!drive.isConfigured())return c.text("Configure as credenciais do Google Drive no Worker.",503);
+  try{
+    const lib=await c.env.DB.prepare("SELECT FolderId FROM Libraries WHERE Id='pilot'").first<{FolderId:string}>();
+    if(!lib)return c.text("Em /setup cadastre a biblioteca com ID pilot.",409);
+    const {files}=await drive.listFolder(lib.FolderId);
+    const clip=files.find((f:any)=>f.mimeType==='video/mp4');
+    if(!clip)return c.text("Pasta acessível. Coloque um MP4 na raiz da biblioteca.",404);
+    const token=await drive.getAccessToken();
+    const response=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(clip.id)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+token,Range:'bytes=0-511'}});
+    if(response.status!==206){await response.body?.cancel();return c.text("Drive não confirmou leitura parcial.",502);}
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    if(bytes.length!==512||new TextDecoder().decode(bytes.slice(4,8))!=='ftyp')return c.text("Confira o formato do vídeo.",422);
+    return c.text("Google Drive conectado. MP4 encontrado e primeiros 512 bytes verificados. Execute /sync e abra a biblioteca.");
+  }catch{return c.text("Falha ao ler o Drive. Confira a pasta, o consentimento e os segredos do Worker.",502);}
+});
+
+async function tokenKey(env:Bindings){
+  if(!env.MEDIA_KEY || env.MEDIA_KEY.length<32)throw Error('MEDIA_KEY ausente');
+  const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.MEDIA_KEY));
+  return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+}
+async function connectedEnv(env:Bindings){
+  if(!env.MEDIA_KEY||env.GDRIVE_REFRESH_TOKEN)return env;
+  const stored=await env.DB.prepare("SELECT Value FROM Config WHERE Key='HubRefresh2'").first<{Value:string}>();
+  if(!stored)return env;
+  const bytes=Uint8Array.from(atob(stored.Value),x=>x.charCodeAt(0));
+  const token=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await tokenKey(env),bytes.slice(12));
+  return {...env,GDRIVE_REFRESH_TOKEN:new TextDecoder().decode(token)};
+}
+app.get('/setup/connect',async c=>{
+  if(!c.env.GDRIVE_CLIENT_ID||!c.env.GDRIVE_CLIENT_SECRET||!c.env.MEDIA_KEY||c.env.MEDIA_KEY.length<32)return c.text('Configure os segredos Google e MEDIA_KEY.',503);
+  const state=randomHex(32);
+  c.header('Cache-Control','no-store');
+  c.header('Set-Cookie','__Host-hubstate='+state+'; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Lax');
+  const params=new URLSearchParams({client_id:c.env.GDRIVE_CLIENT_ID,redirect_uri:new URL(c.req.url).origin+'/setup/google',response_type:'code',state,scope:'https://www.googleapis.com/auth/drive.readonly',access_type:'offline',prompt:'consent select_account'});
+  return c.redirect('https://accounts.google.com/o/oauth2/v2/auth?'+params);
+});
+app.get('/setup/google',async c=>{
+  c.header('Cache-Control','no-store');
+  c.header('Referrer-Policy','no-referrer');
+  const state=c.req.query('state'),code=c.req.query('code');
+  const cookie=c.req.header('cookie')?.split(';').map(x=>x.trim());
+  c.header('Set-Cookie','__Host-hubstate=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax');
+  if(!state||!code||!cookie?.includes('__Host-hubstate='+state))return c.text('Autorização inválida ou expirada. Reinicie a conexão.',400);
+  const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({code,client_id:c.env.GDRIVE_CLIENT_ID,client_secret:c.env.GDRIVE_CLIENT_SECRET,redirect_uri:new URL(c.req.url).origin+'/setup/google',grant_type:'authorization_code'})});
+  const data=await res.json<{refresh_token?:string;scope?:string}>();
+  if(!res.ok||!data.refresh_token||data.scope!=='https://www.googleapis.com/auth/drive.readonly')return c.text('O Google não confirmou acesso somente leitura. Revise o consentimento.',403);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const box=await crypto.subtle.encrypt({name:'AES-GCM',iv},await tokenKey(c.env),new TextEncoder().encode(data.refresh_token));
+  await c.env.DB.prepare("INSERT OR REPLACE INTO Config(Key,Value) VALUES('HubRefresh2',?)").bind(btoa(String.fromCharCode(...iv,...new Uint8Array(box)))).run();
+  return c.redirect('/setup');
+});

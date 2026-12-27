@@ -1,0 +1,41 @@
+name: Hub Media • DriveFlin
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: hub-media-pilot
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: hub-media-pilot
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Preparar versão isolada
+        run: |
+          git clone --no-checkout https://github.com/samucamg/DriveFlin.git pilot
+          cd pilot
+          git checkout --detach b074ee937b7afc736c0cef61a71ae88020fa9fff
+          cp ../integrations/driveflin/dependencies.json package-lock.json
+          npm ci --ignore-scripts --no-audit
+          node ../integrations/driveflin/prepare.mjs
+          node_modules/.bin/tsc --noEmit
+          node_modules/.bin/wrangler deploy --dry-run
+      - name: Provisionar D1 e publicar o servidor
+        working-directory: pilot
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          MEDIA_KEY: ${{ secrets.MEDIA_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          PILOT_DATABASE_ID: ${{ vars.PILOT_DATABASE_ID }}
+        run: node ../integrations/driveflin/publish.mjs

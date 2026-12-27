@@ -1,0 +1,33 @@
+# Hub Media 2.0 · Piloto sem VPS
+
+O Hub administra o endereço e consulta o estado. O cinema roda em outro domínio com autenticação própria. O provedor continua sendo o [DriveFlin](https://github.com/samucamg/DriveFlin/tree/b074ee937b7afc736c0cef61a71ae88020fa9fff), MIT, © 2026 DriveFlin Contributors. O processo mantém a licença no clone. O cliente web vem do servidor de demonstração Jellyfin usado pelo projeto. Antes de usar dados sensíveis, hospede uma versão do cliente que você revisou e configure JELLYFIN_WEB_URL. Mantenha o teste restrito a uma conta sem dados pessoais e mídia própria ou autorizada.
+
+## Configuração única pelo navegador
+
+1. Em [Workers e Pages](https://dash.cloudflare.com/), habilite o subdomínio workers.dev. Reserve o nome livre hub-media-pilot. Copie o Account ID. Crie um [token novo](https://dash.cloudflare.com/profile/api-tokens), restrito à conta, com permissão de editar Workers Scripts e D1. O piloto utiliza o domínio workers.dev padrão, sem rota DNS. Não reutilize chaves expostas em chat.
+2. Ative a [API Google Drive](https://console.cloud.google.com/apis/library/drive.googleapis.com). No [Google Auth Platform](https://console.cloud.google.com/auth/clients) configure o consentimento, adicione a conta dedicada como usuário de teste e crie cliente **Aplicativo da Web**. URI de redirecionamento autorizada exata, substituindo SEU-SUBDOMINIO, sem barra final:
+
+   `https://hub-media-pilot.SEU-SUBDOMINIO.workers.dev/setup/google`
+
+   O escopo drive.readonly permite ler o Drive inteiro da conta que autorizar. Compartilhe apenas a pasta de teste como leitor com essa conta. Em modo de teste o Google pode expirar o refresh token em sete dias.
+3. Em [Environments](https://github.com/josef10000/hubcrm/settings/environments), crie **hub-media-pilot**, restrito à main, e adicione os segredos abaixo. Também é possível usar [Actions secrets](https://github.com/josef10000/hubcrm/settings/secrets/actions) do repositório, com alcance maior. Use um gerenciador de senhas. Nunca insira chaves na URL do painel.
+
+| Segredo | Valor |
+|---|---|
+| CLOUDFLARE_ACCOUNT_ID | Identificador da conta |
+| CLOUDFLARE_API_TOKEN | Token novo da etapa 1 |
+| GDRIVE_CLIENT_ID | ID do cliente web |
+| GDRIVE_CLIENT_SECRET | Segredo do cliente web |
+| ADMIN_PASSWORD | Senha inicial única de pelo menos 20 caracteres aleatórios |
+| MEDIA_KEY | Chave independente, pelo menos 32 caracteres aleatórios. Mantenha uma cópia segura |
+| TMDB_API_KEY | Opcional para metadados |
+
+4. Execute [Run workflow](https://github.com/josef10000/hubcrm/actions/workflows/driveflin.yml) em main. A instalação é manual para impedir publicação do servidor em cada mudança do Hub. Ela cria D1 separado, publica o Worker com segredos e registra o UUID do D1 no resumo. Guarde esse UUID na variável de ambiente GitHub PILOT_DATABASE_ID para novas execuções. Nunca informe o ID do banco principal. Não aplique o schema.sql original, que apaga tabelas. Não há cron nem cópia de segredos em KV.
+5. Em [Mídia → Infraestrutura](https://hubcrm.hubsymples.com.br/media/infra), cole a origem https do Worker, verifique e salve. Clique em **Autorizar Google**. Entre como admin com a senha criada. Selecione a conta de teste. O callback salva o token de renovação cifrado no D1. A chave fica no Worker. O link ao Cofre é para administração manual. Não há sincronização automática com o Cofre. A senha de bootstrap só cria o usuário na primeira execução. Depois altere pelo painel do servidor.
+6. Em /setup crie uma biblioteca com identificador pilot, nome Cinema e o ID da pasta depois de /folders/ na URL do Drive. Mantenha o MP4 na raiz da pasta. Retorne ao Hub e clique em **Verificar e salvar**, **Validar vídeo** e, depois de confirmar a leitura, **Sincronizar**. Abra a origem do Worker em outra guia para assistir. Teste avanço, retomada e reprodução no dispositivo real. A verificação de 512 bytes confirma acesso parcial, não certifica a decodificação ou o filme completo.
+
+## Limites e encerramento
+
+A reprodução é direta. Não há transcodificação nem suporte Hetzner neste piloto. Uploads e backups no Drive exigiriam permissões de escrita e ficam fora do escopo. Observe quotas, custos, condições do Google e [termos da Cloudflare](https://www.cloudflare.com/service-specific-terms-application-services/) antes de usar para streaming frequente. O acesso ao Worker é público na internet com login da aplicação. Não use para exposição pública do acervo.
+
+Para desligar, revogue a conexão em [Conta Google](https://myaccount.google.com/connections), desative o Worker na Cloudflare, revogue o token de implantação e remova o endereço no Hub. A tag de retorno do Hub não apaga serviços externos nem o banco. Antes de excluir o D1 confirme o UUID exclusivo do piloto.
