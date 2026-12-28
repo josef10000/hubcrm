@@ -115,7 +115,7 @@ type Page150={page:number;count:number}
 function usePaging150(kind:"play"|"music"){
  const [page,jump]=useState(1),[size,resize]=useState(kind==="play"?24:25)
  const [text,search]=useState(""),[query,apply]=useState(""),[sort,order]=useState("title"),[filter,choose]=useState("")
- useEffect(()=>{const id=setTimeout(()=>{apply(text.trim());jump(1)},300);return()=>clearTimeout(id)},[text])
+ useEffect(()=>{if(text.trim()===query)return;const id=setTimeout(()=>{apply(text.trim());jump(1)},300);return()=>clearTimeout(id)},[text,query])
  const params={action:"page150",kind,page,size,query,filter,sort}
  function controls(data?:Page150){
   const current=data?.page||1,total=data?.count||0,last=Math.max(1,Math.ceil(total/size))
