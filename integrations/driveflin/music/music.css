@@ -8,7 +8,7 @@ header,nav,.row,#transport,footer,.bar,#now,.song,.brand{display:flex;align-item
 header{justify-content:space-between;position:sticky;top:0;background:#100e15de;backdrop-filter:blur(22px);padding:14px 4vw;z-index:3}
 nav,.row{flex-wrap:wrap}nav button,.brand,.song button,#transport button,#now{background:none}.brand{gap:5px;padding:0;font-size:1.35rem;letter-spacing:-.06em;font-weight:850;white-space:nowrap}.brand img{width:42px;margin-right:6px}.brand em{font-weight:450;font-style:normal;color:var(--accent)}
 nav button{font-size:.92rem;color:#bfb7c7;padding:9px 12px}nav button[aria-current=true]{color:#fff;background:#ffffff15}
-main{width:min(92%,1550px);margin:2vh auto 150px}
+main{width:min(92%,1550px);margin:2vh auto 0;padding-bottom:calc(16px + var(--nav-space,0px) + var(--player-space,0px))}
 .hero{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;min-height:clamp(340px,46vh,600px);padding:clamp(24px,5vw,90px);border-radius:30px;background:linear-gradient(115deg,#211428,#622641 64%,#d15550)}
 .hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#170e22e0,transparent 90%)}
 .hero>div:first-child{width:62%}.hero p{max-width:42ch;margin:1em 0 1.6em;color:#efe4ed}.eyebrow{font-size:.73rem;letter-spacing:.18em;font-weight:750;text-transform:uppercase;color:#ffcfaf}
@@ -30,7 +30,7 @@ dialog.stage{width:100vw;height:100dvh;max-width:none;max-height:none;border:non
 .vinyl .cover{border-radius:50%;animation:spin 12s linear infinite;border:clamp(30px,7vw,125px) solid #141019;outline:2px solid #ffffff29}
 @keyframes spin{to{transform:rotate(360deg)}}.stage .row{justify-content:center}canvas{width:min(560px,90%);height:65px}#line{white-space:pre-line;font-size:1.35rem;max-height:6em;overflow:auto}
 @media(max-width:970px){header{flex-wrap:wrap}nav{order:3;width:100%;justify-content:center}#transport{gap:3px}.bar{position:absolute;bottom:7px;inset-inline:4%}#now{width:45%}}
-@media(max-width:650px){header{padding:9px 4%}nav{position:fixed;bottom:0;left:0;flex-wrap:nowrap;gap:0;background:#100e15;padding:7px 0 calc(8px + env(safe-area-inset-bottom))}header{backdrop-filter:none;background:#110e16}nav button{font-size:.75rem;padding:12px 6px}.hero{min-height:340px;border-radius:22px;padding:22px}.hero>div:first-child{width:100%}.hero:before{background:linear-gradient(90deg,#130a1ac9,#1d0c204d)}.disc{width:95%;right:-40%;top:-10%}footer{bottom:calc(54px + env(safe-area-inset-bottom));padding:7px 3% 28px;gap:0}#now{width:48%}#transport button{padding:9px;font-size:1rem}.cover{height:38px}.song button{padding:8px}.song{gap:4px}.grid{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.tile{font-size:1rem;padding:13px}.brand{font-size:1.1rem}.brand img{width:34px}main{margin-bottom:175px}#who{max-width:37%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage .cover{margin-top:9vh}}
+@media(max-width:650px){header{padding:9px 4%}nav{position:fixed;bottom:0;left:0;flex-wrap:nowrap;gap:0;background:#100e15;padding:7px 0 calc(8px + env(safe-area-inset-bottom))}header{backdrop-filter:none;background:#110e16}nav button{font-size:.75rem;padding:12px 6px}.hero{min-height:340px;border-radius:22px;padding:22px}.hero>div:first-child{width:100%}.hero:before{background:linear-gradient(90deg,#130a1ac9,#1d0c204d)}.disc{width:95%;right:-40%;top:-10%}footer{bottom:var(--nav-space,0px);padding:7px 3% 28px;gap:0}#now{width:48%}#transport button{padding:9px;font-size:1rem}.cover{height:38px}.song button{padding:8px}.song{gap:4px}.grid{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.tile{font-size:1rem;padding:13px}.brand{font-size:1.1rem}.brand img{width:34px}#who{max-width:37%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage .cover{margin-top:9vh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 time{white-space:nowrap;flex:none}
@@ -58,7 +58,7 @@ dialog.stage .cover{position:relative}
 dialog.stage canvas.scenery{position:fixed;inset:0;z-index:-1;width:100vw;height:100dvh;opacity:.64;pointer-events:none}
 dialog.stage[data-room]:before{display:none}
 dialog.stage h2,dialog.stage p{text-shadow:0 1px 8px #000}
-@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding-bottom:env(safe-area-inset-bottom)}nav button{font-size:11px;white-space:normal;min-height:36px;padding:3px}footer{bottom:calc(75px + env(safe-area-inset-bottom))}main{padding-bottom:260px}}
+@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding-bottom:env(safe-area-inset-bottom)}nav button{font-size:11px;white-space:normal;min-height:36px;padding:3px}footer{bottom:var(--nav-space,0px)}}
 
 /* Music 50 — primary navigation, music artwork and playback surfaces */
 :root{--accent:#ff7966;--base:#0b0b0e;--panel:#19191d;--muted:#b2b2bc}
@@ -105,7 +105,7 @@ footer{background:linear-gradient(100deg,var(--tint),#151518 65%);padding:14px 4
 .wrap50{padding:6%;margin-bottom:28px;border-radius:22px;background:linear-gradient(110deg,#522441,#aa4335)}
 meter{width:100%;accent-color:var(--accent)}
 @media(max-width:750px){
-header{backdrop-filter:none;padding:12px 4vw}main{margin-top:7px;padding-bottom:185px}
+header{backdrop-filter:none;padding:12px 4vw}main{margin-top:7px}
 nav{display:grid;width:100%;position:fixed;inset:auto 0 0;grid-template-columns:repeat(4,1fr);gap:0;padding:5px 0 calc(6px + env(safe-area-inset-bottom));background:var(--base)}
 nav button{padding:8px 0;flex-direction:column;gap:4px;font-size:.7rem;border-radius:0}
 nav button[aria-current=true]{color:var(--accent);background:none}
@@ -119,7 +119,7 @@ nav button[aria-current=true]{color:var(--accent);background:none}
 .sleeve50 .cover{font-size:2rem}
 .quick50{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 20px}.quick50 button{gap:7px;font-size:.76rem}.quick50 .cover{height:47px}.quick50 small{font-size:.66rem}
 .song{gap:6px;padding:5px 0}.song .text b{font-size:.87rem}.song small{font-size:.76rem}
-footer{bottom:calc(69px + env(safe-area-inset-bottom));padding:9px 3% 22px;gap:0}
+footer{bottom:var(--nav-space,0px);padding:9px 3% 22px;gap:0}
 #transport{gap:1px}#transport button{width:34px;height:36px;font-size:.94rem}#now{width:46%;gap:4px}
 #now .cover{height:35px}.bar{position:absolute;inset:auto 4% 2px;display:flex;font-size:10px}
 .album50 h1{font-size:1.45rem}.album50>button{width:35%}.album50 button{font-size:.75rem;padding:7px}
@@ -148,3 +148,6 @@ body:has(dialog.blind50[open]) footer{visibility:hidden}
 .imports54 summary{cursor:pointer;padding:10px 0;font-weight:650;border-top:1px solid #ffffff1f}
 .imports54 li{padding:6px 0}
 .imports54 li small{display:block}
+
+html{scroll-padding-bottom:calc(16px + var(--nav-space,0px) + var(--player-space,0px))}
+main > :last-child{margin-bottom:0}

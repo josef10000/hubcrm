@@ -792,3 +792,17 @@ function checkpoint(){
 }
 setInterval(checkpoint,20000)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
+
+// Keep the last row above the visible controls, including safe-area padding.
+function syncBottomBars(){
+ const root=document.documentElement
+ for(const [selector,prop] of [['nav','--nav-space'],['footer','--player-space']]){
+  const el=document.querySelector(selector)
+  const height=getComputedStyle(el).position==='fixed'?el.getBoundingClientRect().height:0
+  root.style.setProperty(prop,Math.ceil(height)+'px')
+ }
+}
+const bottomBars=new ResizeObserver(syncBottomBars)
+for(const el of document.querySelectorAll('nav,footer'))bottomBars.observe(el)
+window.addEventListener('resize',syncBottomBars)
+syncBottomBars()
