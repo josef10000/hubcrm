@@ -56,12 +56,13 @@ export function library(sql, b) {
     total: run("SELECT COUNT(*) AS n FROM songs")[0].n,
   };
 }
-export async function search(key, query) {
+export async function search(key, query, count, video) {
   if (!key)
     throw Error(
       "Busca externa aguardando chave do YouTube. Cole o link abaixo.",
     );
   const call = async (path, params) => {
+    count(path);
     const r = await fetch(
       "https://www.googleapis.com/youtube/v3/" +
         path +
@@ -72,14 +73,16 @@ export async function search(key, query) {
     if (!r.ok) throw Error("YouTube indisponível ou cota esgotada.");
     return (await r.json()).items;
   };
-  const ids = await call("search", {
-    part: "id",
-    type: "video",
-    videoEmbeddable: "true",
-    videoSyndicated: "true",
-    maxResults: 8,
-    q: query + " karaoke",
-  });
+  const ids = video
+    ? [{ id: { videoId: video } }]
+    : await call("search", {
+        part: "id",
+        type: "video",
+        videoEmbeddable: "true",
+        videoSyndicated: "true",
+        maxResults: 8,
+        q: query + " karaoke",
+      });
   if (!ids.length) return { items: [] };
   const videos = await call("videos", {
     part: "snippet,contentDetails,status",

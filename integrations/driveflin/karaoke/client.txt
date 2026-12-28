@@ -445,6 +445,7 @@ document.onclick = async (e) => {
     [
       "page",
       "youtube",
+      "more251",
       "pick",
       "delete",
       "rename",
@@ -772,7 +773,8 @@ function syncTime() {
 function catalogUI() {
   return `<section class="card songbook"><strong>Repertório da casa</strong><h2>O que vamos cantar?</h2><input id="query" type="search" placeholder="Música, artista ou canal" aria-label="Pesquisar repertório"><div class="row"><select id="sort250" aria-label="Ordenar"><option value="uses">Mais pedidas</option><option value="recent">Recentes</option><option value="az">A – Z</option></select>${btn("youtube", "Buscar no YouTube")}</div><div id="matches" aria-live="polite"></div></section>`;
 }
-async function library250(offset = 0, external = false) {
+async function library250(offset = 0, external = false, more = false) {
+  clearTimeout(delay250);
   const node = $("matches");
   if (!node) return;
   offset250 = offset;
@@ -781,13 +783,16 @@ async function library250(offset = 0, external = false) {
   try {
     const data = await api(external ? "youtube" : "catalog", {
       query: $("query").value,
+      more,
       sort: $("sort250").value,
       offset,
     });
     if (serialNo !== serial) return;
+    const localMatch = data.source === "catalog";
+    if (localMatch) external = false;
     songRows = data.items;
     node.innerHTML =
-      `<p>${external ? "YouTube" : data.total + " vídeos salvos · sem duplicatas"}</p>` +
+      `<p>${localMatch ? "Encontramos no repertório · nenhuma busca externa" : external ? (data.source === "cache" ? "YouTube · resultados em cache" : "YouTube · nova busca") : data.total + " vídeos salvos · sem duplicatas"}</p>` +
       songRows
         .map(
           (x, i) =>
@@ -798,7 +803,8 @@ async function library250(offset = 0, external = false) {
         ? "<p>Cole um link no formulário para começar.</p>"
         : "") +
       (offset ? btn("page", "Anterior", offset - 12) : "") +
-      (data.more ? btn("page", "Próxima", offset + 12) : "");
+      (data.more ? btn("page", "Próxima", offset + 12) : "") +
+      (localMatch ? btn("more251", "Ver outras versões no YouTube") : "");
   } catch (e) {
     node.textContent = e.message;
   }
@@ -905,7 +911,7 @@ function console250() {
     chorus: "Todo mundo canta",
     battle: "Batalha",
   };
-  return `<details class="desk"><summary>Mesa de controle</summary>${s.host === s.me ? btn("keycopy", "Código privado do repertório") : ""}${btn("roulette", "Sortear dueto") + btn("shuffle", "Sortear faixa pronta")}<p>As opções destacadas estão ativas.</p><div class="row">${Object.entries(
+  return `<details class="desk"><summary>Mesa de controle</summary><section id="usage251" aria-live="polite"></section>${s.host === s.me ? btn("keycopy", "Código privado do repertório") : ""}${btn("roulette", "Sortear dueto") + btn("shuffle", "Sortear faixa pronta")}<p>As opções destacadas estão ativas.</p><div class="row">${Object.entries(
     options,
   )
     .map(([k, v]) => btn(k, v, "", s[k] ? "primary" : ""))
@@ -981,6 +987,7 @@ function tvReport(state) {
   act("report", { id: s.current.id, state, position, duration });
 }
 async function extra250(a, id) {
+  if (a === "more251") return library250(0, true, true);
   if (a === "page" || a === "youtube")
     return library250(+id || 0, a === "youtube");
   if (a === "pick") {
@@ -1075,3 +1082,44 @@ function eta250() {
     " min"
   );
 }
+
+async function usage251() {
+  const box = $("usage251");
+  if (!box || !box.closest("details").open || document.hidden || !host())
+    return;
+  try {
+    const u = await api("usage");
+    box.innerHTML =
+      "<strong>YouTube · hoje</strong><h2>" +
+      u.search +
+      " de " +
+      u.limit +
+      ' buscas</h2><progress aria-label="Buscas externas" value="' +
+      u.search +
+      '" max="' +
+      u.limit +
+      '"></progress><div class="two"><div><b>' +
+      u.hits +
+      "</b><small>Buscas no cache</small></div><div><b>" +
+      u.videos +
+      " / " +
+      u.detailsLimit +
+      "</b><small>Consultas de detalhes</small></div></div><p>" +
+      (u.search >= u.limit
+        ? "Limite atingido. Use o repertório, o cache ou cole um link."
+        : u.search >= 80
+          ? "Poucas buscas restantes. Priorize o repertório."
+          : "O repertório salvo não consome buscas.") +
+      "</p><small>Estimativa do Karaokê em todas as salas desde a ativação. Outros apps podem usar a mesma cota. Reinicia à meia-noite do Pacífico.</small>";
+  } catch {
+    box.textContent = "Consumo temporariamente indisponível.";
+  }
+}
+document.addEventListener(
+  "toggle",
+  (e) => {
+    if (e.target.matches(".desk[open]")) usage251();
+  },
+  true,
+);
+setInterval(usage251, 60000);

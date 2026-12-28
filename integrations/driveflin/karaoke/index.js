@@ -1,4 +1,5 @@
-import { library, search } from "./catalog.js";
+import { library } from "./catalog.js";
+import { Meter, normalize } from "./quota.js";
 import page from "./page.html";
 import client from "./client.txt";
 import qr from "./qr.txt";
@@ -131,9 +132,28 @@ export class Room {
     });
   }
   async alarm() {
+    if (await this.db.get("meter251")) {
+      this.meter ??= new Meter(this.db.sql, this.env.YOUTUBE_API_KEY);
+      this.meter.purge();
+      if (this.meter.run("SELECT 1 FROM cache251 LIMIT 1").length)
+        await this.db.setAlarm(Date.now() + 3600000);
+      return;
+    }
     this.s = null;
     this.broadcast();
     await this.db.deleteAll();
+  }
+  async youtube(b) {
+    const ns = this.env.ROOMS;
+    const r = await ns
+      .get(ns.idFromName("meter251"))
+      .fetch("https://local/meter", {
+        method: "POST",
+        body: JSON.stringify(b),
+      });
+    const result = await r.json();
+    if (result.error) fail(result.error);
+    return result;
   }
   async book(b) {
     const ns = this.env.ROOMS;
@@ -155,6 +175,25 @@ export class Room {
       return new Response(null, { status: 101, webSocket: client });
     }
     const body = await req.text();
+    if (new URL(req.url).pathname === "/meter") {
+      try {
+        this.meter ??= new Meter(this.db.sql, this.env.YOUTUBE_API_KEY);
+        if (!(await this.db.getAlarm())) {
+          await this.db.put("meter251", true);
+          await this.db.setAlarm(Date.now() + 3600000);
+        }
+        return json(await this.meter.handle(JSON.parse(body)));
+      } catch (e) {
+        return json(
+          {
+            error: /^(Escolha|Limite|YouTube|Busca externa)/.test(e.message)
+              ? e.message
+              : "Consulta indisponível. Tente novamente.",
+          },
+          400,
+        );
+      }
+    }
     if (new URL(req.url).pathname === "/library")
       return json(library(this.db.sql, JSON.parse(body)));
     return this.ctx.blockConcurrencyWhile(async () => {
@@ -172,22 +211,30 @@ export class Room {
       this.s = structuredClone(old);
       try {
         if (this.s && !this.s.book) this.s.book = id();
-        if (["catalog", "delete", "rename", "youtube", "add"].includes(b.a)) {
+        if (
+          ["usage", "catalog", "delete", "rename", "youtube", "add"].includes(
+            b.a,
+          )
+        ) {
           const view = this.view(b.token);
           if (!view.me) fail("Entre pelo celular.");
+          if (b.a === "usage") {
+            if (view.me !== view.host && view.me !== view.co)
+              fail("Somente a administração da sala.");
+            return json(await this.youtube({ op: "usage" }));
+          }
           if (b.a === "youtube") {
-            if (!this.env.YOUTUBE_API_KEY)
-              fail(
-                "Busca externa aguardando chave do YouTube. Cole o link abaixo.",
-              );
-            if (Date.now() - this.lastApi < 10000 || clean(b.query).length < 3)
-              fail(
-                "Digite pelo menos três letras e aguarde dez segundos entre buscas.",
-              );
-            this.lastApi = Date.now();
-            return json(
-              await search(this.env.YOUTUBE_API_KEY, clean(b.query, 90)),
-            );
+            const query = clean(b.query, 90);
+            if (normalize(query).length < 3)
+              fail("Digite pelo menos três letras.");
+            const local = await this.book({
+              op: "catalog",
+              query,
+              sort: b.sort,
+            });
+            if (local.items.length && b.more !== true)
+              return json({ ...local, source: "catalog" });
+            return json(await this.youtube({ op: "search", query }));
           }
           if (b.a !== "add") {
             if (b.a !== "catalog" && view.me !== view.host)
@@ -212,30 +259,11 @@ export class Room {
           }
           if (!found && this.env.YOUTUBE_API_KEY)
             try {
-              const r = await fetch(
-                "https://www.googleapis.com/youtube/v3/videos?part=snippet,status,contentDetails&id=" +
-                  b.video +
-                  "&key=" +
-                  encodeURIComponent(this.env.YOUTUBE_API_KEY),
-                { signal: AbortSignal.timeout(4000) },
-              );
-              if (r.ok) {
-                const v = (await r.json()).items?.[0];
-                if (
-                  !v?.status?.embeddable ||
-                  v.snippet.liveBroadcastContent !== "none"
-                )
-                  throw Error(
-                    "Escolha um vídeo gravado que permita reprodução externa.",
-                  );
-                b.title = clean(b.title, 90) || v.snippet.title;
-                b.channel = v.snippet.channelTitle;
-                const [, h, m, sec] =
-                  v.contentDetails.duration.match(
-                    /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/,
-                  ) || [];
-                b.duration = (+h || 0) * 3600 + (+m || 0) * 60 + (+sec || 0);
-              }
+              const [v] = (await this.youtube({ op: "video", video: b.video }))
+                .items;
+              b.title = clean(b.title, 90) || v.title;
+              b.channel = v.channel;
+              b.duration = v.duration;
             } catch (e) {
               if (e.message.startsWith("Escolha")) throw e;
             }
