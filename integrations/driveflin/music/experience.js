@@ -784,7 +784,20 @@ function page95(a,v){
  document.body.style.setProperty('--personal',/^#[a-f0-9]{6}$/i.test(color)?color:'#ff846c')
  const nav=$('nav')
  nav.querySelector('.rail95')?.remove()
- nav.insertAdjacentHTML('beforeend','<div class="rail95">'+btn('likes','Favoritas')+btn('offline','Downloads')+btn('studio75','Sua sala')+'<hr>'+btn('lists','Playlists')+Object.keys(state).filter(k=>k.startsWith('list-')).map(k=>btn('collection',state[k].name,k)).join('')+'</div>')
+ const railButton=(action,label,d,info)=>'<button data-a="'+action+'" aria-current="'+(a===action)+'"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg><span>'+label+'</span><small>'+info+'</small></button>'
+ const lists=Object.keys(state).filter(k=>k.startsWith('list-')&&state[k]?.name).map(k=>{
+ const item=state[k],track=(item.ids||[]).map(id=>byId.get(id)).find(Boolean)
+ return '<button class="mix251" aria-current="'+(a==='collection'&&k===v)+'" data-a="collection" data-v="'+esc(k)+'" title="'+esc(item.name)+'">'+(track?cover(track):'<i aria-hidden="true">♫</i>')+'<span>'+esc(item.name)+'</span></button>'
+ }).join('')
+ nav.insertAdjacentHTML('beforeend','<div class="rail95"><hr><strong>Sua coleção</strong>'+
+ railButton('likes','Favoritas','M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z',likes.length)+
+ railButton('offline','Downloads','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5','')+
+ railButton('studio75','Sua sala','M4 10a8 8 0 0 1 16 0v9h-4v-8h4M4 11h4v8H4Z',current?'Ativa':'')+
+ '<hr><button class="lists251" data-a="lists" aria-current="'+(a==='lists')+'">Playlists</button>'+lists+'</div>')
+ if(matchMedia('(min-width:1100px)').matches&&window.caches)caches.open('downloads15').then(c=>c.keys()).then(keys=>{
+ const count=nav.querySelector('[data-a="offline"] small')
+ if(count)count.textContent=keys.filter(k=>new URL(k.url).pathname.startsWith('/_blob/')).length
+ }).catch(()=>{})
  rail95()
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
@@ -898,7 +911,7 @@ function rail95(){
  if(!nav||!nav.querySelector('[data-a=home]'))return
  const width=Math.min(300,Math.max(188,+localStorage.getItem('width95')||220))
  document.body.style.setProperty('--side95',width+'px')
- nav.querySelector('.rail95')?.insertAdjacentHTML('beforeend','<label>Largura<input type="range" min="188" max="300" value="'+width+'" aria-label="Largura do menu"></label>')
+ nav.querySelector('.rail95')?.insertAdjacentHTML('beforeend','<details><summary>Ajustar largura</summary><label>Largura<input type="range" min="188" max="300" value="'+width+'" aria-label="Largura do menu"></label></details>')
  const range=nav.querySelector('.rail95 input')
  if(range)range.oninput=()=>{localStorage.setItem('width95',range.value);document.body.style.setProperty('--side95',range.value+'px')}
  if(!nav.querySelector('.fold95')){

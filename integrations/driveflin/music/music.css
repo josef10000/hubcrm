@@ -610,3 +610,24 @@ dialog.studio152 .head75 h2{margin:0;font-size:clamp(1rem,4.4vw,1.36rem)}
 dialog.stage.room152[open]{overflow-x:clip}
 dialog.stage.room152.words95 .right152 .libretto151{width:100%;max-width:100%;min-width:0}
 dialog.room152 .verses151 button{transition:color 60ms linear}dialog.room152 .verses151 button[aria-current]{transition:none}
+
+/* Desktop library */
+@media(min-width:1100px){
+ body:not(.compact95) nav:not([hidden]){padding:14px 12px 142px;background:#0e0e12;color:#fbfbfe;gap:4px;scrollbar-width:thin;scrollbar-color:#393941 transparent;overscroll-behavior:contain}
+ body:not(.compact95) nav button{background:transparent;color:#eeeef3;border:0;box-shadow:none;min-height:40px;gap:12px;padding:8px 13px;font:600 14px/1.25 system-ui,sans-serif;border-radius:12px;min-width:0;flex:none}
+ body:not(.compact95) nav button:hover,body:not(.compact95) nav button[aria-current=true]{color:white;background:#222228}
+ body:not(.compact95) nav>button[data-a=new50]{background:#fff;color:#111116;border-radius:32px;justify-content:center;margin:14px 0 4px;gap:7px}
+ body:not(.compact95) nav>button[data-a=new50]:hover{background:#ececf1}
+ nav>button[data-a=new50] svg{width:17px}
+ nav .rail95{margin:0;gap:3px;flex:none}
+ nav .rail95 hr{margin:10px 0;border-color:#2c2c33}
+ nav .rail95 strong,body:not(.compact95) nav .lists251{padding:6px 12px;color:#cacbd3;font-size:12px;font-weight:600;min-height:30px}
+ nav .rail95 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ nav .rail95 small{margin-left:auto;font-size:12px;color:#dddde5}
+ nav .rail95 svg{flex:none}
+ body:not(.compact95) nav .mix251{font-weight:450;padding:5px 11px;gap:10px}
+ nav .mix251 .cover,nav .mix251 i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:6px;margin:0;overflow:hidden;font-size:15px}
+ nav .mix251 i{background:linear-gradient(120deg,#794161,#34284f)}
+ nav .rail95 details{font-size:12px;margin:12px;color:#bdbdc8}
+ nav .rail95 summary{cursor:pointer}
+}
