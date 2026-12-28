@@ -48,7 +48,7 @@ Em Biblioteca → Identificar músicas, revise as sugestões ou use Reconhecer m
 
 No Worker hub-media-pilot, configure ACOUSTID_CLIENT como segredo com a chave do aplicativo registrado em https://acoustid.org/new-application. A chave pessoal de https://acoustid.org deve ficar separada em ACOUSTID_USER. Nunca coloque essas credenciais no cliente. Em caso de erro 4 confira a chave do aplicativo, publique a alteração e tente novamente pelo menu da faixa.
 
-A aplicação automática exige uma correspondência inequívoca com pontuação de pelo menos 95. De 75 a 94, revise a sugestão. Edições manuais têm prioridade. A análise em segundo plano depende da aba aberta, do perfil proprietário ativo, do modo privado desligado e da economia de dados desativada. Para limitar o tráfego, a análise automática tem orçamento de 45 MB e a manual de 250 MB. Arquivos acima de 32 MB ficam fora da análise de áudio.
+A aplicação automática exige uma correspondência inequívoca com pontuação de pelo menos 90. De 75 a 89, revise a sugestão. Edições manuais têm prioridade. A análise em segundo plano depende da aba aberta, do perfil proprietário ativo, do modo privado desligado e da economia de dados desativada. Para limitar o tráfego, a análise automática tem orçamento de 45 MB e a manual de 250 MB. Arquivos acima de 32 MB ficam fora da análise de áudio.
 
 Execute test-recognition.mjs com as amostras locais indicadas no script. Execute test-matching-api.mjs apenas com banco descartável, pois o teste edita uma faixa.
 

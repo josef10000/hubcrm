@@ -111,7 +111,7 @@ function choose51(rows){
  const best=rows[0]
  if(!best)return null
  const ambiguous=rows.some(x=>x!==best&&x.confidence>=best.confidence-4&&(x.release!==best.release||key51(x.artist+x.title)!==key51(best.artist+best.title)||x.recording!==best.recording||x.album!==best.album))
- return {...best,confidence:ambiguous?Math.min(94,best.confidence):best.confidence}
+ return {...best,confidence:ambiguous?Math.min(89,best.confidence):best.confidence}
 }
 async function autoCover51(t,match){
  if(t.picture||t.folderArt||t.manual)return
@@ -194,32 +194,35 @@ async function inspect51(t,force=false){
    if(audioHit&&audioHit.confidence>=(best?.confidence||0)){
     rows=viable;best=audioHit
     if(best.confidence<95&&fp.recheck&&unambiguous52(best,viable,fp.duration)){
-     const second=await fp.recheck()
+     try{const second=await fp.recheck()
      await sleep51(1100)
      const check=await call('acoustic',{id:t.id,duration:fp.duration,fingerprint:second.compressed})
      const repeat=check.sort((a,b)=>b.confidence-a.confidence)[0]
-     if(unambiguous52(repeat,check,fp.duration)&&best.recording===repeat.recording&&repeat.confidence>=95){
+     if(repeat?.confidence>=90&&repeat.recording!==best.recording)best.confidence=89
+     if(unambiguous52(repeat,check,fp.duration)&&best.recording===repeat.recording&&repeat.confidence>=90){
       audioHit.source='AcoustID ×2 ('+best.confidence+'/'+repeat.confidence+')'
       audioHit.confidence=repeat.confidence
      }
     }
-    if(best.confidence>=95){
+    catch(e){warning=e.message}
+    }
+    if(best.confidence>=90){
      const covered=await coveredEdition52(audioHit,t.album,t)
      if(covered)best={...audioHit,...covered}
      else {
      const editions=await lookup51(t,{...audioHit,duration:fp.duration})
      const edition=choose51(editions.filter(x=>x.recording===audioHit.recording))
-     if(edition?.confidence>=95)best={...edition,...audioHit}
+     if(edition?.confidence>=90)best={...edition,...audioHit}
      else rows.push(...editions)
      }
     }
    }
   }catch(e){warning=e.message;diagnostic51=warning;if(/inválida|exige a chave/.test(warning))external51=false}
  }
- if(best&&best.confidence>=95&&!best.release&&rows.some(r=>r.release&&r.recording===best.recording))best.confidence=94
+ if(best&&best.confidence>=90&&!best.release&&rows.some(r=>r.release&&r.recording===best.recording))best.confidence=89
  const conflicting=best&&!query.generic&&query.artist&&(key51(query.title)!==key51(best.title)||key51(query.artist)!==key51(best.artist))
- if(conflicting)best.confidence=Math.min(94,best.confidence)
- const apply=!!best&&best.confidence>=95&&!t.manual&&!force
+ if(conflicting)best.confidence=Math.min(89,best.confidence)
+ const apply=!!best&&best.confidence>=90&&!t.manual&&!force
  const data=apply?{...best}:{source:best?.source||'Arquivo',confidence:best?.confidence||0}
  if(fp)data.duration=fp.duration
  if(!query.generic&&!t.manual&&query.artist&&!apply&&!t.artist&&query.title!==t.title){data.artist=query.artist;data.title=query.title}
@@ -252,7 +255,7 @@ async function runRecognition(epoch,requested=false){
   }
   const unknown=tracks.filter(t=>!t.manual&&parseName51(t).generic)
   await scanTags(epoch,unknown.slice(0,3))
-  const todo=tracks.filter(t=>pending51(t)&&(requested||(t.matchVersion!=='52'&&t.confidence>=90&&t.matchStatus==='pending')||Date.now()-Number(t.matchAt||0)>86400000)).sort((a,b)=>Number(parseName51(b).generic)-Number(parseName51(a).generic)).slice(0,requested?30:10)
+  const todo=tracks.filter(t=>pending51(t)&&(requested||(t.matchVersion!=='53'&&t.confidence>=90&&t.matchStatus==='pending')||Date.now()-Number(t.matchAt||0)>86400000)).sort((a,b)=>Number(parseName51(b).generic)-Number(parseName51(a).generic)).slice(0,requested?30:10)
   const refs=!external51&&todo.some(t=>parseName51(t).generic)?tracks.filter(t=>reference51(t)&&!todo.includes(t)&&!signatures51.has(t.id)).slice(0,requested?40:6):[]
   let size=0,done=0,matched=0
   for(const t of [...refs,...todo.filter(t=>parseName51(t).generic),...todo.filter(t=>!parseName51(t).generic)]){
@@ -275,7 +278,7 @@ async function runRecognition(epoch,requested=false){
 }
 function center51(){
  const pending=tracks.filter(pending51)
- modal('<h2>Identificação automática</h2><p>Chromaprint local · MusicBrainz · AcoustID '+(external51?'com chave cadastrada':'indisponível')+'</p><p>A análise usa o áudio neste aparelho. O MusicBrainz recebe título e artista. Com a chave configurada, o AcoustID recebe duração e assinatura das faixas sem identificação segura.</p><p>'+esc(diagnostic51)+'</p><p id="progress51">'+esc(status51)+'</p>'+row(btn('scan51','Analisar lote','','hot'))+'<h3>Revisar · '+pending.length+'</h3>'+(pending.length?'<p>Escolha uma faixa para conferir as sugestões. A aplicação automática exige pelo menos 95% e uma correspondência sem conflito.</p>':'')+pending.slice(0,100).map(t=>btn('recognize51',t.title+' · '+(t.confidence>0?t.confidence+'%':'pendente'),t.id)).join('')+'<h3>Reconhecidas</h3>'+tracks.filter(t=>t.matchStatus==='applied').slice(0,50).map(t=>btn('more',t.title+' · '+t.matchSource,t.id)).join(''))
+ modal('<h2>Identificação automática</h2><p>Chromaprint local · MusicBrainz · AcoustID '+(external51?'com chave cadastrada':'indisponível')+'</p><p>A análise usa o áudio neste aparelho. O MusicBrainz recebe título e artista. Com a chave configurada, o AcoustID recebe duração e assinatura das faixas sem identificação segura.</p><p>'+esc(diagnostic51)+'</p><p id="progress51">'+esc(status51)+'</p>'+row(btn('scan51','Analisar lote','','hot'))+'<h3>Revisar · '+pending.length+'</h3>'+(pending.length?'<p>Escolha uma faixa para conferir as sugestões. A aplicação automática exige pelo menos 90% e uma correspondência sem conflito.</p>':'')+pending.slice(0,100).map(t=>btn('recognize51',t.title+' · '+(t.confidence>0?t.confidence+'%':'pendente'),t.id)).join('')+'<h3>Reconhecidas</h3>'+tracks.filter(t=>t.matchStatus==='applied').slice(0,50).map(t=>btn('more',t.title+' · '+t.matchSource,t.id)).join(''))
 }
 async function statusCheck51(manual=false){
  const status=await call('recognitionStatus')

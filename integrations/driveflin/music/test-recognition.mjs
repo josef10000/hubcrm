@@ -34,6 +34,6 @@ try{
  console.log(result)
  assert.equal(result.apply,true);assert.equal(result.miss,false);assert.equal(result.title,'Vesti la giubba')
  assert.equal(result.clean.title,'Vesti la giubba');assert.equal(result.clean.artist,'Enrico Caruso')
- assert.ok(result.wrong<75&&result.scoreName>=95&&result.ambiguous<95)
+ assert.ok(result.wrong<75&&result.scoreName>=95&&result.ambiguous<90)
  assert.equal(sent,0)
 }finally{await browser.close()}

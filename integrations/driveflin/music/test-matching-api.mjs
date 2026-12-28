@@ -15,14 +15,14 @@ try{
  await p.waitForSelector('#progress51')
  const results=await p.evaluate(async()=>{
   const {id}=tracks.find(t=>!t.manual)
-  const payload={id,applied:true,data:{title:'Título de teste',artist:'Teste',confidence:94,source:'Áudio local'}}
+  const payload={id,applied:true,data:{title:'Título de teste',artist:'Teste',confidence:89,source:'Áudio local'}}
   const low=await call('recognition',payload).then(()=>true,()=>false)
-  payload.data.confidence=98
+  payload.data.confidence=90
   const applied=await call('recognition',payload)
   await call('edit',{id,data:{title:'Edição preservada',artist:'Artista'}})
   const locked=await call('recognition',payload)
   return {low,confidence:applied.confidence,locked:locked.title}
  })
- assert.deepEqual(results,{low:false,confidence:'98',locked:'Edição preservada'})
+ assert.deepEqual(results,{low:false,confidence:'90',locked:'Edição preservada'})
  console.log('PASS: thresholds and manual lock')
 }finally{await browser.close()}
