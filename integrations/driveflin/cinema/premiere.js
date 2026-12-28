@@ -65,6 +65,12 @@ function surface12() {
         (label === "Televisão" && setting12("big12") !== "off")),
   );
   body.dataset.skin = active ? setting12("skin12") || "original" : "original";
+  const accent=active?cfg32("identity32").color:null
+  if(active&&body.dataset.skin==="original"&&/^#[a-f0-9]{6}$/i.test(accent))body.style.setProperty("--coral",accent)
+  else body.style.removeProperty("--coral")
+  const rgb=getComputedStyle(body).getPropertyValue("--coral").trim()
+  const channels=rgb.match(/^#([a-f0-9]{6})$/i)?.[1]?.match(/../g)?.map(x=>parseInt(x,16))
+  body.style.setProperty("--text403",channels&&channels[0]*.299+channels[1]*.587+channels[2]*.114<145?"white":"#151319")
   if (!active) return;
   if (screen !== "home") clearInterval(rotation12);
   if (screen === "detail") tint12();
@@ -134,12 +140,14 @@ function settings12(el) {
         )
         .join(""),
   );
+  el.classList.add("appearance403");
   const paint = () =>
     el.querySelectorAll("[data-skin]").forEach((b) => {
       b.classList.toggle(
         "hot",
         b.dataset.skin === (setting12("skin12") || "original"),
       );
+      b.setAttribute("aria-pressed",String(b.classList.contains("hot")));
       b.onclick = () => {
         localStorage.setItem(pref("skin12"), b.dataset.skin);
         savePrefs17();
@@ -559,23 +567,20 @@ async function event12(a, v, b) {
       b.classList.remove("unread12");
       break;
     }
-    case "quick12":
-      if (item())
-        pop12(
-          item().title,
-          button("play", "▶ Assistir", v) +
-            button("detail", "Detalhes", v) +
-            button("shelf9", "Listas e ocasiões", v) +
-            button("restart12", "Do começo", v) +
-            button("done12", "Marcar como assistido", v) +
-            button("hide12", "Retirar de Continue assistindo", v) +
-            button(
-              "like",
-              item().liked ? "Remover da lista" : "Minha lista",
-              v,
-            ),
-        );
-      break;
+    case "quick12": {
+      const film=item()
+      if(!film)break
+      const info=[film.kind==="Episode"?"Episódio":"Filme",film.meta?.releaseDate?.slice(0,4),duration9(film)?Math.ceil(duration9(film)/60)+" min":""].filter(Boolean)
+      const action=(key,icon,label,next=false)=>button(key,icon251(icon)+"<span>"+esc(label)+"</span>"+(next?"<b aria-hidden='true'>›</b>":""),v)
+      const d=dialog('<small>'+esc(info.join(" · "))+'</small><h2 id="title403">'+esc(film.title)+'</h2><div class="main403">'+
+        button("play",icon("play")+(film.position?"Continuar":"Assistir"),v,"hot")+button("restart12","↺ Do começo",v)+'</div><div class="rows403">'+
+        action("detail","info","Detalhes",true)+action("like","heart",film.liked?"Remover da minha lista":"Minha lista")+
+        action("shelf9","folder","Listas e ocasiões",true)+action("done12","check","Marcar como assistido")+
+        action("hide12","hide","Retirar de Continue assistindo")+'</div>')
+      d.classList.add("pop12","quick403")
+      d.setAttribute("aria-labelledby","title403")
+      break
+    }
     case "restart12":
       await record(v, "state12", null);
       seek6 = 0;

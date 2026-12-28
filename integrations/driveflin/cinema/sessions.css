@@ -172,3 +172,40 @@ dialog.premiere40{padding:0;width:min(1040px,95vw);max-width:none;background:#09
  #feature12 .hero.art .line:last-child{width:100%}
  #feature12 .hero.art .line .hot{flex:1}
 }
+body[data-skin]{--surface403:color-mix(in srgb,var(--coral) 8%,var(--base));background:var(--base)}
+body[data-skin=aurora]{--base:#111033;--coral:#b6a5ff}
+body[data-skin=golden]{--base:#201309;--coral:#ffc369}
+body[data-skin=midnight]{--base:#020713;--coral:#72caff}
+body[data-skin=dynamic]{--base:color-mix(in srgb,var(--coral) 13%,#06060a)}
+body[data-skin] #feature12 .hero.art{--cinema251:var(--coral);background-color:var(--base)}
+body[data-skin] #feature12 .hero.art .line button.hot,body[data-skin] #feature12 .browse402 button:first-child,body[data-skin] dialog button.hot{background:var(--coral);color:var(--text403,#151319)}
+body[data-skin] #rails12 [data-rail="Em cartaz"] article,body[data-skin] #rails12 [data-rail="Em cartaz"] .dots12{background:var(--surface403)}
+body[data-skin] #rails12 .catalog402,body[data-skin] #rails12 [data-rail="Em cartaz"] .dots12{color:var(--coral)}
+body[data-shape=wide] #rails12 [data-rail="Em cartaz"] .tile .art{aspect-ratio:16/9}
+body[data-shape=wide] #rails12 [data-rail="Em cartaz"] .strip12{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+body[data-skin] dialog:is(.appearance403,.quick403,.menu32){background:linear-gradient(155deg,color-mix(in srgb,var(--coral) 9%,var(--base)),var(--base));border:1px solid #ffffff15;border-top:3px solid var(--coral)}
+.appearance403 input{accent-color:var(--coral)}
+.appearance403 button[data-skin]{min-height:44px}
+.appearance403 button[aria-pressed=true]:before{content:"✓ "}
+dialog.quick403{width:min(460px,94vw);padding:26px;margin:auto;border-radius:24px;color:white;box-sizing:border-box;max-height:90dvh;overflow:auto}
+dialog.quick403::backdrop{background:#03020999;backdrop-filter:blur(12px)}
+.quick403 small{display:block;font:600 12px monospace;letter-spacing:.1em;color:#ccc7d5;text-transform:uppercase;margin:2px 40px 8px 0}
+.quick403 h2{font-size:23px;letter-spacing:-.035em;margin:0 35px 26px 0;overflow-wrap:anywhere}
+.quick403 .close{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:50%}
+.quick403 .main403{display:flex;gap:8px;margin-bottom:12px}
+.quick403 .main403 button{border-radius:30px;padding:10px 14px;font-size:14px;min-height:44px}
+.quick403 .main403 .hot{flex:1;justify-content:center}
+.quick403 .rows403 button{display:flex;align-items:center;justify-content:flex-start;gap:13px;text-align:left;width:100%;min-height:49px;border:0;background:transparent;border-radius:10px;padding:10px;font-size:15px}
+.quick403 .rows403 button:hover,.quick403 .rows403 button:focus-visible{background:#ffffff0e}
+.quick403 svg{width:19px;height:19px;flex:none}
+.quick403 .rows403 b{margin-left:auto}
+.quick403 .rows403 button:last-child{border-top:1px solid #ffffff15;border-radius:0;color:#d3ceda}
+@media(max-width:650px){
+ dialog.quick403[open]{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding:26px 18px calc(18px + env(safe-area-inset-bottom))}
+ .quick403 .main403 button{font-size:13px;padding-inline:10px}
+}
+
+dialog.quick403 .main403{display:grid;grid-template-columns:minmax(0,1fr) auto}
+dialog.quick403 .main403 button{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-radius:30px}
+dialog.quick403 .rows403 button:not(:hover,:focus-visible){background:transparent;box-shadow:none}
+@media(max-width:340px){dialog.quick403 .main403{grid-template-columns:1fr}}

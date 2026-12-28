@@ -7,7 +7,7 @@ const nav50=[
 function navigation50(){
  return nav50.map(([a,label,path])=>'<button data-a="'+a+'"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"><path d="'+path+'"/></svg>'+label+'</button>').join('')
 }
-function appearance50(){document.body.dataset.theme=localStorage.getItem('appearance50')||'classic'}
+function appearance50(){document.body.dataset.theme=saved75('theme403')||localStorage.getItem('appearance50')||'classic'}
 function picture50(t){
  return art.get(t.id)||(onlineMode&&(t.picture||t.folderArt)?'/cinema/music?action=picture&id='+encodeURIComponent(t.id)+'&v='+encodeURIComponent(t.picture||t.folderArt):'')
 }
@@ -175,8 +175,8 @@ async function action50(a,v,b,t){
  case 'quality50':health50();break
  case 'lookup50':await lookup50();break
  case 'query50':$('#filter').value=v;$('#filter').oninput();break
- case 'theme50':modal('<h2>Aparência</h2>'+row(['Clássico','OLED','Compacto','Contraste'].map((n,i)=>btn('themeSet50',n,['classic','oled','compact','contrast'][i])).join('')));break
- case 'themeSet50':localStorage.setItem('appearance50',v);appearance50();close();break
+ case 'theme50':modal('<h2>Aparência</h2>'+row(['Clássico','OLED','Compacto','Contraste'].map((n,i)=>btn('themeSet50',n,['classic','oled','compact','contrast'][i],document.body.dataset.theme===['classic','oled','compact','contrast'][i]?'hot':'')).join('')));break
+ case 'themeSet50':localStorage.setItem(journalKey75('theme403'),JSON.stringify(v));appearance50();close();if(view==='profile95')navigate('profile95');toast('Aparência atualizada');break
  case 'artist50':artist50(v);break
  case 'follow50':{const names=state.following50||[];await persist('following50',names.includes(v)?names.filter(x=>x!==v):[v,...names]);artist50(v);break}
  case 'station50':playQueue(dj50(tracks.filter(x=>x.artist===t.artist||t.genre&&x.genre===t.genre)));break
@@ -851,7 +851,7 @@ function act95(a,v,b,t){
  case 'backup95':download95('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({identity:saved75('identity'),layout:saved75('layout'),appearance:document.body.dataset.theme})),'Symples.json');break
  case 'reset95':if(confirm('Restaurar a aparência e o início neste aparelho?')){
   for(const k of ['layout','identity'])localStorage.removeItem(journalKey75(k))
-  localStorage.removeItem('appearance50');appearance50();identity95();account()
+  localStorage.setItem(journalKey75('theme403'),JSON.stringify('classic'));appearance50();identity95();account()
  }break
  default:return false
  }

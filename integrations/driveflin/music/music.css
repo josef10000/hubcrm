@@ -721,3 +721,11 @@ dialog.stage.room152.art400 .deck60 .jacket60 .cover{margin:0 auto!important;tra
 dialog.stage.room152.art400 .deck60{width:min(72vw,36dvh);flex:none}
 dialog.stage.room152.art400 .deck60 .jacket60 .cover{height:100%!important;max-height:none!important;object-fit:cover}
 }
+body[data-theme=oled],body[data-theme=oled] :is(.feature50,.bio95,.choices95,.right152,.identity152,.k300 .hero300,dialog[open]),body[data-theme=oled]:not(.compact95) nav:not([hidden]){background:#000;box-shadow:inset 0 0 0 1px #ffffff21}
+body[data-theme=contrast]{--personal:#ffcc66!important;--accent:#ffcc66!important;--muted:#fff;background:#060610;color:white}
+body[data-theme=contrast] :is(.choices95,.feature50,.bio95,button,.hero300,.right152){outline:1px solid #ffffff68;outline-offset:-1px}
+body[data-theme=contrast] :is(small,.song span,.bio95 p){color:white}
+body[data-theme=compact] .bio95{padding:16px;min-height:0}
+body[data-theme=compact] .choices95 button{padding-block:6px;min-height:44px}
+body[data-theme=compact] .feature50{padding:16px;min-height:0}
+body[data-theme=compact] .song{min-height:44px;margin-block:0}

@@ -66,10 +66,10 @@ function draw(content, links = "") {
   cleanup();
   cleanup = () => {};
   clearTimeout(autotrailer);
-  if (me?.style?.name) $(".brand span").textContent = me.style.name;
+  $(".brand span").textContent = me?.style?.name || "Symples Play";
   document.documentElement.style.setProperty(
     "--coral",
-    me?.style?.color || "#ff6659",
+    me?.style?.color || "#ff905f",
   );
   window.onpagehide = null;
   clearTimeout(timer);
@@ -1548,3 +1548,14 @@ api("me")
     return start();
   })
   .catch((err) => (me ? toast(err.message) : start()));
+
+document.addEventListener("visibilitychange",async()=>{
+ if(document.hidden||!me||!profile||screen==="watch")return
+ const previous=me
+ try{
+ const fresh=await api("me")
+ if(me!==previous||JSON.stringify(me.style)===JSON.stringify(fresh.style))return
+ me.style=fresh.style
+ if(screen==="home"&&!document.querySelector("dialog[open]")&&!$("#search")?.value)home()
+ }catch{}
+})

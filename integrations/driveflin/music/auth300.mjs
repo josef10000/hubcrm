@@ -47,6 +47,10 @@ try {
   await p.click("form button");
   await p.click("[data-a=choose][data-v=home]");
   await p.waitForSelector("[data-a=flow]");
+  await p.evaluate(()=>navigate("profile95"))
+  await click("theme50")
+  await p.click('[data-a=themeSet50][data-v=contrast]')
+  assert.equal(await p.locator("body").getAttribute("data-theme"),"contrast")
   const result = await p.evaluate(async () => {
     const x = await call("karaoke300"),
       y = await call("karaoke300", {
@@ -56,6 +60,13 @@ try {
     return !!x.book && x.book === y.book && z.preferences.avatar === "🎸";
   });
   assert(result);
+  await p.reload();
+  await p.waitForSelector('[data-a=flow],[data-a=choose]')
+  if(await p.locator("[data-a=choose]").count())await p.click('[data-a=choose][data-v=home]')
+  await p.waitForSelector('body[data-theme=contrast]')
+  await p.evaluate(()=>navigate("profile95"))
+  await click("theme50")
+  await p.click('[data-a=themeSet50][data-v=classic]')
   await p.reload();
   await p.waitForSelector("[data-a=flow],[data-a=choose]");
   if (await p.locator("[data-a=choose]").count())

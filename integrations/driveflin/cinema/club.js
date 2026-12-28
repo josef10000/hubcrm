@@ -139,7 +139,7 @@ function rewind17(updated) {
 }
 const prefs17 = [
   "identity32","tastes32","preset32","prelude40",
-  "skin12",
+  "skin12","big12","full12",
   "rotate12",
   "intro12",
   "idle",

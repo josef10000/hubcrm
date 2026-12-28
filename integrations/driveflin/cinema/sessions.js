@@ -399,6 +399,11 @@ const marks251={
  home:'M2 11l10-9 10 9M5 9v12h14V9M10 21v-7h4v7',
  exit:'M9 4H3v16h6M9 12h13m-5-5 5 5-5 5'
 }
+Object.assign(marks251,{
+ info:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 11v6 M12 7v.4",
+ check:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M7 12l3 3 7-7",
+ hide:"M2 2l20 20 M4 7l-2 5q5 8 14 6 M8 5q9-2 14 7l-3 4 M10 10a3 3 0 0 0 4 4"
+})
 function icon251(name){
  return '<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(marks251[name]||icons12[name]||marks251.star)+'"/></svg>'
 }
@@ -515,7 +520,7 @@ function identity32(){
  color.oninput=render;render()
  click25(actions,'Escolher capa',()=>pick25(i=>{v.cover=i.id;render()}))
  click25(actions,'Remover capa',()=>{delete v.cover;render()})
- click25(actions,'Salvar',()=>{localStorage.setItem(pref('identity32'),JSON.stringify({...v,color:color.value,plain:plain.checked}));savePrefs17();paint32();d.close();menu251(true)}).className='hot'
+ click25(actions,'Salvar',()=>{localStorage.setItem(pref('identity32'),JSON.stringify({...v,color:color.value,plain:plain.checked}));localStorage.setItem(pref('skin12'),'original');savePrefs17();surface12();d.close();menu251(true)}).className='hot'
 }
 function colors32(img){
  if(!img||document.body.classList.contains('plain32')||setting12('eco17')==='on')return
