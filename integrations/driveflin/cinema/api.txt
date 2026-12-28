@@ -26,6 +26,9 @@ async function cinemaSchema(db: D1Database) {
       "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
       "CREATE TABLE IF NOT EXISTS CinemaFamily(id TEXT PRIMARY KEY)",
       "CREATE TABLE IF NOT EXISTS CinemaPrefs(id TEXT PRIMARY KEY,kids INTEGER,pin TEXT,salt TEXT)",
+      "CREATE TABLE IF NOT EXISTS SymplesID(id TEXT PRIMARY KEY,apps TEXT,invite TEXT UNIQUE,credential TEXT UNIQUE,deadline INTEGER,expiry INTEGER,cap INTEGER,disabled INTEGER)",
+      "CREATE TABLE IF NOT EXISTS IDDevice(device TEXT PRIMARY KEY,account TEXT,scope TEXT)",
+      "CREATE INDEX IF NOT EXISTS IDAccounts ON IDDevice(account)",
       "CREATE TABLE IF NOT EXISTS CinemaAccess(device TEXT PRIMARY KEY,profile TEXT,until INTEGER)",
       "CREATE TABLE IF NOT EXISTS CinemaWatch(profile TEXT,item TEXT,day TEXT,seconds REAL,ends INTEGER,PRIMARY KEY(profile,item,day))",
       "CREATE TABLE IF NOT EXISTS CinemaRooms(code TEXT PRIMARY KEY,owner TEXT,item TEXT,position REAL,playing INTEGER,stamp INTEGER,expiry INTEGER)",
@@ -83,7 +86,7 @@ app.use("/cinema/*", async (c) => {
         "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" +
         age,
     );
-  const device = await q(
+  let device = await q(
     "SELECT id,owner FROM CinemaDevices WHERE token=? AND expiry>?",
     await cinemaHash(cookie("__Host-play")),
     now,
@@ -154,6 +157,7 @@ app.use("/cinema/*", async (c) => {
     ).first();
     return row ? issue(0) : c.json({ waiting: true });
   }
+  /*SYMPLES_ID*/
   if (!device) return error("Autorize este aparelho.", 401);
   if (!read && op === "exit") {
     await q("DELETE FROM CinemaDevices WHERE id=?", device.id).run();
@@ -687,7 +691,7 @@ app.use("/cinema/*", async (c) => {
           ).results
         : [],
       style: await settings(),
-      profiles: (await q(profilesSql).all()).results,
+      profiles: (await q(profilesSql).all<{id:string}>()).results.filter(p=>member?p.id===member:!p.id.startsWith("member_")),
     });
   if (read && op === "video") {
     const copy=url.searchParams.get("copy")==="1";

@@ -69,7 +69,7 @@ async function boot(fresh=false){
   const msg=auth?'Conecte seu perfil do Symples Play e leve sua biblioteca com você.':
    !navigator.onLine?'Você está offline. Reconecte a internet ou abra seus downloads.':
    'Não foi possível carregar a '+step+' ('+code+').'
-  const access=btn('pair','Conectar por QR Code','','hot')+btn('login','Sou responsável')
+  const access='<button data-symples="signin">Entrar com Symples ID</button>'+btn('pair','Conectar por QR Code','','hot')+btn('login','Sou responsável')
   main.innerHTML=hero('SYMPLES MUSIC','Seu som. Seu tempo.',msg,(auth?access:btn('retry','Tentar novamente','','hot')+(me?.profiles?.length?btn('profiles153','Escolher perfil'):'')+btn('refresh153','Atualizar aplicativo'))+btn('offline','Ouvir offline'))
  }finally{clearTimeout(slow);booting153=false}
 }

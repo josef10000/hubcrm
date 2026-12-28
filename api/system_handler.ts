@@ -15,6 +15,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'media-owner': {
+        res.setHeader('Cache-Control','private, no-store');
+        if(req.method!=='POST')return res.status(405).end();
+        if(!await verifyAuth(req,res,{requireOwner:true}))return;
+        return res.json({mediaOwner:true});
+      }
       case 'books58': return await (await import('./_handlers/books58.js')).default(req,res);
       case 'preferences28': return await (await import('./_handlers/mailPreferences.js')).default(req,res);
       case 'mail28': case 'subscribe28': return (await import('./_handlers/mail28.js')).default(req,res);

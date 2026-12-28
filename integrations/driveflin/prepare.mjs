@@ -155,7 +155,7 @@ for (const [path, type, data] of [
   [
     "/play.js",
     "text/javascript",
-    cinemaFile("client.js") +
+    cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
       "\n" +
       cinemaFile("cinema6.js") +
       "\n" +
@@ -181,7 +181,7 @@ for (const [path, type, data] of [
       icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
     }),
   ],
-  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-404'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=403'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
+  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-405'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=403'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
 ])
   routes.push(
     "app.get(" +
@@ -210,7 +210,7 @@ writeFileSync(
         ";",
       musicRoutes(),
       ...routes,
-      cinemaFile("api.txt")
+      cinemaFile("api.txt").replace("/*SYMPLES_ID*/",()=>cinemaFile("id.txt"))
        .replace('      "CREATE TABLE IF NOT EXISTS PlayDaily',()=>musicFile("schema.txt")+'      "CREATE TABLE IF NOT EXISTS PlayDaily')
        .replace('  if (!read && op === "family6")',()=>musicFile('api.txt')+'  if (!read && op === "family6")')
        .replace('          "CinemaState",','          "MusicState","MusicLog","CinemaState",').replace('i < 5 ? "profile"','i < 7 ? "profile"'),

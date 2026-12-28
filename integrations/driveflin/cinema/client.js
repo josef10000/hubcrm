@@ -674,7 +674,7 @@ function start() {
       (activating || location.pathname === "/gestao"
         ? '<span class="tag">Acesso do responsável</span><h2>Entre para continuar</h2>' +
           login
-        : '<span class="tag">Boas-vindas</span><h2>Conecte esta tela</h2><p>Abra a câmera do celular e leia o QR Code para aprovar este aparelho.</p><div id="pair">Gerando código…</div><details><summary>Entrar como administrador neste aparelho</summary>' +
+        : '<span class="tag">Boas-vindas</span><h2>Conecte esta tela</h2><button data-symples="signin">Entrar com Symples ID</button><p>Abra a câmera do celular e leia o QR Code para aprovar este aparelho.</p><div id="pair">Gerando código…</div><details><summary>Entrar como administrador neste aparelho</summary>' +
           login +
           "</details>") +
       "</div></div>",
@@ -809,7 +809,7 @@ function profiles() {
         : "") +
       "</div>",
     (me.owner
-      ? button("manage", "Gerenciar") + button("activate", "Autorizar TV")
+      ? '<button data-symples="admin">Convidar pessoas</button>' + button("manage", "Gerenciar") + button("activate", "Autorizar TV")
       : "Tela " + esc(me.id.slice(-6).toUpperCase())) + button("exit", "Sair"),
   );
 }

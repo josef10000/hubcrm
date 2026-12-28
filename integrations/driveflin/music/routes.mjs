@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 export const musicFile=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 export function musicRoutes(){
  const files={'/acoustic-worker.js':['chromaprint/worker.js','text/javascript'],'/rusty_chromaprint_wasm_bg.js':['chromaprint/rusty_chromaprint_wasm_bg.js','text/javascript'],'/chromaprint-license.txt':['chromaprint/LICENSE.txt','text/plain'],'/':['index.html','text/html; charset=utf-8'],'/music.js':['app.js','text/javascript'],'/music.css':['music.css','text/css'],'/music.webmanifest':['music.webmanifest','application/manifest+json'],'/music-sw.js':['sw.js','text/javascript'],'/icon.svg':['icon.svg','image/svg+xml'],'/tags.js':['jsmediatags.min.js','text/javascript']}
- const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='app.js'?'\n'+musicFile('experience.js')+'\n'+karaokeBundle()+'\n'+musicFile('recognition.js'):''),type]])
+ const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='app.js'?'\n'+musicFile('../cinema/id.js').replace('export function','function')+'\n'+musicFile('experience.js')+'\n'+karaokeBundle()+'\n'+musicFile('recognition.js'):''),type]])
  values.push(['/chromaprint.wasm',[readFileSync(new URL('./chromaprint/rusty_chromaprint_wasm_bg.wasm',import.meta.url),'base64'),'application/wasm']])
  for(const size of [180,192,512,1024])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
  values.push(['/batch54',['<!doctype html><script src="/tags.js"></script><script src="/batch54.js"></script>','text/html']])

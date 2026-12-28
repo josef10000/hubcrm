@@ -1,3 +1,5 @@
+import { auth } from "@/lib/authClient";
+import { symplesIdentity } from "../../../integrations/driveflin/cinema/id.js";
 import { media as symplesSites } from "@/shared/mediaOrigins";
 import { HubSelect } from "@/shared/components/HubSelect";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -83,20 +85,26 @@ type Data = {
 };
 type Match = { id: number; name: string; date: string };
 async function request<T>(op: string, data?: object): Promise<T> {
-  const res = await fetch(symplesSites.api + "/cinema/" + op, {
+  await auth.authStateReady()
+  const user=auth.currentUser
+  if(!user)throw Error("Entre novamente no Hub Central.")
+  const token=await user.getIdToken()
+  const res = await fetch("/media-access/cinema/" + op, {
+    redirect:"error",
+    headers:{"X-Hub-Token":token},
     credentials: "include",
     cache: "no-store",
     ...(data
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Cinema": "1" },
+          headers: { "Content-Type": "application/json", "X-Cinema": "1","X-Hub-Token":token },
           body: JSON.stringify(data),
         }
       : {}),
   });
   if ([401, 403].includes(res.status))
     throw Error(
-      symplesSites.temporary?"Use Autorizar mídia neste navegador.":"Entre como administrador do Symples Play neste navegador e atualize o painel.",
+      "Não foi possível confirmar a sessão do proprietário no Hub Central.",
     );
   const json = await res.json();
   if (!res.ok) throw Error(json.error || "Não foi possível concluir.");
@@ -158,8 +166,8 @@ export default function DrivePanel({
   const [catalog,setCatalog]=useState<Page150&{rows:FileRow[]}>()
   const revision=useRef(0)
   const [refresh,reload]=useState(0)
-  const [authMessage,authNote]=useState("")
-  const [authorizing,setAuthorizing]=useState(false)
+
+
   async function load(op = "manage", data?: object) {
     const seq=++revision.current;wait(true);
     note("");
@@ -327,22 +335,7 @@ export default function DrivePanel({
           group: i < 3 ? "Operação" : "Administração",
         }))}
       />
-      {symplesSites.temporary&&<details><summary>Autorizar mídia neste navegador</summary>
-       <p>O acesso temporário do Hub precisa de uma sessão própria do Symples Play.</p>
-       <form className="ma-row" onSubmit={async e=>{
-        e.preventDefault()
-        const form=e.currentTarget
-        setAuthorizing(true)
-        try{
-         await request("login",{label:"Hub Central",password:new FormData(form).get("password")})
-         authNote("Mídia autorizada.");reload(x=>x+1);if(tab!=="music")await load()
-        }catch{authNote("Confira a senha de administração do Play ou tente novamente mais tarde.")}
-        finally{form.reset();setAuthorizing(false)}
-       }}>
-        <input type="password" name="password" required autoComplete="off" aria-label="Senha do Symples Play" placeholder="Senha do Symples Play"/>
-        <button disabled={authorizing}>Autorizar</button>
-        <button type="button" disabled={authorizing} onClick={async()=>{try{await request("exit",{});location.reload()}catch{authNote("Erro ao encerrar a sessão de mídia.")}}}>Desconectar mídia</button>
-       </form><p role="status">{authMessage}</p></details>}
+      <button className="ma-main" onClick={()=>symplesIdentity("admin",data=>request("music",data))}>Symples ID · Convidar e gerenciar</button>
       {!tab&&<div className="ma-apps">{[
        {title:"Symples Play",url:host,route:"library",icon:LibraryBig,detail:overview?(movies?.n||0)+" filmes · "+(series?.n||0)+" séries · "+bytes(filmBytes):"Catálogo de filmes e séries"},
        {title:"Symples Music",url:symplesSites.music,route:"music",icon:Music2,detail:overview?overview.music.n+" faixas · "+bytes(overview.music.bytes):"Catálogo musical"}
@@ -351,9 +344,7 @@ export default function DrivePanel({
         {tab==="library"&&<a href={host} target="_blank" rel="noreferrer">Abrir Symples Play ↗</a>}
         <span role="status">{busy ? "Consultando serviços…" : msg}</span>
         {tab==="music"?<a href={symplesSites.music} target="_blank" rel="noreferrer">Abrir Symples Music ↗</a>:!d ? (
-          <a href={host + "/gestao"} target="_blank" rel="noreferrer">
-            Autorizar no Symples Play ↗
-          </a>
+          <span>Dados do proprietário</span>
         ) : (
           <button
             className="ma-main"

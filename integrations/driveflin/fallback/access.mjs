@@ -5,8 +5,8 @@ export default {async fetch(req,env){
  if(app==='central'&&!/^\/cinema\/(login|exit|me|manage|music|sync|done|profile|edit|remove|revoke|correct|family|style|lookup|city|images|art|batch6)$/.test(path))return new Response(null,{status:404})
  if(!['GET','POST','HEAD'].includes(req.method)||(!/^\/cinema\/[a-zA-Z0-9_-]+$/.test(path)&&!/^\/(?:ativar|gestao|play(?:-sw|-qr|-world)?\.(?:svg|js|json|webmanifest)|music(?:-sw|180|192|512|1024)?\.(?:webmanifest|js|css|png)|icon.svg|tags.js|acoustic-worker.js|rusty_chromaprint_wasm_bg.js|chromaprint\.wasm|batch54|batch54\.js|task54|hub-media\/health)?$/.test(path)))return new Response(null,{status:404})
  const headers=new Headers(req.headers),origin=headers.get('Origin')
- if(req.method==='POST'&&(![publicOrigin,url.origin].includes(origin)||headers.get('X-Cinema')!=='1'||headers.get('Sec-Fetch-Site')==='cross-site'))return new Response(null,{status:403})
- if(origin===publicOrigin||origin===url.origin)headers.set('Origin',host)
+ if(req.method==='POST'&&(![publicOrigin,url.origin,...(app==="central"?["https://hubcrm.hubsymples.com.br"]:[])].includes(origin)||headers.get('X-Cinema')!=='1'||headers.get('Sec-Fetch-Site')==='cross-site'))return new Response(null,{status:403})
+ if(origin===publicOrigin||origin===url.origin||app==='central'&&origin==='https://hubcrm.hubsymples.com.br')headers.set('Origin',host)
  if(app==='central'){
   const token=(headers.get('cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('__Host-play='))
   headers.delete('cookie');if(token)headers.set('cookie',token)

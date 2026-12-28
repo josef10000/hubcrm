@@ -1,0 +1,74 @@
+
+  const isMusic=url.hostname==="music.hubsymples.com.br"||url.hostname==="127.0.0.1"&&url.port==="8802"
+  const idAction=op==="music"&&!read&&body.action==="symplesID"?body.mode:""
+  const hubToken=c.req.header("X-Hub-Token")
+  if(hubToken){
+    if(!/^(manage|music|sync|done|profile|edit|remove|revoke|correct|family|style|lookup|city|images|art|batch6)$/.test(op)||hubToken.length>8192)return error("Operação inválida",403)
+    const proof=await fetch("https://hubsymples-central.vercel.app/api/system_handler?action=media-owner",{
+      method:"POST",headers:{Authorization:"Bearer "+hubToken},redirect:"error",signal:AbortSignal.timeout(9000)
+    }).then(async r=>r.ok&&(await r.json<{mediaOwner:boolean}>()).mediaOwner===true).catch(()=>false)
+    if(!proof)return error("Sessão do proprietário não confirmada",403)
+    device={id:"hub-owner",owner:1}
+  }
+  if(idAction){
+    const hash=(v:string)=>cinemaHash("symples-id-v1:"+v)
+    if(idAction==="accept"||idAction==="signin"){
+      const ip=await hash(clientIp(c)+":"+Math.floor(now/600000))
+      const counter=await q("INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",ip,now+600000).first<number>("n")
+      if(!counter||counter>24)return error("Aguarde dez minutos.",429)
+      const accept=idAction==="accept"
+      const secret=String(body.secret||"").trim()
+      if(!/^[a-f0-9]{48}$/.test(secret))return error("Confira o código do Symples ID.")
+      const digest=await hash(secret)
+      const account=await q("SELECT id,apps,expiry,cap FROM SymplesID WHERE "+(accept?"invite=? AND deadline>?":"credential=? AND expiry>?")+" AND disabled=0 AND expiry>?",digest,now,now).first<{id:string;apps:string;expiry:number;cap:number}>()
+      if(!account)return error("Código inválido, expirado ou revogado.",403)
+      const scope=isMusic?"music":"play"
+      if(!account.apps.split(",").includes(scope))return error("Este convite é para o outro aplicativo.",403)
+      const token=randomHex(32),sid="sid_"+randomHex(12),credential=randomHex(24)
+      const expiry=Math.min(account.expiry,now+90*86400000)
+      const ops=[q("DELETE FROM CinemaDevices WHERE expiry<=?",now)]
+      if(accept)ops.push(q("UPDATE SymplesID SET invite=NULL,credential=? WHERE id=? AND invite=? AND disabled=0 AND deadline>?",await hash(credential),account.id,digest,now))
+      ops.push(q("INSERT INTO CinemaDevices SELECT ?,?,?,0,? FROM SymplesID WHERE id=? AND disabled=0 AND credential=? AND (SELECT count(*) FROM IDDevice i JOIN CinemaDevices d ON d.id=i.device WHERE i.account=SymplesID.id)<cap",sid,await cinemaHash(token),scope,expiry,account.id,accept?await hash(credential):digest),
+      q("INSERT INTO IDDevice SELECT id,?,? FROM CinemaDevices WHERE id=?",account.id,scope,sid))
+      const result=await db.batch(ops)
+      if(!result.at(-1)?.meta.changes)return error("Limite de aparelhos ou convite já utilizado.",409)
+      set("__Host-play",token,Math.floor((expiry-now)/1000))
+      return c.json({ok:true,credential:accept?credential:undefined})
+    }
+    if(!device?.owner)return error("Apenas o responsável.",403)
+    if(idAction==="members")return c.json({members:(await q("SELECT a.id,p.name,a.apps,a.expiry,a.deadline,a.disabled,a.cap,a.credential IS NOT NULL active,(SELECT count(*) FROM IDDevice i JOIN CinemaDevices d ON d.id=i.device WHERE i.account=a.id AND d.expiry>?) devices FROM SymplesID a JOIN CinemaProfiles p ON p.id=a.id ORDER BY a.rowid DESC",now).all()).results})
+    if(idAction==="invite"){
+      const name=String(body.name||"").trim().slice(0,32)
+      const apps=["play","music"].filter(k=>body[k]===true).join(",")
+      if(!apps||!name)return error("Informe o nome e selecione um aplicativo.")
+      const id="member_"+randomHex(10),invite=randomHex(24)
+      const days=[1,7,30,365].includes(body.days)?body.days:0
+      const cap=[1,2,3,5,10].includes(body.cap)?body.cap:3
+      try{await db.batch([
+        q("INSERT INTO CinemaProfiles VALUES(?,?,?)",id,name,0),
+        q("INSERT INTO SymplesID VALUES(?,?,?,NULL,?,?,?,0)",id,apps,await hash(invite),now+48*3600000,days?now+days*86400000:253402300799000,cap)
+      ])}catch{return error("Não foi possível criar. Confira se o nome já existe.",409)}
+      return c.json({invite,id})
+    }
+    if(["disable","renew","reset"].includes(idAction)){
+      const id=String(body.id),invite=randomHex(24)
+      await db.batch([
+        q("DELETE FROM CinemaDevices WHERE id IN(SELECT device FROM IDDevice WHERE account=?)",id),
+        q("DELETE FROM IDDevice WHERE account=?",id),
+        ...(idAction==="reset"?[]:[idAction==="disable"?q("UPDATE SymplesID SET disabled=1,credential=NULL,invite=NULL WHERE id=?",id):q("UPDATE SymplesID SET disabled=0,credential=NULL,invite=?,deadline=? WHERE id=? AND expiry>?",await hash(invite),now+48*3600000,id,now)])
+      ])
+      if(idAction==="renew"&&!await q("SELECT 1 FROM SymplesID WHERE invite=?",await hash(invite)).first())return error("Acesso vencido.")
+      return c.json({ok:true,invite:idAction==="renew"?invite:undefined})
+    }
+    return error("Operação inválida")
+  }
+  let member=""
+  if(device?.id.startsWith("sid_")){
+    const scope=isMusic?"music":"play"
+    const row=await q("SELECT a.id,a.apps FROM IDDevice i JOIN SymplesID a ON a.id=i.account WHERE i.device=? AND i.scope=? AND a.disabled=0 AND a.expiry>?",device.id,scope,now).first<{id:string;apps:string}>()
+    if(!row||!row.apps.split(",").includes(scope))return error("Acesso encerrado.",401)
+    member=row.id
+    if((op==="music")!==isMusic&&!["enter","exit","me","lock","weather"].includes(op))return error("Aplicativo sem acesso.",403)
+    if(op==="family6"||op==="enter"&&body.profile!==member)return error("Este perfil é privado.",403)
+  }
+  if(!member&&op==="enter"&&String(body.profile).startsWith("member_"))return error("Use o Symples ID deste perfil.",403)

@@ -814,7 +814,7 @@ function page95(a,v){
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
  main.innerHTML=btn('back95','‹  Voltar','','back95')
- if(a==='profile95')main.innerHTML+=profile95()+btn('k300','Meu palco · Karaokê','stats')
+ if(a==='profile95')main.innerHTML+=profile95()+(me.owner?'<button data-symples="admin">Symples ID · Convidar pessoas</button>':'')+btn('k300','Meu palco · Karaokê','stats')
  if(a==='edit95')edit95()
  if(a==='build95')builder95(v)
  if(a==='custom95'){
