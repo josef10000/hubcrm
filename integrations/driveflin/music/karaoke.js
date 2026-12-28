@@ -288,6 +288,8 @@ async function room300(k, mode, session) {
     mount300(k);
     try {
       await k.controller.open(mode, session);
+      const form=k.host.shadowRoot.querySelector("#create")
+      if(form)preview402(form)
     } catch (e) {
       clearRoom300(k, /novamente|encerrada|inexistente/.test(e.message));
       throw e;
@@ -796,4 +798,29 @@ function ask400(confirmOnly,title,value="",type="text"){
  dialog.onkeydown=e=>e.stopPropagation()
  document.body.append(dialog);dialog.showModal()
  })
+}
+
+function preview402(form){
+ const grid=form.parentElement
+ grid.classList.add("setup402")
+ const side=document.createElement("aside")
+ side.innerHTML='<div class="box"><small>PRÉVIA DA SALA</small><h2></h2><p></p><div class="metrics"><div>Capacidade<b></b></div><div>Por pessoa<b></b></div></div></div><div class="box stage"><small>PRÉVIA DO PALCO</small><h3></h3><p></p><small>TV + CELULAR</small></div>'
+ grid.append(side)
+ const style=document.createElement("style")
+ style.textContent='.grid.setup402{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:18px;container-type:normal}.setup402>.hero{display:none}.setup402 #create,.setup402 .box{padding:clamp(14px,2vw,26px);margin:0;background:#1c1c22;border:1px solid #ffffff12;border-radius:18px;color:#fafafd;min-width:0}.setup402 aside{display:grid;gap:16px;min-width:0}.setup402 h2,.setup402 h3{overflow-wrap:anywhere;margin:10px 0;font-size:clamp(20px,2vw,28px)}.setup402 small{letter-spacing:.14em;font-size:11px;color:#bcbaca}.setup402 p{color:#c1bfca;overflow-wrap:anywhere}.setup402 .metrics,.setup402 .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.setup402 .metrics div,.setup402 .rules label{border:1px solid #ffffff14;border-radius:12px;padding:12px;font-size:13px}.setup402 .metrics b{display:block;font-size:18px;margin-top:8px}.setup402 .stage{background:radial-gradient(ellipse at 100% 0,#452637,transparent 75%),#18181e}.setup402 #create input:not([type=checkbox]),.setup402 select{background:#16161b;border:1px solid #ffffff18;min-height:46px;border-radius:12px;color:white;width:100%;font-size:16px}.setup402 #create .primary{background:white;color:#16161b;border-radius:32px}.setup402 .rules label{margin:0;display:flex;align-items:center;gap:8px;min-height:46px}.setup402 .rules input{accent-color:#ff7967;flex:none}.setup402 .rules label:last-child{grid-column:1/-1}.setup402 .two>*{min-width:0}.setup402 #create>h2{display:flex;justify-content:space-between;align-items:center}.setup402 #create>h2:after{content:"12 H";font:12px monospace;color:#bcbaca}@media(max-width:920px){.grid.setup402{grid-template-columns:minmax(0,1fr)}.setup402 #create .primary{width:100%;margin-top:8px}}@media(max-width:520px){.setup402 .rules{grid-template-columns:1fr}.setup402 .metrics b{font-size:15px}.setup402 #create .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}'
+ form.getRootNode().append(style)
+ const checks=[...form.querySelectorAll('input[type=checkbox]')].map(x=>x.closest('label'))
+ const group=document.createElement('div');group.className='rules'
+ checks[0].before(group);group.append(...checks)
+ const update=()=>{
+ const f=form.elements
+ side.querySelector('h2').textContent=f.title.value.trim()||'Nova sala'
+ side.querySelector('p').textContent=[f.avatar.selectedOptions[0]?.textContent,f.name.value||'Anfitrião',f.teams.checked?'Equipe '+f.team.value:'Individual'].join(' · ')
+ const [limit,max]=side.querySelectorAll('b')
+ limit.textContent=f.limit.value+' pessoas'
+ max.textContent=f.max.value+(f.max.value==='1'?' faixa':' faixas')
+ side.querySelector('h3').textContent=f.score.checked?'A torcida dá a nota':'Palco livre'
+ side.querySelector('.stage p').textContent=[f.fair.checked?'Vezes alternadas':'Ordem de chegada',f.approval.checked?'Pedidos com aprovação':'Pedidos livres',f.auto.checked?'Avanço automático':'Avanço manual'].join(' · ')
+ }
+ form.addEventListener('input',update);form.addEventListener('change',update);update()
 }

@@ -405,7 +405,7 @@ function icon251(name){
 function menu251(personal){
  const groups=personal?[
  ['Seu cinema',[['agenda251','Minha agenda','calendar'],['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
- ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
+ ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
  ]:[
  ['Assistir',[['home','Início','home'],['movies','Filmes','film'],['series','Séries','folder'],['tv','Symples TV','tv'],['ambient','Cinema particular','star']]],
  ['Programar',[['agenda251','Minha agenda','calendar'],['studio9','Sessões e listas','film'],['album25','Festivais e memórias','star'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['wish','Pedidos','folder']]],

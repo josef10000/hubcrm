@@ -83,6 +83,13 @@ try {
   await p.screenshot({ path: "/tmp/music300.png" });
   await go("create");
   assert.equal(await p.locator("[name=name]").inputValue(), "José");
+  await p.fill('#create [name=title]',"Festa da turma")
+  assert.equal(await p.locator(".setup402 aside h2").textContent(),"Festa da turma")
+  for(const width of [360,1280]){
+    await p.setViewportSize({width,height:800})
+    await p.screenshot({path:"/tmp/setup"+width+".png",fullPage:true})
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  }
   await click("#create .primary");
   await p.waitForSelector("#live");
   await click("nav [data-a=all]");

@@ -7,13 +7,19 @@ try {
  const p=await browser.newPage({viewport:{width,height},serviceWorkers:'block'})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- const items=['Viagem à Lua','Frankenstein','Teste'].map((title,n)=>({id:'movie'+n,title,kind:'Movie',duration:600,meta:{genres:['Aventura'],extra:{country:['Brazil']}}}))
+ const items=['Viagem à Lua','Frankenstein','Teste','Amanhecer','O trem'].map((title,n)=>({id:'movie'+n,title,kind:'Movie',duration:600,meta:{genres:['Aventura'],extra:{country:['Brazil']}}}))
  await p.route('**/cinema/**',r=>{
  const op=new URL(r.request().url()).pathname.split('/').pop()
  return r.fulfill({json:op==='me'?{owner:true,active:'p',profiles:[{id:'p',name:'Teste'}],style:{}}:op==='list'?{items,history:[],top:[],wishes:[],notes:items.map((i,n)=>({item:'note'+n,kind:'studio25',value:JSON.stringify({item:i.id,type:'ticket',date:'2031-12-01T20:00'})}))}:{}})
  })
  await p.goto(process.env.PLAY_URL||'https://filmes.hubsymples.com.br/')
  await p.waitForSelector('.hero')
+ const posters=p.locator('[data-rail="Em cartaz"] article')
+ assert.equal(await posters.count(),4)
+ assert.equal(await posters.evaluateAll(nodes=>nodes.filter(n=>n.offsetTop===nodes[0].offsetTop).length),width<=760?2:4)
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await p.waitForTimeout(1400)
+ await p.screenshot({path:'play-'+width+'-catalog.png',fullPage:true})
  for(const action of ['user12','hub12']){
  await p.locator('[data-action='+action+']:visible').first().click()
  const menu=p.locator('.menu32[open]')

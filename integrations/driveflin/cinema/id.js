@@ -30,6 +30,28 @@ export function symplesIdentity(mode,transport,initial=""){
  const input=main.querySelector("input");input.value=value;input.onclick=()=>input.select()
  const row=main.querySelector("footer")
  button(row,"Copiar",async()=>{input.select();await navigator.clipboard.writeText(value);out.textContent="Copiado."},true)
+ if(link){
+ const sendLink=document.createElement("a")
+ sendLink.href="https://wa.me/?text="+encodeURIComponent("Convite para o Symples ID\nAbra o link para ativar seu acesso.\n"+value)
+ sendLink.textContent="WhatsApp"
+ sendLink.target="_blank";sendLink.rel="noopener noreferrer"
+ sendLink.style.cssText="display:inline-flex;align-items:center;min-height:44px;border-radius:13px;background:#17513b;color:#baffd8;padding:10px 14px;text-decoration:none;font-weight:650"
+ row.prepend(sendLink)
+ const panel=document.createElement("div")
+ panel.style.cssText="text-align:center;padding:10px 0"
+ main.append(panel)
+ button(row,"QR Code",async()=>{
+ if(panel.childElementCount){panel.replaceChildren();return}
+ if(!window.qrcode)await new Promise((ok,no)=>{
+ const script=document.createElement("script")
+ script.src="/play-qr.js";script.onload=ok;script.onerror=()=>no(Error("Não foi possível abrir o QR. Copie o link."));document.head.append(script)
+ })
+ const qr=window.qrcode(0,"M");qr.addData(value);qr.make()
+ panel.innerHTML=qr.createImgTag(8,32,"QR Code do convite")+ "<p>Leia com a câmera do celular para ativar o convite.</p>"
+ panel.firstChild.style.cssText="width:min(100%,320px);height:auto;image-rendering:pixelated;border-radius:12px"
+ panel.scrollIntoView({block:"nearest"})
+ })
+ }
  if(link&&navigator.share)button(row,"Compartilhar",()=>navigator.share({url:value,title:"Symples ID"}))
  button(row,link?"Voltar":"Entrar",link?admin:()=>location.replace("/"))
  if(!link){dialog.onclose=()=>location.replace("/")}
@@ -39,7 +61,7 @@ export function symplesIdentity(mode,transport,initial=""){
  result("https://hubsymples-"+app+".vercel.app/#symples-id="+r.invite,true)
  }
  async function admin(){
- main.innerHTML='<h2>Convidar pessoa</h2><label>Nome do novo perfil<input maxlength="32" placeholder="Nome ou apelido"></label><footer><label><input type="checkbox" checked> Play</label><label><input type="checkbox" checked> Music</label></footer><label>Duração do acesso<select><option value="0">Permanente</option><option value="1">24 horas</option><option value="7">7 dias</option><option value="30">30 dias</option><option value="365">1 ano</option></select></label><label>Limite de sessões nos aplicativos<select><option>1</option><option>2</option><option>3</option><option selected>5</option><option>10</option></select></label><footer></footer><h3>Pessoas e convites</h3><div></div>'
+ main.innerHTML='<h2>Convites</h2><label>Nome do novo perfil<input maxlength="32" placeholder="Nome ou apelido"></label><footer><label><input type="checkbox" checked> Play</label><label><input type="checkbox" checked> Music</label></footer><label>Duração do acesso<select><option value="0">Permanente</option><option value="1">24 horas</option><option value="7">7 dias</option><option value="30">30 dias</option><option value="365">1 ano</option></select></label><label>Limite de sessões nos aplicativos<select><option>1</option><option>2</option><option>3</option><option selected>5</option><option>10</option></select></label><footer></footer><h3>Pessoas e convites</h3><div></div>'
  const [name,play,music]=main.querySelectorAll("input"),[days,cap]=main.querySelectorAll("select")
  button(main.querySelectorAll("footer")[1],"Gerar convite",async()=>{
  const values={name:name.value,play:play.checked,music:music.checked,days:+days.value,cap:+cap.value}
@@ -80,5 +102,5 @@ export function symplesIdentity(mode,transport,initial=""){
 if(typeof document!=="undefined"&&typeof location!=="undefined"&&/^(music|filmes)\.hubsymples\.com\.br$|^hubsymples-(music|filmes)\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
  const code=new URLSearchParams(location.hash.slice(1)).get("symples-id")
  if(code){history.replaceState(null,"",location.pathname);setTimeout(()=>symplesIdentity("signin",null,code),350)}
- document.addEventListener("click",e=>{const b=e.target.closest?.("[data-symples]");if(b){e.preventDefault();e.stopPropagation();symplesIdentity(b.dataset.symples)}},true)
+ document.addEventListener("click",e=>{const b=e.target.closest?.("[data-symples],[data-action=id402]");if(b){e.preventDefault();e.stopPropagation();symplesIdentity(b.dataset.symples||"admin")}},true)
 }

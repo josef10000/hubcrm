@@ -199,7 +199,7 @@ function rail12(name, items, resume = false) {
     '"><div><h2>' +
     esc(name) +
     "</h2>" +
-    button("left12", "‹", "", "arrow12") +
+    (name==="Em cartaz"?button("all","Ver catálogo","", "catalog402"):"") + button("left12", "‹", "", "arrow12") +
     button("right12", "›", "", "arrow12") +
     '</div><div class="strip12">' +
     items
@@ -209,7 +209,7 @@ function rail12(name, items, resume = false) {
           button(
             resume ? "play" : "detail",
             '<div class="art">' +
-              artwork(i, true, true) +
+              artwork(i, name!=="Em cartaz", true) +
               (i.position
                 ? '<progress value="' +
                   i.position +
@@ -279,7 +279,7 @@ function landing(items) {
   let html =
     (slides12.length ? '<div id="feature12">' + stage12() + "</div>" : "") +
     '<div id="rails12">' +
-    rail12("Continue assistindo", queue, true) +
+    take("Em cartaz", fresh, 4) + rail12("Continue assistindo", queue, true) +
     rail12("Minha lista", items.filter((i) => i.liked).slice(0, 12));
   const groups = {
     personal: ["Escolhidos para você", ranked],
@@ -319,6 +319,7 @@ function landing(items) {
 function stage12() {
   const item = slides12[slide12];
   return (
+    '<div class="browse402" role="group" aria-label="Catálogo">'+button("home","Início")+button("movies","Filmes")+button("series","Séries")+button("tv","TV")+'</div>'+
     hero(item).replace(
       'loading="lazy"',
       'loading="eager" fetchpriority="high"',

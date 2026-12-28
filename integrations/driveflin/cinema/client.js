@@ -809,7 +809,7 @@ function profiles() {
         : "") +
       "</div>",
     (me.owner
-      ? '<button data-symples="admin">Convidar pessoas</button>' + button("manage", "Gerenciar") + button("activate", "Autorizar TV")
+      ? '<button data-symples="admin">Convites</button>' + button("manage", "Gerenciar") + button("activate", "Autorizar TV")
       : "Tela " + esc(me.id.slice(-6).toUpperCase())) + button("exit", "Sair"),
   );
 }

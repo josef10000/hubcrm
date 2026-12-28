@@ -335,7 +335,7 @@ export default function DrivePanel({
           group: i < 3 ? "Operação" : "Administração",
         }))}
       />
-      <button className="ma-main" onClick={()=>symplesIdentity("admin",data=>request("music",data))}>Symples ID · Convidar e gerenciar</button>
+      <button className="ma-main" onClick={()=>symplesIdentity("admin",data=>request("music",data))}>Convites</button>
       {!tab&&<div className="ma-apps">{[
        {title:"Symples Play",url:host,route:"library",icon:LibraryBig,detail:overview?(movies?.n||0)+" filmes · "+(series?.n||0)+" séries · "+bytes(filmBytes):"Catálogo de filmes e séries"},
        {title:"Symples Music",url:symplesSites.music,route:"music",icon:Music2,detail:overview?overview.music.n+" faixas · "+bytes(overview.music.bytes):"Catálogo musical"}
