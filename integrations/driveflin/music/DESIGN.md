@@ -37,3 +37,15 @@ No desktop a partir de 1100 px, reserve de 188 a 300 px para a barra ou 80 px re
 Na Sua sala, a sessão por duração seleciona faixas de duração conhecida sem ultrapassar o limite informado. Os downloads são sequenciais. Ao interromper o processo as faixas já gravadas continuam disponíveis. As restrições de idade e de tamanho por arquivo continuam em vigor.
 
 Execute test-ui95.mjs para verificar Perfil, Criar, recuperação de rascunho, edição, regras, sessão, entrada do download e memória da busca. O teste não simula a autenticação completa no Drive.
+
+## Versão 120 · Design System 3
+
+A composição de desktop parte da largura disponível após a navegação lateral. Abaixo de 1.000 px o perfil usa a composição compacta. A partir de 1.000 px a área principal ocupa 94% da largura restante, até 2.100 px. Os dados complementares ficam à direita. Sem histórico, o Perfil indica a quantidade de faixas por artista da biblioteca. O gráfico de atividade só utiliza o histórico real.
+
+As capas do editor usam proporção 1:1 independentemente do visualizador de áudio. Estantes mostram seis itens e passam a oito em monitores largos. Em aparelhos menores, a estante de Busca usa rolagem horizontal local. Nunca aplicar largura global ao canvas do editor.
+
+O painel de armazenamento separa tamanho catalogado, estimativa da cota do navegador, arquivos offline e cache de reprodução em memória. O espaço do Drive não pode ser inferido da cota do navegador.
+
+Em Sua sala → Tela e sessão, Music Display compartilha a reprodução da aba que o abriu. A janela encerra ao sair ou trocar de perfil. Document Picture-in-Picture aparece apenas em navegadores compatíveis. O modo carro prioriza os controles de reprodução. O temporizador por faixa usa o evento de fim natural e a transição automática. O suporte a reprodução em segundo plano depende do dispositivo.
+
+Execute node test-layout120.mjs para testar 16 destinos em oito larguras. O teste cobre também proporção da capa, busca, personalização e abertura do Display. SNAP=1 registra as capturas em /tmp. Os dados são sintéticos. Para conferir conteúdo conectado é necessário usar uma sessão autorizada.

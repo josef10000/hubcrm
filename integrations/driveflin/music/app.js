@@ -140,7 +140,11 @@ function startApp(){
  }
  else if(onlineMode&&jump.has('film')){navigate('search');const input=$('#filter');input.value=jump.get('film');input.oninput();history.replaceState({},'',location.pathname)}
  else if(onlineMode&&jump.has('city')){navigate('radio');const station=jump.get('station');const name=Object.hasOwn(radio,station)&&channel(station).length?station:'Mix';modal('<h2>Hub City · '+name+'</h2><p>Deixe esta guia aberta e volte ao passeio.</p>'+row(btn('channel','Ouvir '+name,channel(name).length?name:'Mix','hot')));history.replaceState({},'',location.pathname)}
- else navigate('home')
+ else if(['likes','search','storage95','resume'].includes(jump.get('music'))){
+ const dest=jump.get('music');history.replaceState({},'',location.pathname)
+ navigate(dest==='resume'?'home':dest)
+ if(dest==='resume'&&!privateM&&saved75('queue'))act('resume75','',null)
+ }else navigate('home')
 }
 function cover(t){
  if(t.album==='Entre Sol e Neon'&&!picture50(t)&&!t.release)return '<div class="cover sessions30" aria-hidden="true"></div>'
@@ -175,6 +179,11 @@ function ranked(id){
 const radio={'Neon Drive':/house|synth|electro|neon/i,'Café Central':/jazz|bossa|piano/i,'After Hours':/ambient|lo.fi|soul|house/i,'Deep Focus':/lo.fi|ambient|piano|instrumental/i,Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
 const channel=name=>name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
 function navigate(a,v=''){
+ main.dataset.screen=a
+ render120(a,v)
+ if(main.dataset.screen===a)enhance120(a,v)
+}
+function render120(a,v){
  if(a==='collection'&&!state[v])a='lists'
  rememberPage95(a,v)
  if(a==='records')return recordShop(v)
@@ -327,12 +336,13 @@ async function begin(n,offset=0,fade=0){
  $('#seek').max=d.duration;$('#seek').value=d.currentTime
  $('time').textContent=fmt(d.currentTime);$('time:last-child').textContent=fmt(d.duration)
  const left=d.duration-d.currentTime,seconds=Math.min(Number(opts.fade||0),d.duration/3,(+queue[n+1]?.duration||Infinity)/3)
- if(ctx&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2))begin((n+1)%queue.length,0,left)
+ if(ctx&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((n+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial)toast('Toque em reproduzir para iniciar.')})
  playerUI();if(wasStage){stage();for(const c of ['words95','frame75'])if(wasStage.includes(c))$('.stage[open]').classList.add(c)}
 }
 function next(auto=false){
+ if(auto&&sleepTracks120>0&&--sleepTracks120===0){audio.pause();toast('Sessão encerrada.');return}
  if(!current)return
  if(auto&&repeat===1)return begin(pos)
  if(queue[pos+1])return begin(pos+1)
@@ -435,7 +445,7 @@ function stage(){
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
- d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('words95','Letras')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+btn('font50','Letra')+btn('controls30','Estúdio')+(lines.length?btn('offset30','Ajustar letra'):''))+'</details>')
+ d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('words95','Letras')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+btn('font50','Letra')+btn('controls30','Estúdio')+(lines.length?btn('offset30','Ajustar letra'):''))+'</details>')
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
  scrub.oninput=()=>seekMedia(Number(scrub.value))
@@ -611,6 +621,7 @@ function form(title,fields,ok){
 let flowMode=false,results=[]
 async function act(a,v,b){
  const t=byId.get(v)
+ if(profile&&act120(a,v,b))return
  if(profile&&act95(a,v,b,t))return
  if(profile&&action75(a,v,b,t))return
  if(profile&&await identifyAction(a,v,t))return
@@ -637,7 +648,7 @@ async function act(a,v,b){
  if(['play','flow','channel','shuffle','random'].includes(a))flowMode=a==='flow'
  if(a==='play')return playQueue(visible,Number(v))
  if(a==='flow'){repeat=0;return playQueue(ranked('flow'))}
- if(a==='random'||a==='shuffle')return playQueue(shuffle(a==='random'?visible:tracks))
+ if(a==='random'||a==='shuffle')return playQueue(mix120(a==='random'?visible:tracks))
  if(a==='channel'){
  const items=channel(v)
  if(!items.length)return toast('Ainda não há músicas neste canal.')
