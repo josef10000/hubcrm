@@ -1,0 +1,554 @@
+const $ = (id) => document.getElementById(id),
+  root = $("root"),
+  tv = location.pathname === "/palco",
+  params = new URLSearchParams(location.search);
+let room = params.get("room") || "",
+  token = localStorage.getItem(key()),
+  s,
+  ws,
+  tab = "fila",
+  timer,
+  player,
+  active,
+  loaded,
+  prev,
+  connected = false;
+function key() {
+  return "karaoke-" + (tv ? "tv" : "user") + room;
+}
+const esc = (v) =>
+  String(v ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const btn = (a, label, id = "", cls = "") =>
+  `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}">${esc(label)}</button>`;
+const field = (name, label, value = "", extra = "required") =>
+  `<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
+const check = (a, label, on = false) =>
+  `<label><input type="checkbox" name="${a}" ${on ? "checked" : ""}>${label}</label>`;
+const submit = (t) => `<button class="primary">${t}</button>`;
+const emoji = ["👏", "❤️", "😂", "🔥", "🤩", "🏆"],
+  host = () => s.me === s.host,
+  link = () => location.origin + "/sala?room=" + room;
+function say(m) {
+  $("notice").textContent = m;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("notice").textContent = ""), 4000);
+}
+function landing(create = false) {
+  const who =
+    field("name", "Seu nome", "", 'required maxlength="20"') +
+    '<div class="two"><label>Avatar<select name="avatar">' +
+    ["🎤", "🪩", "🎸", "⭐", "🎧", "🎹"]
+      .map((v, i) => `<option value="${i}">${v}</option>`)
+      .join("") +
+    '</select></label><label>Equipe<select name="team"><option>Sol</option><option>Lua</option></select></label></div>';
+  root.innerHTML = `<div class="grid"><section class="hero"><strong>${tv ? "Modo TV" : "Sua festa • Ao vivo"}</strong><h1>${tv ? "O palco é seu." : "Uma sala. Muitas vozes."}</h1><p>${tv ? "No celular do anfitrião, abra Sala e gere o PIN da TV." : "Escolha o vídeo, pegue o microfone e deixe a torcida participar pelo celular."}</p><div class="row">${tv ? '<a href="/">Voltar</a>' : btn(create ? "joinForm" : "createForm", create ? "Entrar com código" : "Criar sala", "", "primary") + '<a href="/palco">Abrir na TV</a>'}</div></section>
+ <form class="card" id="${tv ? "pair" : create ? "create" : "join"}"><h2>${tv ? "Conectar TV" : create ? "Nova sala" : "Entrar na sala"}</h2>
+ ${create ? field("title", "Nome da festa", "Noite de karaokê", 'maxlength="32"') : field("room", "Código da sala", room, 'inputmode="numeric" pattern="[0-9]{8}" required')}
+ ${tv ? field("pin", "PIN da TV", params.get("pin"), 'inputmode="numeric" pattern="[0-9]{6}" required') : who}
+ ${create ? `<div class="two">${field("limit", "Pessoas", 20, 'type="number" min="2" max="50"') + field("max", "Faixas por pessoa", 3, 'type="number" min="1" max="5"')}</div>${check("score", "Pontuação por emojis", true) + check("teams", "Disputa por equipes") + check("fair", "Alternar cantores", true) + check("approval", "Aprovar cada pedido") + check("auto", "Avançar após 10 segundos", true)}<p>A sala expira em 12 horas.</p>` : ""}
+ ${submit(tv ? "Conectar" : create ? "Abrir sala" : "Entrar")}</form></div>`;
+}
+async function api(a, extra = {}) {
+  const r = await fetch("/api", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ room, token, a, ...extra }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw Error(j.error || "Falha de conexão");
+  return j;
+}
+async function enter(a, data) {
+  const j = await api(a, data);
+  room = j.view.room;
+  token = j.token;
+  localStorage.setItem(key(), token);
+  history.replaceState(null, "", (tv ? "/palco" : "/sala") + "?room=" + room);
+  s = j.view;
+  tv ? stage() : mobile();
+  connect();
+}
+let attempts = 0,
+  poll;
+function connect() {
+  ws = new WebSocket(
+    location.origin.replace("http", "ws") + "/socket?room=" + room,
+  );
+  ws.onopen = () => ws.send(token);
+  ws.onmessage = (e) => {
+    attempts = 0;
+    clearTimeout(poll);
+    connected = true;
+    const old = s;
+    s = JSON.parse(e.data);
+    if (tv) updateStage();
+    else refresh(old);
+  };
+  ws.onclose = (e) => {
+    connected = false;
+    if (e.code === 4001) {
+      localStorage.removeItem(key());
+      location.replace(tv ? "/palco" : "/");
+      return;
+    }
+    $("status").textContent = "Reconectando…";
+    async function fallback() {
+      try {
+        const r = await api("state");
+        const old = s;
+        s = r.view;
+        if (tv) {
+          $("status").innerHTML =
+            btn("fullscreen", "Tela cheia") + btn("enable", "Ativar som");
+          updateStage();
+        } else refresh(old);
+        connected = true;
+      } catch (e) {
+        if (e.message.includes("Sala") || e.message.includes("Entre")) {
+          localStorage.removeItem(key());
+          location.reload();
+          return;
+        }
+      }
+      if (++attempts % 6 === 0) connect();
+      else poll = setTimeout(fallback, 3500);
+    }
+    poll = setTimeout(fallback, 1200);
+  };
+}
+async function act(a, data = {}) {
+  try {
+    let j = await api(a, data);
+    if (j.ended) location.replace("/");
+    else if (!connected || attempts) {
+      s = j.view;
+      tv ? updateStage() : refresh();
+    }
+    return true;
+  } catch (e) {
+    say(e.message);
+    return false;
+  }
+}
+document.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target,
+    d = Object.fromEntries(new FormData(f)),
+    b = f.querySelector(".primary");
+  b.disabled = true;
+  try {
+    if (f.id === "add") {
+      if (await act("add", d)) {
+        f.reset();
+        switchTab("fila");
+        say("Pedido enviado");
+      }
+    } else await enter(f.id, d);
+  } catch (e) {
+    say(e.message);
+  } finally {
+    b.disabled = false;
+  }
+};
+function invite() {
+  let qr = qrcode(0, "M");
+  qr.addData(link());
+  qr.make();
+  return `<div class="codes row">${qr.createImgTag(5, 16, "Entrar na sala")}<div>Entre pelo celular<br><b>${room}</b></div></div>`;
+}
+const title = (x) =>
+  esc(x.name) + (x.partner && x.accepted ? " + " + esc(x.partner) : "");
+const free = (x) => x.approved && (!x.duet || x.accepted);
+function next() {
+  const q = s.queue.filter(free);
+  const rank = (x) => s.history.findIndex((y) => y.owner === x.owner);
+  return s.fair
+    ? q.sort(
+        (a, b) => (rank(b) < 0 ? 999 : rank(b)) - (rank(a) < 0 ? 999 : rank(a)),
+      )[0]
+    : q[0];
+}
+function mobile() {
+  root.innerHTML = `<section class="hero" id="live"></section><nav id="tabs"></nav><div id="panel"></div>`;
+  refresh();
+}
+function switchTab(t) {
+  tab = t;
+  refresh();
+}
+function refresh(old) {
+  $("status").textContent = room + " · " + s.people.length + " na sala";
+  const c = s.current,
+    n = next(),
+    mine = c && [c.owner, c.duet].includes(s.me);
+  if (
+    n?.owner === s.me &&
+    old &&
+    old.queue.find(free)?.id !== n.id &&
+    navigator.vibrate
+  )
+    navigator.vibrate(120);
+  $("live").innerHTML =
+    `<strong>${esc(s.title)} · ${c ? (s.playing ? "Cantando" : "Pausa") : "Intervalo"}</strong><h1>${c ? title(c) : n ? "Prepare-se, " + title(n) : "Quem começa?"}</h1><p>${c ? esc(c.title) : n ? esc(n.title) : "Adicione um vídeo de karaokê à fila."}</p>
+ ${s.error ? "<p>" + esc(s.error) + "</p>" : ""}
+ ${host() ? '<div class="row">' + (c ? btn("pause", s.playing ? "Pausar" : "Retomar") + btn("restart", "Reiniciar") + btn("skip", "Pular", c.id) + btn("finish", "Finalizar", c.id) : n ? btn("start", "Começar", n.id, "primary") : "") + btn("tab", "TV e convite", "sala") + "</div>" : ""}
+ ${c && !mine && s.playing ? '<div class="votes">' + emoji.map((v, i) => btn("emoji", v, i)).join("") + "</div><small>" + (s.score ? "Vale a maior reação a cada 15 s · 1 a 5 pontos" : "Torça à vontade") + "</small>" : ""}
+ ${c && n ? "<p>A seguir · " + title(n) + "</p>" : ""}${s.challenge ? "<small>Desafio · " + esc(s.challenge) + "</small>" : ""}${s.chosen ? "<small>Sorteio · " + esc(s.chosen) + "</small>" : ""}`;
+  $("tabs").innerHTML = Object.entries({
+    fila: "Fila " + s.queue.length,
+    add: "+ Música",
+    sala: "Sala",
+    result: "Resumo",
+  })
+    .map(([k, v]) => btn("tab", v, k, k === tab ? "primary" : ""))
+    .join("");
+  if (tab === "add" && $("add")) return;
+  if (
+    old &&
+    tab === "sala" &&
+    old.pin === s.pin &&
+    old.host === s.host &&
+    old.locked === s.locked &&
+    old.auto === s.auto &&
+    old.theme === s.theme &&
+    old.volume === s.volume &&
+    JSON.stringify(old.people) === JSON.stringify(s.people)
+  )
+    return;
+  if (
+    old &&
+    tab === "fila" &&
+    JSON.stringify(old.queue) === JSON.stringify(s.queue) &&
+    old.host === s.host
+  )
+    return;
+  $("panel").innerHTML =
+    tab === "add"
+      ? addForm()
+      : tab === "sala"
+        ? settings()
+        : tab === "result"
+          ? summary()
+          : queue();
+}
+function queue() {
+  return (
+    '<section class="card"><h2>Fila da noite</h2>' +
+    (!s.queue.length
+      ? btn("tab", "Escolher uma música", "add", "primary")
+      : "") +
+    s.queue
+      .map(
+        (
+          x,
+        ) => `<article><img src="https://i.ytimg.com/vi/${x.video}/mqdefault.jpg" alt=""><div class="grow"><b>${esc(x.title)}</b><small>${title(x)} · ${!x.approved ? "Aguardando aprovação" : x.duet && !x.accepted ? "Convite para " + esc(x.partner) : next()?.id === x.id ? "A seguir" : x.ready ? "Pronto" : "Na fila"} ${esc(x.channel)}</small></div>
+ ${x.duet === s.me && !x.accepted ? btn("accept", "Aceitar", x.id) + btn("decline", "Recusar", x.id) : ""}
+ ${host() ? (!x.approved ? btn("approve", "Aprovar", x.id) : btn("first", "Priorizar", x.id)) + (!s.current && free(x) ? btn("start", "Cantar", x.id) : "") : ""}
+ ${x.owner === s.me ? btn("ready", x.ready ? "Aguardar" : "Estou pronto", x.id) + btn("pass", "Passar", x.id) : ""}
+ ${host() || x.owner === s.me ? btn("drop", "Retirar", x.id) : ""}</article>`,
+      )
+      .join("") +
+    "</section>"
+  );
+}
+const saved = () => JSON.parse(localStorage.getItem("karaoke-stars") || "[]");
+function addForm() {
+  return `<div class="grid"><form id="add" class="card"><h2>Seu próximo número</h2>${field("link", "Link do YouTube", "", 'type="url" required placeholder="https://youtu.be/…"') + field("title", "Título opcional", "", 'maxlength="90"')}<label>Quem canta<select name="duet"><option value="">Só eu</option>${s.people
+    .filter((x) => x.id !== s.me)
+    .map((p) => `<option value="${p.id}">Convidar ${esc(p.name)}</option>`)
+    .join(
+      "",
+    )}</select></label><p>Use vídeos autorizados para reprodução. O áudio sai apenas na TV.</p>${submit("Adicionar à fila")}</form><section class="card"><h2>Favoritas neste aparelho</h2>${
+    saved()
+      .map(
+        (x) =>
+          btn("reuse", x.title, x.video) + btn("forget", "Remover", x.video),
+      )
+      .join("") || "Salve uma apresentação no Resumo."
+  }</section></div>`;
+}
+function settings() {
+  return `<div class="grid"><div class="card"><h2>Convide a turma</h2>${invite()}<div class="row">${btn("copy", "Copiar link")}<a href="https://wa.me/?text=${encodeURIComponent("Vem cantar! " + link())}" target="_blank" rel="noopener">WhatsApp</a></div>
+ ${host() ? `<hr><h2>Conectar o palco</h2><p>Abra ${location.host}/palco na TV ou em um computador ligado por HDMI. Digite o código da sala e o PIN de uso único.</p><p>${s.pin && Date.now() < s.pinUntil ? "PIN · " + s.pin + " (5 minutos)" : "Gere um PIN para conectar outra tela."}</p><div class="row">${btn("pin", "Novo PIN")}<a target="_blank" rel="noopener" href="/palco?room=${room}">Abrir palco</a></div><label>Volume da TV<input id="volume" type="range" value="${s.volume}"></label><div class="row">${["Palco", "Festa", "Cinema"].map((t) => btn("theme", t, t, s.theme === t ? "primary" : "")).join("")}${btn("auto", s.auto ? "Desligar avanço automático" : "Ligar avanço automático") + btn("challenge", "Sortear desafio") + btn("draw", "Sortear cantor")}</div>` : ""}</div>
+ <section class="card"><h2>Pessoas · ${s.people.length}/${s.limit}</h2>${s.people.map((p) => `<article><div class="grow">${p.avatar} ${esc(p.name)} ${s.teams ? "· " + p.team : ""}<small>${p.id === s.host ? "Anfitrião" : p.id === s.me ? "Você" : ""}</small></div>${host() && p.id !== s.me ? btn("transfer", "Transferir", p.id) + btn("kick", "Remover", p.id) : ""}</article>`).join("")}<div class="row">${host() ? btn("lock", s.locked ? "Reabrir sala" : "Fechar entradas") + btn("end", "Encerrar sala") : '<a href="/">Voltar ao início</a>'}</div></section></div>`;
+}
+function recap() {
+  const sorted = [...s.history].sort((a, b) => b.points - a.points);
+  const lines = sorted.map(
+    (x, i) =>
+      i +
+      1 +
+      ". " +
+      title(x) +
+      " · " +
+      esc(x.title) +
+      " · " +
+      (x.points === null ? "sem nota" : x.points + "/100") +
+      " · " +
+      x.cheers +
+      " reações",
+  );
+  if (s.teams && s.score)
+    for (const team of ["Sol", "Lua"])
+      lines.unshift(
+        team +
+          " · " +
+          sorted
+            .filter((x) => x.team === team)
+            .reduce((v, x) => v + x.points, 0) +
+          " pontos",
+      );
+  if (sorted.length)
+    lines.push(
+      "Mais torcida · " + title(sorted.sort((a, b) => b.cheers - a.cheers)[0]),
+    );
+  return lines;
+}
+function summary() {
+  return (
+    '<div class="grid"><section class="card"><h2>Apresentações</h2>' +
+    s.history
+      .map(
+        (x) =>
+          `<article><div class="grow">${title(x)} · ${esc(x.title)}</div>${btn("star", "♡ Salvar", x.id) + btn("again", "Bis", x.id)}</article>`,
+      )
+      .join("") +
+    '</section><section class="card"><h2>Resumo da noite</h2>' +
+    recap()
+      .map((l) => "<p>" + l + "</p>")
+      .join("") +
+    (s.history.length
+      ? btn("card", "Compartilhar cartão", "", "primary")
+      : "") +
+    btn("export", "Baixar resumo") +
+    "</section></div>"
+  );
+}
+document.onchange = (e) => {
+  if (e.target.id === "volume") act("volume", { value: e.target.value });
+};
+document.onclick = async (e) => {
+  const button = e.target.closest("[data-a]");
+  if (!button) return;
+  const { a, id } = button.dataset;
+  if (a === "createForm" || a === "joinForm")
+    return landing(a === "createForm");
+  if (a === "tab") return switchTab(id);
+  if (a === "fullscreen")
+    return document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen?.();
+  if (a === "enable") {
+    active = true;
+    player?.playVideo?.();
+    return updateStage();
+  }
+  if (a === "copy") {
+    try {
+      await navigator.clipboard.writeText(link());
+      say("Link copiado");
+    } catch {
+      prompt("Link da sala", link());
+    }
+    return;
+  }
+  if (a === "card") return shareCard();
+  if (a === "export") {
+    const a = document.createElement("a");
+    a.download = "karaoke.txt";
+    a.href =
+      "data:text/plain;charset=utf-8," +
+      encodeURIComponent([s.title, ...recap()].join("\n"));
+    a.click();
+    return;
+  }
+  if (["again", "star", "reuse", "forget"].includes(a)) {
+    const x =
+      s.history.find((x) => x.id === id) || saved().find((x) => x.video === id);
+    if (!x) return;
+    if (a === "star" || a === "forget") {
+      const list = saved().filter((v) => v.video !== x.video);
+      if (a === "star") list.unshift({ video: x.video, title: x.title });
+      localStorage.setItem("karaoke-stars", JSON.stringify(list.slice(0, 100)));
+      say(a === "star" ? "Salva neste aparelho" : "Removida");
+      if (a === "forget") $("panel").innerHTML = addForm();
+    } else {
+      switchTab("add");
+      $("add").elements.link.value = "https://youtu.be/" + x.video;
+      $("add").elements.title.value = x.title;
+    }
+    return;
+  }
+  if (
+    ["end", "kick", "transfer", "skip"].includes(a) &&
+    !confirm("Confirmar " + button.textContent.toLowerCase() + "?")
+  )
+    return;
+  if (a === "emoji") {
+    if (await act(a, { index: +id, id: s.current.id })) say(emoji[id]);
+    return;
+  }
+  await act(a, { id, value: id });
+};
+function stage() {
+  document.body.className = "tv";
+  root.innerHTML = `<div id="stage"><section id="display"><div id="screen"></div></section><aside><strong>${esc(s.title)}</strong><div id="info"></div>${invite()}<div id="clap"></div></aside></div>`;
+  $("status").innerHTML =
+    btn("fullscreen", "Tela cheia") + btn("enable", "Ativar som");
+  window.onYouTubeIframeAPIReady = updateStage;
+  const api = document.createElement("script");
+  api.src = "https://www.youtube.com/iframe_api";
+  api.onerror = () => say("YouTube indisponível. Confira a conexão.");
+  document.head.append(api);
+  updateStage();
+}
+function updateStage() {
+  const c = s.current,
+    n = next(),
+    last = s.history[0];
+  document.body.className = "tv " + s.theme;
+  $("info").innerHTML =
+    `<h2>${c ? title(c) : "Intervalo"}</h2><p>${esc(c?.title)}</p><p>${n ? "A seguir · " + title(n) : "Fila aberta"}</p><p>${esc(s.challenge)} ${esc(s.chosen)}</p>${s.error || ""}`;
+  if (s.reaction?.time !== prev) {
+    prev = s.reaction?.time;
+    $("clap").innerHTML = prev
+      ? '<span class="pulse">' + emoji[s.reaction.index] + "</span>"
+      : "";
+    setTimeout(() => {
+      $("clap").textContent = "";
+    }, 1700);
+  }
+  if (!c || s.error) {
+    player?.destroy?.();
+    player = null;
+    loaded = null;
+    $("display").innerHTML =
+      `<div><strong>${last ? "Última apresentação" : "Symples Karaokê"}</strong><h1>${s.error ? "Vídeo indisponível" : last ? title(last) : esc(s.title)}</h1><h2>${last ? (last.points ?? "") + " · " + last.cheers + " reações" : ""}</h2>${n ? "Prepare-se, " + title(n) : "Entre na sala e escolha uma música"}<p id="clock"></p></div>`;
+    return;
+  }
+  if (!active) {
+    $("display").innerHTML = btn("enable", "Tocar na TV", "", "primary");
+    return;
+  }
+  if (!window.YT?.Player) return;
+  if (loaded !== c.id) {
+    player?.destroy?.();
+    loaded = c.id;
+    $("display").innerHTML = '<div id="screen"></div>';
+    player = new YT.Player("screen", {
+      videoId: c.video,
+      playerVars: { playsinline: 1, origin: location.origin },
+      events: {
+        onReady: () => {
+          if (s.current?.id === c.id) {
+            player.setVolume(s.volume);
+            if (s.playing) player.playVideo();
+          }
+        },
+        onStateChange: (e) => {
+          if (e.data === 0 && s.current?.id === c.id)
+            act("finish", { id: c.id });
+        },
+        onError: () => act("error", { id: c.id }),
+        onAutoplayBlocked: () => say("Toque em reproduzir no vídeo."),
+      },
+    });
+  } else if (player?.setVolume) {
+    if (player.getVolume() !== s.volume) player.setVolume(s.volume);
+    if (player.restart !== s.restart && s.restart) player.seekTo(0, true);
+    if (player.wasPlaying !== s.playing)
+      s.playing ? player.playVideo() : player.pauseVideo();
+  }
+  if (player) {
+    player.restart = s.restart;
+    player.wasPlaying = s.playing;
+  }
+}
+let trying = false;
+setInterval(async () => {
+  if (!tv || !s || !s.nextAt || s.current || !next() || !connected || trying)
+    return;
+  const left = Math.ceil((s.nextAt - Date.now()) / 1000);
+  if ($("clock"))
+    $("clock").textContent = "Próxima em " + Math.max(0, left) + " s";
+  if (left <= 0) {
+    trying = true;
+    await act("start");
+    trying = false;
+  }
+}, 1000);
+if (token && room && !params.has("pin"))
+  enter("state", {}).catch((e) => {
+    landing();
+    say(e.message);
+  });
+else landing();
+function shareCard() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext("2d"),
+    g = ctx.createLinearGradient(0, 0, 960, 1350);
+  g.addColorStop(0, "#492039");
+  g.addColorStop(0.65, "#161221");
+  g.addColorStop(1, "#321743");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1080, 1350);
+  const line = (text, y, size, color = "#fff") => {
+    ctx.fillStyle = color;
+    ctx.font = "bold " + size + "px system-ui";
+    let t = String(text);
+    while (ctx.measureText(t).width > 880) t = t.slice(0, -1);
+    ctx.fillText(t + (t.length < text.length ? "…" : ""), 80, y);
+  };
+  line("❚ı❙ı   SYMPLES KARAOKÊ", 115, 36, "#ff977f");
+  line(s.title, 246, 80);
+  line(
+    s.history.length +
+      " apresentações  •  " +
+      s.history.reduce((v, x) => v + x.cheers, 0) +
+      " reações",
+    320,
+    36,
+    "#efcad9",
+  );
+  const best = [...s.history].sort(
+    (a, b) => (b.points ?? 0) - (a.points ?? 0) || b.cheers - a.cheers,
+  );
+  best.slice(0, 5).forEach((x, i) => {
+    const y = 485 + 153 * i;
+    line(
+      i +
+        1 +
+        "    " +
+        x.name +
+        (x.accepted ? " + " + x.partner : "") +
+        "   ·   " +
+        (x.points === null ? x.cheers + " reações" : x.points + "/100"),
+      y,
+      48,
+      i ? "white" : "#ffb893",
+    );
+    line(x.title, y + 53, 32, "#c8bdd1");
+  });
+  line("Uma sala. Muitas vozes.", 1280, 32, "#ff977f");
+  canvas.toBlob(async (blob) => {
+    const file = new File([blob], "karaoke.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] }))
+      try {
+        await navigator.share({ files: [file] });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+}

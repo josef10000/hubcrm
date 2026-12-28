@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><meta name="theme-color" content="#100f16" /><title>Symples Karaokê</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 90% 0, #432143, transparent 53%), #100f16;
+      color: #fcf9fa;
+      min-height: 100dvh;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(1120px, 94%);
+      margin: auto;
+      padding: 22px 0 calc(42px + env(safe-area-inset-bottom));
+    }
+    header,
+    .row,
+    nav,
+    article {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    header b {
+      font-size: 21px;
+      letter-spacing: -1px;
+    }
+    i {
+      font-style: normal;
+      color: #ff826e;
+    }
+    strong {
+      color: #ffaf90;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: 0.8rem;
+    }
+    h1,
+    h2,
+    p {
+      margin: 6px 0 14px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 72px);
+      letter-spacing: -0.05em;
+      line-height: 1.03;
+      text-wrap: balance;
+    }
+    h2 {
+      font-size: 1.3rem;
+      letter-spacing: -0.03em;
+    }
+    p,
+    small,
+    label {
+      color: #c7c0ce;
+    }
+    small {
+      display: block;
+    }
+    button,
+    a,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 15px;
+      background: #35303e;
+      max-width: 100%;
+      min-height: 46px;
+    }
+    button,
+    a {
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover,
+    a:hover {
+      filter: brightness(1.25);
+    }
+    .primary,
+    [aria-current="true"] {
+      background: #ff816b;
+      color: #260e13;
+    }
+    input,
+    select {
+      background: #100f16;
+      width: 100%;
+      border: 1px solid #ffffff26;
+      margin: 5px 0 12px;
+    }
+    input[type="checkbox"] {
+      width: 20px;
+      min-height: 20px;
+      accent-color: coral;
+      margin: 0 7px 0 0;
+      vertical-align: middle;
+    }
+    label {
+      display: block;
+      padding: 5px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .card,
+    details {
+      background: #201d28;
+      border: 1px solid #ffffff12;
+      border-radius: 22px;
+      padding: clamp(15px, 2vw, 28px);
+      margin: 14px 0;
+      min-width: 0;
+    }
+    .hero {
+      background:
+        radial-gradient(circle at 94% 110%, #fc73616b, transparent 60%),
+        linear-gradient(112deg, #281a32, #50214e);
+      padding: clamp(22px, 4vw, 60px);
+      border-radius: 24px;
+    }
+    .hero h1 {
+      max-width: 17ch;
+    }
+    .grow {
+      flex: 1;
+      min-width: 100px;
+    }
+    * {
+      overflow-wrap: anywhere;
+    }
+    article {
+      border-top: 1px solid #ffffff13;
+      padding: 14px 0;
+    }
+    article img {
+      width: 80px;
+      border-radius: 10px;
+    }
+    article button {
+      font-size: 14px;
+      padding: 10px;
+    }
+    nav {
+      margin: 15px 0;
+      gap: 6px;
+    }
+    nav button {
+      font-size: 14px;
+      padding: 10px 12px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    #notice {
+      position: fixed;
+      bottom: 6%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: white;
+      color: #241322;
+      border-radius: 16px;
+      padding: 14px;
+      z-index: 4;
+      width: max-content;
+      max-width: 94vw;
+    }
+    #notice:empty,
+    [hidden] {
+      display: none !important;
+    }
+    .codes img {
+      width: clamp(110px, 14vw, 200px);
+      height: auto;
+      border-radius: 12px;
+    }
+    .votes {
+      display: flex;
+      gap: 4px;
+      margin-top: 15px;
+    }
+    .votes button {
+      flex: 1;
+      background: #ffffff18;
+      font-size: clamp(19px, 4vw, 30px);
+      padding: 5px;
+    }
+    .tv main {
+      width: 96%;
+    }
+    .tv #stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 23vw;
+      align-items: center;
+      gap: 2vw;
+    }
+    .tv #display {
+      background: black;
+      aspect-ratio: 16/9;
+      max-height: 79vh;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      overflow: hidden;
+      text-align: center;
+    }
+    .tv iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .tv h2 {
+      font-size: 2.4vw;
+    }
+    .tv .codes {
+      font-size: 1.5vw;
+    }
+    .tv .codes img {
+      width: 11vw;
+    }
+    .tv.Cinema #stage {
+      display: block;
+    }
+    .Cinema aside,
+    .Cinema header b {
+      display: none;
+    }
+    .Cinema #display {
+      margin: auto;
+      max-height: 88vh;
+    }
+    .Festa {
+      background:
+        radial-gradient(circle at bottom left, #862745, transparent 70%),
+        #251947;
+    }
+    .pulse {
+      display: inline-block;
+      animation: bounce 0.8s ease-out;
+      font-size: 4rem;
+    }
+    @keyframes bounce {
+      from {
+        transform: translateY(40px) scale(0.5);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+    @media (max-width: 760px) {
+      .grid,
+      .tv #stage {
+        display: block;
+      }
+      .tv h2 {
+        font-size: 22px;
+      }
+      .tv .codes {
+        font-size: 16px;
+      }
+      .tv .codes img {
+        width: 120px;
+      }
+      main {
+        width: 92%;
+      }
+      .two {
+        gap: 7px;
+      }
+      nav button {
+        flex: auto;
+      }
+      .tv iframe {
+        min-height: 200px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse {
+        animation: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b><i>❚ı❙ı</i> Symples <i>Karaokê</i></b>
+      <div id="status"></div>
+    </header>
+    <div id="root"></div>
+  </main>
+  <div id="notice" role="status"></div>
+  <script src="/qr.js"></script>
+  <script src="/app.js"></script>
+</html>
