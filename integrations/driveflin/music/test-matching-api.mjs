@@ -11,6 +11,7 @@ try{
  await p.click('[data-a=choose][data-v=home]')
  await p.waitForSelector('[data-a=flow]')
  await p.click('nav [data-a=all]')
+ await p.click("[data-a=manage75]")
  await p.click('[data-a=center51]')
  await p.waitForSelector('#progress51')
  const results=await p.evaluate(async()=>{

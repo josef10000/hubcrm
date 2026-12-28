@@ -40,7 +40,7 @@ assert.ok(await p.evaluate(async id=>{
  return t.picture&&img.naturalWidth>0&&img.naturalHeight>0&&!art.has(id)
 },id))
 await click('search');await p.fill('#filter','caruso')
-await click('all');await click('quality50');await click('close')
+await click('all');await click('manage75');await click('quality50');await click('close')
 await click('new50');await click('smart50');await p.fill('[name=name]','Meus testes');await p.fill('[name=query]','nunca ouvi');await p.click('form button')
 await click('rule50');await click('home');await click('flow')
 await p.waitForFunction(()=>!audio.paused)

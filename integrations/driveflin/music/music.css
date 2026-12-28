@@ -219,3 +219,90 @@ dialog.stage .transport60 [data-a=toggle]{background:#fff;color:#160f19;width:62
 @media(max-width:750px){.stage.vinyl .deck60{padding-top:8px}.stage .jacket60 .cover{max-width:72vw;max-height:72vw}}
 @media(prefers-reduced-motion:reduce){dialog.stage .record60 .cover{animation:none!important}}
 .curve60{width:100%;max-height:135px;background:#0002;border-radius:15px}
+
+/* Symples Music · Design System 1 */
+:root{
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--edge:20px;--s6:24px;--s8:32px;--touch:48px;
+ --panel:#19181f;--lift:#24232d;--muted:#c1bdcb;--line:#ffffff18;--radius:16px;
+ --ease:180ms cubic-bezier(.2,.8,.25,1)
+}
+body.night75{--accent:#ffb498;--tint:#29191d!important;--panel:#151112;background:#0b090a;color:#efdcd2}
+main h1:not(.feature50 h1){font-size:clamp(28px,4vw,36px);letter-spacing:-.04em}
+main h2,dialog h2{font-size:clamp(20px,3vw,24px);line-height:1.2;letter-spacing:-.035em}
+main .song b{font-size:16px;font-weight:600}
+.song small,.track75 small,.wall75 small{display:block;font-size:14px;color:var(--muted)}
+button{transition:background-color var(--ease),color var(--ease),scale var(--ease)}
+button:active{scale:.97}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body:has(dialog[open]){overflow:hidden}
+dialog::backdrop{background:#040308ac}
+dialog[open]:not(.stage){
+ width:min(480px,94vw);max-height:min(88dvh,var(--available,88dvh));padding:0 var(--edge) var(--s6);
+ background:var(--panel);border:1px solid var(--line);border-radius:24px;
+ box-shadow:0 24px 100px #0008;scrollbar-width:thin;scrollbar-color:#ffffff32 transparent;
+ scroll-padding-block:88px;animation:lift75 var(--ease)
+}
+@keyframes lift75{from{opacity:.4;translate:0 14px}}
+dialog:not(.stage) .head75{
+ position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:12px;
+ background:var(--panel);padding-block:12px;margin-bottom:12px;border-bottom:1px solid var(--line);touch-action:pan-x
+}
+.head75 h2{margin:0;min-width:0;font-size:22px;max-height:4.8em;overflow:auto}
+dialog:not(.stage) button{margin:0;min-height:44px;min-width:44px}
+dialog:not(.stage) .head75 button{position:static;float:none;border-radius:50%;background:var(--lift);font-size:23px;padding:0;line-height:1}
+dialog:not(.stage) .head75 .close{margin-left:auto}
+dialog:not(.stage) p{line-height:1.55;color:var(--muted);font-size:15px}
+dialog:not(.stage) .row{gap:8px;justify-content:flex-start;margin-block:12px}
+dialog:not(.stage) :is(input:not([type=checkbox],[type=range],[type=radio]),textarea,select){
+ width:100%;min-height:48px;border-radius:12px;background:var(--lift);border:1px solid var(--line);font-size:16px;margin:6px 0 0
+}
+dialog:not(.stage) label{display:block;margin-block:16px;color:var(--muted);font-size:14px}
+dialog:not(.stage) :is(input,textarea){color:#fff}
+dialog:not(.stage) summary{cursor:pointer;padding:14px 0;font-size:15px;font-weight:600}
+dialog:not(.stage) details{border-top:1px solid var(--line)}
+dialog:not(.stage) form>.hot{position:sticky;bottom:0;width:100%;box-shadow:0 12px 0 12px var(--panel);min-height:48px}
+dialog:is(.hub75,.actions75)>.row{display:grid;grid-template-columns:1fr;gap:0}
+dialog:is(.hub75,.actions75) :is(.row,details)>button{
+ width:100%;background:transparent;text-align:left;padding:12px 8px;font-weight:500;border-radius:10px;min-height:50px
+}
+dialog:is(.hub75,.actions75) :is(.row,details)>button:after{content:'›';float:right;color:var(--muted)}
+dialog:is(.hub75,.actions75) :is(.row,details)>button:hover{background:var(--lift)}
+.track75{display:flex;align-items:center;gap:16px;padding:12px;background:var(--lift);border-radius:16px}
+.track75 .cover{width:60px;height:60px;flex:none}
+dialog.editor75[open],dialog.wallPanel75[open]{width:min(680px,95vw)}
+dialog.queue75[open]{margin:0 0 0 auto;border-radius:20px 0 0 20px;height:100dvh;max-height:100dvh}
+.wall75{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(134px,42%),1fr));gap:20px 12px}
+.wall75 button{background:transparent;padding:0;text-align:left;border-radius:4px;border-bottom:4px solid var(--line)}
+.wall75 .cover{width:100%;height:auto;aspect-ratio:1;border-radius:5px;margin-bottom:8px;box-shadow:0 8px 16px #0005}
+.wall75 :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swatches75{display:flex;gap:8px}
+.swatches75 i{width:48px;height:48px;border-radius:50%;background:var(--accent)}
+.swatches75 i+i{background:var(--lift)}.swatches75 i:last-child{background:var(--tint)}
+.paused75 .record60 .cover{animation-play-state:paused!important}
+dialog.frame75[open] :is(.transport60,.time60,.extras60,canvas,#line,.row){display:none}
+#count75:empty{display:none}
+@media(max-width:700px){
+ dialog[open]:not(.stage){
+  position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;border-radius:24px 24px 0 0;
+  max-height:min(93dvh,var(--available));padding-bottom:calc(20px + env(safe-area-inset-bottom));--edge:clamp(16px,5vw,20px)
+ }
+ dialog[open]:is(.editor75,.queue75,.wallPanel75){height:var(--available);max-height:var(--available);border-radius:0}
+ dialog:not(.stage) .head75{padding-top:20px}
+ .head75:before{content:'';position:absolute;top:7px;left:calc(50% - 18px);height:4px;width:36px;border-radius:8px;background:#ffffff40}
+ dialog:not(.stage) .row>button{font-size:14px;padding-inline:14px}
+ .song button,nav button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+dialog.queue75 .undo75{position:sticky;top:84px;background:var(--accent);color:#160f19;z-index:4}
+@media(prefers-reduced-motion:no-preference){
+ .fav.liked{animation:heart75 .25s ease-out}
+ @keyframes heart75{50%{scale:1.2}}
+ dialog.stage[open]{animation:lift75 .22s ease-out}
+}
+.head75 h2:focus{outline:none}
+dialog.actions75>.row button{display:flex;align-items:center;gap:16px}
+dialog.actions75>.row button svg{color:#d1cbd9;flex:none}
+dialog.actions75>.row button:after{margin-left:auto}
+dialog.actions75>.row button:is([data-a=append],[data-a=download],[data-a=addParty30]):after{content:none}

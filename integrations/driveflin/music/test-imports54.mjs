@@ -16,6 +16,7 @@ try{
  await page.evaluate(()=>{profile={id:'test'};me={owner:true};privateM=false;onlineMode=true;tracks=[];navigate('all')})
  for(const width of [390,1360]){
   await page.setViewportSize({width,height:800})
+  await page.click('[data-a=manage75]')
   await page.click('[data-a=imports54]')
   await page.waitForSelector('.imports54 progress',{timeout:4000})
   assert.match(await page.innerText('.imports54'),/4 de 5/)
