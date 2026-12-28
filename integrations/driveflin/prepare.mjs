@@ -142,7 +142,7 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
-const playBuild=createHash("sha256").update(["id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
+const playBuild=createHash("sha256").update(["id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
 
 const routes = ["/", "/ativar", "/gestao"].map(
   (path) =>
@@ -207,7 +207,7 @@ writeFileSync(
         JSON.stringify(
           cinemaFile("index.html").replaceAll("?v=403","?v="+playBuild).replace(
             "</style>",
-            cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + "</style>",
+            cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + cinemaFile("admin.css") + "</style>",
           ),
         ) +
         ";",

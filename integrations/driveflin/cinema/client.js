@@ -799,10 +799,9 @@ function profiles() {
             .join("") +
           "</fieldset><button>Criar</button></form></details>"
         : "") +
+      (me.owner ? '<div class="access502"><button data-symples="admin">Convites</button>'+button("manage","Administração")+'</div>' : "")+
       "</div>",
-    (me.owner
-      ? '<button data-symples="admin">Convites</button>' + button("manage", "Gerenciar") + button("activate", "Autorizar TV")
-      : "Tela " + esc(me.id.slice(-6).toUpperCase())) + button("exit", "Sair"),
+    (me.owner ? "" : "Tela " + esc(me.id.slice(-6).toUpperCase())) + button("exit", "Sair"),
   );
 }
 function artwork(item, large = false, rail = false) {
@@ -1244,63 +1243,25 @@ async function manage() {
     (Number(n) / 1073741824).toLocaleString("pt-BR", {
       maximumFractionDigits: 2,
     }) + " GB";
-  draw(
-    '<section class="stack"><span class="tag">Administração</span><h1>Minha sala</h1><h2>Google Drive</h2><p>' +
-      (m.storage
-        ? gb(m.storage.usage) +
-          (m.storage.limit ? " de " + gb(m.storage.limit) : "") +
-          " usados na conta"
-        : "Espaço indisponível") +
-      '</p><div class="line">' +
-      m.folders
-        .map(
-          (f) =>
-            '<a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/' +
-            encodeURIComponent(f.FolderId) +
-            '">Adicionar em ' +
-            esc(f.Name) +
-            " ↗</a>",
-        )
-        .join("") +
-      button("sync", "Sincronizar agora") +
-      (m.tmdb ? "<small>TMDB · chave configurada</small>" : "") +
-      "</div><h2>Aparelhos autorizados</h2>" +
-      m.devices
-        .map(
-          (d) =>
-            '<div class="line">' +
-            esc(d.label) +
-            " #" +
-            esc(d.id.slice(-6).toUpperCase()) +
-            " · " +
-            (d.owner ? "Administrador" : "Espectador") +
-            " · até " +
-            new Date(d.expiry).toLocaleDateString("pt-BR") +
-            (d.id === me.id
-              ? " · Este aparelho"
-              : button("revoke", "Remover", d.id)) +
-            "</div>",
-        )
-        .join("") +
-      "<h2>Pedidos</h2>" +
-      (m.requests
-        .map(
-          (w) =>
-            '<div class="line">' +
-            esc(me.profiles.find((p) => p.id === w.profile)?.name) +
-            " · " +
-            esc(w.title) +
-            (w.status === "Concluído"
-              ? " ✓"
-              : button("done", "Concluir", w.id)) +
-            "</div>",
-        )
-        .join("") || "<p>Nenhum pedido ainda.</p>") +
-      "</section>",
-    button("profiles", "Perfis") +
-      button("activate", "Autorizar TV") +
-      button("exit", "Sair"),
-  );
+  const requests = (done) => m.requests.filter(w => (w.status === "Concluído") === done)
+    .map(w => '<div class="entry502"><div><strong>' + esc(w.title) +
+      '</strong><small>' + esc(me.profiles.find(p => p.id === w.profile)?.name || "Perfil removido") +
+      '</small></div>' + (done ? "" : button("done", "Concluir", w.id)) + "</div>").join("");
+  const historyRows = requests(true);
+  const storage = m.storage;
+  const panel = '<section class="admin502"><h1>Administração</h1><section><h2>Google Drive</h2>' +
+    (storage?.limit ? '<progress aria-label="Espaço usado" value="'+Number(storage.usage)+'" max="'+Number(storage.limit)+'"></progress>' : "") +
+    '<p>' + (storage ? gb(storage.usage)+(storage.limit ? " de "+gb(storage.limit) : "")+" usados" : "Espaço indisponível") + '</p>' +
+    '<div class="line">'+button("sync","Sincronizar")+
+    m.folders.map(f => '<a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/'+encodeURIComponent(f.FolderId)+'">'+esc(f.Name)+' ↗</a>').join("")+
+    '</div><small>TMDB · '+(m.tmdb?"Configurado":"Sem chave")+'</small></section>'+
+    '<section><h2>Aparelhos · '+m.devices.length+'</h2>'+button("activate","Autorizar TV")+
+    m.devices.map(d => '<div class="entry502"><div><strong>'+esc(d.label)+(d.id===me.id?" · Este aparelho":"")+
+      '</strong><small>'+(d.owner?"Administrador":"Espectador")+" · até "+new Date(d.expiry).toLocaleDateString("pt-BR")+" · #"+esc(d.id.slice(-6).toUpperCase())+
+      '</small></div>'+(d.id===me.id?"":button("revoke","Remover",d.id))+'</div>').join("")+
+    '</section><section><h2>Pedidos</h2>'+(requests(false)||"<p>Nenhum pedido pendente.</p>")+
+    (historyRows ? "<details><summary>Concluídos</summary>"+historyRows+"</details>" : "")+"</section></section>";
+  draw(panel, button("profiles","Perfis")+button("exit","Sair"));
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-action]");
@@ -1437,6 +1398,7 @@ document.addEventListener("click", async (e) => {
       b.remove();
     }
     if (["revoke", "done", "sync"].includes(a)) {
+      if (a === "revoke" && !confirm("Remover o acesso deste aparelho?")) return;
       b.disabled = true;
       await api(a, { id: v });
       await manage();

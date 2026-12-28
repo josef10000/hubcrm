@@ -6,7 +6,7 @@ export function symplesIdentity(mode,transport,initial=""){
  const root=document.createElement("div")
  dialog.append(root)
  const ui=root.attachShadow({mode:"open"})
- ui.innerHTML='<style>*{box-sizing:border-box}section{font:15px/1.5 system-ui;padding:clamp(18px,5vw,30px);color:#fafafa}header,article,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;color:#ff9689;font-weight:700;letter-spacing:.12em}article{padding:14px 0;border-top:1px solid #ffffff19}strong{width:100%;overflow-wrap:anywhere}small,p{color:#c6c6d2}h2{font-size:26px;line-height:1.15}button,input,select{font:inherit;color:inherit;background:#272730;border:1px solid #ffffff14;padding:10px 13px;border-radius:13px;min-height:44px}button{cursor:pointer;font-size:14px;font-weight:600}button:disabled{opacity:.55}input:not([type=checkbox]),select{width:100%;font-size:16px}input[type=checkbox]{min-height:0;accent-color:#ff7964}label{display:block;margin:10px 0}button.main{background:#ff826d;color:#171318}footer{margin:15px 0}output{color:#ffbfad;display:block;margin-top:10px}</style><section><header>SYMPLES ID<button aria-label="Fechar">×</button></header><main></main><output role="status"></output></section>'
+ ui.innerHTML='<style>*{box-sizing:border-box}section{font:15px/1.5 system-ui;padding:clamp(18px,5vw,30px);color:#fafafa}header,article,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;color:#ff9689;font-weight:700;letter-spacing:.12em}article{padding:14px 0;border-top:1px solid #ffffff19}strong{width:100%;overflow-wrap:anywhere}small,p{color:#c6c6d2}h2{font-size:26px;line-height:1.15}button,input,select{font:inherit;color:inherit;background:#272730;border:1px solid #ffffff14;padding:10px 13px;border-radius:13px;min-height:44px}button{cursor:pointer;font-size:14px;font-weight:600}button:disabled{opacity:.55}input:not([type=checkbox]),select{width:100%;font-size:16px}input[type=checkbox]{min-height:0;accent-color:#ff7964}label{display:block;margin:10px 0}button.main{background:#ff826d;color:#171318}footer{margin:15px 0}output{color:#ffbfad;display:block;margin-top:10px}details{border-top:1px solid #ffffff18}summary{cursor:pointer;min-height:44px;padding:13px 0;font-weight:600;overflow-wrap:anywhere}summary small{display:block;margin-left:18px;font-weight:400}details footer{margin:0 0 12px}footer>button{flex:1}header{font-size:12px}h2{margin:8px 0 18px}footer label{display:flex;align-items:center;gap:6px;background:#ffffff08;padding:10px;border-radius:12px;flex:1;margin:0}label input:not([type=checkbox]),select{margin-top:6px}input,select,button{min-width:0}button:focus-visible,summary:focus-visible{outline:2px solid #ff9689}header button{width:44px}footer label input{width:18px;height:18px}h3{font-size:16px;margin-top:24px}output:empty{display:none}</style><section><header>SYMPLES ID<button aria-label="Fechar">×</button></header><main></main><output role="status"></output></section>'
  const main=ui.querySelector("main"),out=ui.querySelector("output")
  const api=transport|| (async data=>{
  const r=await fetch("/cinema/music",{method:"POST",headers:{"Content-Type":"application/json","X-Cinema":"1"},body:JSON.stringify(data),cache:"no-store"})
@@ -61,7 +61,7 @@ export function symplesIdentity(mode,transport,initial=""){
  result("https://hubsymples-"+app+".vercel.app/#symples-id="+r.invite,true)
  }
  async function admin(){
- main.innerHTML='<h2>Convites</h2><label>Nome do novo perfil<input maxlength="32" placeholder="Nome ou apelido"></label><footer><label><input type="checkbox" checked> Play</label><label><input type="checkbox" checked> Music</label></footer><label>Duração do acesso<select><option value="0">Permanente</option><option value="1">24 horas</option><option value="7">7 dias</option><option value="30">30 dias</option><option value="365">1 ano</option></select></label><label>Limite de sessões nos aplicativos<select><option>1</option><option>2</option><option>3</option><option selected>5</option><option>10</option></select></label><footer></footer><h3>Pessoas e convites</h3><div></div>'
+ main.innerHTML='<h2>Convites</h2><label>Nome do novo perfil<input maxlength="32" placeholder="Nome ou apelido"></label><footer><label><input type="checkbox" checked> Play</label><label><input type="checkbox" checked> Music</label></footer><label>Duração do acesso<select><option value="0">Permanente</option><option value="1">24 horas</option><option value="7">7 dias</option><option value="30">30 dias</option><option value="365">1 ano</option></select></label><label>Limite de sessões<select><option>1</option><option>2</option><option>3</option><option selected>5</option><option>10</option></select></label><footer></footer><h3>Acessos</h3><div></div>'
  const [name,play,music]=main.querySelectorAll("input"),[days,cap]=main.querySelectorAll("select")
  button(main.querySelectorAll("footer")[1],"Gerar convite",async()=>{
  const values={name:name.value,play:play.checked,music:music.checked,days:+days.value,cap:+cap.value}
@@ -71,10 +71,10 @@ export function symplesIdentity(mode,transport,initial=""){
  const {members}=await send("members")
  list.textContent=members.length?"":"Ainda não há convites."
  for(const x of members){
- const item=document.createElement("article");list.append(item)
- const title=document.createElement("strong");title.textContent=x.name;item.append(title)
+ const item=document.createElement("details");list.append(item)
+ const title=document.createElement("summary");title.textContent=x.name;item.append(title)
  const detail=document.createElement("small")
- detail.textContent=[x.apps.split(",").join(" + "),x.disabled?"Revogado":x.expiry<Date.now()?"Vencido":x.active?"Ativo":x.deadline<Date.now()?"Convite expirado":"Pendente",x.devices+"/"+x.cap+" sessões"].join(" · ");item.append(detail)
+ detail.textContent=[x.apps.split(",").join(" + "),x.disabled?"Revogado":x.expiry<Date.now()?"Vencido":x.active?"Ativo":x.deadline<Date.now()?"Convite expirado":"Pendente",x.devices+"/"+x.cap+" sessões"].join(" · ");title.append(detail)
  const row=document.createElement("footer");item.append(row)
  for(const [act,label] of [["renew","Reemitir"],["reset","Desconectar"],["disable","Revogar"]]){
  if(x.disabled&&act!=="renew"||act==="reset"&&!x.devices)continue

@@ -20,7 +20,7 @@ try{
   await page.click('[data-a=imports54]')
   await page.waitForSelector('.imports54 progress',{timeout:4000})
   assert.match(await page.innerText('.imports54'),/4 de 5/)
-  await page.locator('summary').last().click()
+  await page.locator('summary').filter({hasText:'Possíveis duplicatas'}).click()
   assert.match(await page.innerText('.imports54'),/Preferida · B/)
   assert.ok(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
   await page.keyboard.press('Escape')

@@ -1,0 +1,46 @@
+/* Shared administration surfaces in Play and Music */
+.admin502{--edge502:#ffffff18;--muted502:#bcbcc8;overflow-wrap:anywhere}
+section.admin502{width:min(100%,760px);margin:28px auto 64px;display:grid;gap:16px}
+.admin502>section:not(.picks32,.imports54),#quota120{padding:clamp(16px,3vw,24px);background:#18181e;border:1px solid var(--edge502);border-radius:18px}
+.admin502 .entry502{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--edge502)}
+.admin502 .entry502>div{min-width:0}
+.admin502 .entry502 button{flex:none}
+.admin502 small{display:block;font-size:13px;line-height:1.5;color:var(--muted502);margin-top:5px;letter-spacing:normal;text-transform:none}
+.admin502 h1{font-size:clamp(26px,4vw,36px);margin:0}
+.admin502 h2{font-size:20px;letter-spacing:-.025em;margin:0 0 14px}
+.admin502 p{font-size:15px;line-height:1.55;color:var(--muted502)}
+.admin502 progress,#quota120 progress{width:100%;height:8px;accent-color:var(--accent,var(--coral,#ff906e))}
+dialog.admin502[open]{box-sizing:border-box;width:min(504px,calc(100vw - 24px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,24px);border:1px solid var(--edge502);background:#18181e;color:#fafafa;border-radius:20px;margin:auto;inset:0}
+dialog.admin502 .head75{background:#18181e;align-items:center;margin:0 0 12px;padding:0}
+dialog.admin502 .head75 h2{margin:0}
+dialog.admin502>h2{padding-right:40px}
+.admin502 details{border-top:1px solid var(--edge502);padding:0;margin:0}
+.admin502 summary{display:list-item;cursor:pointer;min-height:44px;padding:14px 0;font-size:15px;font-weight:550}
+.admin502 :is(button,a,select):not(.facepick *,.hues *){min-height:44px;max-width:100%;white-space:normal;font-size:14px}
+.admin502 .line{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.admin502 .line a{display:inline-flex;align-items:center;color:inherit}
+dialog.admin502:is(.hub75,.scene40) :is(.row,.line),dialog.admin502 .edit6{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+dialog.admin502:is(.hub75,.scene40) :is(.row,.line)>button,dialog.admin502 details>button,dialog.admin502>[data-a=recognize51]{width:100%;text-align:left;justify-content:flex-start;border-radius:10px;background:#ffffff06;color:inherit;border:0;padding:12px}
+dialog.admin502 button:not(.hot):hover{background-color:#ffffff15}
+.admin502 :is(input,select){box-sizing:border-box;max-width:100%;min-width:0}
+.admin502 .edit6 label[hidden]{display:none}
+.admin502 .edit6 label:has(input[type=checkbox]){min-height:44px;display:flex;align-items:center;gap:10px;font-size:15px}
+.admin502 .edit6 #deleteP{color:#ffb1a3}
+.admin502 .edit6 .facepick,.admin502 .edit6 .hues{flex-wrap:wrap}
+@media(max-width:520px){
+ .admin502 input:not([type=checkbox]),.admin502 select{font-size:16px}
+ .admin502 .entry502{flex-wrap:wrap}
+ dialog.admin502[open]{padding:16px}
+}
+dialog.admin502 .edit6{width:100%;min-width:0}
+dialog.admin502 .edit6 details>div{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
+dialog.admin502 .edit6 details>.facepick{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+dialog.admin502 .edit6 details>.hues{justify-content:center}
+dialog.admin502 .edit6 details button{min-height:44px}
+dialog.admin502 .edit6 .hues button{width:44px}
+dialog.admin502 .edit6 #sample{display:flex;justify-content:center}
+dialog.admin502 .edit6 #sample>*{max-width:80px;max-height:80px}
+.profiles .access502{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.profiles .access502 button{font-size:14px;min-height:44px}
+section.admin502>section{margin:0;min-width:0}
+.profiles.stack:has(.access502){max-width:760px;margin-inline:auto}

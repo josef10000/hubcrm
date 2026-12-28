@@ -902,13 +902,14 @@ function mix40(channels){
 }
 function health40(){
  const d=scene40('Saúde da biblioteca'),tools=d.querySelector('.line'),items=library.items
+ d.classList.add('admin502');d.querySelector('small')?.remove()
  const counts=new Map(),key=i=>region25(i.title)+'|'+i.meta?.releaseDate?.slice(0,4)
  for(const i of items)counts.set(key(i),(counts.get(key(i))||0)+1)
  for(const [label,test] of [['Sem imagem',i=>!i.poster&&!i.backdrop],['Sem sinopse',i=>!i.info],['Duração ausente',i=>!duration9(i)],['Possíveis duplicatas',i=>counts.get(key(i))>1],['Sem data',i=>!i.meta?.releaseDate]]){
  const subset=items.filter(test)
- click25(tools,label+' · '+subset.length,()=>picks40(d,subset))
+ if(subset.length)click25(tools,label+' · '+subset.length,()=>picks40(d,subset))
  }
- d.querySelector('section').textContent=items.length+' títulos carregados neste perfil. Escolha uma verificação.'
+ d.querySelector('section').textContent=items.length+' títulos · '+(tools.childElementCount?'Escolha uma verificação.':'Nenhuma pendência encontrada.')
 }
 
 let back40

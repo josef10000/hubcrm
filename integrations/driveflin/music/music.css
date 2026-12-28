@@ -757,3 +757,44 @@ dialog.actions75[open] :is(.row,details)>button{min-height:44px;padding:9px 10px
 dialog.actions75[open] details{margin:0;border-top:1px solid var(--line)}
 dialog.actions75[open] summary{padding:13px 10px;font-size:14px}
 .filters501 summary{padding:14px 0;font-weight:600;cursor:pointer;color:var(--muted)}
+main .profile95,main[data-screen=storage95]{max-width:960px;margin-inline:auto}
+main[data-screen=storage95] #quota120{background:#18181e;border:1px solid #ffffff18;padding:clamp(16px,3vw,24px)}
+.profile95 .account502{margin-top:18px;border-top:1px solid var(--line)}
+.profile95 .account502 summary{font-size:15px;cursor:pointer;padding-block:15px;color:var(--muted)}
+.profile95 .bio95{background:#18181e;border:1px solid #ffffff18}
+main[data-screen=edit95]:has(.form95){display:block;max-width:660px;margin-inline:auto}
+main[data-screen=edit95] .form95>.hot{grid-row:auto}
+main[data-screen=edit95] .form95 label[hidden]{display:none}
+main[data-screen=edit95] .form95 .avatar95{margin-inline:auto}
+/* One continuous backdrop, using the player's existing artwork palette. */
+@media (prefers-reduced-transparency:no-preference){
+ body:not([data-theme=contrast],[data-theme=oled]):has(.home50 .feature50){
+  background:radial-gradient(ellipse 72% 450px at 72% 100px,color-mix(in srgb,var(--tint,#613b2a) 42%,transparent),transparent 95%),radial-gradient(ellipse 50% 370px at 27% 110px,#a368401b,transparent),var(--base);
+  background-repeat:no-repeat
+ }
+ body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+ body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:#10101552;backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
+ body:not([data-theme=contrast],[data-theme=oled]) .home50 .feature50{background:transparent;border:0;border-radius:0;box-shadow:none;padding-inline:0}
+ .home50 .feature50:before{content:none}
+ .home50 .feature50 .next152{background:#13131730;border:0;box-shadow:none}
+ .home50 .feature50 .next152 button{border-color:#ffffff0d}
+ .home50 .feature50 .row button:not(.hot),.home50>.row:first-child button{background:#ffffff0c}
+ .home50 .feature50 .row button:not(.hot):hover,.home50>.row:first-child button:hover{background:#ffffff1c}
+ body:not([data-theme=contrast],[data-theme=oled])>footer:not([hidden]){background:linear-gradient(110deg,color-mix(in srgb,var(--tint,#27272f) 32%,#17171acc),#19191ebd 65%);backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%);border:1px solid #ffffff10;box-shadow:0 10px 35px #0003}
+}
+@media(min-width:960px){
+ .home50 .feature50 .sleeve50{width:76%;transform:rotate(-4deg);margin-inline:auto 23%}
+ .home50 .sleeve50:before{opacity:.8}
+ .home50 .quick50{gap:16px 20px;margin-top:10px}
+ .home50 .quick50>button,.home50 .quick50>button:hover{background:transparent;padding:0;text-align:left}
+ .home50 .quick50>button .cover{border-radius:12px;box-shadow:0 6px 20px #0002}
+ .home50 .quick50>button>span{padding:0 2px 6px}
+ .home50 .quick50>button:hover>span{color:var(--accent)}
+ body>footer:not([hidden]){inset-inline:16px;bottom:12px;width:auto;border-radius:18px;padding:12px 2.2vw 20px}
+}
+@media(max-width:750px){
+ .home50 .feature50 .sleeve50{margin-right:12%;width:27%}
+ .home50 .feature50 .row{flex-wrap:wrap}
+ .home50 .feature50 .row button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.home50 .feature50 .sleeve50{transform:none}}

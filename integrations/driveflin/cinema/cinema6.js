@@ -402,6 +402,14 @@ function editProfile(p) {
         .join("") +
       "</details></div>",
   );
+  d.classList.add("admin502");
+  if (!p.locked) d.querySelector("#clearPin").closest("label").hidden=true;
+  if (me.profiles.length < 2) d.querySelector(".edit6 details").remove();
+  const avatarOptions=document.createElement("details");
+  avatarOptions.innerHTML="<summary>Foto, avatar e cor</summary>";
+  const photoLabel=d.querySelector("#photo").closest("label");
+  photoLabel.before(avatarOptions);
+  avatarOptions.append(photoLabel,d.querySelector(".facepick"),d.querySelector(".hues"));
   let hue = p.avatar;
   const preview = () =>
     ($("#sample").innerHTML = portrait({
