@@ -1,5 +1,6 @@
-const version='symples-music-shell-152.0'
-self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60'])).then(()=>self.skipWaiting())))
+const version='symples-music-shell-152.1'
+self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60'].map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())))
+self.addEventListener('message',e=>{if(e.data==='activate153')e.waitUntil(self.skipWaiting())})
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-music-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)

@@ -9,7 +9,7 @@ const grid=x=>'<div class="grid">'+x.join('')+'</div>',row=x=>'<div class="row">
 let weather=null,libraryEpoch=0,panNode
 let me,profile,tracks=[],byId=new Map(),state={},historyM=[],likes=[],privateM,opts={},view='home',arg='',visible=[],queue=[],pos=-1,current,repeat=0,timer,toastTimer,install,serial=0,onlineMode=true
 const mobilePlayback=navigator.maxTouchPoints>1||/Android|iPhone|iPad/i.test(navigator.userAgent)
-const nativePlayback=localStorage.getItem('music-output')?localStorage.getItem('music-output')==='native':mobilePlayback
+const nativePlayback=(()=>{try{const mode=localStorage.getItem('music-output');return mode?mode==='native':mobilePlayback}catch{return mobilePlayback}})()
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 const decks=[...document.querySelectorAll('audio')]
 let audio=decks[0],ctx,analyser,eq=[],gains=[],fadeTimer,art=new Map(),localUrls=new Map(),sessionStart=0
@@ -23,17 +23,56 @@ function modal(content,cls=''){
  document.body.append(d);if(!cls.includes('stage'))panel75(d,parent);d.showModal();return d
 }
 async function api(op,body){
- const r=await fetch('/cinema/'+op,body?{method:'POST',headers:{'Content-Type':'application/json','X-Cinema':'1'},body:JSON.stringify(body)}:{cache:'no-store'})
- const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'Serviço indisponível'),{status:r.status});return data
+ const init=body?{method:'POST',headers:{'Content-Type':'application/json','X-Cinema':'1'},body:JSON.stringify(body)}:{}
+ init.cache='no-store'
+ if((op==='me'||body?.action==='library')&&typeof AbortSignal.timeout==='function')init.signal=AbortSignal.timeout(12000)
+ const r=await fetch('/cinema/'+op,init).catch(e=>{throw Object.assign(Error('Conexão indisponível'),{name:e.name,network:true})})
+ const data=await r.json().catch(e=>{if(r.ok)throw e;return {}})
+ if(!r.ok)throw Object.assign(Error(data.error||'Serviço indisponível'),{status:r.status});return data
 }
 const call=(action,extra={})=>api('music',{profile:profile?.id,action,...extra})
 const field=(name,label,value='',type='text')=>'<label>'+esc(label)+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'"></label>'
 function hero(over,title,text,actions){return '<section class="hero"><div><span class="eyebrow">'+esc(over)+'</span><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+row(actions)+'</div><div class="disc"></div></section>'}
-async function boot(){
- try{me=await api('me');const p=me.profiles.find(p=>p.id===me.active)
- if(p)await openProfile(p);else profiles()
- }catch(e){main.innerHTML=hero('SYMPLES MUSIC','Seu som. Seu tempo.',e.status===401?'Conecte seu perfil do Symples Play e leve sua biblioteca com você.':'Sem conexão com a biblioteca. Tente novamente ou ouça as faixas baixadas.',(e.status===401?btn('pair','Conectar por QR Code','','hot')+btn('login','Sou responsável'):btn('retry','Tentar novamente'))+btn('offline','Ouvir offline'))}
+let booting153=false
+async function boot(fresh=false){
+ if(booting153)return
+ booting153=true
+ let step='sessão'
+ const wait=()=>{main.innerHTML='<section class="hero"><div><h1>Conectando…</h1><p role="status">Abrindo a biblioteca</p>'+btn('offline','Ouvir offline')+'</div></section>'}
+ if(fresh)wait()
+ const slow=setTimeout(()=>{if(step==="sessão")wait()},1200)
+ try{
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    step='sessão'
+    me=await api('me')
+    if(!Array.isArray(me?.profiles))throw Error('Sessão inválida')
+    const p=me.profiles.find(p=>p.id===me.active)
+    if(!onlineMode)return
+    if(!p){profile=null;profiles();return}
+    step='biblioteca'
+    await openProfile(p,fresh||attempt>0)
+    return
+   }catch(e){
+    if(!onlineMode)return
+    if(step==='biblioteca'&&me?.profiles?.length&&e.status===403){profile=null;profiles();return}
+    if(attempt||e.status===401||e.status===403||e.status===429||!navigator.onLine)throw e
+    await new Promise(r=>setTimeout(r,500))
+   }
+  }
+ }catch(e){
+  profile=null
+  $('nav').hidden=true;$('#who').hidden=true
+  const auth=e.status===401
+  const code=e.status?'HTTP '+e.status:e.name==='TimeoutError'?'tempo esgotado':e.network?'rede indisponível':e.name==='SyntaxError'?'resposta inválida':'falha ao abrir'
+  const msg=auth?'Conecte seu perfil do Symples Play e leve sua biblioteca com você.':
+   !navigator.onLine?'Você está offline. Reconecte a internet ou abra seus downloads.':
+   'Não foi possível carregar a '+step+' ('+code+').'
+  const access=btn('pair','Conectar por QR Code','','hot')+btn('login','Sou responsável')
+  main.innerHTML=hero('SYMPLES MUSIC','Seu som. Seu tempo.',msg,(auth?access:btn('retry','Tentar novamente','','hot')+(me?.profiles?.length?btn('profiles153','Escolher perfil'):'')+btn('refresh153','Atualizar aplicativo'))+btn('offline','Ouvir offline'))
+ }finally{clearTimeout(slow);booting153=false}
 }
+window.addEventListener('online',()=>{if(main.querySelector('[data-a=retry]')&&!$('dialog[open]'))void boot(true)})
 async function pair(){
  const v=await api('start',{label:'Music · '+(/Mobile/.test(navigator.userAgent)?'Celular':'Navegador')})
  const script=document.createElement('script');script.src='/play-qr.js'
@@ -75,12 +114,12 @@ async function catalog30(id,material){
  }}
 }
 function profiles(){main.innerHTML='<span class="eyebrow">Symples Music</span><h1>Quem vai ouvir?</h1>'+grid(me.profiles.map(p=>tile('choose',p.name,p.id,p.locked?'PIN de acesso':'Abrir perfil')))+row(btn('exit','Sair deste aparelho')+btn('offline','Ouvir offline'))}
-async function openProfile(p){
+async function openProfile(p,fresh=false){
  profile=p
  const cacheId='first60-'+p.id
  let stamp=''
  try{stamp=localStorage.getItem(cacheId)||''}catch{}
- let data=await call('library',{cache60:true,stamp})
+ let data=await call('library',fresh?{}:{cache60:true,stamp})
  if(data.unlock&&data.stamp&&window.indexedDB){
   const page=await catalog30(cacheId,data.unlock).catch(()=>null)
   if(!data.rows&&page)data.rows=await page.read().catch(()=>null)
@@ -93,8 +132,9 @@ async function openProfile(p){
  if(p!==profile)return
  const all=data.rows
  const epoch=++libraryEpoch
- tracks=all.map(t=>({...t,...JSON.parse(t.meta||'{}')}));state=Object.fromEntries(data.state.map(r=>[r.k,JSON.parse(r.v)]))
- privateM=data.private;historyM=data.history;opts=state.settings||{};likes=state.likes||[]
+ const read=(s,fallback)=>{try{return JSON.parse(s)??fallback}catch{return fallback}}
+ tracks=all.map(t=>({...t,...read(t.meta,{})}));state=Object.fromEntries((data.state||[]).map(r=>[r.k,read(r.v,null)]).filter(([,v])=>v!==null))
+ privateM=data.private;historyM=data.history||[];opts=state.settings||{};likes=Array.isArray(state.likes)?state.likes:[]
  if(!tracks.length&&(!data.report||Date.now()-data.report.at>60000))setTimeout(async()=>{if(profile?.id===p.id&&!tracks.length&&onlineMode){try{const r=await call('library');if(r.rows.length)await openProfile(p)}catch{}}},5000)
  startApp()
  const cache=data.next&&data.unlock&&window.indexedDB?await catalog30(p.id,data.unlock).catch(()=>null):null
@@ -639,7 +679,17 @@ async function act(a,v,b){
  if(profile&&await action50(a,v,b,t))return
  if(['home','search','group','subset','radio','all','lists','recent','dna','likes','top','weekly','monthly','never','forgotten','collection'].includes(a))return profile?navigate(a,v):undefined
  if(a==='close')return dismiss75(b.closest('dialog'))
- if(a==='retry')return location.reload()
+ if(a==='retry')return boot(true)
+ if(a==='profiles153')return profiles()
+ if(a==='refresh153'){
+  try{
+   const reg=await navigator.serviceWorker?.getRegistration()
+   if(reg)await reg.update()
+   if(reg?.waiting)reg.waiting.postMessage('activate153')
+   location.reload()
+  }catch{toast('Não foi possível atualizar. Confira a conexão.')}
+  return
+ }
  if(a==='offline'||a==='download')return vault(t)
  if(a==='pair')return pair()
  if(a==='login')return form('Acesso do responsável',field('pass','Senha do Symples Play','','password'),async x=>{await api('login',{password:x.pass,label:'Symples Music'});await boot()})
@@ -770,7 +820,7 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('keydown',e=>{if(!current||e.target.closest('button,input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();toggle()}})
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e})
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/music-sw.js').catch(()=>{})
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/music-sw.js',{updateViaCache:'none'}).catch(()=>{})
 
 const rooms={'Aurora':[266,'Mix'],'Apartamento 23h':[224,'After Hours'],'Café':[32,'Café Central'],'Oceano':[185,'Deep Focus'],'Lareira':[12,'Instrumental'],'Vinil':[335,'Nostalgia'],'Neon':[305,'Neon Drive'],'Estúdio':[145,'Focus'],'Minimal':[215,'Mix']}
 const dateKey=d=>new Date(d).toLocaleDateString('sv-SE')
