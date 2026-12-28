@@ -16,7 +16,9 @@ export async function scanMusic(env:any, manual=false){
     if(folders.has(folder))return
     if(path.length>16||folders.size>=400)throw Error('Biblioteca extensa')
     folders.add(folder)
-    for(const file of (await drive.listFolder(folder)).files){
+    const files=(await drive.listFolder(folder)).files
+    const artwork=files.find((f:any)=>!f.shortcutDetails&&/^(cover|folder|front)\.(jpe?g|png|webp)$/i.test(f.name)&&Number(f.size)<=4000000)
+    for(const file of files){
      if(!file.id||file.shortcutDetails)continue
      if(file.mimeType==='application/vnd.google-apps.folder'){await walk(file.id,path.concat(file.name));continue}
      const ext=file.name.match(/\.(mp3|flac|aac|m4a|ogg|wav|opus)$/i)?.[1]?.toLowerCase()
@@ -27,6 +29,8 @@ export async function scanMusic(env:any, manual=false){
      const artist=parts.length>1?parts.shift():path.at(-2)||''
      const album=path.length>1?path.at(-1):''
      jobs.push(q("INSERT INTO MusicTrack(id,title,artist,album,bytes,ext,added,folder) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,artist=excluded.artist,album=excluded.album,bytes=excluded.bytes,ext=excluded.ext,folder=excluded.folder WHERE title!=excluded.title OR artist!=excluded.artist OR album!=excluded.album OR bytes!=excluded.bytes OR folder!=excluded.folder OR ext!=excluded.ext",file.id,parts.join(' - ')||file.name,artist,album,Number(file.size)||0,ext,at,path.join(' / ')))
+     if(artwork)jobs.push(q("UPDATE MusicTrack SET meta=json_set(meta,'$.folderArt',?) WHERE id=? AND json_extract(meta,'$.folderArt') IS NOT ?",artwork.id,file.id,artwork.id))
+     else jobs.push(q("UPDATE MusicTrack SET meta=json_remove(meta,'$.folderArt') WHERE id=? AND json_extract(meta,'$.folderArt') IS NOT NULL",file.id))
      if(jobs.length>=50)await flush()
     }
    }
@@ -34,6 +38,7 @@ export async function scanMusic(env:any, manual=false){
    await flush()
    const rows=(await q("SELECT id FROM MusicTrack").all()).results
    for(const r of rows)if(!seen.has(r.id)){
+    jobs.push(q("DELETE FROM Config WHERE Key=?", 'MusicArt50:'+r.id))
     jobs.push(q("DELETE FROM MusicTrack WHERE id=?",r.id))
     if(jobs.length>=50)await flush()
    }

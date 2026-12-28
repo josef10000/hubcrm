@@ -36,10 +36,58 @@
    }
    if(action==='state'&&!read){
     const k=String(body.key),v=JSON.stringify(body.value)
-    if(!/^(likes|settings|resume|list-[a-f0-9-]{36})$/.test(k)||!v||v.length>300000)return error('Lista inválida ou extensa demais.')
+    if(!/^(likes|settings|resume|rules50|following50|share50|list-[a-f0-9-]{36})$/.test(k)||!v||v.length>300000)return error('Lista inválida ou extensa demais.')
     if(body.value===null)await q("DELETE FROM MusicState WHERE profile=? AND k=?",user,k).run()
     else await q("INSERT OR REPLACE INTO MusicState VALUES(?,?,?)",user,k,v).run()
     return c.json({ok:true})
+   }
+   const deviceKey='MusicClient50:'+device.id
+   if(action==='clients50'&&!read){
+    const label=String(body.name||'').trim().slice(0,45)
+    if(label)await q('INSERT OR REPLACE INTO Config VALUES(?,?)',deviceKey,label).run()
+    const list=await q("SELECT d.id, c.Value label FROM CinemaDevices d JOIN Config c ON c.Key='MusicClient50:'||d.id JOIN CinemaAccess a ON a.device=d.id WHERE a.profile=? AND a.until>? AND d.expiry>?",user,now,now).all()
+    return c.json({mine:device.id,clients:list.results})
+   }
+   if(action==='artist50'&&!read){
+    const name=String(body.name||'').trim().slice(0,110)
+    if(!name)return error('Nome inválido.')
+    const cached=await q("SELECT Value FROM Config WHERE Key=?",'MusicArtist50:'+name).first<string>('Value')
+    if(cached&&now-JSON.parse(cached).at<604800000)return c.json(JSON.parse(cached))
+    const lock=await q("INSERT INTO Config VALUES('MusicLookup',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Value AS INTEGER)<?",String(now),now-1100).run()
+    if(!lock.meta.changes)return error('Espere um instante para consultar novamente.',429)
+    const r=await fetch('https://musicbrainz.org/ws/2/artist/?fmt=json&limit=5&query='+encodeURIComponent('artist:"'+name.replaceAll('"','')+'"'),{headers:{'User-Agent':'SymplesMusic/50.0 (https://music.hubsymples.com.br)'}})
+    if(!r.ok)return error('MusicBrainz indisponível.',502)
+    const matches=(await r.json<any>()).artists.filter((x:any)=>x.name.toLowerCase()===name.toLowerCase())
+    const result={at:now,artists:matches.map((x:any)=>({name:x.name,id:x.id,place:x['begin-area']?.name||x.area?.name,from:x['life-span']?.begin,to:x['life-span']?.end,description:x.disambiguation}))}
+    if(device.owner)await q('INSERT OR REPLACE INTO Config VALUES(?,?)','MusicArtist50:'+name,JSON.stringify(result)).run()
+    return c.json(result)
+   }
+   if(action==='summary50'&&!read){
+    if(rules?.hidden)return error('Histórico privado.',403)
+    const year=Number(body.year)
+    if(!Number.isInteger(year)||year<1900||year>2200)return error('Ano inválido.')
+    const start=Date.UTC(year,0,1,3),end=Date.UTC(year+1,0,1,3)
+    const logs=(await q("SELECT l.track,count(*) plays,sum(l.seconds) seconds,min(l.at) firstAt,max(l.at) lastAt FROM MusicLog l JOIN MusicTrack t ON t.id=l.track WHERE l.profile=? AND l.at>=? AND l.at<? AND (?=0 OR t.family=1) GROUP BY l.track ORDER BY seconds DESC",user,start,end,limited).all()).results
+    return c.json({logs})
+   }
+   if(action==='blend50'&&!read){
+    const lists=(await q("SELECT v FROM MusicState WHERE k='share50' AND profile<>?",user).all()).results
+    const shared=lists.map((r:any)=>JSON.parse(r.v)).filter((s:any)=>s&&Array.isArray(s.ids))
+    const allowed=new Set((await q('SELECT id FROM MusicTrack WHERE (?=0 OR family=1)',limited).all()).results.map(r=>r.id))
+    return c.json({shared:shared.map((s:any)=>({name:String(s.name||'Mix'),ids:s.ids.filter((id:string)=>allowed.has(id))}))})
+   }
+   if(action==='handoff50'&&!read){
+    const recipient=String(body.to||'')
+    if(body.send&&recipient&&!(await q("SELECT device FROM CinemaAccess WHERE device=? AND profile=? AND until>?",recipient,user,now).first()))return error('Aparelho indisponível.',404)
+    const key='MusicQueue50:'+JSON.stringify([user,body.send?recipient:device.id])
+    if(body.send){
+     if(!Array.isArray(body.ids)||!body.ids.length||body.ids.length>500||body.ids.some((id:any)=>typeof id!=='string'||id.length>150))return error('Fila inválida.')
+     await q('INSERT OR REPLACE INTO Config VALUES(?,?)',key,JSON.stringify({at:now,ids:body.ids,position:Math.max(0,Math.min(86400,+body.position||0))})).run()
+     return c.json({ok:true})
+    }
+    const saved=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key IN (?,?) ORDER BY json_extract(Value,'$.at') DESC LIMIT 1",key,'MusicQueue50:'+JSON.stringify([user,''])).first('Value')||'null'))
+    if(!saved||now-saved.at>600000)return error('Nenhuma fila enviada nos últimos 10 minutos.',404)
+    return c.json(saved)
    }
    if(action==='party'&&!read){
     const result=await q("SELECT t.id FROM Config c JOIN json_each(c.Value) j JOIN MusicTrack t ON t.id=j.value WHERE c.Key='MusicParty30' AND (?=0 OR t.family=1) ORDER BY j.key",limited).all()
@@ -56,6 +104,25 @@
     const result=await q("INSERT INTO Config VALUES('MusicParty30',json_array(?)) ON CONFLICT(Key) DO UPDATE SET Value=json_insert(Value,'$[#]',?) WHERE json_array_length(Value)<100",track,track).run()
     if(!result.meta.changes)return error('A fila chegou a 100 faixas.',409)
     return c.json({ok:true})
+   }
+   if(action==='picture'&&read){
+    const image=await q("SELECT Value FROM Config WHERE Key=?",'MusicArt50:'+row.id).first<string>('Value')
+    if(image)return new Response(Uint8Array.from(atob(image),x=>x.charCodeAt(0)),{headers:{'Content-Type':'image/jpeg','Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}})
+    const file=JSON.parse(row.meta).folderArt
+    if(!file)return error('Capa indisponível.',404)
+    const token=await new GoogleDrive(c.env).getAccessToken()
+    const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+token}})
+    const mime=res.headers.get('content-type')||''
+    if(!res.ok||!/^image\/(png|jpeg|webp)$/i.test(mime))return error('Imagem indisponível.',404)
+    return new Response(res.body,{headers:{'Content-Type':mime,'Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}})
+   }
+   if(action==='art50'&&!read&&device.owner){
+    const jpeg=String(body.jpeg||'')
+    if(!jpeg.startsWith('/9j/')||jpeg.length>185000||!/^[a-zA-Z0-9+/]+=*$/.test(jpeg)||jpeg.length%4)return error('Imagem inválida.')
+    const stamp=String(now)
+    if(!body.manual&&JSON.parse(row.meta).picture)return c.json({picture:JSON.parse(row.meta).picture})
+    await c.env.DB.batch([q("INSERT OR REPLACE INTO Config VALUES(?,?)",'MusicArt50:'+row.id,jpeg),q("UPDATE MusicTrack SET meta=json_set(meta,'$.picture',?) WHERE id=?",stamp,track),touchCatalog()])
+    return c.json({picture:stamp})
    }
    if(action==='stream'&&read){
     const token=await new GoogleDrive(c.env).getAccessToken()
@@ -80,7 +147,7 @@
    }
    if((action==='edit'||action==='enrich')&&!read&&device.owner){
     const meta:Record<string,string>={}
-    for(const k of ['title','artist','album','genre','year','number','duration','release','lyrics','gain','total','film','composer','disc','tagScan'])meta[k]=String(body.data?.[k]||'').trim().slice(0,k==='lyrics'?24000:180)
+    for(const k of ['title','artist','album','genre','year','number','duration','release','lyrics','gain','total','film','composer','disc','tagScan','bpm','label','isrc','producer','rate','channels','albumArtist'])meta[k]=String(body.data?.[k]||'').trim().slice(0,k==='lyrics'?24000:180)
     if(action==='enrich'){
      const original=JSON.parse(row.meta)
      for(const k of ['lyrics','release','film'])delete meta[k]
@@ -88,17 +155,17 @@
      await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(?,meta) WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
      return c.json({...meta,...original})
     }
-    await c.env.DB.batch([q("UPDATE MusicTrack SET meta=? WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
+    await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(meta,?) WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
     return c.json(meta)
    }
    if(action==='identify'&&!read&&device.owner){
     const lock=await q("INSERT INTO Config VALUES('MusicLookup',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Value AS INTEGER)<?",String(now),now-1100).run()
     if(!lock.meta.changes)return error('Aguarde um instante para pesquisar.',429)
     const query=String(body.query||row.title).slice(0,160)
-    const res=await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=6&query='+encodeURIComponent(query),{headers:{'User-Agent':'SymplesMusic/1.0 (https://music.hubsymples.com.br)'}})
+    const res=await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=6&query='+encodeURIComponent(query),{headers:{'User-Agent':'SymplesMusic/50.0 (https://music.hubsymples.com.br)'}})
     if(!res.ok)return error('MusicBrainz indisponível.',502)
     const json:any=await res.json()
-    return c.json((json.recordings||[]).map((r:any)=>({title:r.title,artist:r['artist-credit']?.map((a:any)=>a.name).join(', '),album:r.releases?.[0]?.title,release:r.releases?.[0]?.id,year:r['first-release-date']?.slice(0,4)})))
+    return c.json((json.recordings||[]).map((r:any)=>({score:Number(r.score||0),length:r.length,recording:r.id,title:r.title,artist:r['artist-credit']?.map((a:any)=>a.name).join(', '),album:r.releases?.[0]?.title,release:r.releases?.[0]?.id,year:r['first-release-date']?.slice(0,4)})))
    }
    return error('Operação indisponível.',403)
   }

@@ -31,3 +31,13 @@ A coleção Entre Sol e Neon contém cinco instrumentais gerados com Sound para 
 Celulares e tablets iniciam com saída nativa. Um único elemento de áudio mantém as faixas e os comandos Media Session. Para usar filtros e transições, escolha Ativar Estúdio em Som e reprodução. Essa escolha vale por navegador. A exibição de comandos e a execução em segundo plano dependem do sistema operacional, do navegador e das permissões do dispositivo. test-background.mjs verifica Media Session, troca automática, salas e vínculo de filmes em Chromium com MP3 local e HTTP 206. Não simula o bloqueio físico do sistema.
 
 Na praça da Hub City, abra Livraria e loja de discos. No Play, o responsável pode usar Vincular música, escolher a faixa no Music e confirmar no formulário. Discos → Trilhas do Play lista os vínculos. A leitura de tags em repouso consulta o início de até 12 arquivos por abertura de perfil do responsável. A edição manual continua disponível para tags ausentes ou no fim do arquivo.
+
+## Music 50
+
+Use Início, Buscar, Biblioteca e Criar. Em Biblioteca estão Discos, Artistas, Playlists, Salas e memórias, Rádio, Baixados e Qualidade. No perfil ficam a retrospectiva, a aparência e a transferência de fila.
+
+- O responsável pode consultar o MusicBrainz em Qualidade ou ao editar uma faixa. Enviamos título e artista após a ação. Revise a edição e salve. O Cover Art Archive depende de a edição ter arte disponível. O botão na página de artista consulta dados públicos sob demanda. Não exige token.
+- A arte incorporada ou escolhida pelo responsável é convertida em JPEG de até 640 px, guardada no D1 por faixa e servida com autorização. As imagens cover, folder ou front (JPEG, PNG e WebP até 4 MB) vêm do Drive após uma varredura. O cache offline inclui a arte privada se disponível ao guardar. Downloads anteriores precisam ser refeitos para incluir a arte. Edições manuais têm prioridade.
+- A fila enviada aguarda até 10 minutos e leva até 500 IDs e posição. Abra Dispositivos nos dois aparelhos com o mesmo perfil. Uma transferência pausa a origem e precisa ser aceita no destino. Mix em dupla depende de compartilhar explicitamente uma seleção de favoritas. A retirada encerra o compartilhamento futuro.
+- A retrospectiva agrega o histórico disponível no D1 por ano de Brasília. Remoções, perfis privados e execuções offline reduzem a cobertura. Playlists por regra usam os filtros de busca e o histórico recente.
+- Teste em banco descartável com test-50.mjs e um MP3 que tenha capa JPEG incorporada. O teste de imagem usa uma faixa local do banco de teste e valida a leitura após recarregar. Os testes de interface usam os caminhos de test-music.mjs. A publicação usa os mesmos scripts de empacotamento. O JS servido concatena app.js e experience.js.

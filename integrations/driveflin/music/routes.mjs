@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 export const musicFile=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 export function musicRoutes(){
  const files={'/':['index.html','text/html; charset=utf-8'],'/music.js':['app.js','text/javascript'],'/music.css':['music.css','text/css'],'/music.webmanifest':['music.webmanifest','application/manifest+json'],'/music-sw.js':['sw.js','text/javascript'],'/icon.svg':['icon.svg','image/svg+xml'],'/tags.js':['jsmediatags.min.js','text/javascript']}
- const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name),type]])
+ const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='app.js'?'\n'+musicFile('experience.js'):''),type]])
  for(const size of [192,512])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
  return `
 const musicFiles:Record<string,[string,string]>=${JSON.stringify(Object.fromEntries(values))}
