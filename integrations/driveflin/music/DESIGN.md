@@ -25,3 +25,15 @@ Use a escala de 4, 8, 12, 16, 20, 24, 32 e 48 px. Títulos de seção de 20 a 24
 Execute node test-ui75.mjs com Playwright e Chromium. Verifique também test-mobile-spacing.mjs, test-vinyl60.mjs e test-pwa60.mjs. Os testes de sessão exigem um Worker local na porta 8802 com banco descartável. Restaure os dados de teste entre cenários que modificam títulos ou capas. Nunca aponte esses testes à produção.
 
 Verifique foco, Escape, retorno, teclado virtual, rolagem, recortes de tela e redução de movimento. No modo privado, evite gravar histórico de reprodução ou cápsulas. A fila e as cápsulas são locais por perfil. A estante por cor usa as capas que o navegador consegue ler.
+
+## Versão 95 · páginas e criação
+
+Perfil abre em main. Use profile95 para a página, edit95 para preferências de identidade e custom95 para a visibilidade de seções. A identidade local usa a chave do perfil, sem alterar o cadastro do Play. A restauração de aparência também remove a foto, o nome de exibição e a música escolhida neste aparelho. A exportação inclui dados pessoais e deve ser guardada em local privado.
+
+Criar abre create95. Duas ações em destaque precedem Sessão DJ, Mix em dupla e Importar M3U. Use uma coluna abaixo de 360 px. Os formulários de playlists e regras ficam em build95. A composição da capa é exportada em PNG de 1024 px e a miniatura da playlist em JPEG de 320 px. O rascunho local guarda a seleção, o nome e campos de texto. Fotos e todos os parâmetros dos filtros não são recuperados pelo rascunho.
+
+No desktop a partir de 1100 px, reserve de 188 a 300 px para a barra ou 80 px recolhida. O cabeçalho não pode aplicar backdrop-filter nessa largura porque altera o bloco de posicionamento da navegação fixa. O player continua no rodapé.
+
+Na Sua sala, a sessão por duração seleciona faixas de duração conhecida sem ultrapassar o limite informado. Os downloads são sequenciais. Ao interromper o processo as faixas já gravadas continuam disponíveis. As restrições de idade e de tamanho por arquivo continuam em vigor.
+
+Execute test-ui95.mjs para verificar Perfil, Criar, recuperação de rascunho, edição, regras, sessão, entrada do download e memória da busca. O teste não simula a autenticação completa no Drive.

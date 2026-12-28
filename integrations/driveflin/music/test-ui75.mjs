@@ -22,7 +22,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  for(const width of [320,390,768,1366]){
   await page.setViewportSize({width,height:680})
-  for(const f of ['more(tracks[0])','edit(tracks[0])','showQueue()','studio75()', "action75('sleeves75')",'account()']){
+  for(const f of ['more(tracks[0])','edit(tracks[0])','showQueue()','studio75()', "action75('sleeves75')"]){
    await page.evaluate(f)
    await page.waitForTimeout(210)
    const d=page.locator('dialog[open]')

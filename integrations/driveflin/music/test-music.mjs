@@ -27,7 +27,7 @@ await click('more');await p.click('.actions75 summary');await click('wave30');aw
 await click('more');await click('addParty30');await p.waitForFunction(()=>!document.querySelector('dialog[open]'));await click('all');await click('manage75');await click('discover30');await click('party30');await p.waitForSelector('[data-a=playParty30]');await click('close')
 await click('search');await p.fill('#filter','veraO');assert.equal(await p.locator('.song').count(),1)
 if(await p.locator('.liked').count())await click('like');await click('like')
-await click('more');await click('addList');await click('create');await p.fill('[name=name]','Minha seleção');await p.click('form button')
+await click('more');await click('addList');await click('create');await p.fill('[name=name]','Minha seleção');await p.click('form .hot')
 await p.waitForSelector('[data-a=collection]');await click('collection');assert.ok(await p.locator('.song').count())
 await click('stage');await click('vinyl');await click('close')
 await click('controls');await click('apply')
