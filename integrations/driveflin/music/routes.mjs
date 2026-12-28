@@ -13,6 +13,17 @@ app.use("*",async(c,next)=>{
  const path=url.pathname
  if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
  if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
+ // Bootstrap a previously empty installation once, never return catalog data on public routes.
+ if(path==='/'&&url.hostname==='music.hubsymples.com.br'&&c.env.DB){
+  const env=c.env
+  c.executionCtx.waitUntil((async()=>{
+   const row=await env.DB.prepare("SELECT Value FROM Config WHERE Key='MusicReport'").first<string>('Value')
+   if(row&&!JSON.parse(row).count&&Date.now()-JSON.parse(row).at>900000){
+    const auth=await connectedEnv(env)
+    if(auth.GDRIVE_REFRESH_TOKEN)await scanMusic(auth,true)
+   }
+  })().catch(()=>{}))
+ }
  const [raw,type]=musicFiles[path]
  const data=type==='image/png'?Uint8Array.from(atob(raw),s=>s.charCodeAt(0)):raw
  return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://coverartarchive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"}})

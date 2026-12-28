@@ -7,7 +7,7 @@
    const status=async()=>JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicReport'").first('Value')||'null'))
    if(action==='admin'){
     if(!device.owner)return error('Apenas o responsável.',403)
-    return c.json({folder:musicRoot,report:await status(),tracks:(await q("SELECT id,title,artist,album,bytes,ext,folder,family,meta FROM MusicTrack ORDER BY artist,album,title").all()).results})
+    return c.json({stats:await q("SELECT COUNT(*) plays,COALESCE(SUM(seconds),0) seconds FROM MusicLog").first(),folder:musicRoot,report:await status(),tracks:(await q("SELECT id,title,artist,album,bytes,ext,folder,family,meta FROM MusicTrack ORDER BY artist,album,title").all()).results})
    }
    if(!read&&action==='family'){
     if(!device.owner)return error('Apenas o responsável.',403)
@@ -19,7 +19,7 @@
    if(rules?.paused)return error('Perfil pausado.',403)
    if(action==='library'){
     const report=await status()
-    if(url.protocol==='https:'&&c.env.GDRIVE_REFRESH_TOKEN&&(!report||now-report.at>3600000))c.executionCtx.waitUntil(scanMusic(c.env).catch(()=>{}))
+    if(!body.offset&&url.protocol==='https:'&&c.env.GDRIVE_REFRESH_TOKEN&&(!report||now-report.at>(report.ok&&report.count?900000:60000)))c.executionCtx.waitUntil(scanMusic(c.env,!report?.count).catch(()=>{}))
     const start=Math.max(0,Math.trunc(Number(body.offset)||0))
     const rows=(await q("SELECT * FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC,id LIMIT 200 OFFSET ?",limited,start).all()).results
     const state=start?[]:(await q("SELECT k,v FROM MusicState WHERE profile=?",user).all()).results
@@ -28,7 +28,7 @@
    }
    if(action==='state'&&!read){
     const k=String(body.key),v=JSON.stringify(body.value)
-    if(!/^(likes|settings|list-[a-f0-9-]{36})$/.test(k)||!v||v.length>300000)return error('Lista inválida ou extensa demais.')
+    if(!/^(likes|settings|resume|list-[a-f0-9-]{36})$/.test(k)||!v||v.length>300000)return error('Lista inválida ou extensa demais.')
     if(body.value===null)await q("DELETE FROM MusicState WHERE profile=? AND k=?",user,k).run()
     else await q("INSERT OR REPLACE INTO MusicState VALUES(?,?,?)",user,k,v).run()
     return c.json({ok:true})
