@@ -78,14 +78,7 @@ function draw(content, links = "") {
   document.body.dataset.shape = me?.style?.shape || "portrait";
   document.body.dataset.motion = me?.style?.motion || "on";
   if (me?.style?.logo) $(".brand img").src = me.style.logo;
-  main.innerHTML =
-    (screen === "explore"
-      ? '<div class="line destinations">' +
-        button("tv", "Symples TV") +
-        button("roulette", "Roleta em família") +
-        button("diary", "Diário e calendário") +
-        "</div>"
-      : "") + content;
+  main.innerHTML = content;
   nav.innerHTML = links;
   surface12();
   window.scrollTo(0, 0);
@@ -181,8 +174,7 @@ function explore() {
       seen.reduce((n, h) => n + h.ends, 0) +
       ' reproduções concluídas · desde o início da medição</p><div class="line">' +
       button("random", "Surpreenda-me") +
-      button("ambient", "Modo ambiente") +
-      button("prefs", "Preferências") +
+
       '</div><h2>Temas do acervo</h2><div class="line">' +
       top
         .map(([name, n]) => button("topic", esc(name) + " · " + n, name))

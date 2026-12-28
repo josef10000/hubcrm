@@ -412,12 +412,12 @@ function menu251(personal){
  ['Seu cinema',[['agenda251','Minha agenda','calendar'],['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
  ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
  ]:[
- ['Assistir',[['home','Início','home'],['movies','Filmes','film'],['series','Séries','folder'],['tv','Symples TV','tv'],['ambient','Cinema particular','star']]],
- ['Programar',[['agenda251','Minha agenda','calendar'],['studio9','Sessões e listas','film'],['album25','Festivais e memórias','star'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['wish','Pedidos','folder']]],
- ['Descobrir',[['lab40','Sala de descobertas','star'],['pick32','Escolher pelo clima','heart'],['world25','Passaporte','compass'],['explore','Gêneros e coleções','film'],['club17','Clube Symples','heart'],...(profile.kids?[]:[['discover','Descobrir títulos','search']])]]
+ ['Escolher um título',[['explore','Gêneros e coleções','film'],['pick32','Por clima','heart'],['world25','Por país','compass'],['lab40','Descobertas do acervo','star'],...(profile.kids?[]:[['discover','Buscar fora do acervo','search']])]],
+ ['Sessões',[['agenda251','Minha agenda','calendar'],['studio9','Listas e sessões','folder'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['ambient','Cinema particular','star'],['wish','Pedidos','folder']]]
  ]
  const d=dialog('<small>SYMPLES PLAY　 /　 '+(personal?'PERFIL':'CATÁLOGO')+'</small><h2>'+esc(personal?profile.name:'Explorar')+'</h2>'+groups.map(([label,buttons])=>'<section><h3>'+label+'</h3><div class="tiles251">'+buttons.map(([key,title,icon])=>button(key,icon251(icon)+'<span>'+title+'</span>')).join('')+'</div></section>').join(''))
  d.classList.add('pop12','lounge251','menu32')
+ if(!personal)d.classList.add('explore500')
  if(personal){
  const v=cfg32('identity32'),i=library.items.find(i=>i.id===v.cover)
  const summary=document.createElement('div');summary.className='summary32'

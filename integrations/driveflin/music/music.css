@@ -729,3 +729,18 @@ body[data-theme=compact] .bio95{padding:16px;min-height:0}
 body[data-theme=compact] .choices95 button{padding-block:6px;min-height:44px}
 body[data-theme=compact] .feature50{padding:16px;min-height:0}
 body[data-theme=compact] .song{min-height:44px;margin-block:0}
+.pocket500{margin-top:20px;padding:18px;border:1px solid #ffffff16;background:#ffffff05;border-radius:18px;text-align:left}
+.pocket500 h3{margin-top:0;font-size:17px}
+.pocket500 label{display:block;margin:14px 0;font-size:15px}
+.pocket500 select{display:block;background:#232329;color:white;width:100%;font-size:16px;min-height:46px;border-radius:12px;padding:8px;margin-top:8px}
+.pocket500 small,.pocket500 [role=status]{display:block;color:#c2c2ce;font-size:13px;line-height:1.5;margin:10px 0}
+.pocket500 button{min-height:44px;margin:3px 0}
+body.paused75 *,body.paused75 *::before,body.paused75 *::after{animation-play-state:paused!important}
+dialog.stage.car120[open]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;background:#09090e}
+dialog.stage.car120 :is(.right152,.deck60,.extras60,.scenery,.time60,.top152){display:none!important}
+dialog.stage.car120 .left152{display:contents}
+dialog.stage.car120 .identity152{display:flex;width:min(90vw,720px);padding:14px}
+dialog.stage.car120 .identity152 strong{font-size:clamp(22px,4vw,38px);white-space:normal}
+dialog.stage.car120 .transport60{width:min(96%,620px);display:flex;justify-content:center}
+dialog.stage.car120 .transport60 button:first-child,dialog.stage.car120 .transport60 button:last-child{display:none}
+dialog.stage.car120.day500{background:#22242d;color:#fff}

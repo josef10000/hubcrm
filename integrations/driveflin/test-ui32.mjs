@@ -45,6 +45,7 @@ try {
  await p.locator('[data-action='+action+']:visible').first().click()
  const menu=p.locator('.menu32[open]')
  await menu.waitFor()
+ assert.ok(await menu.evaluate(el=>{const actions=Array.from(el.querySelectorAll("[data-action]"),b=>b.dataset.action+"-"+b.dataset.id);return new Set(actions).size===actions.length}))
  assert.ok(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await p.screenshot({path:'play-'+width+'-'+action+'.png'})
  await menu.locator('[data-action=agenda251]').click()

@@ -209,3 +209,12 @@ dialog.quick403 .main403{display:grid;grid-template-columns:minmax(0,1fr) auto}
 dialog.quick403 .main403 button{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-radius:30px}
 dialog.quick403 .rows403 button:not(:hover,:focus-visible){background:transparent;box-shadow:none}
 @media(max-width:340px){dialog.quick403 .main403{grid-template-columns:1fr}}
+dialog.menu32.explore500[open]{background:#15151b;border:1px solid #ffffff16;border-radius:24px;width:min(92vw,720px);box-shadow:0 30px 100px #0009;padding:clamp(18px,3vw,32px)}
+.explore500>small{display:none}
+.explore500 section+section{margin-top:18px;padding-top:10px;border-top:1px solid #ffffff14}
+.explore500 section h3{font-size:13px;color:#acaab5;font-weight:500}
+dialog.explore500 .tiles251{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+dialog.explore500 .tiles251 button{--tone:#c5c5ce!important;background:#ffffff06;border:0;border-radius:12px;box-shadow:none;min-height:50px;padding:12px;gap:12px;color:#f2f2f5}
+dialog.explore500 .tiles251 button svg{width:19px;height:19px;color:var(--tone);background:none;padding:0}
+dialog.explore500 .tiles251 button:is(:hover,:focus-visible){background:#ffffff12;--tone:var(--coral)!important}
+@media(max-width:540px){dialog.menu32.explore500[open]{margin:auto auto 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;max-height:88dvh;padding-bottom:calc(18px + env(safe-area-inset-bottom))}dialog.explore500 .tiles251{grid-template-columns:1fr}dialog.explore500 .tiles251 button{min-height:46px}}
