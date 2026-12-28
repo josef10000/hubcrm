@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {musicFile,musicRoutes} from "./music/routes.mjs";
 // Run only inside a fresh, dedicated clone. Never apply schema.sql to existing data.
 import { execFileSync } from "node:child_process";
@@ -141,6 +142,8 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
+const playBuild=createHash("sha256").update(["id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
+
 const routes = ["/", "/ativar", "/gestao"].map(
   (path) =>
     "app.get(" +
@@ -181,7 +184,7 @@ for (const [path, type, data] of [
       icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
     }),
   ],
-  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-407'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=403'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
+  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-"+playBuild+"'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v="+playBuild+"'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
 ])
   routes.push(
     "app.get(" +
@@ -202,7 +205,7 @@ writeFileSync(
     [
       "const playPage=" +
         JSON.stringify(
-          cinemaFile("index.html").replace(
+          cinemaFile("index.html").replaceAll("?v=403","?v="+playBuild).replace(
             "</style>",
             cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + "</style>",
           ),
