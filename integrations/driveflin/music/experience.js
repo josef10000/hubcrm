@@ -39,7 +39,7 @@ function home50(){
  return '<div class="home50">'+row(btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
  '<section class="feature50"><div><small>SYMPLES  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar'))+'</div><button class="sleeve50" data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
  '<div class="quick50">'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
- '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+'</div>'
+ '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+shelf60()+'</div>'
 }
 function find50(value){
  let query=clean50(value)
@@ -71,8 +71,8 @@ function artist50(name){
  if(!songs.length)return toast('Artista sem faixas disponíveis.')
  const ids=new Set(songs.map(t=>t.id))
  const seconds=historyM.filter(h=>ids.has(h.track)).reduce((s,h)=>s+h.seconds,0)
- const albums=[...new Map(songs.map(t=>[albumKey50(t),t])).values()]
- main.innerHTML=btn('group','← Artistas','artist')+'<section class="album50 artist50">'+cover(songs[0])+'<div><small>ARTISTA</small><h1>'+esc(name)+'</h1><p>'+songs.length+' faixas · '+Math.round(seconds/60)+' min ouvidos</p>'+row(btn('play','▶ Ouvir',0,'hot')+btn('follow50',(state.following50||[]).includes(name)?'Seguindo':'Seguir',name)+btn('station50','Rádio',songs[0].id)+(onlineMode?btn('artistBio50','Consultar MusicBrainz',name):''))+'</div></section>'+row(albums.map(t=>btn('album30',t.album||'Singles',albumKey50(t))).join(''))+list(songs)
+ const albums=[...new Map(songs.slice().sort((a,b)=>(+a.year||9999)-(+b.year||9999)).map(t=>[albumKey50(t),t])).values()]
+ main.innerHTML=btn('group','← Artistas','artist')+'<section class="album50 artist50">'+cover(songs[0])+'<div><small>ARTISTA</small><h1>'+esc(name)+'</h1><p>'+songs.length+' faixas · '+Math.round(seconds/60)+' min ouvidos</p>'+row(btn('play','▶ Ouvir',0,'hot')+btn('follow50',(state.following50||[]).includes(name)?'Seguindo':'Seguir',name)+btn('station50','Rádio',songs[0].id)+(onlineMode?btn('artistBio50','Consultar MusicBrainz',name):''))+'</div></section>'+'<h2>Discografia</h2><div class="quick50">'+albums.map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||'Singles')+'<small>'+esc(t.year||'')+'</small></span></button>').join('')+'</div>'+list(songs)
 }
 function dj50(items,minutes=90){
  const pool=shuffle(items),out=[]
@@ -158,6 +158,9 @@ async function action50(a,v,b,t){
  case 'preferred54':
   if(!t)throw Error('Atualize a biblioteca para abrir a faixa.')
   close();await playQueue([t],0);break
+ case 'disc60':return show60(v)
+ case 'story60':await story60(v);break
+ case 'set60':flowMode=false;playQueue(tracksFor(JSON.parse(v)));break
  case 'imports54':await imports54();break
  case 'quality50':health50();break
  case 'lookup50':await lookup50();break
@@ -204,23 +207,6 @@ async function action50(a,v,b,t){
  }
  return true
 }
-let swipe50
-document.addEventListener('touchstart',e=>{
- const root=e.target.closest('footer,dialog.stage,.song')
- swipe50=root&&!e.target.closest('input,textarea')?[e.touches[0].clientX,e.touches[0].clientY,root]:null
-},{passive:true})
-document.addEventListener('touchend',e=>{
- if(!swipe50)return
- const [x,y,root]=swipe50;swipe50=null
- const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y
- if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){
-  if(root.matches('.song')){const item=byId.get(root.dataset.track);if(item){queue.push(item);toast('Adicionada à fila.')}return}
-  if(dx<0)next();else begin(Math.max(0,pos-1))
- }else if(Math.abs(dy)>85&&Math.abs(dy)>2*Math.abs(dx)){
-  if(root.matches('footer')&&dy<0&&current)stage()
-  if(root.matches('.stage')&&dy>0&&!root.scrollTop)close()
- }
-},{passive:true})
 let lastFault50=''
 function renderWords50(line,lines,time){
  const ix=lines.findLastIndex(m=>Number(m[1])*60+Number(m[2])<=time)
@@ -297,4 +283,140 @@ async function imports54(){
   finally{if(d.open)setTimeout(refresh,30000)}
  }
  await refresh()
+}
+
+// Symples Music 60
+function deck60(t){
+ return '<div class="deck60"><div class="jacket60">'+cover(t)+'</div><div class="plinth60"><div class="record60">'+cover(t)+'<i></i></div><div class="arm60"><i></i></div><small>SYMPLES VINYL</small></div></div><div class="time60"><span class="elapsed60">0:00</span><input class="seek60" aria-label="Posição no disco" type="range" min="0" step=".1" value="0"><span class="total60">0:00</span></div>'
+}
+function accent60(t){
+ const img=$('#now img')
+ const paint=()=>{
+  if(current!==t||!img.naturalWidth)return
+  try{
+   const c=document.createElement('canvas');c.width=c.height=12
+   const g=c.getContext('2d');g.drawImage(img,0,0,12,12)
+   const data=g.getImageData(0,0,12,12).data
+   let rgb=[0,0,0],sum=0
+   for(let i=0;i<data.length;i+=4){
+    const [r,b,y]=data.slice(i,i+3),w=Math.max(r,b,y)-Math.min(r,b,y)
+    if(w<22)continue
+    for(let k=0;k<3;k++)rgb[k]+=data[i+k]*w
+    sum+=w
+   }
+   if(sum)document.body.style.setProperty('--tint','rgb('+rgb.map(n=>Math.round(12+n/sum*.36)).join(' ')+')')
+  }catch{}
+ }
+ if(img){if(img.complete)paint();else img.addEventListener('load',paint,{once:true})}
+}
+let sleepEnd60=0
+function sleep60(minutes){
+ clearInterval(timer);sleepEnd60=0;configure()
+ if(!(minutes>0))return
+ sleepEnd60=Date.now()+Math.min(minutes,1440)*60000
+ timer=setInterval(()=>{
+  const left=sleepEnd60-Date.now()
+  if(left<=0){decks.forEach(d=>d.pause());sleep60(0);return}
+  if(left<=20000)for(const d of decks)d.volume=Number(opts.volume??.85)*left/20000
+ },500)
+}
+const hot60=new Map()
+let fetch60
+function clearCache60(){hot60.clear();fetch60?.abort()}
+function frequent60(t){
+ return onlineMode&&!privateM&&!navigator.connection?.saveData&&t.bytes>0&&t.bytes<=8000000&&!localUrls.has(t.id)&&(likes.includes(t.id)||historyM.filter(h=>h.track===t.id&&h.seconds>=30).length>=2)
+}
+function cached60(t){
+ const blob=hot60.get(t.id)
+ return frequent60(t)&&blob?URL.createObjectURL(blob):null
+}
+function warm60(t,seq){
+ fetch60?.abort()
+ if(!t||!frequent60(t)||hot60.has(t.id))return
+ const ctrl=fetch60=new AbortController()
+ setTimeout(async()=>{
+  if(seq!==serial||ctrl.signal.aborted||document.hidden||audio.paused||!frequent60(t))return
+  try{
+   const r=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id),{signal:ctrl.signal,priority:'low'})
+   if(r.status!==200)return
+   const blob=await r.blob()
+   if(seq!==serial||ctrl.signal.aborted||blob.size!==+t.bytes)return
+   if(hot60.size>=3)hot60.delete(hot60.keys().next().value)
+   hot60.set(t.id,blob)
+  }catch{}
+ },6000)
+}
+function shelf60(){
+ const hour=new Date().getHours()
+ const period=hour<6?'da madrugada':hour<12?'da manhã':hour<18?'da tarde':'da noite'
+ return '<section class="picks60"><h2>Seu momento</h2><div>'+btn('flow','Mix '+period)+btn('disc60','Redescobrir','back')+btn('disc60','Recém-chegadas','fresh')+(onlineMode&&!privateM?btn('story60','Máquina do tempo',''):'')+'</div></section>'
+}
+function show60(key){
+ const fresh=key==='fresh',last=new Map()
+ for(const h of historyM)last.set(h.track,Math.max(h.at,last.get(h.track)||0))
+ const items=fresh?tracks.slice().sort((a,b)=>b.added-a.added).slice(0,24):tracks.filter(t=>last.has(t.id)&&Date.now()-last.get(t.id)>30*86400000).sort((a,b)=>Number(likes.includes(b.id))-Number(likes.includes(a.id))||last.get(a.id)-last.get(b.id))
+ view='picks60';scrollTo(0,0)
+ main.innerHTML=btn('home','← Início')+'<h1>'+(fresh?'Recém-chegadas':'Redescobrir')+'</h1>'+(items.length?row(btn('play','Ouvir',0,'hot'))+list(items):'<p>Aqui aparecem músicas que você não ouve há pelo menos 30 dias, com as favoritas primeiro.</p>')
+ return true
+}
+async function story60(value){
+ if(privateM||!onlineMode)return
+ const now=new Date(Date.now()-10800000).toISOString().slice(0,7)
+ const [month,index='0']=(value||now).split('/')
+ const [year,m]=month.split('-').map(Number)
+ const d=modal('<div class="story60">Preparando seu mês…</div>')
+ const logs=(await call('summary50',{year,month:m})).logs
+ if(!d.open)return
+ const items=logs.filter(h=>byId.has(h.track)),top=byId.get(items[0]?.track)
+ const artist=rankedStats50(items,'artist')[0]?.[0]
+ const cards=[['Tempo ouvindo',Math.round(items.reduce((n,h)=>n+h.seconds,0)/60)+' min'],['Artista mais ouvido',artist],['Faixa do mês',top?.title]]
+ const i=Number(index),step=n=>new Date(Date.UTC(year,m-1+n,1)).toISOString().slice(0,7)
+ const el=d.querySelector('.story60')
+ el.innerHTML='<small>SYMPLES / SEU MÊS</small>'+row(btn('story60','‹',step(-1))+'<input type="month" aria-label="Mês da retrospectiva" min="1900-01" max="'+now+'" value="'+month+'">'+(month<now?btn('story60','›',step(1)):''))+(top?'<progress max="3" value="'+(i+1)+'"></progress>'+cover(top)+'<p>'+cards[i][0]+'</p><h2>'+esc(cards[i][1]||'Sem crédito')+'</h2>'+row(btn('story60',i===2?'Rever':'Próxima',month+'/'+((i+1)%3))+btn('set60','Ouvir mês',JSON.stringify(items.slice(0,100).map(h=>h.track)),'hot')):'<p>Nenhuma reprodução registrada nesse mês.</p>')
+ el.querySelector('input').onchange=e=>{if(e.target.value&&e.target.validity.valid)story60(e.target.value).catch(err=>toast(err.message))}
+}
+let start60,scroll60=0
+document.addEventListener('touchstart',e=>{
+ const p=e.touches[0]
+ const el=e.target.closest('.song,footer,dialog.stage')
+ start60=e.touches.length===1&&el&&!e.target.closest('input,textarea,select,.bar')?{x:p.clientX,y:p.clientY,el}:null
+},{passive:true})
+document.addEventListener('touchcancel',()=>start60=null)
+document.addEventListener('touchend',e=>{
+ const start=start60;start60=null
+ if(!start||!start.el.isConnected)return
+ const el=start.el,dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y
+ if(Math.abs(dy)>48&&Math.abs(dy)>Math.abs(dx)*1.6){
+  if(el.matches('footer')&&dy<0&&current)stage()
+  else if(el.matches('dialog.stage')&&el.scrollTop<=0&&dy>0)close()
+  else return
+ }else if(current&&el.matches('footer,dialog.stage')&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){
+  if(dx<0)next();else begin(Math.max(0,pos-1))
+ }else if(el.matches('.song')&&Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy)){
+  const b=el.querySelector('[data-a=like]')
+  if(!b)return
+  if(dx>0)act('append',el.dataset.track,b).catch(err=>toast(err.message))
+  else b.click()
+ }else return
+ if(e.cancelable)e.preventDefault()
+},{passive:false})
+addEventListener('scroll',()=>{
+ if(Math.abs(scrollY-scroll60)<18&&scrollY>0)return
+ document.body.classList.toggle('immersive60',scrollY>scroll60&&scrollY>105&&scrollY+innerHeight<document.documentElement.scrollHeight-30)
+ scroll60=scrollY
+},{passive:true})
+function transport60(){
+ const glyph=(a,label,path)=>'<button data-a="'+a+'" aria-label="'+label+'" title="'+label+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">'+path+'</svg></button>'
+ return '<div class="transport60">'+glyph('queue','Fila','<path d="M3 5h18v2H3zm0 5h18v2H3zm0 5h9v2H3zm12-1 7 4-7 4z"/>')+
+ glyph('prev','Anterior','<path d="M5 4h2v16H5zm14 0L8 12l11 8z"/>')+
+ glyph('toggle','Reproduzir','<path class="play60" d="M6 3v18l15-9z"/><path class="pause60" d="M5 4h5v16H5zm9 0h5v16h-5z"/>')+
+ glyph('next','Próxima','<path d="M17 4h2v16h-2zM5 4v16l11-8z"/>')+
+ glyph('stageFull','Tela cheia','<path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/>')+'</div>'+btn('vinyl',opts.vinyl?'Exibir capa':'Symples Vinyl','','mode60')
+}
+
+function graph60(d){
+ const svg=d.querySelector('.curve60')
+ if(!svg)return
+ const points=Array.from({length:10},(_,i)=>[12+i*32,60-Number(opts['eq'+i]||0)*4])
+ svg.innerHTML='<path d="M12 60H300" stroke="#ffffff33" stroke-dasharray="4 4"/><polyline points="'+points.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#ff806d" stroke-width="3"/>'+points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#ffe7c5"/>').join('')
 }

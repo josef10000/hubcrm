@@ -38,6 +38,7 @@ await p.evaluate(()=>{queue=[current];queue.push({...current,title:'Próxima'});
 await p.waitForFunction(()=>audio===window.firstDeck&&audio.currentTime>.25&&navigator.mediaSession.metadata.title==='Próxima')
 await click('stage')
 for(const name of ['Neon','Lareira','Apartamento 23h','Café','Estúdio','Aurora','Oceano']){
+ await p.locator('dialog[open] .extras60 summary').click()
  await click('spaces')
  await p.locator('dialog[open] [data-a=room30][data-v="'+name+'"]').click()
  await p.waitForSelector('dialog[open] canvas.scenery')

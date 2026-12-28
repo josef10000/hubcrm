@@ -4,7 +4,7 @@ export function musicRoutes(){
  const files={'/acoustic-worker.js':['chromaprint/worker.js','text/javascript'],'/rusty_chromaprint_wasm_bg.js':['chromaprint/rusty_chromaprint_wasm_bg.js','text/javascript'],'/chromaprint-license.txt':['chromaprint/LICENSE.txt','text/plain'],'/':['index.html','text/html; charset=utf-8'],'/music.js':['app.js','text/javascript'],'/music.css':['music.css','text/css'],'/music.webmanifest':['music.webmanifest','application/manifest+json'],'/music-sw.js':['sw.js','text/javascript'],'/icon.svg':['icon.svg','image/svg+xml'],'/tags.js':['jsmediatags.min.js','text/javascript']}
  const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='app.js'?'\n'+musicFile('experience.js')+'\n'+musicFile('recognition.js'):''),type]])
  values.push(['/chromaprint.wasm',[readFileSync(new URL('./chromaprint/rusty_chromaprint_wasm_bg.wasm',import.meta.url),'base64'),'application/wasm']])
- for(const size of [192,512])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
+ for(const size of [180,192,512,1024])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
  values.push(['/batch54',['<!doctype html><script src="/tags.js"></script><script src="/batch54.js"></script>','text/html']])
  values.push(['/batch54.js',[musicFile('recognition.js').split('function similarity51')[0]+'\n'+musicFile('batch-client.js'),'text/javascript']])
  return `
@@ -45,7 +45,7 @@ app.use("*",async(c,next)=>{
  }
  const [raw,type]=musicFiles[path]
  const data=(type==='application/wasm'||type==='image/png')?Uint8Array.from(atob(raw),s=>s.charCodeAt(0)):raw
- return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':(path==='/acoustic-worker.js'?"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'":"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://coverartarchive.org https://archive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")}})
+ return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':(path==='/acoustic-worker.js'?"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'":"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upload.wikimedia.org https://commons.wikimedia.org https://coverartarchive.org https://archive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")}})
 })
 `
 }

@@ -77,3 +77,13 @@ O Worker reserva até sete sessões por dia UTC com encerramento solicitado em 4
 Use o binding BROWSER54 e os agendamentos definidos por prepare.mjs. O Worker requer a integração Google Drive já configurada, MEDIA_KEY e ACOUSTID_CLIENT. A página /batch54 contém apenas o analisador. O agendador usa o protocolo DevTools do navegador da Cloudflare. Para interromper o processamento, retire somente o cron de 15 minutos. Para voltar à versão anterior, remova também esse cron antes de implantar a tag retorno-antes-music-54. Os metadados persistidos permanecem no catálogo.
 
 Execute node test-batch54.mjs com Node 24 e node test-imports54.mjs com Chromium e Playwright. O primeiro usa SQLite em memória, respostas externas simuladas e orçamento acelerado. O segundo testa o painel com dados de exemplo. Nenhum dos testes altera a biblioteca.
+
+## Symples Music 60.0
+
+- No mini player, deslize para cima para abrir a sessão. Deslize para baixo a partir do disco para fechar. Na lista, deslize para a direita para enfileirar e para a esquerda para alternar a favorita. Os botões continuam disponíveis.
+- Selecione Symples Vinyl para ver o disco. A rotação acompanha o estado de reprodução e o braço segue a posição da música. O modo de movimento reduzido desliga a rotação. Em telas maiores a capa também aparece ao lado.
+- Ajustes da sessão reúne ambiente, letra e Estúdio. A saída nativa continua padrão em celulares. Transição, curva de equalização e compensação por ReplayGain usam Estúdio. Letras sincronizadas requerem marcações de tempo. O temporizador reduz o volume nos últimos 20 segundos em dispositivos que aceitam controle programático.
+- Seu momento exibe novidades, faixas para redescobrir e a Máquina do tempo. A retrospectiva considera o mês de Brasília e o histórico registrado. Informações de artista dependem das correspondências e imagens disponíveis nas fontes consultadas.
+- O aplicativo revalida o catálogo do perfil antes de reutilizar páginas criptografadas. O pré-carregamento de áudio em memória guarda até três faixas de até 8 MB cada, limitado a favoritas ou faixas ouvidas repetidamente. É desativado em sessões privadas e quando o navegador sinaliza economia de dados. Para reprodução sem internet, guarde a faixa para ouvir offline.
+- Acesse Biblioteca → Importações para consultar o orçamento interno das sessões. Esse indicador não mede a cota de outros serviços da conta.
+- Testes locais em Chromium: test-vinyl60.mjs (SAMPLE_MP3 opcional), test-pwa60.mjs e test-install60.mjs (servidor em 127.0.0.1 na porta 8802).

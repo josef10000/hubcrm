@@ -301,7 +301,7 @@ async function identifyAction(a,v,t){
   await sleep51(1200)
   if(!d.open)return true
   const x=await call('artistSources',{artistId:v})
-  d.querySelector('p').innerHTML=esc(x.description||'Consulte os registros disponíveis.')+row([['Wikidata',x.wiki,'https://www.wikidata.org/wiki/'],['Wikimedia Commons',x.commons,'https://commons.wikimedia.org/wiki/'],['Discogs',x.discogs,'https://www.discogs.com/artist/']].filter(a=>a[1]).map(([name,id,url])=>'<a target="_blank" rel="noreferrer" href="'+url+encodeURIComponent(id)+'">'+name+' ↗</a>').join(''))
+  d.querySelector('p').innerHTML=(x.photo?'<a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(x.photo)+'"><img class="photo60" alt="Foto do artista" src="https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(x.photo)+'?width=480">Créditos e licença da foto ↗</a><br>':'')+esc(x.description||'Consulte os registros disponíveis.')+row([['Wikidata',x.wiki,'https://www.wikidata.org/wiki/'],['Wikimedia Commons',x.commons,'https://commons.wikimedia.org/wiki/'],['Discogs',x.discogs,'https://www.discogs.com/artist/']].filter(a=>a[1]).map(([name,id,url])=>'<a target="_blank" rel="noreferrer" href="'+url+encodeURIComponent(id)+'">'+name+' ↗</a>').join(''))
   return true
  }
  if(!['recognize51','center51','scan51','candidate51'].includes(a))return false

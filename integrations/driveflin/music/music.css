@@ -151,3 +151,71 @@ body:has(dialog.blind50[open]) footer{visibility:hidden}
 
 html{scroll-padding-bottom:calc(16px + var(--nav-space,0px) + var(--player-space,0px))}
 main > :last-child{margin-bottom:0}
+
+/* Symples Music 60 */
+body:not([data-theme=oled]) .feature50{background:radial-gradient(ellipse at 90% 5%,var(--tint),transparent 75%),linear-gradient(125deg,#201621,#43202b)}
+body[data-theme=oled],body[data-theme=oled] header,body[data-theme=oled] footer,body[data-theme=oled] dialog.stage[open]{background:#000}
+.picks60>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.picks60 button{border-radius:14px;background:linear-gradient(135deg,var(--tint),#ffffff09);text-align:left;padding:20px 14px}
+.picks60 button:nth-child(2n){background:linear-gradient(135deg,#2c2040,#ffffff08)}
+.story60{padding:18px 0;text-align:center;overflow-wrap:anywhere}
+.story60 .cover,.photo60{display:block;width:min(55vw,240px);height:auto;aspect-ratio:1;object-fit:cover;margin:18px auto;border-radius:16px}
+.story60 progress{width:88%;height:5px;accent-color:var(--accent)}
+.story60 .row,.time60{justify-content:center}
+.story60 input{width:15em;max-width:60%;min-width:0}
+.deck60{margin:max(40px,5dvh) auto 16px;display:flex;align-items:center;justify-content:center;position:relative}
+.plinth60{display:none}
+dialog.stage .jacket60 .cover{margin:0;animation:none;border:none;outline:0;border-radius:4%;box-shadow:0 20px 40px #0008}
+dialog.stage.vinyl[open]{background:radial-gradient(ellipse at 50% 0,var(--tint),transparent 76%),#09090c}
+dialog.stage.vinyl .deck60{--size:min(48dvh,48vw,530px);gap:3vw}
+dialog.stage.vinyl .jacket60 .cover{width:calc(.68 * var(--size));height:calc(.68 * var(--size));border-radius:2%;transform:rotate(-5deg);box-shadow:2px 1px #fff9,5px 2px #201f23,6px 2px #fff6,0 25px 35px #0008}
+.vinyl .plinth60{display:block;position:relative;width:var(--size);height:calc(var(--size)*.84);background:linear-gradient(125deg,#4b4749,#201f23 43%,#131418 80%,#242424);border-radius:5%;box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 4px #0008,0 5px #0c0b0f,0 9px #594336,0 12px #241915,0 20px 32px #000a}
+.plinth60 small{position:absolute;right:3%;bottom:5%;font-size:clamp(6px,calc(var(--size)*.019),11px);font-weight:700;color:#ddd3c2;letter-spacing:.09em}
+.plinth60:after{content:'';position:absolute;right:7%;bottom:15%;width:6%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#999,#686868 56%,#242424 60%);box-shadow:0 2px 5px #000}
+.spinning60 .plinth60:after{box-shadow:0 0 0 1px coral,0 0 11px #ff8b6980}
+.record60{position:absolute;left:3%;top:5%;width:75%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(circle at center,#ffffff09 0px,transparent 1px,#0007 2px,transparent 3px),conic-gradient(from 30deg,#0b0b0d,#35353a 12%,#0b0b0d 19%,#050506 35%,#303034 58%,#111114 66%,#030304 78%,#0b0b0d);box-shadow:inset 0 0 0 3px #090909,0 0 0 2px #68676b,0 0 0 4px #161616,0 6px 12px #000}
+dialog.stage.vinyl .record60 .cover{width:34%;height:34%;border-radius:50%;margin:0;border:0;box-shadow:0 0 0 9px #080809;outline:1px solid #ffffff42;animation:spin 1.8s linear infinite paused;font-size:1.4rem;overflow:hidden}
+dialog.stage.vinyl.spinning60 .record60 .cover{animation-play-state:running}
+.record60 i{position:absolute;width:3.4%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,white,#595959 55%,black)}
+.arm60{position:absolute;right:12%;top:16%;width:2%;height:57%;background:linear-gradient(90deg,#666,#fff 32%,#aaa 60%,#333);transform-origin:50% 0;filter:drop-shadow(3px 6px 3px #000a);transition:transform .4s}
+.arm60:before{content:'';position:absolute;top:0;left:50%;transform:translate(-50%,-50%);width:550%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#181717 22%,#a29c94 24%,#565451 45%,#171819 49%,#343434 68%,#a19b90)}
+.arm60 i{position:absolute;bottom:-9%;width:240%;left:-103%;height:22%;background:linear-gradient(90deg,#eee,#888);transform:rotate(21deg);border-bottom:5px solid coral}
+.vinyl canvas{display:none}
+.time60{display:flex;align-items:center;gap:12px;margin:auto;width:min(95%,540px);font-size:.75rem;font-variant-numeric:tabular-nums}
+.time60 input{flex:1;min-width:0;height:32px;margin:0;accent-color:var(--accent);padding:0}
+dialog.stage .time60+h2{margin:8px 0;font-size:clamp(20px,3vh,34px);line-height:1.18}
+dialog.stage>p{margin:8px auto}
+dialog.stage #line:empty{display:none}
+@media(max-width:750px){
+ .picks60>div{grid-template-columns:1fr 1fr}
+ .picks60 button{padding:14px 10px;font-size:.87rem}
+ nav,footer{transition:transform .24s ease}
+ body.immersive60:not(:has(nav:focus-visible,nav :focus-visible)) nav{transform:translateY(105%)}
+ body.immersive60:not(:has(nav:focus-visible,nav :focus-visible)) footer{transform:translateY(calc(var(--nav-space,0px) - env(safe-area-inset-bottom)))}
+ .song{touch-action:pan-y pinch-zoom}
+ footer #now{touch-action:pan-x pinch-zoom}
+ dialog.stage .deck60{touch-action:pan-x pinch-zoom}
+ dialog.stage.vinyl .deck60{--size:min(91vw,48dvh);display:block;margin-top:max(50px,env(safe-area-inset-top));margin-bottom:23px}
+ .vinyl .plinth60{margin:auto}
+ .vinyl .jacket60{display:none}
+ dialog.stage.vinyl .row{gap:6px;flex-wrap:wrap}
+ dialog.stage.vinyl button:not(.close){padding:10px 12px;font-size:.88rem}
+ dialog.stage[open]{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .sleeve50,.quick50 button .cover{transition:transform .28s ease,box-shadow .3s}
+ .sleeve50:hover,.quick50 button:hover .cover{transform:perspective(700px) rotateY(-9deg) translateY(-3px);box-shadow:5px 12px 26px #0006}
+}
+.transport60{display:flex;align-items:center;justify-content:space-between;max-width:365px;margin:18px auto 10px}
+dialog.stage .transport60 button{display:grid;place-items:center;width:44px;height:44px;border:0;padding:0;background:transparent;border-radius:50%}
+dialog.stage .transport60 button:hover{background:#ffffff16}
+dialog.stage .transport60 [data-a=toggle]{background:#fff;color:#160f19;width:62px;height:62px}
+.transport60 [data-a=toggle] svg{width:32px;height:32px}
+.transport60 button:first-child,.transport60 button:last-child{color:#d0c7d4}
+.spinning60 .play60,.stage:not(.spinning60) .pause60{display:none}
+.extras60{margin:10px auto 0}
+.extras60 summary{color:#d7ccd8;font-size:.89rem;cursor:pointer;padding:10px}
+.mode60{letter-spacing:.02em}
+@media(max-width:750px){.stage.vinyl .deck60{padding-top:8px}.stage .jacket60 .cover{max-width:72vw;max-height:72vw}}
+@media(prefers-reduced-motion:reduce){dialog.stage .record60 .cover{animation:none!important}}
+.curve60{width:100%;max-height:135px;background:#0002;border-radius:15px}
