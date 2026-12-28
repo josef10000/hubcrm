@@ -5,13 +5,14 @@
     try{return c.json(await scanMusic(c.env,true))}catch{return error('Confira a permissão de leitura da pasta no Google Drive.',502)}
    }
    const status=async()=>JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicReport'").first('Value')||'null'))
+   const touchCatalog=()=>q("INSERT OR REPLACE INTO Config VALUES('MusicRevision30',?)",crypto.randomUUID())
    if(action==='admin'){
     if(!device.owner)return error('Apenas o responsável.',403)
     return c.json({probe:JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicProbe'").first('Value')||'null')),stats:await q("SELECT COUNT(*) plays,COALESCE(SUM(seconds),0) seconds FROM MusicLog").first(),folder:musicRoot,report:await status(),tracks:(await q("SELECT id,title,artist,album,bytes,ext,folder,family,meta FROM MusicTrack ORDER BY artist,album,title").all()).results})
    }
    if(!read&&action==='family'){
     if(!device.owner)return error('Apenas o responsável.',403)
-    await q('UPDATE MusicTrack SET family=? WHERE id=?',body.allow===true?1:0,body.id).run()
+    await c.env.DB.batch([q('UPDATE MusicTrack SET family=? WHERE id=?',body.allow===true?1:0,body.id),touchCatalog()])
     return c.json({ok:true})
    }
    if(!access||(!read&&body.profile!==access.id))return error('Selecione um perfil.',403)
@@ -24,7 +25,14 @@
     const rows=(await q("SELECT * FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC,id LIMIT 200 OFFSET ?",limited,start).all()).results
     const state=start?[]:(await q("SELECT k,v FROM MusicState WHERE profile=?",user).all()).results
     const history=start||rules?.hidden?[]:(await q("SELECT l.track,l.at,l.seconds,l.done FROM MusicLog l JOIN MusicTrack t ON t.id=l.track WHERE l.profile=? AND (?=0 OR t.family=1) ORDER BY l.at DESC LIMIT 3000",user,limited).all()).results
-    return c.json({rows,state,history,report,private:!!rules?.hidden,next:rows.length===200?start+200:null})
+    let unlock=null
+    if(!start&&!rules?.hidden&&rows.length===200&&report?.ok&&c.env.MEDIA_KEY){
+     const revision=await q("SELECT Value FROM Config WHERE Key='MusicRevision30'").first('Value')
+     const encoder=new TextEncoder()
+     const secret=await crypto.subtle.importKey('raw',encoder.encode(c.env.MEDIA_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+     unlock=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',secret,encoder.encode(JSON.stringify(['catalog30',user,limited,report.at,revision])))))
+    }
+    return c.json({unlock,rows,state,history,report,private:!!rules?.hidden,next:rows.length===200?start+200:null})
    }
    if(action==='state'&&!read){
     const k=String(body.key),v=JSON.stringify(body.value)
@@ -67,7 +75,7 @@
    }
    if(action==='duration'&&!read&&device.owner){
     if(!Number.isFinite(body.seconds)||body.seconds<0||body.seconds>86400)return error('Duração inválida.')
-    await q("UPDATE MusicTrack SET meta=json_set(meta,'$.duration',?) WHERE id=?",String(body.seconds),track).run()
+    await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_set(meta,'$.duration',?) WHERE id=?",String(body.seconds),track),touchCatalog()])
     return c.json({ok:true})
    }
    if((action==='edit'||action==='enrich')&&!read&&device.owner){
@@ -77,10 +85,10 @@
      const original=JSON.parse(row.meta)
      for(const k of ['lyrics','release','film'])delete meta[k]
      for(const k of Object.keys(meta))if(!meta[k])delete meta[k]
-     await q("UPDATE MusicTrack SET meta=json_patch(?,meta) WHERE id=?",JSON.stringify(meta),track).run()
+     await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(?,meta) WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
      return c.json({...meta,...original})
     }
-    await q("UPDATE MusicTrack SET meta=? WHERE id=?",JSON.stringify(meta),track).run()
+    await c.env.DB.batch([q("UPDATE MusicTrack SET meta=? WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
     return c.json(meta)
    }
    if(action==='identify'&&!read&&device.owner){

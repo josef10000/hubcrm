@@ -559,7 +559,7 @@ export default function AgentOfficeView() {
       <button type="button" disabled={!propHistory.redo} onClick={()=>undoPropChange('redo')} aria-label="Refazer posição de móvel"><Redo2 size={15}/> Refazer</button>
       <button type="button" aria-label="Concluir posição" onClick={()=>setEditingLayout(false)}><Check size={16}/> Concluir</button>
     </div>}
-    {fullscreen && !fixed && <OfficeFullscreenControls onPanorama={openPanorama} route={route} cityAvailable={!!city.length} insideAvailable={!!inside.length} onRoute={changeRoute}
+    {fullscreen && !fixed && <OfficeFullscreenControls floorName={activeFloor?.name} onPanorama={openPanorama} route={route} cityAvailable={!!city.length} insideAvailable={!!inside.length} onRoute={changeRoute}
       paused={paused} onPause={()=>setPaused(v=>!v)} sound={audio.sound} onSound={audio.toggle} onExit={toggleFullscreen}/>}
     <div className="agent-office-body" data-roster={panel==='agents'}>
       <RenderQuality.Provider value={rendering.preset}><TourAudio.Provider value={audio}>

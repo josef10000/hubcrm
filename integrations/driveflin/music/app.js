@@ -43,6 +43,33 @@ async function pair(){
  setTimeout(poll,3500)}
  setTimeout(poll,3000)
 }
+async function catalog30(id,material){
+ const key=await crypto.subtle.importKey('raw',new Uint8Array(material),'AES-GCM',false,['encrypt','decrypt'])
+ function access(mode,value){
+  return new Promise((resolve,reject)=>{
+   const open=indexedDB.open('symples-catalog30',1)
+   open.onupgradeneeded=()=>open.result.createObjectStore('pages')
+   open.onerror=open.onblocked=()=>reject(Error('Cache indisponível'))
+   open.onsuccess=()=>{
+    const db=open.result,tx=db.transaction('pages',mode),table=tx.objectStore('pages')
+    const request=value?table.put(value,id):table.get(id)
+    tx.oncomplete=()=>resolve(request.result)
+    tx.onabort=()=>reject(tx.error)
+    db.close()
+   }
+  })
+ }
+ return {async read(){
+  const row=await access('readonly')
+  if(!row)return null
+  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv},key,row.payload)
+  return JSON.parse(new TextDecoder().decode(raw))
+ },async write(items){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const payload=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(items)))
+  return access('readwrite',{iv,payload})
+ }}
+}
 function profiles(){main.innerHTML='<span class="eyebrow">Symples Music</span><h1>Quem vai ouvir?</h1>'+grid(me.profiles.map(p=>tile('choose',p.name,p.id,p.locked?'PIN de acesso':'Abrir perfil')))+row(btn('exit','Sair deste aparelho')+btn('offline','Ouvir offline'))}
 async function openProfile(p){
  profile=p;const data=await call('library')
@@ -52,6 +79,13 @@ async function openProfile(p){
  privateM=data.private;historyM=data.history;opts=state.settings||{};likes=state.likes||[]
  if(!tracks.length&&(!data.report||Date.now()-data.report.at>60000))setTimeout(async()=>{if(profile?.id===p.id&&!tracks.length&&onlineMode){try{const r=await call('library');if(r.rows.length)await openProfile(p)}catch{}}},5000)
  startApp()
+ const cache=data.unlock&&window.indexedDB?await catalog30(p.id,data.unlock).catch(()=>null):null
+ if(cache&&epoch===libraryEpoch){
+  const tail=await cache.read().catch(()=>null)
+  if(epoch!==libraryEpoch)return
+  if(tail){for(const t of tail){if(!byId.has(t.id)){tracks.push(t);byId.set(t.id,t)}}data.next=null}
+ }
+ const downloaded=!!data.next
  while(data.next&&epoch===libraryEpoch){
   let page
   try{page=await call('library',{offset:data.next})}catch{toast('Catálogo parcial. Atualize a biblioteca para tentar novamente.');break}
@@ -59,6 +93,7 @@ async function openProfile(p){
   for(const item of page.rows){if(!byId.has(item.id)){const t={...item,...JSON.parse(item.meta||'{}')};tracks.push(t);byId.set(t.id,t)}}
   data.next=page.next
  }
+ if(cache&&downloaded&&data.next===null)cache.write(tracks.slice(all.length)).catch(()=>{})
  if(data.next===null&&all.length<tracks.length&&!$('dialog[open]')){
   if(view==='search')$('#filter')?.oninput?.()
   else if(view==='home'||view==='all'){const y=scrollY;navigate(view);scrollTo(0,y)}
@@ -70,7 +105,7 @@ function startApp(){
  $('nav').hidden=false;$('nav').innerHTML=[['home','Início'],['search','Explorar'],['all','Biblioteca'],['lists','Playlists'],['radio','Rádio'],['discover30','Salas e memórias']].map(([a,s])=>btn(a,s)).join('')
  const jump=new URLSearchParams(location.hash.slice(1))
  if(onlineMode&&jump.has('film')){navigate('search');const input=$('#filter');input.value=jump.get('film');input.oninput();history.replaceState({},'',location.pathname)}
- else if(onlineMode&&jump.has('city')){navigate('radio');const name=jump.get('city')==='inside'?'Focus':'Mix';modal('<h2>Hub City · '+name+'</h2><p>Deixe esta guia aberta e volte ao passeio.</p>'+row(btn('channel','Ouvir '+name,channel(name).length?name:'Mix','hot')));history.replaceState({},'',location.pathname)}
+ else if(onlineMode&&jump.has('city')){navigate('radio');const station=jump.get('station');const name=Object.hasOwn(radio,station)&&channel(station).length?station:'Mix';modal('<h2>Hub City · '+name+'</h2><p>Deixe esta guia aberta e volte ao passeio.</p>'+row(btn('channel','Ouvir '+name,channel(name).length?name:'Mix','hot')));history.replaceState({},'',location.pathname)}
  else navigate('home')
 }
 function cover(t){
@@ -394,7 +429,7 @@ async function act(a,v,b){
  }
  if(profile&&actions30(a,v,b))return
  if(a==='account')return account()
- if(a==='switch'||a==='exit'){saveListen();if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
+ if(a==='switch'||a==='exit'){libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');saveListen();if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
  if(a==='sync'){
  const r=await call('sync');if(r.busy)return toast('Sincronização em andamento.')
  await openProfile(profile);return toast(r.count+' faixas encontradas.')

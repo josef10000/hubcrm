@@ -5,6 +5,7 @@ import './OfficeFullscreenControls.css';
 interface Props {
   onPanorama:()=>void;
   route: Route;
+  floorName?: string;
   cityAvailable: boolean;
   insideAvailable: boolean;
   onRoute: (route: Route) => void;
@@ -16,8 +17,9 @@ interface Props {
 }
 
 export function OfficeFullscreenControls({
-  onPanorama, route, cityAvailable, insideAvailable, onRoute, paused, onPause, sound, onSound, onExit,
+  onPanorama, route, floorName, cityAvailable, insideAvailable, onRoute, paused, onPause, sound, onSound, onExit,
 }: Props) {
+  const station = route==='city' ? 'Mix' : /academia|jogos|arcade/i.test(floorName||'') ? 'Neon Drive' : /caf[eé]|recep|refeit/i.test(floorName||'') ? 'Café Central' : /terraço|observat/i.test(floorName||'') ? 'After Hours' : 'Deep Focus';
   const Playback = paused ? Play : Pause;
   const AudioIcon = sound ? Volume2 : VolumeX;
   const action = paused ? 'Continuar' : 'Pausar';
@@ -37,7 +39,7 @@ export function OfficeFullscreenControls({
       <button type="button" onClick={onPause} aria-label={action + ' passeio'} title={action + ' passeio'}>
         <Playback size={18} aria-hidden="true"/><span>{action}</span>
       </button>
-      <button type="button" aria-label="Symples Music" title="Ouvir no Symples Music" onClick={()=>window.open('https://music.hubsymples.com.br/#city='+route,'_blank','noopener,noreferrer')}>
+      <button type="button" aria-label="Symples Music" title="Ouvir no Symples Music" onClick={()=>window.open('https://music.hubsymples.com.br/#city='+route+'&station='+encodeURIComponent(station),'_blank','noopener,noreferrer')}>
         <Music2 size={18} aria-hidden="true"/><span>Música</span>
       </button>
       <button type="button" onClick={onSound} aria-label="Som" aria-pressed={sound}
