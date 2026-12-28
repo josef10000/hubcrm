@@ -456,13 +456,13 @@ function edit(t,data=t){
  Object.assign(t,await call('edit',{id:t.id,data:{...data,...input}}));navigate(view,arg);playerUI()}catch(err){toast(err.message)}
  }
 }
-async function scanTags(epoch){
- for(const t of tracks.filter(t=>!t.manual&&!t.inspected&&!sessionStorage.getItem('tag-attempt:'+t.id)&&(!t.tagScan||!t.picture)&&['mp3','flac','m4a'].includes(t.ext)&&t.bytes<70000000).slice(0,12)){
+async function scanTags(epoch,only=tracks){
+ for(const t of only.filter(t=>!t.manual&&!t.inspected&&!sessionStorage.getItem('tag-attempt:'+t.id)&&(!t.tagScan||!t.picture)&&['mp3','flac','m4a'].includes(t.ext)&&t.bytes<70000000).slice(0,12)){
   await new Promise(resolve=>setTimeout(resolve,1700))
   if(epoch!==libraryEpoch||document.hidden||!onlineMode||privateM)return
   if(t.manual||t.inspected||(t.tagScan&&t.picture)||!audio.paused||sessionStorage.getItem('tag-attempt:'+t.id))continue
   sessionStorage.setItem('tag-attempt:'+t.id,'1')
-  try{await tags(t,true,true)}catch{}
+  try{await Promise.race([tags(t,true,true),sleep51(6500)])}catch{}
  }
 }
 async function tags(t,auto=false,background=false){

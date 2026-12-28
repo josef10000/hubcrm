@@ -230,11 +230,13 @@ async function runRecognition(epoch,requested=false){
    t.tried53=true
    await autoCover51(t,t).catch(()=>{})
   }
-  await scanTags(epoch)
-  const todo=tracks.filter(t=>pending51(t)&&(requested||Date.now()-Number(t.matchAt||0)>86400000)).slice(0,requested?30:10)
-  const refs=todo.some(t=>parseName51(t).generic)?tracks.filter(t=>reference51(t)&&!todo.includes(t)&&!signatures51.has(t.id)).slice(0,requested?40:6):[]
+  const unknown=tracks.filter(t=>!t.manual&&parseName51(t).generic)
+  await scanTags(epoch,unknown.slice(0,3))
+  const todo=tracks.filter(t=>pending51(t)&&(requested||Date.now()-Number(t.matchAt||0)>86400000)).sort((a,b)=>Number(parseName51(b).generic)-Number(parseName51(a).generic)).slice(0,requested?30:10)
+  const refs=!external51&&todo.some(t=>parseName51(t).generic)?tracks.filter(t=>reference51(t)&&!todo.includes(t)&&!signatures51.has(t.id)).slice(0,requested?40:6):[]
   let size=0,done=0,matched=0
-  for(const t of [...todo.filter(t=>!parseName51(t).generic),...refs,...todo.filter(t=>parseName51(t).generic)]){
+  for(const t of [...refs,...todo.filter(t=>parseName51(t).generic),...todo.filter(t=>!parseName51(t).generic)]){
+   if(!unknown.slice(0,3).includes(t))await scanTags(epoch,[t])
    if(epoch!==libraryEpoch||!onlineMode||document.hidden||!requested&&!audio.paused)break
    if(t.bytes<=32000000&&!signatures51.has(t.id))size+=Number(t.bytes)
    if(size>(requested?250000000:45000000)){size-=Number(t.bytes);continue}
@@ -244,6 +246,7 @@ async function runRecognition(epoch,requested=false){
     else{const r=await inspect51(t);done++;if(r.apply)matched++}
    }catch(e){reviews51.set(t.id,{rows:[],warning:e.message})}
   }
+  await scanTags(epoch)
   note51(done+' analisadas · '+matched+' identificadas automaticamente')
   if(requested&&$('dialog[open] #progress51'))center51()
   if(done&&!current&&!$('dialog[open]')&&view==='all'){const y=scrollY;navigate(view);scrollTo(0,y)}

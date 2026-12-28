@@ -33,7 +33,7 @@ const albumKey50=t=>JSON.stringify([t.albumArtist||t.artist||'',t.album||'Single
 function home50(){
  if(!tracks.length)return hero('SYMPLES MUSIC','Sua biblioteca','Adicione músicas ao Drive e sincronize para começar.',emptyActions())
  const albums=[...new Map(tracks.map(t=>[albumKey50(t),t])).values()]
- const featured=albums[0]
+ const featured=albums.find(t=>t.picture||t.folderArt||t.release)||albums[0]
  const listened=tracksFor(unique(historyM.map(h=>h.track))).slice(0,6)
  const quick=albums.slice(0,6).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
  return '<div class="home50">'+row(btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
