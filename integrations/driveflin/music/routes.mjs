@@ -42,7 +42,7 @@ app.use("*",async(c,next)=>{
  }
  const [raw,type]=musicFiles[path]
  const data=(type==='application/wasm'||type==='image/png')?Uint8Array.from(atob(raw),s=>s.charCodeAt(0)):raw
- return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':(path==='/acoustic-worker.js'?"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'":"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://coverartarchive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")}})
+ return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':(path==='/acoustic-worker.js'?"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'":"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://coverartarchive.org https://archive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")}})
 })
 `
 }

@@ -114,6 +114,20 @@ async function autoCover51(t,match){
   const r=await fetch(picture50(source));if(r.ok)await saveArt50(t,await r.blob(),false)
  }
 }
+async function coveredEdition52(hit,album){
+ const editions=(hit.editions||[]).filter(e=>e.album&&/^[a-f0-9-]{36}$/.test(e.release)&&(!album||key51(album)===key51(e.album)))
+ const artist=key51(hit.artist.trim().split(/ +/).pop())
+ editions.sort((a,b)=>Number(key51(b.album).includes(artist))-Number(key51(a.album).includes(artist)))
+ for(const edition of editions.slice(0,4)){
+  const ok=await new Promise(resolve=>{
+   const img=new Image(),timer=setTimeout(()=>resolve(false),3500)
+   img.onload=img.onerror=()=>{clearTimeout(timer);resolve(img.naturalWidth>0)}
+   img.src='https://coverartarchive.org/release/'+edition.release+'/front-250'
+  })
+  if(ok)return edition
+ }
+ return null
+}
 async function inspect51(t,force=false){
  const fallback=parseName51(t)
  const query={...t,...fallback}
@@ -135,10 +149,14 @@ async function inspect51(t,force=false){
    if(audioHit&&audioHit.confidence>=(best?.confidence||0)){
     rows=viable;best=audioHit
     if(best.confidence>=95){
+     const covered=await coveredEdition52(audioHit,t.album)
+     if(covered)best={...audioHit,...covered}
+     else {
      const editions=await lookup51(t,{...audioHit,duration:fp.duration})
      const edition=choose51(editions.filter(x=>x.recording===audioHit.recording))
      if(edition?.confidence>=95)best={...edition,...audioHit}
      else rows.push(...editions)
+     }
     }
    }
   }catch(e){warning=e.message;diagnostic51=warning;if(/inválida|exige a chave/.test(warning))external51=false}

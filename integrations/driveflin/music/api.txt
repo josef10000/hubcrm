@@ -191,14 +191,14 @@
     if(!/^[a-zA-Z0-9_-]{20,10000}={0,2}$/.test(fp)||!(seconds>=8&&seconds<=86400))return error('Assinatura ou duração inválida.')
     const lock=await q("INSERT INTO Config VALUES('MusicAcousticLock',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Value AS INTEGER)<?",String(now),now-1000).run()
     if(!lock.meta.changes)return error('Aguarde antes de consultar novamente.',429)
-    const res=await fetch('https://api.acoustid.org/v2/lookup',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'SymplesMusic/51.0 (https://music.hubsymples.com.br)'},body:new URLSearchParams({client:clientKey,...((c.env as any).ACOUSTID_USER?{user:String((c.env as any).ACOUSTID_USER).trim()}:{}),meta:'recordings',duration:String(seconds),fingerprint:fp,format:'json'}),signal:AbortSignal.timeout(12000)})
+    const res=await fetch('https://api.acoustid.org/v2/lookup',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'SymplesMusic/51.0 (https://music.hubsymples.com.br)'},body:new URLSearchParams({client:clientKey,...((c.env as any).ACOUSTID_USER?{user:String((c.env as any).ACOUSTID_USER).trim()}:{}),meta:'recordings releases',duration:String(seconds),fingerprint:fp,format:'json'}),signal:AbortSignal.timeout(12000)})
     const data=await res.json<any>().catch(()=>({}))
     await q("INSERT OR REPLACE INTO Config VALUES('MusicProbe51Result',?)",JSON.stringify({status:data.status,code:data.error?.code,at:now})).run()
     if(data.error?.code===6)return error('Chave pessoal do AcoustID inválida. Confira ACOUSTID_USER.',502)
     if(data.error?.code===21)return error('AcoustID exige a chave de usuário ACOUSTID_USER.',502)
     if(data.error?.code===4)return error('Chave de aplicativo AcoustID inválida. Confira ACOUSTID_CLIENT na Cloudflare.',502)
     if(!res.ok||data.status!=='ok')return error('Consulta não aceita pelo AcoustID. Código '+String(data.error?.code||res.status),502)
-    return c.json((data.results||[]).slice(0,5).flatMap((m:any)=>(m.recordings||[]).slice(0,4).map((x:any)=>({recording:x.id,title:x.title,artist:x.artists?.map((a:any)=>a.name).join(', '),confidence:Math.round(m.score*100),source:'AcoustID'}))))
+    return c.json((data.results||[]).slice(0,5).flatMap((m:any)=>(m.recordings||[]).slice(0,4).map((x:any)=>({recording:x.id,editions:(x.releases||[]).slice(0,24).map((r:any)=>({release:r.id,album:r.title})),title:x.title,artist:x.artists?.map((a:any)=>a.name).join(', '),confidence:Math.round(m.score*100),source:'AcoustID'}))))
    }
    if(action==='recognition'&&!read&&device.owner){
     const data=body.data||{},meta:Record<string,string>={}
