@@ -31,16 +31,20 @@ async function saveArt50(t,file,manual){
 }
 const clean50=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
 const albumKey50=t=>JSON.stringify([t.albumArtist||t.artist||'',t.album||'Singles'])
+function filters503(){
+ return '<div class="filters503">'+btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio')+'</div>'
+}
 function home50(){
  if(!tracks.length)return hero('SYMPLES MUSIC','Sua biblioteca','Adicione músicas ao Drive e sincronize para começar.',emptyActions())
  const albums=[...new Map(tracks.map(t=>[albumKey50(t),t])).values()]
- const featured=byId.get(saved75('featured'))||albums.find(t=>t.picture||t.folderArt||t.release)||albums[0]
+ const featured=byId.get(saved75('featured'))||tracks.find(t=>t.picture||t.folderArt||t.release)||albums[0]
+ if(!$('header .filters503'))$('header .brand').insertAdjacentHTML('afterend',filters503())
  const listened=tracksFor(unique(historyM.map(h=>h.track))).slice(0,6)
  const today400=new Date(),hour400=today400.getHours()
- const quick=[...new Map([...listened.slice(0,1),...albums.slice(today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
- return '<div class="home50">'+row(btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
- '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar'))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
- (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
+ const quick=[...new Map([featured,...listened.slice(0,1),...albums.slice(today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].map(t=>albumKey50(t)===albumKey50(featured)?featured:t).slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
+ return '<div class="home50">'+filters503()+
+ '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  '+esc((profile.name||'Music').slice(0,22))+'</small><h1>Seu som, agora</h1><p>'+esc(unique([featured.artist,...tracks.map(t=>t.artist)].filter(Boolean)).slice(0,2).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar')+(onlineMode?btn('karaoke200','Karaokê'):''))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
+ (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn('records','Ver tudo')+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Tocadas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
  '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+shelf60()+'</div>'
 }
 function find50(value){
@@ -659,6 +663,7 @@ function identity95(){
  if(!profile.id){$('#who').textContent=profile.name;return}
  const p=saved75('identity')||{}
  $('#who').textContent=p.name||profile.name
+ $('#who').dataset.initial=(p.name||profile.name||'♪').trim().slice(0,1).toUpperCase()
  document.body.classList.toggle('reach95',!!p.reach)
 }
 function avatar95(p){return '<div class="avatar95">'+(p.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(p.photo)+'">':esc(p.symbol||(p.name||profile.name||'♪')[0]))+'</div>'}
@@ -833,7 +838,7 @@ function page95(a,v){
  document.body.style.setProperty('--personal',/^#[a-f0-9]{6}$/i.test(color)?color:'#ff846c')
  for(const [key,label] of nav50){
   const tab=document.querySelector('header nav [data-a="'+key+'"]')
-  if(tab)tab.ariaLabel=label
+  if(tab){tab.ariaLabel=label;tab.title=label}
  }
  if(a==='karaoke200'){render300(v);return true}
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
@@ -1307,7 +1312,9 @@ function mount151(d,t,line){
 
 function hero152(){
  const up=queue.slice(pos+1,pos+4),items=up.length?up:tracks.slice(0,3)
- return '<section class="next152"><small>'+(up.length?'A seguir':'Na sua biblioteca')+'</small>'+items.map((t,i)=>'<button data-a="'+(up.length?'jump':'single152')+'" data-v="'+esc(up.length?pos+i+1:t.id)+'"><span>'+esc(t.title)+'</span><time>'+esc(+t.duration?fmt(+t.duration):'▶︎')+'</time></button>').join('')+'</section>'
+ const action=up.length?'queue':'all'
+ return '<section class="next152"><div><small>'+(up.length?'A seguir':'Na sua biblioteca')+'</small>'+btn(action,up.length?'Ver fila':'Ver tudo')+'</div>'+
+ items.map((t,i)=>'<button data-a="'+(up.length?'jump':'single152')+'" data-v="'+esc(up.length?pos+i+1:t.id)+'"><i aria-hidden="true">'+String(i+1).padStart(2,'0')+'</i><span>'+esc(t.title)+'</span><time>'+esc(+t.duration?fmt(+t.duration):'—')+'</time></button>').join('')+'</section>'
 }
 function studio152(d){
  d.classList.add('studio152')

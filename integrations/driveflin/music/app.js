@@ -197,7 +197,7 @@ function cover(t){
 }
 function song(t,n,queued=false){
  const id=esc(t.id)
- return '<div '+(queued?'':'draggable="true" ')+'class="song '+(t.id===current?.id?'playing':'')+'" data-track="'+id+'">'+cover(t)+'<button class="text" data-a="'+(queued?'jump':'play')+'" data-v="'+n+'"><b>'+esc(t.title)+'</b><small>'+esc([t.artist,t.album].filter(Boolean).join(' · '))+'</small></button>'+(queued?btn('up','↑',n)+btn('remove','×',n):btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))+btn('more','•••',t.id))+'</div>'
+ return '<div '+(queued?'':'draggable="true" ')+'class="song '+(t.id===current?.id?'playing':'')+'" data-track="'+id+'">'+cover(t)+'<button class="text" data-a="'+(queued?'jump':'play')+'" data-v="'+n+'"><b>'+esc(t.title)+'</b><small>'+esc([t.artist,t.album].filter(Boolean).join(' · '))+'</small></button>'+(!queued&&view==='home'&&+t.duration?'<time class="duration503">'+fmt(+t.duration)+'</time>':'')+(queued?btn('up','↑',n)+btn('remove','×',n):btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))+btn('more','•••',t.id))+'</div>'
 }
 function list(items){visible=items;return '<section id="songs">'+(items.length?items.slice(0,60).map((t,n)=>song(t,n)).join('')+(items.length>60?btn('nextPage','Mostrar mais',60):''):'<p>Nenhuma faixa nesta seleção.</p>')+'</section>'}
 function unique(a){return [...new Set(a)]}
@@ -297,6 +297,7 @@ function playerUI(){
  if(!current)return
  $('footer').hidden=false
  $('#now').innerHTML=cover(current)+'<button data-a="stage" class="text"><b>'+esc(current.title)+'</b><small>'+esc(current.artist||'Abrir player')+'</small></button>'
+ refresh503()
  $('#transport').innerHTML=Object.entries({prev:'M6 5v14M19 5 9 12l10 7Z',toggle:audio.paused?'M7 4v16l13-8Z':'M8 5v14M16 5v14',next:'M18 5v14M5 5l10 7-10 7Z',queue:'M4 6h16M4 12h10M4 18h7M16 14v7l5-3.5Z',controls:'M4 7h4m4 0h8M4 17h9m4 0h3M8 4v6M16 14v6'}).map(([key,path])=>'<button data-a="'+key+'" class="'+(key==='toggle'?'hot':'')+'"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(key==='toggle'&&!audio.paused?4:2)+'" stroke-linecap="round" stroke-linejoin="round" fill="'+(['prev','next','toggle'].includes(key)?'currentColor':'none')+'"><path d="'+path+'"/></svg></button>').join('')
  $('#transport').querySelectorAll('button').forEach((b,n)=>{b.ariaLabel=['Anterior','Reproduzir ou pausar','Próxima','Fila','Ajustes'][n];b.title=b.ariaLabel})
  if(!privateM&&onlineMode){
@@ -304,6 +305,7 @@ function playerUI(){
  like.dataset.a='like';like.dataset.v=current.id;like.ariaLabel='Favoritar faixa atual';like.className='fav mini95'
  like.textContent=likes.includes(current.id)?'♥':'♡';$('#transport').append(like)
  }
+ $('#transport').insertAdjacentHTML('beforeend',btn('stage',opts?.vinyl?'Vinil':'Letras e fila','','expand503'))
  document.querySelectorAll('[data-track]').forEach(el=>el.classList.toggle('playing',el.dataset.track===current.id))
  document.body.style.setProperty('--tint','hsl('+hue(current.album||current.title)+' 47% 22%)')
  accent60(current)
@@ -552,7 +554,19 @@ function controls(){
  d.querySelector('h2').insertAdjacentHTML('afterend',btn('pocket500','Reprodução em segundo plano'))
  d.oninput=e=>{const el=e.target;if(el.name==='minutes')return;opts[el.name]=el.type==='checkbox'?el.checked:Number(el.value);configure();graph60(d);if(el.name==='fade')el.parentElement.firstChild.textContent='Transição · '+el.value+' s'}
 }
+function refresh503(){
+ const panel=$('.home50 .next152')
+ if(!panel)return
+ const index=[...panel.querySelectorAll('button')].indexOf(document.activeElement)
+ const template=document.createElement('template')
+ template.innerHTML=hero152()
+ const next=template.content.firstElementChild
+ if(next.innerHTML===panel.innerHTML)return
+ panel.replaceWith(next)
+ if(index>=0)(next.querySelectorAll('button')[index]||next.querySelector('button'))?.focus({preventScroll:true})
+}
 function showQueue(){
+ refresh503()
  const upcoming=queue.slice(current?pos+1:0),seconds=upcoming.reduce((s,t)=>s+(Number(t.duration)||0),0)
  const info=upcoming.length?'<p>A seguir · '+upcoming.length+(seconds&&upcoming.every(t=>+t.duration>0)?' · '+Math.ceil(seconds/60)+' min':'')+'</p>':''
  const dialog=modal('<h2>Fila</h2>'+info+row((queue.length?btn('saveQueue150','Salvar como playlist'):'')+btn('mixQueue','Misturar próximas')+btn('controls','Ajustes'))+(queue.length?queue.map((t,n)=>song(t,n,true)).join(''):'<p>Escolha uma música para iniciar a fila.</p>'),'queue75');for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}

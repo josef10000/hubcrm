@@ -78,7 +78,7 @@ try {
   });
   const click = (selector) => p.locator(selector).first().click();
   const go = (v) => click('[data-a=k300][data-v="' + v + '"]');
-  await click("nav [data-a=karaoke200]");
+  await click(".feature50 [data-a=karaoke200]");
   await p.waitForSelector(".hero300");
   await p.screenshot({ path: "/tmp/music300.png" });
   await go("create");
