@@ -744,7 +744,7 @@ dialog.stage.car120 .identity152 strong{font-size:clamp(22px,4vw,38px);white-spa
 dialog.stage.car120 .transport60{width:min(96%,620px);display:flex;justify-content:center}
 dialog.stage.car120 .transport60 button:first-child,dialog.stage.car120 .transport60 button:last-child{display:none}
 dialog.stage.car120.day500{background:#22242d;color:#fff}
-@media(min-width:971px){
+@media(min-width:971px) and (max-width:1099px){
  body:has(header nav:not([hidden])){padding-left:0!important}
  body:has(header nav:not([hidden])) header{display:flex;align-items:center;gap:12px;padding:10px 3vw}
  body:not(.compact95) header nav:not([hidden]){position:static;display:flex;flex:1;flex-flow:row nowrap;align-items:center;justify-content:center;gap:4px;overflow:visible;width:auto;height:auto;padding:0;border:0;background:none}
@@ -838,10 +838,14 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
  .home50>.filters503{display:none}
  body:has(.home50) header:has(nav:not([hidden])){width:100%;padding:18px max(5.5vw,calc((100vw - 1380px)/2));gap:20px;flex-wrap:nowrap}
  body:has(.home50) header .filters503{display:flex}
+}
+@media(min-width:960px) and (max-width:1099px){
  body:has(.home50) header nav:not([hidden]){position:static;width:auto;display:flex;flex-flow:row;justify-content:flex-end;gap:2px;flex:1;padding:0;background:none}
  body:has(.home50) header nav>button[data-a]{font-size:0;gap:0;width:39px;height:39px;padding:0;background:transparent;color:#dddde2;margin:0;display:grid;place-items:center;border-radius:50%}
  body:has(.home50) header nav>button[data-a]:hover{background:#ffffff17}
  body:has(.home50) header nav>button[data-a=home],body:has(.home50 .feature50:not([hidden]) [data-a=karaoke200]) header nav>button[data-a=karaoke200]{display:none}
+}
+@media(min-width:960px){
  body:has(.home50) header .brand{font-size:19px;gap:5px}
  body:has(.home50) header .brand img{width:32px}
  .home50 .feature50:not([hidden]){grid-template-columns:minmax(0,1fr) 31% 23%;gap:2.5%;padding-block:clamp(22px,2.4vw,40px);min-height:0;overflow:visible}
@@ -903,4 +907,26 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
  .home50 .feature50 .row button{font-size:11px;padding:8px}
  .home50 .feature50 .row [data-a=dj50]:before{display:none}
  .home50 .feature50 h1{max-width:11ch}
+}
+@media(min-width:1100px){
+ body:has(header nav:not([hidden])){padding-left:var(--side95,220px)}
+ body.compact95{--side95:68px!important}
+ body header nav:not([hidden]){position:fixed;inset:0 auto 0 0;display:flex;flex-flow:column nowrap;width:var(--side95,220px);background:#101015fa;padding:16px 10px 132px;gap:8px;overflow:auto;scrollbar-width:thin;border-right:1px solid #ffffff0a}
+ body:has(.home50) header:has(nav:not([hidden])){padding-inline:3.4%;justify-content:flex-start}
+ body:has(.home50) #who{margin-left:auto}
+ body:has(.home50) main{width:min(93.2%,1380px)}
+ body header nav>button[data-a]{display:flex;flex-direction:row;align-items:center;flex:none;gap:12px;min-height:44px}
+ body header nav>button.fold95{display:flex;justify-content:center;width:44px;height:44px;font-size:20px;padding:0;background:none}
+ body.compact95 header nav>button[data-a]{padding:0;justify-content:center;align-self:center;width:44px;height:44px;border-radius:50%;background:none;color:#dddde5;gap:0}
+ body.compact95 header nav>button[data-a]:is(:hover,[aria-current=true]){background:#ffffff19;color:white}
+ body.compact95 header nav>button svg{width:19px;height:19px}
+ body:not(.compact95) .feature50 .row [data-a=karaoke200]{display:none}
+ body:has(header nav:not([hidden]))>footer:not([hidden]){left:calc(var(--side95,220px) + 14px)}
+ body:not(.compact95)>footer #transport .expand503{display:none}
+ body:not(.compact95) header nav .rail95{min-width:0}
+}
+@media(max-width:1099px){header nav .fold95,header nav .rail95{display:none!important}}
+@media(min-width:1100px){
+ body:not(.compact95) header nav>button[data-a=new50]{background:#fff;color:#15151b}
+ body:not(.compact95) header nav>button[data-a=fold95]{padding:0;justify-content:center}
 }

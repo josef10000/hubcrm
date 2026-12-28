@@ -43,6 +43,17 @@ try{
  })
  console.log(width,failures)
  assert.deepEqual(failures,[])
+ if(width>=1100){
+ await page.click("nav .fold95",{timeout:2000})
+ await page.waitForSelector("nav .rail95",{timeout:1600})
+ await page.evaluate(()=>navigate("home"))
+ assert(await page.locator("nav .rail95").isVisible())
+ assert(await page.evaluate(()=>document.querySelector("footer").getBoundingClientRect().left>=document.querySelector("nav").getBoundingClientRect().right))
+ await page.screenshot({path:"/tmp/expanded"+width+".png"})
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await page.click("nav .fold95")
+ assert.equal(await page.locator("nav .rail95").isVisible(),false)
+ }
  assert.equal(await page.locator('.quick50>button').count(),4)
  if(width>=960){
  await page.evaluate(()=>{pos=1;playerUI()})

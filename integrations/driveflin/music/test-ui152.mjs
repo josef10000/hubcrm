@@ -22,7 +22,7 @@ try{
  await page.setViewportSize({width,height:780})
  for(const f of ['close();navigate("home")','stage()','opts.volume=.85;controls()']){
  await page.evaluate(f)
- if(f.startsWith("close")){await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>{const n=document.querySelector("header nav"),r=n.getBoundingClientRect();return r.width>r.height&&!n.querySelector(".rail95")&&document.documentElement.scrollWidth<=innerWidth&&(innerWidth>=971?r.top<90:r.bottom>=innerHeight-2)}))}
+ if(f.startsWith("close")){await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>{const n=document.querySelector("header nav"),r=n.getBoundingClientRect();return (innerWidth>=1100?r.height>r.width:r.width>r.height)&&document.documentElement.scrollWidth<=innerWidth&&(innerWidth>=971?r.top<90:r.bottom>=innerHeight-2)}))}
  await page.waitForTimeout(420)
  console.log(width,f,await page.evaluate(()=>{const d=document.querySelector('dialog[open]')||document.body;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight]}))
  await page.screenshot({path:'/tmp/'+width+f[0]+'.png'})

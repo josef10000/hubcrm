@@ -833,6 +833,31 @@ function layout95(){
   const el=home.querySelector('.'+cls);if(el)el.hidden=config.includes(cls)
  }
 }
+function rail95(){
+ const nav=$('nav')
+ if(!nav||!nav.querySelector('[data-a=home]'))return
+ const width=Math.min(300,Math.max(188,+localStorage.getItem('width95')||220))
+ document.body.style.setProperty('--side95',width+'px')
+ nav.querySelector('.rail95')?.insertAdjacentHTML('beforeend','<details><summary>Ajustar largura</summary><label>Largura<input type="range" min="188" max="300" value="'+width+'" aria-label="Largura do menu"></label></details>')
+ const range=nav.querySelector('.rail95 input')
+ if(range)range.oninput=()=>{localStorage.setItem('width95',range.value);document.body.style.setProperty('--side95',range.value+'px')}
+ if(!nav.querySelector('.fold95')){
+  nav.insertAdjacentHTML('afterbegin',btn('fold95','☰','','fold95'))
+  nav.querySelector('.fold95').ariaLabel='Recolher ou expandir menu'
+  for(const [k,s] of nav50)nav.querySelector('[data-a="'+k+'"]').ariaLabel=s
+ }
+ document.body.classList.toggle('compact95',localStorage.getItem('fold95')!=='0')
+ nav.querySelector('.fold95').setAttribute('aria-expanded',String(!document.body.classList.contains('compact95')))
+ for(const b of nav.querySelectorAll('[data-a=collection]')){
+  b.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-symples-track'))e.preventDefault()}
+  b.ondrop=async e=>{
+   e.preventDefault()
+   const k=b.dataset.v,id=e.dataTransfer.getData('application/x-symples-track')
+   if(!byId.has(id)||!state[k])return
+   try{await persist(k,{...state[k],ids:unique([...state[k].ids,id])});toast('Salva em '+state[k].name)}catch(err){toast(err.message)}
+  }
+ }
+}
 function page95(a,v){
  const color=saved75('identity')?.color
  document.body.style.setProperty('--personal',/^#[a-f0-9]{6}$/i.test(color)?color:'#ff846c')
@@ -840,6 +865,23 @@ function page95(a,v){
   const tab=document.querySelector('header nav [data-a="'+key+'"]')
   if(tab){tab.ariaLabel=label;tab.title=label}
  }
+ const nav=$('nav')
+ nav.querySelector('.rail95')?.remove()
+ const railButton=(action,label,d,info)=>'<button data-a="'+action+'" aria-current="'+(a===action)+'"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg><span>'+label+'</span><small>'+info+'</small></button>'
+ const lists=Object.keys(state).filter(k=>k.startsWith('list-')&&state[k]?.name).map(k=>{
+ const item=state[k],track=(item.ids||[]).map(id=>byId.get(id)).find(Boolean)
+ return '<button class="mix251" aria-current="'+(a==='collection'&&k===v)+'" data-a="collection" data-v="'+esc(k)+'" title="'+esc(item.name)+'">'+(track?cover(track):'<i aria-hidden="true">♫</i>')+'<span>'+esc(item.name)+'</span></button>'
+ }).join('')
+ nav.insertAdjacentHTML('beforeend','<div class="rail95"><hr><strong>Sua coleção</strong>'+
+ railButton('likes','Favoritas','M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z',likes.length)+
+ railButton('offline','Downloads','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5','')+
+ railButton('studio75','Sua sala','M4 10a8 8 0 0 1 16 0v9h-4v-8h4M4 11h4v8H4Z',current?'Ativa':'')+
+ '<hr><button class="lists251" data-a="lists" aria-current="'+(a==='lists')+'">Playlists</button>'+lists+'</div>')
+ if(matchMedia('(min-width:1100px)').matches&&window.caches)caches.open('downloads15').then(c=>c.keys()).then(keys=>{
+ const count=nav.querySelector('[data-a="offline"] small')
+ if(count)count.textContent=keys.filter(k=>new URL(k.url).pathname.startsWith('/_blob/')).length
+ }).catch(()=>{})
+ rail95()
  if(a==='karaoke200'){render300(v);return true}
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
@@ -871,6 +913,12 @@ function act95(a,v,b,t){
  case 'new50':create95();break
  case 'capsule75':capsules95();break
  case 'decade95':playQueue(tracks.filter(t=>Math.floor(Number(t.year)/10)*10===+v));break
+ case 'fold95':{
+  const compact=document.body.classList.toggle('compact95')
+  localStorage.setItem('fold95',compact?'1':'0')
+  b.setAttribute('aria-expanded',String(!compact))
+  break
+ }
  case 'edit95':case 'custom95':case 'storage95':case 'lab95':navigate(a);break
  case 'create':case 'smart50':case 'copy95':navigate('build95',a==='smart50'?'rules':v);break
  case 'signature95':if(t)playQueue([t]);break
