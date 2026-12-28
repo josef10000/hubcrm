@@ -1,3 +1,4 @@
+const bridge300=typeof musicBridge==="undefined"?null:musicBridge;
 const $ = (id) => document.getElementById(id),
   root = $("root"),
   tv = location.pathname === "/palco",
@@ -50,7 +51,7 @@ function landing(create = false) {
       .map((v, i) => `<option value="${i}">${v}</option>`)
       .join("") +
     '</select></label><label>Equipe<select name="team"><option>Sol</option><option>Lua</option></select></label></div>';
-  root.innerHTML = `<div class="grid"><section class="hero"><strong>${tv ? "Modo TV" : "Sua festa • Ao vivo"}</strong><h1>${tv ? "O palco é seu." : "Uma sala. Muitas vozes."}</h1><p>${tv ? "No celular do anfitrião, abra Sala e gere o PIN da TV." : "Escolha o vídeo, pegue o microfone e deixe a torcida participar pelo celular."}</p><div class="row">${tv ? '<a href="/">Voltar</a>' : btn(create ? "joinForm" : "createForm", create ? "Entrar com código" : "Criar sala", "", "primary") + '<a href="/palco">Abrir na TV</a>'}</div></section>
+  root.innerHTML = `<div class="grid"><section class="hero"><strong>${tv ? "Modo TV" : "Sua festa • Ao vivo"}</strong><h1>${tv ? "O palco é seu." : "Uma sala. Muitas vozes."}</h1><p>${tv ? "No celular do anfitrião, abra Sala e gere o PIN da TV." : "Escolha o vídeo, pegue o microfone e deixe a torcida participar pelo celular."}</p><div class="row">${tv ? '<a href="/">Voltar</a>' : btn(create ? "joinForm" : "createForm", create ? "Entrar com código" : "Criar sala", "", "primary") + '<a target="_blank" rel="noopener" href="'+location.origin+'/palco">Abrir na TV</a>'}</div></section>
  <form class="card" id="${tv ? "pair" : create ? "create" : "join"}"><h2>${tv ? "Conectar TV" : create ? "Nova sala" : "Entrar na sala"}</h2>
  ${create ? field("title", "Nome da festa", "Noite de karaokê", 'maxlength="32"') : field("room", "Código da sala", room, 'inputmode="numeric" pattern="[0-9]{8}" required')}
  ${tv ? field("pin", "PIN da TV", params.get("pin"), 'inputmode="numeric" pattern="[0-9]{6}" required') : who}
@@ -76,7 +77,7 @@ async function enter(a, data) {
   room = j.view.room;
   token = j.token;
   localStorage.setItem(key(), token);
-  history.replaceState(null, "", (tv ? "/palco" : "/sala") + "?room=" + room);
+  if(!bridge300)history.replaceState(null, "", (tv ? "/palco" : "/sala") + "?room=" + room);
   s = j.view;
   syncTime();
   tv ? stage() : mobile();
@@ -95,7 +96,7 @@ async function enter(a, data) {
 let attempts = 0,
   poll;
 function connect() {
-  ws = new WebSocket(
+  if(bridge300?.disposed)return; ws = new WebSocket(
     location.origin.replace("http", "ws") + "/socket?room=" + room,
   );
   ws.onopen = () => ws.send(token);
@@ -121,13 +122,13 @@ function connect() {
   };
   ws.onclose = (e) => {
     connected = false;
-    if (e.code === 4001) {
+    if(bridge300?.disposed)return; if (e.code === 4001) {
       localStorage.removeItem(key());
       location.replace(tv ? "/palco" : "/");
       return;
     }
     $("status").textContent = "Reconectando…";
-    async function fallback() {
+    async function fallback() {if(bridge300?.disposed)return;
       try {
         const r = await api("state");
         const old = s;
@@ -180,7 +181,10 @@ document.onsubmit = async (e) => {
         switchTab("fila");
         say("Pedido enviado");
       }
-    } else await enter(f.id, d);
+    } else {
+ if(bridge300&&f.id==="create"){d.scheduled=bridge300.scheduled;d.palette=bridge300.palette}
+ await enter(f.id, d);
+ }
   } catch (e) {
     say(e.message);
   } finally {
@@ -221,6 +225,7 @@ function switchTab(t) {
   refresh();
 }
 function refresh(old) {
+  bridge300?.update(s,room,token);
   root.dataset.tab = tab;
   $("status").textContent = room + " · " + s.people.length + " na sala";
   const c = s.current,
@@ -339,7 +344,8 @@ function queue() {
 }
 const saved = () => JSON.parse(localStorage.getItem("karaoke-stars") || "[]");
 function addForm() {
-  return `<div class="grid">${catalogUI()}<div><form id="add" class="card"><h2>Seu próximo número</h2>${field("link", "Link do YouTube", "", 'type="url" required placeholder="https://youtu.be/…"') + field("title", "Título opcional", "", 'maxlength="90"')}<label>Quem canta<select name="duet"><option value="">Só eu</option>${s.people
+ const family=bridge300&&host()?'<label>Cantor sem celular<select name="family"><option value="">Eu mesmo</option>'+bridge300.family.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label>':''
+  return `<div class="grid">${catalogUI()}<div><form id="add" class="card"><h2>Seu próximo número</h2>${field("link", "Link do YouTube", "", 'type="url" required placeholder="https://youtu.be/…"') + field("title", "Título opcional", "", 'maxlength="90"')}${family}<label>Quem canta<select name="duet"><option value="">Só eu</option>${s.people
     .filter((x) => x.id !== s.me)
     .map((p) => `<option value="${p.id}">Convidar ${esc(p.name)}</option>`)
     .join(
@@ -355,8 +361,8 @@ function addForm() {
 }
 function settings() {
   return `<div class="grid"><div class="card"><h2>Convide a turma</h2>${invite()}<div class="row">${btn("copy", "Copiar link")}<a href="https://wa.me/?text=${encodeURIComponent("Vem cantar! " + link())}" target="_blank" rel="noopener">WhatsApp</a></div>
- ${host() ? `${console250()}<hr><h2>Conectar o palco</h2><p>Abra ${location.host}/palco na TV ou em um computador ligado por HDMI. Digite o código da sala e o PIN de uso único.</p><p>${s.pin && Date.now() < s.pinUntil ? "PIN · " + s.pin + " (5 minutos)" : "Gere um PIN para conectar outra tela."}</p><div class="row">${btn("pin", "Novo PIN")}<a target="_blank" rel="noopener" href="/palco?room=${room}">Abrir palco</a></div><label>Volume da TV<input id="volume" type="range" value="${s.volume}"></label><div class="row">${["Palco", "Festa", "Cinema", "Competição"].map((t) => btn("theme", t, t, s.theme === t ? "primary" : "")).join("")}${btn("auto", s.auto ? "Desligar avanço automático" : "Ligar avanço automático") + btn("challenge", "Sortear desafio") + btn("draw", "Sortear cantor")}</div>` : ""}</div>
- <section class="card"><h2>Pessoas · ${s.people.length}/${s.limit}</h2>${s.people.map((p) => `<article><div class="grow">${p.online && !p.away ? "🟢" : "⚪"} ${p.avatar} ${esc(p.name)} ${s.teams ? "· " + p.team : ""}<small>${p.id === s.host ? "Anfitrião" : p.id === s.me ? "Você" : ""}</small></div>${host() && p.id !== s.me ? btn("co", s.co === p.id ? "Retirar apoio" : "Coanfitrião", p.id) + btn("transfer", "Transferir", p.id) + btn("kick", "Remover", p.id) : ""}</article>`).join("")}<div class="row">${host() ? btn("lock", s.locked ? "Reabrir sala" : "Fechar entradas") + btn("end", "Encerrar sala") : '<a href="/">Voltar ao início</a>'}</div></section></div>`;
+ ${host() ? `${console250()}<hr><h2>Conectar o palco</h2><p>Abra ${location.host}/palco na TV ou em um computador ligado por HDMI. Digite o código da sala e o PIN de uso único.</p><p>${s.pin && Date.now() < s.pinUntil ? "PIN · " + s.pin + " (5 minutos)" : "Gere um PIN para conectar outra tela."}</p><div class="row">${btn("pin", "Novo PIN")}<a target="_blank" rel="noopener" href="${location.origin}/palco?room=${room}">Abrir palco</a></div><label>Volume da TV<input id="volume" type="range" value="${s.volume}"></label><div class="row">${["Palco", "Festa", "Cinema", "Competição"].map((t) => btn("theme", t, t, s.theme === t ? "primary" : "")).join("")}${btn("auto", s.auto ? "Desligar avanço automático" : "Ligar avanço automático") + btn("challenge", "Sortear desafio") + btn("draw", "Sortear cantor")}</div>` : ""}</div>
+ <section class="card"><h2>Pessoas · ${s.people.length}/${s.limit}</h2>${s.people.map((p) => `<article><div class="grow">${p.online && !p.away ? "🟢" : "⚪"} ${p.avatar} ${esc(p.name)} ${s.teams ? "· " + p.team : ""}<small>${p.id === s.host ? "Anfitrião" : p.id === s.me ? "Você" : ""}</small></div>${host() && p.id !== s.me ? btn("co", s.co === p.id ? "Retirar apoio" : "Coanfitrião", p.id) + btn("transfer", "Transferir", p.id) + btn("kick", "Remover", p.id) : ""}</article>`).join("")}<div class="row">${host() ? btn("lock", s.locked ? "Reabrir sala" : "Fechar entradas") + btn("end", "Encerrar sala") : bridge300?btn('leave300','Sair da sala'):'<a href="/">Voltar ao início</a>'}</div></section></div>`;
 }
 function recap() {
   const sorted = [...s.history].sort((a, b) => b.points - a.points);
@@ -419,7 +425,7 @@ document.onchange = (e) => {
 document.onclick = async (e) => {
   const button = e.target.closest("[data-a]");
   if (!button) return;
-  const { a, id } = button.dataset;
+  const { a, id } = button.dataset; if(a==="leave300")return bridge300?.end();
   if (a === "bookkey") {
     const value = prompt(
       "Cole o código privado do seu repertório. Isso troca o repertório usado nas próximas salas.",
@@ -675,7 +681,7 @@ setInterval(async () => {
     trying = false;
   }
 }, 1000);
-if (token && room && !params.has("pin"))
+if(bridge300){}else if (token && room && !params.has("pin"))
   enter("state", {}).catch((e) => {
     landing();
     say(e.message);

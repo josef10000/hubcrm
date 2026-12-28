@@ -2,6 +2,7 @@ const nav50=[
  ['home','Início','M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
  ['search','Buscar','M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6'],
  ['all','Biblioteca','M4 4v16M9 4v16M14 5l6 14'],
+ ['karaoke200','Karaokê','M9 5a3 3 0 016 0v6a3 3 0 01-6 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6'],
  ['new50','Criar','M12 3v18M3 12h18']]
 function navigation50(){
  return nav50.map(([a,label,path])=>'<button data-a="'+a+'"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"><path d="'+path+'"/></svg>'+label+'</button>').join('')
@@ -177,7 +178,7 @@ async function action50(a,v,b,t){
  case 'card50':card50(JSON.parse(v));break
  case 'rule50':{const r=state.rules50[+v];close();main.innerHTML='<h1>'+esc(r.name)+'</h1><p>'+esc(r.query)+'</p>'+row(btn('play','Ouvir',0,'hot')+btn('deleteRule50','Remover regra',v))+list(find50(r.query));break}
  case 'deleteRule50':if(confirm('Remover esta regra?')){await persist('rules50',state.rules50.filter((_,i)=>i!==+v));navigate('lists')}break
- case 'karaoke200':location.assign('https://symples-karaoke.hubsymples.workers.dev/');break
+ case 'karaoke200':go300();break
  case 'dj50':form('Sessão DJ',field('time','Minutos aproximados',60,'number')+field('query','Filtro opcional'),x=>{const items=dj50(find50(x.query),Math.min(720,Math.max(1,+x.time||60)));flowMode=false;playQueue(items)});break
  case 'blend50':{
  const {shared}=await call('blend50')
@@ -799,10 +800,11 @@ function page95(a,v){
  if(count)count.textContent=keys.filter(k=>new URL(k.url).pathname.startsWith('/_blob/')).length
  }).catch(()=>{})
  rail95()
+ if(a==='karaoke200'){render300(v);return true}
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
  main.innerHTML=btn('back95','‹  Voltar','','back95')
- if(a==='profile95')main.innerHTML+=profile95()
+ if(a==='profile95')main.innerHTML+=profile95()+btn('k300','Meu palco · Karaokê','stats')
  if(a==='edit95')edit95()
  if(a==='build95')builder95(v)
  if(a==='custom95'){

@@ -114,7 +114,7 @@ async function catalog30(id,material){
   return access('readwrite',{iv,payload})
  }}
 }
-function profiles(){main.innerHTML='<span class="eyebrow">Symples Music</span><h1>Quem vai ouvir?</h1>'+grid(me.profiles.map(p=>tile('choose',p.name,p.id,p.locked?'PIN de acesso':'Abrir perfil')))+row(btn('exit','Sair deste aparelho')+btn('offline','Ouvir offline'))}
+function profiles(){if(typeof dispose300==="function")dispose300();main.innerHTML='<span class="eyebrow">Symples Music</span><h1>Quem vai ouvir?</h1>'+grid(me.profiles.map(p=>tile('choose',p.name,p.id,p.locked?'PIN de acesso':'Abrir perfil')))+row(btn('exit','Sair deste aparelho')+btn('offline','Ouvir offline'))}
 async function openProfile(p,fresh=false){
  profile=p
  const cacheId='first60-'+p.id
@@ -164,11 +164,13 @@ async function openProfile(p,fresh=false){
  if(onlineMode&&!privateM)api('weather',{}).then(v=>weather=v).catch(()=>{})
 }
 function startApp(){
+ if(typeof k300!=="undefined"&&k300&&k300.id!==profile.id)dispose300()
  document.body.classList.remove("immersive60");clearCache60()
  byId=new Map(tracks.map(t=>[t.id,t]));$('#who').hidden=false;identity95()
  $('nav').hidden=false;$('nav').innerHTML=navigation50();appearance50()
  const jump=new URLSearchParams(location.hash.slice(1))
- if(jump.has('records')){recordShop();history.replaceState({},'',location.pathname)}
+ if(jump.has('karaoke'))go300(jump.get('karaoke'))
+ else if(jump.has('records')){recordShop();history.replaceState({},'',location.pathname)}
  else if(onlineMode&&jump.has('attach')){
   navigate('search')
   const movie=jump.get('attach').slice(0,180)
@@ -186,6 +188,7 @@ function startApp(){
  navigate(dest==='resume'?'home':dest)
  if(dest==='resume'&&!privateM&&saved75('queue'))act('resume75','',null)
  }else navigate('home')
+ if(typeof resume300==="function")resume300()
 }
 function cover(t){
  if(t.album==='Entre Sol e Neon'&&!picture50(t)&&!t.release)return '<div class="cover sessions30" aria-hidden="true"></div>'
@@ -220,9 +223,9 @@ function ranked(id){
 const radio={'Favoritas':null,'Redescobertas':null,'Academia':/dance|edm|funk|rock/i,'Madrugada':/ambient|jazz|piano/i,'Neon Drive':/house|synth|electro|neon/i,'Café Central':/jazz|bossa|piano/i,'After Hours':/ambient|lo.fi|soul|house/i,'Deep Focus':/lo.fi|ambient|piano|instrumental/i,Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
 const channel=name=>name==='Favoritas'?tracksFor(likes):name==='Redescobertas'?ranked('forgotten'):name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
 function navigate(a,v=''){
- main.dataset.screen=a
+ if(typeof leave300==="function")leave300(a);main.dataset.screen=a
  render120(a,v)
- if(main.dataset.screen===a)enhance120(a,v)
+ if(a!=='karaoke200'&&main.dataset.screen===a)enhance120(a,v)
 }
 function render120(a,v){
  if(a==='collection'&&!state[v])a='lists'
@@ -250,7 +253,7 @@ function render120(a,v){
  main.innerHTML=hero('DNA MUSICAL',Math.round(historyM.reduce((s,h)=>s+h.seconds,0)/60)+' min','Tempo registrado nas últimas 3.000 reproduções deste perfil.',btn('top','Mais ouvidas'))+grid([...f].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>tile('subset',k,JSON.stringify(['artist',k]),Math.round(n/60)+' min')))+'<h2>Máquina do tempo</h2>'+field('day','Escolha uma data','','date')+'<section id="day"></section>'
  $('[name=day]').onchange=e=>$('#day').innerHTML=list(tracksFor(historyM.filter(h=>new Date(h.at).toLocaleDateString('sv-SE')===e.target.value).map(h=>h.track)))
  }else{
- let items=tracks,title='Biblioteca',extra=row(btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('manage75','Organizar'))
+ let items=tracks,title='Biblioteca',extra=row(btn('karaoke200','Karaokê')+btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('manage75','Organizar'))
  if(a==='subset'){const [key,val]=JSON.parse(v);if(key==='artist')return artist50(val);title=val;items=tracks.filter(t=>(t[key]||'Sem identificação')===val).sort((x,y)=>Number(x.number)-Number(y.number));extra=''}
  if(a==='collection'){const l=state[v];title=l.name;items=tracksFor(l.ids);extra=row(btn('rename','Renomear',v)+btn('delete','Excluir lista',v)+btn('export','Exportar M3U',v)+btn('copy95','Duplicar',v))}
  if(['recent','top','likes','weekly','monthly','never','forgotten'].includes(a)){title={weekly:'Sua semana',monthly:'Seu mês',never:'Para descobrir',likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}
@@ -485,7 +488,7 @@ function stage(){
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
- d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+(opts.vinyl?'':btn('font50','Letra'))+btn('controls30','Estúdio'))+'</details>')
+ d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('k300','Cantar esta música','track:'+t.id)+(opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+(opts.vinyl?'':btn('font50','Letra'))+btn('controls30','Estúdio'))+'</details>')
  layout152(d,t)
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
@@ -529,7 +532,7 @@ function showQueue(){
 function account(){navigate('profile95')}
 function more(t){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
- modal('<h2>Opções da faixa</h2><div class="track75">'+cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist||t.album)+'</small></div></div>'+row(btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':''))+'<details><summary>Informações e créditos</summary><p>'+details+'</p></details>','actions75')
+ modal('<h2>Opções da faixa</h2><div class="track75">'+cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist||t.album)+'</small></div></div>'+row(btn('k300','Cantar esta música','track:'+t.id)+btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':''))+'<details><summary>Informações e créditos</summary><p>'+details+'</p></details>','actions75')
 }
 function edit(t,data=t){
  const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><details><summary>Capa e letra sincronizada</summary><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Importar letra sincronizada<input type="file" id="lrc30" accept=".lrc,.txt"></label></details><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>(k==='number'?'<details><summary>Créditos e dados técnicos</summary>':'')+field(k,l,data[k])).join('')+'</details><label>Importar LRC ou TXT<input type="file" id="lrc151" accept=".lrc,.txt"></label><label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>','editor75')
@@ -672,6 +675,7 @@ function form(title,fields,ok){
 }
 let flowMode=false,results=[]
 async function act(a,v,b){
+ if(profile&&a==='k300')return action300(v,b)
  const t=byId.get(v)
  if(profile&&act120(a,v,b))return
  if(profile&&act95(a,v,b,t))return

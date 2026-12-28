@@ -631,3 +631,42 @@ dialog.room152 .verses151 button{transition:color 60ms linear}dialog.room152 .ve
  nav .rail95 details{font-size:12px;margin:12px;color:#bdbdc8}
  nav .rail95 summary{cursor:pointer}
 }
+
+/* Music • Karaokê */
+.k300{max-width:1300px;margin:0 auto;padding:16px 0 56px}
+.k300 .khead,.ksection,.find300,.ktabs{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.khead .avatar95{width:54px;height:54px;font-size:22px;flex:none}
+.khead h1{font-size:clamp(26px,3vw,38px);margin:0;line-height:1.2}
+.k300 small,.k300 label{display:block;color:var(--muted);margin:4px 0}
+.ktabs{margin:20px 0;gap:6px}
+.ktabs button,.k300 button{padding:10px 14px;font-size:14px;min-height:42px}
+.ktabs button:not(.hot){background:#ffffff0c}
+.hero300{position:relative;isolation:isolate;overflow:hidden;padding:clamp(24px,4vw,60px);border-radius:26px;background:linear-gradient(110deg,#30152e,#793447 74%,#e76a54);color:#fff}
+.hero300:before{content:"";position:absolute;inset:-65% -22% -70% 42%;background:repeating-radial-gradient(ellipse,#ffffff30 1px,transparent 2px,transparent 10px);transform:rotate(-32deg);z-index:-1;mask-image:linear-gradient(to left,black,transparent)}
+.hero300 h2{font-size:clamp(30px,4.2vw,70px);letter-spacing:-.055em;line-height:1;margin:14px 0;max-width:16ch}
+.hero300 small,.hero300 a{color:white;letter-spacing:.08em}
+.hero300 button:not(.hot){background:#231423;color:white}
+.ksection{justify-content:space-between;margin:20px 0}
+.k300 article{min-width:0;border-radius:17px;background:#ffffff08;padding:14px;overflow-wrap:anywhere}
+.k300 article.ksection{margin:8px 0}
+.tiles300,.metrics300{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:14px;margin-bottom:18px}
+.tiles300 img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:10px}
+.tiles300 article{display:flex;flex-direction:column;align-items:stretch}
+.tiles300 .row{margin-top:auto;flex-wrap:wrap;gap:5px}
+.tiles300 button{font-size:13px;padding:9px}
+.metrics300 b{font-size:22px}
+.find300 input{flex:1;min-width:min(250px,100%)}
+#event300{max-width:520px;display:grid;gap:12px}
+#event300 input,#event300 select{display:block;width:100%;margin-top:6px;min-height:46px}
+#return300{position:fixed;z-index:15;right:4vw;bottom:calc(13px + env(safe-area-inset-bottom));max-width:82vw}
+body:has(footer:not([hidden])) #return300{bottom:120px}
+#return300 button{white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden;background:#472036;color:#ffd5c9;border:1px solid #f97b785e;box-shadow:0 4px 24px #0005}
+dialog.practice300{width:min(920px,96vw);max-width:96vw}
+@media(max-width:1099px){
+ header nav:not([hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}
+ header nav>button[data-a]{min-width:0;padding-inline:0;font-size:clamp(10px,2.65vw,12px)}
+ #return300{bottom:calc(82px + env(safe-area-inset-bottom))}
+ body:has(footer:not([hidden])) #return300{bottom:calc(160px + env(safe-area-inset-bottom))}
+ .k300{padding-top:4px}.ktabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .ktabs button{padding:8px 2px;font-size:clamp(11px,2.75vw,13px);min-width:0}
+}

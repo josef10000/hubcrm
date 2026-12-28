@@ -41,7 +41,21 @@ function video(link) {
   return /^[\w-]{11}$/.test(v) ? v : null;
 }
 export default {
-  async fetch(req, env) {
+ async fetch(req,env){
+ const origin=req.headers.get('Origin')
+ const allowed=['https://hubsymples-music.vercel.app','https://music.hubsymples.com.br'].includes(origin)||
+ (new URL(req.url).hostname==='127.0.0.1'&&origin==='http://127.0.0.1:8891')
+ if(!allowed)return handle300(req,env,false)
+ const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}
+ if(req.method==='OPTIONS')return new Response(null,{headers})
+ const response=await handle300(req,env,true)
+ if(response.status===101)return response
+ const out=new Response(response.body,response)
+ for(const [k,v] of Object.entries(headers))out.headers.set(k,v)
+ return out
+ }
+}
+async function handle300(req,env,music){
     const u = new URL(req.url),
       path = u.pathname;
     if (path === "/karaoke.webmanifest")
@@ -79,7 +93,7 @@ export default {
         },
       });
     }
-    if (req.headers.get("Origin") !== u.origin) return json({}, 403);
+    if (!music&&req.headers.get("Origin") !== u.origin) return json({}, 403);
     const stub = (c) => env.ROOMS.get(env.ROOMS.idFromName(c));
     if (
       path === "/socket" &&
@@ -103,7 +117,24 @@ export default {
       if (!limit.ok)
         return json({ error: "Muitas tentativas. Aguarde um minuto." }, 429);
     }
-    if (b.a === "create") b.room = code(8);
+    if(music&&['myBook','mySearch','mySave'].includes(b.a)){
+ if(typeof b.book!=='string'||!/^[a-f0-9-]{36}$/.test(b.book))return json({error:'Repertório inválido.'},400)
+ const post=async(name,path,obj)=>stub(name).fetch('https://local/'+path,{method:'POST',body:JSON.stringify(obj)})
+ const book=obj=>post('catalog-'+b.book,'library',obj)
+ if(b.a==='mySave'){
+ const v=video(b.link)
+ if(!v||!clean(b.title))return json({error:'Informe título e link do YouTube.'},400)
+ return book({op:'save',item:{video:v,title:clean(b.title,90),channel:'',duration:0}})
+ }
+ const query=clean(b.query,90)
+ const list=await (await book({op:'catalog',query,offset:Math.min(100000,Math.max(0,+b.offset||0)),sort:b.sort})).json()
+ if(b.a==='myBook'||(list.items.length&&b.more!==true))return json({...list,source:'catalog'})
+ if(normalize(query).length<3)return json({error:'Digite pelo menos três letras.'},400)
+ const limit=await stub('rate-'+req.headers.get('cf-connecting-ip')).fetch('https://local/rate',{method:'POST',body:'youtube'})
+ if(!limit.ok)return json({error:'Aguarde um minuto.'},429)
+ return post('meter251','meter',{op:'search',query})
+ }
+ if (b.a === "create") b.room = code(8);
     if (typeof b.room !== "string")
       return json({ error: "Código inválido" }, 400);
     if (!/^\d{8}$/.test(b.room))
@@ -118,8 +149,7 @@ export default {
       method: "POST",
       body: JSON.stringify(b),
     });
-  },
-};
+}
 export class Room {
   constructor(ctx, env) {
     this.env = env;
@@ -418,7 +448,7 @@ export class Room {
             ? b.book
             : id(),
         interval: 12,
-        palette: "Neon",
+        palette: ["Neon","Sunset","Tropical","Rock","Ruby","Retrô","Disco","Midnight"].includes(b.palette)?b.palette:"Neon",
         created: now,
         finals: {},
         title: clean(b.title) || "Noite de karaokê",
@@ -433,7 +463,8 @@ export class Room {
         max: Math.min(5, Math.max(1, +b.max || 3)),
         theme: "Palco",
         volume: 80,
-        expires: now + 12 * 3600000,
+        scheduled: Math.max(now,Math.min(+b.scheduled||0,now+30*86400000)),
+ expires: Math.max(now,Math.min(+b.scheduled||0,now+30*86400000)) + 12 * 3600000,
         queue: [],
         history: [],
         votes: {},
@@ -454,6 +485,7 @@ export class Room {
       return (s.screen = id());
     }
     if (a === "join") {
+      if(s.scheduled>now+1800000)fail('A sala abre 30 minutos antes da festa, marcada para '+new Date(s.scheduled).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília).')
       if (s.locked || s.people.length >= s.limit)
         fail("Sala fechada ou lotada.");
       if (
@@ -590,7 +622,7 @@ export class Room {
       q.push({
         id: id(),
         owner: me.id,
-        name: me.name,
+        name:host&&clean(b.family,20)?clean(b.family,20):me.name,
         team: me.team,
         video: b.video,
         duration: b.duration,

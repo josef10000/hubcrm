@@ -52,7 +52,18 @@
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
    if(!read&&action==="lyrics151")return c.json(await lookup151(db,String(body.id),limited,true,Number(body.duration),device.owner?Number(body.choice)||0:0)||{kind:"missing"})
    if(rules?.paused)return error('Perfil pausado.',403)
-   if(action==='imports54'&&!read&&device.owner&&!rules?.hidden){
+   if(action==='karaoke300'&&!read){
+    if(limited)return error('O karaokê com vídeos externos requer perfil adulto.',403)
+    const key='karaoke300'
+    await q('INSERT OR IGNORE INTO MusicState(profile,k,v) VALUES(?,?,?)',user,key,JSON.stringify({book:crypto.randomUUID()})).run()
+    if(body.changes){
+     const changes=body.changes
+     if(!changes||Array.isArray(changes)||typeof changes!=='object'||Object.keys(changes).some(k=>!['book','stars','lists','shows','events','preferences'].includes(k))||('book' in changes&&!/^[0-9a-f-]{36}$/.test(String(changes.book)))||JSON.stringify(changes).length>200000)return error('Dados de karaokê inválidos.')
+     await q('UPDATE MusicState SET v=json_patch(v,?) WHERE profile=? AND k=?',JSON.stringify(changes),user,key).run()
+    }
+    return c.json(JSON.parse(String(await q('SELECT v FROM MusicState WHERE profile=? AND k=?',user,key).first('v'))))
+   }
+   if(action==='imports54' &&!read&&device.owner&&!rules?.hidden){
     const rows=(await q("SELECT id,title,artist,album,ext,bytes,json_object('title',coalesce(json_extract(meta,'$.title'),title),'artist',coalesce(json_extract(meta,'$.artist'),artist),'manual',json_extract(meta,'$.manual'),'batchState',json_extract(meta,'$.batchState'),'duration',json_extract(meta,'$.duration'),'audio54',json_extract(meta,'$.audio54')) meta FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC LIMIT 5000",limited).all()).results
     const status=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicStatus54'").first('Value')||'{}'))
     const use=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicBudget54'").first('Value')||'{}'))
@@ -69,7 +80,7 @@
     if(!body.offset&&url.protocol==='https:'&&c.env.GDRIVE_REFRESH_TOKEN&&(!report||now-report.at>(report.ok&&report.count?900000:60000)))c.executionCtx.waitUntil(scanMusic(c.env,!report?.count).catch(()=>{}))
     const start=Math.max(0,Math.trunc(Number(body.offset)||0))
     const rows=(await q("SELECT * FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC,id LIMIT 200 OFFSET ?",limited,start).all()).results
-    const state=start?[]:(await q("SELECT k,v FROM MusicState WHERE profile=?",user).all()).results
+    const state=start?[]:(await q("SELECT k,v FROM MusicState WHERE profile=? AND k<>'karaoke300'",user).all()).results
     const history=start||rules?.hidden?[]:(await q("SELECT l.track,l.at,l.seconds,l.done FROM MusicLog l JOIN MusicTrack t ON t.id=l.track WHERE l.profile=? AND (?=0 OR t.family=1) ORDER BY l.at DESC LIMIT 3000",user,limited).all()).results
     let unlock=null
     if(!start&&!rules?.hidden&&(rows.length===200||body.cache60)&&report?.ok&&c.env.MEDIA_KEY){
