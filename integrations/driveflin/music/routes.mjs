@@ -11,7 +11,7 @@ app.use("*",async(c,next)=>{
  const music=url.hostname==='music.hubsymples.com.br'||url.hostname==='127.0.0.1'&&url.port==='8802'
  if(!music)return next()
  const path=url.pathname
- if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/exit','/play-qr.js'].includes(path))return next()
+ if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
  if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
  const [raw,type]=musicFiles[path]
  const data=type==='image/png'?Uint8Array.from(atob(raw),s=>s.charCodeAt(0)):raw

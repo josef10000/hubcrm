@@ -5,6 +5,7 @@ const fmt=s=>!isFinite(s)||!s?'0:00':Math.floor(s/60)+':'+String(Math.floor(s%60
 const hue=s=>Array.from(String(s)).reduce((h,c)=>(h*17+c.charCodeAt(0))%360,235)
 const tile=(a,s,v='',hint='')=>'<button class="tile" style="--h:'+hue(s)+'" data-a="'+a+'" data-v="'+esc(v)+'">'+esc(s)+'<small>'+esc(hint)+'</small></button>'
 const grid=x=>'<div class="grid">'+x.join('')+'</div>',row=x=>'<div class="row">'+x+'</div>'
+let weather=null
 let me,profile,tracks=[],byId=new Map(),state={},historyM=[],likes=[],privateM,opts={},view='home',arg='',visible=[],queue=[],pos=-1,current,repeat=0,timer,toastTimer,install,serial=0,onlineMode=true
 const decks=[...document.querySelectorAll('audio')]
 let audio=decks[0],ctx,analyser,eq=[],gains=[],fadeTimer,art=new Map(),localUrls=new Map(),sessionStart=0
@@ -51,6 +52,7 @@ async function openProfile(p){
  privateM=data.private;historyM=data.history;opts=state.settings||{};likes=state.likes||[]
  if(!tracks.length&&!data.report)setTimeout(async()=>{if(profile?.id===p.id&&!tracks.length&&onlineMode){try{const r=await call('library');if(r.rows.length)await openProfile(p)}catch{}}},5000)
  startApp()
+ if(onlineMode&&!privateM)api('weather',{}).then(v=>weather=v).catch(()=>{})
 }
 function startApp(){
  byId=new Map(tracks.map(t=>[t.id,t]));$('#who').hidden=false;$('#who').textContent=profile.name
@@ -75,14 +77,22 @@ const tracksFor=ids=>ids.map(id=>byId.get(id)).filter(Boolean)
 function ranked(id){
  const scores=new Map(),hour=new Date().getHours()
  for(const h of historyM){const n=scores.get(h.track)||0;scores.set(h.track,n+(h.done||h.seconds>=45?1:-1)+(Math.abs(new Date(h.at).getHours()-hour)<2?.4:0))}
- const recent=new Set(historyM.slice(0,8).map(h=>h.track))
- const order=shuffle(tracks).map(t=>[t,(scores.get(t.id)||0)+(likes.includes(t.id)?3:0)-(recent.has(t.id)?5:0)+(hour>=22&&/jazz|ambient|acústic/i.test(t.genre)?2:0)])
+ const recent=new Set(historyM.slice(0,Math.min(8,Math.floor(tracks.length/2))).map(h=>h.track))
+ const weekend=[0,6].includes(new Date().getDay())
+ const context=t=>((weekend&&/dança|pop|samba|dance/i.test(t.genre))?1:0)+((weather?.precipitation>0&&/jazz|lo.fi|ambient|acústic/i.test(t.genre))?2:0)
+ if(id==='weekly'||id==='monthly'){
+ const counts=new Map(),since=Date.now()-86400000*(id==='weekly'?7:30)
+ for(const h of historyM)if(h.at>=since&&(h.done||h.seconds>=30))counts.set(h.track,(counts.get(h.track)||0)+1)
+ return tracks.filter(t=>counts.has(t.id)).sort((a,b)=>counts.get(b.id)-counts.get(a.id))
+ }
+ if(id==='never')return tracks.filter(t=>!scores.has(t.id))
+ const order=shuffle(tracks).map(t=>[t,context(t)+(scores.get(t.id)||0)+(likes.includes(t.id)?3:0)-(recent.has(t.id)?5:0)+(hour>=22&&/jazz|ambient|acústic/i.test(t.genre)?2:0)])
  if(id==='forgotten')return tracks.filter(t=>!historyM.slice(0,100).some(h=>h.track===t.id))
  if(id==='top')return tracks.filter(t=>scores.has(t.id)).sort((a,b)=>scores.get(b.id)-scores.get(a.id))
  return order.sort((a,b)=>b[1]-a[1]).map(x=>x[0])
 }
-const radio={Mix:null,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
-const channel=name=>tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder].join(' ')))
+const radio={Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
+const channel=name=>name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder].join(' ')))
 function navigate(a,v=''){
  close();view=a;arg=v;window.scrollTo(0,0)
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.a===a)))
@@ -98,7 +108,7 @@ function navigate(a,v=''){
  }else if(a==='radio'){
  main.innerHTML=hero('RÁDIO / 24H','No ar','Canais da sua biblioteca. Com durações conhecidas, a grade acompanha o relógio.',btn('channel','▶ Symples Mix','Mix','hot'))+grid(Object.keys(radio).map(k=>tile('channel','Symples '+k,k,channel(k).length+' faixas')))
  }else if(a==='lists'){
- main.innerHTML='<h1>Playlists</h1>'+row(btn('create','＋ Criar playlist','','hot')+btn('import','Importar M3U'))+grid([...Object.keys(state).filter(k=>k.startsWith('list-')).map(k=>tile('collection',state[k].name,k,state[k].ids.length+' faixas')),tile('likes','Favoritas'),tile('forgotten','Esquecidas'),tile('top','Mais ouvidas'),tile('recent','Recentes')])
+ main.innerHTML='<h1>Playlists</h1>'+row(btn('create','＋ Criar playlist','','hot')+btn('import','Importar M3U'))+grid([...Object.keys(state).filter(k=>k.startsWith('list-')).map(k=>tile('collection',state[k].name,k,state[k].ids.length+' faixas')),tile('likes','Favoritas'),tile('forgotten','Esquecidas'),tile('top','Mais ouvidas'),tile('weekly','Sua semana'),tile('monthly','Seu mês'),tile('never','Para descobrir'),tile('recent','Recentes')])
  }else if(a==='dna'){
  const f=new Map();for(const h of historyM){const t=byId.get(h.track);if(t)f.set(t.artist||'Sem artista',(f.get(t.artist||'Sem artista')||0)+h.seconds)}
  main.innerHTML=hero('DNA MUSICAL',Math.round(historyM.reduce((s,h)=>s+h.seconds,0)/60)+' min','Tempo registrado nas últimas 3.000 reproduções deste perfil.',btn('top','Mais ouvidas'))+grid([...f].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>tile('subset',k,JSON.stringify(['artist',k]),Math.round(n/60)+' min')))+'<h2>Máquina do tempo</h2>'+field('day','Escolha uma data','','date')+'<section id="day"></section>'
@@ -107,7 +117,7 @@ function navigate(a,v=''){
  let items=tracks,title='Biblioteca',extra=row(btn('group','Artistas','artist')+btn('group','Álbuns','album')+btn('likes','Favoritas')+emptyActions())
  if(a==='subset'){const [key,val]=JSON.parse(v);title=val;items=tracks.filter(t=>(t[key]||'Sem identificação')===val).sort((x,y)=>Number(x.number)-Number(y.number));extra=''}
  if(a==='collection'){const l=state[v];title=l.name;items=tracksFor(l.ids);extra=row(btn('rename','Renomear',v)+btn('delete','Excluir lista',v)+btn('export','Exportar M3U',v))}
- if(['recent','top','likes','forgotten'].includes(a)){title={likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}
+ if(['recent','top','likes','weekly','monthly','never','forgotten'].includes(a)){title={weekly:'Sua semana',monthly:'Seu mês',never:'Para descobrir',likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}
  main.innerHTML='<h1>'+esc(title)+'</h1>'+extra+row(btn('play','▶︎ Ouvir',0,'hot')+btn('random','Aleatório'))+list(items)
  }
 }
@@ -185,7 +195,14 @@ async function begin(n,offset=0,fade=0){
  d.onloadedmetadata=()=>{
  if(seq!==serial||!isFinite(d.duration))return
  if(offset>0)d.currentTime=Math.min(offset,d.duration)
- if(!t.duration&&me?.owner&&onlineMode){t.duration=Math.round(d.duration);call('edit',{id:t.id,data:t}).catch(()=>{})}
+ if(!t.duration&&me?.owner&&onlineMode){
+ t.duration=Math.round(d.duration)
+ call('duration',{id:t.id,seconds:t.duration}).catch(()=>{})
+ }
+ if(me?.owner&&onlineMode&&!privateM&&!navigator.connection?.saveData&&!t.inspected&&['mp3','flac','m4a'].includes(t.ext)){
+ t.inspected=true
+ setTimeout(()=>{if(current===t)tags(t,true).catch(()=>{})},1200)
+ }
  }
  d.onended=()=>{if(seq===serial)next(true)}
  d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();playerUI()}}
@@ -253,17 +270,23 @@ function edit(t,data=t){
  Object.assign(t,await call('edit',{id:t.id,data:{...data,...input}}));navigate(view,arg);playerUI()}catch(err){toast(err.message)}
  }
 }
-async function tags(t){
+async function tags(t,auto=false){
  if(t.bytes>70000000)throw Error('Arquivo acima de 70 MB. Edite manualmente.')
  if(!window.jsmediatags)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/tags.js';s.onload=ok;s.onerror=no;document.head.append(s)})
- const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id))
+ const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id),auto?{headers:{Range:'bytes=0-262143'}}:{})
+ if(auto&&res.status!==206&&(!Number(res.headers.get('Content-Length'))||Number(res.headers.get('Content-Length'))>262144)){await res.body?.cancel();return}
  if(!res.ok)throw Error('Não foi possível ler a faixa.')
  const blob=await res.blob()
  const info=await new Promise((ok,no)=>window.jsmediatags.read(blob,{onSuccess:r=>ok(r.tags),onError:()=>no(Error('Tags indisponíveis neste formato.'))}))
  const parts=String(info.track||'').split('/')
  const pic=info.picture
  if(pic&&pic.data.length<4000000&&/^image\/(png|jpeg|webp)$/.test(pic.format))art.set(t.id,URL.createObjectURL(new Blob([new Uint8Array(pic.data)],{type:pic.format})))
- edit(t,{...t,title:info.title||t.title,album:info.album||t.album,artist:info.artist||t.artist,genre:info.genre||t.genre,year:info.year||t.year,number:parts[0],total:parts[1],gain:info.REPLAYGAIN_TRACK_GAIN?.data||t.gain})
+ const found={...t,title:info.title||t.title,album:info.album||t.album,artist:info.artist||t.artist,genre:info.genre||t.genre,year:info.year||t.year,number:parts[0],total:parts[1],gain:info.REPLAYGAIN_TRACK_GAIN?.data||t.gain}
+ if(!auto)return edit(t,found)
+ if(current!==t||!onlineMode)return
+ const data=await call('enrich',{id:t.id,data:found})
+ Object.assign(t,data)
+ playerUI()
 }
 async function vault(t){
  const d=modal('<h2>'+ (t?'Guardar neste aparelho':'Biblioteca offline')+'</h2><p>Use a mesma frase de acesso para as faixas deste aparelho. A cópia é criptografada e pode ser removida pelo navegador. Quem souber a frase poderá ouvir mesmo após a revogação do aparelho.</p>'+field('pass','Frase com pelo menos 10 caracteres','','password')+row(btn('unlock',t?'Guardar':'Abrir','','hot')+btn('clearCache','Apagar downloads')))
@@ -333,7 +356,7 @@ function form(title,fields,ok){
 let flowMode=false,results=[]
 async function act(a,v,b){
  const t=byId.get(v)
- if(['home','search','group','subset','radio','all','lists','recent','dna','likes','top','forgotten','collection'].includes(a))return profile?navigate(a,v):undefined
+ if(['home','search','group','subset','radio','all','lists','recent','dna','likes','top','weekly','monthly','never','forgotten','collection'].includes(a))return profile?navigate(a,v):undefined
  if(a==='close')return close()
  if(a==='retry')return location.reload()
  if(a==='offline'||a==='download')return vault(t)

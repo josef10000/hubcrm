@@ -52,9 +52,21 @@
     if(!rules?.hidden)await q("INSERT OR IGNORE INTO MusicLog VALUES(?,?,?,?,?)",user,track,now,Math.min(86400,Math.max(0,Math.round(+body.seconds||0))),body.done?1:0).run()
     return c.json({ok:true})
    }
-   if(action==='edit'&&!read&&device.owner){
+   if(action==='duration'&&!read&&device.owner){
+    if(!Number.isFinite(body.seconds)||body.seconds<0||body.seconds>86400)return error('Duração inválida.')
+    await q("UPDATE MusicTrack SET meta=json_set(meta,'$.duration',?) WHERE id=?",String(body.seconds),track).run()
+    return c.json({ok:true})
+   }
+   if((action==='edit'||action==='enrich')&&!read&&device.owner){
     const meta:Record<string,string>={}
     for(const k of ['title','artist','album','genre','year','number','duration','release','lyrics','gain','total','film'])meta[k]=String(body.data?.[k]||'').trim().slice(0,k==='lyrics'?24000:180)
+    if(action==='enrich'){
+     const original=JSON.parse(row.meta)
+     for(const k of ['lyrics','release','film'])delete meta[k]
+     for(const k of Object.keys(meta))if(!meta[k])delete meta[k]
+     await q("UPDATE MusicTrack SET meta=json_patch(?,meta) WHERE id=?",JSON.stringify(meta),track).run()
+     return c.json({...meta,...original})
+    }
     await q("UPDATE MusicTrack SET meta=? WHERE id=?",JSON.stringify(meta),track).run()
     return c.json(meta)
    }

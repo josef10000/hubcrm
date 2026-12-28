@@ -11,3 +11,7 @@ Cinema e Hub City abrem o Music por links de contexto. O modo cidade oferece can
 ## Verificação
 
 Execute prepare.mjs do diretório pai na revisão indicada do DriveFlin e standalone.mjs para empacotar o Worker. A checagem TypeScript do Worker abrange os fragmentos de sincronização e API. Testes no Chromium usam D1 descartável em 127.0.0.1 na porta 8802 com uma faixa chamada Noite de verão. Defina CINEMA_DISPOSABLE_DB=yes, LOCAL_CINEMA_TEST_PASSWORD e SAMPLE_MP3 para um arquivo local de teste. Execute node music/test-music.mjs. A página do cinema local usa localhost na mesma porta.
+
+Na reprodução pelo responsável, o app tenta extrair tags de MP3, FLAC e M4A com uma leitura inicial limitada a 256 KiB. Desativa essa tentativa em modo privado ou com economia de dados. O preenchimento preserva campos editados. Para formatos com tags no fim do arquivo, use Ler tags. A recomendação combina hábitos, horário, dia da semana e chuva quando o serviço de clima de Carapicuíba responde.
+
+Para testar a sincronização, execute node test-sync.mjs a partir deste diretório com DRIVEFLIN_BUILD apontando para o clone preparado. A simulação usa SQLite em memória e não grava no Drive.
