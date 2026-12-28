@@ -241,7 +241,7 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
           for(let j=0;j<8;j++){
             const hue=['#eb9972','#ffe190','#83c47e','#c3bafc','#ed695f'][(j+i*2)%5];
             const v=u+4+j*4;
-            if(id==='books')r(v,z-6-j%3,3,6+j%3,hue);
+            if(id==='books'){if(a<0)r(v,z-6-j%3,3,6+j%3,hue);else if(j%2===0){r(v,z-9,9,9,hue);disc(v+5,z-5,4,4,ink);disc(v+5,z-5,1,1,ivory);}}
             else if(id==='grocery')disc(v,z-4,2,3,hue);
             else if(id==='store'){
               if(j%2===0){box(v,z-9,5,6,hue);box(v-2,z-6,9,7,hue);}
@@ -321,7 +321,7 @@ export function drawBlock(c:CanvasRenderingContext2D,key:Block,night:boolean,ope
     r(0,164,500,36,tile);
     if(key==='plaza'){
       shop(80,78,'cafe','CAFÉ DA PRAÇA','#a45042','#d39969');
-      shop(420,60,'books','LIVRARIA','#397476','#89b4a5');
+      shop(420,60,'books','LIVROS E DISCOS','#397476','#89b4a5');
       tower();
     }else{
       shop(80,81,'restaurant','RESTAURANTE','#ae4852','#dbad8d');
