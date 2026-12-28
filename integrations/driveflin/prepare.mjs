@@ -1,3 +1,4 @@
+import {musicFile,musicRoutes} from "./music/routes.mjs";
 // Run only inside a fresh, dedicated clone. Never apply schema.sql to existing data.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -8,7 +9,7 @@ if (
 )
   throw Error("Revisão DriveFlin inesperada");
 const read = (p) => readFileSync(p, "utf8");
-let src = read("src/index.ts");
+let src = read("src/index.ts").replace("import { runSync }", "import { runSync,scanMusic,musicRoot }");
 if (!src.includes('hashPassword("admin"'))
   throw Error("Confira a versão ou use um clone limpo");
 src = src
@@ -134,7 +135,7 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
     "wrangler.toml",
     read("wrangler.toml").replace(
       "[assets]",
-      'workers_dev = false\npreview_urls = false\nroutes = [{ pattern = "filmes.hubsymples.com.br", custom_domain = true }]\n\n[assets]',
+      'workers_dev = false\npreview_urls = false\nroutes = [{ pattern = "filmes.hubsymples.com.br", custom_domain = true }, { pattern = "music.hubsymples.com.br", custom_domain = true }]\n\n[assets]',
     ),
   );
 }
@@ -180,7 +181,7 @@ for (const [path, type, data] of [
       icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
     }),
   ],
-  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-402'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=402'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
+  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-403'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v=403'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
 ])
   routes.push(
     "app.get(" +
@@ -207,8 +208,12 @@ writeFileSync(
           ),
         ) +
         ";",
+      musicRoutes(),
       ...routes,
-      cinemaFile("api.txt"),
+      cinemaFile("api.txt")
+       .replace('      "CREATE TABLE IF NOT EXISTS PlayDaily',()=>musicFile("schema.txt")+'      "CREATE TABLE IF NOT EXISTS PlayDaily')
+       .replace('  if (!read && op === "family6")',()=>musicFile('api.txt')+'  if (!read && op === "family6")')
+       .replace('          "CinemaState",','          "MusicState","MusicLog","CinemaState",').replace('i < 5 ? "profile"','i < 7 ? "profile"'),
       marker,
     ].join("\n"),
   ),
@@ -280,7 +285,7 @@ writeFileSync(
 const hubOrigin='https://hubcrm.hubsymples.com.br';
 app.use('/cinema/*',async(c,next)=>{
  if(c.req.header('Origin')!==hubOrigin)return next();
- if(!['manage','sync','done','profile','edit','remove','revoke','correct','family','style','lookup','city','images','art','batch6'].includes(c.req.path.slice(8)))return c.text('Forbidden',403);
+ if(!['music','manage','sync','done','profile','edit','remove','revoke','correct','family','style','lookup','city','images','art','batch6'].includes(c.req.path.slice(8)))return c.text('Forbidden',403);
  if(c.req.method!=='OPTIONS')await next();
  const headers=new Headers(c.req.method==='OPTIONS'?{}:c.res.headers);
  headers.set('Access-Control-Allow-Origin',hubOrigin);
@@ -364,7 +369,10 @@ if (
   throw Error("Revisar sincronização");
 writeFileSync(
   "src/sync.ts",
-  scan + cinemaFile("drive-delta.ts") +
+  scan + cinemaFile("drive-delta.ts") + cinemaFile("drive-delta.ts")
+    .replaceAll("CinemaFolder40","MusicXFolder40").replaceAll("CinemaChanges32","MusicChanges15")
+    .replace("function driveDelta","function musicDelta")
+    .replace(/const libraries=.*/, "const libraries=[{FolderId:musicRoot}]") + musicFile("sync.ts.txt") +
     `
 export async function runSync(env:any){
  const db=env.DB, at=Date.now(), key=String(at);
@@ -415,7 +423,7 @@ async function scheduled9(rawEnv:Bindings){
  await cinemaSchema(env.DB);
  const quota=await playQuota(env);
  if(quota?.limit && quota.usage!=null)await env.DB.prepare("INSERT OR REPLACE INTO PlayDaily VALUES(?,?,?)").bind(new Date(Date.now()-10800000).toISOString().slice(0,10),Number(quota.usage),Number(quota.limit)).run();
- await runSync({...env,CINEMA_INCREMENTAL:true});
+ await Promise.all([runSync({...env,CINEMA_INCREMENTAL:true}),scanMusic(env)]);
 }
 `,
 );

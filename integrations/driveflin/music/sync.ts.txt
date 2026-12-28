@@ -1,0 +1,49 @@
+export const musicRoot='1GARfvWQ57skLDRI_ktC7R8AQ3sV0BdjT'
+export async function scanMusic(env:any, manual=false){
+ const db=env.DB, at=Date.now(), key=String(at)
+ const q=(sql:string,...a:any[])=>db.prepare(sql).bind(...a)
+ const lock=await q("INSERT INTO Config VALUES('MusicLock',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Value AS INTEGER)<?",key,at-900000).run()
+ if(!lock.meta.changes)return {busy:true}
+ const report:any={at,ok:false,count:0}
+ try{
+  const drive=new GoogleDrive(env)
+  const delta=await musicDelta({...env,CINEMA_INCREMENTAL:!manual},drive,at,report)
+  if(!delta.skip){
+   const seen=new Set<string>(),folders=new Set<string>()
+   let jobs:any[]=[]
+   const flush=async()=>{if(jobs.length){await db.batch(jobs);jobs=[]}}
+   async function walk(folder:string,path:string[]){
+    if(folders.has(folder))return
+    if(path.length>16||folders.size>=400)throw Error('Biblioteca extensa')
+    folders.add(folder)
+    for(const file of (await drive.listFolder(folder)).files){
+     if(!file.id||file.shortcutDetails)continue
+     if(file.mimeType==='application/vnd.google-apps.folder'){await walk(file.id,path.concat(file.name));continue}
+     const ext=file.name.match(/\.(mp3|flac|aac|m4a|ogg|wav|opus)$/i)?.[1]?.toLowerCase()
+     if(!ext)continue
+     seen.add(file.id)
+     const raw=file.name.replace(/\.[^.]+$/,'').replace(/^\d{1,3}[ ._-]+/,'')
+     const parts=raw.split(' - ')
+     const artist=parts.length>1?parts.shift():path.at(-2)||''
+     const album=path.length>1?path.at(-1):''
+     jobs.push(q("INSERT INTO MusicTrack(id,title,artist,album,bytes,ext,added,folder) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,artist=excluded.artist,album=excluded.album,bytes=excluded.bytes,ext=excluded.ext,folder=excluded.folder WHERE title!=excluded.title OR artist!=excluded.artist OR album!=excluded.album OR bytes!=excluded.bytes OR folder!=excluded.folder OR ext!=excluded.ext",file.id,parts.join(' - ')||file.name,artist,album,Number(file.size)||0,ext,at,path.join(' / ')))
+     if(jobs.length>=50)await flush()
+    }
+   }
+   await walk(musicRoot,[])
+   await flush()
+   const rows=(await q("SELECT id FROM MusicTrack").all()).results
+   for(const r of rows)if(!seen.has(r.id)){
+    jobs.push(q("DELETE FROM MusicTrack WHERE id=?",r.id))
+    if(jobs.length>=50)await flush()
+   }
+   await flush()
+  }
+  await delta.commit()
+  report.count=await q('SELECT count(*) n FROM MusicTrack').first('n')
+  report.ok=true
+ }finally{
+  await db.batch([q("DELETE FROM Config WHERE Key='MusicLock' AND Value=?",key),q("INSERT OR REPLACE INTO Config VALUES('MusicReport',?)",JSON.stringify(report))])
+ }
+ return report
+}

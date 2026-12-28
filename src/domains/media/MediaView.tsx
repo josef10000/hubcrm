@@ -304,14 +304,14 @@ function Admin({ base }: { base: string }) {
   const slug = pathname.split('/')[2] || '';
   const tab =
     (
-      { music: 'library', cinema: 'library', files: 'library', servers: 'infra', profiles: 'users' } as Record<
+      { music: 'music', cinema: 'library', files: 'library', servers: 'infra', profiles: 'users' } as Record<
         string,
         string
       >
     )[slug] ||
     tabs.find((t) => t[0] === slug)?.[0] ||
     '';
-  const go = (t: string) => navigate(t ? '/media/' + t : '/media', (slug==='vps'||slug==='music'||slug==='servers'||state?.provider==='vps')?{state:{provider:'vps'}}:{});
+  const go = (t: string) => navigate(t ? '/media/' + t : '/media', (slug==='vps'||slug==='servers'||state?.provider==='vps')?{state:{provider:'vps'}}:{});
   const m = b.metrics;
   async function transfer(files: File[], kind: Kind) {
     if (!files.length || busy) return;
@@ -333,7 +333,7 @@ function Admin({ base }: { base: string }) {
     wait(false);
     void b.poll();
   }
-  if(state?.provider!=='vps'&&slug!=='vps'&&slug!=='music'&&slug!=='servers')return <DrivePanel tab={tab} go={go} disk={(h)=><Disk plan={plan} drive={h}/>}/>;
+  if((slug==='music'||state?.provider!=='vps')&&slug!=='vps'&&slug!=='servers')return <DrivePanel tab={tab} go={go} disk={(h)=><Disk plan={plan} drive={h}/>}/>;
   return (
     <div className="ma">
       <button onClick={()=>navigate('/media')}>← Google Drive e Symples Play</button>

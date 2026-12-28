@@ -70,6 +70,7 @@ function actions9(i) {
   return (
     '<div class="line">' +
     button("prelude40","Abrir sessão de cinema",i.id) +
+    '<a href="https://music.hubsymples.com.br/#film='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Buscar trilha sonora ↗</a>' +
     button("inspect9", "Verificar reprodução", i.id) +
     button("map9", "Explorar conexões", i.id) +
     button("shelf9", "Organizar em listas", i.id) +

@@ -47,6 +47,13 @@ function book25(i,entry){
 }
 function refreshAlbum25(){if(screen==='album25')album25()}
 function arrive25(){
+ if(route25.has('musicFilm')&&!library.loading){
+ const name=route25.get('musicFilm');route25.delete('musicFilm');history.replaceState({},'',location.pathname)
+ const target=library.items.find(i=>region25(i.title)===region25(name))
+ if(target){detail(target.id);return}
+ const field=$('#search');if(field){field.classList.add('open12');field.value=name;field.dispatchEvent(new Event('input'))}
+ return
+ }
  const id=route25.get('sessao')
  if(!id)return
  const i=library.items.find(x=>x.id===id)

@@ -1,0 +1,21 @@
+import {readFileSync} from 'node:fs'
+export const musicFile=name=>readFileSync(new URL(name,import.meta.url),'utf8')
+export function musicRoutes(){
+ const files={'/':['index.html','text/html; charset=utf-8'],'/music.js':['app.js','text/javascript'],'/music.css':['music.css','text/css'],'/music.webmanifest':['music.webmanifest','application/manifest+json'],'/music-sw.js':['sw.js','text/javascript'],'/icon.svg':['icon.svg','image/svg+xml'],'/tags.js':['jsmediatags.min.js','text/javascript']}
+ const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name),type]])
+ for(const size of [192,512])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
+ return `
+const musicFiles:Record<string,[string,string]>=${JSON.stringify(Object.fromEntries(values))}
+app.use("*",async(c,next)=>{
+ const url=new URL(c.req.url)
+ const music=url.hostname==='music.hubsymples.com.br'||url.hostname==='127.0.0.1'&&url.port==='8802'
+ if(!music)return next()
+ const path=url.pathname
+ if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/exit','/play-qr.js'].includes(path))return next()
+ if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
+ const [raw,type]=musicFiles[path]
+ const data=type==='image/png'?Uint8Array.from(atob(raw),s=>s.charCodeAt(0)):raw
+ return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://coverartarchive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"}})
+})
+`
+}

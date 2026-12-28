@@ -2,6 +2,7 @@ import { HubSelect } from "@/shared/components/HubSelect";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
+  Music2,
   RefreshCw,
   HardDrive,
   Cloud,
@@ -103,6 +104,7 @@ const sections = [
   ["", "Visão geral", LayoutDashboard],
   ["storage", "Armazenamento", HardDrive],
   ["library", "Metadados", LibraryBig],
+  ["music","Symples Music",Music2],
   ["users", "Perfis e telas", Users],
   ["processing", "Pedidos", ListChecks],
   ["infra", "Conexões", Cloud],
@@ -266,7 +268,7 @@ export default function DrivePanel({
     <div className="ma">
       <header className="ma-line">
         <div>
-          <small>MÍDIA · SYMPLES PLAY</small>
+          <small>MÍDIA · {tab==="music"?"SYMPLES MUSIC":"SYMPLES PLAY"}</small>
           <h1>{sections.find((s) => s[0] === tab)?.[1]}</h1>
         </div>
         <div className="ma-row">
@@ -289,7 +291,7 @@ export default function DrivePanel({
       />
       <div className="ma-line">
         <span role="status">{busy ? "Consultando serviços…" : msg}</span>
-        {!d ? (
+        {tab==="music"?<a href="https://music.hubsymples.com.br/" target="_blank" rel="noreferrer">Abrir Symples Music ↗</a>:!d ? (
           <a href={host + "/gestao"} target="_blank" rel="noreferrer">
             Autorizar no Symples Play ↗
           </a>
@@ -303,6 +305,7 @@ export default function DrivePanel({
           </button>
         )}
       </div>
+      {tab==="music"&&<MusicPanel/>}
       {d && (
         <>
           {(!tab || tab === "storage") && (
@@ -960,4 +963,45 @@ function Usage({ days }: { days: NonNullable<Data["daily"]> }) {
       ))}
     </details>
   );
+}
+
+type MusicData = {
+ folder:string
+ report?:{at:number;ok:boolean;incremental?:boolean}
+ tracks:{id:string;title:string;artist:string;album:string;bytes:number;ext:string;folder:string;family:number;meta:string}[]
+}
+function MusicPanel(){
+ const [data,set]=useState<MusicData>(),[message,note]=useState(""),[busy,wait]=useState(false),[query,search]=useState("")
+ async function loadMusic(task?:object){
+  wait(true);note("")
+  try{
+   if(task)await request("music",task)
+   set(await request<MusicData>("music",{action:"admin"}))
+  }catch(e){note(e instanceof Error?e.message:"Biblioteca indisponível.")}
+  finally{wait(false)}
+ }
+ useEffect(()=>{void loadMusic()},[])
+ const tracks=(data?.tracks||[]).map(t=>({...t,...JSON.parse(t.meta||"{}") as {total?:string}}))
+ const artists=new Set(tracks.map(t=>t.artist).filter(Boolean))
+ const albums=new Map<string,{n:number;total:number}>(), names=new Map<string,number>()
+ for(const t of tracks){
+ const name=(t.artist+" "+t.title).trim().toLowerCase()
+ names.set(name,(names.get(name)||0)+1)
+ if(t.album){const key=t.artist+" · "+t.album;const a=albums.get(key)||{n:0,total:0};a.n++;a.total=Math.max(a.total,Number(t.total)||0);albums.set(key,a)}
+ }
+ const duplicates=[...names].filter(([,n])=>n>1), incomplete=[...albums].filter(([,a])=>a.total>a.n)
+ return <section>
+ <div className="ma-line"><h2>Biblioteca musical</h2><div className="ma-row">
+ <button disabled={busy} onClick={()=>loadMusic()}>Atualizar dados</button>
+ <button className="ma-main" disabled={busy} onClick={()=>loadMusic({action:"sync"})}>Sincronizar músicas</button></div></div>
+ <p role="status">{busy?"Consultando o Drive…":message}</p>
+ {data?<><div className="ma-metrics">{[["Faixas",tracks.length],["Artistas",artists.size],["Álbuns",albums.size],["Espaço ocupado",bytes(tracks.reduce((n,t)=>n+Number(t.bytes),0))]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
+ <details><summary>Saúde do acervo · {duplicates.length} possíveis duplicatas · {incomplete.length} álbuns incompletos</summary>
+ <p>{tracks.filter(t=>!t.artist||!t.album).length} faixas sem artista ou álbum. A contagem de faixas faltantes depende das tags do disco.</p>
+ {duplicates.map(([name,n])=><p key={name}>{name} · {n} cópias</p>)}{incomplete.map(([album,a])=><p key={album}>{album} · {a.n}/{a.total}</p>)}</details>
+ <p>Perfis infantis e com restrição de idade só acessam faixas liberadas. Para ajustar capas e letras, abra os detalhes da faixa no Symples Music.</p>
+ <input type="search" aria-label="Filtrar músicas" placeholder="Artista, álbum ou faixa" value={query} onChange={e=>search(e.target.value)}/>
+ {tracks.filter(t=>[t.title,t.artist,t.album].join(" ").toLowerCase().includes(query.toLowerCase())).map(t=><div key={t.id} className="ma-line"><p>{t.title} · {t.artist||"Sem artista"}<br/><small>{t.album} · {t.ext} · {bytes(t.bytes)}</small></p><button disabled={busy} onClick={()=>loadMusic({action:"family",id:t.id,allow:!t.family})}>{t.family?"Retirar da área infantil":"Liberar para crianças"}</button></div>)}</>:<a href={host+"/gestao"} target="_blank" rel="noreferrer">Autorizar o responsável</a>}
+ </section>
 }
