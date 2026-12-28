@@ -71,6 +71,7 @@ function actions9(i) {
     '<div class="line">' +
     button("prelude40","Abrir sessão de cinema",i.id) +
     '<a href="https://music.hubsymples.com.br/#film='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Buscar trilha sonora ↗</a>' +
+    (me.owner?'<a href="https://music.hubsymples.com.br/#attach='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Vincular música ↗</a>':'') +
     button("inspect9", "Verificar reprodução", i.id) +
     button("map9", "Explorar conexões", i.id) +
     button("shelf9", "Organizar em listas", i.id) +

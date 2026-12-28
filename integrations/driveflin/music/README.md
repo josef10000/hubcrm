@@ -25,3 +25,9 @@ O menu de cada música permite analisar até 16 MB no navegador. O BPM é uma es
 A página de entrada pode iniciar em segundo plano uma varredura de catálogo vazio após 15 minutos e uma amostra diária de leitura parcial de até cinco arquivos indexados. Só o painel do responsável recebe as contagens agregadas. O teste exige resposta HTTP 206 e 256 bytes. Não valida codecs nem reprodução completa. Para atualizar manualmente use Mídia → Symples Music → Sincronizar músicas.
 
 A coleção Entre Sol e Neon contém cinco instrumentais gerados com Sound para uso pessoal. A arte é CSS. Estes arquivos não foram classificados como domínio público.
+
+### Saída móvel e tela bloqueada
+
+Celulares e tablets iniciam com saída nativa. Um único elemento de áudio mantém as faixas e os comandos Media Session. Para usar filtros e transições, escolha Ativar Estúdio em Som e reprodução. Essa escolha vale por navegador. A exibição de comandos e a execução em segundo plano dependem do sistema operacional, do navegador e das permissões do dispositivo. test-background.mjs verifica Media Session, troca automática, salas e vínculo de filmes em Chromium com MP3 local e HTTP 206. Não simula o bloqueio físico do sistema.
+
+Na praça da Hub City, abra Livraria e loja de discos. No Play, o responsável pode usar Vincular música, escolher a faixa no Music e confirmar no formulário. Discos → Trilhas do Play lista os vínculos. A leitura de tags em repouso consulta o início de até 12 arquivos por abertura de perfil do responsável. A edição manual continua disponível para tags ausentes ou no fim do arquivo.

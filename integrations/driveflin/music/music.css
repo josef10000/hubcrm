@@ -49,3 +49,13 @@ button:focus-visible{outline:3px solid #8cf1de;outline-offset:3px}
 .cover.sessions30{background:linear-gradient(159deg,transparent 62%,#281445 62% 68%,transparent 68%),linear-gradient(204deg,transparent 56%,#501d58 56% 67%,#12102c 67%),radial-gradient(circle at 54% 43%,#ffebae 5%,#ff7969 26%,transparent 27%),linear-gradient(165deg,#23104b,#993a85 46%,#ff985e 68%,#241648);overflow:hidden}
 .stage .cover.sessions30:after{content:'ENTRE SOL E NEON';position:absolute;bottom:12%;left:0;width:100%;font:bold 12px system-ui;letter-spacing:.18em;text-align:center;color:white}
 .song{content-visibility:auto;contain-intrinsic-size:auto 74px}
+.bins30{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,42%),1fr));gap:18px;margin-block:24px}
+.bins30 button{display:grid;align-content:start;text-align:left;white-space:normal;gap:8px;overflow-wrap:anywhere;background:transparent;border:0}
+.bins30 .cover{position:relative;width:100%;height:auto;aspect-ratio:1;box-shadow:0 10px 25px #0006}
+.bins30 button:hover .cover{transform:translateY(-4px)}
+dialog.stage{isolation:isolate}
+dialog.stage .cover{position:relative}
+dialog.stage canvas.scenery{position:fixed;inset:0;z-index:-1;width:100vw;height:100dvh;opacity:.64;pointer-events:none}
+dialog.stage[data-room]:before{display:none}
+dialog.stage h2,dialog.stage p{text-shadow:0 1px 8px #000}
+@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding-bottom:env(safe-area-inset-bottom)}nav button{font-size:11px;white-space:normal;min-height:36px;padding:3px}footer{bottom:calc(75px + env(safe-area-inset-bottom))}main{padding-bottom:260px}}

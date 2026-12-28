@@ -80,7 +80,7 @@
    }
    if((action==='edit'||action==='enrich')&&!read&&device.owner){
     const meta:Record<string,string>={}
-    for(const k of ['title','artist','album','genre','year','number','duration','release','lyrics','gain','total','film'])meta[k]=String(body.data?.[k]||'').trim().slice(0,k==='lyrics'?24000:180)
+    for(const k of ['title','artist','album','genre','year','number','duration','release','lyrics','gain','total','film','composer','disc','tagScan'])meta[k]=String(body.data?.[k]||'').trim().slice(0,k==='lyrics'?24000:180)
     if(action==='enrich'){
      const original=JSON.parse(row.meta)
      for(const k of ['lyrics','release','film'])delete meta[k]
