@@ -445,6 +445,7 @@ function stage(){
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
  d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+btn('font50','Letra')+btn('controls30','Estúdio'))+'</details>')
+ layout152(d,t)
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
  scrub.oninput=()=>seekMedia(Number(scrub.value))
@@ -477,7 +478,7 @@ function controls(){
  if(nativePlayback){
   for(const el of d.querySelectorAll('details,[data-a=preset],input[name=balance],input[name=normalize],input[name=fade]'))(el.closest('label')||el).hidden=true
  }
- graph60(d)
+ graph60(d);studio152(d)
  d.oninput=e=>{const el=e.target;if(el.name==='minutes')return;opts[el.name]=el.type==='checkbox'?el.checked:Number(el.value);configure();graph60(d);if(el.name==='fade')el.parentElement.firstChild.textContent='Transição · '+el.value+' s'}
 }
 function showQueue(){
@@ -657,6 +658,7 @@ async function act(a,v,b){
  if(a==='nextPage'){const start=Number(v);b.insertAdjacentHTML('beforebegin',visible.slice(start,start+60).map((t,i)=>song(t,i+start)).join(''));if(start+60>=visible.length)b.remove();else b.dataset.v=start+60;return}
  if(['play','flow','channel','shuffle','random'].includes(a))flowMode=a==='flow'
  if(a==='play')return playQueue(visible,Number(v))
+ if(a==='single152'&&t)return playQueue([t])
  if(a==='flow'){repeat=0;return playQueue(ranked('flow'))}
  if(a==='random'||a==='shuffle')return playQueue(mix120(a==='random'?visible:tracks))
  if(a==='channel'){

@@ -35,10 +35,10 @@ function home50(){
  const albums=[...new Map(tracks.map(t=>[albumKey50(t),t])).values()]
  const featured=byId.get(saved75('featured'))||albums.find(t=>t.picture||t.folderArt||t.release)||albums[0]
  const listened=tracksFor(unique(historyM.map(h=>h.track))).slice(0,6)
- const quick=albums.slice(0,6).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
+ const quick=albums.slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
  return '<div class="home50">'+row(btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
- '<section class="feature50"><div><small>SYMPLES  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar'))+'</div><button class="sleeve50" data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
- (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50">'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
+ '<section class="feature50"><div><small>SYMPLES  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar'))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
+ (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn("records","Ver tudo")+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
  '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+shelf60()+'</div>'
 }
 function find50(value){
@@ -1241,13 +1241,28 @@ function mount151(d,t,line){
  for(const ev of ['wheel','touchmove','keydown'])area.addEventListener(ev,()=>{hold=Date.now()+4500},{passive:true})
  follow.onclick=()=>{hold=0;ix=-2}
  area.textContent='Buscando letra…'
- lyrics151(t).then(({words='',kind})=>{
+ lyrics151(t).then(({words='',kind,options=[]})=>{
   if(!d.open)return
   rows=parse151(words)
   full.querySelector('.timing151').hidden=!rows.length
   full.querySelector('small').textContent=kind==='manual'?'Biblioteca pessoal':words?'LRCLIB · '+(rows.length?'Sincronizada':'Texto'):''
   if(!rows.length){
    area.textContent=words||({instrumental:'Faixa instrumental',review:'Versão da gravação a confirmar.',offline:'Letra indisponível neste modo.',pending:'Consulta temporariamente indisponível.',incomplete:'Aguardando identificação da faixa.'}[kind]||'Letra ainda indisponível.')
+   if(kind==='review'&&me.owner&&!privateM)for(const option of options){
+    const button=document.createElement('button')
+    button.textContent=[option.title,option.album,fmt(option.seconds),option.sync?'Sincronizada':'Texto'].filter(Boolean).join(' · ')
+    button.onclick=async()=>{
+     if(!confirm('Usar esta versão para toda a biblioteca?'))return
+     button.disabled=true
+     try{
+      const result=await call('lyrics151',{id:t.id,choice:option.id,duration:t.duration})
+      if(!result.words)throw Error()
+      lyricJobs151.delete(t)
+      if(current===t&&d.open)stage()
+     }catch{button.disabled=false;toast('Versão indisponível. Tente novamente.')}
+    }
+    area.append(button)
+   }
    line.textContent=words
    return
   }
@@ -1271,4 +1286,56 @@ function mount151(d,t,line){
   el.setAttribute('aria-current','true')
   if(!hold)area.scrollTo({top:el.offsetTop+el.clientHeight/2-area.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
  }
+}
+
+function hero152(){
+ const up=queue.slice(pos+1,pos+4),items=up.length?up:tracks.slice(0,3)
+ return '<section class="next152"><small>'+(up.length?'A seguir':'Na sua biblioteca')+'</small>'+items.map((t,i)=>'<button data-a="'+(up.length?'jump':'single152')+'" data-v="'+esc(up.length?pos+i+1:t.id)+'"><span>'+esc(t.title)+'</span><time>'+esc(+t.duration?fmt(+t.duration):'▶')+'</time></button>').join('')+'</section>'
+}
+function studio152(d){
+ d.classList.add('studio152')
+ const title=d.querySelector('h2')
+ title.parentElement.insertAdjacentHTML('afterend','<small>Estúdio · Equalizador e transições</small>')
+ const presetsRow=d.querySelector('[data-a=preset]').parentElement
+ presetsRow.insertAdjacentHTML('beforebegin','<h3>Equalizador</h3>')
+ const refresh=()=>{
+  for(const b of presetsRow.querySelectorAll('[data-a=preset]'))b.setAttribute('aria-pressed',String(presets[b.dataset.v].every((v,i)=>v===Number(opts['eq'+i]||0))))
+  for(const input of d.querySelectorAll('input[type=range]')){
+   const out=input.parentElement.querySelector('output')||input.parentElement.appendChild(document.createElement('output'))
+   const v=+input.value
+   out.textContent=input.name==='balance'?v===0?'Centro':Math.round(Math.abs(v)*100)+'% '+(v<0?'E':'D'):input.name==='volume'?Math.round(v*100)+'%':input.name==='fade'?v+' s':v+' dB'
+  }
+ }
+ d.addEventListener('input',()=>requestAnimationFrame(refresh))
+ d.addEventListener('click',()=>requestAnimationFrame(refresh))
+ refresh()
+}
+function layout152(d,t){
+ if(opts.vinyl)return
+ d.classList.add('room152','words95')
+ const get=s=>d.querySelector(s),left=document.createElement('div'),right=document.createElement('div')
+ left.className='left152';right.className='right152'
+ const tabs=document.createElement('div');tabs.className='tabs152'
+ const lyrics=get('[data-a=words95]')
+ lyrics.removeAttribute('data-a')
+ const upcoming=document.createElement('button')
+ upcoming.textContent='A seguir'
+ tabs.append(lyrics,upcoming,get('.mode60'))
+ const list=document.createElement('div');list.className='queue152'
+ list.innerHTML=queue.slice(pos+1,pos+31).map((x,i)=>'<button data-a="jump" data-v="'+(pos+1+i)+'">'+cover(x)+'<span>'+esc(x.title)+'<small>'+esc(x.artist)+'</small></span></button>').join('')||'<p>Fim da fila</p>'
+ const text=get('.libretto151')
+ const switchTab=show=>{
+  d.classList.toggle('nextOpen152',!show)
+  list.hidden=show
+  lyrics.setAttribute('aria-pressed',String(show))
+  upcoming.setAttribute('aria-pressed',String(!show))
+ }
+ lyrics.onclick=()=>switchTab(true);upcoming.onclick=()=>switchTab(false);switchTab(true)
+ const identity=document.createElement('div');identity.className='identity152'
+ identity.innerHTML=cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+'</small></div>'+btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))
+ get('h2').hidden=true;get('h2').nextElementSibling.hidden=true
+ left.append(get('.deck60'),identity,get('.time60'),get('.transport60'))
+ right.append(tabs,text,list,get('.extras60'))
+ d.append(left,right)
+ d.insertAdjacentHTML('afterbegin','<div class="top152"><b>Symples Music</b><small>Tocando agora</small>'+btn('controls','Som')+'</div>')
 }

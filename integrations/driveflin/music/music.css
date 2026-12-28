@@ -538,3 +538,74 @@ aside button{margin-left:12px;color:var(--accent);font-weight:700}
 .stage .timing151 button{min-width:44px;min-height:44px}
 @media(max-width:640px){dialog.stage.words95[open]{padding:calc(16px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}dialog.stage.words95 h2{font-size:18px;margin:6px 42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stage.words95 p{margin:2px}}
 dialog.stage.words95[open]{background:radial-gradient(ellipse at top left,var(--cover151,#78325799),transparent 85%),#100e16}
+
+/* Music 152 */
+.next152{display:none}
+.home50 .quick50>.heading50{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin:0}
+.home50 .quick50>.heading50 button{background:none;font-size:.82rem;padding:8px}
+@media(min-width:960px){
+body .home50 .feature50{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,32%) 21%;gap:2%;padding:28px 3%;background:radial-gradient(circle at 90% 90%,#49343766,transparent 42%),#202026;border:1px solid #ffffff09;border-radius:22px}
+.feature50 .next152{display:block;padding:14px;background:#15151b99;border:1px solid #ffffff09;border-radius:16px;min-width:0}
+.feature50 .next152 button{width:100%;border-radius:0;display:flex;justify-content:space-between;gap:10px;background:none;text-align:left;font-size:.82rem;padding:12px 0;border-bottom:1px solid #ffffff0c}
+.next152 button:hover span{color:var(--accent,#fe8469)}.next152 span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.next152 time{color:#ccc;font-size:.76rem}
+.home50 .feature50 .sleeve50{width:100%;max-width:220px;margin:0;position:relative;transform:none;box-shadow:10px 12px 32px #0005}
+.home50 .feature50 h1{font-size:clamp(30px,3vw,54px)}
+.home50 .quick50{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.home50 .quick50>button{display:grid;gap:12px;padding:12px;background:#1d1d23;border-radius:16px;transition:background .18s}
+.home50 .quick50>button:hover{background:#2b2b33}
+.home50 .quick50>button .cover{width:100%;height:auto;aspect-ratio:1;border-radius:11px;font-size:3rem}
+.home50 .quick50>button>span{display:grid;gap:4px;min-width:0;text-overflow:ellipsis;display:block}
+}
+dialog.studio152{background:#1c1c22;border:1px solid #ffffff12;padding:24px;width:min(510px,96vw);border-radius:24px;color:#fafafd}
+.studio152 h2{margin:0 45px 2px 0;font-size:1.35rem}
+.studio152>p:not(.notice){margin:16px 0 6px;padding:12px;background:#ffffff08;border-radius:12px;font-size:.85rem}
+.studio152 h3{margin:17px 0 8px;font-size:1rem}
+.studio152 [data-a=preset]{padding:10px 13px;font-size:.8rem;background:#303036}
+.studio152 [data-a=preset][aria-pressed=true],.tabs152 button[aria-pressed=true]{background:white;color:#15151a}
+.studio152 label:has(input[type=range]){position:relative;padding:12px 0 8px;margin:0;border-bottom:1px solid #ffffff0e;font-size:.88rem}
+.studio152 input[type=range]{accent-color:white;width:100%;margin:6px 0 0;padding:0;min-height:26px}
+.studio152 output{position:absolute;right:0;top:12px;font-variant-numeric:tabular-nums;color:#ccc}
+.studio152 label:has(input[type=checkbox]):not([hidden]){display:flex;align-items:center;justify-content:space-between;background:#ffffff08;padding:14px;border-radius:12px}
+.studio152 input[type=checkbox]{width:20px;height:20px}
+dialog.stage.room152[open]{display:grid;grid-template-columns:minmax(280px,365px) minmax(340px,510px);align-content:safe center;justify-content:center;gap:5vw;background:radial-gradient(ellipse at 15% 45%,var(--cover151,#30212b88),transparent 55%),#111116;padding:96px 5vw 42px;overflow-y:auto}
+.room152 .scenery{opacity:.08!important}
+.room152>.close{position:fixed;right:18px;top:16px;z-index:10}
+.top152{position:fixed;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;min-height:76px;padding:10px 82px 10px 4%;background:#121217fa;z-index:4;border-bottom:1px solid #ffffff0c}
+.top152 small{text-transform:uppercase;letter-spacing:.16em;font-size:.65rem}
+.room152 .left152,.room152 .right152{min-width:0;align-self:center}
+dialog.stage.room152 .deck60{display:flex;margin:0 auto;width:min(100%,47dvh);padding:0}
+.room152 .jacket60,.room152 .deck60 .jacket60 .cover{width:100%!important;aspect-ratio:1;height:auto}
+.identity152,.tabs152,.queue152 button{display:flex;align-items:center;gap:12px}
+.identity152{margin:20px 0;text-align:left}.identity152>div:not(.cover),.queue152 span{flex:1;min-width:0}.identity152 strong,.identity152 small,.queue152 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.room152 .identity152 .cover{display:none}
+.room152 .time60,.room152 .transport60{width:100%;margin:8px auto}
+.room152 .right152{padding:20px;background:#1d1d24ed;border:1px solid #ffffff0e;border-radius:22px;text-align:left}
+.room152 .tabs152{gap:6px;border-bottom:1px solid #ffffff10;padding-bottom:14px}
+.tabs152 button{font-size:.8rem;padding:10px 14px}.tabs152 .mode60{margin:0 0 0 auto}
+dialog.room152 .libretto151{width:100%;margin-top:12px}
+.room152 .queue152,dialog.stage.room152 .verses151{height:clamp(160px,36dvh,440px);overflow:auto;font-size:clamp(20px,2vw,28px);padding-inline:2%}
+.room152 .queue152 button{width:100%;text-align:left;background:none;padding:9px;border-radius:10px}
+.room152 .queue152 button:hover{background:#ffffff0a}
+.room152 .queue152 .cover,.room152 .identity152 .cover{width:54px;height:54px;margin:0;border-radius:9px;font-size:22px;flex:none}
+.room152.nextOpen152 .libretto151{display:none!important}
+dialog.stage.room152 .extras60{display:block!important;margin:12px 0 0;width:100%;border-top:1px solid #ffffff10;padding-top:12px}
+@media(max-width:780px){
+dialog.stage.room152[open]{display:flex;flex-direction:column;gap:8px;padding:calc(67px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));justify-content:flex-start}
+.room152 .left152{display:contents}
+.room152 .deck60,.top152 small{display:none!important}
+.room152 .identity152 .cover{display:block}
+.identity152{margin:0;width:100%;background:#ffffff08;border-radius:16px;padding:10px}
+.top152{min-height:60px;padding:calc(6px + env(safe-area-inset-top)) 68px 6px 16px}
+.room152>.close{top:calc(8px + env(safe-area-inset-top));right:12px}
+.room152 .right152{width:100%;padding:10px 12px;flex:1}
+.room152 .time60{order:3;margin:0}.room152 .transport60{order:4;margin:0}
+.room152 .tabs152{padding-bottom:6px}.tabs152 button{padding:9px;font-size:.75rem;min-height:42px}
+.room152 .queue152,dialog.stage.room152 .verses151{height:max(132px,calc(100dvh - 484px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+dialog.stage.room152 .extras60{padding-top:6px;margin-top:6px}
+dialog.studio152{padding:18px}
+}
+@media(min-width:960px){.home50 .feature50>div{max-width:100%}.home50 .feature50 .sleeve50{width:81%}.home50 .feature50 .sleeve50:before{right:-28%;left:32%}}
+dialog.studio152 .head75 h2{margin:0;font-size:clamp(1rem,4.4vw,1.36rem)}
+.studio152>.head75+small{display:block;margin:8px 0}
+dialog.stage.room152[open]{overflow-x:clip}
+dialog.stage.room152.words95 .right152 .libretto151{width:100%;max-width:100%;min-width:0}

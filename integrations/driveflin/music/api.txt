@@ -50,7 +50,7 @@
    }
    if(!access||(!read&&body.profile!==access.id))return error('Selecione um perfil.',403)
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
-   if(!read&&action==="lyrics151")return c.json(await lookup151(db,String(body.id),limited,true,Number(body.duration))||{kind:"missing"})
+   if(!read&&action==="lyrics151")return c.json(await lookup151(db,String(body.id),limited,true,Number(body.duration),device.owner?Number(body.choice)||0:0)||{kind:"missing"})
    if(rules?.paused)return error('Perfil pausado.',403)
    if(action==='imports54'&&!read&&device.owner&&!rules?.hidden){
     const rows=(await q("SELECT id,title,artist,album,ext,bytes,json_object('title',coalesce(json_extract(meta,'$.title'),title),'artist',coalesce(json_extract(meta,'$.artist'),artist),'manual',json_extract(meta,'$.manual'),'batchState',json_extract(meta,'$.batchState'),'duration',json_extract(meta,'$.duration'),'audio54',json_extract(meta,'$.audio54')) meta FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC LIMIT 5000",limited).all()).results
