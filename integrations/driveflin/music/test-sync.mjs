@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {stripTypeScriptTypes} from 'node:module'
 import {readFileSync} from 'node:fs'
 const db=new DatabaseSync(':memory:')
-db.exec('CREATE TABLE Config(Key TEXT PRIMARY KEY,Value TEXT);'+JSON.parse('['+readFileSync('music/schema.txt','utf8').trim().slice(0,-1)+']').join(';'))
+db.exec('CREATE TABLE Config(Key TEXT PRIMARY KEY,Value TEXT);'+JSON.parse('['+readFileSync(new URL('schema.txt',import.meta.url),'utf8').trim().slice(0,-1)+']').join(';'))
 const env={DB:{prepare(sql){return {bind(...args){const q=db.prepare(sql);return {all:()=>({results:q.all(...args)}),first:k=>q.get(...args)?.[k],run:()=>({meta:q.run(...args)})}}}},batch:async rows=>rows.map(q=>q.run())}}
 const src=readFileSync(process.env.DRIVEFLIN_BUILD+'/src/sync.ts','utf8')
 const code=stripTypeScriptTypes(src.slice(src.indexOf('export async function musicDelta'),src.indexOf('export async function runSync')).replaceAll('export ',''))
