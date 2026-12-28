@@ -32,6 +32,9 @@ try{
  if(width<780){
  await page.click('.tabs152 button:nth-child(3)')
  assert.ok(await page.isVisible('.deck60'))
+ await page.waitForTimeout(380)
+ const art=await page.locator(".deck60 .jacket60 .cover").boundingBox()
+ assert.ok(Math.abs(art.width-art.height)<2)
  await page.screenshot({path:'/tmp/cover400.png'})
  assert.ok(await page.evaluate(()=>document.querySelector('dialog').scrollWidth<=innerWidth))
  }}

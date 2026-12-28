@@ -717,3 +717,7 @@ dialog.stage.room152.art400 .deck60 .jacket60 .cover{margin:0 auto!important;tra
 .k300 .sub400{justify-content:space-between}
 .k300 .sub400 button{padding:6px 4px;font-size:clamp(12px,3.5vw,14px)}
 }
+@media(max-width:780px){
+dialog.stage.room152.art400 .deck60{width:min(72vw,36dvh);flex:none}
+dialog.stage.room152.art400 .deck60 .jacket60 .cover{height:100%!important;max-height:none!important;object-fit:cover}
+}
