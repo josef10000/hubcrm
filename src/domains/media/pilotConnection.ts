@@ -9,7 +9,7 @@ export function pilotOrigin(value: string) {
       url.hash ||
       url.pathname !== '/' ||
       url.port ||
-      (url.hostname !== 'filmes.hubsymples.com.br' &&
+      (!['filmes.hubsymples.com.br','hubsymples-filmes.vercel.app'].includes(url.hostname) &&
         !/^hub-media-pilot\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname))
     )
       return '';

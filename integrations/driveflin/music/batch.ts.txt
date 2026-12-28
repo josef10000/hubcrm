@@ -1,4 +1,4 @@
-const origin54='https://music.hubsymples.com.br'
+const origin54='https://hubsymples-music.vercel.app'
 async function ticket54(env:any,id:string,expires:string){
  const bytes=new TextEncoder()
  const key=await crypto.subtle.importKey('raw',bytes.encode(env.MEDIA_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign'])
@@ -39,7 +39,7 @@ async function browser54(env:any,work:(run:(id:string)=>Promise<any>)=>Promise<v
  try{
   const {targetId}=await send('Target.createTarget',{url:'about:blank'})
   session=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId
-  await send('Page.navigate',{url:origin54+'/batch54'})
+  await send('Page.navigate',{url:(env.MUSIC_BATCH_ORIGIN==='https://music.hubsymples.com.br'?env.MUSIC_BATCH_ORIGIN:origin54)+'/batch54'})
   const evaluate=async(expression:string)=>{
    const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})
    if(r.exceptionDetails)throw Error('Análise '+String(r.exceptionDetails.exception?.description||'').split('\n')[0].slice(0,55))

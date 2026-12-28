@@ -1,3 +1,4 @@
+import { media as symplesSites } from "@/shared/mediaOrigins";
 import { Cloud, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { inspectPilot, pilotOrigin } from './pilotConnection';
 
 export default function DrivePilot({ scope }: { scope: string }) {
   const storage = 'hub-media-pilot:2:' + scope;
-  const [url, edit] = useState(() => pilotOrigin(localStorage.getItem(storage) || ''));
+  const [url, edit] = useState(() => pilotOrigin(localStorage.getItem(storage) || '')||symplesSites.play);
   const [result, set] = useState<Awaited<ReturnType<typeof inspectPilot>>>();
   const [busy, wait] = useState(false);
   const [message, say] = useState('');
@@ -38,7 +39,7 @@ export default function DrivePilot({ scope }: { scope: string }) {
             <Cloud size={22} /> Cinema no Google Drive
           </h2>
         </div>
-        <a href="https://filmes.hubsymples.com.br/gestao" target="_blank" rel="noopener noreferrer">Gerenciar Symples Play ↗</a>
+        <a href={symplesSites.play+"/gestao"} target="_blank" rel="noopener noreferrer">Gerenciar Symples Play ↗</a>
         <Link to="/operations?tab=secrets" className="inline-flex gap-2 items-center">
           <ShieldCheck size={17} /> Cofre
         </Link>

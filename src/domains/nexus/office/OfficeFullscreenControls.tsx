@@ -1,3 +1,4 @@
+import { media as symplesSites } from "@/shared/mediaOrigins";
 import { Music2, Map, Building2, Landmark, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import type { Route } from './city';
 import './OfficeFullscreenControls.css';
@@ -39,7 +40,7 @@ export function OfficeFullscreenControls({
       <button type="button" onClick={onPause} aria-label={action + ' passeio'} title={action + ' passeio'}>
         <Playback size={18} aria-hidden="true"/><span>{action}</span>
       </button>
-      <button type="button" aria-label="Symples Music" title="Ouvir no Symples Music" onClick={()=>window.open('https://music.hubsymples.com.br/#city='+route+'&station='+encodeURIComponent(station),'_blank','noopener,noreferrer')}>
+      <button type="button" aria-label="Symples Music" title="Ouvir no Symples Music" onClick={()=>window.open(symplesSites.music+'/#city='+route+'&station='+encodeURIComponent(station),'_blank','noopener,noreferrer')}>
         <Music2 size={18} aria-hidden="true"/><span>Música</span>
       </button>
       <button type="button" onClick={onSound} aria-label="Som" aria-pressed={sound}

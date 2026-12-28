@@ -1,4 +1,5 @@
 'use strict'
+const playOrigin153=location.origin==='https://hubsymples-music.vercel.app'?'https://hubsymples-filmes.vercel.app':'https://filmes.hubsymples.com.br'
 const $=q=>document.querySelector(q),main=$('main'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const names75={more:'Mais opções',like:'Favorita',up:'Subir na fila',remove:'Remover da fila'}
 const btn=(a,s,v='',cls='')=>'<button '+(Object.hasOwn(names75,a)?'aria-label="'+names75[a]+'" ':'')+(a==='like'?'aria-pressed="'+cls.includes('liked')+'" ':'')+'class="'+cls+'" data-a="'+a+'" data-v="'+esc(v)+'">'+esc(s)+'</button>'
@@ -77,7 +78,7 @@ async function pair(){
  const v=await api('start',{label:'Music · '+(/Mobile/.test(navigator.userAgent)?'Celular':'Navegador')})
  const script=document.createElement('script');script.src='/play-qr.js'
  if(!window.qrcode)await new Promise((ok,no)=>{script.onload=ok;script.onerror=no;document.head.append(script)})
- const code=qrcode(0,'M');code.addData('https://filmes.hubsymples.com.br/ativar#'+v.code);code.make()
+ const code=qrcode(0,'M');code.addData(playOrigin153+'/ativar#'+v.code);code.make()
  const d=modal('<h2>Conectar esta tela</h2><div class="qr">'+code.createImgTag(5,4)+'</div><p>Leia com o celular autorizado no Symples Play e confirme o código em até 5 minutos.</p><h3>'+esc(v.code)+'</h3>')
  const end=Date.now()+300000
  async function poll(){if(!d.open)return
@@ -528,7 +529,7 @@ function showQueue(){
 function account(){navigate('profile95')}
 function more(t){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
- modal('<h2>Opções da faixa</h2><div class="track75">'+cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist||t.album)+'</small></div></div>'+row(btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="https://filmes.hubsymples.com.br/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':''))+'<details><summary>Informações e créditos</summary><p>'+details+'</p></details>','actions75')
+ modal('<h2>Opções da faixa</h2><div class="track75">'+cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist||t.album)+'</small></div></div>'+row(btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':''))+'<details><summary>Informações e créditos</summary><p>'+details+'</p></details>','actions75')
 }
 function edit(t,data=t){
  const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><details><summary>Capa e letra sincronizada</summary><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Importar letra sincronizada<input type="file" id="lrc30" accept=".lrc,.txt"></label></details><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>(k==='number'?'<details><summary>Créditos e dados técnicos</summary>':'')+field(k,l,data[k])).join('')+'</details><label>Importar LRC ou TXT<input type="file" id="lrc151" accept=".lrc,.txt"></label><label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>','editor75')
@@ -897,7 +898,7 @@ function actions30(a,v,b){
  main.innerHTML=btn('records','← Discos')+'<h1>Trilhas do Play</h1><p>Vincule o título do filme em Editar dados e letra.</p>'+grid(unique(items.map(t=>t.film)).map(f=>tile('score30',f,f,unique(items.filter(t=>t.film===f).map(t=>t.composer||t.artist)).join(' · '))))
  }else if(a==='score30'){
  const items=tracks.filter(t=>t.film===v)
- main.innerHTML=btn('records','← Discos')+'<h1>'+esc(v)+'</h1>'+row(btn('play','Ouvir trilha',0,'hot')+'<a target="_blank" rel="noreferrer" href="https://filmes.hubsymples.com.br/?musicFilm='+encodeURIComponent(v)+'">Abrir no Play ↗</a>')+list(items)
+ main.innerHTML=btn('records','← Discos')+'<h1>'+esc(v)+'</h1>'+row(btn('play','Ouvir trilha',0,'hot')+'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(v)+'">Abrir no Play ↗</a>')+list(items)
  }else if(a==='records')recordShop()
  else if(a==='album30')recordShop(v)
  else if(a==='party30'||a==='addParty30'||a==='clearParty30'||a==='wave30'){

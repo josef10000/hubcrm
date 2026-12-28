@@ -2,6 +2,7 @@
   "functions": { "api/system_handler.ts": { "includeFiles": "{api/_schemas148/*.xsd,node_modules/xmllint-wasm/*}" } },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD . ':!*.md' ':!.gitignore' ':!.env.example' ':!LICENSE'",
   "rewrites": [
+    { "source": "/media-access/cinema/:operation", "destination": "https://symples-media-access.hubsymples.workers.dev/central/cinema/:operation" },
     { "source": "/world", "destination": "/world/index.html" },
     { "source": "/world/", "destination": "/world/index.html" },
     { "source": "/api/daily_cron", "destination": "/api/cron_handler?action=daily" },

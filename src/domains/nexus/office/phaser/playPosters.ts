@@ -1,3 +1,4 @@
+import { media as symplesSites } from "@/shared/mediaOrigins";
 import type Phaser from "phaser";
 
 // Only opt-in poster artwork, never playback URLs or profile details.
@@ -7,7 +8,7 @@ export async function playPosters(
   stretch: number,
 ) {
   if (localStorage.getItem("symples-city-posters") !== "on") return;
-  const response = await fetch("https://filmes.hubsymples.com.br/cinema/city", {
+  const response = await fetch(symplesSites.api+"/cinema/city", {
     credentials: "include",
     cache: "no-store",
   });

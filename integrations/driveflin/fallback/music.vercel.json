@@ -1,0 +1,1 @@
+{"rewrites":[{"source":"/","destination":"https://symples-media-access.hubsymples.workers.dev/music/"},{"source":"/:path*","destination":"https://symples-media-access.hubsymples.workers.dev/music/:path*"}]}

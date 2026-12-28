@@ -1,3 +1,4 @@
+const musicOrigin153=location.origin==='https://hubsymples-filmes.vercel.app'?'https://hubsymples-music.vercel.app':'https://music.hubsymples.com.br'
 // Local discovery, restricted to the current profile's catalogue.
 let search9,
   series9,
@@ -70,8 +71,8 @@ function actions9(i) {
   return (
     '<div class="line">' +
     button("prelude40","Abrir sessão de cinema",i.id) +
-    '<a href="https://music.hubsymples.com.br/#film='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Buscar trilha sonora ↗</a>' +
-    (me.owner?'<a href="https://music.hubsymples.com.br/#attach='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Vincular música ↗</a>':'') +
+    '<a href="'+musicOrigin153+'/#film='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Buscar trilha sonora ↗</a>' +
+    (me.owner?'<a href="'+musicOrigin153+'/#attach='+encodeURIComponent(i.title)+'" target="_blank" rel="noreferrer">Vincular música ↗</a>':'') +
     button("inspect9", "Verificar reprodução", i.id) +
     button("map9", "Explorar conexões", i.id) +
     button("shelf9", "Organizar em listas", i.id) +

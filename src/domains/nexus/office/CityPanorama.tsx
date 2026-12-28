@@ -1,3 +1,4 @@
+import { media as symplesSites } from "@/shared/mediaOrigins";
 import { pauseHiddenGame, RenderQuality } from './renderQuality';
 import { TourAudio } from './tourSound';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -124,7 +125,7 @@ export function CityPanorama(props:Props){
         {shop&&selected!=='tower'?<>
           <p>{isShopOpen(selected,Date.now())?'Aberto':'Fechado'} · {privacy?'**h às **h':shop.start+'h às '+shop.end+'h'}</p>
           <p>{shop.item} · Visita do Modo Vida, sem cobrança real.</p>
-          {selected==='books'&&<button onClick={()=>window.open('https://music.hubsymples.com.br/#records=1','_blank','noopener,noreferrer')}>Explorar discos no Symples Music ↗</button>}
+          {selected==='books'&&<button onClick={()=>window.open(symplesSites.music+'/#records=1','_blank','noopener,noreferrer')}>Explorar discos no Symples Music ↗</button>}
           {selected==='store'&&allowed&&titles.products.length>0&&<p>Vitrine · {titles.products.slice(0,3).join(' · ')}</p>}
         </>:<>
           {allowed&&won&&<p>Troféu da primeira venda confirmada</p>}
