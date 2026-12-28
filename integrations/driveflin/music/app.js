@@ -102,7 +102,7 @@ async function openProfile(p){
   else if(view==='search')$('#filter')?.oninput?.()
   else if(view==='home'||view==='all'){const y=scrollY;navigate(view);scrollTo(0,y)}
  }
- if(onlineMode&&me.owner&&!privateM&&!navigator.connection?.saveData)scanTags(epoch)
+ if(onlineMode&&me.owner&&!privateM&&!navigator.connection?.saveData)runRecognition(epoch)
  if(onlineMode&&!privateM)api('weather',{}).then(v=>weather=v).catch(()=>{})
 }
 function startApp(){
@@ -179,7 +179,7 @@ function navigate(a,v=''){
  main.innerHTML=hero('DNA MUSICAL',Math.round(historyM.reduce((s,h)=>s+h.seconds,0)/60)+' min','Tempo registrado nas últimas 3.000 reproduções deste perfil.',btn('top','Mais ouvidas'))+grid([...f].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>tile('subset',k,JSON.stringify(['artist',k]),Math.round(n/60)+' min')))+'<h2>Máquina do tempo</h2>'+field('day','Escolha uma data','','date')+'<section id="day"></section>'
  $('[name=day]').onchange=e=>$('#day').innerHTML=list(tracksFor(historyM.filter(h=>new Date(h.at).toLocaleDateString('sv-SE')===e.target.value).map(h=>h.track)))
  }else{
- let items=tracks,title='Biblioteca',extra=row(btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('discover30','Salas e memórias')+btn('quality50','Qualidade'))
+ let items=tracks,title='Biblioteca',extra=row(btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('discover30','Salas e memórias')+btn('quality50','Qualidade')+(me?.owner&&onlineMode&&!privateM?btn('center51','Identificar músicas'):''))
  if(a==='subset'){const [key,val]=JSON.parse(v);if(key==='artist')return artist50(val);title=val;items=tracks.filter(t=>(t[key]||'Sem identificação')===val).sort((x,y)=>Number(x.number)-Number(y.number));extra=''}
  if(a==='collection'){const l=state[v];title=l.name;items=tracksFor(l.ids);extra=row(btn('rename','Renomear',v)+btn('delete','Excluir lista',v)+btn('export','Exportar M3U',v))}
  if(['recent','top','likes','weekly','monthly','never','forgotten'].includes(a)){title={weekly:'Sua semana',monthly:'Seu mês',never:'Para descobrir',likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}
@@ -275,7 +275,7 @@ async function begin(n,offset=0,fade=0){
  t.duration=Math.round(d.duration)
  call('duration',{id:t.id,seconds:t.duration}).catch(()=>{})
  }
- if(me?.owner&&onlineMode&&!privateM&&!navigator.connection?.saveData&&!t.inspected&&['mp3','flac','m4a'].includes(t.ext)){
+ if(me?.owner&&onlineMode&&!privateM&&!navigator.connection?.saveData&&!t.manual&&!t.inspected&&['mp3','flac','m4a'].includes(t.ext)){
  t.inspected=true
  setTimeout(()=>{if(current===t)tags(t,true).catch(()=>{})},1200)
  }
@@ -428,10 +428,10 @@ function controls(){
  d.oninput=e=>{const el=e.target;if(el.name==='minutes')return;opts[el.name]=el.type==='checkbox'?el.checked:Number(el.value);configure();if(el.name==='fade')el.parentElement.firstChild.textContent='Transição · '+el.value+' s'}
 }
 function showQueue(){const dialog=modal('<h2>Fila</h2>'+row(btn('mixQueue','Misturar próximas')+btn('controls','Ajustes'))+queue.map((t,n)=>song(t,n,true)).join(''));for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}
-function account(){modal('<h2>'+esc(profile.name)+'</h2>'+row(btn('year50','Retrospectiva')+btn('dna','DNA musical')+btn('discover30','Salas e memórias')+btn('theme50','Aparência')+btn('connect50','Dispositivos')+btn('controls','Som')+btn('offline','Modo offline')+btn('install','Instalar')+btn('switch','Trocar perfil')+btn('exit','Sair'))+'<p>Symples Music · 50.0</p><p>Biblioteca privada · dados opcionais do MusicBrainz e Cover Art Archive.</p>')}
+function account(){modal('<h2>'+esc(profile.name)+'</h2>'+row(btn('year50','Retrospectiva')+btn('dna','DNA musical')+btn('discover30','Salas e memórias')+btn('theme50','Aparência')+btn('connect50','Dispositivos')+btn('controls','Som')+btn('offline','Modo offline')+btn('install','Instalar')+btn('switch','Trocar perfil')+btn('exit','Sair'))+'<p>Symples Music · 51.0</p><p>Biblioteca privada · dados opcionais do MusicBrainz e Cover Art Archive.</p>')}
 function more(t){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
- modal('<h2>'+esc(t.title)+'</h2><p>'+details+'</p>'+row(btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="https://filmes.hubsymples.com.br/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')))
+ modal('<h2>'+esc(t.title)+'</h2><p>'+details+'</p>'+row(btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="https://filmes.hubsymples.com.br/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')))
 }
 function edit(t,data=t){
  const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Importar letra sincronizada<input type="file" id="lrc30" accept=".lrc,.txt"></label><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>field(k,l,data[k])).join('')+'<label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>')
@@ -458,7 +458,7 @@ async function scanTags(epoch){
  for(const t of tracks.filter(t=>(!t.tagScan||!t.picture)&&['mp3','flac','m4a'].includes(t.ext)&&t.bytes<70000000).slice(0,12)){
   await new Promise(resolve=>setTimeout(resolve,1700))
   if(epoch!==libraryEpoch||document.hidden||!onlineMode||privateM)return
-  if(t.inspected||(t.tagScan&&t.picture)||!audio.paused||sessionStorage.getItem('tag-attempt:'+t.id))continue
+  if(t.manual||t.inspected||(t.tagScan&&t.picture)||!audio.paused||sessionStorage.getItem('tag-attempt:'+t.id))continue
   sessionStorage.setItem('tag-attempt:'+t.id,'1')
   try{await tags(t,true,true)}catch{}
  }
@@ -474,9 +474,10 @@ async function tags(t,auto=false,background=false){
  const parts=String(info.track||'').split('/')
  const pic=info.picture
  if(pic&&!t.picture&&pic.data.length<4000000&&/^image\/(png|jpeg|webp)$/.test(pic.format))art.set(t.id,URL.createObjectURL(new Blob([new Uint8Array(pic.data)],{type:pic.format})))
- if(!t.picture&&art.has(t.id)&&me.owner)await saveArt50(t,new Blob([new Uint8Array(pic.data)],{type:pic.format}),false).catch(()=>{})
+ if(pic&&pic.data?.length<4000000&&!t.picture&&art.has(t.id)&&me.owner)await saveArt50(t,new Blob([new Uint8Array(pic.data)],{type:pic.format}),false).catch(()=>{})
  const found={...t,bpm:info.TBPM?.data||t.bpm,isrc:info.TSRC?.data||t.isrc,label:info.TPUB?.data||t.label,albumArtist:info.TPE2?.data||t.albumArtist,tagScan:"1",composer:info.composer||info.TCOM?.data||t.composer,disc:info.disc||info.TPOS?.data||t.disc,title:info.title||t.title,album:info.album||t.album,artist:info.artist||t.artist,genre:info.genre||t.genre,year:info.year||t.year,number:parts[0],total:parts[1],gain:info.REPLAYGAIN_TRACK_GAIN?.data||t.gain}
  if(!auto)return edit(t,found)
+ if(!info.title)delete found.title;if(!info.artist)delete found.artist;if(!info.album)delete found.album
  if((!background&&current!==t)||!onlineMode||!me.owner)return
  const data=await call('enrich',{id:t.id,data:found})
  Object.assign(t,data)
@@ -560,6 +561,7 @@ function form(title,fields,ok){
 let flowMode=false,results=[]
 async function act(a,v,b){
  const t=byId.get(v)
+ if(profile&&await identifyAction(a,v,t))return
  if(profile&&await action50(a,v,b,t))return
  if(['home','search','group','subset','radio','all','lists','recent','dna','likes','top','weekly','monthly','never','forgotten','collection'].includes(a))return profile?navigate(a,v):undefined
  if(a==='close')return close()

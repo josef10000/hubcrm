@@ -116,7 +116,7 @@ function health50(){
  const names=new Map()
  for(const t of tracks){const k=clean50(t.artist+' '+t.title);names.set(k,(names.get(k)||0)+1)}
  const groups={'Possíveis duplicatas':tracks.filter(t=>names.get(clean50(t.artist+' '+t.title))>1),'Sem capa':find50('sem capa'),'Sem artista ou álbum':tracks.filter(t=>!t.artist||!t.album),'Arquivos vazios':tracks.filter(t=>!+t.bytes),'Sem duração':tracks.filter(t=>!+t.duration),'FLAC e WAV':tracks.filter(t=>['wav','flac'].includes(t.ext))}
- const d=modal('<h2>Qualidade da biblioteca</h2><p>'+tracks.length+' faixas · '+(tracks.reduce((s,t)=>s+Number(t.bytes),0)/1048576).toFixed(1)+' MB</p>'+Object.entries(groups).map(([name,items])=>'<details><summary>'+esc(name)+' · '+items.length+'</summary>'+items.slice(0,80).map(t=>btn('more',t.title+' · '+t.ext,t.id)).join('')+'</details>').join('')+row(btn('storage30','Uso do aparelho')+(me.owner&&onlineMode?btn('lookup50','Identificar capas ausentes')+btn('sync','Sincronizar Drive'):'')))
+ const d=modal('<h2>Qualidade da biblioteca</h2><p>'+tracks.length+' faixas · '+(tracks.reduce((s,t)=>s+Number(t.bytes),0)/1048576).toFixed(1)+' MB</p>'+Object.entries(groups).map(([name,items])=>'<details><summary>'+esc(name)+' · '+items.length+'</summary>'+items.slice(0,80).map(t=>btn('more',t.title+' · '+t.ext,t.id)).join('')+'</details>').join('')+row(btn('storage30','Uso do aparelho')+(me.owner&&onlineMode?btn('center51','Identificação automática')+btn('lookup50','Identificar capas ausentes')+btn('sync','Sincronizar Drive'):'')))
 }
 function musicQuery50(title,artist){
  const text=s=>String(s||'').replace(/["\\]/g,' ').trim().slice(0,65)
@@ -192,7 +192,7 @@ async function action50(a,v,b,t){
  case 'renameDevice50':form('Nome do aparelho',field('name','Nome',v),async x=>{await call('clients50',{name:x.name});localStorage.setItem('music-device',x.name.slice(0,45));close()});break
  case 'artistBio50':{
  const data=await call('artist50',{name:v})
- modal('<h2>'+esc(v)+'</h2>'+data.artists.map(x=>'<p>'+esc([x.description,x.place,x.from,x.to].filter(Boolean).join(' · '))+'</p><a target="_blank" rel="noreferrer" href="https://musicbrainz.org/artist/'+encodeURIComponent(x.id)+'">Créditos no MusicBrainz ↗</a>').join('')+(data.artists.length?'':'Sem correspondência exata.'))
+ modal('<h2>'+esc(v)+'</h2>'+data.artists.map(x=>'<p>'+esc([x.description,x.place,x.from,x.to].filter(Boolean).join(' · '))+'</p><a target="_blank" rel="noreferrer" href="https://musicbrainz.org/artist/'+encodeURIComponent(x.id)+'">Créditos no MusicBrainz ↗</a>'+(me?.owner?btn('sources51','Outras fontes',x.id):'')).join('')+(data.artists.length?'':'Sem correspondência exata.'))
  break}
  case 'send50':await call('handoff50',{send:true,to:v,ids:queue.slice(pos,pos+500).map(x=>x.id),position:audio.currentTime});decks.forEach(d=>d.pause());close();toast('Fila enviada.');break
  case 'receive50':{const x=await call('handoff50');playQueue(tracksFor(x.ids),0,byId.has(x.ids[0])?x.position:0);break}
@@ -242,4 +242,3 @@ document.addEventListener('drop',e=>{
 document.addEventListener('error',e=>{
  if(e.target instanceof HTMLImageElement&&e.target.closest('.cover'))e.target.remove()
 },true)
-boot()

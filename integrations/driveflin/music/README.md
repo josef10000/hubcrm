@@ -41,3 +41,13 @@ Use Início, Buscar, Biblioteca e Criar. Em Biblioteca estão Discos, Artistas, 
 - A fila enviada aguarda até 10 minutos e leva até 500 IDs e posição. Abra Dispositivos nos dois aparelhos com o mesmo perfil. Uma transferência pausa a origem e precisa ser aceita no destino. Mix em dupla depende de compartilhar explicitamente uma seleção de favoritas. A retirada encerra o compartilhamento futuro.
 - A retrospectiva agrega o histórico disponível no D1 por ano de Brasília. Remoções, perfis privados e execuções offline reduzem a cobertura. Playlists por regra usam os filtros de busca e o histórico recente.
 - Teste em banco descartável com test-50.mjs e um MP3 que tenha capa JPEG incorporada. O teste de imagem usa uma faixa local do banco de teste e valida a leitura após recarregar. Os testes de interface usam os caminhos de test-music.mjs. A publicação usa os mesmos scripts de empacotamento. O JS servido concatena app.js e experience.js.
+
+## Identificação musical
+
+Em Biblioteca → Identificar músicas, revise as sugestões ou use Reconhecer música no menu da faixa. O navegador calcula uma assinatura Chromaprint dos primeiros 120 segundos em um Worker e compara com referências da biblioteca. A consulta externa envia a assinatura e a duração ao AcoustID. A pesquisa do MusicBrainz usa dados como título e artista. A capa depende de uma edição com imagem disponível no Cover Art Archive. Os arquivos originais permanecem intactos.
+
+No Worker hub-media-pilot, configure ACOUSTID_CLIENT como segredo com a chave do aplicativo registrado em https://acoustid.org/new-application. A chave pessoal de https://acoustid.org deve ficar separada em ACOUSTID_USER. Nunca coloque essas credenciais no cliente. Em caso de erro 4 confira a chave do aplicativo, publique a alteração e tente novamente pelo menu da faixa.
+
+A aplicação automática exige uma correspondência inequívoca com pontuação de pelo menos 95. De 75 a 94, revise a sugestão. Edições manuais têm prioridade. A análise em segundo plano depende da aba aberta, do perfil proprietário ativo, do modo privado desligado e da economia de dados desativada. Para limitar o tráfego, a análise automática tem orçamento de 45 MB e a manual de 250 MB. Arquivos acima de 32 MB ficam fora da análise de áudio.
+
+Execute test-recognition.mjs com as amostras locais indicadas no script. Execute test-matching-api.mjs apenas com banco descartável, pois o teste edita uma faixa.

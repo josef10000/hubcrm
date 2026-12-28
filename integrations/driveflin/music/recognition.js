@@ -1,0 +1,227 @@
+const sleep51=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+function parseName51(t){
+ const clean=s=>String(s||'').replace(/_/g,' ').replace(/\b(?:official\s+(?:music\s+)?(?:audio|video|lyrics?)|video\s+oficial|a[uú]dio oficial|clipe oficial|videoclipe oficial|lyrics?(?: video)?|hd|hq|4k|1080p|720p|320\s*kbps)\b/gi,' ').replace(/\(\s*\)|\[\s*\]/g,' ').replace(/\s+/g,' ').trim().replace(/^[|·–—-]+|[|·–—-]+$/g,'').trim()
+ const parts=clean(t.title).split(/\s+[–—|-]\s+/)
+ const artist=clean(t.artist|| (parts.length>1?parts.shift():''))
+ const title=clean(parts.join(' - '))
+ return {artist,title,generic:!title||/^(?:audio|track|faixa|musica|download|untitled|unknown)?[\s#-]*\d+$/i.test(clean50(title))}
+}
+function finger51(samples){
+ return new Promise((resolve,reject)=>{
+  const worker=new Worker('/acoustic-worker.js',{type:'module'})
+  const stop=()=>{clearTimeout(timer);worker.terminate()}
+  const timer=setTimeout(()=>{stop();reject(Error('Tempo de análise excedido.'))},30000)
+  worker.onmessage=({data})=>{stop();if(data.error)reject(Error(data.error));else resolve(data)}
+  worker.onerror=()=>{stop();reject(Error('Não foi possível iniciar o Chromaprint.'))}
+  worker.postMessage(samples,[samples.buffer])
+ })
+}
+async function fingerprint51(t){
+ if(t.bytes>32000000)throw Error('Análise limitada a arquivos de até 32 MB.')
+ const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id))
+ if(!res.ok)throw Error('Falha ao ler o Drive.')
+ const input=await res.arrayBuffer()
+ if(input.byteLength>32000000)throw Error('Arquivo muito grande para análise local.')
+ const decoded=await new OfflineAudioContext(1,1,11025).decodeAudioData(input)
+ if(decoded.duration<8)throw Error('Áudio muito curto.')
+ const samples=new Int16Array(Math.min(decoded.length,120*11025))
+ const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i))
+ for(let i=0;i<samples.length;i++){
+  let sum=0;for(const ch of channels)sum+=ch[i]
+  samples[i]=Math.max(-32768,Math.min(32767,Math.round(sum/channels.length*32768)))
+ }
+ const result=await finger51(samples)
+ if(result.raw.length<32||new Set(result.raw).size<10)throw Error('Áudio sem informação suficiente para identificar.')
+ result.duration=Math.round(decoded.duration)
+ return result
+}
+function similarity51(a,b){
+ let best=0
+ for(let offset=-12;offset<=12;offset++){
+  const i=Math.max(0,offset),j=Math.max(0,-offset),n=Math.min(a.length-i,b.length-j,900)
+  if(n<32)continue
+  let bits=0
+  for(let k=0;k<n;k++){
+   let v=a[i+k]^b[j+k]
+   v-=v>>>1&0x55555555
+   v=(v&0x33333333)+(v>>>2&0x33333333)
+   bits+=((v+(v>>>4)&0x0f0f0f0f)*0x01010101)>>>24
+  }
+  best=Math.max(best,1-bits/(16*n))
+ }
+ return Math.round(best*100)
+}
+
+const signatures51=new Map(),reviews51=new Map()
+let diagnostic51='',active51=false, external51=false, lastLookup51=0, status51=''
+function reference51(t){
+ const s=parseName51(t)
+ return !s.generic&&s.artist&&(t.manual||t.recording||t.tagScan||t.album)&&t.matchStatus!=='pending'
+}
+async function signature51(t){
+ if(signatures51.has(t.id))return signatures51.get(t.id)
+ const f=await fingerprint51(t)
+ if(signatures51.size>=500)signatures51.delete(signatures51.keys().next().value)
+ signatures51.set(t.id,f)
+ return f
+}
+function local51(f,t){
+ const hits=[]
+ for(const [id,known] of signatures51){
+  const ref=byId.get(id)
+  if(!ref||id===t.id||!reference51(ref)||Math.abs(f.duration-known.duration)>3)continue
+  const confidence=similarity51(f.raw,known.raw)
+  if(confidence>=75)hits.push({artist:ref.artist,title:ref.title,album:ref.album,year:ref.year,genre:ref.genre,release:ref.release,duration:known.duration,confidence,source:'Áudio local',ref:id})
+ }
+ return hits.sort((a,b)=>b.confidence-a.confidence)
+}
+const key51=s=>clean50(s).replace(/[^\p{L}\p{N}]+/gu,'')
+function score51(query,r){
+ const name=key51(r.title)===key51(query.title),artist=key51(r.artist)===key51(query.artist)
+ const close=+query.duration>0&&r.length>0&&Math.abs(query.duration-r.length/1000)<=3
+ const exactId=query.recording&&query.recording===r.recording||query.isrc&&r.isrc===query.isrc
+ const mismatch=query.duration>0&&r.length>0&&Math.abs(query.duration-r.length/1000)>7
+ if(!name||!artist||mismatch)return 60
+ if(exactId)return 99
+ return close&&r.score>=95?96:85
+}
+async function lookup51(t,query){
+ if(!query.title||!query.artist||query.artist==='Symples Sessions')return []
+ await sleep51(Math.max(0,1400+lastLookup51-Date.now()));lastLookup51=Date.now()
+ const rows=await call('identify',{id:t.id,query:musicQuery50(query.title,query.artist)})
+ const out=[]
+ for(const r of rows){
+  const confidence=score51(query,r)
+  if(confidence<75)continue
+  for(const e of r.editions?.length?r.editions:[r]){
+   const matchesAlbum=query.album&&key51(query.album)===key51(e.album)
+   const rank=matchesAlbum?confidence:query.album?Math.min(89,confidence):confidence
+   out.push({...r,...e,confidence:rank,source:'MusicBrainz'})
+  }
+ }
+ return out.sort((a,b)=>b.confidence-a.confidence).filter((x,i,a)=>a.findIndex(y=>x.release===y.release&&x.recording===y.recording)===i)
+}
+function choose51(rows){
+ const best=rows[0]
+ if(!best)return null
+ const ambiguous=rows.some(x=>x!==best&&x.confidence>=best.confidence-4&&(x.release!==best.release||key51(x.artist+x.title)!==key51(best.artist+best.title)||x.recording!==best.recording||x.album!==best.album))
+ return {...best,confidence:ambiguous?Math.min(94,best.confidence):best.confidence}
+}
+async function autoCover51(t,match){
+ if(t.picture||t.folderArt||t.manual)return
+ const source=match.ref&&byId.get(match.ref)
+ if(source&&picture50(source)){
+  const r=await fetch(picture50(source));if(r.ok)await saveArt50(t,await r.blob(),false)
+ }
+}
+async function inspect51(t,force=false){
+ const fallback=parseName51(t)
+ const query={...t,...fallback}
+ if(t.manual&&!force)return {rows:[],warning:'Edição manual preservada.'}
+ let fp,rows=[],warning=''
+ if(+t.bytes<=32000000&&(force||query.generic||!t.duration||reference51(t))){
+  try{fp=await signature51(t);query.duration=fp.duration;rows=local51(fp,t)}catch(e){warning=e.message}
+ }
+ let best=choose51(rows)
+ if(!best&&!query.generic&&query.artist){
+  try{rows=await lookup51(t,query)}catch(e){warning=e.message}
+  best=choose51(rows)
+ }
+ if(fp&&external51&&(force||!best||best.confidence<95)&&!privateM){
+  try{
+   const hits=await call('acoustic',{id:t.id,duration:fp.duration,fingerprint:fp.compressed})
+   const viable=hits.filter(x=>x.confidence>=75&&x.artist&&x.title).sort((a,b)=>b.confidence-a.confidence)
+   const audioHit=choose51(viable)
+   if(audioHit&&audioHit.confidence>=(best?.confidence||0)){
+    rows=viable;best=audioHit
+    if(best.confidence>=95){
+     const editions=await lookup51(t,{...audioHit,duration:fp.duration})
+     const edition=choose51(editions.filter(x=>x.recording===audioHit.recording))
+     if(edition?.confidence>=95)best={...edition,...audioHit}
+     else rows.push(...editions)
+    }
+   }
+  }catch(e){warning=e.message;diagnostic51=warning;if(/inválida|exige a chave/.test(warning))external51=false}
+ }
+ if(best&&best.confidence>=95&&!best.release&&rows.some(r=>r.release&&r.recording===best.recording))best.confidence=94
+ const conflicting=best&&!query.generic&&query.artist&&(key51(query.title)!==key51(best.title)||key51(query.artist)!==key51(best.artist))
+ if(conflicting)best.confidence=Math.min(94,best.confidence)
+ const apply=!!best&&best.confidence>=95&&!t.manual&&!force
+ const data=apply?{...best}:{source:best?.source||'Arquivo',confidence:best?.confidence||0}
+ if(fp)data.duration=fp.duration
+ if(!query.generic&&!t.manual&&query.artist&&!apply&&!t.artist&&query.title!==t.title){data.artist=query.artist;data.title=query.title}
+ if(!t.manual&&!force){
+  const updated=await call('recognition',{id:t.id,applied:apply,data})
+  Object.assign(t,updated)
+  if(apply)await autoCover51(t,best).catch(()=>{})
+ }
+ const review={rows,best,warning,apply,fp:!!fp}
+ reviews51.set(t.id,review)
+ return review
+}
+function pending51(t){
+ return !t.manual&&t.artist!=='Symples Sessions'&&(!t.picture&&!t.release&&!t.folderArt||!t.artist||!t.album||parseName51(t).generic||t.matchStatus==='pending')
+}
+function note51(text){
+ status51=text
+ const el=$('dialog[open] #progress51');if(el)el.textContent=text
+}
+async function runRecognition(epoch,requested=false){
+ if(active51||!onlineMode||!me?.owner||privateM)return
+ active51=true
+ try{
+  await statusCheck51()
+  note51('Lendo metadados…')
+  await scanTags(epoch)
+  const todo=tracks.filter(t=>pending51(t)&&(requested||Date.now()-Number(t.matchAt||0)>86400000)).slice(0,requested?30:10)
+  const refs=todo.some(t=>parseName51(t).generic)?tracks.filter(t=>reference51(t)&&!todo.includes(t)&&!signatures51.has(t.id)).slice(0,requested?40:6):[]
+  let size=0,done=0,matched=0
+  for(const t of [...todo.filter(t=>!parseName51(t).generic),...refs,...todo.filter(t=>parseName51(t).generic)]){
+   if(epoch!==libraryEpoch||!onlineMode||document.hidden||!requested&&!audio.paused)break
+   if(t.bytes<=32000000&&!signatures51.has(t.id))size+=Number(t.bytes)
+   if(size>(requested?250000000:45000000)){size-=Number(t.bytes);continue}
+   note51('Analisando '+t.title+'…')
+   try{
+    if(refs.includes(t))await signature51(t)
+    else{const r=await inspect51(t);done++;if(r.apply)matched++}
+   }catch(e){reviews51.set(t.id,{rows:[],warning:e.message})}
+  }
+  note51(done+' analisadas · '+matched+' identificadas automaticamente')
+  if(requested&&$('dialog[open] #progress51'))center51()
+  if(done&&!current&&!$('dialog[open]')&&view==='home')main.innerHTML=home50()
+ }catch(e){note51(e.message)}finally{active51=false}
+}
+function center51(){
+ const pending=tracks.filter(pending51)
+ modal('<h2>Identificação automática</h2><p>Chromaprint local · MusicBrainz · AcoustID '+(external51?'com chave cadastrada':'indisponível')+'</p><p>A análise usa o áudio neste aparelho. O MusicBrainz recebe título e artista. Com a chave configurada, o AcoustID recebe duração e assinatura das faixas sem identificação segura.</p><p>'+esc(diagnostic51)+'</p><p id="progress51">'+esc(status51)+'</p>'+row(btn('scan51','Analisar lote','','hot'))+'<h3>Revisar · '+pending.length+'</h3>'+pending.slice(0,100).map(t=>btn('recognize51',t.title+' · '+(t.confidence>0?t.confidence+'%':'pendente'),t.id)).join('')+'<h3>Reconhecidas</h3>'+tracks.filter(t=>t.matchStatus==='applied').slice(0,50).map(t=>btn('more',t.title+' · '+t.matchSource,t.id)).join(''))
+}
+async function statusCheck51(manual=false){
+ const status=await call('recognitionStatus')
+ const rejected=[4,6,21].includes(status.code)
+ diagnostic51=rejected?'AcoustID recusou a credencial (código '+status.code+'). Após atualizar a chave, toque em Reconhecer música para testar novamente.':status.last==='ok'?'Última consulta ao AcoustID concluída.':''
+ external51=status.acoustid&&(!rejected||manual)
+}
+async function identifyAction(a,v,t){
+ if(a==='sources51'){
+  const d=modal('<h2>Fontes do artista</h2><p>Consultando os créditos…</p>')
+  await sleep51(1200)
+  if(!d.open)return true
+  const x=await call('artistSources',{artistId:v})
+  d.querySelector('p').innerHTML=esc(x.description||'Consulte os registros disponíveis.')+row([['Wikidata',x.wiki,'https://www.wikidata.org/wiki/'],['Wikimedia Commons',x.commons,'https://commons.wikimedia.org/wiki/'],['Discogs',x.discogs,'https://www.discogs.com/artist/']].filter(a=>a[1]).map(([name,id,url])=>'<a target="_blank" rel="noreferrer" href="'+url+encodeURIComponent(id)+'">'+name+' ↗</a>').join(''))
+  return true
+ }
+ if(!['recognize51','center51','scan51','candidate51'].includes(a))return false
+ if(!me.owner||!onlineMode||privateM)throw Error('Use o perfil do responsável fora do modo privado.')
+ if(a==='center51'){await statusCheck51();center51()}
+ if(a==='scan51'){if(active51)toast('Análise já em andamento.');else await runRecognition(libraryEpoch,true)}
+ if(a==='recognize51'){
+  const d=modal('<h2>'+esc(t.title)+'</h2><section id="scan51">Analisando áudio e metadados…</section>')
+  await statusCheck51(true)
+  const result=await inspect51(t,true)
+  if(!d.open)return true
+  d.querySelector('section').innerHTML='<p>'+esc(result.fp?'Assinatura gerada no aparelho.':'Sem assinatura.')+' '+esc(result.warning)+'</p>'+(result.rows.length?'<p>Confira a edição antes de salvar.</p>':'<p>Nenhuma correspondência segura. '+(external51?'':'AcoustID ainda sem chave.')+'</p>')+result.rows.slice(0,12).map((x,i)=>btn('candidate51',[x.source,Math.min(x.confidence,result.best.confidence)+'%',x.artist,x.title,x.album,x.year].filter(Boolean).join(' · '),JSON.stringify([t.id,i]))).join('')+row(btn('edit','Editar manualmente',t.id))
+ }
+ if(a==='candidate51'){const [id,index]=JSON.parse(v);const item=byId.get(id),hit=reviews51.get(id)?.rows[index];if(hit&&item)edit(item,{...item,...hit})}
+ return true
+}
+boot()
