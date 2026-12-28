@@ -36,6 +36,13 @@
     if(!device.owner)return error('Apenas o responsável.',403)
     return c.json({probe:JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicProbe'").first('Value')||'null')),stats:await q("SELECT COUNT(*) plays,COALESCE(SUM(seconds),0) seconds FROM MusicLog").first(),folder:musicRoot,report:await status(),tracks:(await q("SELECT id,title,artist,album,bytes,ext,folder,family,meta FROM MusicTrack ORDER BY artist,album,title").all()).results})
    }
+   if(!read&&action==='import151'&&device.owner){
+    const words=String(body.words||'').trim()
+    if(!words||words.length>24000||typeof body.id!=='string')return error('Confira o arquivo de letra.',400)
+    await db.batch([q("UPDATE MusicTrack SET meta=json_set(meta,'$.lyrics',?) WHERE id=?",words,body.id),touchCatalog()])
+    return c.json({ok:true})
+   }
+   if(!read&&action==='report151'&&device.owner)return c.json(await report151(db))
    if(!read&&action==='family'){
     if(!device.owner)return error('Apenas o responsável.',403)
     await c.env.DB.batch([q('UPDATE MusicTrack SET family=? WHERE id=?',body.allow===true?1:0,body.id),touchCatalog()])
@@ -43,6 +50,7 @@
    }
    if(!access||(!read&&body.profile!==access.id))return error('Selecione um perfil.',403)
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
+   if(!read&&action==="lyrics151")return c.json(await lookup151(db,String(body.id),limited,true,Number(body.duration))||{kind:"missing"})
    if(rules?.paused)return error('Perfil pausado.',403)
    if(action==='imports54'&&!read&&device.owner&&!rules?.hidden){
     const rows=(await q("SELECT id,title,artist,album,ext,bytes,json_object('title',coalesce(json_extract(meta,'$.title'),title),'artist',coalesce(json_extract(meta,'$.artist'),artist),'manual',json_extract(meta,'$.manual'),'batchState',json_extract(meta,'$.batchState'),'duration',json_extract(meta,'$.duration'),'audio54',json_extract(meta,'$.audio54')) meta FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC LIMIT 5000",limited).all()).results

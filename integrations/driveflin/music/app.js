@@ -311,8 +311,8 @@ async function begin(n,offset=0,fade=0){
  if(offset>0)d.currentTime=Math.min(offset,d.duration)
  if(!t.duration&&me?.owner&&onlineMode){
  t.duration=Math.round(d.duration)
- call('duration',{id:t.id,seconds:t.duration}).catch(()=>{})
- }
+ call('duration',{id:t.id,seconds:t.duration}).catch(()=>{}).then(()=>lyrics151(t))
+ }else void lyrics151(t)
  if(me?.owner&&onlineMode&&!privateM&&!navigator.connection?.saveData&&!t.manual&&!t.inspected&&['mp3','flac','m4a'].includes(t.ext)){
  t.inspected=true
  setTimeout(()=>{if(current===t)tags(t,true).catch(()=>{})},1200)
@@ -438,14 +438,13 @@ function scenery(dialog,room){
 }
 function stage(){
  const t=current
- const d=modal(deck60(t)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><canvas width="560" height="64"></canvas><p id="line"></p>'+transport60(),'stage'+(opts.vinyl?' vinyl':''))
+ const d=modal(deck60(t)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><canvas width="560" height="64"></canvas><button data-a="words95" aria-pressed="false">Letras</button><p id="line"></p>'+transport60(),'stage'+(opts.vinyl?' vinyl':''))
  const canvas=d.querySelector('canvas'),paint=canvas.getContext('2d'),line=d.querySelector('#line')
- const lines=String(t.lyrics||'').split('\n').map(x=>x.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)/)).filter(Boolean)
- if(!lines.length)line.textContent=t.lyrics||''
+ const tick151=mount151(d,t,line)
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
- d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('words95','Letras')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+btn('font50','Letra')+btn('controls30','Estúdio')+(lines.length?btn('offset30','Ajustar letra'):''))+'</details>')
+ d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+btn('font50','Letra')+btn('controls30','Estúdio'))+'</details>')
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
  scrub.oninput=()=>seekMedia(Number(scrub.value))
@@ -462,7 +461,7 @@ function stage(){
  d.querySelector('.elapsed60').textContent=fmt(audio.currentTime)
  d.querySelector('.total60').textContent=fmt(duration)
  needle.style.transform='rotate('+(duration?12+19*audio.currentTime/duration:0)+'deg)'
- if(lines.length)renderWords50(line,lines,audio.currentTime+Number(opts.offset||0))
+ tick151()
  if(!opts.vinyl&&analyser&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  analyser.getByteFrequencyData(bins);d.style.setProperty("--beat",String(bins[3]/255));paint.clearRect(0,0,560,64)
  for(let j=0;j<70;j++){paint.fillStyle='hsl('+(j+310)+' 90% 75%)';const h=bins[j]/4;paint.fillRect(j*8,32-h/2,5,h)}
@@ -491,7 +490,15 @@ function more(t){
  modal('<h2>Opções da faixa</h2><div class="track75">'+cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist||t.album)+'</small></div></div>'+row(btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="https://filmes.hubsymples.com.br/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':''))+'<details><summary>Informações e créditos</summary><p>'+details+'</p></details>','actions75')
 }
 function edit(t,data=t){
- const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><details><summary>Capa e letra sincronizada</summary><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Importar letra sincronizada<input type="file" id="lrc30" accept=".lrc,.txt"></label></details><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>(k==='number'?'<details><summary>Créditos e dados técnicos</summary>':'')+field(k,l,data[k])).join('')+'</details><label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>','editor75')
+ const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><details><summary>Capa e letra sincronizada</summary><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Importar letra sincronizada<input type="file" id="lrc30" accept=".lrc,.txt"></label></details><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>(k==='number'?'<details><summary>Créditos e dados técnicos</summary>':'')+field(k,l,data[k])).join('')+'</details><label>Importar LRC ou TXT<input type="file" id="lrc151" accept=".lrc,.txt"></label><label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>','editor75')
+ d.querySelector('#lrc151').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return
+  if(f.size>96000)return toast('Arquivo muito grande')
+  const text=await f.text()
+  if(text.length>24000)return toast('Limite de 24 mil caracteres')
+  d.querySelector('[name=lyrics]').value=text
+ }
+
  if(t.id===current?.id){
   const area=d.querySelector('textarea'),mark=document.createElement('button')
   mark.type='button';mark.textContent='Marcar tempo da linha atual'
@@ -585,7 +592,7 @@ async function vault(t,batch){
   }catch{}
  }
  const old=files.find(x=>x.id===t.id)
- files=[...files.filter(x=>x!==old),{...t,ref,artwork,type:res.headers.get('content-type')}]
+ files=[...files.filter(x=>x!==old),{...t,lyrics:(await lyrics151(t)).words||t.lyrics,ref,artwork,type:res.headers.get('content-type')}]
  await put('/_index',enc.encode(JSON.stringify(files)))
  if(old){await cache.delete('/_blob/'+old.ref);await cache.delete('/_art/'+old.ref)}
  }
@@ -854,7 +861,7 @@ function actions30(a,v,b){
  else if(a==='period30'){const day=$('dialog[open] [name=day30]').value;if(day){timeRoom(day.slice(0,+v||10));$('dialog[open] [name=day30]').value=day}}
  else if(a==='replay30')playQueue(historyM.filter(h=>dateKey(h.at).startsWith(v)).reverse().map(h=>byId.get(h.track)).filter(Boolean))
  else if(a==='preset'){presets[v].forEach((g,i)=>{opts['eq'+i]=g;$('dialog[open] [name=eq'+i+']').value=g});configure();graph60($('dialog[open]'));toast('Preset · '+v)}
- else if(a==='verse')audio.currentTime=Math.max(0,+v-(opts.offset||0))
+ else if(a==='verse')audio.currentTime=Math.max(0,+v-shift151(current))
  else if(a==='offset30'){const n=Number(prompt('Antecipar letra em segundos (negativo para atrasar)',opts.offset||0));if(isFinite(n)){opts.offset=Math.max(-15,Math.min(15,n));stage()}}
  else if(a==='controls30')controls()
  else if(a==='spaces')modal('<span class="eyebrow">ATMOSPHERE</span><h2>Escolha a sua sala</h2><p>'+(current?'A música continua enquanto o ambiente muda.':'A sala inicia a estação indicada ou o Mix da biblioteca.')+'</p>'+grid(Object.entries(rooms).map(([name,[,station]])=>tile('room30',name,name,station))))

@@ -418,12 +418,13 @@ writeFileSync(
   read("src/index.ts") +
     `
 ${musicFile("batch.ts.txt")}
+${musicFile("lyrics.ts.txt")}
 async function scheduled9(rawEnv:Bindings,cron:string){
  const env=await connectedEnv(rawEnv);
  if(!env.GDRIVE_REFRESH_TOKEN)return;
  await cinemaSchema(env.DB);
  if(cron!=="17 */6 * * *"){
-  try{await scanMusic(env)}finally{await batch54(env)}
+  try{await scanMusic(env)}finally{try{await batch54(env)}finally{await prefetch151(env.DB)}}
   return
  }
  const quota=await playQuota(env);

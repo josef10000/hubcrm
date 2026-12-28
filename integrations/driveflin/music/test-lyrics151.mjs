@@ -1,0 +1,31 @@
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import ts from 'typescript'
+const src=name=>readFileSync(new URL(name,import.meta.url),'utf8')
+const db=new DatabaseSync(':memory:')
+for(const sql of JSON.parse('['+src('schema.txt').trim().slice(0,-1)+']'))db.exec(sql)
+db.exec("CREATE TABLE Config(Key TEXT PRIMARY KEY,Value TEXT)")
+const d1={prepare:s=>({bind:(...a)=>stmt(s,a),all:()=>stmt(s,[]).all()})}
+function stmt(s,a){let q=db.prepare(s);return {first:k=>k?q.get(...a)?.[k]:q.get(...a),run:()=>({meta:q.run(...a)}),all:()=>({results:q.all(...a)})}}
+let count=0
+const fetch=async url=>{
+ count++
+ const title=new URL(url).searchParams.get('track_name')
+ if(title==='missing')return new Response('',{status:404})
+ if(title==='limit')return new Response('',{status:429,headers:{'Retry-After':'180'}})
+ return Response.json({trackName:title,artistName:'Teste',duration:title==='review'?190:100,instrumental:title==='instrumental',syncedLyrics:title==='sync'?'[00:01]Teste':null,plainLyrics:title==='plain'?'Teste':null})
+}
+const [lookup,report]=Function('fetch',ts.transpile(src('lyrics.ts.txt'),{target:ts.ScriptTarget.ES2022})+';return [lookup151,report151]')(fetch)
+for(const title of ['sync','plain','missing','review','instrumental','manual','limit'])db.prepare('INSERT INTO MusicTrack(id,title,artist,meta) VALUES(?,?,?,?)').run(title,title,'Teste',JSON.stringify({duration:100,lyrics:title==='manual'?'Teste':''}))
+assert.equal(await lookup(d1,'sync',1),null)
+await Promise.all([lookup(d1,'sync',0),lookup(d1,'sync',0)])
+assert.equal(count,1)
+for(const title of ['sync','plain','missing','review','instrumental','manual'])assert.equal((await lookup(d1,title,0)).kind,title==='sync'?'synced':title)
+assert.equal(count,5)
+await lookup(d1,'missing',0)
+assert.equal(count,5)
+assert.equal((await report(d1)).review.length,1)
+await lookup(d1,'limit',0)
+assert.ok(Number(db.prepare("SELECT Value FROM Config").get().Value)>Date.now()+170000)
+console.log('PASS lyrics: concurrent requests, cache, age, manual, instrumental, duration, review, backoff')

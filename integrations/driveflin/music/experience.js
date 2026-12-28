@@ -820,7 +820,7 @@ function act95(a,v,b,t){
  case 'create':case 'smart50':case 'copy95':navigate('build95',a==='smart50'?'rules':v);break
  case 'signature95':if(t)playQueue([t]);break
  case 'back95':history.state?.back?history.back():navigate('home');break
- case 'words95':b.closest('.stage').classList.toggle('words95');break
+ case 'words95':b.setAttribute('aria-pressed',String(b.closest('.stage').classList.toggle('words95')));break
  case 'backup95':download95('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({identity:saved75('identity'),layout:saved75('layout'),appearance:document.body.dataset.theme})),'Symples.json');break
  case 'reset95':if(confirm('Restaurar a aparência e o início neste aparelho?')){
   for(const k of ['layout','identity'])localStorage.removeItem(journalKey75(k))
@@ -1188,3 +1188,87 @@ function act120(a,v,b){
 matchMedia('(min-width:1000px)').addEventListener('change',()=>{
  if(profile&&view==='profile95'&&main.querySelector('.profile95')&&!$('dialog[open]'))navigate('profile95')
 })
+
+const lyricJobs151=new WeakMap()
+function lyrics151(t){
+ if(t.lyrics?.trim())return Promise.resolve({kind:'manual',words:t.lyrics})
+ if(!onlineMode||privateM)return Promise.resolve({kind:'offline'})
+ const prev=lyricJobs151.get(t)
+ if(prev?.until>Date.now())return prev.job
+ const job=(async()=>{
+  for(let i=0;i<5;i++){
+   const data=await call('lyrics151',{id:t.id,duration:t.duration||((t===current)&&audio.duration)||0})
+   if(!data.busy)return data
+   await new Promise(resolve=>setTimeout(resolve,1600))
+  }
+  return {kind:'pending'}
+ })().catch(()=>({kind:'pending'}))
+ lyricJobs151.set(t,{job,until:Date.now()+60000})
+ return job
+}
+function parse151(text){
+ const rows=[]
+ const delta=Number(text.match(/\[offset:([+-]?\d+)\]/i)?.[1]||0)/1000
+ for(const line of text.split(/\r?\n/)){
+  const tags=[...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)]
+  const words=line.slice((tags.at(-1)?.index||0)+(tags.at(-1)?.[0]?.length||0)).trim()
+  if(words)for(const [,m,s] of tags)rows.push(['',0,Number(m)*60+Number(s)-delta,words])
+ }
+ return rows.sort((a,b)=>a[2]-b[2])
+}
+function shift151(t){return Number(saved75('shift:'+t.id)??opts.offset??0)}
+function mount151(d,t,line){
+ const full=document.createElement('section')
+ full.className='libretto151'
+ full.innerHTML='<div class="timing151"><button aria-label="Atrasar letra">−</button><output></output><button aria-label="Adiantar letra">+</button><button>Seguir</button></div><div class="verses151" tabindex="0" aria-label="Letra"></div><small></small>'
+ line.after(full)
+ const img=d.querySelector('.deck60 img')
+ if(img)img.decode().then(()=>{
+  const c=document.createElement('canvas');c.width=c.height=1
+  const g=c.getContext('2d');g.drawImage(img,0,0,1,1)
+  const [r,b,v]=g.getImageData(0,0,1,1).data
+  d.style.setProperty('--cover151','rgb('+r+' '+b+' '+v+' / .47)')
+ }).catch(()=>{})
+ const area=full.querySelector('.verses151'),[minus,plus,follow]=full.querySelectorAll('button'),stamp=full.querySelector('output')
+ let rows=[],ix=-2,hold=0,shift=shift151(t),expanded=false
+ const adjust=n=>{
+  shift=Math.max(-15,Math.min(15,Math.round((shift+n)*10)/10))
+  stamp.textContent=(shift>0?'+':'')+shift.toFixed(1)+' s'
+  if(n&&!privateM)try{localStorage.setItem(journalKey75('shift:'+t.id),JSON.stringify(shift))}catch{}
+  ix=-2
+ }
+ adjust(0);minus.onclick=()=>adjust(-.2);plus.onclick=()=>adjust(.2)
+ for(const ev of ['wheel','touchmove','keydown'])area.addEventListener(ev,()=>{hold=Date.now()+4500},{passive:true})
+ follow.onclick=()=>{hold=0;ix=-2}
+ area.textContent='Buscando letra…'
+ lyrics151(t).then(({words='',kind})=>{
+  if(!d.open)return
+  rows=parse151(words)
+  full.querySelector('.timing151').hidden=!rows.length
+  full.querySelector('small').textContent=kind==='manual'?'Biblioteca pessoal':words?'LRCLIB · '+(rows.length?'Sincronizada':'Texto'):''
+  if(!rows.length){
+   area.textContent=words||({instrumental:'Faixa instrumental',review:'Versão da gravação a confirmar.',offline:'Letra indisponível neste modo.',pending:'Consulta temporariamente indisponível.',incomplete:'Aguardando identificação da faixa.'}[kind]||'Letra ainda indisponível.')
+   line.textContent=words
+   return
+  }
+  area.replaceChildren(...rows.map(r=>{
+   const b=document.createElement('button');b.textContent=r[3].replace(/<\d+:\d+(?:\.\d+)?>/g,'')
+   b.onclick=()=>{seekMedia(Math.max(0,r[2]-shift));hold=0;ix=-2}
+   return b
+  }))
+ })
+ return ()=>{
+  if(!rows.length)return
+  const time=audio.currentTime+shift
+  if(!d.classList.contains('words95')){expanded=false;renderWords50(line,rows,time);return}
+  const next=rows.findLastIndex(r=>r[2]<=time),resume=hold&&Date.now()>=hold
+  if(next===ix&&expanded&&!resume)return
+  if(resume)hold=0
+  expanded=true
+  area.querySelector('[aria-current]')?.removeAttribute('aria-current');ix=next
+  const el=area.children[ix]
+  if(!el)return
+  el.setAttribute('aria-current','true')
+  if(!hold)area.scrollTo({top:el.offsetTop+el.clientHeight/2-area.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+ }
+}

@@ -1,0 +1,53 @@
+const info151="coalesce(nullif(json_extract(t.meta,'$.title'),''),t.title),coalesce(nullif(json_extract(t.meta,'$.artist'),''),t.artist),coalesce(json_extract(t.meta,'$.album'),t.album),cast(json_extract(t.meta,'$.duration') as integer),t.bytes"
+const source151="SELECT t.id,json_array("+info151+") sig,trim(coalesce(json_extract(t.meta,'$.lyrics'),'')) own,t.family FROM MusicTrack t"
+const list151=" FROM ("+source151+") a LEFT JOIN Lyrics151 l ON a.id=l.id AND a.sig=l.sig "
+async function report151(db:D1Database){
+ const rows=await db.prepare("SELECT CASE WHEN own<>'' THEN CASE WHEN own GLOB '*[[]*:*]*' THEN 'synced' ELSE 'plain' END ELSE coalesce(kind,'pending') END status,count(*) n,sum(coalesce(hits,0)) hits"+list151+"GROUP BY 1").all<any>()
+ const review=await db.prepare("SELECT a.id,json_extract(a.sig,'$[0]') title,json_extract(a.sig,'$[1]') artist"+list151+"WHERE own='' AND kind='review' ORDER BY title LIMIT 20").all()
+ return {counts:rows.results,review:review.results}
+}
+async function prefetch151(db:D1Database){
+ const ids=await db.prepare("SELECT a.id"+list151+"WHERE own='' AND coalesce(due,0)<=? AND coalesce(lease,0)<? ORDER BY coalesce(due,0),a.id LIMIT 3").bind(Date.now(),Date.now()).all<any>()
+ for(const row of ids.results)await lookup151(db,row.id,0,false)
+}
+async function lookup151(db:D1Database,id:string,limited:number,hit=true,seconds=0){
+ const q=(sql:string,...params:any[])=>db.prepare(sql).bind(...params)
+ const a=await q("SELECT a.*,l.kind,l.words,l.due"+list151+"WHERE a.id=? AND (?=0 OR a.family=1)",id,limited).first<any>()
+ if(!a)return null
+ if(a.own)return {words:a.own,kind:'manual'}
+ const now=Date.now(),day=86400000,old={words:a.words||'',kind:a.kind||'pending'}
+ const [title,artist,album,stored]=JSON.parse(a.sig)
+ const duration=Number(stored||seconds)
+ if(a.due>now&&!(a.kind==='incomplete'&&duration>0)){
+  if(hit)await q("UPDATE Lyrics151 SET hits=hits+1 WHERE id=?",id).run()
+  return old
+ }
+ const pause=await q("SELECT Value FROM Config WHERE Key=?","LRCWait151").first<string>('Value')
+ if(Number(pause)>now)return old
+ const claim=await q("INSERT INTO Lyrics151(id,sig,lease) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET lease=excluded.lease WHERE lease<? AND (sig<>excluded.sig OR coalesce(due,0)<=? OR kind='incomplete')",id,a.sig,now+20000,now,now).run()
+ if(!claim.meta.changes)return {...old,busy:true}
+ const save=async(kind:string,words='',days=30)=>{
+  await q("UPDATE Lyrics151 SET sig=?,kind=?,words=?,due=?,lease=0 WHERE id=? AND lease=?",a.sig,kind,words,now+days*day,id,now+20000).run()
+  return {kind,words}
+ }
+ if(!artist||!title||!(duration>=1&&duration<=3600))return save('incomplete','',1)
+ const norm=(v:any)=>String(v||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+ const params=new URLSearchParams({track_name:title,artist_name:artist,duration:String(Math.round(duration))})
+ if(album)params.set('album_name',album)
+ try{
+  const r=await fetch('https://lrclib.net/api/get?'+params,{headers:{'User-Agent':'SymplesMusic/151 (https://music.hubsymples.com.br)','Accept':'application/json'},signal:AbortSignal.timeout(6000)})
+  if(r.status===429||r.status===503){
+   const h=r.headers.get('Retry-After')||'300'
+   const until=Math.max(now+60000,Number(h)*1000+now||Date.parse(h)||now+300000)
+   await q("INSERT OR REPLACE INTO Config(Key,Value) VALUES(?,?)",'LRCWait151',String(until+5000)).run()
+  }
+  if(r.status===404)return a.words?save(a.kind,a.words):save('missing')
+  if(!r.ok||!r.headers.get('content-type')?.includes('json'))throw Error()
+  const v:any=await r.json()
+  if(norm(v.trackName)!==norm(title)||norm(v.artistName)!==norm(artist)||!(Math.abs(Number(v.duration)-duration)<=2)||album&&v.albumName&&norm(album)!==norm(v.albumName))return a.words?save(a.kind,a.words):save('review')
+  const synced=typeof v.syncedLyrics==='string'&&/\[\d+:\d+/.test(v.syncedLyrics)
+  const words=String((synced?v.syncedLyrics:v.plainLyrics)||'').trim()
+  if(words&&words.length<=64000)return save(synced?'synced':'plain',words,synced?36500:30)
+  return a.words?save(a.kind,a.words):v.instrumental?save('instrumental','',36500):save('missing')
+ }catch{return save(old.kind,old.words,1/24)}
+}

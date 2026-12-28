@@ -527,3 +527,14 @@ aside button{margin-left:12px;color:var(--accent);font-weight:700}
 @media(prefers-reduced-motion:no-preference){
  #now .cover{scale:var(--expand,1);transition:scale .16s ease;transform-origin:left bottom}
 }
+.stage .libretto151,.stage.words95 #line,.stage.words95 .extras60{display:none!important}
+.stage.words95 .libretto151{display:block!important;min-height:0;width:min(92vw,680px);margin:auto}
+.stage [data-a=words95]{min-height:44px;margin:4px auto}
+.stage.words95 [data-a=words95]{background:#fff;color:#19141d}
+.stage.words95 .verses151{position:relative;white-space:pre-line;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;height:clamp(120px,42dvh,560px);padding:6dvh 5%;text-align:left;font-size:clamp(21px,3.6vw,38px);font-weight:700;line-height:1.4;mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent)}
+.stage .verses151 button{display:block;background:none;color:#ffffffad;text-align:left;border:0;white-space:normal;overflow-wrap:anywhere;min-height:48px;width:100%;padding:10px 0;font:inherit;transition:color .18s}
+.stage .verses151 button[aria-current]{color:white;text-shadow:0 1px 24px #ffffff52}
+.stage .timing151:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;font-variant-numeric:tabular-nums}
+.stage .timing151 button{min-width:44px;min-height:44px}
+@media(max-width:640px){dialog.stage.words95[open]{padding:calc(16px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}dialog.stage.words95 h2{font-size:18px;margin:6px 42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stage.words95 p{margin:2px}}
+dialog.stage.words95[open]{background:radial-gradient(ellipse at top left,var(--cover151,#78325799),transparent 85%),#100e16}

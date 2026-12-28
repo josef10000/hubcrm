@@ -995,7 +995,25 @@ type MusicData = Page150 & {
  report?:{at:number;ok:boolean;incremental?:boolean}
  tracks:{id:string;title:string;artist:string;album:string;bytes:number;ext:string;folder:string;family:number;meta:string}[]
 }
+type LyricsReport151={counts:{status:string;n:number;hits:number}[];review:{id:string;title:string;artist:string}[]}
+function LyricsPanel151({refresh}:{refresh:number}){
+ const [data,set]=useState<LyricsReport151>(),[failure,fail]=useState(false)
+ useEffect(()=>{
+  let active=true
+  request<LyricsReport151>("music",{action:"report151"}).then(d=>{if(active){set(d);fail(false)}}).catch(()=>{if(active)fail(true)})
+  return ()=>{active=false}
+ },[refresh])
+ if(failure)return <p role="alert">Não foi possível consultar as letras. Use Atualizar dados.</p>
+ if(!data)return <p>Consultando letras…</p>
+ const n=(...keys:string[])=>data.counts.reduce((v,r)=>keys.includes(r.status)?v+r.n:v,0)
+ return <details className="lyrics151"><summary>Letras · {n("synced")} sincronizadas · {n("plain")} em texto</summary>
+ <div className="ma-metrics">{[["Instrumentais",n("instrumental")],["Pendentes",n("pending","incomplete")],["Sem resultado",n("missing")],["Para revisar",n("review")],["Acertos de cache",data.counts.reduce((v,r)=>v+Number(r.hits),0)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ <p>LRCLIB · Novas tentativas em 30 dias para letras simples ou ausentes. Letras importadas têm prioridade.</p>
+ {data.review.length>0&&<><h3>Confira a gravação · até 20 faixas</h3>{data.review.map(t=><p key={t.id}>{t.title} · {t.artist}</p>)}</>}
+ </details>
+}
 function MusicPanel({refresh}:{refresh:number}){
+ const [version,bump]=useState(0)
  const pager=usePaging150("music"),revision=useRef(0)
  const [selected,select]=useState<string[]>([])
  const [data,set]=useState<MusicData>(),[message,note]=useState(""),[busy,wait]=useState(false)
@@ -1003,6 +1021,7 @@ function MusicPanel({refresh}:{refresh:number}){
   const seq=++revision.current;wait(true);note("")
   try{
    if(task)await request("music",task)
+   if(task||data)bump(v=>v+1)
    const response=await request<MusicData>("music",pager.params)
    if(revision.current===seq){set(response);select([])}
   }catch(e){if(revision.current===seq)note(e instanceof Error?e.message:"Biblioteca indisponível.")}
@@ -1023,6 +1042,7 @@ function MusicPanel({refresh}:{refresh:number}){
  <button disabled={busy} onClick={()=>loadMusic()}>Atualizar dados</button>
  <button className="ma-main" disabled={busy} onClick={()=>loadMusic({action:"sync"})}>Sincronizar músicas</button></div></div>
  <p role="status">{busy?"Consultando o Drive…":message}</p>
+ <LyricsPanel151 refresh={version+refresh}/>
  {data?<><div className="ma-metrics">{[["Faixas",data.totals.n],["Artistas",data.totals.artists],["Álbuns",data.totals.albums],["Espaço ocupado",bytes(data.totals.bytes)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
  <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
  <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração nesta página",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Vazios nesta página",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
@@ -1035,6 +1055,12 @@ function MusicPanel({refresh}:{refresh:number}){
  </>:null}
  {pager.controls(data)}
  {selected.length>0&&<div className="ma-row">{selected.length} selecionadas{[true,false].map(allow=><button key={String(allow)} disabled={busy} onClick={()=>{if(confirm("Atualizar o acesso infantil de "+selected.length+" faixas?"))void loadMusic({action:"batch150",ids:selected,allow})}}>{allow?"Liberar":"Restringir"}</button>)}</div>}
- {data?<>{tracks.map(t=><div key={t.id} className="ma-line"><input type="checkbox" aria-label={"Selecionar "+t.title} checked={selected.includes(t.id)} disabled={busy||selected.length>=50&&!selected.includes(t.id)} onChange={e=>select(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/><p>{t.title} · {t.artist||"Sem artista"}<br/><small>{t.album} · {t.ext} · {bytes(t.bytes)}</small></p><button disabled={busy} onClick={()=>loadMusic({action:"family",id:t.id,allow:!t.family})}>{t.family?"Retirar da área infantil":"Liberar para crianças"}</button></div>)}</>:<a href={host+"/gestao"} target="_blank" rel="noreferrer">Autorizar o responsável</a>}
+ {data?<>{tracks.map(t=><div key={t.id} className="ma-line"><input type="checkbox" aria-label={"Selecionar "+t.title} checked={selected.includes(t.id)} disabled={busy||selected.length>=50&&!selected.includes(t.id)} onChange={e=>select(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/><p>{t.title} · {t.artist||"Sem artista"}<br/><small>{t.album} · {t.ext} · {bytes(t.bytes)}</small></p><label className="import151">Importar letra<input disabled={busy} aria-label={"Importar letra de "+t.title} type="file" accept=".lrc,.txt" onChange={async e=>{
+ const file=e.target.files?.[0];e.target.value="";if(!file)return
+ if(file.size>96000)return note("Arquivo muito grande.")
+ const words=await file.text()
+ if(!words.trim()||words.length>24000)return note("Use de 1 a 24 mil caracteres.")
+ if(confirm("Substituir a letra de "+t.title+" por esta letra própria ou autorizada?"))void loadMusic({action:"import151",id:t.id,words})
+ }}/></label><button disabled={busy} onClick={()=>loadMusic({action:"family",id:t.id,allow:!t.family})}>{t.family?"Retirar da área infantil":"Liberar para crianças"}</button></div>)}</>:<a href={host+"/gestao"} target="_blank" rel="noreferrer">Autorizar o responsável</a>}
  </section>
 }

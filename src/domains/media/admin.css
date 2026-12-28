@@ -285,3 +285,4 @@
 .ma .ma-pages .ma-row{width:100%;justify-content:flex-end;flex-wrap:wrap}
 .ma-pages .ma-row small{margin-right:auto}
 .ma .ma-line input[type=checkbox]{width:20px;flex:none}
+.lyrics151{padding:16px;border:1px solid #8884;border-radius:16px;margin-block:14px}.lyrics151 summary,.import151{cursor:pointer;font-weight:600}.import151{position:relative;padding:12px;border-radius:12px;background:#8882}.import151 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.import151:focus-within{outline:2px solid currentColor}
