@@ -109,20 +109,55 @@ function choose51(rows){
 }
 async function autoCover51(t,match){
  if(t.picture||t.folderArt||t.manual)return
+ if(match.release){
+  const r=await fetch(editionURL53(t,match.release))
+  if(r.ok)await saveArt50(t,await r.blob(),false)
+  return
+ }
  const source=match.ref&&byId.get(match.ref)
  if(source&&picture50(source)){
   const r=await fetch(picture50(source));if(r.ok)await saveArt50(t,await r.blob(),false)
  }
 }
-async function coveredEdition52(hit,album){
+function editionURL53(t,id){return '/cinema/music?action=edition53&id='+encodeURIComponent(t.id)+'&release='+id}
+document.addEventListener('error',e=>{
+ const img=e.target
+ if(img.tagName!=='IMG'||!img.src.includes('action=edition53'))return
+ const id=new URL(img.src).searchParams.get('release')
+ if(/^[a-f0-9-]{36}$/.test(id))img.src='https://coverartarchive.org/release/'+id+'/front-250'
+},true)
+async function watch53(epoch,last,first=false){
+ if(epoch!==libraryEpoch||!onlineMode||!me?.owner||privateM)return
+ try{
+  if(!document.hidden&&!active51&&audio.paused){
+   const r=await call('updates53',{})
+   if(r.ok&&r.at>last&&epoch===libraryEpoch&&!active51){
+    const data=await call('library')
+    if(epoch!==libraryEpoch)return
+    last=r.at
+    const added=data.rows.filter(t=>!byId.has(t.id)).map(t=>({...t,...JSON.parse(t.meta||'{}')}))
+    if(added.length){
+     for(const t of added)byId.set(t.id,t)
+     tracks.unshift(...added)
+     if(!current&&!$('dialog[open]')&&['home','all'].includes(view))navigate(view)
+    }
+   }
+   if(epoch===libraryEpoch&&(first||tracks.some(t=>pending51(t)&&!reviews51.has(t.id)&&Date.now()-Number(t.matchAt||0)>86400000)))await runRecognition(epoch)
+  }
+ }catch(e){
+  note51(e.message)
+  if(first&&epoch===libraryEpoch&&!document.hidden)await runRecognition(epoch)
+ }finally{if(epoch===libraryEpoch)setTimeout(()=>watch53(epoch,last,first&&document.hidden),90000)}
+}
+async function coveredEdition52(hit,album,t){
  const editions=(hit.editions||[]).filter(e=>e.album&&/^[a-f0-9-]{36}$/.test(e.release)&&(!album||key51(album)===key51(e.album)))
  const artist=key51(hit.artist.trim().split(/ +/).pop())
  editions.sort((a,b)=>Number(key51(b.album).includes(artist))-Number(key51(a.album).includes(artist)))
  for(const edition of editions.slice(0,4)){
   const ok=await new Promise(resolve=>{
-   const img=new Image(),timer=setTimeout(()=>resolve(false),3500)
-   img.onload=img.onerror=()=>{clearTimeout(timer);resolve(img.naturalWidth>0)}
-   img.src='https://coverartarchive.org/release/'+edition.release+'/front-250'
+   const img=new Image(),timer=setTimeout(()=>resolve(false),7500)
+   img.onerror=()=>{img.onerror=null;img.src='https://coverartarchive.org/release/'+edition.release+'/front-250'};img.onload=()=>{clearTimeout(timer);resolve(img.naturalWidth>0)}
+   img.src=editionURL53(t,edition.release)
   })
   if(ok)return edition
  }
@@ -149,7 +184,7 @@ async function inspect51(t,force=false){
    if(audioHit&&audioHit.confidence>=(best?.confidence||0)){
     rows=viable;best=audioHit
     if(best.confidence>=95){
-     const covered=await coveredEdition52(audioHit,t.album)
+     const covered=await coveredEdition52(audioHit,t.album,t)
      if(covered)best={...audioHit,...covered}
      else {
      const editions=await lookup51(t,{...audioHit,duration:fp.duration})
@@ -190,6 +225,11 @@ async function runRecognition(epoch,requested=false){
  try{
   await statusCheck51()
   note51('Lendo metadados…')
+  for(const t of tracks.filter(t=>t.release&&!t.picture&&!t.folderArt&&!t.manual&&!t.tried53).slice(0,3)){
+   if(epoch!==libraryEpoch||document.hidden)break
+   t.tried53=true
+   await autoCover51(t,t).catch(()=>{})
+  }
   await scanTags(epoch)
   const todo=tracks.filter(t=>pending51(t)&&(requested||Date.now()-Number(t.matchAt||0)>86400000)).slice(0,requested?30:10)
   const refs=todo.some(t=>parseName51(t).generic)?tracks.filter(t=>reference51(t)&&!todo.includes(t)&&!signatures51.has(t.id)).slice(0,requested?40:6):[]
@@ -206,6 +246,7 @@ async function runRecognition(epoch,requested=false){
   }
   note51(done+' analisadas · '+matched+' identificadas automaticamente')
   if(requested&&$('dialog[open] #progress51'))center51()
+  if(done&&!current&&!$('dialog[open]')&&view==='all'){const y=scrollY;navigate(view);scrollTo(0,y)}
   if(done&&!current&&!$('dialog[open]')&&view==='home')main.innerHTML=home50()
  }catch(e){note51(e.message)}finally{active51=false}
 }

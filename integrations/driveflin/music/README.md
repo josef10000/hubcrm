@@ -51,3 +51,9 @@ No Worker hub-media-pilot, configure ACOUSTID_CLIENT como segredo com a chave do
 A aplicação automática exige uma correspondência inequívoca com pontuação de pelo menos 95. De 75 a 94, revise a sugestão. Edições manuais têm prioridade. A análise em segundo plano depende da aba aberta, do perfil proprietário ativo, do modo privado desligado e da economia de dados desativada. Para limitar o tráfego, a análise automática tem orçamento de 45 MB e a manual de 250 MB. Arquivos acima de 32 MB ficam fora da análise de áudio.
 
 Execute test-recognition.mjs com as amostras locais indicadas no script. Execute test-matching-api.mjs apenas com banco descartável, pois o teste edita uma faixa.
+
+### Atualização com a aba aberta
+
+Com o responsável conectado, a aba em primeiro plano, reprodução pausada e economia de dados e modo privado desligados, o Music consulta o estado a cada 90 segundos. A consulta ao Drive é incremental quando possível, com intervalo mínimo de cinco minutos entre verificações automáticas bem-sucedidas. Novas faixas da primeira página entram na lista sem reiniciar o player. A identificação usa as edições associadas à gravação e procura uma imagem que carregue. A edição escolhida pode ser uma coletânea. A capa é salva pelo aplicativo e não altera o arquivo do Drive.
+
+O teste test-cover-session.mjs exige o ambiente local descartável na porta 8802 e uma faixa de teste chamada Teste sem edição manual. Verifica a persistência após recarregar a página usando o login do responsável.

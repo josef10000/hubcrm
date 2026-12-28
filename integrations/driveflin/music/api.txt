@@ -18,6 +18,11 @@
    if(!access||(!read&&body.profile!==access.id))return error('Selecione um perfil.',403)
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
    if(rules?.paused)return error('Perfil pausado.',403)
+   if(action==='updates53'&&!read&&device.owner){
+    const last=await status()
+    if(c.env.GDRIVE_REFRESH_TOKEN&&(!last||now-last.at>300000))await scanMusic(c.env)
+    return c.json(await status()||{})
+   }
    if(action==='library'){
     const report=await status()
     if(!body.offset&&url.protocol==='https:'&&c.env.GDRIVE_REFRESH_TOKEN&&(!report||now-report.at>(report.ok&&report.count?900000:60000)))c.executionCtx.waitUntil(scanMusic(c.env,!report?.count).catch(()=>{}))
@@ -130,6 +135,13 @@
     const result=await q("INSERT INTO Config VALUES('MusicParty30',json_array(?)) ON CONFLICT(Key) DO UPDATE SET Value=json_insert(Value,'$[#]',?) WHERE json_array_length(Value)<100",track,track).run()
     if(!result.meta.changes)return error('A fila chegou a 100 faixas.',409)
     return c.json({ok:true})
+   }
+   if(action==='edition53'&&read){
+    const id=String(url.searchParams.get('release')||'')
+    if(!/^[0-9a-f-]{36}$/.test(id)||(!device.owner&&JSON.parse(row.meta).release!==id))return error('Edição inválida.',400)
+    const image=await fetch('https://coverartarchive.org/release/'+id+'/front-250',{signal:AbortSignal.timeout(7500)})
+    if(!image.ok||!/^image\/(jpeg|png|webp)$/i.test(image.headers.get('content-type')||''))return error('Sem capa.',404)
+    return new Response(image.body,{headers:{'Content-Type':image.headers.get('content-type')!,'Cache-Control':'private,max-age=86400','X-Content-Type-Options':'nosniff'}})
    }
    if(action==='picture'&&read){
     const image=await q("SELECT Value FROM Config WHERE Key=?",'MusicArt50:'+row.id).first<string>('Value')

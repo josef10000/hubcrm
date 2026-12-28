@@ -102,7 +102,9 @@ async function openProfile(p){
   else if(view==='search')$('#filter')?.oninput?.()
   else if(view==='home'||view==='all'){const y=scrollY;navigate(view);scrollTo(0,y)}
  }
- if(onlineMode&&me.owner&&!privateM&&!navigator.connection?.saveData)runRecognition(epoch)
+ if(onlineMode&&me.owner&&!privateM&&!navigator.connection?.saveData){
+  watch53(epoch,data.report?.at||0,true)
+ }
  if(onlineMode&&!privateM)api('weather',{}).then(v=>weather=v).catch(()=>{})
 }
 function startApp(){
@@ -126,7 +128,7 @@ function startApp(){
 }
 function cover(t){
  if(t.album==='Entre Sol e Neon'&&!picture50(t)&&!t.release)return '<div class="cover sessions30" aria-hidden="true"></div>'
- const url=picture50(t)||(/^[a-f0-9-]{36}$/.test(t.release)?'https://coverartarchive.org/release/'+t.release+'/front-250':'')
+ const url=picture50(t)||(/^[a-f0-9-]{36}$/.test(t.release)?editionURL53(t,t.release):'')
  return '<div class="cover" style="--h:'+hue(t.album||t.title)+'"><span>♫</span>'+(url?'<img loading="lazy" alt="" src="'+esc(url)+'">':'')+'</div>'
 }
 function song(t,n,queued=false){
@@ -455,7 +457,7 @@ function edit(t,data=t){
  }
 }
 async function scanTags(epoch){
- for(const t of tracks.filter(t=>(!t.tagScan||!t.picture)&&['mp3','flac','m4a'].includes(t.ext)&&t.bytes<70000000).slice(0,12)){
+ for(const t of tracks.filter(t=>!t.manual&&!t.inspected&&!sessionStorage.getItem('tag-attempt:'+t.id)&&(!t.tagScan||!t.picture)&&['mp3','flac','m4a'].includes(t.ext)&&t.bytes<70000000).slice(0,12)){
   await new Promise(resolve=>setTimeout(resolve,1700))
   if(epoch!==libraryEpoch||document.hidden||!onlineMode||privateM)return
   if(t.manual||t.inspected||(t.tagScan&&t.picture)||!audio.paused||sessionStorage.getItem('tag-attempt:'+t.id))continue
