@@ -138,3 +138,13 @@ dialog.blind50::backdrop{background:#09090b}
 body:has(dialog.blind50[open]) footer{visibility:hidden}
 .cover img{min-width:0;min-height:0}
 @media(max-width:750px){.feature50 .row{gap:8px}.feature50 .row button{padding:9px 10px}.feature50 h1{font-size:2rem}dialog.stage .close{z-index:6}}
+
+.imports54{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
+.imports54 progress{width:100%;height:8px;border:0;border-radius:8px;overflow:hidden;accent-color:#86ebd5}
+.imports54 progress::-webkit-progress-bar{background:#ffffff18}
+.imports54 progress::-webkit-progress-value{background:linear-gradient(90deg,#63c7c1,#b1f6d7)}
+.imports54 p,.imports54 ul{margin:0}
+.imports54 small{color:#bbb8c7;line-height:1.5}
+.imports54 summary{cursor:pointer;padding:10px 0;font-weight:650;border-top:1px solid #ffffff1f}
+.imports54 li{padding:6px 0}
+.imports54 li small{display:block}

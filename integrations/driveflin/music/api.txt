@@ -18,6 +18,13 @@
    if(!access||(!read&&body.profile!==access.id))return error('Selecione um perfil.',403)
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
    if(rules?.paused)return error('Perfil pausado.',403)
+   if(action==='imports54'&&!read&&device.owner&&!rules?.hidden){
+    const rows=(await q("SELECT id,title,artist,album,ext,bytes,json_object('title',coalesce(json_extract(meta,'$.title'),title),'artist',coalesce(json_extract(meta,'$.artist'),artist),'manual',json_extract(meta,'$.manual'),'batchState',json_extract(meta,'$.batchState'),'duration',json_extract(meta,'$.duration'),'audio54',json_extract(meta,'$.audio54')) meta FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC LIMIT 5000",limited).all()).results
+    const status=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicStatus54'").first('Value')||'{}'))
+    const use=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicBudget54'").first('Value')||'{}'))
+    const today=use.day===new Date().toISOString().slice(0,10)?use.runs:0
+    return c.json({rows,status,today})
+   }
    if(action==='updates53'&&!read&&device.owner){
     const last=await status()
     if(c.env.GDRIVE_REFRESH_TOKEN&&(!last||now-last.at>300000))await scanMusic(c.env)

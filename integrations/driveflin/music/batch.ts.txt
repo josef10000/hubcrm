@@ -1,0 +1,170 @@
+const origin54='https://music.hubsymples.com.br'
+async function ticket54(env:any,id:string,expires:string){
+ const bytes=new TextEncoder()
+ const key=await crypto.subtle.importKey('raw',bytes.encode(env.MEDIA_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+ const sig=await crypto.subtle.sign('HMAC',key,bytes.encode(JSON.stringify(['music54',id,expires])))
+ return expires+'.'+btoa(String.fromCharCode(...new Uint8Array(sig)))
+}
+async function stream54(c:any,id:string){
+ const ticket=c.req.header('X-Task54')||'',expiry=ticket.split('.')[0]
+ if(!c.env.MEDIA_KEY||!/^\d{13}$/.test(expiry)||+expiry<Date.now()||ticket!==await ticket54(c.env,id,expiry))return c.notFound()
+ const token=await new GoogleDrive(c.env).getAccessToken()
+ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+token}})
+ if(!r.ok||Number(r.headers.get('content-length'))>32000000)return c.notFound()
+ return new Response(r.body,{headers:{'Content-Type':'application/octet-stream','Cache-Control':'no-store'}})
+}
+async function browser54(env:any,work:(run:(id:string)=>Promise<any>)=>Promise<void>){
+ const binding=env.BROWSER54,base='https://fake.host/v1/devtools/browser'
+ const launch=await binding.fetch(base+'?keep_alive=30000',{method:'POST'})
+ if(!launch.ok)throw Error('Browser '+launch.status)
+ const {sessionId}=await launch.json()
+ const ws=(await binding.fetch(base+'/'+sessionId,{headers:{Upgrade:'websocket'}})).webSocket
+ if(!ws)throw Error('Browser WS')
+ ws.accept()
+ let n=0,session=''
+ const stop=Date.now()+38000
+ const send=(method:string,params:any={})=>new Promise<any>((resolve,reject)=>{
+  const id=++n
+  const timeout=setTimeout(()=>reject(Error('Tempo '+method)),Math.max(1,stop-Date.now()))
+  const receive=(e:any)=>{
+   const v=JSON.parse(e.data)
+   if(v.id!==id)return
+   clearTimeout(timeout);ws.removeEventListener('message',receive)
+   if(v.error)reject(Error(method));else resolve(v.result)
+  }
+  ws.addEventListener('message',receive)
+  ws.send(JSON.stringify({method,params,id,sessionId:session||undefined}))
+ })
+ const timer=setTimeout(()=>{try{ws.send(JSON.stringify({id:99999,method:'Browser.close'}))}catch{}},40000)
+ try{
+  const {targetId}=await send('Target.createTarget',{url:'about:blank'})
+  session=(await send('Target.attachToTarget',{targetId,flatten:true})).sessionId
+  await send('Page.navigate',{url:origin54+'/batch54'})
+  const evaluate=async(expression:string)=>{
+   const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})
+   if(r.exceptionDetails)throw Error('Análise '+String(r.exceptionDetails.exception?.description||'').split('\n')[0].slice(0,55))
+   return r.result.value
+  }
+  let ready=false
+  for(let i=0;i<15&&!ready;i++){
+   await new Promise(ok=>setTimeout(ok,350))
+   ready=await evaluate("typeof analyse54==='function' && typeof jsmediatags==='object'").catch(()=>false)
+  }
+  if(!ready)throw Error('Página de análise')
+  await work(async id=>{
+   if(Date.now()>stop-4500)throw Error('Tempo de lote')
+   const token=await ticket54(env,id,String(Date.now()+30000))
+   return evaluate('analyse54('+JSON.stringify(id)+','+JSON.stringify(token)+')')
+  })
+ }finally{
+  clearTimeout(timer)
+  try{ws.send(JSON.stringify({id:99998,method:'Browser.close'}));ws.close()}catch{}
+ }
+}
+const clean54=(s:any)=>String(s||'').replace(/\s*[(\[]?(?:(?:official )?(?:music video|audio|lyrics|video)|clipe oficial|320kbps|1080p)[)\]]?\s*$/i,'').trim().slice(0,180)
+const norm54=(s:any)=>clean54(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'')
+async function identify54(env:any,t:any,a:any){
+ const old=JSON.parse(t.meta),m:any={}
+ const title=clean54(old.title||a.title||t.title),artist=String(old.artist||a.artist||t.artist||'').trim()
+ const known=!!(artist&&title&&!/^(audio|track|faixa|musica|download)?[ _-]*\d+$/i.test(title))
+ for(const k of ['artist','title','album','year','genre','duration'])if(a[k]&&!old[k])m[k]=String(a[k]).trim().slice(0,180)
+ if(known&&!old.title)m.title=title
+ let release=old.release,score=0,source='',hits:any[]=[]
+ // The built-in album has its own cover in cover(t). It needs no public lookup.
+ const builtIn=artist==='Symples Sessions'&&(old.album||a.album||t.album)==='Entre Sol e Neon'
+ const needsArt=!builtIn&&!old.picture&&!a.picture&&!old.folderArt
+ const headers={'User-Agent':'SymplesMusic/54 (https://music.hubsymples.com.br)'}
+ if(!old.recording&&a.fp&&env.ACOUSTID_CLIENT&&(!known||needsArt)){
+  try{
+  const body=new URLSearchParams({client:env.ACOUSTID_CLIENT.trim(),...(env.ACOUSTID_USER?{user:env.ACOUSTID_USER.trim()}:{}),duration:String(a.duration),fingerprint:a.fp,meta:'recordings releases',format:'json'})
+  const r=await fetch('https://api.acoustid.org/v2/lookup',{method:'POST',headers,body,signal:AbortSignal.timeout(6000)})
+  if(!r.ok)throw Error('AcoustID '+r.status)
+  const data:any=await r.json()
+  if(data.status!=='ok')throw Error('AcoustID indisponível')
+  hits=data.results.flatMap((h:any)=>(h.recordings||[]).map((x:any)=>({id:x.id,title:x.title,artist:x.artists?.map((y:any)=>y.name).join(', '),score:Math.round(h.score*100),releases:x.releases||[]})))
+  source='AcoustID'
+  }catch(e){if(!known)throw e}
+ }
+ if(!hits.length&&known&&!old.recording&&needsArt){
+  const q=encodeURIComponent('recording:"'+title.replace(/"/g,'')+'" AND artist:"'+artist.replace(/"/g,'')+'"')
+  const r=await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=6&query='+q,{headers,signal:AbortSignal.timeout(6000)})
+  if(!r.ok)throw Error('MusicBrainz '+r.status)
+  hits=(await r.json<any>()).recordings.map((x:any)=>({...x,artist:x['artist-credit']?.map((y:any)=>y.name).join(', '),score:Math.abs(x.length/1000-a.duration)<=3?+x.score:0}))
+  source='MusicBrainz'
+ }
+ hits.sort((x,y)=>y.score-x.score)
+ const h=hits[0]
+ const ok=h&&h.id&&h.title&&h.artist&&h.score>=90&&!hits.some(y=>y.id!==h.id&&y.score>=h.score-4)&&(!known||norm54(title)===norm54(h.title)&&norm54(artist)===norm54(h.artist))
+ if(ok){
+  score=h.score
+  Object.assign(m,{title:h.title,artist:h.artist,recording:h.id,confidence:String(score),matchSource:source,matchStatus:'applied',matchAt:String(Date.now())})
+ }
+ let jpeg=a.picture
+ if(needsArt){
+  const editions=release?[{id:release,title:old.album}]:ok?h.releases||[]:[]
+  for(const e of editions.slice(0,4)){
+   if(!/^[a-f0-9-]{36}$/.test(e.id)||((old.album||a.album)&&norm54(old.album||a.album)!==norm54(e.title)))continue
+   const r=await fetch('https://coverartarchive.org/release/'+e.id+'/front-250',{signal:AbortSignal.timeout(5500)})
+   if(r.status===429||r.status>=500)throw Error('Capas '+r.status)
+   if(!r.ok||!r.headers.get('content-type')?.includes('image/jpeg')){await r.body?.cancel();continue}
+   const bytes=new Uint8Array(await r.arrayBuffer())
+   if(bytes.length>136000)continue
+   let binary=''
+   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.slice(i,i+8192))
+   jpeg=btoa(binary);m.release=e.id;m.album=e.title;break
+  }
+ }
+ const match=ok||old.recording||known&&(!hits.length||old.picture||jpeg)
+ m.batchState=match?'done':'review'
+ m.attempts54=null
+ m.retry54=null
+ m.scanVersion54=2
+ if(!a.fp&&!match)throw Error('Áudio sem assinatura')
+ if(!old.recording&&ok&&!m.album&&h.releases?.length===1){
+  const edition=h.releases[0]
+  if(edition.title&&!old.album&&!a.album)m.album=edition.title
+ }
+ if(a.fp){
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(a.fp))
+  m.audio54=btoa(String.fromCharCode(...new Uint8Array(hash)))
+ }
+ return {m,jpeg}
+}
+async function batch54(env:any){
+ const db=env.DB,q=(sql:string,...args:any[])=>db.prepare(sql).bind(...args)
+ const now=Date.now(),day=new Date().toISOString().slice(0,10)
+ const rows=(await q("SELECT * FROM MusicTrack WHERE bytes BETWEEN 1 AND 32000000 AND json_extract(meta,'$.manual') IS NULL AND (json_extract(meta,'$.batchState') IS NULL OR (json_extract(meta,'$.attempts54')>=3 AND json_extract(meta,'$.scanVersion54') IS NULL)) AND coalesce(json_extract(meta,'$.retry54'),0)<? ORDER BY added DESC LIMIT 6",now).all()).results
+ if(!rows.length||!env.BROWSER54||!env.MEDIA_KEY)return
+ const budget=await q("INSERT INTO Config VALUES('MusicBudget54',json_object('day',?,'runs',1,'at',?)) ON CONFLICT(Key) DO UPDATE SET Value=json_object('day',?,'runs',CASE WHEN json_extract(Value,'$.day')=? THEN json_extract(Value,'$.runs')+1 ELSE 1 END,'at',?) WHERE json_extract(Value,'$.at')<? AND (json_extract(Value,'$.day')<>? OR json_extract(Value,'$.runs')<7)",day,now,day,day,now,now-90000,day).run()
+ if(!budget.meta.changes)return
+ let done=0,stage='iniciando'
+ const report=()=>q("INSERT OR REPLACE INTO Config VALUES('MusicStatus54',?)",JSON.stringify({at:Date.now(),done,stage})).run()
+ await report()
+ try{
+  await browser54(env,async run=>{
+   for(const t of rows){
+    if(Date.now()-now>30000)break
+    const old=JSON.parse(t.meta)
+    try{
+     const a=await run(t.id)
+     const {m,jpeg}=await identify54(env,t,a)
+     const jobs=[]
+     if(!old.picture&&!old.folderArt&&jpeg?.startsWith('/9j/')&&jpeg.length<185000){
+      m.picture=String(Date.now())
+      jobs.push(q("INSERT OR REPLACE INTO Config SELECT ?,? WHERE EXISTS(SELECT 1 FROM MusicTrack WHERE id=? AND meta=? AND bytes=?)",'MusicArt50:'+t.id,jpeg,t.id,t.meta,t.bytes))
+     }
+     jobs.push(q("UPDATE MusicTrack SET meta=json_patch(meta,?) WHERE id=? AND meta=? AND bytes=?",JSON.stringify(m),t.id,t.meta,t.bytes),q("INSERT OR REPLACE INTO Config VALUES('MusicRevision30',?)",crypto.randomUUID()))
+     const saved=await db.batch(jobs);if(saved[saved.length-2].meta.changes)done++
+    }catch(e){
+     stage=String(e).slice(0,90)
+     const attempts=Number(old.attempts54||0)+1
+     await q("UPDATE MusicTrack SET meta=json_patch(meta,?) WHERE id=? AND meta=?",JSON.stringify({scanVersion54:2,attempts54:attempts,retry54:Date.now()+900000*attempts,...(attempts>=3?{batchState:'review'}:{})}),t.id,t.meta).run()
+     if(stage.includes('Tempo'))break
+    }
+    await new Promise(ok=>setTimeout(ok,1100))
+   }
+  })
+  if(stage==='iniciando')stage='concluído'
+ }catch(e){stage=String(e).slice(0,90)}
+ await report()
+}

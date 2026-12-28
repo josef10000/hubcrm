@@ -16,9 +16,9 @@ function finger51(samples){
   worker.postMessage(samples,[samples.buffer])
  })
 }
-async function fingerprint51(t){
+async function fingerprint51(t,blob){
  if(t.bytes>32000000)throw Error('Análise limitada a arquivos de até 32 MB.')
- const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id))
+ const res=blob?new Response(blob):await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id))
  if(!res.ok)throw Error('Falha ao ler o Drive.')
  const input=await res.arrayBuffer()
  if(input.byteLength>32000000)throw Error('Arquivo muito grande para análise local.')
@@ -142,7 +142,16 @@ async function watch53(epoch,last,first=false){
     if(epoch!==libraryEpoch)return
     last=r.at
     const added=data.rows.filter(t=>!byId.has(t.id)).map(t=>({...t,...JSON.parse(t.meta||'{}')}))
-    if(added.length){
+    let changed=false
+    for(const row of data.rows){
+     const currentRow=byId.get(row.id)
+     if(!currentRow||currentRow.manual||row.meta===currentRow.meta)continue
+     const meta=JSON.parse(row.meta||'{}')
+     if(!meta.batchState)continue
+     Object.assign(currentRow,row,meta)
+     changed=true
+    }
+    if(added.length||changed){
      for(const t of added)byId.set(t.id,t)
      tracks.unshift(...added)
      if(!current&&!$('dialog[open]')&&['home','all'].includes(view))navigate(view)

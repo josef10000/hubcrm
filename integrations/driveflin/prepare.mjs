@@ -25,7 +25,7 @@ src = src
   )
   .replace(
     "ctx.waitUntil(withPersistedVars(rawEnv, ctx).then((env) => runSync(env)));",
-    "if(rawEnv.ADMIN_PASSWORD && rawEnv.ADMIN_PASSWORD.length>=20)ctx.waitUntil(scheduled9(rawEnv));",
+    "if(rawEnv.ADMIN_PASSWORD && rawEnv.ADMIN_PASSWORD.length>=20)ctx.waitUntil(scheduled9(rawEnv,event.cron));",
   )
   .replace('ServerName: "DriveFlin",', 'ServerName: "Hub Media · DriveFlin",')
   .replace(
@@ -402,7 +402,7 @@ writeFileSync(
   "wrangler.toml",
   read("wrangler.toml").replace(
     "[[d1_databases]]",
-    '[triggers]\ncrons = ["17 */6 * * *"]\n\n[[d1_databases]]',
+    '[browser]\nbinding = "BROWSER54"\n[triggers]\ncrons = ["17 */6 * * *","*/15 * * * *"]\n\n[[d1_databases]]',
   ),
 );
 // Distinguish upstream errors from a valid response with no matching title.
@@ -417,10 +417,15 @@ writeFileSync(
   "src/index.ts",
   read("src/index.ts") +
     `
-async function scheduled9(rawEnv:Bindings){
+${musicFile("batch.ts.txt")}
+async function scheduled9(rawEnv:Bindings,cron:string){
  const env=await connectedEnv(rawEnv);
  if(!env.GDRIVE_REFRESH_TOKEN)return;
  await cinemaSchema(env.DB);
+ if(cron!=="17 */6 * * *"){
+  try{await scanMusic(env)}finally{await batch54(env)}
+  return
+ }
  const quota=await playQuota(env);
  if(quota?.limit && quota.usage!=null)await env.DB.prepare("INSERT OR REPLACE INTO PlayDaily VALUES(?,?,?)").bind(new Date(Date.now()-10800000).toISOString().slice(0,10),Number(quota.usage),Number(quota.limit)).run();
  await Promise.all([runSync({...env,CINEMA_INCREMENTAL:true}),scanMusic(env)]);

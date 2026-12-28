@@ -5,6 +5,8 @@ export function musicRoutes(){
  const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='app.js'?'\n'+musicFile('experience.js')+'\n'+musicFile('recognition.js'):''),type]])
  values.push(['/chromaprint.wasm',[readFileSync(new URL('./chromaprint/rusty_chromaprint_wasm_bg.wasm',import.meta.url),'base64'),'application/wasm']])
  for(const size of [192,512])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
+ values.push(['/batch54',['<!doctype html><script src="/tags.js"></script><script src="/batch54.js"></script>','text/html']])
+ values.push(['/batch54.js',[musicFile('recognition.js').split('function similarity51')[0]+'\n'+musicFile('batch-client.js'),'text/javascript']])
  return `
 const musicFiles:Record<string,[string,string]>=${JSON.stringify(Object.fromEntries(values))}
 app.use("*",async(c,next)=>{
@@ -12,6 +14,7 @@ app.use("*",async(c,next)=>{
  const music=url.hostname==='music.hubsymples.com.br'||url.hostname==='127.0.0.1'&&url.port==='8802'
  if(!music)return next()
  const path=url.pathname
+ if(path==="/task54"&&c.req.method==="GET")return stream54(c,url.searchParams.get("id")||"")
  if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
  if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
  // Throttle empty-catalog refreshes and anonymous aggregate playback diagnostics. No user data in the response.

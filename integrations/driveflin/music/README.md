@@ -57,3 +57,23 @@ Execute test-recognition.mjs com as amostras locais indicadas no script. Execute
 Com o responsável conectado, a aba em primeiro plano, reprodução pausada e economia de dados e modo privado desligados, o Music consulta o estado a cada 90 segundos. A consulta ao Drive é incremental quando possível, com intervalo mínimo de cinco minutos entre verificações automáticas bem-sucedidas. Novas faixas da primeira página entram na lista sem reiniciar o player. A identificação usa as edições associadas à gravação e procura uma imagem que carregue. A edição escolhida pode ser uma coletânea. A capa é salva pelo aplicativo e não altera o arquivo do Drive.
 
 O teste test-cover-session.mjs exige o ambiente local descartável na porta 8802 e uma faixa de teste chamada Teste sem edição manual. Verifica a persistência após recarregar a página usando o login do responsável.
+
+## Symples Music 54.0 — importação com o aplicativo fechado
+
+Acesse **Biblioteca → Importações** no perfil do responsável. O painel se atualiza a cada 30 segundos enquanto estiver visível. Exibe até 5.000 faixas recentes. Faixas incertas ficam em **Identificar músicas** para revisão. O controle de privacidade da sessão afeta a análise local. A tarefa agendada trabalha na pasta de música compartilhada do responsável mesmo sem sessões abertas.
+
+### Como funciona
+
+- O Worker verifica o Drive a cada 15 minutos. O agendamento anterior de seis horas mantém a sincronização do cinema. A fila usa o estado de cada faixa no D1 e dispensa um serviço de filas separado.
+- O navegador da Cloudflare lê o áudio e as etiquetas. Um endereço de arquivo exige um cabeçalho de acesso temporário, válido para uma única faixa por até 30 segundos. As credenciais do Drive ficam no Worker. Apenas a assinatura e a duração vão para o AcoustID. O MusicBrainz pode receber artista e título.
+- Cada lote tenta até seis faixas de no máximo 32 MB. O suporte aos codecs depende do Chromium da Cloudflare. Arquivos maiores precisam de revisão. A análise em segundo plano é adicional à análise local do navegador.
+- Resultados com 90% ou mais e sem conflito podem ser aplicados. Gravações com edições diferentes podem receber a capa de uma coletânea. A biblioteca prioriza a capa incorporada ou da pasta. Falhas técnicas repetidas seguem para revisão após três tentativas. Edições manuais são preservadas.
+- Assinaturas iguais dos primeiros 120 segundos sugerem possíveis duplicatas. Versões diferentes podem compartilhar a mesma introdução. A opção de reprodução preferida prioriza FLAC ou WAV e depois a taxa de bits estimada. Os originais ficam no Drive.
+
+### Orçamento e operação
+
+O Worker reserva até sete sessões por dia UTC com encerramento solicitado em 40 segundos e tempo de inatividade de 30 segundos. O teto teórico é 42 faixas ao dia, menor com atrasos e repetições. A fila permanece no D1 após a virada do dia. O orçamento é interno ao Music. Consumo de outros serviços na conta, requisições do Worker e operações no D1 têm cotas próprias. Consulte [preços do Browser Rendering](https://developers.cloudflare.com/browser-rendering/pricing/) e [limites do D1](https://developers.cloudflare.com/d1/platform/limits/).
+
+Use o binding BROWSER54 e os agendamentos definidos por prepare.mjs. O Worker requer a integração Google Drive já configurada, MEDIA_KEY e ACOUSTID_CLIENT. A página /batch54 contém apenas o analisador. O agendador usa o protocolo DevTools do navegador da Cloudflare. Para interromper o processamento, retire somente o cron de 15 minutos. Para voltar à versão anterior, remova também esse cron antes de implantar a tag retorno-antes-music-54. Os metadados persistidos permanecem no catálogo.
+
+Execute node test-batch54.mjs com Node 24 e node test-imports54.mjs com Chromium e Playwright. O primeiro usa SQLite em memória, respostas externas simuladas e orçamento acelerado. O segundo testa o painel com dados de exemplo. Nenhum dos testes altera a biblioteca.

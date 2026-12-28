@@ -155,6 +155,10 @@ function blind50(){
 async function action50(a,v,b,t){
  switch(a){
  case 'new50':modal('<h2>Criar</h2>'+row(btn('create','Playlist')+btn('smart50','Playlist inteligente')+btn('dj50','Sessão DJ')+btn('blend50','Mix em dupla')+btn('import','Importar M3U')));break
+ case 'preferred54':
+  if(!t)throw Error('Atualize a biblioteca para abrir a faixa.')
+  close();await playQueue([t],0);break
+ case 'imports54':await imports54();break
  case 'quality50':health50();break
  case 'lookup50':await lookup50();break
  case 'query50':$('#filter').value=v;$('#filter').oninput();break
@@ -242,3 +246,55 @@ document.addEventListener('drop',e=>{
 document.addEventListener('error',e=>{
  if(e.target instanceof HTMLImageElement&&e.target.closest('.cover'))e.target.remove()
 },true)
+
+function progress54(rows){
+ const groups=new Map(),pending=[],review=[],done=[],locked=[]
+ for(const r of rows){
+  const t={...r,...JSON.parse(r.meta)}
+  if(t.manual)locked.push(t)
+  else if(t.batchState==='done')done.push(t)
+  else if(t.batchState==='review'||!Number(t.bytes)||t.bytes>32000000)review.push(t)
+  else pending.push(t)
+  if(t.audio54){
+   if(!groups.has(t.audio54))groups.set(t.audio54,[])
+   groups.get(t.audio54).push(t)
+  }
+ }
+ const quality=t=>(['wav','flac'].includes(t.ext)?1e9:0)+Number(t.bytes)/Math.max(1,Number(t.duration)||1)
+ const copies=[...groups.values()].filter(g=>g.length>1).map(g=>g.sort((a,b)=>quality(b)-quality(a)))
+ return {pending,review,done,locked,copies}
+}
+async function imports54(){
+ const d=modal('<h2>Importações</h2><section class="imports54" aria-live="polite">Consultando o Drive…</section>'+row(btn('center51','Identificar músicas')+btn('sync','Sincronizar')))
+ const el=d.querySelector('section')
+ const epoch=libraryEpoch
+ let previous=''
+ async function refresh(){
+  if(epoch!==libraryEpoch||!d.open)return
+  try{
+   if(document.hidden)return
+   const {rows,status,today}=await call('imports54')
+   if(!d.open||epoch!==libraryEpoch)return
+   const {pending,review,done,locked,copies}=progress54(rows)
+   const total=rows.length,processed=total-pending.length
+   const name=t=>esc([t.artist,t.title].filter(Boolean).join(' · '))
+   const line=t=>'<li>'+name(t)+' <small>'+esc(t.ext.toUpperCase())+' · '+(t.bytes/1048576).toFixed(1)+' MB</small></li>'
+   const list=(title,list)=>'<details><summary>'+title+' · '+list.length+'</summary><ul>'+list.slice(0,50).map(line).join('')+'</ul></details>'
+   const html='<strong>'+processed+' de '+total+' faixas verificadas</strong><progress aria-label="Progresso das importações" value="'+processed+'" max="'+(total||1)+'"></progress>'+
+    '<p>'+done.length+' concluídas · '+locked.length+' manuais preservadas · '+pending.length+' na fila</p>'+
+    '<small>'+esc(status.at?new Date(status.at).toLocaleString('pt-BR')+' · '+status.stage:'Aguardando a primeira execução')+' · '+today+'/7 sessões hoje (UTC)</small>'+
+    (pending.length&&today>=7?'<p>Limite diário do Music atingido. A fila continua amanhã.</p>':'')+
+    list('A revisar',review)+list('Na fila',pending)+
+    '<details><summary>Possíveis duplicatas · '+copies.length+'</summary><p>Mesmo trecho de áudio. Preferência estimada pelo formato e pela taxa de bits. Os arquivos originais são preservados.</p>'+
+    copies.map(g=>'<strong>Preferida · '+name(g[0])+'</strong>'+btn('preferred54','Ouvir preferida',g[0].id)+'<ul>'+g.map(line).join('')+'</ul>').join('')+'</details>'+
+    '<small>Verificação do Drive a cada 15 minutos. Até 32 MB por faixa. Até 5.000 faixas recentes no painel e 50 exemplos por grupo.</small>'
+   if(html!==previous){
+    const open=[...el.querySelectorAll('details')].map(x=>x.open)
+    el.innerHTML=html;previous=html
+    el.querySelectorAll('details').forEach((x,i)=>x.open=!!open[i])
+   }
+  }catch(e){previous='';el.textContent=e.message}
+  finally{if(d.open)setTimeout(refresh,30000)}
+ }
+ await refresh()
+}
