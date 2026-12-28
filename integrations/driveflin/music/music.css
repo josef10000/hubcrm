@@ -744,3 +744,16 @@ dialog.stage.car120 .identity152 strong{font-size:clamp(22px,4vw,38px);white-spa
 dialog.stage.car120 .transport60{width:min(96%,620px);display:flex;justify-content:center}
 dialog.stage.car120 .transport60 button:first-child,dialog.stage.car120 .transport60 button:last-child{display:none}
 dialog.stage.car120.day500{background:#22242d;color:#fff}
+@media(min-width:971px){
+ body:has(header nav:not([hidden])){padding-left:0!important}
+ body:has(header nav:not([hidden])) header{display:flex;align-items:center;gap:12px;padding:10px 3vw}
+ body:not(.compact95) header nav:not([hidden]){position:static;display:flex;flex:1;flex-flow:row nowrap;align-items:center;justify-content:center;gap:4px;overflow:visible;width:auto;height:auto;padding:0;border:0;background:none}
+ body:not(.compact95) header nav>button[data-a]{flex-direction:row;justify-content:center;gap:7px;margin:0;padding:9px 12px;font-size:14px;border-radius:14px}
+ header nav button svg{width:17px;height:17px}
+ header #who{max-width:12vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+dialog.actions75[open]{width:min(370px,96vw);padding:16px}
+dialog.actions75[open] :is(.row,details)>button{min-height:44px;padding:9px 10px;font-size:14px}
+dialog.actions75[open] details{margin:0;border-top:1px solid var(--line)}
+dialog.actions75[open] summary{padding:13px 10px;font-size:14px}
+.filters501 summary{padding:14px 0;font-weight:600;cursor:pointer;color:var(--muted)}

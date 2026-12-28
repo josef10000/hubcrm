@@ -38,9 +38,9 @@ function home50(){
  const listened=tracksFor(unique(historyM.map(h=>h.track))).slice(0,6)
  const today400=new Date(),hour400=today400.getHours()
  const quick=[...new Map([...listened.slice(0,1),...albums.slice(today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
- return '<div class="home50">'+row(btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
- '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar')+btn('karaoke200','Karaokê'))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
- (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn("records","Ver tudo")+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
+ return '<div class="home50">'+row(btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
+ '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar'))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
+ (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
  '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+shelf60()+'</div>'
 }
 function find50(value){
@@ -174,7 +174,7 @@ async function action50(a,v,b,t){
  case 'imports54':await imports54();break
  case 'quality50':health50();break
  case 'lookup50':await lookup50();break
- case 'query50':$('#filter').value=v;$('#filter').oninput();break
+ case 'query50':$('.filters501').open=false;$('#filter').value=v;$('#filter').oninput();break
  case 'theme50':modal('<h2>Aparência</h2>'+row(['Clássico','OLED','Compacto','Contraste'].map((n,i)=>btn('themeSet50',n,['classic','oled','compact','contrast'][i],document.body.dataset.theme===['classic','oled','compact','contrast'][i]?'hot':'')).join('')));break
  case 'themeSet50':localStorage.setItem(journalKey75('theme403'),JSON.stringify(v));appearance50();close();if(view==='profile95')navigate('profile95');toast('Aparência atualizada');break
  case 'artist50':artist50(v);break
@@ -491,6 +491,13 @@ function panel75(d,parent){
    if(['recognize51','edit','tags','wave30','delSong'].includes(el.dataset.a))advanced.append(el)
   }
   if(advanced.children.length>1)r.after(advanced)
+  if(d.matches('.actions75')){
+   const discover=document.createElement('details')
+   discover.innerHTML='<summary>Explorar e compartilhar</summary>'
+   for(const el of r.querySelectorAll('[data-a=station50],[data-a=k300],[data-a=addParty30],a'))discover.append(el)
+   if(discover.children.length>1)r.after(discover)
+   title.textContent='Faixa'
+  }
  }
 }
 function journalKey75(k){return 'music75:'+profile.id+':'+k}
@@ -805,23 +812,10 @@ function layout95(){
 function page95(a,v){
  const color=saved75('identity')?.color
  document.body.style.setProperty('--personal',/^#[a-f0-9]{6}$/i.test(color)?color:'#ff846c')
- const nav=$('nav')
- nav.querySelector('.rail95')?.remove()
- const railButton=(action,label,d,info)=>'<button data-a="'+action+'" aria-current="'+(a===action)+'"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg><span>'+label+'</span><small>'+info+'</small></button>'
- const lists=Object.keys(state).filter(k=>k.startsWith('list-')&&state[k]?.name).map(k=>{
- const item=state[k],track=(item.ids||[]).map(id=>byId.get(id)).find(Boolean)
- return '<button class="mix251" aria-current="'+(a==='collection'&&k===v)+'" data-a="collection" data-v="'+esc(k)+'" title="'+esc(item.name)+'">'+(track?cover(track):'<i aria-hidden="true">♫</i>')+'<span>'+esc(item.name)+'</span></button>'
- }).join('')
- nav.insertAdjacentHTML('beforeend','<div class="rail95"><hr><strong>Sua coleção</strong>'+
- railButton('likes','Favoritas','M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z',likes.length)+
- railButton('offline','Downloads','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5','')+
- railButton('studio75','Sua sala','M4 10a8 8 0 0 1 16 0v9h-4v-8h4M4 11h4v8H4Z',current?'Ativa':'')+
- '<hr><button class="lists251" data-a="lists" aria-current="'+(a==='lists')+'">Playlists</button>'+lists+'</div>')
- if(matchMedia('(min-width:1100px)').matches&&window.caches)caches.open('downloads15').then(c=>c.keys()).then(keys=>{
- const count=nav.querySelector('[data-a="offline"] small')
- if(count)count.textContent=keys.filter(k=>new URL(k.url).pathname.startsWith('/_blob/')).length
- }).catch(()=>{})
- rail95()
+ for(const [key,label] of nav50){
+  const tab=document.querySelector('header nav [data-a="'+key+'"]')
+  if(tab)tab.ariaLabel=label
+ }
  if(a==='karaoke200'){render300(v);return true}
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
@@ -847,7 +841,6 @@ function act95(a,v,b,t){
   if(r.music===profile.id){rememberPage95(a,'');restore95(r);return true}
  }
  switch(a){
- case 'fold95':localStorage.setItem('fold95',document.body.classList.toggle('compact95')?'1':'0');break
  case 'disc95':{
   const n=(Number(saved75('disc'))+1)%8
   localStorage.setItem(journalKey75('disc'),String(n));b.closest('dialog').dataset.disc=n;toast(['Preto','Rubi','Azul','Cristal','Âmbar','Oceano','Pérola','Cor do álbum'][n]);break
@@ -930,30 +923,6 @@ function capsules95(){
  }
 }
 
-function rail95(){
- const nav=$('nav')
- if(!nav||!nav.querySelector('[data-a=home]'))return
- const width=Math.min(300,Math.max(188,+localStorage.getItem('width95')||220))
- document.body.style.setProperty('--side95',width+'px')
- nav.querySelector('.rail95')?.insertAdjacentHTML('beforeend','<details><summary>Ajustar largura</summary><label>Largura<input type="range" min="188" max="300" value="'+width+'" aria-label="Largura do menu"></label></details>')
- const range=nav.querySelector('.rail95 input')
- if(range)range.oninput=()=>{localStorage.setItem('width95',range.value);document.body.style.setProperty('--side95',range.value+'px')}
- if(!nav.querySelector('.fold95')){
-  nav.insertAdjacentHTML('afterbegin',btn('fold95','☰','','fold95'))
-  nav.querySelector('.fold95').ariaLabel='Recolher ou expandir menu'
-  for(const [k,s] of nav50)nav.querySelector('[data-a="'+k+'"]').ariaLabel=s
- }
- document.body.classList.toggle('compact95',localStorage.getItem('fold95')==='1')
- for(const b of nav.querySelectorAll('[data-a=collection]')){
-  b.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-symples-track'))e.preventDefault()}
-  b.ondrop=async e=>{
-   e.preventDefault()
-   const k=b.dataset.v,id=e.dataTransfer.getData('application/x-symples-track')
-   if(!byId.has(id)||!state[k])return
-   try{await persist(k,{...state[k],ids:unique([...state[k].ids,id])});toast('Salva em '+state[k].name)}catch(err){toast(err.message)}
-  }
- }
-}
 document.addEventListener('dragstart',e=>{
  const id=e.target.closest('main .song')?.dataset.track
  if(id)e.dataTransfer.setData('application/x-symples-track',id)
@@ -1048,7 +1017,7 @@ function enhance120(a,v){
   const run=input.oninput
   input.oninput=()=>{
    run()
-   const term=clean50(input.value.trim());$('#explore120').hidden=!!term
+   const term=clean50(input.value.trim());$('#explore120').hidden=!!term;const categories=main.querySelector('[data-a=group]')?.parentElement;if(categories)categories.hidden=!!term
    if(!term)return
    const matches=unique(tracks.map(t=>t.artist).filter(n=>n&&clean50(n).includes(term))).slice(0,5)
    $('#results').insertAdjacentHTML('afterbegin',row(matches.map(n=>btn('artist50',n,n)).join('')+Object.keys(state).filter(k=>k.startsWith('list-')&&clean50(state[k].name).includes(term)).slice(0,5).map(k=>btn('collection',state[k].name,k)).join('')))

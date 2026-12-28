@@ -240,7 +240,7 @@ function render120(a,v){
  }else if(a==='search'){
  main.innerHTML='<h1>Buscar</h1><input type="search" id="filter" placeholder="Faixa, artista, gênero ou álbum" aria-label="Buscar na biblioteca">'+grid(['artist','album','genre','year'].map((k,j)=>tile('group',['Artistas','Álbuns','Gêneros','Anos'][j],k)))+'<div id="results"></div>'
  const filter=$('#filter');filter.insertAdjacentHTML('afterend','<p id="count75" aria-live="polite"></p>');filter.placeholder='Artista, faixa, letra ou filtro';filter.oninput=()=>{const found=filter.value.trim()?find50(filter.value):[];$('#count75').textContent=filter.value.trim()?found.length+' resultados':'';$('#results').innerHTML=filter.value.trim()?list(found):''};filter.focus()
- filter.insertAdjacentHTML('afterend',row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm','Com letra','Duplicadas','Sem artista','Sem álbum'].map(q=>btn('query50',q,q)).join('')))
+ filter.insertAdjacentHTML('afterend','<details class="filters501"><summary>Filtros rápidos</summary>'+row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm','Com letra','Duplicadas','Sem artista','Sem álbum'].map(q=>btn('query50',q,q)).join(''))+'</details>')
  }else if(a==='group'){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
  main.innerHTML=(v==='artist'&&state.following50?.length?row(state.following50.map(x=>btn('artist50','♥ '+x,x)).join('')):'')+'<h1>'+({artist:'Artistas',album:'Álbuns',genre:'Gêneros',year:'Anos'}[v])+'</h1>'+grid([...map].sort((a,b)=>a[0].localeCompare(b[0],'pt')).map(([k,n])=>tile('subset',k,JSON.stringify([v,k]),n+' faixas')))
@@ -253,7 +253,7 @@ function render120(a,v){
  main.innerHTML=hero('DNA MUSICAL',Math.round(historyM.reduce((s,h)=>s+h.seconds,0)/60)+' min','Tempo registrado nas últimas 3.000 reproduções deste perfil.',btn('top','Mais ouvidas'))+grid([...f].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>tile('subset',k,JSON.stringify(['artist',k]),Math.round(n/60)+' min')))+'<h2>Máquina do tempo</h2>'+field('day','Escolha uma data','','date')+'<section id="day"></section>'
  $('[name=day]').onchange=e=>$('#day').innerHTML=list(tracksFor(historyM.filter(h=>new Date(h.at).toLocaleDateString('sv-SE')===e.target.value).map(h=>h.track)))
  }else{
- let items=tracks,title='Biblioteca',extra=row(btn('karaoke200','Karaokê')+btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('manage75','Organizar'))
+ let items=tracks,title='Biblioteca',extra=row(btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('manage75','Organizar'))
  if(a==='subset'){const [key,val]=JSON.parse(v);if(key==='artist')return artist50(val);title=val;items=tracks.filter(t=>(t[key]||'Sem identificação')===val).sort((x,y)=>Number(x.number)-Number(y.number));extra=''}
  if(a==='collection'){const l=state[v];title=l.name;items=tracksFor(l.ids);extra=row(btn('rename','Renomear',v)+btn('delete','Excluir lista',v)+btn('export','Exportar M3U',v)+btn('copy95','Duplicar',v))}
  if(['recent','top','likes','weekly','monthly','never','forgotten'].includes(a)){title={weekly:'Sua semana',monthly:'Seu mês',never:'Para descobrir',likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}

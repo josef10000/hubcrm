@@ -570,15 +570,34 @@ async function event12(a, v, b) {
     case "quick12": {
       const film=item()
       if(!film)break
-      const info=[film.kind==="Episode"?"Episódio":"Filme",film.meta?.releaseDate?.slice(0,4),duration9(film)?Math.ceil(duration9(film)/60)+" min":""].filter(Boolean)
-      const action=(key,icon,label,next=false)=>button(key,icon251(icon)+"<span>"+esc(label)+"</span>"+(next?"<b aria-hidden='true'>›</b>":""),v)
-      const d=dialog('<small>'+esc(info.join(" · "))+'</small><h2 id="title403">'+esc(film.title)+'</h2><div class="main403">'+
-        button("play",icon("play")+(film.position?"Continuar":"Assistir"),v,"hot")+button("restart12","↺ Do começo",v)+'</div><div class="rows403">'+
-        action("detail","info","Detalhes",true)+action("like","heart",film.liked?"Remover da minha lista":"Minha lista")+
-        action("shelf9","folder","Listas e ocasiões",true)+action("done12","check","Marcar como assistido")+
-        action("hide12","hide","Retirar de Continue assistindo")+'</div>')
-      d.classList.add("pop12","quick403")
-      d.setAttribute("aria-labelledby","title403")
+      const action=(key,icon,label)=>button(key,icon251(icon)+"<span>"+esc(label)+"</span>",v)
+      const progress=Number(film.position)>0
+      const d=dialog('<div class="rows403">'+
+        button("play",icon("play")+(progress?"Continuar":"Assistir"),v)+
+        (progress?button("restart12","↺ Do começo",v):"")+
+        action("detail","info","Detalhes")+action("like","heart",film.liked?"Remover da minha lista":"Minha lista")+
+        action("shelf9","folder","Listas e ocasiões")+action("done12","check","Marcar como assistido")+
+        (progress?action("hide12","hide","Retirar de Continue assistindo"):"")+'</div>')
+      d.classList.add("pop12","quick403","anchor501")
+      d.ariaLabel="Opções de "+film.title
+      b.setAttribute("aria-expanded","true")
+      const place=()=>{
+        const r=b.getBoundingClientRect(),gap=8
+        const w=d.offsetWidth,h=d.offsetHeight
+        const x=r.right+gap+w<=innerWidth-gap?r.right+gap:r.left-gap-w>=gap?r.left-gap-w:r.right-w
+        const y=x===r.right-w?(r.bottom+h+2*gap<=innerHeight?r.bottom+gap:r.top-h-gap):r.top
+        d.style.left=Math.max(gap,Math.min(x,innerWidth-w-gap))+"px"
+        d.style.top=Math.max(gap,Math.min(y,innerHeight-h-gap))+"px"
+      }
+      place()
+      d.querySelector('[data-action]').focus({preventScroll:true})
+      window.addEventListener("resize",place)
+      window.addEventListener("scroll",place,true)
+      d.addEventListener("close",()=>{
+        window.removeEventListener("resize",place)
+        window.removeEventListener("scroll",place,true)
+        b.setAttribute("aria-expanded","false")
+      },{once:true})
       break
     }
     case "restart12":

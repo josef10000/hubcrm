@@ -38,7 +38,8 @@ try {
  await sheet.waitFor({timeout:3000})
  assert.equal(await sheet.locator(".rows403 button").count(),5)
  const bounds=await sheet.boundingBox()
- assert.ok(width>650?Math.abs(bounds.y+bounds.height/2-height/2)<6:Math.abs(bounds.y+bounds.height-height)<4)
+ assert.ok(bounds.width<=270&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width&&bounds.y+bounds.height<=height,JSON.stringify(bounds))
+ assert.equal(await sheet.locator('[data-action=restart12]').count(),0)
  await p.screenshot({path:'quick-'+width+'.png'})
  await p.keyboard.press("Escape")
  for(const action of ['user12' ,'hub12']){
@@ -48,6 +49,11 @@ try {
  assert.ok(await menu.evaluate(el=>{const actions=Array.from(el.querySelectorAll("[data-action]"),b=>b.dataset.action+"-"+b.dataset.id);return new Set(actions).size===actions.length}))
  assert.ok(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await p.screenshot({path:'play-'+width+'-'+action+'.png'})
+ if(action==='user12'){
+  assert.equal(await menu.locator('[data-action=agenda251]').count(),0)
+  await p.keyboard.press('Escape')
+  continue
+ }
  await menu.locator('[data-action=agenda251]').click()
  await p.locator('.schedule251 button').first().click()
  await p.locator('.ticket17 canvas').waitFor()
