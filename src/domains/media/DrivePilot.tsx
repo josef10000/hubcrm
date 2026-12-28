@@ -6,11 +6,15 @@ import { inspectPilot, pilotOrigin } from './pilotConnection';
 
 export default function DrivePilot({ scope }: { scope: string }) {
   const storage = 'hub-media-pilot:2:' + scope;
-  const [url, edit] = useState(() => pilotOrigin(localStorage.getItem(storage) || '')||symplesSites.play);
+  const [url, edit] = useState(() => {
+    const saved=pilotOrigin(localStorage.getItem(storage)||'')
+    return saved&&saved.endsWith('.workers.dev')?saved:symplesSites.play
+  });
   const [result, set] = useState<Awaited<ReturnType<typeof inspectPilot>>>();
   const [busy, wait] = useState(false);
   const [message, say] = useState('');
   const origin = pilotOrigin(url);
+  const proxy=origin==='https://hubsymples-filmes.vercel.app';
   async function check() {
     wait(true);
     say('Consultando o piloto…');
@@ -109,12 +113,13 @@ export default function DrivePilot({ scope }: { scope: string }) {
           <strong>02 · Google Drive</strong>
           <p>{result?.drive ? 'Credenciais presentes · valide o MP4' : 'Aguardando autorização'}</p>
           <p>Use uma conta dedicada. A autorização permite ler todo o Drive dessa conta.</p>
-          {origin && (
+          {proxy && <p>O acesso temporário mantém o Drive já conectado. A troca de conta usa o endereço OAuth cadastrado no Google.</p>}
+          {origin && !proxy && (
             <p>
               Redirecionamento OAuth <code className="block break-all select-all">{origin}/setup/google</code>
             </p>
           )}
-          {result && (
+          {result && !proxy && (
             <a
               className="text-primary-400"
               href={origin + '/setup/connect'}
@@ -132,7 +137,7 @@ export default function DrivePilot({ scope }: { scope: string }) {
             Cadastre o ID <code>pilot</code>, um nome e o ID da pasta com um MP4. Verifique antes de
             sincronizar.
           </p>
-          {result?.drive && (
+          {result?.drive && !proxy && (
             <div className="flex flex-wrap gap-3 text-primary-400">
               {[
                 ['/setup', 'Bibliotecas'],

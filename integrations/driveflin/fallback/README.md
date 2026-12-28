@@ -13,3 +13,5 @@ Em cada origem autorize o dispositivo novamente. No Hub temporário use Mídia �
 5. Só remova os aliases após migrar serviços agendados e instalações PWA.
 
 Rollback do código nos dois repositórios pela tag pre-domain-recovery-153. O proxy tem versionamento independente na Cloudflare. Restaure a versão anterior do proxy e do Worker junto com os projetos na Vercel se precisar desfazer a mudança.
+
+Integrações externas usam HUB_FROM_EMAIL e HUB_REPLY_TO_EMAIL para um remetente verificado no Resend, VITE_SAAS_WEBHOOK_URL para o Tracker, R2_PUBLIC_DOMAIN para os arquivos públicos e HUB_SECRETS_ORIGIN para a origem da chave de acesso. Não redirecione tokens para domínios de terceiros. Sem URL configurada, a sincronização do Tracker no alias temporário informa a pendência e mantém o cliente salvo.

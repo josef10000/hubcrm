@@ -392,7 +392,10 @@ export function useClients(opts: UseClientsOptions) {
 
       // Disparar Webhook para o SaaS de Rastreamento se houver código de integração configurado
       if (client.productType === 'saas_cobranca' && client.integrationCode) {
-        fetch(import.meta.env.VITE_SAAS_WEBHOOK_URL || 'https://tracker.hubsymples.com.br/api/crm-webhook', {
+        const webhook=import.meta.env.VITE_SAAS_WEBHOOK_URL || (window.location.origin==='https://hubsymples-central.vercel.app'?'':'https://tracker.hubsymples.com.br/api/crm-webhook')
+        if(!webhook)toast.warning('Cliente salvo. Configure o endereço do Tracker para sincronizar no acesso temporário.')
+        else fetch(webhook, {
+          redirect:'error',
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

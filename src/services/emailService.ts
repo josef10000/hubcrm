@@ -7,8 +7,8 @@ async function mailer(){
   return new Resend(key)
 }
 
-const FROM_EMAIL = 'Hub Symples <contato@contato.hubsymples.com.br>';
-const REPLY_TO_EMAIL = 'contato@hubsymples.com.br';
+const FROM_EMAIL = process.env.HUB_FROM_EMAIL || 'Hub Symples <contato@contato.hubsymples.com.br>';
+const REPLY_TO_EMAIL = process.env.HUB_REPLY_TO_EMAIL || 'contato@hubsymples.com.br';
 
 const TEMPLATE_IDS = {
   BOAS_VINDAS_SUBSCRIPTION: 'first-invoice-payment', 
