@@ -609,3 +609,4 @@ dialog.studio152 .head75 h2{margin:0;font-size:clamp(1rem,4.4vw,1.36rem)}
 .studio152>.head75+small{display:block;margin:8px 0}
 dialog.stage.room152[open]{overflow-x:clip}
 dialog.stage.room152.words95 .right152 .libretto151{width:100%;max-width:100%;min-width:0}
+dialog.room152 .verses151 button{transition:color 60ms linear}dialog.room152 .verses151 button[aria-current]{transition:none}

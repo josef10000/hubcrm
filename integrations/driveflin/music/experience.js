@@ -1216,7 +1216,7 @@ function parse151(text){
  }
  return rows.sort((a,b)=>a[2]-b[2])
 }
-function shift151(t){return Number(saved75('shift:'+t.id)??opts.offset??0)}
+function shift151(t){return Number(saved75('shift:'+t.id)??opts.offset??(t.lyrics?0:.2))}
 function mount151(d,t,line){
  const full=document.createElement('section')
  full.className='libretto151'
@@ -1237,7 +1237,7 @@ function mount151(d,t,line){
   if(n&&!privateM)try{localStorage.setItem(journalKey75('shift:'+t.id),JSON.stringify(shift))}catch{}
   ix=-2
  }
- adjust(0);minus.onclick=()=>adjust(-.2);plus.onclick=()=>adjust(.2)
+ adjust(0);minus.onclick=()=>adjust(-.1);plus.onclick=()=>adjust(.1)
  for(const ev of ['wheel','touchmove','keydown'])area.addEventListener(ev,()=>{hold=Date.now()+4500},{passive:true})
  follow.onclick=()=>{hold=0;ix=-2}
  area.textContent='Buscando letra…'
@@ -1276,13 +1276,15 @@ function mount151(d,t,line){
   if(!rows.length)return
   const time=audio.currentTime+shift
   if(!d.classList.contains('words95')){expanded=false;renderWords50(line,rows,time);return}
-  const next=rows.findLastIndex(r=>r[2]<=time),resume=hold&&Date.now()>=hold
+  let lo=0,hi=rows.length
+  while(lo<hi){const mid=(lo+hi)>>>1;if(rows[mid][2]<=time)lo=mid+1;else hi=mid}
+  const next=lo-1,resume=hold&&Date.now()>=hold
   if(next===ix&&expanded&&!resume)return
   if(resume)hold=0
   expanded=true
   area.querySelector('[aria-current]')?.removeAttribute('aria-current');ix=next
   const el=area.children[ix]
-  if(!el)return
+  if(!el){if(!hold)area.scrollTop=0;return}
   el.setAttribute('aria-current','true')
   if(!hold)area.scrollTo({top:el.offsetTop+el.clientHeight/2-area.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
  }

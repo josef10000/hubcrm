@@ -379,7 +379,7 @@ async function begin(n,offset=0,fade=0){
  if(ctx&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((n+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial)toast('Toque em reproduzir para iniciar.')})
- playerUI();if(wasStage){stage();for(const c of ['words95','frame75'])if(wasStage.includes(c))$('.stage[open]').classList.add(c)}
+ playerUI();if(wasStage){stage();for(const c of ['frame75'])if(wasStage.includes(c))$('.stage[open]').classList.add(c)}
 }
 function next(auto=false){
  if(auto&&sleepTracks120>0&&--sleepTracks120===0){audio.pause();toast('Sessão encerrada.');return}
@@ -478,13 +478,13 @@ function scenery(dialog,room){
 }
 function stage(){
  const t=current
- const d=modal(deck60(t)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><canvas width="560" height="64"></canvas><button data-a="words95" aria-pressed="false">Letras</button><p id="line"></p>'+transport60(),'stage'+(opts.vinyl?' vinyl':''))
+ const d=modal(deck60(t)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><canvas width="560" height="64"></canvas>'+(opts.vinyl?'':'<button data-a="words95" aria-pressed="false">Letras</button><p id="line"></p>')+transport60(),'stage'+(opts.vinyl?' vinyl':''))
  const canvas=d.querySelector('canvas'),paint=canvas.getContext('2d'),line=d.querySelector('#line')
- const tick151=mount151(d,t,line)
+ const tick151=line?mount151(d,t,line):null
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
- d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+btn('font50','Letra')+btn('controls30','Estúdio'))+'</details>')
+ d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row((opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+(opts.vinyl?'':btn('font50','Letra'))+btn('controls30','Estúdio'))+'</details>')
  layout152(d,t)
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
@@ -502,7 +502,7 @@ function stage(){
  d.querySelector('.elapsed60').textContent=fmt(audio.currentTime)
  d.querySelector('.total60').textContent=fmt(duration)
  needle.style.transform='rotate('+(duration?12+19*audio.currentTime/duration:0)+'deg)'
- tick151()
+ tick151?.()
  if(!opts.vinyl&&analyser&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  analyser.getByteFrequencyData(bins);d.style.setProperty("--beat",String(bins[3]/255));paint.clearRect(0,0,560,64)
  for(let j=0;j<70;j++){paint.fillStyle='hsl('+(j+310)+' 90% 75%)';const h=bins[j]/4;paint.fillRect(j*8,32-h/2,5,h)}
