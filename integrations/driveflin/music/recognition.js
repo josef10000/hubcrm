@@ -30,7 +30,13 @@ async function fingerprint51(t){
   let sum=0;for(const ch of channels)sum+=ch[i]
   samples[i]=Math.max(-32768,Math.min(32767,Math.round(sum/channels.length*32768)))
  }
+ const window52=samples.length>90*11025?samples.slice(0,90*11025):null
  const result=await finger51(samples)
+ if(window52){
+  // Keep a short-lived second window for borderline matches only.
+  result.recheck=()=>finger51(window52)
+  setTimeout(()=>delete result.recheck,45000)
+ }
  if(result.raw.length<32||new Set(result.raw).size<10)throw Error('Áudio sem informação suficiente para identificar.')
  result.duration=Math.round(decoded.duration)
  return result
@@ -163,6 +169,10 @@ async function coveredEdition52(hit,album,t){
  }
  return null
 }
+function unambiguous52(hit,rows,duration){
+ return !!hit?.recording&&hit.confidence>=90&&Math.abs(hit.seconds-duration)<=2&&
+  !rows.some(x=>x.recording!==hit.recording&&x.confidence>hit.confidence-6)
+}
 async function inspect51(t,force=false){
  const fallback=parseName51(t)
  const query={...t,...fallback}
@@ -183,6 +193,16 @@ async function inspect51(t,force=false){
    const audioHit=choose51(viable)
    if(audioHit&&audioHit.confidence>=(best?.confidence||0)){
     rows=viable;best=audioHit
+    if(best.confidence<95&&fp.recheck&&unambiguous52(best,viable,fp.duration)){
+     const second=await fp.recheck()
+     await sleep51(1100)
+     const check=await call('acoustic',{id:t.id,duration:fp.duration,fingerprint:second.compressed})
+     const repeat=check.sort((a,b)=>b.confidence-a.confidence)[0]
+     if(unambiguous52(repeat,check,fp.duration)&&best.recording===repeat.recording&&repeat.confidence>=95){
+      audioHit.source='AcoustID ×2 ('+best.confidence+'/'+repeat.confidence+')'
+      audioHit.confidence=repeat.confidence
+     }
+    }
     if(best.confidence>=95){
      const covered=await coveredEdition52(audioHit,t.album,t)
      if(covered)best={...audioHit,...covered}
@@ -232,7 +252,7 @@ async function runRecognition(epoch,requested=false){
   }
   const unknown=tracks.filter(t=>!t.manual&&parseName51(t).generic)
   await scanTags(epoch,unknown.slice(0,3))
-  const todo=tracks.filter(t=>pending51(t)&&(requested||Date.now()-Number(t.matchAt||0)>86400000)).sort((a,b)=>Number(parseName51(b).generic)-Number(parseName51(a).generic)).slice(0,requested?30:10)
+  const todo=tracks.filter(t=>pending51(t)&&(requested||(t.matchVersion!=='52'&&t.confidence>=90&&t.matchStatus==='pending')||Date.now()-Number(t.matchAt||0)>86400000)).sort((a,b)=>Number(parseName51(b).generic)-Number(parseName51(a).generic)).slice(0,requested?30:10)
   const refs=!external51&&todo.some(t=>parseName51(t).generic)?tracks.filter(t=>reference51(t)&&!todo.includes(t)&&!signatures51.has(t.id)).slice(0,requested?40:6):[]
   let size=0,done=0,matched=0
   for(const t of [...refs,...todo.filter(t=>parseName51(t).generic),...todo.filter(t=>!parseName51(t).generic)]){
@@ -247,7 +267,7 @@ async function runRecognition(epoch,requested=false){
    }catch(e){reviews51.set(t.id,{rows:[],warning:e.message})}
   }
   await scanTags(epoch)
-  note51(done+' analisadas · '+matched+' identificadas automaticamente')
+  note51('Faixas analisadas · '+done+'  |  Identificadas automaticamente · '+matched)
   if(requested&&$('dialog[open] #progress51'))center51()
   if(done&&!current&&!$('dialog[open]')&&view==='all'){const y=scrollY;navigate(view);scrollTo(0,y)}
   if(done&&!current&&!$('dialog[open]')&&view==='home')main.innerHTML=home50()
@@ -255,7 +275,7 @@ async function runRecognition(epoch,requested=false){
 }
 function center51(){
  const pending=tracks.filter(pending51)
- modal('<h2>Identificação automática</h2><p>Chromaprint local · MusicBrainz · AcoustID '+(external51?'com chave cadastrada':'indisponível')+'</p><p>A análise usa o áudio neste aparelho. O MusicBrainz recebe título e artista. Com a chave configurada, o AcoustID recebe duração e assinatura das faixas sem identificação segura.</p><p>'+esc(diagnostic51)+'</p><p id="progress51">'+esc(status51)+'</p>'+row(btn('scan51','Analisar lote','','hot'))+'<h3>Revisar · '+pending.length+'</h3>'+pending.slice(0,100).map(t=>btn('recognize51',t.title+' · '+(t.confidence>0?t.confidence+'%':'pendente'),t.id)).join('')+'<h3>Reconhecidas</h3>'+tracks.filter(t=>t.matchStatus==='applied').slice(0,50).map(t=>btn('more',t.title+' · '+t.matchSource,t.id)).join(''))
+ modal('<h2>Identificação automática</h2><p>Chromaprint local · MusicBrainz · AcoustID '+(external51?'com chave cadastrada':'indisponível')+'</p><p>A análise usa o áudio neste aparelho. O MusicBrainz recebe título e artista. Com a chave configurada, o AcoustID recebe duração e assinatura das faixas sem identificação segura.</p><p>'+esc(diagnostic51)+'</p><p id="progress51">'+esc(status51)+'</p>'+row(btn('scan51','Analisar lote','','hot'))+'<h3>Revisar · '+pending.length+'</h3>'+(pending.length?'<p>Escolha uma faixa para conferir as sugestões. A aplicação automática exige pelo menos 95% e uma correspondência sem conflito.</p>':'')+pending.slice(0,100).map(t=>btn('recognize51',t.title+' · '+(t.confidence>0?t.confidence+'%':'pendente'),t.id)).join('')+'<h3>Reconhecidas</h3>'+tracks.filter(t=>t.matchStatus==='applied').slice(0,50).map(t=>btn('more',t.title+' · '+t.matchSource,t.id)).join(''))
 }
 async function statusCheck51(manual=false){
  const status=await call('recognitionStatus')
@@ -283,7 +303,10 @@ async function identifyAction(a,v,t){
   if(!d.open)return true
   d.querySelector('section').innerHTML='<p>'+esc(result.fp?'Assinatura gerada no aparelho.':'Sem assinatura.')+' '+esc(result.warning)+'</p>'+(result.rows.length?'<p>Confira a edição antes de salvar.</p>':'<p>Nenhuma correspondência segura. '+(external51?'':'AcoustID ainda sem chave.')+'</p>')+result.rows.slice(0,12).map((x,i)=>btn('candidate51',[x.source,Math.min(x.confidence,result.best.confidence)+'%',x.artist,x.title,x.album,x.year].filter(Boolean).join(' · '),JSON.stringify([t.id,i]))).join('')+row(btn('edit','Editar manualmente',t.id))
  }
- if(a==='candidate51'){const [id,index]=JSON.parse(v);const item=byId.get(id),hit=reviews51.get(id)?.rows[index];if(hit&&item)edit(item,{...item,...hit})}
+ if(a==='candidate51'){const [id,index]=JSON.parse(v);const item=byId.get(id),hit=reviews51.get(id)?.rows[index];if(hit&&item){
+   const edition=hit.release?null:await coveredEdition52(hit,item.album,item)
+   edit(item,{...item,...hit,...edition})
+  }}
  return true
 }
 boot()

@@ -210,7 +210,7 @@
     if(data.error?.code===21)return error('AcoustID exige a chave de usuário ACOUSTID_USER.',502)
     if(data.error?.code===4)return error('Chave de aplicativo AcoustID inválida. Confira ACOUSTID_CLIENT na Cloudflare.',502)
     if(!res.ok||data.status!=='ok')return error('Consulta não aceita pelo AcoustID. Código '+String(data.error?.code||res.status),502)
-    return c.json((data.results||[]).slice(0,5).flatMap((m:any)=>(m.recordings||[]).slice(0,4).map((x:any)=>({recording:x.id,editions:(x.releases||[]).slice(0,24).map((r:any)=>({release:r.id,album:r.title})),title:x.title,artist:x.artists?.map((a:any)=>a.name).join(', '),confidence:Math.round(m.score*100),source:'AcoustID'}))))
+    return c.json((data.results||[]).slice(0,5).flatMap((m:any)=>(m.recordings||[]).slice(0,4).map((x:any)=>({recording:x.id,seconds:Number(x.duration||0),editions:(x.releases||[]).slice(0,24).map((r:any)=>({release:r.id,album:r.title})),title:x.title,artist:x.artists?.map((a:any)=>a.name).join(', '),confidence:Math.round(m.score*100),source:'AcoustID'}))))
    }
    if(action==='recognition'&&!read&&device.owner){
     const data=body.data||{},meta:Record<string,string>={}
@@ -223,10 +223,11 @@
     if(meta.release&&!/^[a-f0-9-]{36}$/.test(meta.release))delete meta.release
     meta.matchStatus=body.applied?'applied':'pending'
     meta.matchAt=String(now)
+    meta.matchVersion='52'
     meta.matchSource=String(data.source||'').slice(0,32)
     meta.confidence=String(Math.min(100,Math.max(0,+data.confidence||0)))
-    for(const k of ['matchStatus','matchAt','matchSource','confidence'])delete original[k]
-    await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(?,json_remove(meta,'$.matchStatus','$.matchAt','$.matchSource','$.confidence')) WHERE id=? AND json_extract(meta,'$.manual') IS NULL",JSON.stringify(meta),track),touchCatalog()])
+    for(const k of ['matchStatus','matchAt','matchSource','confidence','matchVersion'])delete original[k]
+    await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(?,json_remove(meta,'$.matchStatus','$.matchAt','$.matchSource','$.confidence','$.matchVersion')) WHERE id=? AND json_extract(meta,'$.manual') IS NULL",JSON.stringify(meta),track),touchCatalog()])
     return c.json({...meta,...original})
    }
    if(action==='identify'&&!read&&device.owner){
