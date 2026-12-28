@@ -15,3 +15,13 @@ Execute prepare.mjs do diretório pai na revisão indicada do DriveFlin e standa
 Na reprodução pelo responsável, o app tenta extrair tags de MP3, FLAC e M4A com uma leitura inicial limitada a 256 KiB. Desativa essa tentativa em modo privado ou com economia de dados. O preenchimento preserva campos editados. Para formatos com tags no fim do arquivo, use Ler tags. A recomendação combina hábitos, horário, dia da semana e chuva quando o serviço de clima de Carapicuíba responde.
 
 Para testar a sincronização, execute node test-sync.mjs a partir deste diretório com DRIVEFLIN_BUILD apontando para o clone preparado. A simulação usa SQLite em memória e não grava no Drive.
+
+## Music 30
+
+Salas e memórias reúne os ambientes visuais, a retrospectiva por dia, mês ou ano (até 3.000 registros), seleções por regras e a fila da casa. A fila é única por instalação. A leitura respeita o filtro familiar e a reprodução usa uma cópia da seleção no momento da abertura. Atualizar busca sugestões novas. Apenas o responsável pode esvaziar a fila.
+
+O menu de cada música permite analisar até 16 MB no navegador. O BPM é uma estimativa por autocorrelação dos ataques dos primeiros 90 segundos. O equalizador tem dez bandas e balanço. O envio da posição para retomada ocorre durante a reprodução a cada minuto e ao ocultar a página, exceto no modo privado ou offline.
+
+A página de entrada pode iniciar em segundo plano uma varredura de catálogo vazio após 15 minutos e uma amostra diária de leitura parcial de até cinco arquivos indexados. Só o painel do responsável recebe as contagens agregadas. O teste exige resposta HTTP 206 e 256 bytes. Não valida codecs nem reprodução completa. Para atualizar manualmente use Mídia → Symples Music → Sincronizar músicas.
+
+A coleção Entre Sol e Neon contém cinco instrumentais gerados com Sound para uso pessoal. A arte é CSS. Estes arquivos não foram classificados como domínio público.

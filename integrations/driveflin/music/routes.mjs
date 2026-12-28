@@ -13,7 +13,7 @@ app.use("*",async(c,next)=>{
  const path=url.pathname
  if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
  if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
- // Bootstrap a previously empty installation once, never return catalog data on public routes.
+ // Throttle empty-catalog refreshes and anonymous aggregate playback diagnostics. No user data in the response.
  if(path==='/'&&url.hostname==='music.hubsymples.com.br'&&c.env.DB){
   const env=c.env
   c.executionCtx.waitUntil((async()=>{
@@ -21,6 +21,21 @@ app.use("*",async(c,next)=>{
    if(row&&!JSON.parse(row).count&&Date.now()-JSON.parse(row).at>900000){
     const auth=await connectedEnv(env)
     if(auth.GDRIVE_REFRESH_TOKEN)await scanMusic(auth,true)
+   }else if(row&&JSON.parse(row).count){
+    const at=Date.now()
+    const lock=await env.DB.prepare("INSERT INTO Config VALUES('MusicProbeAt',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Value AS INTEGER)<?").bind(String(at),at-86400000).run()
+    if(!lock.meta.changes)return
+    const auth=await connectedEnv(env)
+    if(!auth.GDRIVE_REFRESH_TOKEN)return
+    const token=await new GoogleDrive(auth).getAccessToken()
+    const sample=await env.DB.prepare("SELECT id FROM MusicTrack ORDER BY added DESC LIMIT 5").all<{id:string}>()
+    let passed=0
+    for(const t of sample.results){
+     const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(t.id)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+token,Range:'bytes=0-255'}})
+     if(res.status===206&&res.headers.get('Content-Length')==='256'&&(await res.arrayBuffer()).byteLength===256)passed++
+     else await res.body?.cancel()
+    }
+    await env.DB.prepare("INSERT OR REPLACE INTO Config VALUES('MusicProbe',?)").bind(JSON.stringify({at,passed,total:sample.results.length})).run()
    }
   })().catch(()=>{}))
  }

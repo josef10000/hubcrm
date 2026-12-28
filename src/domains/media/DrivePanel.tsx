@@ -966,6 +966,7 @@ function Usage({ days }: { days: NonNullable<Data["daily"]> }) {
 }
 
 type MusicData = {
+ probe?:{at:number;passed:number;total:number}
  stats?:{plays:number;seconds:number}
  folder:string
  report?:{at:number;ok:boolean;incremental?:boolean}
@@ -1000,6 +1001,7 @@ function MusicPanel(){
  <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
  <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Arquivos vazios",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
  <p>{Array.from(new Set(tracks.map(t=>t.ext))).map(ext=>ext.toUpperCase()+" · "+tracks.filter(t=>t.ext===ext).length).join("  /  ")}</p>
+ {data.probe&&<p>Leitura parcial do Drive · {data.probe.passed}/{data.probe.total} arquivos testados com sucesso em {new Date(data.probe.at).toLocaleString("pt-BR")}</p>}
  <details><summary>Saúde do acervo · {duplicates.length} possíveis duplicatas · {incomplete.length} álbuns incompletos</summary>
  <p>{tracks.filter(t=>!t.artist||!t.album).length} faixas sem artista ou álbum. A contagem de faixas faltantes depende das tags do disco.</p>
  {duplicates.map(([name,n])=><p key={name}>{name} · {n} cópias</p>)}{incomplete.map(([album,a])=><p key={album}>{album} · {a.n}/{a.total}</p>)}</details>
