@@ -36,7 +36,7 @@ function leave300(a) {
 function badge300(k, a = view) {
   $("#return300")?.remove();
   if (k !== k300 || !k.s || (a === "karaoke200" && k.tab === "room")) return;
-  const place = k.s.queue.findIndex(
+  const place = order400(k.s).findIndex(
     (x) => x.owner === k.s.me || x.duet === k.s.me,
   );
   const text =
@@ -124,7 +124,7 @@ function sync300(k, s, room, token) {
   if (
     s.current?.id !== old?.current?.id ||
     !old ||
-    JSON.stringify(old.queue) !== JSON.stringify(s.queue)
+    JSON.stringify(old.queue) !== JSON.stringify(s.queue) || old.fair!==s.fair || JSON.stringify(old.people)!==JSON.stringify(s.people)
   )
     badge300(k);
   if (
@@ -136,7 +136,7 @@ function sync300(k, s, room, token) {
     $("#panel300 h2").textContent = s.tvReady
       ? "TV conectada"
       : "Conecte o palco";
-  const songs = s.history.filter((x) => x.owner === s.me || x.duet === s.me);
+  const songs = s.history.filter((x) => (x.owner === s.me && !x.family) || x.duet === s.me);
   const recent = songs.map((x) => ({
     id: x.id,
     title: x.title,
@@ -149,7 +149,7 @@ function sync300(k, s, room, token) {
   const shows = [
     ...recent,
     ...k.data.shows.filter((x) => !recent.some((y) => y.id === x.id)),
-  ].slice(0, 150);
+  ].sort((a,b)=>b.start-a.start).slice(0, 400);
   if (
     !privateM &&
     recent.length &&
@@ -182,7 +182,7 @@ function mount300(k) {
   surface.addEventListener("keydown", (e) => e.stopPropagation());
   const timers = [],
     identity = ident300();
-  const bridge = {
+  const bridge = {notify:toast,
     name: identity.name,
     title: k.draftTitle || "Noite de " + identity.name,
     scheduled: k.schedule || 0,
@@ -363,11 +363,7 @@ async function render300(v) {
     if (tab !== "room" && !k.host && session300(k))
       room300(k, "join", session300(k)).catch((e) => toast(e.message));
     const identity = ident300();
-    main.innerHTML = `<div class="k300"><div class="khead">${avatar95(identity)}<div><small>SYMPLES MUSIC / ${esc(identity.name)}</small><h1>Karaokê</h1></div></div><div class="ktabs">${Object.entries(
-      tabs300,
-    )
-      .map(([id, n]) => kb(id, n, id === tab ? "hot" : ""))
-      .join("")}</div><section id="panel300"></section></div>`;
+    main.innerHTML = `<div class="k300"><div class="khead">${avatar95(identity)}<div><small>SYMPLES MUSIC / ${esc(identity.name)}</small><h1>Karaokê</h1></div></div><div class="ktabs">${["home","songs","stats"].map((id,i)=>kb(id,["Palco","Repertório","Meu palco"][i],(id===tab||id==="home"&&["events","room","tv"].includes(tab)||id==="songs"&&["lists","practice"].includes(tab))?"hot":"")).join("")}</div><div class="sub400">${["room","events","tv","lists","practice"].map(id=>kb(id,tabs300[id],id===tab?"chosen400":"")).join("")}</div><section id="panel300"></section></div>`;
     const panel = $("#panel300"),
       d = k.data;
     badge300(k);
@@ -397,7 +393,14 @@ async function render300(v) {
         kb("search", "Buscar no YouTube") +
         kb("link", "+ Link") +
         '</div><div id="matches300"></div>';
-      const q = $("#q300");
+      const linked=d.preferences.versions?.[k.track400]
+ if(k.track400&&byId.has(k.track400)){
+ const anchor=document.createElement("div")
+ anchor.className="anchor400"
+ anchor.innerHTML="<b>"+esc(byId.get(k.track400).title)+"</b>"+(linked?kb("linked","Ensaiar versão salva"):"<small>Escolha uma versão em Opções</small>")+kb("unlink400","Sair da seleção")
+ panel.prepend(anchor)
+ }
+ const q = $("#q300");
       q.value = k.query || "";
       k.query = "";
       let delay;
@@ -436,7 +439,7 @@ async function render300(v) {
             "</p></div>" +
             row(
               kb("invite:" + e.room, "Compartilhar") +
-                kb("event:" + e.room, "Abrir sala"),
+                kb("event:" + e.room, "Abrir sala")+kb("calendar:"+e.room,"Calendário")+(e.scheduled>Date.now()?kb("change:"+e.room,"Reagendar")+kb("cancel:"+e.room,"Cancelar festa"):""),
             ) +
             "</article>",
         )
@@ -515,7 +518,7 @@ async function render300(v) {
             (shows.length >= 10 ? " · Veterano" : ""),
         ) +
         "<h2>Histórico</h2>" +
-        recent300(shows);
+        recent300(shows.slice(0,k.limit400||12))+(shows.length>(k.limit400||12)?kb("more400","Ver mais apresentações"):"");
     } else if (tab === "tv") {
       panel.innerHTML =
         '<section class="hero300"><small>TRANSMISSÃO</small><h2>' +
@@ -579,7 +582,29 @@ async function action300(value) {
     x = k.rows[i],
     d = k.data;
   if (Object.hasOwn(tabs300, a)) return go300(a);
-  if (a === "track") {
+  if(a==="more400"){k.limit400=(k.limit400||12)+12;return go300("stats")}
+ if(["calendar","change","cancel"].includes(a)){
+ const e=d.events.find(x=>x.room===id)
+ if(!e)return
+ if(a==="calendar"){
+ const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,"").split(".")[0]+"Z"
+ const link=document.createElement("a")
+ link.href=URL.createObjectURL(new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Symples//Music//PT","BEGIN:VEVENT","UID:"+id+"-"+e.scheduled+"@symples","DTSTAMP:"+stamp(Date.now()),"DTSTART:"+stamp(e.scheduled),"DURATION:PT2H","SUMMARY:"+e.title.replace(/[\r\n,;\\]/g," "),"URL:"+origin300+"/sala?room="+id,"END:VEVENT","END:VCALENDAR",""].join("\r\n")],{type:"text/calendar"}))
+ link.download="karaoke.ics";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return
+ }
+ const time=new Date(e.scheduled)
+ const answer=await ask400(a==="cancel",a==="cancel"?"Cancelar a festa e invalidar o convite?":"Nova data e hora",new Date(+time-time.getTimezoneOffset()*60000).toISOString().slice(0,16),"datetime-local")
+ if(!answer||k!==k300)return
+ const result=await book300(k,a==="cancel"?"end":"reschedule",{room:id,token:e.token,scheduled:Date.parse(answer)})
+ await save300(k,{events:a==="cancel"?d.events.filter(x=>x!==e):d.events.map(x=>x===e?{...x,scheduled:result.view.scheduled,expires:result.view.expires}:x)})
+ return go300("events")
+ }
+ if(a==="bind"&&x&&k.track400){
+ await save300(k,{preferences:{...d.preferences,versions:{...d.preferences.versions,[k.track400]:x}}})
+ close();toast("Versão vinculada à faixa");return go300("songs")
+ }
+ if (a === "track") {
+ k.track400=value.slice(6);
     const t = byId.get(value.slice(6));
     k.query = [t?.title, t?.artist].filter(Boolean).join(" ");
     return go300("songs");
@@ -588,7 +613,7 @@ async function action300(value) {
     if (
       k.s &&
       (!id || id !== k.s.room) &&
-      !confirm("Desconectar da sala atual neste aparelho?")
+      !(await ask400(true,"Desconectar da sala atual neste aparelho?"))
     )
       return;
     clearRoom300(k);
@@ -609,26 +634,28 @@ async function action300(value) {
   if (a === "search" || a === "other" || a === "page")
     return lookup300(k, a !== "page", a === "other", a === "page" ? i : 0);
   if (a === "import") {
-    const book = prompt(
+    const book = (await ask400(false,
       "Cole o código privado do repertório anterior. Guarde antes o código atual para poder voltar.",
       d.book,
-    )?.trim();
+    ))?.trim();
     if (!book || book === d.book) return;
     if (!/^[a-f0-9-]{36}$/.test(book)) return toast("Código inválido.");
     await save300(k, { book });
     return go300("songs");
   }
   if (a === "link") {
-    const link = prompt("Link de um vídeo autorizado do YouTube")?.trim();
+    const link = (await ask400(false,"Link de um vídeo autorizado do YouTube"))?.trim();
     if (!link) return;
-    const title = prompt("Nome da música")?.trim();
+    const title = (await ask400(false,"Nome da música"))?.trim();
     if (title) {
       await book300(k, "mySave", { link, title });
       go300("songs");
     }
     return;
   }
-  if (a === "play" && x) {
+  if(a==="unlink400"){k.track400=null;return go300("songs")}
+ if(a==="linked"){k.rows.push(d.preferences.versions[k.track400]);return action300("play:"+(k.rows.length-1))}
+ if (a === "play" && x) {
     if (k.s?.playing) return toast("Pause a apresentação antes de ensaiar.");
     pause300();
     modal(
@@ -657,14 +684,14 @@ async function action300(value) {
       if (!l.items.some((y) => y.video === x.video)) l.items.push(x);
     } else if (a === "remove") lists[k.list].items.splice(i, 1);
     else if (a === "delete") {
-      if (!confirm("Excluir esta playlist?")) return;
+      if (!(await ask400(true,"Excluir esta playlist?"))) return;
       lists.splice(k.list, 1);
       k.list = -1;
     } else {
-      const name = prompt(
+      const name = (await ask400(false,
         "Nome da playlist",
         a === "rename" ? lists[k.list].name : "",
-      )
+      ))
         ?.trim()
         .slice(0, 60);
       if (!name) return;
@@ -681,7 +708,12 @@ async function action300(value) {
   }
   if (!x) return;
   const starred = d.stars.some((y) => y.video === x.video);
-  if (a === "star") {
+  if(a==="rate400"){
+ const stars=Number(value.split(":")[2])
+ await save300(k,{preferences:{...d.preferences,ratings:{...d.preferences.ratings,[x.video]:stars}}})
+ close();toast("Sua avaliação foi salva");return
+ }
+ if (a === "star") {
     await save300(k, {
       stars: starred
         ? d.stars.filter((y) => y.video !== x.video)
@@ -694,9 +726,10 @@ async function action300(value) {
     modal(
       "<h2>" +
         esc(x.title) +
-        "</h2>" +
+        "</h2><small>Qualidade desta versão</small>" +
+        row([1,2,3,4,5].map(n=>kb("rate400:"+i+":"+n,n+" ★",n===d.preferences.ratings?.[x.video]?"hot":"")).join(""))+
         row(
-          kb("star:" + i, starred ? "Remover das favoritas" : "Favoritar") +
+          (k.track400?kb("bind:"+i,"Vincular à faixa"):"")+kb("star:" + i, starred ? "Remover das favoritas" : "Favoritar") +
             kb("save:" + i, "Salvar no repertório") +
             (k.tab === "lists" && k.list >= 0
               ? kb("remove:" + i, "Retirar da playlist")
@@ -743,3 +776,24 @@ document.addEventListener(
   },
   true,
 );
+function order400(state){
+ const rank=x=>{const n=state.history.findIndex(y=>y.owner===x.owner&&(!x.family&&!y.family||x.name===y.name));return n<0?Infinity:n}
+ const q=state.queue.filter(x=>x.ready&&x.approved&&(!x.duet||x.accepted)&&[x.owner,x.duet].filter(Boolean).every(id=>state.people.some(p=>p.id===id&&p.online&&!p.away)))
+ return state.fair?q.sort((a,b)=>rank(b)-rank(a)):q
+}
+
+function ask400(confirmOnly,title,value="",type="text"){
+ return new Promise(resolve=>{
+ const dialog=document.createElement("dialog")
+ dialog.className="ask400"
+ dialog.innerHTML='<form method="dialog"><label><strong></strong><input required></label><footer><button type="button">Voltar</button><button class="hot">Confirmar</button></footer></form>'
+ dialog.querySelector("strong").textContent=title
+ const input=dialog.querySelector("input")
+ input.type=type;input.value=value;input.disabled=input.hidden=confirmOnly
+ dialog.querySelector("button").onclick=()=>dialog.close()
+ dialog.querySelector("form").onsubmit=e=>{e.preventDefault();dialog.close("yes")}
+ dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==="yes"?(confirmOnly?true:input.value):null)}
+ dialog.onkeydown=e=>e.stopPropagation()
+ document.body.append(dialog);dialog.showModal()
+ })
+}

@@ -25,7 +25,16 @@ try{
  await page.waitForTimeout(420)
  console.log(width,f,await page.evaluate(()=>{const d=document.querySelector('dialog[open]')||document.body;return [d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight]}))
  await page.screenshot({path:'/tmp/'+width+f[0]+'.png'})
- if(f==='stage()'){await page.click('.tabs152 button:nth-child(2)',{timeout:1500});assert.ok(await page.isVisible('.queue152'))}
+ if(f==='stage()'){await page.click('.tabs152 button:nth-child(2)',{timeout:1500});assert.ok(await page.isVisible('.queue152'))
+ const before=await page.evaluate(()=>queue[1].id)
+ await page.click('.queue152 [data-step="1"]',{timeout:1600})
+ assert.equal(await page.evaluate(()=>queue[2].id),before)
+ if(width<780){
+ await page.click('.tabs152 button:nth-child(3)')
+ assert.ok(await page.isVisible('.deck60'))
+ await page.screenshot({path:'/tmp/cover400.png'})
+ assert.ok(await page.evaluate(()=>document.querySelector('dialog').scrollWidth<=innerWidth))
+ }}
  }
  }
 }finally{await browser.close()}

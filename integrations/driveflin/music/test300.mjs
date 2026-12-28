@@ -133,6 +133,14 @@ try {
   await click("#event300 button");
   await p.waitForSelector('[data-v^="event:"]');
   assert(data.events[0].scheduled > Date.now());
+  const oldTime=data.events[0].scheduled
+  await click('[data-v^="change:"]')
+  await p.fill('.ask400 input',new Date(oldTime+86400000-time.getTimezoneOffset()*60000).toISOString().slice(0,16))
+  await click('.ask400 .hot')
+  await p.waitForFunction(old=>k300.data.events[0].scheduled>old,oldTime)
+  const dl=p.waitForEvent('download')
+  await click('[data-v^="calendar:"]')
+  assert.equal((await dl).suggestedFilename(),'karaoke.ics')
   await click('[data-v^="event:"]');
   await p.waitForSelector("#live");
   await p.evaluate(() => k300.controller.tab("sala"));

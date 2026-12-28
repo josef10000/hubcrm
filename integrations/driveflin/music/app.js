@@ -240,7 +240,7 @@ function render120(a,v){
  }else if(a==='search'){
  main.innerHTML='<h1>Buscar</h1><input type="search" id="filter" placeholder="Faixa, artista, gênero ou álbum" aria-label="Buscar na biblioteca">'+grid(['artist','album','genre','year'].map((k,j)=>tile('group',['Artistas','Álbuns','Gêneros','Anos'][j],k)))+'<div id="results"></div>'
  const filter=$('#filter');filter.insertAdjacentHTML('afterend','<p id="count75" aria-live="polite"></p>');filter.placeholder='Artista, faixa, letra ou filtro';filter.oninput=()=>{const found=filter.value.trim()?find50(filter.value):[];$('#count75').textContent=filter.value.trim()?found.length+' resultados':'';$('#results').innerHTML=filter.value.trim()?list(found):''};filter.focus()
- filter.insertAdjacentHTML('afterend',row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm'].map(q=>btn('query50',q,q)).join('')))
+ filter.insertAdjacentHTML('afterend',row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm','Com letra','Duplicadas','Sem artista','Sem álbum'].map(q=>btn('query50',q,q)).join('')))
  }else if(a==='group'){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
  main.innerHTML=(v==='artist'&&state.following50?.length?row(state.following50.map(x=>btn('artist50','♥ '+x,x)).join('')):'')+'<h1>'+({artist:'Artistas',album:'Álbuns',genre:'Gêneros',year:'Anos'}[v])+'</h1>'+grid([...map].sort((a,b)=>a[0].localeCompare(b[0],'pt')).map(([k,n])=>tile('subset',k,JSON.stringify([v,k]),n+' faixas')))
@@ -489,7 +489,18 @@ function stage(){
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
  d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('k300','Cantar esta música','track:'+t.id)+(opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+(opts.vinyl?'':btn('font50','Letra'))+btn('controls30','Estúdio'))+'</details>')
+ if(opts.vinyl){
+ const options=document.createElement('select')
+ options.setAttribute('aria-label','Acabamento do toca-discos')
+ const styles=['Clássico','Estúdio','Aurora','Herança','Minimalista','Meia-noite']
+ options.innerHTML=styles.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')
+ options.value=String(saved75('finish400')||0)
+ d.dataset.finish=options.value
+ options.onchange=()=>{d.dataset.finish=options.value;if(!privateM)localStorage.setItem(journalKey75('finish400'),options.value)}
+ d.querySelector('.extras60').append(options)
+ }
  layout152(d,t)
+ rehearsal400(d,t)
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
  scrub.oninput=()=>seekMedia(Number(scrub.value))

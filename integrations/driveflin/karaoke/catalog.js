@@ -14,11 +14,12 @@ export function library(sql, b) {
   if (b.op === "save") {
     const { video, title, channel, duration } = b.item;
     run(
-      "INSERT INTO songs VALUES(?,?,?,?,1,?,?) ON CONFLICT(video) DO UPDATE SET uses=uses+1,updated=excluded.updated",
+      "INSERT INTO songs VALUES(?,?,?,?,?,?,?) ON CONFLICT(video) DO UPDATE SET uses=uses+excluded.uses,updated=excluded.updated",
       video,
       title,
       channel || "",
       fold(title + " " + channel),
+      b.manual?0:1,
       now,
       duration || 0,
     );

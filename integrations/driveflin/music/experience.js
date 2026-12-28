@@ -36,9 +36,10 @@ function home50(){
  const albums=[...new Map(tracks.map(t=>[albumKey50(t),t])).values()]
  const featured=byId.get(saved75('featured'))||albums.find(t=>t.picture||t.folderArt||t.release)||albums[0]
  const listened=tracksFor(unique(historyM.map(h=>h.track))).slice(0,6)
- const quick=albums.slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
+ const today400=new Date(),hour400=today400.getHours()
+ const quick=[...new Map([...listened.slice(0,1),...albums.slice(today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
  return '<div class="home50">'+row(btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio'))+
- '<section class="feature50"><div><small>SYMPLES  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar')+btn('karaoke200','Karaokê'))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
+ '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  FLOW</small><h1>Seu som, agora</h1><p>'+esc(unique(tracks.map(t=>t.artist).filter(Boolean)).slice(0,3).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar')+btn('karaoke200','Karaokê'))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
  (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn("records","Ver tudo")+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Ouvidas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
  '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+shelf60()+'</div>'
 }
@@ -47,6 +48,15 @@ function find50(value){
  const tests=[]
  const token=(pattern,check)=>{query=query.replace(pattern,(full,n)=>{tests.push(t=>check(t,+n));return ' '})}
  const played=new Set(historyM.map(h=>h.track))
+ token(/sem artista/,t=>!t.artist)
+ token(/sem album/,t=>!t.album)
+ token(/com letra/,t=>!!t.lyrics)
+ token(/mais de (\d+) min(?:utos)?/,(t,n)=>+t.duration>n*60)
+ if(query.includes('duplicadas')){
+ const key=t=>clean50([t.artist,t.title].join(' ')),counts=new Map()
+ for(const t of tracks)counts.set(key(t),(counts.get(key(t))||0)+1)
+ token(/duplicadas/,t=>counts.get(key(t))>1)
+ }
  token(/\bfavoritas?\b/,t=>likes.includes(t.id))
  token(/nunca ouvi(?:das?)?/,t=>!played.has(t.id))
  token(/sem capa/,t=>!picture50(t)&&!t.release&&t.album!=='Entre Sol e Neon')
@@ -1254,6 +1264,9 @@ function mount151(d,t,line){
   if(n&&!privateM)try{localStorage.setItem(journalKey75('shift:'+t.id),JSON.stringify(shift))}catch{}
   ix=-2
  }
+ const reset400=document.createElement('button')
+ reset400.textContent='Zerar';reset400.onclick=()=>adjust(-shift)
+ stamp.parentElement.append(reset400)
  adjust(0);minus.onclick=()=>adjust(-.1);plus.onclick=()=>adjust(.1)
  for(const ev of ['wheel','touchmove','keydown'])area.addEventListener(ev,()=>{hold=Date.now()+4500},{passive:true})
  follow.onclick=()=>{hold=0;ix=-2}
@@ -1339,17 +1352,42 @@ function layout152(d,t){
  lyrics.removeAttribute('data-a')
  const upcoming=document.createElement('button')
  upcoming.textContent='A seguir'
- tabs.append(lyrics,upcoming,get('.mode60'))
+ const artwork=document.createElement('button')
+ artwork.textContent='Capa'
+ const vinyl=get('.mode60')
+ vinyl.textContent='Vinil'
+ tabs.append(lyrics,upcoming,artwork,vinyl)
  const list=document.createElement('div');list.className='queue152'
- list.innerHTML=queue.slice(pos+1,pos+31).map((x,i)=>'<button data-a="jump" data-v="'+(pos+1+i)+'">'+cover(x)+'<span>'+esc(x.title)+'<small>'+esc(x.artist)+'</small></span></button>').join('')||'<p>Fim da fila</p>'
- const text=get('.libretto151')
- const switchTab=show=>{
-  d.classList.toggle('nextOpen152',!show)
-  list.hidden=show
-  lyrics.setAttribute('aria-pressed',String(show))
-  upcoming.setAttribute('aria-pressed',String(!show))
+ let limit=20
+ function paint400(){
+ list.innerHTML=queue.slice(pos+1,pos+1+limit).map((x,i)=>'<div class="track400"><button data-a="jump" data-v="'+(pos+1+i)+'">'+cover(x)+'<span>'+esc(x.title)+'<small>'+esc(x.artist)+'</small></span></button><button aria-label="Subir '+esc(x.title)+'" data-step="-1" data-index="'+(pos+1+i)+'" '+(!i?'disabled':'')+'>↑</button><button aria-label="Descer '+esc(x.title)+'" data-step="1" data-index="'+(pos+1+i)+'" '+(pos+i+2===queue.length?'disabled':'')+'>↓</button></div>').join('')||'<p>Fim da fila</p>'
+ if(pos+1+limit<queue.length)list.insertAdjacentHTML('beforeend','<button data-more>Mostrar mais</button>')
  }
- lyrics.onclick=()=>switchTab(true);upcoming.onclick=()=>switchTab(false);switchTab(true)
+ list.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.hasAttribute('data-more')){limit+=20;paint400();return}
+ if(!b.dataset.step)return
+ const i=Number(b.dataset.index),j=i+Number(b.dataset.step)
+ if(j<=pos||j>=queue.length||current!==t)return
+ queue=queue.slice();queue.splice(j,0,queue.splice(i,1)[0]);limit=Math.max(limit,j-pos);paint400()
+ list.querySelector('[data-index="'+j+'"]:not(:disabled)')?.focus()
+ }
+ paint400()
+ const text=get('.libretto151')
+ const switchTab=choice=>{
+  d.classList.toggle('nextOpen152',choice!==lyrics)
+  d.classList.toggle('art400',choice===artwork)
+  list.hidden=choice!==upcoming
+  for(const b of [lyrics,upcoming,artwork])b.setAttribute('aria-pressed',String(choice===b))
+ }
+ for(const b of [lyrics,upcoming,artwork])b.onclick=()=>switchTab(b)
+ switchTab(lyrics)
+ let tap=0
+ get('.deck60').addEventListener('pointerup',()=>{
+ const now=Date.now()
+ if(now-tap<340&&!likes.includes(t.id)){get('.identity152 .fav')?.click();tap=0}else tap=now
+ })
  const identity=document.createElement('div');identity.className='identity152'
  identity.innerHTML=cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+'</small></div>'+btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))
  get('h2').hidden=true;get('h2').nextElementSibling.hidden=true
@@ -1357,4 +1395,24 @@ function layout152(d,t){
  right.append(tabs,text,list,get('.extras60'))
  d.append(left,right)
  d.insertAdjacentHTML('afterbegin','<div class="top152"><b>Symples Music</b><small>Tocando agora</small>'+btn('controls','Som')+'</div>')
+}
+
+function rehearsal400(d,t){
+ const panel=document.createElement("section")
+ panel.className="loop400"
+ panel.innerHTML='<strong>Ensaiar trecho</strong><div><button>Início A</button><button>Fim B</button><button>Limpar</button><select aria-label="Velocidade do ensaio"><option value=".75">0,75×</option><option value=".9">0,9×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></div><small role="status">Marque o início e o fim durante a reprodução.</small>'
+ d.querySelector('.extras60').append(panel)
+ const [start,end,reset]=panel.querySelectorAll('button'),speed=panel.querySelector('select'),status=panel.querySelector('small')
+ const media=audio,original=media.playbackRate
+ let a=null,b=null
+ start.onclick=()=>{a=media.currentTime;b=null;status.textContent='Início em '+fmt(a)+' · marque o fim'}
+ end.onclick=()=>{
+ if(a===null||media.currentTime<a+1){status.textContent='Marque A pelo menos um segundo antes de B.';return}
+ b=media.currentTime;status.textContent='Repetindo '+fmt(a)+' – '+fmt(b);seekMedia(a)
+ }
+ reset.onclick=()=>{a=b=null;status.textContent='Repetição desativada'}
+ speed.onchange=()=>{media.playbackRate=Number(speed.value)}
+ function loop(){if(d.open&&current===t&&b!==null&&media.currentTime>=b)seekMedia(a)}
+ media.addEventListener('timeupdate',loop)
+ d.addEventListener('close',()=>{media.removeEventListener('timeupdate',loop);media.playbackRate=original},{once:true})
 }

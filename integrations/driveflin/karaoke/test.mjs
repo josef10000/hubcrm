@@ -56,6 +56,10 @@ try {
   await t.waitForFunction(() => connected);
   await t.waitForTimeout(650);
   await t.screenshot({ path: "/tmp/t250.png" });
+  await t.locator(".codes").click()
+  assert.equal(await t.locator(".codes.large400").count(),1)
+  await t.keyboard.press("Escape")
+  assert.equal(await t.locator(".codes.large400").count(),0)
   await click(t, "enable");
   await g.locator('[data-id="add"]').first().click();
   await g.waitForSelector("#matches p");

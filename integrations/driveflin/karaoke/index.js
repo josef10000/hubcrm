@@ -124,7 +124,7 @@ async function handle300(req,env,music){
  if(b.a==='mySave'){
  const v=video(b.link)
  if(!v||!clean(b.title))return json({error:'Informe título e link do YouTube.'},400)
- return book({op:'save',item:{video:v,title:clean(b.title,90),channel:'',duration:0}})
+ return book({op:'save',manual:true,item:{video:v,title:clean(b.title,90),channel:'',duration:0}})
  }
  const query=clean(b.query,90)
  const list=await (await book({op:'catalog',query,offset:Math.min(100000,Math.max(0,+b.offset||0)),sort:b.sort})).json()
@@ -355,7 +355,7 @@ export class Room {
         const view = this.view(token);
         if (b.a !== "state") {
           await this.db.put("session", this.s);
-          if (b.a === "create") await this.db.setAlarm(this.s.expires);
+          if (["create","reschedule"].includes(b.a)) await this.db.setAlarm(this.s.expires);
           if (b.a === "emoji") {
             const msg = JSON.stringify({
               patch: true,
@@ -622,7 +622,7 @@ export class Room {
       q.push({
         id: id(),
         owner: me.id,
-        name:host&&clean(b.family,20)?clean(b.family,20):me.name,
+        family:host&&!!clean(b.family,20),name:host&&clean(b.family,20)?clean(b.family,20):me.name,
         team: me.team,
         video: b.video,
         duration: b.duration,
@@ -771,7 +771,7 @@ export class Room {
         eligible.find((x) => x.id === b.id && host) ||
         (s.fair &&
           eligible.sort((a, b) => {
-            const rank = (x) => s.history.findIndex((y) => y.owner === x.owner);
+            const rank = (x) => s.history.findIndex((y) => y.owner === x.owner && (!x.family&&!y.family || x.name===y.name));
             return (
               (rank(b) < 0 ? 999 : rank(b)) - (rank(a) < 0 ? 999 : rank(a))
             );
@@ -795,7 +795,13 @@ export class Room {
       s.nextAt = 0;
       s.restart = 0;
     } else if (host) {
-      if (a === "end") {
+      if(a==="reschedule"){
+ if(me?.id!==s.host || s.current || s.history.length || s.scheduled<=now || !Number.isSafeInteger(b.scheduled)|| b.scheduled<=now || b.scheduled>now+30*86400000) fail("Escolha uma data futura em até 30 dias antes do início da festa.")
+ s.scheduled=b.scheduled
+ s.expires=b.scheduled+43200000
+ return
+}
+if (a === "end") {
         this.s = null;
         return;
       } else if (a === "pin") {

@@ -39,6 +39,7 @@ const emoji = ["👏", "❤️", "😂", "🔥", "🤩", "🏆"],
   host = () => s.me === s.host || (!!s.me && s.me === s.co),
   link = () => location.origin + "/sala?room=" + room;
 function say(m) {
+  if(bridge300?.notify)return bridge300.notify(m);
   $("notice").textContent = m;
   clearTimeout(timer);
   timer = setTimeout(() => ($("notice").textContent = ""), 4000);
@@ -208,7 +209,7 @@ const free = (x) =>
   (!x.duet || x.accepted);
 function next() {
   const q = s.queue.filter(free);
-  const rank = (x) => s.history.findIndex((y) => y.owner === x.owner);
+  const rank = (x) => s.history.findIndex((y) => y.owner === x.owner && (!x.family&&!y.family || x.name===y.name));
   return s.fair
     ? q.sort(
         (a, b) => (rank(b) < 0 ? 999 : rank(b)) - (rank(a) < 0 ? 999 : rank(a)),
@@ -397,7 +398,7 @@ function recap() {
   return lines;
 }
 function summary() {
-  return (
+  return games400(s.history)+(
     '<div class="grid"><section class="card"><h2>Apresentações</h2>' +
     s.history
       .map(
@@ -526,6 +527,15 @@ function stage() {
   root.innerHTML = `<div id="stage"><section id="display"><div id="screen"></div></section><aside><strong>${esc(s.title)}</strong><div id="info"></div>${invite()}<div id="clap"></div></aside></div>`;
   $("status").innerHTML =
     btn("fullscreen", "Tela cheia") + btn("enable", "Ativar som");
+  const code=document.querySelector(".codes")
+  code.tabIndex=0
+  code.setAttribute("role","button")
+  code.setAttribute("aria-label","Ampliar ou reduzir convite")
+  code.onclick=()=>{if(!s.hideQR&&!s.current)code.classList.toggle("large400")}
+  window.addEventListener("keydown",e=>{
+    if(e.key==="Escape")code.classList.remove("large400")
+    if(e.target===code&&["Enter"," "].includes(e.key)){e.preventDefault();code.click()}
+  })
   window.onYouTubeIframeAPIReady = updateStage;
   const api = document.createElement("script");
   api.src = "https://www.youtube.com/iframe_api";
@@ -538,6 +548,7 @@ function updateStage() {
     n = next(),
     last = s.history[0];
   document.body.className = "tv " + s.theme + (s.eco ? " eco" : "");
+  if(c||s.hideQR)document.querySelector(".codes").classList.remove("large400")
   document.querySelector(".codes").hidden = !!s.hideQR;
   $("display").classList.toggle("playback", !!c);
   if (c) delete $("display").dataset.last;
@@ -546,7 +557,7 @@ function updateStage() {
     btn("fullscreen", "Tela cheia") +
     (active ? "" : btn("enable", "Ativar som"));
   $("info").innerHTML =
-    `<h2>${c ? title(c) : s.history.length ? "Intervalo" : "Boas-vindas"}</h2><p>${esc(c?.title)}</p><p>${n ? "A seguir · " + title(n) : "Fila aberta"}</p><p>${esc(s.challenge)} ${esc(s.chosen)}</p>${s.error || ""}`;
+    `<h2>${c ? title(c) : s.history.length ? "Intervalo" : "Boas-vindas"}</h2><p>${esc(c?.title)}</p><p>${n ? "A seguir · " + title(n) : s.closed?"Pedidos pausados":"Fila aberta"}</p><p>${esc(s.challenge)} ${esc(s.chosen)}</p>${s.error || ""}`;
   if (c?.duration)
     $("info").innerHTML +=
       '<progress style="width:100%" max="' +
@@ -851,8 +862,9 @@ function final250() {
 function awards() {
   const best = (rows, k) =>
     rows.filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k])[0];
-  const results = s.people.map((p) => {
-    const songs = s.history.filter((x) => x.owner === p.id || x.duet === p.id);
+  const relatives=new Map(s.history.filter(x=>x.family).map(x=>[x.owner+":"+x.name,{id:x.owner,name:x.name,family:true}]))
+  const results = [...s.people,...relatives.values()].map((p) => {
+    const songs = s.history.filter((x) => p.family ? x.owner===p.id&&x.family&&x.name===p.name : (!x.family&&x.owner===p.id)||x.duet===p.id);
     const points = songs.filter((x) => x.points != null).map((x) => x.points);
     return {
       ...p,
@@ -917,13 +929,7 @@ function console250() {
     chorus: "Todo mundo canta",
     battle: "Batalha",
   };
-  return `<details class="desk"><summary>Mesa de controle</summary><section id="usage251" aria-live="polite"></section>${s.host === s.me ? btn("keycopy", "Código privado do repertório") : ""}${btn("roulette", "Sortear dueto") + btn("shuffle", "Sortear faixa pronta")}<p>As opções destacadas estão ativas.</p><div class="row">${Object.entries(
-    options,
-  )
-    .map(([k, v]) => btn(k, v, "", s[k] ? "primary" : ""))
-    .join(
-      "",
-    )}</div><div class="two"><label>Intervalo (s)<input type="number" id="interval" value="${s.interval || 12}" min="10" max="120"></label><label>Limite (min) · 0 livre<input type="number" id="maxMinutes" min="0" max="120" value="${s.maxMinutes || 0}"></label></div><label>Iluminação<select id="palette">${Object.keys(
+  return `<details class="desk"><summary>Mesa de controle</summary><section id="usage251" aria-live="polite"></section>${s.host === s.me ? btn("keycopy", "Código privado do repertório") : ""}${btn("roulette", "Sortear dueto") + btn("shuffle", "Sortear faixa pronta")}<p>As opções destacadas estão ativas.</p><div class="row">${[["Sala",["closed","mute","hideQR","eco"]],["Palco",["break","showRecap"]],["Jogos",["blind","chorus","battle"]]].map(([label,keys])=>'<div class="bank400"><small>'+label+'</small>'+keys.map(k=>btn(k,options[k],"",s[k]?"primary":"")).join("")+'</div>').join("")}</div><div class="two"><label>Intervalo (s)<input type="number" id="interval" value="${s.interval || 12}" min="10" max="120"></label><label>Limite (min) · 0 livre<input type="number" id="maxMinutes" min="0" max="120" value="${s.maxMinutes || 0}"></label></div><label>Iluminação<select id="palette">${Object.keys(
     palettes,
   )
     .map(
@@ -1067,7 +1073,7 @@ setInterval(() => {
 }, 500);
 
 function eta250() {
-  const q = s.queue.filter(free),
+  const q = order400(s),
     pos = q.findIndex((x) => [x.owner, x.duet].includes(s.me));
   if (pos < 0) return s.closed ? "Pedidos pausados" : "Sala " + room;
   const left = s.current
@@ -1129,3 +1135,45 @@ document.addEventListener(
   true,
 );
 setInterval(usage251, 60000);
+
+function order400(state){
+ const rank=x=>{const n=state.history.findIndex(y=>y.owner===x.owner&&(!x.family&&!y.family||x.name===y.name));return n<0?Infinity:n}
+ const q=state.queue.filter(x=>x.ready&&x.approved&&(!x.duet||x.accepted)&&[x.owner,x.duet].filter(Boolean).every(id=>state.people.some(p=>p.id===id&&p.online&&!p.away)))
+ return state.fair?q.sort((a,b)=>rank(b)-rank(a)):q
+}
+
+function games400(history){
+ const songs=[...history].reverse()
+ const key=x=>x.family?x.owner+":"+x.name:x.owner
+ const goals=[
+ ["Estreia",songs.length>0],["Dueto",songs.some(x=>x.accepted)],["Três vozes",new Set(songs.map(key)).size>=3],
+ ["Cinco no palco",songs.length>=5],["Torcida",songs.some(x=>x.cheers>=5)],["Bis",new Set(songs.map(x=>x.video)).size<songs.length],
+ ["Em coro",songs.some(x=>x.collective)],["Dez músicas",songs.length>=10],["Aplausos",songs.reduce((a,x)=>a+x.cheers,0)>=25]]
+ const bingo=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(line=>line.every(i=>goals[i][1]))
+ let html='<section class="card"><h2>'+(bingo?'Bingo!':'Bingo da noite')+'</h2><small>Completem uma linha, coluna ou diagonal juntos.</small><div class="bingo400">'+goals.map(([name,done])=>'<span class="'+(done?'done':'')+'">'+(done?'✓ ':'')+name+'</span>').join('')+'</div>'
+ const entries=new Map()
+ for(const x of songs)if(x.points!=null&&!x.duet&&!x.collective){
+ if(!entries.has(key(x)))entries.set(key(x),[])
+ entries.get(key(x)).push(x)
+ }
+ if(entries.size>=4){
+ let group=[...entries.values()].slice(0,entries.size>=8?8:4)
+ html+='<h2>Copa da noite</h2><small>Primeiros '+group.length+' solistas com nota. Cada fase usa outra apresentação. Empatou? Cantem de novo.</small>'
+ const used=new Map()
+ while(group.length>1){
+ const winners=[]
+ for(let i=0;i<group.length;i+=2){
+ const a=group[i],b=group[i+1]
+ let left=used.get(a)||0,right=used.get(b)||0
+ while(a[left]&&b[right]&&a[left].points===b[right].points){left++;right++}
+ const winner=a[left]&&b[right]?(a[left].points>b[right].points?a:b):null
+ html+='<p>'+esc(a[0].name)+' × '+esc(b[0].name)+' · '+(winner?esc(winner[0].name)+' venceu':left>(used.get(a)||0)?'Desempate':'Aguardando')+'</p>'
+ if(winner){winners.push(winner);used.set(winner,(winner===a?left:right)+1)}
+ }
+ if(winners.length!==group.length/2)break
+ group=winners
+ }
+ if(group.length===1)html+='<strong>🏆 '+esc(group[0][0].name)+'</strong>'
+ }
+ return html+'</section>'
+}

@@ -670,3 +670,50 @@ dialog.practice300{width:min(920px,96vw);max-width:96vw}
  .k300{padding-top:4px}.ktabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  .ktabs button{padding:8px 2px;font-size:clamp(11px,2.75vw,13px);min-width:0}
 }
+
+dialog.ask400[open]{display:block;width:min(430px,94vw);height:auto;margin:auto;padding:24px;background:#19191f;border:1px solid #ffffff19;border-radius:22px;color:white}
+.ask400 input:not([hidden]){display:block;width:100%;margin-top:18px;font-size:16px}
+.ask400 footer,.anchor400{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.ask400 footer{justify-content:flex-end}
+.ask400::backdrop{background:#030307b8}
+.track400{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center}
+.track400 button{min-height:44px;min-width:0;justify-content:center}
+.track400 button:first-child{justify-content:flex-start}
+.track400 span,.track400 small{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.track400 button:disabled{opacity:.28}
+.room152 .queue152[hidden]{display:none!important}
+.room152 .deck60{touch-action:manipulation}
+dialog[data-finish="1"] .plinth60{background:linear-gradient(120deg,#85868c,#35373b)}
+dialog[data-finish="2"] .plinth60{background:linear-gradient(135deg,#125f62,#502465 60%,#ba4e75)}
+dialog[data-finish="3"] .plinth60{background:repeating-linear-gradient(84deg,#552f20,#77472c 4px,#63381e 9px)}
+dialog[data-finish="4"] .plinth60{background:#dad4cc}
+dialog[data-finish="5"] .plinth60{background:radial-gradient(at top right,#283264,#080a14 70%)}
+@media(min-width:781px){.tabs152 button:nth-child(3){display:none}}
+@media(max-width:780px){
+.room152.art400 .deck60{display:block!important;order:1;width:min(72vw,36dvh);height:auto;aspect-ratio:1;margin:auto}
+.room152.art400 .right152{flex:none}
+.room152.art400 .deck60 .jacket60{display:block!important;width:100%;height:100%}
+.room152 .tabs152{display:flex;gap:3px;flex-wrap:wrap}
+.room152 .tabs152 button{min-height:44px;padding-inline:9px}
+.room152 .timing151{flex-wrap:wrap;gap:3px}
+.room152 .timing151 button{padding-inline:8px}
+dialog.ask400[open]{margin:auto auto 0;width:100%;padding:24px 20px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+}
+
+.loop400{padding:16px 0;margin-top:12px;border-top:1px solid #ffffff18}
+.loop400 div,.sub400{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.loop400 select,.stage .extras60 select{background:#27272e;color:white;border:1px solid #ffffff29;border-radius:14px;padding:10px;min-height:44px}
+.k300 .ktabs{display:flex;margin:18px 0 4px;padding:4px;border-radius:24px;background:#ffffff0a;width:min(100%,440px)}
+.k300 .ktabs button{flex:1;font-weight:650;background:transparent;min-height:44px;font-size:14px}
+.k300 .ktabs button.hot{color:#16151b;background:#fff}
+.k300 .sub400{margin:0 0 18px;gap:2px}
+.k300 .sub400 button{background:transparent;padding:6px 10px;color:#c6c3cc;min-height:44px}
+.k300 .sub400 .chosen400{color:#ff9b87;background:#ff947414}
+@media(max-width:780px){
+.room152.art400 .deck60{margin:auto!important;align-self:center;transform:none!important}
+dialog.stage.room152.art400 .deck60 .jacket60 .cover{margin:0 auto!important;transform:none!important;max-width:100%;display:grid;place-items:center}
+.room152.art400 .tabs152 button[aria-pressed=false]{background:#ffffff0c;color:white}
+.room152.art400 .tabs152 button[aria-pressed=true]{background:white;color:#17171a}
+.k300 .sub400{justify-content:space-between}
+.k300 .sub400 button{padding:6px 4px;font-size:clamp(12px,3.5vw,14px)}
+}
