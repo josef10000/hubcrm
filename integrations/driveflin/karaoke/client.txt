@@ -2,7 +2,12 @@ const $ = (id) => document.getElementById(id),
   root = $("root"),
   tv = location.pathname === "/palco",
   params = new URLSearchParams(location.search);
-let room = params.get("room") || "",
+const incoming = [params.get("url"), params.get("text")]
+  .join(" ")
+  .match(/https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/[^\s]+/)?.[0];
+if (incoming && !tv) sessionStorage.setItem("sharedVideo", incoming);
+let room =
+    params.get("room") || (incoming && localStorage.getItem("last250")) || "",
   token = localStorage.getItem(key()),
   s,
   ws,
@@ -30,7 +35,7 @@ const check = (a, label, on = false) =>
   `<label><input type="checkbox" name="${a}" ${on ? "checked" : ""}>${label}</label>`;
 const submit = (t) => `<button class="primary">${t}</button>`;
 const emoji = ["👏", "❤️", "😂", "🔥", "🤩", "🏆"],
-  host = () => s.me === s.host,
+  host = () => s.me === s.host || (!!s.me && s.me === s.co),
   link = () => location.origin + "/sala?room=" + room;
 function say(m) {
   $("notice").textContent = m;
@@ -49,8 +54,8 @@ function landing(create = false) {
  <form class="card" id="${tv ? "pair" : create ? "create" : "join"}"><h2>${tv ? "Conectar TV" : create ? "Nova sala" : "Entrar na sala"}</h2>
  ${create ? field("title", "Nome da festa", "Noite de karaokê", 'maxlength="32"') : field("room", "Código da sala", room, 'inputmode="numeric" pattern="[0-9]{8}" required')}
  ${tv ? field("pin", "PIN da TV", params.get("pin"), 'inputmode="numeric" pattern="[0-9]{6}" required') : who}
- ${create ? `<div class="two">${field("limit", "Pessoas", 20, 'type="number" min="2" max="50"') + field("max", "Faixas por pessoa", 3, 'type="number" min="1" max="5"')}</div>${check("score", "Pontuação por emojis", true) + check("teams", "Disputa por equipes") + check("fair", "Alternar cantores", true) + check("approval", "Aprovar cada pedido") + check("auto", "Avançar após 10 segundos", true)}<p>A sala expira em 12 horas.</p>` : ""}
- ${submit(tv ? "Conectar" : create ? "Abrir sala" : "Entrar")}</form></div>`;
+ ${create ? `<div class="two">${field("limit", "Pessoas", 20, 'type="number" min="2" max="50"') + field("max", "Faixas por pessoa", 3, 'type="number" min="1" max="5"')}</div>${check("score", "Pontuação por emojis", true) + check("teams", "Disputa por equipes") + check("fair", "Alternar cantores", true) + check("approval", "Aprovar cada pedido") + check("auto", "Avanço automático entre músicas", true)}<p>A sala expira em 12 horas. O repertório continua disponível neste navegador.</p>` : ""}
+ ${create ? btn("bookkey", "Usar repertório de outro aparelho") : ""}${submit(tv ? "Conectar" : create ? "Abrir sala" : "Entrar")}</form></div>`;
 }
 async function api(a, extra = {}) {
   const r = await fetch("/api", {
@@ -63,13 +68,28 @@ async function api(a, extra = {}) {
   return j;
 }
 async function enter(a, data) {
+  if (a === "create") {
+    data.book = localStorage.getItem("musicBook250") || crypto.randomUUID();
+    localStorage.setItem("musicBook250", data.book);
+  }
   const j = await api(a, data);
   room = j.view.room;
   token = j.token;
   localStorage.setItem(key(), token);
   history.replaceState(null, "", (tv ? "/palco" : "/sala") + "?room=" + room);
   s = j.view;
+  syncTime();
   tv ? stage() : mobile();
+  if (!tv) {
+    localStorage.setItem("last250", room);
+    const shared = sessionStorage.getItem("sharedVideo");
+    if (shared) {
+      switchTab("add");
+      $("add").elements.link.value = shared;
+      sessionStorage.removeItem("sharedVideo");
+      $("add").scrollIntoView();
+    }
+  }
   connect();
 }
 let attempts = 0,
@@ -84,7 +104,18 @@ function connect() {
     clearTimeout(poll);
     connected = true;
     const old = s;
-    s = JSON.parse(e.data);
+    const packet = JSON.parse(e.data);
+    if (packet.patch) {
+      if (s.current?.id !== packet.id) return;
+      s.reaction = packet.reaction;
+      s.current.cheers = packet.cheers;
+      if (tv) updateStage();
+      else if ($("cheers250"))
+        $("cheers250").textContent = packet.cheers + " reações";
+      return;
+    }
+    s = packet;
+    syncTime();
     if (tv) updateStage();
     else refresh(old);
   };
@@ -101,6 +132,7 @@ function connect() {
         const r = await api("state");
         const old = s;
         s = r.view;
+        syncTime();
         if (tv) {
           $("status").innerHTML =
             btn("fullscreen", "Tela cheia") + btn("enable", "Ativar som");
@@ -126,6 +158,7 @@ async function act(a, data = {}) {
     if (j.ended) location.replace("/");
     else if (!connected || attempts) {
       s = j.view;
+      syncTime();
       tv ? updateStage() : refresh();
     }
     return true;
@@ -162,7 +195,13 @@ function invite() {
 }
 const title = (x) =>
   esc(x.name) + (x.partner && x.accepted ? " + " + esc(x.partner) : "");
-const free = (x) => x.approved && (!x.duet || x.accepted);
+const free = (x) =>
+  x.ready &&
+  [x.owner, x.duet]
+    .filter(Boolean)
+    .every((id) => s.people.some((p) => p.id === id && p.online && !p.away)) &&
+  x.approved &&
+  (!x.duet || x.accepted);
 function next() {
   const q = s.queue.filter(free);
   const rank = (x) => s.history.findIndex((y) => y.owner === x.owner);
@@ -178,9 +217,11 @@ function mobile() {
 }
 function switchTab(t) {
   tab = t;
+  window.scrollTo(0, 0);
   refresh();
 }
 function refresh(old) {
+  root.dataset.tab = tab;
   $("status").textContent = room + " · " + s.people.length + " na sala";
   const c = s.current,
     n = next(),
@@ -193,25 +234,53 @@ function refresh(old) {
   )
     navigator.vibrate(120);
   $("live").innerHTML =
-    `<strong>${esc(s.title)} · ${c ? (s.playing ? "Cantando" : "Pausa") : "Intervalo"}</strong><h1>${c ? title(c) : n ? "Prepare-se, " + title(n) : "Quem começa?"}</h1><p>${c ? esc(c.title) : n ? esc(n.title) : "Adicione um vídeo de karaokê à fila."}</p>
+    `<strong>${esc(s.title)} · ${c ? (s.playing ? (s.live ? "Cantando" : "Preparando") : "Pausa") : "Intervalo"}</strong><h1>${c ? title(c) : n ? "Prepare-se, " + title(n) : "Quem começa?"}</h1><p>${c ? esc(c.title) : n ? (s.blind ? "Música surpresa" : esc(n.title)) : "Adicione um vídeo de karaokê à fila."}</p>
+ <small class="signal">${s.tvReady ? "● TV conectada" : "○ Aguardando TV"} · ${s.queue.length} na fila · ${eta250()}</small>${c ? '<small id="cheers250">' + c.cheers + " reações</small>" : ""}${final250()}${battle250()}
  ${s.error ? "<p>" + esc(s.error) + "</p>" : ""}
  ${host() ? '<div class="row">' + (c ? btn("pause", s.playing ? "Pausar" : "Retomar") + btn("restart", "Reiniciar") + btn("skip", "Pular", c.id) + btn("finish", "Finalizar", c.id) : n ? btn("start", "Começar", n.id, "primary") : "") + btn("tab", "TV e convite", "sala") + "</div>" : ""}
- ${c && !mine && s.playing ? '<div class="votes">' + emoji.map((v, i) => btn("emoji", v, i)).join("") + "</div><small>" + (s.score ? "Vale a maior reação a cada 15 s · 1 a 5 pontos" : "Torça à vontade") + "</small>" : ""}
+ ${c && !mine && s.live && !s.mute && s.playing ? '<div class="votes">' + emoji.map((v, i) => btn("emoji", v, i)).join("") + "</div><small>" + (s.score ? "Vale a maior reação a cada 15 s · 1 a 5 pontos" : "Torça à vontade") + "</small>" : ""}
  ${c && n ? "<p>A seguir · " + title(n) + "</p>" : ""}${s.challenge ? "<small>Desafio · " + esc(s.challenge) + "</small>" : ""}${s.chosen ? "<small>Sorteio · " + esc(s.chosen) + "</small>" : ""}`;
   $("tabs").innerHTML = Object.entries({
     fila: "Fila " + s.queue.length,
     add: "+ Música",
     sala: "Sala",
     result: "Resumo",
+    me: "Camarim",
   })
     .map(([k, v]) => btn("tab", v, k, k === tab ? "primary" : ""))
     .join("");
   if (tab === "add" && $("add")) return;
+  const opened = document.querySelector(".desk[open]");
+  if (
+    opened &&
+    old &&
+    old.host === s.host &&
+    s.co === old.co &&
+    old.pin === s.pin &&
+    old.locked === s.locked &&
+    old.current?.id === s.current?.id &&
+    [
+      "closed",
+      "mute",
+      "hideQR",
+      "eco",
+      "break",
+      "showRecap",
+      "blind",
+      "chorus",
+      "battle",
+      "interval",
+      "maxMinutes",
+      "palette",
+    ].every((k) => s[k] === old[k])
+  )
+    return;
   if (
     old &&
     tab === "sala" &&
     old.pin === s.pin &&
     old.host === s.host &&
+    !opened &&
     old.locked === s.locked &&
     old.auto === s.auto &&
     old.theme === s.theme &&
@@ -223,17 +292,30 @@ function refresh(old) {
     old &&
     tab === "fila" &&
     JSON.stringify(old.queue) === JSON.stringify(s.queue) &&
-    old.host === s.host
+    old.host === s.host &&
+    old.co === s.co &&
+    old.current?.id === s.current?.id &&
+    old.tvReady === s.tvReady
   )
     return;
   $("panel").innerHTML =
-    tab === "add"
-      ? addForm()
-      : tab === "sala"
-        ? settings()
-        : tab === "result"
-          ? summary()
-          : queue();
+    tab === "me"
+      ? backstage()
+      : tab === "add"
+        ? addForm()
+        : tab === "sala"
+          ? settings()
+          : tab === "result"
+            ? summary()
+            : queue();
+  if (opened && document.querySelector(".desk"))
+    document.querySelector(".desk").open = true;
+  if (tab === "add") library250();
+  if (tab === "result")
+    $("panel").insertAdjacentHTML(
+      "afterbegin",
+      '<div class="podium">' + awards() + "</div>",
+    );
 }
 function queue() {
   return (
@@ -245,7 +327,7 @@ function queue() {
       .map(
         (
           x,
-        ) => `<article><img src="https://i.ytimg.com/vi/${x.video}/mqdefault.jpg" alt=""><div class="grow"><b>${esc(x.title)}</b><small>${title(x)} · ${!x.approved ? "Aguardando aprovação" : x.duet && !x.accepted ? "Convite para " + esc(x.partner) : next()?.id === x.id ? "A seguir" : x.ready ? "Pronto" : "Na fila"} ${esc(x.channel)}</small></div>
+        ) => `<article>${s.blind ? "🎲" : '<img src="https://i.ytimg.com/vi/' + x.video + '/mqdefault.jpg" alt="">'}<div class="grow"><b>${s.blind && !host() && x.owner !== s.me ? "Surpresa" : esc(x.title)}</b><small>${title(x)} · ${!x.approved ? "Aguardando aprovação" : x.duet && !x.accepted ? "Convite para " + esc(x.partner) : next()?.id === x.id ? "A seguir" : x.ready ? "Pronto" : "Na fila"} ${esc(x.channel)}</small></div>
  ${x.duet === s.me && !x.accepted ? btn("accept", "Aceitar", x.id) + btn("decline", "Recusar", x.id) : ""}
  ${host() ? (!x.approved ? btn("approve", "Aprovar", x.id) : btn("first", "Priorizar", x.id)) + (!s.current && free(x) ? btn("start", "Cantar", x.id) : "") : ""}
  ${x.owner === s.me ? btn("ready", x.ready ? "Aguardar" : "Estou pronto", x.id) + btn("pass", "Passar", x.id) : ""}
@@ -257,24 +339,24 @@ function queue() {
 }
 const saved = () => JSON.parse(localStorage.getItem("karaoke-stars") || "[]");
 function addForm() {
-  return `<div class="grid"><form id="add" class="card"><h2>Seu próximo número</h2>${field("link", "Link do YouTube", "", 'type="url" required placeholder="https://youtu.be/…"') + field("title", "Título opcional", "", 'maxlength="90"')}<label>Quem canta<select name="duet"><option value="">Só eu</option>${s.people
+  return `<div class="grid">${catalogUI()}<div><form id="add" class="card"><h2>Seu próximo número</h2>${field("link", "Link do YouTube", "", 'type="url" required placeholder="https://youtu.be/…"') + field("title", "Título opcional", "", 'maxlength="90"')}<label>Quem canta<select name="duet"><option value="">Só eu</option>${s.people
     .filter((x) => x.id !== s.me)
     .map((p) => `<option value="${p.id}">Convidar ${esc(p.name)}</option>`)
     .join(
       "",
-    )}</select></label><p>Use vídeos autorizados para reprodução. O áudio sai apenas na TV.</p>${submit("Adicionar à fila")}</form><section class="card"><h2>Favoritas neste aparelho</h2>${
+    )}</select></label><p>Pedidos aprovados ficam no repertório das próximas salas deste anfitrião. Use vídeos autorizados para reprodução. O áudio sai apenas na TV.</p>${submit("Adicionar à fila")}</form><section class="card"><h2>Favoritas neste aparelho</h2>${
     saved()
       .map(
         (x) =>
           btn("reuse", x.title, x.video) + btn("forget", "Remover", x.video),
       )
       .join("") || "Salve uma apresentação no Resumo."
-  }</section></div>`;
+  }</section></div></div>`;
 }
 function settings() {
   return `<div class="grid"><div class="card"><h2>Convide a turma</h2>${invite()}<div class="row">${btn("copy", "Copiar link")}<a href="https://wa.me/?text=${encodeURIComponent("Vem cantar! " + link())}" target="_blank" rel="noopener">WhatsApp</a></div>
- ${host() ? `<hr><h2>Conectar o palco</h2><p>Abra ${location.host}/palco na TV ou em um computador ligado por HDMI. Digite o código da sala e o PIN de uso único.</p><p>${s.pin && Date.now() < s.pinUntil ? "PIN · " + s.pin + " (5 minutos)" : "Gere um PIN para conectar outra tela."}</p><div class="row">${btn("pin", "Novo PIN")}<a target="_blank" rel="noopener" href="/palco?room=${room}">Abrir palco</a></div><label>Volume da TV<input id="volume" type="range" value="${s.volume}"></label><div class="row">${["Palco", "Festa", "Cinema"].map((t) => btn("theme", t, t, s.theme === t ? "primary" : "")).join("")}${btn("auto", s.auto ? "Desligar avanço automático" : "Ligar avanço automático") + btn("challenge", "Sortear desafio") + btn("draw", "Sortear cantor")}</div>` : ""}</div>
- <section class="card"><h2>Pessoas · ${s.people.length}/${s.limit}</h2>${s.people.map((p) => `<article><div class="grow">${p.avatar} ${esc(p.name)} ${s.teams ? "· " + p.team : ""}<small>${p.id === s.host ? "Anfitrião" : p.id === s.me ? "Você" : ""}</small></div>${host() && p.id !== s.me ? btn("transfer", "Transferir", p.id) + btn("kick", "Remover", p.id) : ""}</article>`).join("")}<div class="row">${host() ? btn("lock", s.locked ? "Reabrir sala" : "Fechar entradas") + btn("end", "Encerrar sala") : '<a href="/">Voltar ao início</a>'}</div></section></div>`;
+ ${host() ? `${console250()}<hr><h2>Conectar o palco</h2><p>Abra ${location.host}/palco na TV ou em um computador ligado por HDMI. Digite o código da sala e o PIN de uso único.</p><p>${s.pin && Date.now() < s.pinUntil ? "PIN · " + s.pin + " (5 minutos)" : "Gere um PIN para conectar outra tela."}</p><div class="row">${btn("pin", "Novo PIN")}<a target="_blank" rel="noopener" href="/palco?room=${room}">Abrir palco</a></div><label>Volume da TV<input id="volume" type="range" value="${s.volume}"></label><div class="row">${["Palco", "Festa", "Cinema", "Competição"].map((t) => btn("theme", t, t, s.theme === t ? "primary" : "")).join("")}${btn("auto", s.auto ? "Desligar avanço automático" : "Ligar avanço automático") + btn("challenge", "Sortear desafio") + btn("draw", "Sortear cantor")}</div>` : ""}</div>
+ <section class="card"><h2>Pessoas · ${s.people.length}/${s.limit}</h2>${s.people.map((p) => `<article><div class="grow">${p.online && !p.away ? "🟢" : "⚪"} ${p.avatar} ${esc(p.name)} ${s.teams ? "· " + p.team : ""}<small>${p.id === s.host ? "Anfitrião" : p.id === s.me ? "Você" : ""}</small></div>${host() && p.id !== s.me ? btn("co", s.co === p.id ? "Retirar apoio" : "Coanfitrião", p.id) + btn("transfer", "Transferir", p.id) + btn("kick", "Remover", p.id) : ""}</article>`).join("")}<div class="row">${host() ? btn("lock", s.locked ? "Reabrir sala" : "Fechar entradas") + btn("end", "Encerrar sala") : '<a href="/">Voltar ao início</a>'}</div></section></div>`;
 }
 function recap() {
   const sorted = [...s.history].sort((a, b) => b.points - a.points);
@@ -329,14 +411,50 @@ function summary() {
   );
 }
 document.onchange = (e) => {
+  if (e.target.id === "sort250") return library250();
+  if (["interval", "palette", "maxMinutes", "seek"].includes(e.target.id))
+    return act(e.target.id, { value: e.target.value });
   if (e.target.id === "volume") act("volume", { value: e.target.value });
 };
 document.onclick = async (e) => {
   const button = e.target.closest("[data-a]");
   if (!button) return;
   const { a, id } = button.dataset;
+  if (a === "bookkey") {
+    const value = prompt(
+      "Cole o código privado do seu repertório. Isso troca o repertório usado nas próximas salas.",
+    );
+    if (value && /^[0-9a-f-]{36}$/.test(value)) {
+      localStorage.setItem("musicBook250", value);
+      say("Repertório selecionado");
+    } else if (value) say("Código inválido");
+    return;
+  }
+  if (a === "keycopy") {
+    const value = localStorage.getItem("musicBook250");
+    if (value)
+      prompt(
+        "Código privado. Use somente nos seus aparelhos ao criar uma sala.",
+        value,
+      );
+    return;
+  }
   if (a === "createForm" || a === "joinForm")
     return landing(a === "createForm");
+  if (
+    [
+      "page",
+      "youtube",
+      "pick",
+      "delete",
+      "rename",
+      "lights",
+      "final",
+      "archive",
+      "erase",
+    ].includes(a)
+  )
+    return extra250(a, id);
   if (a === "tab") return switchTab(id);
   if (a === "fullscreen")
     return document.fullscreenElement
@@ -344,7 +462,9 @@ document.onclick = async (e) => {
       : document.documentElement.requestFullscreen?.();
   if (a === "enable") {
     active = true;
-    player?.playVideo?.();
+    navigator.wakeLock?.request("screen").catch(() => {});
+    await act("awake");
+    if (s.playing) player?.playVideo?.();
     return updateStage();
   }
   if (a === "copy") {
@@ -410,13 +530,38 @@ function updateStage() {
   const c = s.current,
     n = next(),
     last = s.history[0];
-  document.body.className = "tv " + s.theme;
+  document.body.className = "tv " + s.theme + (s.eco ? " eco" : "");
+  document.querySelector(".codes").hidden = !!s.hideQR;
+  $("display").classList.toggle("playback", !!c);
+  if (c) delete $("display").dataset.last;
+
+  $("status").innerHTML =
+    btn("fullscreen", "Tela cheia") +
+    (active ? "" : btn("enable", "Ativar som"));
   $("info").innerHTML =
-    `<h2>${c ? title(c) : "Intervalo"}</h2><p>${esc(c?.title)}</p><p>${n ? "A seguir · " + title(n) : "Fila aberta"}</p><p>${esc(s.challenge)} ${esc(s.chosen)}</p>${s.error || ""}`;
+    `<h2>${c ? title(c) : s.history.length ? "Intervalo" : "Boas-vindas"}</h2><p>${esc(c?.title)}</p><p>${n ? "A seguir · " + title(n) : "Fila aberta"}</p><p>${esc(s.challenge)} ${esc(s.chosen)}</p>${s.error || ""}`;
+  if (c?.duration)
+    $("info").innerHTML +=
+      '<progress style="width:100%" max="' +
+      c.duration +
+      '" value="' +
+      c.position +
+      '"></progress>';
+  if (s.theme === "Competição")
+    $("info").innerHTML +=
+      "<strong>Placar</strong>" +
+      [...s.history]
+        .filter((x) => x.points != null)
+        .sort((x, y) => y.points - x.points)
+        .slice(0, 3)
+        .map((x) => "<small>" + title(x) + " · " + x.points + "</small>")
+        .join("");
   if (s.reaction?.time !== prev) {
     prev = s.reaction?.time;
     $("clap").innerHTML = prev
-      ? '<span class="pulse">' + emoji[s.reaction.index] + "</span>"
+      ? '<span class="pulse">' +
+        (s.reaction.wave ? "🔥🔥🔥" : emoji[s.reaction.index]) +
+        "</span>"
       : "";
     setTimeout(() => {
       $("clap").textContent = "";
@@ -426,15 +571,43 @@ function updateStage() {
     player?.destroy?.();
     player = null;
     loaded = null;
-    $("display").innerHTML =
-      `<div><strong>${last ? "Última apresentação" : "Symples Karaokê"}</strong><h1>${s.error ? "Vídeo indisponível" : last ? title(last) : esc(s.title)}</h1><h2>${last ? (last.points ?? "") + " · " + last.cheers + " reações" : ""}</h2>${n ? "Prepare-se, " + title(n) : "Entre na sala e escolha uma música"}<p id="clock"></p></div>`;
+    const markup = show250(last, n);
+    if (
+      $("display").dataset.last !== markup ||
+      !$("display").children.length ||
+      $("display").querySelector("#intro250")
+    ) {
+      $("display").innerHTML = markup;
+      $("display").dataset.last = markup;
+    }
+    if (last && Math.max(s.voteUntil, s.duel?.until || 0) > clock250()) {
+      clearTimeout(screenTimer);
+      screenTimer = setTimeout(
+        updateStage,
+        Math.max(s.voteUntil, s.duel?.until || 0) - clock250() + 100,
+      );
+    }
     return;
   }
   if (!active) {
     $("display").innerHTML = btn("enable", "Tocar na TV", "", "primary");
     return;
   }
-  if (!window.YT?.Player) return;
+  if (c.intro > clock250()) {
+    clearTimeout(screenTimer);
+    $("display").innerHTML =
+      "<div><strong>Agora no palco</strong><h1>" +
+      (c.collective ? "Todo mundo canta" : title(c)) +
+      "</h1><p>" +
+      esc(c.title) +
+      '</p><b class="score" id="intro250">3</b></div>';
+    screenTimer = setTimeout(updateStage, c.intro - clock250() + 30);
+    return;
+  }
+  if (!window.YT?.Player) {
+    $("display").textContent = "Aguardando o player do YouTube…";
+    return;
+  }
   if (loaded !== c.id) {
     player?.destroy?.();
     loaded = c.id;
@@ -446,18 +619,28 @@ function updateStage() {
         onReady: () => {
           if (s.current?.id === c.id) {
             player.setVolume(s.volume);
+            if (c.position > 2) player.seekTo?.(c.position, true);
             if (s.playing) player.playVideo();
           }
         },
         onStateChange: (e) => {
+          if ([1, 2, 3].includes(e.data) && s.current?.id === c.id)
+            tvReport(e.data);
           if (e.data === 0 && s.current?.id === c.id)
             act("finish", { id: c.id });
         },
         onError: () => act("error", { id: c.id }),
-        onAutoplayBlocked: () => say("Toque em reproduzir no vídeo."),
+        onAutoplayBlocked: () => {
+          tvReport(2);
+          say("Toque em reproduzir no vídeo.");
+        },
       },
     });
   } else if (player?.setVolume) {
+    if (s.seek && player.seekTime !== s.seek.time) {
+      player.seekTime = s.seek.time;
+      player.seekTo?.(s.seek.value, true);
+    }
     if (player.getVolume() !== s.volume) player.setVolume(s.volume);
     if (player.restart !== s.restart && s.restart) player.seekTo(0, true);
     if (player.wasPlaying !== s.playing)
@@ -470,9 +653,19 @@ function updateStage() {
 }
 let trying = false;
 setInterval(async () => {
-  if (!tv || !s || !s.nextAt || s.current || !next() || !connected || trying)
+  if (
+    !tv ||
+    !s ||
+    !active ||
+    s.break ||
+    !s.nextAt ||
+    s.current ||
+    !next() ||
+    !connected ||
+    trying
+  )
     return;
-  const left = Math.ceil((s.nextAt - Date.now()) / 1000);
+  const left = Math.ceil((s.nextAt - clock250()) / 1000);
   if ($("clock"))
     $("clock").textContent = "Próxima em " + Math.max(0, left) + " s";
   if (left <= 0) {
@@ -551,4 +744,334 @@ function shareCard() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
+}
+let songRows = [],
+  offset250 = 0,
+  serial = 0,
+  delay250,
+  screenTimer,
+  clockDelta = 0;
+const palettes = {
+  Neon: "#c95cff",
+  Sunset: "#ff8855",
+  Tropical: "#25c8ae",
+  Rock: "#83a2c6",
+  Ruby: "#ff3267",
+  Retrô: "#f7c052",
+  Disco: "#6366ff",
+  Midnight: "#376ccb",
+};
+const clock250 = () => Date.now() + clockDelta;
+function syncTime() {
+  clockDelta = (s.serverTime || Date.now()) - Date.now();
+  document.body.style.setProperty(
+    "--glow",
+    palettes[s.palette] || palettes.Neon,
+  );
+}
+function catalogUI() {
+  return `<section class="card songbook"><strong>Repertório da casa</strong><h2>O que vamos cantar?</h2><input id="query" type="search" placeholder="Música, artista ou canal" aria-label="Pesquisar repertório"><div class="row"><select id="sort250" aria-label="Ordenar"><option value="uses">Mais pedidas</option><option value="recent">Recentes</option><option value="az">A – Z</option></select>${btn("youtube", "Buscar no YouTube")}</div><div id="matches" aria-live="polite"></div></section>`;
+}
+async function library250(offset = 0, external = false) {
+  const node = $("matches");
+  if (!node) return;
+  offset250 = offset;
+  const serialNo = ++serial;
+  node.textContent = "Buscando…";
+  try {
+    const data = await api(external ? "youtube" : "catalog", {
+      query: $("query").value,
+      sort: $("sort250").value,
+      offset,
+    });
+    if (serialNo !== serial) return;
+    songRows = data.items;
+    node.innerHTML =
+      `<p>${external ? "YouTube" : data.total + " vídeos salvos · sem duplicatas"}</p>` +
+      songRows
+        .map(
+          (x, i) =>
+            `<article><img loading="lazy" src="https://i.ytimg.com/vi/${x.video}/mqdefault.jpg" alt=""><div class="grow"><b>${esc(x.title)}</b><small>${esc(x.channel)} ${x.duration ? Math.ceil(x.duration / 60) + " min" : ""} ${x.uses ? " · " + x.uses + " pedidos" : ""}</small></div>${btn("pick", "Escolher", i, "primary")}${!external && s.host === s.me ? "<details><summary>Editar</summary>" + btn("rename", "Renomear", i) + btn("delete", "Excluir", i) + "</details>" : ""}</article>`,
+        )
+        .join("") +
+      (!songRows.length
+        ? "<p>Cole um link no formulário para começar.</p>"
+        : "") +
+      (offset ? btn("page", "Anterior", offset - 12) : "") +
+      (data.more ? btn("page", "Próxima", offset + 12) : "");
+  } catch (e) {
+    node.textContent = e.message;
+  }
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id === "query") {
+    clearTimeout(delay250);
+    delay250 = setTimeout(() => library250(), 220);
+  }
+});
+function battle250() {
+  if (!s.duel || s.chose || s.duel.until <= clock250()) return "";
+  const pair = s.history.slice(0, 2);
+  if (pair.some((x) => [x.owner, x.duet].includes(s.me))) return "";
+  return (
+    '<div id="battle250"><strong>Quem venceu?</strong><div class="row">' +
+    pair.map((x) => btn("choose", x.name, x.id)).join("") +
+    "</div></div>"
+  );
+}
+function final250() {
+  const x = s.history[0];
+  if (
+    !x ||
+    !(s.voteUntil > clock250()) ||
+    [x.owner, x.duet].includes(s.me) ||
+    s.voted
+  )
+    return "";
+  return (
+    '<div id="vote250"><b>Nota final · ' +
+    title(x) +
+    '</b><div class="votes">' +
+    [1, 2, 3, 4, 5].map((i) => btn("final", i + " ★", i)).join("") +
+    "</div></div>"
+  );
+}
+function awards() {
+  const best = (rows, k) =>
+    rows.filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k])[0];
+  const results = s.people.map((p) => {
+    const songs = s.history.filter((x) => x.owner === p.id || x.duet === p.id);
+    const points = songs.filter((x) => x.points != null).map((x) => x.points);
+    return {
+      ...p,
+      count: songs.length,
+      mean: points.reduce((a, b) => a + b, 0) / (points.length || 1),
+      growth: points[0] - points.at(-1),
+    };
+  });
+  return [
+    ["Estrela da noite", best(results, "mean")],
+    ["Maior torcida", best(s.history, "cheers")],
+    ["Energia infinita", best(results, "count")],
+    [
+      "Melhor dueto",
+      best(
+        s.history.filter((x) => x.accepted),
+        "points",
+      ),
+    ],
+    ["Torcida ativa", best(results, "applause")],
+    ["Revelação", best(results, "growth")],
+  ]
+    .filter((x) => x[1])
+    .map(
+      ([label, x]) =>
+        '<div class="award"><small>' +
+        label +
+        "</small><b>" +
+        title(x) +
+        "</b></div>",
+    )
+    .join("");
+}
+function backstage() {
+  const p = s.people.find((x) => x.id === s.me);
+  const mine = s.history.filter((x) => [x.owner, x.duet].includes(s.me));
+  const archives = JSON.parse(localStorage.getItem("nights250") || "[]");
+  return `<div class="grid"><section class="card"><strong>Seu camarim</strong><h2>${p.color || ""} ${p.avatar} ${esc(p.name)}</h2><details><summary>Personalizar avatar e cor</summary><div class="row">${["🎤", "🪩", "🎸", "⭐", "🎧", "🎹"].map((i) => btn("profile", i, i)).join("")}</div><div class="row">${["🟠", "🟣", "🔴", "🔵", "🟢", "🟡"].map((i) => btn("color", i, i)).join("")}</div></details><p>${mine.length} apresentações · ${mine.reduce((sum, x) => sum + x.cheers, 0)} reações</p><div class="row">${btn("away", p.away ? "Voltei" : "Vou me ausentar") + btn("lights", "Luz da plateia") + btn("tab", "Escolher música", "add") + btn("optIn", p.optIn ? "Sair dos sorteios" : "Aceitar dueto surpresa")}</div>${s.queue
+    .filter((x) => x.owner === s.me)
+    .map(
+      (x) =>
+        "<article>" +
+        esc(x.title) +
+        btn("ready", x.ready ? "Aguardar" : "Estou pronto", x.id) +
+        btn("up", "Subir", x.id) +
+        btn("pass", "Passar", x.id) +
+        "</article>",
+    )
+    .join(
+      "",
+    )}${mine.map((x) => "<article>" + esc(x.title) + " · " + (x.points ?? "sem nota") + btn("star", "Favoritar", x.id) + "</article>").join("")}</section><section class="card"><h2>Memórias neste aparelho</h2>${btn("archive", "Guardar esta festa") + archives.map((a, i) => "<details><summary>" + esc(a.title) + " · " + esc(a.date) + "</summary>" + a.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + btn("erase", "Excluir", i) + "</details>").join("")}</section></div>`;
+}
+function console250() {
+  const options = {
+    closed: "Pedidos pausados",
+    mute: "Torcida silenciada",
+    hideQR: "Ocultar QR",
+    eco: "Economia",
+    break: "Intervalo",
+    showRecap: "Premiação na TV",
+    blind: "Título surpresa",
+    chorus: "Todo mundo canta",
+    battle: "Batalha",
+  };
+  return `<details class="desk"><summary>Mesa de controle</summary>${s.host === s.me ? btn("keycopy", "Código privado do repertório") : ""}${btn("roulette", "Sortear dueto") + btn("shuffle", "Sortear faixa pronta")}<p>As opções destacadas estão ativas.</p><div class="row">${Object.entries(
+    options,
+  )
+    .map(([k, v]) => btn(k, v, "", s[k] ? "primary" : ""))
+    .join(
+      "",
+    )}</div><div class="two"><label>Intervalo (s)<input type="number" id="interval" value="${s.interval || 12}" min="10" max="120"></label><label>Limite (min) · 0 livre<input type="number" id="maxMinutes" min="0" max="120" value="${s.maxMinutes || 0}"></label></div><label>Iluminação<select id="palette">${Object.keys(
+    palettes,
+  )
+    .map(
+      (p) =>
+        "<option " +
+        (s.palette === p ? "selected" : "") +
+        ">" +
+        p +
+        "</option>",
+    )
+    .join(
+      "",
+    )}</select></label>${s.current ? '<label>Posição (s)<input id="seek" type="range" max="' + (s.current.duration || 0) + '" value="' + (s.current.position || 0) + '"></label>' + btn("rescue", "Parar agora", "", "danger") : ""}${s.me === s.co ? btn("claim", "Assumir se anfitrião estiver offline") : ""}</details>`;
+}
+function show250(last, n) {
+  if (s.error)
+    return "<div><h1>Vídeo indisponível</h1><p>Troque o vídeo pelo celular.</p></div>";
+  if (s.showRecap)
+    return (
+      "<div><strong>Premiação • " +
+      s.history.length +
+      ' apresentações</strong><div class="podium">' +
+      awards() +
+      "</div></div>"
+    );
+  if (s.break)
+    return "<div><strong>Voltamos em breve</strong><h1>Intervalo</h1></div>";
+  if (s.duel) {
+    const [a, b] = s.history,
+      d = s.duel.count[a.id] - s.duel.count[b.id];
+    return (
+      "<div><strong>Batalha • " +
+      (s.duel.until > clock250()
+        ? "Vote pelo celular"
+        : d
+          ? "Vencedor · " + title(d > 0 ? a : b)
+          : "Empate") +
+      "</strong><h2>" +
+      [a, b].map((x) => title(x) + " · " + s.duel.count[x.id]).join(" × ") +
+      '</h2><p id="clock"></p></div>'
+    );
+  }
+  if (s.battle && s.contender)
+    return (
+      "<div><strong>Batalha · aguardando adversário</strong><h2>" +
+      s.history
+        .slice(0, 1)
+        .map((x) => title(x) + " · " + (x.points ?? "—"))
+        .join(" × ") +
+      '</h2><p id="clock"></p></div>'
+    );
+  if (last)
+    return `<div class="reveal"><strong>${s.voteUntil > clock250() ? "Votação aberta" : "Última apresentação"}</strong><h1>${title(last)}</h1><div class="score">${last.points ?? "♫"}</div><p>${last.cheers} reações · ${last.voters || 0} pessoas vibraram</p>${n ? "Prepare-se, " + title(n) : "Fila aberta"}<p id="clock"></p></div>`;
+  return `<div class="reveal"><strong>Ao vivo • ${s.people.length} na festa</strong><h1>${esc(s.title)}</h1><div class="crowd">${s.people
+    .slice(0, 9)
+    .map(
+      (x) => "<span>" + (x.color || x.avatar) + " " + esc(x.name) + "</span>",
+    )
+    .join(
+      "",
+    )}</div><p>${n ? "Prepare-se, " + title(n) : "Leia o QR e escolha uma música"}</p><p id="clock"></p></div>`;
+}
+function tvReport(state) {
+  if (!s.current) return;
+  const position = player?.getCurrentTime?.() || 0,
+    duration = player?.getDuration?.() || 0;
+  act("report", { id: s.current.id, state, position, duration });
+}
+async function extra250(a, id) {
+  if (a === "page" || a === "youtube")
+    return library250(+id || 0, a === "youtube");
+  if (a === "pick") {
+    const x = songRows[id],
+      f = $("add");
+    f.elements.link.value = "https://youtu.be/" + x.video;
+    f.elements.title.value = x.title;
+    f.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (a === "rename" || a === "delete") {
+    const x = songRows[id],
+      name =
+        a === "rename"
+          ? prompt("Nome da música", x.title)
+          : confirm("Excluir do repertório?");
+    if (name)
+      try {
+        await api(a, { video: x.video, title: name });
+        await library250();
+      } catch (e) {
+        say(e.message);
+      }
+    return;
+  }
+  if (a === "lights") {
+    const light = document.createElement("button");
+    light.id = "lights";
+    light.textContent = "Toque para voltar";
+    light.onclick = () => light.remove();
+    document.body.append(light);
+    return;
+  }
+  if (a === "final") return act(a, { id: s.history[0].id, value: +id });
+  if (a === "archive" || a === "erase") {
+    const items = JSON.parse(localStorage.getItem("nights250") || "[]");
+    if (a === "erase") items.splice(+id, 1);
+    else
+      items.unshift({
+        title: s.title,
+        date: new Date().toLocaleDateString("pt-BR"),
+        lines: recap(),
+      });
+    localStorage.setItem("nights250", JSON.stringify(items.slice(0, 30)));
+    switchTab("me");
+    return;
+  }
+}
+setInterval(() => {
+  if (!s || !connected) return;
+  api("beat", { active: !!active }).catch(() => {});
+  if (tv && active && s.current && player?.getPlayerState)
+    tvReport(player.getPlayerState());
+}, 12000);
+setInterval(() => {
+  if (!s) return;
+  if ($("battle250") && s.duel?.until <= clock250()) $("battle250").remove();
+  if ($("vote250") && s.voteUntil <= clock250()) $("vote250").remove();
+  if (tv && s.current && $("intro250"))
+    $("intro250").textContent = Math.max(
+      1,
+      Math.ceil((s.current.intro - clock250()) / 1000),
+    );
+  if ($("lights"))
+    $("lights").style.background =
+      "linear-gradient(" +
+      Math.floor(clock250() / 3000) * 37 +
+      "deg,var(--glow),hsl(" +
+      Math.floor(clock250() / 3000) * 25 +
+      " 75% 48%))";
+}, 500);
+
+function eta250() {
+  const q = s.queue.filter(free),
+    pos = q.findIndex((x) => [x.owner, x.duet].includes(s.me));
+  if (pos < 0) return s.closed ? "Pedidos pausados" : "Sala " + room;
+  const left = s.current
+    ? Math.max(0, (s.current.duration || 210) - (s.current.position || 0))
+    : 0;
+  return (
+    "Sua vez em ≈ " +
+    Math.ceil(
+      (left +
+        q
+          .slice(0, pos)
+          .reduce(
+            (total, x) => total + (x.duration || 210) + (s.interval || 12),
+            0,
+          )) /
+        60,
+    ) +
+    " min"
+  );
 }

@@ -1,17 +1,27 @@
-# Symples Karaokê 200
+# Symples Karaokê 250
 
-O Music abre o Worker independente em https://symples-karaoke.hubsymples.workers.dev/. A criação de salas é pública. Quem tem o código pode entrar até o fechamento das entradas. O anfitrião deve guardar o PIN da TV e manter a aba ou o endereço da sala no mesmo navegador. As credenciais de retorno ficam no armazenamento local. Remover alguém invalida sua sessão mas não impede nova entrada com outro nome se a sala estiver aberta.
+Entre em https://symples-karaoke.hubsymples.workers.dev/ ou pelo Symples Music. Crie uma sala e abra Sala. Na TV, acesse /palco, informe o código da sala e o PIN descartável e toque em Ativar som. Use um computador ligado por HDMI se o navegador da TV não suportar o player. Convide pessoas pelo QR ou WhatsApp. Não compartilhe o PIN. A sala é acessível a quem tiver o código enquanto novas entradas estiverem liberadas.
 
-Abra /palco em outro navegador e informe o código e o PIN descartável. Clique em Ativar som. A reprodução pode exigir outro toque conforme o navegador. Para uma TV sem navegador compatível, use HDMI. A reprodução depende da incorporação permitida pelo YouTube. Cada participante fornece links autorizados. Sem cópia de áudio e sem acesso à biblioteca privada.
+## Repertório da casa
+
+Em + Música, pesquise por palavras do título ou canal, sem acentos e em qualquer ordem. Ordene por frequência, data de uso ou nome. Escolha uma música, confirme o pedido e toque em Estou pronto na Fila. Cole um link se não houver resultados. Vídeos autorizados tocam pelo player oficial do YouTube. Não há cópia ou download de áudio ou vídeo.
+
+Cada pedido aprovado, inclusive automaticamente, alimenta o repertório da casa. Os diferentes formatos de link são convertidos para um ID único. O endereço é reconstituído com esse ID. A busca e a reutilização de um vídeo já cadastrado não consultam o YouTube. Se o título não for informado, o aplicativo tenta obtê-lo por metadados. A duração pode ser aprendida durante a reprodução. O anfitrião pode editar o nome e excluir um registro. Excluir não apaga apresentações de uma festa em curso. Uma nova inclusão aprovada poderá recriar o registro.
+
+O identificador privado é gerado no navegador do criador e aponta para um Durable Object SQLite separado da sala. Ele não é enviado nas visualizações dos convidados. Quem entra numa festa pode consultar o repertório inteiro. Ele não contém os nomes dos participantes. Antes de trocar ou limpar o navegador, guarde o código em Sala → Mesa de controle → Código privado do repertório. Em outro dispositivo, use Criar sala → Usar repertório de outro aparelho. Proteja o código como uma senha. Sem o código não há recuperação automática. Salas anteriores à implantação não são importadas.
+
+O botão de busca externa requer a YouTube Data API v3 ativada e YOUTUBE_API_KEY nos segredos do Worker symples-karaoke. Restrinja a chave à API. A busca externa é manual, consome cota e não garante que o vídeo estará disponível na TV. O manifesto declara um destino de compartilhamento para instalações compatíveis.
+
+## Festa
+
+A sala expira em 12 horas. Até 50 pessoas, 80 pedidos e 100 apresentações recentes. As memórias locais são salvas manualmente em Camarim, até 30 resumos por navegador. Os favoritos também são locais. Guarde o resumo antes de encerrar a sala. Nomeie um coanfitrião antes da festa para manter a administração se perder o celular. Presença é estimada por sinais periódicos e pode variar com o celular bloqueado.
+
+A reprodução requer TV ativa, confirmação do cantor, aprovação quando configurada e consentimento do parceiro. Use a Mesa de controle para definir intervalo, duração máxima, tema e emergência. A previsão de espera usa 210 segundos quando a duração é desconhecida e pode mudar se a ordem mudar.
+
+A nota depende da maior reação por espectador por janela de 15 segundos de reprodução. A média vale até 50, participação até 25 e cobertura dos intervalos até 15. É necessário ter ao menos duas amostras e dois votantes quando houver plateia suficiente. A votação final acrescenta até 10 pontos nos oito segundos após o fim. Sem amostras suficientes, a apresentação fica sem nota. Batalha coloca dois cantores diferentes em votação por dez segundos. O modo coletivo desativa a nota individual.
 
 ## Operação
 
-Um Durable Object SQLite por sala centraliza autorização, fila e votos. O WebSocket distribui o estado, com consulta periódica durante falhas. Limites configuráveis até 50 pessoas, 5 pedidos por pessoa e 80 pedidos totais. Histórico das últimas 100 apresentações. Expiração em 12 horas. Favoritos locais independem da sala. O encerramento apaga o estado da sala. Exporte antes de encerrar.
+Use Wrangler com a configuração local. A primeira migração cria a classe Room SQLite. A classe atende objetos de sala, catálogo e limites de pedidos, com nomes separados. Conhecer o código da sala permite entrar como convidado enquanto as entradas estão liberadas. Trave a sala para evitar novas entradas. A aplicação usa WebSocket e consulta periódica de contingência. Há consumo de cotas inclusive durante a contingência.
 
-A nota é a média das maiores reações por espectador por intervalo de 15 segundos, multiplicada por 20. Ausência de votos deixa a apresentação sem nota. Em dueto vale a equipe de quem pediu. O modo alternado considera o solicitante e o histórico recente. O anfitrião pode selecionar uma faixa liberada diretamente.
-
-Firebase Realtime Database seria uma alternativa com regras de acesso, autenticação de convidados e lógica confiável para validar pontuações. A escolha de Durable Objects aproveita a conta existente e mantém as decisões de cada sala em um único processo lógico. Reavaliar com métricas de uso. Conexões, mensagens, consultas de contingência e gravações consomem cotas. Não há garantia de gratuidade sob carga.
-
-## Validação
-
-Com Wrangler e Playwright instalados e Chromium em /usr/bin/chromium, execute wrangler dev --local --port 8810 e depois node rules.mjs e node test.mjs. STAGE_URL seleciona uma implantação de teste. As suítes criam e encerram salas próprias. O teste de interface substitui a API do player e as imagens externas. Validar em hardware separado o som, as políticas de reprodução automática e a conexão HDMI. qr.txt reproduz a biblioteca local de cinema/qr.min.js sob qr.LICENSE.
+Execute wrangler dev --local --port 8825. Com Playwright e Chromium instalados, defina STAGE_URL=http://127.0.0.1:8825 e execute node rules.mjs, node catalog-test.mjs, node test.mjs e node audience.mjs e node battle.mjs. O teste de audiência só aponta para o ambiente local. Os testes usam links fictícios, sem chave externa, e simulam a API do player no navegador. Para validar em TV física, use um vídeo próprio incorporável e teste som, carregamento, pausa, retorno à sala e HDMI.

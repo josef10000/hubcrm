@@ -3,7 +3,10 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
-  /><meta name="theme-color" content="#100f16" /><title>Symples Karaokê</title>
+  /><meta name="theme-color" content="#100f16" /><link
+    rel="manifest"
+    href="/karaoke.webmanifest"
+  /><link rel="icon" href="/karaoke.svg" /><title>Symples Karaokê</title>
   <style>
     * {
       box-sizing: border-box;
@@ -305,6 +308,364 @@
     @media (prefers-reduced-motion: reduce) {
       .pulse {
         animation: none;
+      }
+    }
+    :root {
+      --glow: #c95cff;
+      color-scheme: dark;
+    }
+    body {
+      background:
+        radial-gradient(
+          ellipse at 80% -15%,
+          color-mix(in srgb, var(--glow) 25%, transparent),
+          transparent 57%
+        ),
+        #0c0a12;
+    }
+    main {
+      max-width: 1240px;
+    }
+    header b {
+      letter-spacing: -0.8px;
+    }
+    .signal {
+      margin: 10px 0 16px;
+      color: #ffeaca;
+    }
+    .card,
+    .desk {
+      background: linear-gradient(120deg, #211f2b, #191723);
+      box-shadow: 0 8px 32px #06051130;
+    }
+    .hero {
+      isolation: isolate;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(
+        112deg,
+        #2b192e,
+        #3f1f42 55%,
+        color-mix(in srgb, var(--glow) 48%, #521931)
+      );
+    }
+    .hero:before {
+      content: "";
+      position: absolute;
+      inset: -40% -8% -100% 45%;
+      z-index: -1;
+      transform: rotate(-20deg);
+      background: repeating-radial-gradient(
+        ellipse,
+        #ffffff12 1px,
+        transparent 2px,
+        transparent 9px
+      );
+      mask-image: linear-gradient(to left, #000, transparent);
+    }
+    #tabs {
+      background: #191724;
+      padding: 6px;
+      border-radius: 18px;
+      width: fit-content;
+      max-width: 100%;
+    }
+    #tabs button:not(.primary) {
+      background: transparent;
+      color: #d8d2e2;
+    }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #ffc19f;
+      outline-offset: 3px;
+    }
+    #sort250 {
+      width: auto;
+      flex: 1;
+      margin: 0;
+    }
+    #matches {
+      padding-top: 12px;
+    }
+    #matches details {
+      margin: 0;
+      padding: 8px;
+    }
+    #lights {
+      position: fixed;
+      inset: 0;
+      border-radius: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      color: white;
+      text-shadow: 0 1px 5px black;
+      background: var(--glow);
+    }
+    .danger {
+      background: #b91f42;
+      color: #fff;
+    }
+    .tv main {
+      max-width: none;
+      padding: 2vh 0;
+    }
+    .tv header {
+      margin-bottom: 1.5vh;
+    }
+    .tv #status {
+      display: flex;
+      gap: 10px;
+    }
+    .tv #stage {
+      gap: 1.8vw;
+      grid-template-columns: minmax(0, 1fr) 21vw;
+    }
+    .tv #display {
+      position: relative;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 50% 135%, var(--glow), transparent 68%),
+        #131121;
+      box-shadow: 0 0 65px #0006;
+    }
+    .tv #display:not(.playback):before {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background: repeating-conic-gradient(
+        from 35deg at 50% 0,
+        #ffffff0e 0 7deg,
+        transparent 12deg 24deg
+      );
+      z-index: -1;
+      animation: sway 16s ease-in-out infinite alternate;
+    }
+    .tv #display.playback {
+      background: black;
+    }
+    .tv iframe {
+      display: block;
+    }
+    .tv .codes {
+      justify-content: center;
+      background: #ffffff09;
+      padding: 1vw;
+      border-radius: 18px;
+      text-align: center;
+    }
+    .tv .codes img {
+      width: min(15vw, 25vh);
+    }
+    .tv aside {
+      max-height: 86vh;
+      overflow: auto;
+    }
+    .tv #info p {
+      font-size: clamp(16px, 1.4vw, 44px);
+    }
+    .tv #info h2 {
+      line-height: 1.15;
+      margin-top: 16px;
+    }
+    .tv #display h1 {
+      font-size: clamp(28px, 5vw, 120px);
+      margin: 1vw auto;
+      max-width: 17ch;
+    }
+    .tv #display strong {
+      font-size: 1.3vw;
+      letter-spacing: 0.25em;
+    }
+    .tv #display p {
+      font-size: 1.55vw;
+      color: #fff;
+    }
+    .reveal {
+      animation: appear 0.55s ease-out;
+      padding: 2vw;
+    }
+    .crowd,
+    .podium {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin: 18px auto;
+    }
+    .award,
+    .crowd span {
+      border-radius: 16px;
+      background: #ffffff10;
+      padding: 14px 20px;
+    }
+    .crowd span {
+      font-size: 1.35vw;
+    }
+    .tv .award {
+      font-size: 1.6vw;
+    }
+    .score {
+      font-size: 8vw;
+      line-height: 1;
+      font-weight: 900;
+      color: #ffbc8f;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0.82;
+        transform: translateY(15px);
+      }
+    }
+    @keyframes sway {
+      to {
+        transform: rotate(9deg) scale(1.05);
+      }
+    }
+    .eco *,
+    .eco *:before {
+      animation: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *:before {
+        animation: none !important;
+      }
+    }
+    @media (max-width: 760px) {
+      body:not(.tv) main {
+        padding: 12px 0 calc(90px + env(safe-area-inset-bottom));
+      }
+      header b {
+        font-size: 17px;
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      #status {
+        font-size: 12px;
+      }
+      #live h1 {
+        font-size: 32px;
+      }
+      #live button {
+        font-size: 14px;
+        padding: 10px;
+      }
+      #tabs {
+        position: fixed;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 2px;
+        bottom: 0;
+        inset-inline: 0;
+        margin: 0;
+        width: 100%;
+        padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
+        z-index: 3;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -4px 32px #09071499;
+      }
+      #tabs button {
+        font-size: 12px;
+        padding: 4px 1px;
+        min-height: 54px;
+        border-radius: 14px;
+      }
+      #tabs button:before {
+        display: block;
+        font-size: 19px;
+        line-height: 1.1;
+        margin-bottom: 4px;
+        content: "≡";
+      }
+      #tabs button:nth-child(2):before {
+        content: "♫";
+      }
+      #tabs button:nth-child(3):before {
+        content: "⌂";
+      }
+      #tabs button:nth-child(4):before {
+        content: "★";
+      }
+      #tabs button:nth-child(5):before {
+        content: "◎";
+      }
+      #notice {
+        bottom: 15%;
+      }
+      .songbook .row > * {
+        font-size: 14px;
+      }
+      .tv .codes img {
+        width: 110px;
+      }
+      .tv #display strong,
+      .tv #display p {
+        font-size: 14px;
+      }
+      .tv .codes {
+        flex-wrap: nowrap;
+      }
+      .tv #display {
+        min-height: 210px;
+      }
+    }
+    #root[data-tab="add"] #live,
+    #root[data-tab="me"] #live,
+    #root[data-tab="sala"] #live {
+      padding: 16px 22px;
+    }
+    #root:not([data-tab="fila"]) #live h1 {
+      font-size: 23px;
+    }
+    #root[data-tab="add"] #live p,
+    #root[data-tab="add"] #live .row,
+    #root[data-tab="add"] #live .signal {
+      display: none;
+    }
+    #root[data-tab="add"] #live h1 {
+      margin-bottom: 0;
+    }
+    .tv main {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .tv #root {
+      margin: auto 0;
+    }
+    .tv #display {
+      max-height: 84vh;
+    }
+    .tv #status {
+      gap: 8px;
+    }
+    .tv .codes {
+      gap: 8px;
+    }
+    .tv.Cinema #display {
+      width: min(100%, 149vh);
+    }
+    @media (max-width: 760px) {
+      #matches article img {
+        width: 58px;
+      }
+      #matches article button {
+        min-width: 44px;
+      }
+      .songbook {
+        padding: 16px;
+      }
+      .songbook .row button {
+        width: 100%;
+      }
+      #live .votes button {
+        padding-inline: 0;
+      }
+      #live .votes {
+        gap: 3px;
       }
     }
   </style>

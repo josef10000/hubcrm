@@ -16,7 +16,7 @@ try {
     await p.route("https://i.ytimg.com/**", (r) => r.abort());
     await p.route("https://www.youtube.com/iframe_api", (r) =>
       r.fulfill({
-        body: `window.YT={Player:class{constructor(el,opts){window.mock=opts;setTimeout(opts.events.onReady,10)}playVideo(){window.playing=true}pauseVideo(){window.playing=false}getVolume(){return 80}setVolume(){}destroy(){}}};window.onYouTubeIframeAPIReady()`,
+        body: `window.YT={Player:class{constructor(el,opts){window.mock=opts;setTimeout(opts.events.onReady,10)}playVideo(){window.playing=true;window.mock.events.onStateChange({data:1})}pauseVideo(){window.playing=false}getVolume(){return 80}setVolume(){}destroy(){}}};window.onYouTubeIframeAPIReady()`,
         contentType: "text/javascript",
       }),
     );
@@ -54,12 +54,18 @@ try {
   await fill(t, "pin", pin);
   await t.click("#pair .primary");
   await t.waitForFunction(() => connected);
+  await t.waitForTimeout(650);
+  await t.screenshot({ path: "/tmp/t250.png" });
   await click(t, "enable");
   await g.locator('[data-id="add"]').first().click();
+  await g.waitForSelector("#matches p");
+  await g.screenshot({ path: "/tmp/g250.png" });
   await fill(g, "link", "https://youtu.be/testFake123");
   await fill(g, "title", "Teste");
   await g.click("#add .primary");
   await h.waitForFunction(() => s.queue.length === 1);
+  await click(g, "ready");
+  await h.waitForFunction(() => s.tvReady && s.queue[0].ready);
   await click(h, "start");
   await t.waitForFunction(() => window.playing);
   await click(h, "pause");
@@ -86,11 +92,20 @@ try {
       ),
     );
   await t.evaluate(() => mock.events.onStateChange({ data: 0 }));
-  await g.waitForFunction(() => s.history[0]?.points === 100);
+  await g.waitForFunction(() => s.history[0]?.points === null);
   await g.locator("[data-id=result]").click();
   const download = g.waitForEvent("download");
   await click(g, "card");
   assert.equal((await download).suggestedFilename(), "karaoke.png");
+  await g.locator("[data-id=me]").click();
+  await g.waitForSelector("[data-a=archive]");
+  await g.locator("[data-id=add]").first().click();
+  await click(g, "pick");
+  assert.equal(await g.locator("[name=title]").inputValue(), "Teste");
+  await h.locator("nav [data-id=sala]").click();
+  await h.locator(".desk summary").click();
+  await click(h, "eco");
+  await t.waitForFunction(() => s.eco);
   await h.evaluate(() => act("end"));
   console.log(
     "OK host, guest, TV, permissions, queue, pause, reconnect, reactions, score, width, close",

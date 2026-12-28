@@ -33,6 +33,11 @@ try {
   await send(h.token, "approve", data);
   await send(h.token, "start", data, false);
   await send(h.token, "accept", data);
+  await send(h.token, "start", data, false);
+  const tv = await send(null, "pair", { pin: h.view.pin });
+  await send(tv.token, "awake");
+  await send(h.token, "start", data, false);
+  await send(g.token, "ready", data);
   await send(h.token, "start", data);
   await send(h.token, "emoji", { ...data, index: 4 }, false);
   const done = await send(h.token, "finish", data);
@@ -45,6 +50,8 @@ try {
   console.log(
     "OK URL, duplicates, approval, consent, no self-vote, lock, transfer",
   );
-} finally {
-  await send(h.token, "state", {}, false);
+} catch (error) {
+  await send(h.token, "end").catch(() => {});
+  throw error;
 }
+await send(h.token, "state", {}, false);
