@@ -1138,6 +1138,7 @@ app.use("/cinema/*", async (c) => {
     return c.json({ ok: true });
   }
   if (read && op === "manage") {
+    const compact150=url.searchParams.has("summary")
     const storage = await playQuota(c.env);
     if (storage?.limit && storage.usage != null)
       await q(
@@ -1167,7 +1168,12 @@ app.use("/cinema/*", async (c) => {
       synced: await q(
         "SELECT Value FROM Config WHERE Key='CinemaSuccess'",
       ).first("Value"),
-      files: (
+      overview150: compact150 ? {
+        counts:(await q("SELECT Type kind,count(*) n,coalesce(sum(Size),0) bytes,sum(PrimaryImageFileId IS NULL) missing FROM Items WHERE Type IN ('Movie','Series','Episode') GROUP BY Type").all()).results,
+        music:await q("SELECT COUNT(*) n,coalesce(sum(bytes),0) bytes,sum(artist='' OR album='') missing FROM MusicTrack").first(),
+        report:JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicReport'").first("Value")||'null'))
+      }:undefined,
+      files: compact150 ? [] : (
         await q(
           "SELECT Id id,Name name,Size bytes,Type kind,PrimaryImageFileId IS NOT NULL poster,TmdbId tmdb,Id IN (SELECT id FROM CinemaFamily) family FROM Items WHERE Type IN ('Movie','Episode','Series') ORDER BY Name",
         ).all()

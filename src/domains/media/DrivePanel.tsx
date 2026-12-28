@@ -1,5 +1,5 @@
 import { HubSelect } from "@/shared/components/HubSelect";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Music2,
@@ -32,6 +32,7 @@ type Profile = {
   locked: number;
 };
 type Data = {
+  overview150?:{counts:{kind:string;n:number;bytes:number;missing:number}[];music:{n:number;bytes:number;missing:number};report?:{at:number;ok:boolean}}
   self: string;
   daily?: { day: string; used: number; capacity: number }[];
   samples40?: { device:string; label:string; firstMs:number; listMs:number; stalls:number; waitMs:number; stamp:number }[];
@@ -102,14 +103,37 @@ async function request<T>(op: string, data?: object): Promise<T> {
 }
 const sections = [
   ["", "Visão geral", LayoutDashboard],
-  ["storage", "Armazenamento", HardDrive],
-  ["library", "Metadados", LibraryBig],
+  ["library", "Symples Play", LibraryBig],
   ["music","Symples Music",Music2],
+  ["storage", "Armazenamento", HardDrive],
   ["users", "Perfis e telas", Users],
   ["processing", "Pedidos", ListChecks],
   ["infra", "Conexões", Cloud],
   ["insights", "Personalização", Settings2],
 ] as const;
+type Page150={page:number;count:number}
+function usePaging150(kind:"play"|"music"){
+ const [page,jump]=useState(1),[size,resize]=useState(kind==="play"?24:25)
+ const [text,search]=useState(""),[query,apply]=useState(""),[sort,order]=useState("title"),[filter,choose]=useState("")
+ useEffect(()=>{const id=setTimeout(()=>{apply(text.trim());jump(1)},300);return()=>clearTimeout(id)},[text])
+ const params={action:"page150",kind,page,size,query,filter,sort}
+ function controls(data?:Page150){
+  const current=data?.page||1,total=data?.count||0,last=Math.max(1,Math.ceil(total/size))
+  return <div className="ma-pages">
+   <input type="search" value={text} onChange={e=>search(e.target.value)} placeholder={kind==="music"?"Faixa, artista, álbum ou pasta":"Filtrar títulos"} aria-label="Buscar no catálogo"/>
+   <select aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option><option value="missing">Revisar dados ou capa</option><option value="family">Área infantil</option></select>
+   <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);jump(1)}}><option value="title">Título</option>{kind==="music"&&<option value="artist">Artista</option>}<option value="size">Maior tamanho</option></select>
+   <select aria-label="Itens por página" value={size} onChange={e=>{resize(+e.target.value);jump(1)}}>{[10,24,25,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</select>
+   <div className="ma-row"><small aria-live="polite">{total?((current-1)*size+1)+"–"+Math.min(total,current*size)+" de "+total:"Nenhum resultado"}</small>
+   <button disabled={current<=1} onClick={()=>jump(1)} aria-label="Primeira página">«</button>
+   <button disabled={current<=1} onClick={()=>jump(current-1)}>Anterior</button>
+   <span>{current} / {last}</span>
+   <button disabled={current>=last} onClick={()=>jump(current+1)}>Próxima</button>
+   <button disabled={current>=last} onClick={()=>jump(last)} aria-label="Última página">»</button></div>
+  </div>
+ }
+ return {params,controls,key:JSON.stringify(params)}
+}
 export default function DrivePanel({
   tab,
   go,
@@ -127,14 +151,22 @@ export default function DrivePanel({
   const [d, set] = useState<Data>(),
     [msg, note] = useState(""),
     [busy, wait] = useState(false),
-    [filter, search] = useState(""),
+
     [matches, show] = useState<{ id: string; rows: Match[] }>();
+  const pager=usePaging150("play")
+  const [catalog,setCatalog]=useState<Page150&{rows:FileRow[]}>()
+  const revision=useRef(0)
+  const [refresh,reload]=useState(0)
   async function load(op = "manage", data?: object) {
-    wait(true);
+    const seq=++revision.current;wait(true);
     note("");
     try {
       if (data) await request(op, data);
-      set(await request<Data>("manage"));
+      const summary=tab!=="infra"&&tab!=="insights"
+      const info=await request<Data>(summary?"manage?summary=1":"manage")
+      const page=tab==="library"?await request<Page150&{rows:FileRow[]}>("music",pager.params):undefined
+      if(seq!==revision.current)return
+      set(info);setCatalog(page)
       show(undefined);
       setArt(undefined);
       select([]);
@@ -144,23 +176,26 @@ export default function DrivePanel({
           new Date().toLocaleTimeString("pt-BR"),
       );
     } catch (e) {
+      if(seq!==revision.current)return
       set(undefined);
       note(e instanceof Error ? e.message : "Conexão indisponível");
     } finally {
-      wait(false);
+      if(seq===revision.current)wait(false);
     }
   }
   useEffect(() => {
-    void load();
+    if(tab==="music")return;void load();
     const focus = () => {
       void load();
     };
     window.addEventListener("focus", focus);
-    return () => window.removeEventListener("focus", focus);
-  }, []);
-  const files = d?.files || [],
-    video = files.filter((f) => f.kind !== "Series"),
-    sum = (f: FileRow[]) => f.reduce((s, i) => s + Number(i.bytes || 0), 0);
+    return () => {revision.current++;window.removeEventListener("focus", focus)};
+  }, [tab,pager.key]);
+  const files = (tab==="library"?catalog?.rows:d?.files) || [],
+    video = files.filter((f) => f.kind !== "Series")
+  const overview=d?.overview150,counts=overview?.counts||[]
+  const movies=counts.find(x=>x.kind==="Movie"),episodes=counts.find(x=>x.kind==="Episode"),series=counts.find(x=>x.kind==="Series")
+  const filmBytes=Number(movies?.bytes||0)+Number(episodes?.bytes||0)
   const q = d?.storage,
     total = Number(q?.limit),
     used = Number(q?.usage),
@@ -268,12 +303,12 @@ export default function DrivePanel({
     <div className="ma">
       <header className="ma-line">
         <div>
-          <small>MÍDIA · {tab==="music"?"SYMPLES MUSIC":"SYMPLES PLAY"}</small>
+          <small>HUB CENTRAL · MÍDIA</small>
           <h1>{sections.find((s) => s[0] === tab)?.[1]}</h1>
         </div>
         <div className="ma-row">
           <Link to="/media/vps">VPS e Hetzner →</Link>
-          <button disabled={busy} onClick={() => load()}>
+          <button disabled={busy} onClick={() => tab==="music"?reload(n=>n+1):load()}>
             <RefreshCw size={16} /> Atualizar
           </button>
         </div>
@@ -289,7 +324,12 @@ export default function DrivePanel({
           group: i < 3 ? "Operação" : "Administração",
         }))}
       />
+      {!tab&&<div className="ma-apps">{[
+       {title:"Symples Play",url:host,route:"library",icon:LibraryBig,detail:overview?(movies?.n||0)+" filmes · "+(series?.n||0)+" séries · "+bytes(filmBytes):"Catálogo de filmes e séries"},
+       {title:"Symples Music",url:"https://music.hubsymples.com.br",route:"music",icon:Music2,detail:overview?overview.music.n+" faixas · "+bytes(overview.music.bytes):"Catálogo musical"}
+      ].map(app=><section key={app.route}><app.icon size={26}/><h2>{app.title}</h2><p>{app.detail}</p><div className="ma-row"><button className="ma-main" onClick={()=>go(app.route)}>Gerenciar</button><a href={app.url} target="_blank" rel="noreferrer">Abrir {app.title} ↗</a></div></section>)}</div>}
       <div className="ma-line">
+        {tab==="library"&&<a href={host} target="_blank" rel="noreferrer">Abrir Symples Play ↗</a>}
         <span role="status">{busy ? "Consultando serviços…" : msg}</span>
         {tab==="music"?<a href="https://music.hubsymples.com.br/" target="_blank" rel="noreferrer">Abrir Symples Music ↗</a>:!d ? (
           <a href={host + "/gestao"} target="_blank" rel="noreferrer">
@@ -305,8 +345,8 @@ export default function DrivePanel({
           </button>
         )}
       </div>
-      {tab==="music"&&<MusicPanel/>}
-      {d && (
+      {tab==="music"&&<MusicPanel refresh={refresh}/>}
+      {d && tab!=="music" && (
         <>
           {(!tab || tab === "storage") && (
             <>
@@ -332,18 +372,10 @@ export default function DrivePanel({
                 )}
               </section>
               <div className="ma-metrics">
-                {[
-                  ["Filmes", video.filter((f) => f.kind === "Movie")],
-                  ["Episódios", video.filter((f) => f.kind === "Episode")],
-                  ["Vídeos indexados", video],
-                ].map(([name, items]) => (
-                  <section key={String(name)}>
-                    <small>{String(name)}</small>
-                    <strong>{bytes(sum(items as FileRow[]))}</strong>
-                    {items.length} arquivos
-                  </section>
-                ))}
+                {([["Filmes",movies],["Episódios",episodes],["Músicas",overview?.music]] as const).map(([name,item])=><section key={name}><small>{name}</small><strong>{overview?bytes(item?.bytes||0):"—"}</strong>{overview?(item?.n||0)+" arquivos":"Aguardando dados"}</section>)}
               </div>
+              {overview&&<section><h2>Sincronização e identificação</h2><p>Música · {overview.report?(overview.report.ok?"Atualizada":"Falha")+" · "+new Date(overview.report.at).toLocaleString("pt-BR"):"Sem registro"}</p>
+              <div className="ma-row"><button onClick={()=>go("music")}>{overview.music.missing||0} faixas sem artista ou álbum</button><button onClick={()=>go("infra")}>Histórico e integridade</button></div></section>}
               {tab === "storage" && q && (
                 <section>
                   <h2>Distribuição da conta</h2>
@@ -396,8 +428,7 @@ export default function DrivePanel({
                 <div className="ma-row">
                   <button onClick={() => go("library")}>
                     {
-                      files.filter((f) => !f.poster && f.kind !== "Episode")
-                        .length
+                      (movies?.missing||0)+(series?.missing||0)
                     }{" "}
                     sem capa
                   </button>
@@ -698,11 +729,7 @@ export default function DrivePanel({
           )}
           {tab === "library" && (
             <section>
-              <input
-                aria-label="Filtrar títulos"
-                placeholder="Filtrar títulos"
-                onChange={(e) => search(e.target.value)}
-              />
+              {pager.controls(catalog)}
               <details>
                 <summary>Acesso infantil em lote · até 50 títulos</summary>
                 <div className="ma-row">
@@ -726,9 +753,7 @@ export default function DrivePanel({
                   ))}
                 </div>
                 {video
-                  .filter((f) =>
-                    f.name.toLowerCase().includes(filter.toLowerCase()),
-                  )
+
                   .map((f) => (
                     <label key={f.id} style={{ display: "block" }}>
                       <input
@@ -750,9 +775,6 @@ export default function DrivePanel({
                   ))}
               </details>
               {files
-                .filter((f) =>
-                  f.name.toLowerCase().includes(filter.toLowerCase()),
-                )
                 .map((f) => (
                   <details key={f.id}>
                     <summary>
@@ -965,26 +987,30 @@ function Usage({ days }: { days: NonNullable<Data["daily"]> }) {
   );
 }
 
-type MusicData = {
+type MusicData = Page150 & {
+ totals:{n:number;artists:number;albums:number;bytes:number}
  probe?:{at:number;passed:number;total:number}
  stats?:{plays:number;seconds:number}
  folder:string
  report?:{at:number;ok:boolean;incremental?:boolean}
  tracks:{id:string;title:string;artist:string;album:string;bytes:number;ext:string;folder:string;family:number;meta:string}[]
 }
-function MusicPanel(){
- const [data,set]=useState<MusicData>(),[message,note]=useState(""),[busy,wait]=useState(false),[query,search]=useState("")
+function MusicPanel({refresh}:{refresh:number}){
+ const pager=usePaging150("music"),revision=useRef(0)
+ const [selected,select]=useState<string[]>([])
+ const [data,set]=useState<MusicData>(),[message,note]=useState(""),[busy,wait]=useState(false)
  async function loadMusic(task?:object){
-  wait(true);note("")
+  const seq=++revision.current;wait(true);note("")
   try{
    if(task)await request("music",task)
-   set(await request<MusicData>("music",{action:"admin"}))
-  }catch(e){note(e instanceof Error?e.message:"Biblioteca indisponível.")}
-  finally{wait(false)}
+   const response=await request<MusicData>("music",pager.params)
+   if(revision.current===seq){set(response);select([])}
+  }catch(e){if(revision.current===seq)note(e instanceof Error?e.message:"Biblioteca indisponível.")}
+  finally{if(revision.current===seq)wait(false)}
  }
- useEffect(()=>{void loadMusic()},[])
+ useEffect(()=>{void loadMusic();return()=>{revision.current++}},[pager.key,refresh])
  const tracks=(data?.tracks||[]).map(t=>({...t,...JSON.parse(t.meta||"{}") as {total?:string}}))
- const artists=new Set(tracks.map(t=>t.artist).filter(Boolean))
+
  const albums=new Map<string,{n:number;total:number}>(), names=new Map<string,number>()
  for(const t of tracks){
  const name=(t.artist+" "+t.title).trim().toLowerCase()
@@ -997,16 +1023,18 @@ function MusicPanel(){
  <button disabled={busy} onClick={()=>loadMusic()}>Atualizar dados</button>
  <button className="ma-main" disabled={busy} onClick={()=>loadMusic({action:"sync"})}>Sincronizar músicas</button></div></div>
  <p role="status">{busy?"Consultando o Drive…":message}</p>
- {data?<><div className="ma-metrics">{[["Faixas",tracks.length],["Artistas",artists.size],["Álbuns",albums.size],["Espaço ocupado",bytes(tracks.reduce((n,t)=>n+Number(t.bytes),0))]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ {data?<><div className="ma-metrics">{[["Faixas",data.totals.n],["Artistas",data.totals.artists],["Álbuns",data.totals.albums],["Espaço ocupado",bytes(data.totals.bytes)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
  <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
- <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Arquivos vazios",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração nesta página",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Vazios nesta página",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
  <p>{Array.from(new Set(tracks.map(t=>t.ext))).map(ext=>ext.toUpperCase()+" · "+tracks.filter(t=>t.ext===ext).length).join("  /  ")}</p>
  {data.probe&&<p>Leitura parcial do Drive · {data.probe.passed}/{data.probe.total} arquivos testados com sucesso em {new Date(data.probe.at).toLocaleString("pt-BR")}</p>}
- <details><summary>Saúde do acervo · {duplicates.length} possíveis duplicatas · {incomplete.length} álbuns incompletos</summary>
+ <details><summary>Amostra desta página · {duplicates.length} possíveis duplicatas · {incomplete.length} álbuns com mais faixas que as exibidas</summary>
  <p>{tracks.filter(t=>!t.artist||!t.album).length} faixas sem artista ou álbum. A contagem de faixas faltantes depende das tags do disco.</p>
  {duplicates.map(([name,n])=><p key={name}>{name} · {n} cópias</p>)}{incomplete.map(([album,a])=><p key={album}>{album} · {a.n}/{a.total}</p>)}</details>
  <p>Perfis infantis e com restrição de idade só acessam faixas liberadas. Para ajustar capas e letras, abra os detalhes da faixa no Symples Music.</p>
- <input type="search" aria-label="Filtrar músicas" placeholder="Artista, álbum ou faixa" value={query} onChange={e=>search(e.target.value)}/>
- {tracks.filter(t=>[t.title,t.artist,t.album].join(" ").toLowerCase().includes(query.toLowerCase())).map(t=><div key={t.id} className="ma-line"><p>{t.title} · {t.artist||"Sem artista"}<br/><small>{t.album} · {t.ext} · {bytes(t.bytes)}</small></p><button disabled={busy} onClick={()=>loadMusic({action:"family",id:t.id,allow:!t.family})}>{t.family?"Retirar da área infantil":"Liberar para crianças"}</button></div>)}</>:<a href={host+"/gestao"} target="_blank" rel="noreferrer">Autorizar o responsável</a>}
+ </>:null}
+ {pager.controls(data)}
+ {selected.length>0&&<div className="ma-row">{selected.length} selecionadas{[true,false].map(allow=><button key={String(allow)} disabled={busy} onClick={()=>{if(confirm("Atualizar o acesso infantil de "+selected.length+" faixas?"))void loadMusic({action:"batch150",ids:selected,allow})}}>{allow?"Liberar":"Restringir"}</button>)}</div>}
+ {data?<>{tracks.map(t=><div key={t.id} className="ma-line"><input type="checkbox" aria-label={"Selecionar "+t.title} checked={selected.includes(t.id)} disabled={busy||selected.length>=50&&!selected.includes(t.id)} onChange={e=>select(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/><p>{t.title} · {t.artist||"Sem artista"}<br/><small>{t.album} · {t.ext} · {bytes(t.bytes)}</small></p><button disabled={busy} onClick={()=>loadMusic({action:"family",id:t.id,allow:!t.family})}>{t.family?"Retirar da área infantil":"Liberar para crianças"}</button></div>)}</>:<a href={host+"/gestao"} target="_blank" rel="noreferrer">Autorizar o responsável</a>}
  </section>
 }

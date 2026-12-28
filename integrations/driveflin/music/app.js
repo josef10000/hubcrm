@@ -176,8 +176,8 @@ function ranked(id){
  if(id==='top')return tracks.filter(t=>scores.has(t.id)).sort((a,b)=>scores.get(b.id)-scores.get(a.id))
  return order.sort((a,b)=>b[1]-a[1]).map(x=>x[0])
 }
-const radio={'Neon Drive':/house|synth|electro|neon/i,'Café Central':/jazz|bossa|piano/i,'After Hours':/ambient|lo.fi|soul|house/i,'Deep Focus':/lo.fi|ambient|piano|instrumental/i,Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
-const channel=name=>name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
+const radio={'Favoritas':null,'Redescobertas':null,'Academia':/dance|edm|funk|rock/i,'Madrugada':/ambient|jazz|piano/i,'Neon Drive':/house|synth|electro|neon/i,'Café Central':/jazz|bossa|piano/i,'After Hours':/ambient|lo.fi|soul|house/i,'Deep Focus':/lo.fi|ambient|piano|instrumental/i,Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
+const channel=name=>name==='Favoritas'?tracksFor(likes):name==='Redescobertas'?ranked('forgotten'):name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
 function navigate(a,v=''){
  main.dataset.screen=a
  render120(a,v)
@@ -201,7 +201,7 @@ function render120(a,v){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
  main.innerHTML=(v==='artist'&&state.following50?.length?row(state.following50.map(x=>btn('artist50','♥ '+x,x)).join('')):'')+'<h1>'+({artist:'Artistas',album:'Álbuns',genre:'Gêneros',year:'Anos'}[v])+'</h1>'+grid([...map].sort((a,b)=>a[0].localeCompare(b[0],'pt')).map(([k,n])=>tile('subset',k,JSON.stringify([v,k]),n+' faixas')))
  }else if(a==='radio'){
- main.innerHTML=hero('RÁDIO / 24H','No ar','Canais da sua biblioteca. Com durações conhecidas, a grade acompanha o relógio.',btn('channel','▶ Symples Mix','Mix','hot'))+grid(Object.keys(radio).filter(k=>channel(k).length).map(k=>tile('channel','Symples '+k,k,channel(k).length+' faixas')))
+ main.innerHTML=hero('RÁDIO / 24H','No ar','Canais da sua biblioteca. Com durações conhecidas, a grade acompanha o relógio.',btn('channel','▶ Mix','Mix','hot'))+grid(Object.keys(radio).filter(k=>channel(k).length).map(k=>tile('channel',k,k,channel(k).length+' faixas')))
  }else if(a==='lists'){
  main.innerHTML='<h1>Playlists</h1>'+row((state.rules50||[]).map((r,i)=>btn('rule50',r.name,i)).join('')+btn('smart50','Por regras')+btn('create','＋ Criar playlist','','hot')+btn('import','Importar M3U'))+grid([...Object.keys(state).filter(k=>k.startsWith('list-')).map(k=>playlist95(k)),tile('likes','Favoritas'),tile('forgotten','Esquecidas'),tile('top','Mais ouvidas'),tile('weekly','Sua semana'),tile('monthly','Seu mês'),tile('never','Para descobrir'),tile('recent','Recentes')])
  }else if(a==='dna'){
@@ -481,7 +481,10 @@ function controls(){
  graph60(d)
  d.oninput=e=>{const el=e.target;if(el.name==='minutes')return;opts[el.name]=el.type==='checkbox'?el.checked:Number(el.value);configure();graph60(d);if(el.name==='fade')el.parentElement.firstChild.textContent='Transição · '+el.value+' s'}
 }
-function showQueue(){const dialog=modal('<h2>Fila</h2>'+row(btn('mixQueue','Misturar próximas')+btn('controls','Ajustes'))+(queue.length?queue.map((t,n)=>song(t,n,true)).join(''):'<p>Escolha uma música para iniciar a fila.</p>'),'queue75');for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}
+function showQueue(){
+ const upcoming=queue.slice(current?pos+1:0),seconds=upcoming.reduce((s,t)=>s+(Number(t.duration)||0),0)
+ const info=upcoming.length?'<p>A seguir · '+upcoming.length+(seconds&&upcoming.every(t=>+t.duration>0)?' · '+Math.ceil(seconds/60)+' min':'')+'</p>':''
+ const dialog=modal('<h2>Fila</h2>'+info+row((queue.length?btn('saveQueue150','Salvar como playlist'):'')+btn('mixQueue','Misturar próximas')+btn('controls','Ajustes'))+(queue.length?queue.map((t,n)=>song(t,n,true)).join(''):'<p>Escolha uma música para iniciar a fila.</p>'),'queue75');for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}
 function account(){navigate('profile95')}
 function more(t){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
@@ -669,6 +672,13 @@ async function act(a,v,b){
  undo.onclick=()=>{queue.splice(+v,0,removed);if(+v<=pos)pos++;showQueue()}
  panel.querySelector('.head75').after(undo);return}
  if(a==='up'){if(+v>pos+1)queue.splice(+v-1,0,queue.splice(+v,1)[0]);return showQueue()}
+ if(a==='saveQueue150'){
+  const ids=[...new Set(queue.map(t=>t.id))]
+  return form('Salvar fila',field('name','Nome','Fila de '+new Date().toLocaleDateString('pt-BR')),async x=>{
+   if(!x.name.trim())throw Error('Informe um nome')
+   await persist('list-'+crypto.randomUUID(),{name:x.name.trim().slice(0,80),ids});showQueue()
+  })
+ }
  if(a==='mixQueue'){queue=queue.slice(0,pos+1).concat(shuffle(queue.slice(pos+1)));return showQueue()}
  if(a==='append'){close();if(!current)return playQueue([t]);queue.push(t);return toast('Adicionada à fila.')}
  if(a==='output30'){
@@ -876,7 +886,8 @@ function syncBottomBars(){
  const root=document.documentElement
  for(const [selector,prop] of [['nav','--nav-space'],['footer','--player-space']]){
   const el=document.querySelector(selector)
-  const height=getComputedStyle(el).position==='fixed'?el.getBoundingClientRect().height:0
+  const style=getComputedStyle(el)
+  const height=style.position==='fixed'&&(selector!=='nav'||el.getBoundingClientRect().width>=document.documentElement.clientWidth-1)?el.getBoundingClientRect().height:0
   root.style.setProperty(prop,Math.ceil(height)+'px')
  }
 }

@@ -275,3 +275,13 @@
 .ma details form{margin-block:14px}
 .ma input[type=checkbox]{width:auto;accent-color:var(--ma)}
 .ma a:hover{color:var(--ma)}
+.ma-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.ma .ma-apps section{padding:24px;border:1px solid #ffffff1c;border-radius:20px;background:linear-gradient(120deg,#f588711a,#bf85ff08)}
+.ma .ma-apps section+section{background:linear-gradient(120deg,#b470ff22,#ff767913)}
+.ma-apps svg{color:var(--ma)}
+.ma-pages{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:18px}
+.ma .ma-pages input[type=search]{flex:1 1 240px;min-width:0}
+.ma .ma-pages select{max-width:100%;width:auto;padding:10px;border-radius:12px;color:inherit;background:var(--color-bg-secondary,#23212d)}
+.ma .ma-pages .ma-row{width:100%;justify-content:flex-end;flex-wrap:wrap}
+.ma-pages .ma-row small{margin-right:auto}
+.ma .ma-line input[type=checkbox]{width:20px;flex:none}

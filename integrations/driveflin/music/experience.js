@@ -675,7 +675,7 @@ function builder95(v){
  const name=copy?copy.name+' · cópia':draft.name
  main.innerHTML+='<h1>'+(smart?'Playlist inteligente':'Criar playlist')+'</h1><form class="form95">'+field('name','Nome',name||'')+(smart?
  field('query','Gênero ou filtro',draft.query||'')+field('minutes','Duração máxima em minutos','','number')+field('bpm','Acima de quantos BPM?','','number')+'<label><input type="checkbox" name="likes"> Só favoritas</label><label><input type="checkbox" name="never"> Nunca ouvi</label>':
- '<section class="cover95"><canvas width="1024" height="1024"></canvas><div>'+field('tint','Cor',draft.tint||'#b44963','color')+'<label>Estilo<select name="style"><option>Gradiente</option><option>Vinil</option><option>Mosaico</option></select></label><label>Fotografia<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label></div></section>'+btn('png95','Exportar capa')+field('description','Descrição',draft.description||'')+field('find','Selecionar músicas','','search'))+
+ '<section class="cover95"><canvas width="1024" height="1024"></canvas><div>'+field('tint','Cor',draft.tint||'#b44963','color')+'<label>Estilo<select name="style"><option>Gradiente</option><option>Vinil</option><option>Mosaico</option><option>Órbita</option><option>Ondas</option><option>Prisma</option><option>Eclipse</option><option>Estúdio</option></select></label><label>Fotografia<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label></div></section>'+btn('png95','Exportar capa')+field('description','Descrição',draft.description||'')+field('find','Selecionar músicas','','search'))+
  '<output aria-live="polite"></output><div id="pick95"></div><button class="hot">'+(smart?'Salvar regra':'Salvar playlist')+'</button></form>'
  const f=main.querySelector('form'),x=f.elements,canvas=f.querySelector('canvas')
  f.classList.add('composer120')
@@ -688,6 +688,20 @@ function builder95(v){
   const n=++version,g=canvas.getContext('2d'),grad=g.createLinearGradient(0,0,900,1024)
   grad.addColorStop(0,x.tint.value);grad.addColorStop(1,'#141020');g.fillStyle=grad;g.fillRect(0,0,1024,1024)
   if(image)g.drawImage(image,0,0,1024,1024)
+  const style=x.style.value
+  g.save()
+  g.lineWidth=6;g.strokeStyle='#ffffff66';g.fillStyle='#16102599'
+  if(style==='Órbita'||style==='Eclipse'){
+   for(let r=90;r<610;r+=28){g.beginPath();g.ellipse(530,440,r,style==='Órbita'?r*.46:r,-.65,0,Math.PI*2);g.stroke()}
+   if(style==='Eclipse'){g.beginPath();g.arc(630,390,370,0,7);g.fill()}
+  }else if(style==='Ondas'){
+   for(let i=0;i<24;i++){g.beginPath();for(let j=0;j<=1024;j+=4)g.lineTo(j,190+i*21+108*Math.sin(j/142+i/9));g.stroke()}
+  }else if(style==='Prisma'){
+   g.translate(530,410);for(let i=0;i<25;i++){g.rotate(.08);g.strokeRect(-320+i*7,-320+i*7,640-i*14,640-i*14)}
+  }else if(style==='Estúdio'){
+   for(let i=0;i<39;i++){const h=50+310*Math.abs(Math.sin(i*.73)*Math.cos(i*.16));g.fillRect(50+i*24,440-h,16,h*2)}
+  }
+  g.restore()
   if(x.style.value==='Vinil'){
    for(let i=470;i>100;i-=7){g.beginPath();g.arc(690,400,i,0,7);g.lineWidth=7;g.strokeStyle=i%2?'#201c28':'#101019';g.stroke()}
   }else if(x.style.value==='Mosaico'){

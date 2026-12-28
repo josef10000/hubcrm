@@ -18,7 +18,7 @@ try{
   document.querySelector('#now').textContent='Tocando agora'
  })
  let count=0
- for(const width of [320,390,650,720,750,844]){
+ for(const width of [320,390,650,720,750,844,1099,1100,1253,1366,1920,2560]){
   await page.setViewportSize({width,height:width>750?380:530})
   for(const view of ['all','records','home'])for(const playing of [true,false]){
    const gap=await page.evaluate(async({view,playing})=>{
@@ -29,7 +29,7 @@ try{
     scrollTo({top:document.body.scrollHeight,behavior:'instant'})
     const main=document.querySelector('main')
     if(scrollY===0)return null
-    const top=playing?footer.getBoundingClientRect().top:getComputedStyle(nav).position==='fixed'?nav.getBoundingClientRect().top:innerHeight
+    const top=playing?footer.getBoundingClientRect().top:getComputedStyle(nav).position==='fixed'&&innerWidth<1100?nav.getBoundingClientRect().top:innerHeight
     return Math.round(top-main.lastElementChild.getBoundingClientRect().bottom)
    },{view,playing})
    if(gap!==null){assert.ok(gap>=0&&gap<=36,JSON.stringify({width,view,playing,gap}));count++}

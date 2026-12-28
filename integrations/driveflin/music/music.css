@@ -155,7 +155,7 @@ main > :last-child{margin-bottom:0}
 /* Symples Music 60 */
 body:not([data-theme=oled]) .feature50{background:radial-gradient(ellipse at 90% 5%,var(--tint),transparent 75%),linear-gradient(125deg,#201621,#43202b)}
 body[data-theme=oled],body[data-theme=oled] header,body[data-theme=oled] footer,body[data-theme=oled] dialog.stage[open]{background:#000}
-.picks60>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.picks60>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px}
 .picks60 button{border-radius:14px;background:linear-gradient(135deg,var(--tint),#ffffff09);text-align:left;padding:20px 14px}
 .picks60 button:nth-child(2n){background:linear-gradient(135deg,#2c2040,#ffffff08)}
 .story60{padding:18px 0;text-align:center;overflow-wrap:anywhere}
