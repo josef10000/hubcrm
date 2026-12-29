@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launchPersistentContext('',{isMobile:true,hasTouch:true,viewport:{width:390,height:844},executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})
 try{
  const page=await browser.newPage()
- await page.goto('http://127.0.0.1:8802/')
+ await page.goto('http://127.0.0.1:'+(Number(process.env.TEST_PORT)||8802)+'/')
  await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:5000})
  const cdp=await page.context().newCDPSession(page)
  await cdp.send('Page.enable')

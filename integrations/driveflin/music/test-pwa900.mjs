@@ -8,7 +8,7 @@ const server=createServer((req,res)=>{
  const path=req.url.split('?')[0]
  if(req.method==='POST'){requests++;res.writeHead(405);res.end();return}
  res.setHeader('Cache-Control','no-store')
- if(path==='/music-sw.js'){res.setHeader('Content-Type','text/javascript');res.end(asset('sw.js').toString().replace('2000.0-connect',rev));return}
+ if(path==='/music-sw.js'){res.setHeader('Content-Type','text/javascript');res.end(asset('sw.js').toString().replace(/symples-music-shell-[\w.-]+/, 'symples-music-shell-'+rev));return}
  if(path==='/music.webmanifest'){res.end(asset('music.webmanifest'));return}
  if(path==='/music.js'&&rev==='bad'){res.setHeader('Content-Type','text/html');res.end('<html>error</html>');return}
  if(path==='/'){res.setHeader('Content-Type','text/html');res.end('<title>local</title><audio></audio>');return}

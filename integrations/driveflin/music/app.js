@@ -38,7 +38,8 @@ let booting153=false
 async function boot(fresh=false){
  const invite=new URLSearchParams(location.hash.slice(1)).get('listen');if(invite)return guest1200(invite)
  if(booting153)return
- if(!navigator.onLine&&!fresh&&!profile&&'caches'in window&&await caches.match("/_index").catch(()=>null)){main.innerHTML=btn("offline","Abrir downloads")+btn("retry","Reconectar");return vault()}
+ if(!fresh&&!profile)document.body.classList.add('opening2250')
+ if(!navigator.onLine&&!fresh&&!profile&&'caches'in window&&await caches.match("/_index").catch(()=>null)){main.innerHTML=btn("offline","Abrir downloads")+btn("retry","Reconectar");document.body.classList.remove('opening2250');return vault()}
  booting153=true
  let step='sessão'
  const wait=()=>{main.innerHTML='<section class="hero"><div><h1>Conectando…</h1><p role="status">Abrindo a biblioteca</p>'+btn('offline','Ouvir offline')+'</div></section>'}
@@ -58,6 +59,7 @@ async function boot(fresh=false){
     return
    }catch(e){
     if(!onlineMode)return
+    if(e.network&&!current&&'caches'in window&&await caches.match('/_index').catch(()=>null))throw e
     if(step==='biblioteca'&&me?.profiles?.length&&e.status===403){profile=null;profiles();return}
     if(attempt||e.status===401||e.status===403||e.status===429||!navigator.onLine)throw e
     await new Promise(r=>setTimeout(r,500))
@@ -66,6 +68,10 @@ async function boot(fresh=false){
  }catch(e){
   profile=null
   $('nav').hidden=true;$('#who').hidden=true
+  if((e.network||e.name==='TimeoutError')&&!current&&!$('dialog[open]')&&'caches'in window&&await caches.match('/_index').catch(()=>null)){
+   main.innerHTML=btn('offline','Abrir downloads')+btn('retry','Reconectar')
+   return vault()
+  }
   const auth=e.status===401
   const code=e.status?'HTTP '+e.status:e.name==='TimeoutError'?'tempo esgotado':e.network?'rede indisponível':e.name==='SyntaxError'?'resposta inválida':'falha ao abrir'
   const msg=auth?'Conecte seu perfil do Symples Play e leve sua biblioteca com você.':
@@ -73,7 +79,7 @@ async function boot(fresh=false){
    'Não foi possível carregar a '+step+' ('+code+').'
   const access='<button data-symples="signin">Entrar com Symples ID</button>'+btn('pair','Conectar por QR Code','','hot')+btn('login','Sou responsável')
   main.innerHTML=hero('SYMPLES MUSIC','Seu som. Seu tempo.',msg,(auth?access:btn('retry','Tentar novamente','','hot')+(me?.profiles?.length?btn('profiles153','Escolher perfil'):'')+btn('refresh153','Atualizar aplicativo'))+btn('offline','Ouvir offline'))
- }finally{clearTimeout(slow);booting153=false}
+ }finally{clearTimeout(slow);booting153=false;document.body.classList.remove('opening2250')}
 }
 window.addEventListener('online',()=>{if(main.querySelector('[data-a=retry]')&&!$('dialog[open]'))void boot(true)})
 async function pair(){
@@ -168,6 +174,10 @@ async function openProfile(p,fresh=false){
  if(onlineMode&&!privateM)api('weather',{}).then(v=>weather=v).catch(()=>{})
 }
 function startApp(){
+ document.body.classList.toggle('local2250',!onlineMode)
+ document.body.classList.toggle('night2250',!!read700('night2250'))
+ if(onlineMode)offline2250=null
+ document.body.classList.remove('opening2250')
  if(typeof k300!=="undefined"&&k300&&k300.id!==profile.id)dispose300()
  document.body.classList.remove("immersive60");clearCache60()
  byId=new Map(tracks.map(t=>[t.id,t]));$('#who').hidden=false;identity95()
@@ -197,7 +207,7 @@ function startApp(){
  if(dest==='resume'&&!privateM&&saved75('queue'))act('resume75','',null)
  }else if(jump.has('take900')){navigate('home');receiveShare900(jump.get('take900'))}
  else restoreApp900()
- if(typeof resume300==="function")resume300()
+ if(onlineMode&&typeof resume300==="function")resume300()
 }
 function cover(t){
  if(t.album==='Entre Sol e Neon'&&!picture50(t)&&!t.release)return '<div class="cover sessions30" aria-hidden="true"></div>'
@@ -232,6 +242,10 @@ function ranked(id){
 const radio={'Favoritas':null,'Redescobertas':null,'Academia':/dance|edm|funk|rock/i,'Madrugada':/ambient|jazz|piano/i,'Neon Drive':/house|synth|electro|neon/i,'Café Central':/jazz|bossa|piano/i,'After Hours':/ambient|lo.fi|soul|house/i,'Deep Focus':/lo.fi|ambient|piano|instrumental/i,Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
 const channel=name=>name==='Favoritas'?tracksFor(likes):name==='Redescobertas'?ranked('forgotten'):name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
 function navigate(a,v=''){
+ const previous2250=main.dataset.screen
+ if(previous2250&&previous2250!==a&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  main.animate?.([{opacity:.5,transform:'translateX('+(restoring95?-10:10)+'px)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'})
+ }
  if(a!=='karaoke200')releaseScreen900()
  if(!restoring95&&profile&&onlineMode&&!privateM&&tabs900.has(a))store700('lastTab',a)
  if(typeof leave300==="function")leave300(a);main.dataset.screen=a
@@ -275,6 +289,7 @@ function render120(a,v){
 }
 function emptyActions(){return me?.owner&&onlineMode?btn('sync','Sincronizar')+'<a href="https://drive.google.com/drive/folders/1GARfvWQ57skLDRI_ktC7R8AQ3sV0BdjT" target="_blank" rel="noreferrer">Pasta do Drive ↗</a>':btn('retry','Atualizar')}
 async function persist(key,value){
+ if(!onlineMode&&key==='likes'&&offline2250)return offline2250(value)
  if(!onlineMode)throw Error('Conecte-se para editar o perfil.')
  await call('state',{key,value})
  if(value===null)delete state[key];else state[key]=value
@@ -393,12 +408,13 @@ async function begin(n,offset=0,fade=0){
  d.onended=()=>{if(seq===serial&&d.ended&&!expired500())next(true)}
  d.onwaiting=d.onstalled=()=>{if(seq===serial&&!d.paused)stall500(seq)}
  d.oncanplay=()=>{if(seq===serial)clearTimeout(pocket500.stall)}
+ d.onseeked=d.onratechange=()=>{if(seq===serial)updatePosition(true)}
  d.onplaying=()=>{if(seq===serial&&!d.paused){playing500(seq);syncMedia(true)}}
  d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();playerUI()}}
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
  if(!d.ended&&!d.error&&!pocket500.recovering&&pocket500.intent)fault1200('Pausa externa ou do sistema')
- if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75()}
+ if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75();checkpoint(true)}
  playerUI()
  }}
  d.onerror=()=>{if(seq===serial){
@@ -417,17 +433,22 @@ async function begin(n,offset=0,fade=0){
  updatePosition()
  if(!document.hidden){
  $('#seek').max=d.duration;$('#seek').value=d.currentTime
- $('time').textContent=fmt(d.currentTime);$('time:last-child').textContent=fmt(d.duration)}
+ $('footer time').textContent=fmt(d.currentTime);$('footer time:last-child').textContent=fmt(d.duration)}
  const left=d.duration-d.currentTime,seconds=Math.min(fade2(n),d.duration/3,(+queue[n+1]?.duration||Infinity)/3)
  if(ctx&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((n+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial&&!d.error&&!pocket500.recovering){cancel500();toast('Toque em reproduzir para iniciar.')}})
- playerUI();if(wasStage){stage();for(const c of ['frame75','car120'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
+ playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
 }
 function next(auto=false){
  if(auto&&sleepTracks120>0&&--sleepTracks120===0){pause500();toast('Sessão encerrada.');return}
  if(!current)return
  if(auto&&repeat===1)return begin(pos)
+ if(auto&&!navigator.onLine&&onlineMode&&repeat!==1&&!privateM){
+  const ready=t=>hot60.has(t.id)||vault1200?.has(t.id)||localUrls.has(t.id)
+  const target=queue.findIndex((t,i)=>i>pos&&ready(t))
+  if(target>pos+1){toast('Sem rede · próxima faixa disponível');return begin(target)}
+ }
  if(queue[pos+1])return begin(pos+1)
  if(flowMode&&auto&&(audio.duration<1||!isFinite(audio.duration)))return
  if(flowMode){queue=radio500();if(queue.length>1&&queue[0]===current)queue.push(queue.shift());return begin(0)}
@@ -549,6 +570,7 @@ function stage(){
  d.querySelector('.extras60').append(options)
  }
  layout152(d,t)
+ stage2250(d)
  rehearsal400(d,t)
  controls2000(d,t)
  if(!opts.vinyl)scenery(d,d.dataset.room)
@@ -711,6 +733,7 @@ async function vault(t,batch,manage=false){
  if(profile.kids||(JSON.parse(profile.options||'{}').age??18)<18)throw Error('Disponível para adultos.')
  if(!files.some(f=>f.owner500===profile.id))throw Error('Baixe ao menos uma música neste perfil primeiro.')
  if(d.querySelector('#enroll1200')?.checked&&!passkey)await passkey1200(key)
+ await sync2250(profile.id,get,put,cache,files)
  bind1200(files,get,put,cache);d.close();return library1200()
  }
  if(t){
@@ -767,9 +790,11 @@ async function vault(t,batch,manage=false){
  await clean();index700(files);bind1200(files,get,put,cache)
  if(old){await cache.delete('/_blob/'+old.ref);await cache.delete('/_art/'+old.ref)}
  }
+ if(!privateM&&canWrite(manual))await snapshot2250(owner,files,put,await saved2250(owner,get,cache))
  }
  return navigator.locks?navigator.locks.request('music-downloads900',run):run()
  }
+ await sync2250(owner,get,put,cache)
  await sync(batch||[t],true)
  store700('pending',[]);bind1200(files,get,put,cache)
  if(!privateM&&read700('auto')){
@@ -793,6 +818,7 @@ async function vault(t,batch,manage=false){
  lock1200();localUrls.clear()
  saveListen();release500();current=null;queue=[];$('footer').hidden=true;tracks=files
  onlineMode=false;me={};privateM=true;state={};likes=[];historyM=[];opts={};profile={name:'Offline'}
+ await open2250(files,get,put,cache)
  art.clear()
  for(const f of files)if(f.artwork){try{art.set(f.id,URL.createObjectURL(new Blob([await get('/_art/'+f.ref)],{type:f.artwork})))}catch{}}
  for(const f of files)localUrls.set(f.id,async()=>{
@@ -876,7 +902,7 @@ async function act(a,v,b){
  }
  if(profile&&actions30(a,v,b))return
  if(a==='account')return account()
- if(a==='switch'||a==='exit'){unlink2();priorArt2.clear();lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
+ if(a==='switch'||a==='exit'){offline2250=null;document.body.classList.remove('local2250','night2250');unlink2();priorArt2.clear();lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
  if(a==='sync'){
  const r=await call('sync');if(r.busy)return toast('Sincronização em andamento.')
  await openProfile(profile);return toast(r.count+' faixas encontradas.')
@@ -1114,12 +1140,12 @@ document.addEventListener('change',async e=>{
  if(file&&file.size<=24000)el.value=await file.text()
  else toast('Use um arquivo de até 24 KB.')
 })
-function checkpoint(){
+function checkpoint(pausing=false){
  lastRemote1200=Date.now()
- if(onlineMode&&!privateM&&current&&!audio.paused&&audio.currentTime>3&&navigator.onLine)persist('resume',{client:client900,id:current.id,at:Math.floor(audio.currentTime),time:Date.now(),ids:queue.slice(pos,pos+150).map(x=>x.id),device:me?.id}).catch(()=>{})
+ if(onlineMode&&!privateM&&current&&(pausing||!audio.paused)&&audio.currentTime>3&&navigator.onLine)persist('resume',{client:client900,id:current.id,at:Math.floor(audio.currentTime),time:Date.now(),ids:queue.slice(pos,pos+150).map(x=>x.id),device:me?.id}).catch(()=>{})
 }
 setInterval(()=>{if(!document.hidden||Date.now()-lastRemote1200>90000)checkpoint()},20000)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
+
 
 // Keep the last row above the visible controls, including safe-area padding.
 function syncBottomBars(){

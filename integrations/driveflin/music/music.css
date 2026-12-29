@@ -1280,3 +1280,33 @@ body.hidden600 :is(.lp700,.spin600,.sleeve600,.turntable60){animation-play-state
 dialog.stage.car120 .drive1200{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 0}
 .drive1200 button{min-height:50px;font-size:16px}
 @media(max-width:600px){.guest1200 article b{flex-basis:100%}.guest1200 button{margin:3px}.files1200>div{gap:0}}
+
+/* Music 2250 */
+.local2250 header .brand:after{content:'Offline';margin-inline-start:8px;font:500 11px system-ui;color:currentColor;opacity:.72}
+body.night2250,body.night2250 :is(main,header,nav,footer,dialog.stage){background:#000!important;color:#eee}
+body.night2250 :is(.hero,.song,.hero503){background:#070707!important}
+body.night2250 .cover{filter:brightness(.78)}
+.clock2250{display:none}
+dialog.stage.bed2250[open]{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:2dvh;background:#000!important;color:#ccc;overflow:auto;padding-block:max(50px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-bottom))}
+dialog.stage.bed2250 :is(.top152,.right152,.extras60,canvas,.time60,.deck60,.notice,.line,.tabs152){display:none!important}
+dialog.stage.bed2250 .left152{display:contents!important}
+dialog.stage.bed2250 .clock2250{display:block;order:-2;cursor:pointer;font:300 min(23vw,25dvh)/1 system-ui;letter-spacing:-.07em;font-variant-numeric:tabular-nums;color:#ffac89}
+dialog.stage.bed2250 .identity152{display:flex!important;align-items:center;max-width:min(90vw,390px)}
+dialog.stage.bed2250 .transport60{position:static!important;display:flex!important;transform:none;background:none;padding:0}
+dialog.stage.bed2250 .transport60 button{min-width:44px;min-height:48px}
+#seek,.seek60{touch-action:none}
+.deck60,#now{transition:translate .19s ease-out}
+dialog.stage.vinyl:not(.bed2250){background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--ambient0,#a96d54) 36%,transparent),transparent 72%),#09090c}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){
+ dialog.stage.vinyl[open]:not(.car120,.bed2250,.frame75){display:grid;grid-template-columns:51% 49%;align-content:center;align-items:center;gap:6px 0;padding:20px max(env(safe-area-inset-right),24px) 20px max(env(safe-area-inset-left),24px);overflow:auto}
+ dialog.stage.vinyl:not(.car120,.bed2250,.frame75) .deck60{--size:min(44vw,86dvh);margin:auto;grid-row:1/7;grid-column:1;display:flex;padding:0}
+ .stage.vinyl .jacket60,.stage.vinyl canvas{display:none}
+ dialog.stage.vinyl:not(.car120,.bed2250,.frame75)>:is(h2,p,.time60,.transport60,.extras60){grid-column:2;position:static;margin:0 auto;max-width:95%;min-width:0}
+ .stage.vinyl h2{font-size:clamp(18px,4dvh,26px);overflow-wrap:anywhere}
+}
+@media (prefers-reduced-motion:no-preference){
+ .opening2250 .splash900 img{animation:pulse2250 1.3s ease-in-out infinite alternate}
+ @keyframes pulse2250{from{opacity:.6;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+ @keyframes enter2250{from{opacity:.45;transform:translateY(6px)}}
+ .stage.vinyl .plinth60{animation:enter2250 .32s ease-out}
+}
