@@ -199,7 +199,7 @@ function song(t,n,queued=false){
  const id=esc(t.id)
  return '<div '+(queued?'':'draggable="true" ')+'class="song '+(t.id===current?.id?'playing':'')+'" data-track="'+id+'">'+cover(t)+'<button class="text" data-a="'+(queued?'jump':'play')+'" data-v="'+n+'"><b>'+esc(t.title)+'</b><small>'+esc([t.artist,t.album].filter(Boolean).join(' · '))+'</small></button>'+(!queued&&view==='home'&&+t.duration?'<time class="duration503">'+fmt(+t.duration)+'</time>':'')+(queued?btn('up','↑',n)+btn('remove','×',n):btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))+btn('more','•••',t.id))+'</div>'
 }
-function list(items){visible=items;return '<section id="songs">'+(items.length?items.slice(0,60).map((t,n)=>song(t,n)).join('')+(items.length>60?btn('nextPage','Mostrar mais',60):''):'<p>Nenhuma faixa nesta seleção.</p>')+'</section>'}
+function list(items,key){visible700=key;visible=items;return '<section id="songs">'+(items.length?items.slice(0,60).map((t,n)=>song(t,n)).join('')+(items.length>60?btn('nextPage','Mostrar mais',60):''):'<p>Nenhuma faixa nesta seleção.</p>')+'</section>'}
 function unique(a){return [...new Set(a)]}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const tracksFor=ids=>ids.map(id=>byId.get(id)).filter(Boolean)
@@ -246,9 +246,9 @@ function render120(a,v){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
  main.innerHTML=(v==='artist'&&state.following50?.length?row(state.following50.map(x=>btn('artist50','♥ '+x,x)).join('')):'')+'<h1>'+({artist:'Artistas',album:'Álbuns',genre:'Gêneros',year:'Anos'}[v])+'</h1>'+grid([...map].sort((a,b)=>a[0].localeCompare(b[0],'pt')).map(([k,n])=>tile('subset',k,JSON.stringify([v,k]),n+' faixas')))
  }else if(a==='radio'){
- main.innerHTML=hero('RÁDIO / 24H','No ar','Canais da sua biblioteca. Com durações conhecidas, a grade acompanha o relógio.',btn('channel','▶ Mix','Mix','hot'))+grid(Object.keys(radio).filter(k=>channel(k).length).map(k=>tile('channel',k,k,channel(k).length+' faixas')))
+ main.innerHTML=hero('RÁDIO / 24H','No ar','Canais da sua biblioteca. Com durações conhecidas, a grade acompanha o relógio.',btn('channel','▶ Mix','Mix','hot'));rack700(a)
  }else if(a==='lists'){
- main.innerHTML='<h1>Playlists</h1>'+row((state.rules50||[]).map((r,i)=>btn('rule50',r.name,i)).join('')+btn('smart50','Por regras')+btn('create','＋ Criar playlist','','hot')+btn('import','Importar M3U'))+grid([...Object.keys(state).filter(k=>k.startsWith('list-')).map(k=>playlist95(k)),tile('likes','Favoritas'),tile('forgotten','Esquecidas'),tile('top','Mais ouvidas'),tile('weekly','Sua semana'),tile('monthly','Seu mês'),tile('never','Para descobrir'),tile('recent','Recentes')])
+ main.innerHTML='<h1>Playlists</h1>'+row(btn('smart50','Por regras')+btn('create','＋ Criar playlist','','hot')+btn('import','Importar M3U'));rack700(a)
  }else if(a==='dna'){
  const f=new Map();for(const h of historyM){const t=byId.get(h.track);if(t)f.set(t.artist||'Sem artista',(f.get(t.artist||'Sem artista')||0)+h.seconds)}
  main.innerHTML=hero('DNA MUSICAL',Math.round(historyM.reduce((s,h)=>s+h.seconds,0)/60)+' min','Tempo registrado nas últimas 3.000 reproduções deste perfil.',btn('top','Mais ouvidas'))+grid([...f].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>tile('subset',k,JSON.stringify(['artist',k]),Math.round(n/60)+' min')))+'<h2>Máquina do tempo</h2>'+field('day','Escolha uma data','','date')+'<section id="day"></section>'
@@ -258,7 +258,7 @@ function render120(a,v){
  if(a==='subset'){const [key,val]=JSON.parse(v);if(key==='artist')return artist50(val);title=val;items=tracks.filter(t=>(t[key]||'Sem identificação')===val).sort((x,y)=>Number(x.number)-Number(y.number));extra=''}
  if(a==='collection'){const l=state[v];title=l.name;items=tracksFor(l.ids);extra=row(btn('rename','Renomear',v)+btn('delete','Excluir lista',v)+btn('export','Exportar M3U',v)+btn('copy95','Duplicar',v))}
  if(['recent','top','likes','weekly','monthly','never','forgotten'].includes(a)){title={weekly:'Sua semana',monthly:'Seu mês',never:'Para descobrir',likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}
- main.innerHTML='<h1>'+esc(title)+'</h1>'+extra+row(btn('play','▶︎ Ouvir',0,'hot')+btn('random','Aleatório'))+list(items)
+ main.innerHTML='<h1>'+esc(title)+'</h1>'+extra+row(btn('play','▶︎ Ouvir',0,'hot')+btn('random','Aleatório'))+list(items,a==='collection'?v:undefined)
  }
 }
 function emptyActions(){return me?.owner&&onlineMode?btn('sync','Sincronizar')+'<a href="https://drive.google.com/drive/folders/1GARfvWQ57skLDRI_ktC7R8AQ3sV0BdjT" target="_blank" rel="noreferrer">Pasta do Drive ↗</a>':btn('retry','Atualizar')}
@@ -313,7 +313,7 @@ function playerUI(){
  transport600()
  syncMedia()
 }
-function playQueue(items,n=0,offset=0){if(!items.length)return toast('Seleção vazia.');close();queue=items.slice();begin(n,offset)}
+function playQueue(items,n=0,offset=0,key){if(!items.length)return toast('Seleção vazia.');mark700();active700=null;close();queue=items.slice();if(key)active700={profile:profile.id,key,queue};begin(n,offset)}
 async function begin(n,offset=0,fade=0){
  if(!queue[n])return
  if(!onlineMode&&!localUrls.has(queue[n].id))return toast('Faixa indisponível offline.')
@@ -384,6 +384,7 @@ async function begin(n,offset=0,fade=0){
   old.pause();toast('Não foi possível tocar este formato ou arquivo. Confira o Drive.');playerUI()}}
  d.ontimeupdate=()=>{
  if(seq!==serial||!isFinite(d.duration))return
+ if(active700&&Date.now()-(active700.saved||0)>10000){active700.saved=Date.now();mark700()}
  if(expired500())return
  if(d.currentTime>0){t.resume60=d.currentTime;pocket500.at=d.currentTime}
  updatePosition()
@@ -637,7 +638,7 @@ async function tags(t,auto=false,background=false){
 }
 async function vault(t,batch){
  const d=modal('<h2>'+ (t?'Guardar neste aparelho':'Biblioteca offline')+'</h2><p>Use a mesma frase de acesso para as faixas deste aparelho. A cópia é criptografada e pode ser removida pelo navegador. Guarde sua frase em segurança. Novos downloads pedem uma nova validação do perfil após 30 dias. O acesso offline não permite revogação imediata.</p>'+field('pass','Frase com pelo menos 10 caracteres','','password')+row(btn('unlock',t?'Guardar':'Abrir','','hot')+btn('clearCache','Apagar downloads')))
- d.querySelector('[data-a=clearCache]').onclick=async()=>{if(confirm('Remover todas as músicas offline deste aparelho?')){await caches.delete('downloads15');location.reload()}}
+ d.querySelector('[data-a=clearCache]').onclick=async()=>{if(confirm('Remover todas as músicas offline deste aparelho?')){await caches.delete('downloads15');for(const k of Object.keys(localStorage))if(k.startsWith('music75:')&&k.endsWith(':vc:offline'))localStorage.removeItem(k);location.reload()}}
  d.querySelector('[data-a=unlock]').onclick=async e=>{
  const b=e.currentTarget;b.disabled=true
  try{
@@ -657,6 +658,7 @@ async function vault(t,batch){
  }
  let files=[]
  if(await cache.match('/_index'))files=JSON.parse(new TextDecoder().decode(await get('/_index')))
+ index700(files)
  if(t){
  if(profile.kids||(JSON.parse(profile.options||'{}').age??18)<18)throw Error('Downloads restritos ao perfil adulto.')
  const targets=batch||[t]
@@ -681,7 +683,7 @@ async function vault(t,batch){
  }
  const old=files.find(x=>x.id===t.id&&(!x.owner500||x.owner500===profile.id))
  files=[...files.filter(x=>x!==old),{...t,owner500:profile.id,valid500:Date.now()+2592000000,lyrics:(await lyrics151(t)).words||t.lyrics,ref,artwork,type:res.headers.get('content-type')}]
- await put('/_index',enc.encode(JSON.stringify(files)))
+ await put('/_index',enc.encode(JSON.stringify(files)));index700(files)
  if(old){await cache.delete('/_blob/'+old.ref);await cache.delete('/_art/'+old.ref)}
  }
  d.close();toast(batch?'Seleção disponível offline.':'Faixa disponível offline.');return
@@ -692,7 +694,7 @@ async function vault(t,batch){
  const check=await api('me').catch(()=>null)
  if(check?.active===profile.id&&check.profiles?.some(p=>p.id===profile.id&&!p.kids)){
  for(const f of unlocked)if(f.owner500===profile.id&&byId.has(f.id))f.valid500=Date.now()+2592000000
- await put('/_index',enc.encode(JSON.stringify(files)))
+ await put('/_index',enc.encode(JSON.stringify(files)));index700(files)
  }
  }
  files=unlocked.filter(f=>!f.owner500||f.valid500>Date.now())
@@ -732,6 +734,7 @@ function form(title,fields,ok){
 }
 let flowMode=false,results=[]
 async function act(a,v,b){
+ if(profile&&a.endsWith('700'))return actions700(a,v)
  if(profile&&a.endsWith('600'))return actions600(a,v,b)
  if(profile&&a==='k300')return action300(v,b)
  const t=byId.get(v)
@@ -770,18 +773,18 @@ async function act(a,v,b){
  }
  if(a==='nextPage'){const start=Number(v);b.insertAdjacentHTML('beforebegin',visible.slice(start,start+60).map((t,i)=>song(t,i+start)).join(''));if(start+60>=visible.length)b.remove();else b.dataset.v=start+60;return}
  if(['play','flow','channel','shuffle','random'].includes(a))flowMode=a==='flow'
- if(a==='play')return playQueue(visible,Number(v))
+ if(a==='play')return playQueue(visible,Number(v),0,visible700)
  if(a==='single152'&&t)return playQueue([t])
  if(a==='flow'){repeat=0;return playQueue(radio500())}
- if(a==='random'||a==='shuffle')return playQueue(mix120(a==='random'?visible:tracks))
+ if(a==='random'||a==='shuffle')return playQueue(mix120(a==='random'?visible:tracks),0,0,a==='random'?visible700:undefined)
  if(a==='channel'){
  const items=channel(v)
  if(!items.length)return toast('Ainda não há músicas neste canal.')
  repeat=2
- if(items.some(t=>!(+t.duration>0))){toast('Tocando em sequência até conhecer todas as durações.');return playQueue(items)}
+ if(items.some(t=>!(+t.duration>0))){toast('Tocando em sequência até conhecer todas as durações.');return playQueue(items,0,0,'radio:'+v)}
  let offset=Math.floor(Date.now()/1000)%items.reduce((s,t)=>s+Number(t.duration),0),idx=0
  while(items[idx]&&offset>=Number(items[idx].duration))offset-=Number(items[idx++].duration)
- return playQueue(items,idx,offset)
+ return playQueue(items,idx,offset,'radio:'+v)
  }
  if(a==='toggle')return toggle()
  if(a==='prev')return audio.currentTime>5?audio.currentTime=0:begin(Math.max(0,pos-1))
