@@ -142,7 +142,7 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
-const playBuild=createHash("sha256").update(["menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
+const playBuild=createHash("sha256").update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
 
 const routes = ["/", "/ativar", "/gestao"].map(
   (path) =>
@@ -150,7 +150,7 @@ const routes = ["/", "/ativar", "/gestao"].map(
     JSON.stringify(path) +
     ',c=>{c.header("Cache-Control","no-store");c.header("Referrer-Policy","no-referrer");c.header("Content-Security-Policy",' +
     JSON.stringify(
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
     ) +
     ");return c.html(playPage)})",
 );
@@ -166,7 +166,7 @@ for (const [path, type, data] of [
       "\n" +
       cinemaFile("premiere.js") +
       "\n" +
-      cinemaFile("club.js") + "\n" + cinemaFile("sessions.js")+"\n"+cinemaFile("play900.js")+"\n"+cinemaFile("menu900.js"),
+      cinemaFile("club.js") + "\n" + cinemaFile("sessions.js")+"\n"+cinemaFile("play900.js")+"\n"+cinemaFile("menu900.js")+"\n"+cinemaFile("sound930.js"),
   ],
   ["/play-world.json", "application/json", cinemaFile("world.json")],
   ["/play-qr.js", "text/javascript", read(new URL("../../public/play-qr.js",import.meta.url))],
@@ -195,6 +195,11 @@ for (const [path, type, data] of [
       type +
       '","Cache-Control":"no-cache"}}))',
   );
+routes.push(`app.get("/audio930.js",c=>{
+ const raw=Uint8Array.from(atob(${JSON.stringify(cinemaFile("audio930/bundle.gz.b64"))}),c=>c.charCodeAt(0))
+ return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),{headers:{"Content-Type":"text/javascript","Cache-Control":"public,max-age=86400"}})
+})`)
+routes.push('app.get("/audio930-license.txt",c=>c.text('+JSON.stringify(cinemaFile('audio930/NOTICE.txt'))+'))')
 const marker =
   'app.use("*", async (c, next) => {\n  const access = classifyRoute';
 const original = read("src/index.ts");
@@ -391,7 +396,7 @@ if (
   throw Error("Revisar sincronização");
 writeFileSync(
   "src/sync.ts",
-  scan + cinemaFile("drive-delta.ts") + cinemaFile("drive-delta.ts")
+  scan + cinemaFile("audio930.ts") + cinemaFile("drive-delta.ts") + cinemaFile("drive-delta.ts")
     .replaceAll("CinemaFolder40","MusicXFolder40").replaceAll("CinemaChanges32","MusicChanges15")
     .replace("function driveDelta","function musicDelta")
     .replace("||previous.playIndex!==3","").replace("playIndex:3,","")
@@ -408,6 +413,7 @@ export async function runSync(env:any){
   if(!delta.skip)await scanCinema({...env,report,deltaDrive,dirty40:delta.dirty,confirmedGone:delta.removed})
   else Object.assign(report,{unchanged:true})
   await delta.commit()
+  await probe930(db,deltaDrive).catch(()=>console.warn("Diagnóstico adiado"))
   await enrichCinema({...env,report})
   await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)").bind(String(Date.now())).run();
   report.ok=true;

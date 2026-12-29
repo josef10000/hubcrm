@@ -184,17 +184,21 @@ function deck(video, item) {
       "Imagem · " + ["Ajustar", "Preencher", "Zoom 1,2×"][fmt];
   };
   $("#comfort").onclick = () => box.classList.toggle("warm");
-  $("#low").onclick = async (e) => {
-    try {
+  video.graph930=()=>{
       if (!ctx) {
         ctx = new AudioContext();
         const source = ctx.createMediaElementSource(video);
         compressor = ctx.createDynamicsCompressor();
         gain = ctx.createGain();
         const tone=ctx.createBiquadFilter();tone.type="peaking";tone.frequency.value=2300;video.tone900=tone;
-        source.connect(tone).connect(compressor).connect(gain).connect(ctx.destination);
+        video.native930=ctx.createGain();source.connect(video.native930).connect(tone).connect(compressor).connect(gain).connect(ctx.destination);
         compressor.ratio.value = 1;
       }
+      return ctx;
+  };
+  $("#low").onclick=async(e)=>{
+    try {
+      video.graph930();
       await ctx.resume();
       const enable = compressor.ratio.value === 1;
       compressor.ratio.value = enable ? 9 : 1;

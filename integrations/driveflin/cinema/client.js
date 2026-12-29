@@ -535,9 +535,12 @@ function enhance(video, item) {
               )
               .join(""),
         );
+        const audioOptions=tap900(el,"Faixas e compatibilidade",()=>{el.close();video.audioPanel930()});
+        el.querySelector("h2").after(audioOptions);
         el.querySelectorAll("[data-track]").forEach(
           (b) =>
             (b.onclick = () => {
+              video.nativeAudio930?.();
               tracks.forEach((t, i) => (t.enabled = i === +b.dataset.track));
               localStorage.setItem(pref("audio"), b.dataset.track);
             }),
@@ -1130,7 +1133,7 @@ function play(id) {
   deck(video, item);
   player9(video, item);
   player12(video, item);
-  player17(video, item);controls25(video,item);cinema900(video,item);
+  player17(video, item);controls25(video,item);cinema900(video,item);sound930(video,item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
