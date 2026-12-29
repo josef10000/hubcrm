@@ -1,3 +1,4 @@
+import DirectUpload from "./DirectUpload";
 import SeedImport from "./SeedImport";
 import { request } from "./mediaSession";
 import { symplesIdentity } from "../../../integrations/driveflin/cinema/id.js";
@@ -719,6 +720,7 @@ export default function DrivePanel({
           )}
           {tab === "library" && (
             <section>
+              <DirectUpload folders={d.folders} sync={()=>load("sync",{})}/>
               <SeedImport />
               {pager.controls(catalog)}
               <details>
@@ -1044,7 +1046,7 @@ function MusicPanel({refresh}:{refresh:number}){
  <button className="ma-main" disabled={busy} onClick={()=>loadMusic({action:"sync"})}>Sincronizar músicas</button></div></div>
  <p role="status">{busy?"Consultando o Drive…":message}</p>
  <LyricsPanel151 refresh={version+refresh}/>
- {data?<><div className="ma-metrics">{[["Faixas",data.totals.n],["Artistas",data.totals.artists],["Álbuns",data.totals.albums],["Espaço ocupado",bytes(data.totals.bytes)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ {data?<><DirectUpload music={data.folder} sync={()=>loadMusic({action:"sync"})}/><div className="ma-metrics">{[["Faixas",data.totals.n],["Artistas",data.totals.artists],["Álbuns",data.totals.albums],["Espaço ocupado",bytes(data.totals.bytes)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
  {data.totals.noart!=null&&<p className="ma-muted">Sem capa vinculada · {data.totals.noart}　 Sem artista ou álbum · {data.totals.credits ?? 0}</p>}
  <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
  <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração nesta página",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Vazios nesta página",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>

@@ -19,7 +19,7 @@ const fields = "id,parents,trashed,size,sha256Checksum";
 const gb = (n: number) =>
   (n / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB";
 const target = { target: "_blank", rel: "noopener noreferrer" };
-async function googleToken() {
+export async function googleToken() {
   const provider = new GoogleAuthProvider();
   provider.addScope("https://www.googleapis.com/auth/drive.file");
   const result = await reauthenticateWithPopup(auth.currentUser, provider);
