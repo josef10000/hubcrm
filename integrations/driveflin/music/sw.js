@@ -1,5 +1,15 @@
-const version='symples-music-shell-2250.0-native'
+const version='symples-music-shell-2500.0-power'
 const shell1200=['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60']
+// Reuse the handle for parallel CSS, JS and icon requests in this worker.
+let shellHandle2500
+function cached2500(key,request){
+ const network=()=>fetch(request)
+ shellHandle2500??=caches.open(version)
+ return shellHandle2500.then(cache=>cache.match(key)).then(response=>response||network(),()=>{
+  shellHandle2500=null
+  return network()
+ })
+}
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version)
  await cache.addAll(shell1200.map(url=>new Request(url,{cache:'reload'})))
@@ -17,7 +27,7 @@ self.addEventListener('fetch',e=>{
    e.respondWith(receive900(e.request));return
   }
   if(e.request.method==='GET'){
-   e.respondWith(caches.open(version).then(async c=>(await c.match('/'))||fetch(e.request)));return
+   e.respondWith(cached2500('/',e.request));return
   }
  }
  if(e.request.destination==='image'&&u.hostname==='coverartarchive.org'){
@@ -33,7 +43,7 @@ self.addEventListener('fetch',e=>{
   })());return
  }
  if(u.origin!==location.origin||e.request.method!=='GET'||!shell1200.includes(u.pathname+u.search))return
- e.respondWith(caches.open(version).then(async c=>(await c.match(e.request))||fetch(e.request)))
+ e.respondWith(cached2500(e.request,e.request))
 })
 // Keep incoming files out of server requests, logs and persistent caches.
 const inbox900=new Map()

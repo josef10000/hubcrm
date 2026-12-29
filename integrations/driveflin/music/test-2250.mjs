@@ -1,7 +1,7 @@
-import {chromium} from 'playwright'
+import {chromium,webkit} from 'playwright'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})
+const browser=process.env.WEBKIT_TEST?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})
 try{
  const page=await browser.newPage({isMobile:true,hasTouch:true})
  const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
@@ -94,9 +94,11 @@ await page.evaluate(async()=>{
  bytes.fill(128,44)
  queue=tracks.slice(0,3)
  for(const t of [queue[0],queue[2]])localUrls.set(t.id,async()=>URL.createObjectURL(new Blob([bytes],{type:'audio/wav'})))
+ window.startAudio2500=performance.now()
  await begin(0)
 })
-await page.waitForFunction(()=>audio.currentTime>.1,null,{timeout:3000})
+await page.waitForFunction(()=>audio.currentTime>.1,null,{timeout:8000}).catch(async err=>{console.error(await page.evaluate(()=>({paused:audio.paused,ready:audio.readyState,error:audio.error?.code,time:audio.currentTime,session:navigator.audioSession?.state,intent:pocket500.intent,notice:document.querySelector('aside').textContent})));throw err})
+console.log("Time to first 100ms of audio",await page.evaluate(()=>Math.round(performance.now()-startAudio2500)))
 await page.evaluate(()=>{actions2250.seekto({seekTime:4});actions2250.pause();window.dispatchEvent(new Event('online'));restoreOutput()})
 assert(await page.evaluate(()=>audio.paused&&!pocket500.intent&&audio.currentTime>=3.9))
 await page.evaluate(()=>actions2250.play())

@@ -372,14 +372,16 @@ function accent60(t){
 let sleepEnd60=0
 function sleep60(minutes){
  sleepTracks120=0
- clearInterval(timer);sleepEnd60=0;configure()
+ clearTimeout(timer);sleepEnd60=0;configure()
  if(!(minutes>0))return
  sleepEnd60=Date.now()+Math.min(minutes,1440)*60000
- timer=setInterval(()=>{
+ function fade2500(){
   const left=sleepEnd60-Date.now()
   if(left<=0){expired500();return}
   if(left<=20000)for(const d of decks)d.volume=Number(opts.volume??.85)*left/20000
- },500)
+  timer=setTimeout(fade2500,left>20000?left-20000:Math.min(500,left))
+ }
+ fade2500()
 }
 const hot60=new Map()
 let fetch60
@@ -393,7 +395,7 @@ function cached60(t){
 }
 function warm60(t,seq){
  fetch60?.abort()
- if(!t||!depth500()||!onlineMode||privateM||!navigator.onLine)return
+ if(low2500||!t||!depth500()||!onlineMode||privateM||!navigator.onLine)return
  const ctrl=fetch60=new AbortController()
  setTimeout(async()=>{
  const next=queue.slice(pos+1,pos+1+depth500())
@@ -1403,6 +1405,7 @@ function mount151(d,t,line){
  lyrics151(t).then(({words='',kind,options=[]})=>{
   if(!d.open)return
   rows=parse151(words)
+  d.dispatchEvent(new Event('refresh2500'))
   sync.hidden=!rows.length
   full.querySelector('small').textContent=kind==='manual'?'Biblioteca pessoal':words?'LRCLIB · '+(rows.length?'Sincronizada':'Texto'):''
   if(!rows.length){
@@ -1566,14 +1569,14 @@ function depth500(){
  const n=localStorage.getItem("reserve500")
  if(n!==null)return [0,1,3,10].includes(+n)?+n:0
  const net=navigator.connection
- if(net?.saveData||/2g/.test(net?.effectiveType))return 0
+ if(economical2500()||net?.saveData||/2g/.test(net?.effectiveType))return 0
  if((navigator.deviceMemory||4)<4||net?.type==='cellular'||net?.effectiveType==='3g')return 1
  return net?.type==='wifi'&&net.downlink>5?3:1
 }
 function cancel500(){
  const p=pocket500
  p.intent=p.recovering=false
- clearTimeout(p.retry);clearTimeout(p.stall);clearTimeout(p.stable)
+ clearTimeout(p.retry);p.retry=null;clearTimeout(p.stall);clearTimeout(p.stable)
  fetch60?.abort()
 }
 function start500(n,at){
@@ -1591,6 +1594,8 @@ function pause500(){
 }
 function resume500(){
  if(!current||expired500())return
+ if(interrupted2500&&ctx?.state==='interrupted'&&navigator.audioSession?.state!=='interrupted'){ctx.resume().catch(()=>{});audioState2500()}
+ if(interrupted2500)return toast('Aguarde o fim da interrupção de áudio.')
  if(audio.error||pocket500.recovering){
   cancel500();return begin(pos,pocket500.at)
  }
@@ -1608,7 +1613,7 @@ function expired500(){
 }
 function playing500(seq){
  const p=pocket500
- clearTimeout(p.stall);clearTimeout(p.retry);clearTimeout(p.stable)
+ clearTimeout(p.stall);clearTimeout(p.retry);p.retry=null;clearTimeout(p.stable)
  p.recovering=false
  if(expired500())return
  p.intent=true
@@ -1618,7 +1623,7 @@ function playing500(seq){
 }
 function stall500(seq){
  const p=pocket500,start=audio.currentTime
- if(!p.intent||p.recovering||!onlineMode)return
+ if(interrupted2500||!p.intent||p.recovering||!onlineMode)return
  p.stalls++;fault1200('Espera de áudio');clearTimeout(p.stall)
  p.stall=setTimeout(()=>{
  if(seq===serial&&p.intent&&!audio.paused&&!audio.ended&&audio.currentTime===start&&audio.readyState<3)retry500(seq)
@@ -1627,18 +1632,19 @@ function stall500(seq){
 function retry500(seq){
  const p=pocket500
  if(!p.intent||seq!==serial||expired500())return false
+ if(interrupted2500){p.recovering=true;return true}
  if(p.recovering)return true
  if(p.tries>=5){
  cancel500();decks.forEach(d=>d.pause());toast("Conexão instável. Toque para tentar novamente.");return false
  }
  p.at=audio.currentTime||p.at;p.recovering=true
  clearTimeout(p.stable);clearTimeout(p.stall)
- if(navigator.onLine||hot60.has(current.id)||vault1200?.has(current.id))p.retry=setTimeout(()=>{if(seq===serial)recover500()},[1200,3200,8000,16000,30000][p.tries])
+ if(navigator.onLine||hot60.has(current.id)||vault1200?.has(current.id))p.retry=setTimeout(()=>{if(seq===serial){p.retry=null;recover500()}},[1200,3200,8000,16000,30000][p.tries])
  return true
 }
 function recover500(){
  const p=pocket500
- if(!p.intent||!p.recovering||!current||expired500())return
+ if(interrupted2500||!p.intent||!p.recovering||!current||expired500())return
  clearTimeout(p.retry)
  if(!navigator.onLine&&!hot60.has(current.id)&&!vault1200?.has(current.id))return
  p.tries++;p.restarts++
@@ -1715,7 +1721,7 @@ function panel500(d){
 const colors600=new Map(),waves600=new Map(),timelines600=new WeakMap()
 const themes600Names={obsidian:'Obsidian',midnight:'Midnight',crystal:'Crystal',vinyl:'Vinyl',aurora:'Aurora',classic:'Original',studio:'Studio',oled:'OLED',compact:'Compacto',contrast:'Contraste'}
 function economy600(){
- const low=navigator.connection?.saveData||navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2
+ const low=low2500||navigator.connection?.saveData||navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2
  document.body.classList.toggle('eco600',!!(low||saved75('economy600')))
 }
 function themes600(){
@@ -2262,7 +2268,7 @@ function night2000(){
  const d=modal('<time></time><div class="nightArt"></div><h2></h2><p class="artist"></p><progress max="1"></progress>'+row(btn('prev','Anterior')+btn('toggle','Pausar')+btn('next','Próxima'))+btn('wake900','Tela ativa'),'night2000')
  let last
  function paint(){
-  if(!current)return
+  if(!current||document.hidden)return
   if(last!==current){
    last=current;d.querySelector('.nightArt').innerHTML=cover(current)
    d.querySelector('h2').textContent=current.title;d.querySelector('.artist').textContent=current.artist
@@ -2736,7 +2742,7 @@ function wanted900(){
 async function auto900(){
  const u=unlock900
  if(read700('wifi')&&navigator.connection?.type&&navigator.connection.type!=='wifi')return
- if(!u||u.owner!==profile?.id||privateM||!read700('auto')||!navigator.onLine||!onlineMode||document.hidden||navigator.connection?.saveData)return
+ if(low2500||!u||u.owner!==profile?.id||privateM||!read700('auto')||!navigator.onLine||!onlineMode||document.hidden||navigator.connection?.saveData)return
  if(Date.now()>=u.until){unlock900=null;return}
  if(u.busy){u.again=true;return}
  u.busy=true
@@ -2857,7 +2863,7 @@ document.addEventListener('touchmove',e=>{
  const {el,x,y}=start60,p=e.touches[0],dy=p.clientY-y
  if(!el.matches('footer,dialog.stage')||el.scrollTop>0||Math.abs(p.clientX-x)>=Math.abs(dy))return
  const move=el.matches('footer')?Math.min(0,dy):Math.max(0,dy)
- if(Math.abs(move)>8){el.style.translate='0 '+Math.round(move*.45)+'px';el.classList.add('drag900')}
+ if(Math.abs(move)>8){el.style.translate='0 '+Math.round(150*Math.tanh(move/290))+'px';el.classList.add('drag900')}
 },{passive:true})
 for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,()=>{
  for(const el of document.querySelectorAll('.drag900')){el.style.translate='';el.classList.remove('drag900')}
@@ -3167,7 +3173,7 @@ async function act1200(a,v,b){
 }
 async function health1200(){
  const reg=await navigator.serviceWorker?.getRegistration()
- const list=[['Versão','2250.0'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
+ const list=[['Versão','2500.0'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
  const d=modal('<h2>Diagnóstico</h2><dl class="stats1200">'+list.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><details><summary>Eventos recentes</summary>'+(read700('faults')||[]).map(x=>'<p>'+new Date(x.at).toLocaleTimeString('pt-BR')+' · '+esc(x.label)+'</p>').join('')+'</details>'+row(btn('repair1200','Reparar cache')+btn('device900','App e downloads')))
 }
 let announced1200=0
@@ -3287,10 +3293,18 @@ function stage2250(d){
  clock.tabIndex=0;clock.setAttribute('role','button')
  clock.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')show(false)}
  box.prepend(bed);d.append(clock)
- const interval=setInterval(()=>{if(d.classList.contains('bed2250'))tick()},10000)
- d.addEventListener('close',()=>clearInterval(interval),{once:true})
- if(bedNext2250){show(true);bedNext2250=false}
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ let interval
+ const align=()=>{
+  clearTimeout(interval)
+  if(!document.hidden&&d.open&&d.classList.contains('bed2250')){
+   tick();interval=setTimeout(align,60050-Date.now()%60000)
+  }
+ }
+ bed.addEventListener('click',align)
+ document.addEventListener('visibilitychange',align)
+ d.addEventListener('close',()=>{clearTimeout(interval);document.removeEventListener('visibilitychange',align)},{once:true})
+ if(bedNext2250){show(true);bedNext2250=false;align()}
+ if(!economical2500()){
   d.querySelector('.deck60').animate?.([{opacity:.25,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:320,easing:'ease-out'})
  }
 }
@@ -3336,12 +3350,15 @@ document.addEventListener('touchstart',e=>{
 },{passive:true})
 document.addEventListener('touchmove',e=>{
  const s=swipe2250
- if(!s||e.touches.length!==1||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(!s||e.touches.length!==1||economical2500())return
  const dx=e.touches[0].clientX-s.x,dy=e.touches[0].clientY-s.y
- if(Math.abs(dx)>Math.abs(dy)*2)s.el.style.translate=Math.max(-64,Math.min(64,dx*.5))+'px'
+ if(Math.abs(dx)>Math.abs(dy)*2){
+  s.el.classList.add('tracking2500')
+  s.el.style.translate=72*Math.tanh(dx/120)+'px'
+ }
 },{passive:true})
 for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,()=>{
- if(swipe2250)swipe2250.el.style.translate=''
+ if(swipe2250){swipe2250.el.classList.remove('tracking2500');swipe2250.el.style.translate=''}
  swipe2250=null
 },true)
 navigator.connection?.addEventListener?.('change',()=>{if(profile&&onlineMode)auto900()})
@@ -3368,3 +3385,165 @@ document.addEventListener('touchend',e=>{
   buzz2250(8);history.back()
  }
 },{passive:true})
+
+// Run animations only while their player is active. A paused player repaints on input.
+const motion2500=matchMedia('(prefers-reduced-motion: reduce)')
+let low2500=false
+function economical2500(){
+ return motion2500.matches||low2500||document.body.classList.contains('eco600')
+}
+function refresh2500(){
+ if(profile)economy600()
+ document.querySelector('dialog.stage[open]')?.dispatchEvent(new Event('refresh2500'))
+}
+motion2500.addEventListener?.('change',refresh2500)
+navigator.connection?.addEventListener?.('change',refresh2500)
+if(navigator.getBattery)navigator.getBattery().then(battery=>{
+ const change=()=>{
+  const saving=!battery.charging&&battery.level<=(low2500 ? .25 : .2)
+  if(low2500===saving)return
+  low2500=saving
+  if(saving&&navigator.onLine)fetch60?.abort()
+  refresh2500()
+ }
+ battery.addEventListener('chargingchange',change)
+ battery.addEventListener('levelchange',change)
+ change()
+}).catch(()=>{})
+function render2500(dialog,paint,scene){
+ let timeout,raf,ended=false,painted=false
+ const listeners=[]
+ function cancel(){clearTimeout(timeout);cancelAnimationFrame(raf)}
+ function finish(){
+  if(ended)return
+  ended=true;cancel()
+  for(const [target,type] of listeners)target.removeEventListener(type,wake)
+ }
+ function watch(target,type){target.addEventListener(type,wake);listeners.push([target,type])}
+ function draw(){
+  if(ended||!dialog.open)return finish()
+  if(document.hidden)return
+  const reduced=economical2500()
+  const simple=dialog.matches('.bed2250,.car120')
+  if(scene&&(simple||painted&&(audio.paused||reduced)))return
+  paint();painted=true
+  if(audio.paused||audio.ended||simple||scene&&reduced)return
+  timeout=setTimeout(()=>{raf=requestAnimationFrame(draw)},scene?65:reduced?185:70)
+ }
+ function wake(){
+  cancel()
+  if(!document.hidden&&!ended)raf=requestAnimationFrame(draw)
+ }
+ for(const type of ['input','click','refresh2500','toggle'])watch(dialog,type)
+ for(const deck of decks)for(const type of ['playing','pause','ended','seeked','loadedmetadata','durationchange','ratechange'])watch(deck,type)
+ watch(document,'visibilitychange');watch(window,'pageshow');watch(window,'resize')
+ dialog.addEventListener('close',finish,{once:true})
+ draw()
+}
+
+// Decode only visible offline artwork. Limit simultaneous decryptions, and
+// release blob URLs once the last image using them has left the viewport.
+let disposeCovers2500
+function covers2500(files,get){
+ disposeCovers2500?.()
+ const byFile=new Map(files.map(file=>[String(file.id),file]))
+ const active=new Map(),pool=new Map(),pending=new Set()
+ let busy=0,closed=false
+ const selector='img[data-art2500]'
+ function release(img){
+  const item=active.get(img)
+  if(!item)return
+  active.delete(img);item.images.delete(img);img.removeAttribute('src')
+  if(!item.images.size){
+   pending.delete(item)
+   if(item.src)URL.revokeObjectURL(item.src)
+   pool.delete(item.file.id)
+  }
+ }
+ function pump(){
+  while(!closed&&busy<3&&pending.size){
+   const item=pending.values().next().value
+   pending.delete(item);busy++
+   const f=item.file
+   Promise.resolve().then(()=>get('/_art/'+f.ref)).then(bytes=>{
+    if(closed||!item.images.size||onlineMode)return
+    item.src=URL.createObjectURL(new Blob([bytes],{type:f.artwork}))
+    for(const img of item.images)img.src=item.src
+   }).catch(()=>{}).finally(()=>{busy--;pump()})
+  }
+ }
+ function show(img){
+  if(closed||!img.isConnected||active.has(img))return
+  const file=byFile.get(img.dataset.art2500)
+  if(!file?.artwork||file.valid500<=Date.now())return
+  let item=pool.get(file.id)
+  if(!item){
+   item={file,images:new Set()}
+   pool.set(file.id,item);pending.add(item)
+  }
+  item.images.add(img);active.set(img,item)
+  if(item.src)img.src=item.src
+  pump()
+ }
+ const io=window.IntersectionObserver?new IntersectionObserver(entries=>{
+  for(const e of entries)e.isIntersecting?show(e.target):release(e.target)
+ },{rootMargin:'180px'}):null
+ function visit(node,add){
+  if(node.nodeType!==1)return
+  function handle(img){
+   if(add){if(io)io.observe(img);else show(img)}
+   else{io?.unobserve(img);release(img)}
+  }
+  if(node.matches(selector))handle(node)
+  node.querySelectorAll(selector).forEach(handle)
+ }
+ const observer=new MutationObserver(rows=>{
+  for(const row of rows){
+   for(const n of row.removedNodes)visit(n,false)
+   for(const n of row.addedNodes)visit(n,true)
+  }
+ })
+ observer.observe(document.body,{childList:true,subtree:true})
+ visit(document.body,true)
+ disposeCovers2500=()=>{
+  closed=true;observer.disconnect();io?.disconnect()
+  for(const img of active.keys())release(img)
+  pending.clear();byFile.clear();disposeCovers2500=null
+ }
+}
+
+// The system owns audio focus. Never issue play() after a route change or
+// interruption. Recover the graph only if the media element is still playing.
+let routeTimer2500,interrupted2500=false
+function audioState2500(){
+ const interrupted=navigator.audioSession?.state==='interrupted'||ctx?.state==='interrupted'
+ if(interrupted===interrupted2500)return
+ interrupted2500=interrupted
+ if(!current)return
+ if(interrupted){
+  remember75()
+  clearTimeout(pocket500.stall)
+  clearTimeout(pocket500.retry);pocket500.retry=null
+  fault1200('Áudio interrompido pelo sistema')
+ }else{
+  if(pocket500.intent&&!audio.paused&&ctx?.state==='suspended')ctx.resume().catch(()=>{})
+  if(pocket500.intent&&pocket500.recovering&&navigator.onLine)recover500()
+  syncMedia(true)
+ }
+}
+navigator.audioSession?.addEventListener?.('statechange',audioState2500)
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{
+ clearTimeout(routeTimer2500)
+ routeTimer2500=setTimeout(()=>{
+  if(!current)return
+  remember75()
+  if(!interrupted2500&&pocket500.intent&&!audio.paused&&ctx?.state==='suspended')ctx.resume().catch(()=>{})
+  syncMedia(true)
+ },400)
+})
+document.addEventListener('freeze',()=>{
+ remember75()
+ rememberTab900()
+ fetch60?.abort()
+})
+document.addEventListener('resume',()=>{audioState2500();restoreOutput()})
