@@ -2,13 +2,15 @@ import {chromium} from 'playwright'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-let rev='900.0',requests=0
+let rev='1200.0',requests=0
 const asset=path=>readFileSync(new URL(path,import.meta.url))
 const server=createServer((req,res)=>{
  const path=req.url.split('?')[0]
  if(req.method==='POST'){requests++;res.writeHead(405);res.end();return}
  res.setHeader('Cache-Control','no-store')
- if(path==='/music-sw.js'){res.setHeader('Content-Type','text/javascript');res.end(asset('sw.js').toString().replace('900.0',rev));return}
+ if(path==='/music-sw.js'){res.setHeader('Content-Type','text/javascript');res.end(asset('sw.js').toString().replace('1200.0',rev));return}
+ if(path==='/music.webmanifest'){res.end(asset('music.webmanifest'));return}
+ if(path==='/music.js'&&rev==='bad'){res.setHeader('Content-Type','text/html');res.end('<html>error</html>');return}
  if(path==='/'){res.setHeader('Content-Type','text/html');res.end('<title>local</title><audio></audio>');return}
  res.setHeader('Content-Type',path.endsWith('.js')?'text/javascript':'text/plain')
  res.end(rev)
@@ -37,7 +39,7 @@ try{
  })
  assert.equal(await take(),'https://youtu.be/abcdefghijk')
  assert.equal(await take(),undefined);assert.equal(requests,0)
- rev='900.1'
+ rev='1200.1'
  await p.evaluate(async()=>{
  const a=document.querySelector('audio'),buf=new Uint8Array(8044),v=new DataView(buf.buffer)
  for(const [pos,str] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])buf.set(new TextEncoder().encode(str),pos)
@@ -47,10 +49,19 @@ try{
  window.reg=await navigator.serviceWorker.getRegistration();await reg.update()
  })
  await p.waitForFunction(()=>reg.waiting?.state==='installed')
- assert.deepEqual(await p.evaluate(async()=>[document.querySelector('audio').paused,await (await fetch('/music.js')).text()]),[false,'900.0'])
+ assert.deepEqual(await p.evaluate(async()=>[document.querySelector('audio').paused,await (await fetch('/music.js')).text()]),[false,'1200.0'])
  await p.close()
  const q=await context.newPage()
- await q.goto(url);await q.waitForFunction(async()=>navigator.serviceWorker.controller&&await (await fetch('/music.js')).text()==='900.1')
+ await q.goto(url);await q.waitForFunction(async()=>navigator.serviceWorker.controller&&await (await fetch('/music.js')).text()==='1200.1')
+ rev='bad'
+ await q.evaluate(async()=>{
+ const reg=await navigator.serviceWorker.getRegistration()
+ const failed=new Promise(resolve=>reg.addEventListener('updatefound',()=>{
+ const sw=reg.installing;sw.addEventListener('statechange',()=>{if(sw.state==='redundant')resolve()})
+ },{once:true}))
+ await reg.update();await failed
+ })
+ assert.equal(await q.evaluate(async()=>await(await fetch('/music.js')).text()),'1200.1')
  await q.context().setOffline(true);await q.goto(url+'?source=test')
  assert.equal(await q.title(),'local')
  console.log('PASS local share, single use, uninterrupted waiting update and offline launch')

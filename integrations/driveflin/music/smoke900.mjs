@@ -17,7 +17,7 @@ await p.route(music+'/cinema/**',r=>{
  if(b.action==='karaoke300')obj=Object.assign(data,b.changes)
  return r.fulfill({json:obj})
 })
-await p.goto(music+'/?build=900')
+await p.goto(music+'/?build=1200')
 await p.waitForFunction(()=>navigator.serviceWorker.controller&&profile?.id==='demo')
 const manifest=await p.evaluate(async()=>(await fetch('/music.webmanifest')).json())
 assert.equal(manifest.share_target.method,'POST')
@@ -25,6 +25,10 @@ assert(manifest.shortcuts.some(s=>s.name==='Karaokê'))
 for(const width of [390,1280]){
  await p.setViewportSize({width,height:844})
  await p.click('#who')
+ await p.click('[data-a=health1200]')
+ await p.waitForSelector('.stats1200')
+ assert.match(await p.locator('.stats1200').innerText(),/1200\.0/)
+ await p.click('dialog[open] .close')
  await p.click('[data-a=device900]')
  await p.waitForSelector('#route900')
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
@@ -33,7 +37,7 @@ for(const width of [390,1280]){
 }
 await p.context().setOffline(true)
 await p.reload()
-assert.equal(await p.evaluate(async()=>await caches.has('symples-music-shell-900.0')),true)
+assert.equal(await p.evaluate(async()=>await caches.has('symples-music-shell-1200.0')),true)
 assert.deepEqual(errors,[])
 console.log('PASS installed shell, profile controls, share target, offline reload')
 }finally{await browser.close()}

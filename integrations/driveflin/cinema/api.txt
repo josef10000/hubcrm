@@ -178,6 +178,29 @@ app.use("/cinema/*", async (c) => {
     ).first();
     return row ? issue(0) : c.json({ waiting: true });
   }
+  // Bearer invites can only see titles the host selected and submit bounded events.
+  if(!read&&op==='music'&&body.action==='guest1200'){
+    const token=String(body.token||'')
+    if(!/^[a-f0-9-]{36}$/.test(token))return error('Convite inválido.',403)
+    const key=await cinemaHash(token)
+    const room=await q("SELECT id,guest,labels,playing FROM LiveMusic1200 WHERE (guest=? OR remote=?) AND expiry>?",key,key,now).first<any>()
+    if(!room)return error('Sala encerrada ou convite inválido.',404)
+    const remote=room.guest!==key
+    const labels=JSON.parse(room.labels)
+    if(body.event){
+      const event=String(body.event),n=Number(body.n)
+      if(!['vote','request','clap',...(remote?['play','pause','next','back','volume']:[])].includes(event))return error('Controle reservado.',403)
+      if(['vote','request'].includes(event)&&(!Number.isInteger(n)||!labels[n]))return error('Faixa indisponível.')
+      if(event==='volume'&&(!Number.isFinite(n)||n<0||n>1))return error('Volume inválido.')
+      const name=String(body.name||'Visitante').trim().slice(0,28)
+      const client=await cinemaHash(key+String(body.client||'').slice(0,48))
+      const hit=await q("INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",'live:'+room.id+':'+clientIp(c)+':'+Math.floor(now/60000),now+120000).first<number>('n')
+      if(Number(hit)>(remote?45:20))return error('Espere um pouco.',429)
+      const ok=await q("UPDATE LiveMusic1200 SET events=json_insert(events,'$[#]',json(?)) WHERE id=? AND expiry>? AND json_array_length(events)<50",JSON.stringify({name,event,n,client}),room.id,now).run()
+      if(!ok.meta.changes)return error('Fila cheia. Aguarde o anfitrião.',429)
+    }
+    return c.json({labels,remote,playing:room.playing})
+  }
   /*SYMPLES_ID*/
   if (!device) return error("Autorize este aparelho.", 401);
   if (!read && op === "exit") {

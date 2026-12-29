@@ -1,5 +1,13 @@
-const version='symples-music-shell-900.0'
-self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60'].map(url=>new Request(url,{cache:'reload'}))))))
+const version='symples-music-shell-1200.0'
+const shell1200=['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60']
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const cache=await caches.open(version)
+ await cache.addAll(shell1200.map(url=>new Request(url,{cache:'reload'})))
+ const script=await cache.match('/music.js')
+ if(!script?.headers.get('Content-Type')?.includes('javascript')||/^\s*</.test(await script.text()))throw Error('Invalid Music script')
+ const manifest=await (await cache.match('/music.webmanifest')).json()
+ if(!manifest.start_url||!(await (await cache.match('/')).text()).includes('<audio'))throw Error('Invalid Music shell')
+})()))
 self.addEventListener('message',e=>{if(e.data==='activate153')e.waitUntil(self.clients.matchAll({includeUncontrolled:true,type:'window'}).then(all=>all.length===1?self.skipWaiting():undefined))})
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-music-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
@@ -24,7 +32,7 @@ self.addEventListener('fetch',e=>{
    return response
   })());return
  }
- if(u.origin!==location.origin||e.request.method!=='GET'||!['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60'].includes(u.pathname+u.search))return
+ if(u.origin!==location.origin||e.request.method!=='GET'||!shell1200.includes(u.pathname+u.search))return
  e.respondWith(caches.open(version).then(async c=>(await c.match(e.request))||fetch(e.request)))
 })
 // Keep incoming files out of server requests, logs and persistent caches.

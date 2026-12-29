@@ -36,13 +36,14 @@ const field=(name,label,value='',type='text')=>'<label>'+esc(label)+'<input name
 function hero(over,title,text,actions){return '<section class="hero"><div><span class="eyebrow">'+esc(over)+'</span><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+row(actions)+'</div><div class="disc"></div></section>'}
 let booting153=false
 async function boot(fresh=false){
+ const invite=new URLSearchParams(location.hash.slice(1)).get('listen');if(invite)return guest1200(invite)
  if(booting153)return
  if(!navigator.onLine&&!fresh&&!profile&&'caches'in window&&await caches.match("/_index").catch(()=>null)){main.innerHTML=btn("offline","Abrir downloads")+btn("retry","Reconectar");return vault()}
  booting153=true
  let step='sessão'
  const wait=()=>{main.innerHTML='<section class="hero"><div><h1>Conectando…</h1><p role="status">Abrindo a biblioteca</p>'+btn('offline','Ouvir offline')+'</div></section>'}
  if(fresh)wait()
- const slow=setTimeout(()=>{if(step==="sessão")wait()},1200)
+ const slow=setTimeout(()=>{if(onlineMode&&!current&&$('nav').hidden&&!$('dialog[open]'))wait()},1200)
  try{
   for(let attempt=0;attempt<2;attempt++){
    try{
@@ -131,7 +132,7 @@ async function openProfile(p,fresh=false){
   }
  }
  if(!Array.isArray(data.rows))data=await call('library')
- if(p!==profile)return
+ if(p!==profile||!onlineMode)return
  const all=data.rows
  const epoch=++libraryEpoch
  const read=(s,fallback)=>{try{return JSON.parse(s)??fallback}catch{return fallback}}
@@ -171,7 +172,11 @@ function startApp(){
  byId=new Map(tracks.map(t=>[t.id,t]));$('#who').hidden=false;identity95()
  $('nav').hidden=false;$('nav').innerHTML=navigation50();appearance50()
  const jump=new URLSearchParams(location.hash.slice(1))
- if(jump.has('karaoke'))go300(jump.get('karaoke'))
+ if(jump.get('music')==='receive'){
+ history.replaceState({},'',location.pathname);navigate('home')
+ modal('<h2>Continuar neste aparelho?</h2><p>Receba a fila enviada nos últimos dez minutos para este perfil.</p>'+btn('receive50','Receber e ouvir','','hot'))
+ }
+ else if(jump.has('karaoke'))go300(jump.get('karaoke'))
  else if(jump.has('records')){recordShop();history.replaceState({},'',location.pathname)}
  else if(onlineMode&&jump.has('attach')){
   navigate('search')
@@ -202,7 +207,7 @@ function song(t,n,queued=false){
  const id=esc(t.id)
  return '<div '+(queued?'':'draggable="true" ')+'class="song '+(t.id===current?.id?'playing':'')+'" data-track="'+id+'">'+cover(t)+'<button class="text" data-a="'+(queued?'jump':'play')+'" data-v="'+n+'"><b>'+esc(t.title)+'</b><small>'+esc([t.artist,t.album].filter(Boolean).join(' · '))+'</small></button>'+(!queued&&view==='home'&&+t.duration?'<time class="duration503">'+fmt(+t.duration)+'</time>':'')+(queued?btn('up','↑',n)+btn('remove','×',n):btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))+btn('more','•••',t.id))+'</div>'
 }
-function list(items,key){visible700=key;visible=items;return '<section id="songs">'+(items.length?items.slice(0,60).map((t,n)=>song(t,n)).join('')+(items.length>60?btn('nextPage','Mostrar mais',60):''):'<p>Nenhuma faixa nesta seleção.</p>')+'</section>'}
+function list(items,key){visible700=key;visible=items;return '<section id="songs">'+(items.length?items.length>360?virtual1200(items,0):items.slice(0,60).map((t,n)=>song(t,n)).join('')+(items.length>60?btn('nextPage','Mostrar mais',60):''):'<p>Nenhuma faixa nesta seleção.</p>')+'</section>'}
 function unique(a){return [...new Set(a)]}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const tracksFor=ids=>ids.map(id=>byId.get(id)).filter(Boolean)
@@ -232,6 +237,7 @@ function navigate(a,v=''){
  top600(a)
  render120(a,v)
  if(a!=='karaoke200'&&main.dataset.screen===a)enhance120(a,v)
+ window1200()
 }
 function render120(a,v){
  if(a==='collection'&&!state[v])a='lists'
@@ -245,7 +251,7 @@ function render120(a,v){
  main.innerHTML=home50();layout95()
  }else if(a==='search'){
  main.innerHTML='<h1>Buscar</h1><input type="search" id="filter" placeholder="Faixa, artista, gênero ou álbum" aria-label="Buscar na biblioteca">'+grid(['artist','album','genre','year'].map((k,j)=>tile('group',['Artistas','Álbuns','Gêneros','Anos'][j],k)))+'<div id="results"></div>'
- const filter=$('#filter');filter.insertAdjacentHTML('afterend','<p id="count75" aria-live="polite"></p>');filter.placeholder='Artista, faixa, letra ou filtro';filter.oninput=()=>{const found=filter.value.trim()?find50(filter.value):[];$('#count75').textContent=filter.value.trim()?found.length+' resultados':'';$('#results').innerHTML=filter.value.trim()?list(found):''};filter.focus()
+ const filter=$('#filter');filter.insertAdjacentHTML('afterend','<p id="count75" aria-live="polite"></p>');filter.placeholder='Artista, faixa, letra ou filtro';filter.oninput=()=>{const found=filter.value.trim()?find50(filter.value):[];$('#count75').textContent=filter.value.trim()?found.length+' resultados':'';$('#results').innerHTML=filter.value.trim()?list(found):'';window1200()};filter.focus()
  filter.insertAdjacentHTML('afterend','<details class="filters501"><summary>Filtros rápidos</summary>'+row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm','Com letra','Duplicadas','Sem artista','Sem álbum'].map(q=>btn('query50',q,q)).join(''))+'</details>')
  }else if(a==='group'){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
@@ -320,7 +326,7 @@ function playerUI(){
  transport600()
  syncMedia()
 }
-function playQueue(items,n=0,offset=0,key){if(!items.length)return toast('Seleção vazia.');mark700();active700=null;close();queue=items.slice();if(key)active700={profile:profile.id,key,queue};begin(n,offset)}
+function playQueue(items,n=0,offset=0,key){if(!items.length)return toast('Seleção vazia.');mark700();active700=null;undoQueue1200=null;manual1200.clear();close();queue=items.slice();if(key)active700={profile:profile.id,key,queue};begin(n,offset)}
 async function begin(n,offset=0,fade=0){
  if(!queue[n])return
  if(!onlineMode&&!localUrls.has(queue[n].id))return toast('Faixa indisponível offline.')
@@ -346,6 +352,10 @@ async function begin(n,offset=0,fade=0){
  if(!fade||!gain)old.pause()
  if(d.src.startsWith('blob:'))URL.revokeObjectURL(d.src)
  let local
+ if(!localUrls.has(t.id)&&vault1200&&vault1200.owner===profile?.id&&vault1200.has(t.id)){
+ try{local=await vault1200.url(t.id)}catch{if(!navigator.onLine){cancel500();return toast('Cópia indisponível. Confira seus downloads.')}}
+ if(seq!==serial||!pocket500.intent){if(local)URL.revokeObjectURL(local);return}
+ }
  if(localUrls.has(t.id)){
  try{local=await localUrls.get(t.id)()}catch{return toast('Download indisponível.')}
  if(seq!==serial||!pocket500.intent){URL.revokeObjectURL(local);return}
@@ -386,6 +396,7 @@ async function begin(n,offset=0,fade=0){
  d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();playerUI()}}
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
+ if(!d.ended&&!d.error&&!pocket500.recovering&&pocket500.intent)fault1200('Pausa externa ou do sistema')
  if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75()}
  playerUI()
  }}
@@ -398,6 +409,9 @@ async function begin(n,offset=0,fade=0){
  if(seq!==serial||!isFinite(d.duration))return
  if(active700&&Date.now()-(active700.saved||0)>10000){active700.saved=Date.now();mark700()}
  if(expired500())return
+ if(!document.hidden&&!d.paused&&queue[n+1]&&!privateM&&d.duration-d.currentTime<=7&&d.duration>20&&announced1200!==seq){
+ announced1200=seq;island600('A seguir · '+queue[n+1].title)
+ }
  if(d.currentTime>0){t.resume60=d.currentTime;pocket500.at=d.currentTime}
  updatePosition()
  if(!document.hidden){
@@ -582,11 +596,11 @@ function refresh503(){
  panel.replaceWith(next)
  if(index>=0)(next.querySelectorAll('button')[index]||next.querySelector('button'))?.focus({preventScroll:true})
 }
-function showQueue(){
+function showQueue(first=Math.max(0,pos-4)){
  refresh503()
  const upcoming=queue.slice(current?pos+1:0),seconds=upcoming.reduce((s,t)=>s+(Number(t.duration)||0),0)
  const info=upcoming.length?'<p>A seguir · '+upcoming.length+(seconds&&upcoming.every(t=>+t.duration>0)?' · '+Math.ceil(seconds/60)+' min':'')+'</p>':''
- const dialog=modal('<h2>Fila</h2>'+info+row((queue.length?btn('saveQueue150','Salvar como playlist'):'')+btn('mixQueue','Misturar próximas')+btn('controls','Ajustes'))+(queue.length?queue.map((t,n)=>song(t,n,true)).join(''):'<p>Escolha uma música para iniciar a fila.</p>'),'queue75');for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}
+ const dialog=modal('<h2>Fila</h2>'+info+(seconds?'<small>Fim estimado às '+new Date(Date.now()+1000*(seconds+Math.max(0,(audio.duration||0)-audio.currentTime))).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</small>':'')+row((queue.length?btn('saveQueue150','Salvar como playlist'):'')+btn('mixQueue','Misturar próximas')+btn('smart1200','Intercalar artistas')+btn('undo1200','Desfazer')+btn('room1200','Ouvir juntos')+btn('controls','Ajustes'))+(queue.length?(first?btn('queuePage1200','Anteriores',Math.max(0,first-60)):'')+queue.slice(first,first+60).map((t,n)=>song(t,n+first,true)).join('')+(first+60<queue.length?btn('queuePage1200','Próximas',first+60):''):'<p>Escolha uma música para iniciar a fila.</p>'),'queue75');for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}
 function account(){navigate('profile95')}
 function more(t){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
@@ -631,6 +645,7 @@ async function scanTags(epoch,only=tracks){
  }
 }
 async function tags(t,auto=false,background=false){
+ if(cap&&total+(+t.bytes||0)-(files.find(x=>x.id===t.id&&x.owner500===owner)?.bytes||0)>cap)throw Error('Limite de downloads atingido.')
  if(t.bytes>70000000)throw Error('Arquivo acima de 70 MB. Edite manualmente.')
  if(!window.jsmediatags)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/tags.js';s.onload=ok;s.onerror=no;document.head.append(s)})
  const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id),auto?{headers:{Range:'bytes=0-262143'}}:{})
@@ -650,19 +665,30 @@ async function tags(t,auto=false,background=false){
  Object.assign(t,data)
  if(current===t){playerUI();syncMedia(true)}
 }
-async function vault(t,batch){
+async function vault(t,batch,manage=false){
  const d=modal('<h2>'+ (t?'Guardar neste aparelho':'Biblioteca offline')+'</h2><p>Use a mesma frase de acesso para as faixas deste aparelho. A cópia é criptografada e pode ser removida pelo navegador. Guarde sua frase em segurança. Novos downloads pedem uma nova validação do perfil após 30 dias. O acesso offline não permite revogação imediata.</p>'+field('pass','Frase com pelo menos 10 caracteres','','password')+row(btn('unlock',t?'Guardar':'Abrir','','hot')+btn('clearCache','Apagar downloads')))
- d.querySelector('[data-a=clearCache]').onclick=async()=>{if(vaultBusy900||unlock900?.busy)return toast('Aguarde o fim do download.');if(confirm('Remover todas as músicas offline deste aparelho?')){unlock900=null;await caches.delete('downloads15');for(const k of Object.keys(localStorage))if(k.startsWith('music75:')&&k.endsWith(':vc:offline'))localStorage.removeItem(k);location.reload()}}
+ const enroll=manage&&window.PublicKeyCredential&&navigator.credentials&&profile?.id&&!privateM
+ let passkey=false
+ if(enroll)d.querySelector('label').insertAdjacentHTML('afterend','<label><input type="checkbox" id="enroll1200"> Ativar chave de acesso neste aparelho (requer PRF)</label>')
+ if(window.PublicKeyCredential&&localStorage.getItem('key1200')){
+ const btn=document.createElement('button');btn.textContent='Usar chave de acesso';btn.onclick=()=>{passkey=true;d.querySelector('[data-a=unlock]').click()};d.append(btn)
+ }
+ if(t){
+ const pause=document.createElement('button');pause.textContent='Pausar download';pause.hidden=true;pause.className='pause1200'
+ pause.onclick=()=>{d.halt=true;pause.textContent='Pausando…'}
+ d.append(pause)
+ }
+ d.querySelector('[data-a=clearCache]').onclick=async()=>{if(vaultBusy900||unlock900?.busy)return toast('Aguarde o fim do download.');if(confirm('Remover todas as músicas offline deste aparelho?')){lock1200();localStorage.removeItem('key1200');await caches.delete('downloads15');for(const k of Object.keys(localStorage))if(k.startsWith('music75:')&&k.endsWith(':vc:offline'))localStorage.removeItem(k);location.reload()}}
  d.querySelector('[data-a=unlock]').onclick=async e=>{
  const b=e.currentTarget;b.disabled=true
  try{
  if(unlock900?.busy||vaultBusy900)throw Error('Aguarde a sincronização em curso.')
  vaultBusy900=b;unlock900=null
- const pass=d.querySelector('input').value;d.querySelector('input').value='';if(pass.length<10)throw Error('Use ao menos 10 caracteres.')
+ const pass=d.querySelector('input').value;d.querySelector('input').value='';if(!passkey&&pass.length<10)throw Error('Use ao menos 10 caracteres.')
  const cache=await caches.open('downloads15')
  const enc=new TextEncoder(),base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey'])
  const salt=await cache.match('/_salt'),bytes=salt?await salt.arrayBuffer():crypto.getRandomValues(new Uint8Array(16))
- const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes,iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ const key=passkey?await passkey1200():await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes,iterations:600000},base,{name:'AES-GCM',length:256},!!d.querySelector('#enroll1200')?.checked,['encrypt','decrypt'])
  async function put(url,input){
  const iv=crypto.getRandomValues(new Uint8Array(12))
  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,input)
@@ -675,9 +701,16 @@ async function vault(t,batch){
  let files=[]
  if(await cache.match('/_index'))files=JSON.parse(new TextDecoder().decode(await get('/_index')))
  index700(files)
+ if(manage===true){
+ if(profile.kids||(JSON.parse(profile.options||'{}').age??18)<18)throw Error('Disponível para adultos.')
+ if(!files.some(f=>f.owner500===profile.id))throw Error('Baixe ao menos uma música neste perfil primeiro.')
+ if(d.querySelector('#enroll1200')?.checked&&!passkey)await passkey1200(key)
+ bind1200(files,get,put,cache);d.close();return library1200()
+ }
  if(t){
  if(profile.kids||(JSON.parse(profile.options||'{}').age??18)<18)throw Error('Downloads restritos ao perfil adulto.')
  const owner=profile.id
+ d.halt=false;d.querySelector('.pause1200').hidden=false
  const canWrite=manual=>owner===profile?.id&&onlineMode&&(manual?d.open:!privateM&&unlock900?.owner===owner&&unlock900.until>Date.now()&&read700('auto'))
  const sync=(targets,manual=false)=>{
  const run=async()=>{
@@ -693,20 +726,21 @@ async function vault(t,batch){
  }
  const cap=(read700('cap')||0)*1048576
  let total=files.reduce((sum,f)=>sum+(+f.bytes||0),0)
+ if(manual)store700('pending',targets.map(t=>t.id))
  for(const [i,t] of targets.entries()){
+ if(manual&&d.halt)throw Error('Download pausado. Retome em App e downloads.')
  if(!canWrite(manual))throw Error('Download interrompido.')
- if((batch||!manual)&&files.some(f=>f.owner500===owner&&f.id===t.id&&f.valid500>Date.now()&&+f.bytes===+t.bytes&&f.modified===t.modified))continue
- if(manual&&batch)b.textContent='Baixando '+(i+1)+' de '+batch.length
+ if(manage!=='repair'&&(batch||!manual)&&files.some(f=>f.owner500===owner&&f.id===t.id&&f.valid500>Date.now()&&+f.bytes===+t.bytes&&f.modified===t.modified))continue
+ if(manual&&batch){b.textContent='Baixando '+(i+1)+' de '+batch.length;if(!$('footer').hidden)island600(b.textContent)}
+ if(cap&&total+(+t.bytes||0)-(files.find(x=>x.id===t.id&&x.owner500===owner)?.bytes||0)>cap)throw Error('Limite de downloads atingido.')
  if(t.bytes>70000000)throw Error('O limite de download é 70 MB por faixa.')
- const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(t.id))
- if(res.status!==200)throw Error('Download incompleto.')
- const data=await res.arrayBuffer()
+ if(!salt)await cache.put('/_salt',new Response(bytes))
+ const {data,headers,clean}=await fetch1200(t,get,put,cache,()=>canWrite(manual)&&(!manual||!d.halt),manual?b:null)
  if(data.byteLength>70000000||t.bytes&&Number(t.bytes)!==data.byteLength)throw Error('Confira o tamanho da faixa.')
  const old=files.find(x=>x.id===t.id&&(!x.owner500||x.owner500===owner))
  total+=data.byteLength-(+old?.bytes||0)
  if(cap&&total>cap)throw Error('Limite de downloads atingido. Ajuste no perfil.')
  if(!canWrite(manual))throw Error('Download interrompido.')
- if(!salt)await cache.put('/_salt',new Response(bytes))
  const ref=crypto.randomUUID()
  try{
  await put('/_blob/'+ref,data)
@@ -719,18 +753,19 @@ async function vault(t,batch){
   }catch{}
  }
 
- const updated=[...files.filter(x=>x!==old),{...t,bytes:data.byteLength,owner500:owner,valid500:Date.now()+2592000000,lyrics:(await lyrics151(t)).words||t.lyrics,ref,artwork,type:res.headers.get('content-type')}]
+ const updated=[...files.filter(x=>x!==old),{...t,bytes:data.byteLength,owner500:owner,valid500:Date.now()+2592000000,lyrics:(await lyrics151(t)).words||t.lyrics,ref,artwork,type:headers.get('content-type')}]
  if(!canWrite(manual))throw Error('Download interrompido.')
  await put('/_index',enc.encode(JSON.stringify(updated)))
  files=updated
  }catch(err){await cache.delete('/_blob/'+ref);await cache.delete('/_art/'+ref);throw err}
- index700(files)
+ await clean();index700(files);bind1200(files,get,put,cache)
  if(old){await cache.delete('/_blob/'+old.ref);await cache.delete('/_art/'+old.ref)}
  }
  }
  return navigator.locks?navigator.locks.request('music-downloads900',run):run()
  }
  await sync(batch||[t],true)
+ store700('pending',[]);bind1200(files,get,put,cache)
  if(!privateM&&read700('auto')){
  const token=crypto.randomUUID()
  unlock900={owner,sync,token,until:Date.now()+1800000}
@@ -749,7 +784,7 @@ async function vault(t,batch){
  }
  files=unlocked.filter(f=>!f.owner500||f.valid500>Date.now())
  if(!files.length)throw Error('Entre no perfil que fez o download e abra a biblioteca offline com internet para renovar o acesso.')
- localUrls.clear()
+ lock1200();localUrls.clear()
  saveListen();release500();current=null;queue=[];$('footer').hidden=true;tracks=files
  onlineMode=false;me={};privateM=true;state={};likes=[];historyM=[];opts={};profile={name:'Offline'}
  art.clear()
@@ -759,7 +794,7 @@ async function vault(t,batch){
  return URL.createObjectURL(new Blob([await get('/_blob/'+f.ref)],{type:f.type}))
  })
  d.close();startApp()
- }catch(err){toast(err.name==='OperationError'?'Frase incorreta ou cópia danificada.':err.message)}finally{if(vaultBusy900===b)vaultBusy900=null;b.disabled=false}
+ }catch(err){toast(err.name==='OperationError'?'Frase incorreta ou cópia danificada.':err.message)}finally{passkey=false;if(vaultBusy900===b)vaultBusy900=null;b.disabled=false}
  }
 }
 function importList(){
@@ -784,6 +819,8 @@ function form(title,fields,ok){
 }
 let flowMode=false,results=[]
 async function act(a,v,b){
+ if(['remove','up','mixQueue','append'].includes(a))snapshot1200()
+ if(profile&&a.endsWith('1200'))return act1200(a,v,b)
  if(profile&&a.endsWith('900'))return action900(a,v,b)
  if(profile&&b?.closest?.('nav,header .filters503,header .brand')&&tabs900.has(a)&&!v){
   if(view===a&&!(a==='lists'&&!$('#shelf700'))){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return}
@@ -826,7 +863,7 @@ async function act(a,v,b){
  }
  if(profile&&actions30(a,v,b))return
  if(a==='account')return account()
- if(a==='switch'||a==='exit'){unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
+ if(a==='switch'||a==='exit'){lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
  if(a==='sync'){
  const r=await call('sync');if(r.busy)return toast('Sincronização em andamento.')
  await openProfile(profile);return toast(r.count+' faixas encontradas.')
@@ -864,8 +901,8 @@ async function act(a,v,b){
    await persist('list-'+crypto.randomUUID(),{name:x.name.trim().slice(0,80),ids});showQueue()
   })
  }
- if(a==='mixQueue'){queue=queue.slice(0,pos+1).concat(shuffle(queue.slice(pos+1)));return showQueue()}
- if(a==='append'){close();if(!current)return playQueue([t]);queue.push(t);refresh503();return island600('Adicionada à fila')}
+ if(a==='mixQueue')return reorder1200(false)
+ if(a==='append'){close();if(!current)return playQueue([t]);manual1200.add(t.id);queue.push(t);refresh503();return island600('Adicionada à fila')}
  if(a==='output30'){
   if(confirm('Trocar a saída neste aparelho? A página será recarregada e a reprodução será interrompida.')){
    localStorage.setItem('music-output',nativePlayback?'studio':'native');location.reload()
@@ -879,7 +916,7 @@ async function act(a,v,b){
  if(onlineMode)await persist('settings',opts);return close()
  }
  if(a==='repeat'){repeat=(repeat+1)%3;repeat600();b.textContent=['Sem repetição','Repetir faixa','Repetir fila'][repeat];return}
- if(a==='stage')return stage()
+ if(a==='stage')return motion1200(stage)
  if(a==='stageFull')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
  if(a==='vinyl'){opts.vinyl=!opts.vinyl;if(onlineMode&&!privateM)persist('settings',opts).catch(()=>{});return stage()}
  if(a==='more')return more(t)
@@ -1065,9 +1102,10 @@ document.addEventListener('change',async e=>{
  else toast('Use um arquivo de até 24 KB.')
 })
 function checkpoint(){
+ lastRemote1200=Date.now()
  if(onlineMode&&!privateM&&current&&!audio.paused&&audio.currentTime>3&&navigator.onLine)persist('resume',{client:client900,id:current.id,at:Math.floor(audio.currentTime),time:Date.now(),ids:queue.slice(pos,pos+150).map(x=>x.id),device:me?.id}).catch(()=>{})
 }
-setInterval(checkpoint,20000)
+setInterval(()=>{if(!document.hidden||Date.now()-lastRemote1200>90000)checkpoint()},20000)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
 
 // Keep the last row above the visible controls, including safe-area padding.

@@ -1148,3 +1148,28 @@ body:has(#return300) #return900,body.typing900 :is(footer,#return900,nav){displa
  dialog.stage.car120 .cover{max-height:33dvh;max-width:33dvh}
 }
 body.hidden600 :is(.lp700,.spin600,.sleeve600,.turntable60){animation-play-state:paused!important}
+#songs .window1200{display:block;overflow-anchor:none}
+#songs .window1200 .song{height:72px!important;box-sizing:border-box;margin:0;overflow:hidden}
+
+.stats1200{display:grid;grid-template-columns:1fr auto;gap:14px;font-variant-numeric:tabular-nums}
+.stats1200 dt,.guest1200 small,.files1200 small{color:var(--muted)}
+.stats1200 dd{margin:0;text-align:right}
+.files1200>div,.guest1200 article,#requests1200 article{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #8883}
+.files1200 small{width:100%;padding-inline:8px}
+.files1200 button:first-child,.guest1200 b{flex:1;text-align:left;min-width:110px;overflow-wrap:anywhere}
+.guest1200{width:min(100%,640px);margin:4vh auto}
+.guest1200 h1{font-size:clamp(28px,6vw,52px)}
+.guest1200 output{display:block;background:#ffffff09;border-radius:15px;padding:18px;margin:16px 0}
+.guest1200 label,.guest1200 input{display:block;width:100%;margin:12px 0}
+.guest1200 button,.files1200 button,#requests1200 button{min-height:44px}
+#live1200{position:fixed;z-index:25;top:calc(env(safe-area-inset-top) + 70px);right:12px;background:#fb957b;color:#1c0e0b;box-shadow:0 8px 38px #0005}
+#enroll1200{width:22px;height:22px;vertical-align:middle}
+@media(prefers-reduced-motion:no-preference){
+ ::view-transition-group(current-record){animation-duration:.28s;animation-timing-function:cubic-bezier(.25,.75,.2,1)}
+ .guest1200 button:active,.files1200 button:active{transform:scale(.97)}
+ .island600{animation:enter900 .18s ease-out}
+}
+@media(display-mode:standalone){body.hidden600 *{animation-play-state:paused!important}}
+dialog.stage.car120 .drive1200{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 0}
+.drive1200 button{min-height:50px;font-size:16px}
+@media(max-width:600px){.guest1200 article b{flex-basis:100%}.guest1200 button{margin:3px}.files1200>div{gap:0}}

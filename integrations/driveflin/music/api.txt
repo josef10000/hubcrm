@@ -52,6 +52,30 @@
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
    if(!read&&action==="lyrics151")return c.json(await lookup151(db,String(body.id),limited,true,Number(body.duration),device.owner?Number(body.choice)||0:0)||{kind:"missing"})
    if(rules?.paused)return error('Perfil pausado.',403)
+   if(action==='live1200'&&!read){
+    if(limited||rules?.hidden)return error('Requer perfil adulto fora do modo privado.',403)
+    if(body.start){
+     const labels=body.labels
+     if(!Array.isArray(labels)||!labels.length||labels.length>100||!labels.every(x=>typeof x==='string'&&x.length<=120))return error('Seleção inválida.')
+     await q("CREATE TABLE IF NOT EXISTS LiveMusic1200(id TEXT PRIMARY KEY,owner TEXT UNIQUE,guest TEXT UNIQUE,remote TEXT UNIQUE,labels TEXT,playing TEXT,events TEXT,expiry INTEGER)").run()
+     const guest=crypto.randomUUID(),remote=crypto.randomUUID(),id=crypto.randomUUID(),expiry=now+3600000
+     await q("DELETE FROM LiveMusic1200 WHERE expiry<=?",now).run()
+     await q("INSERT OR REPLACE INTO LiveMusic1200 VALUES(?,?,?,?,?,?,?,?)",id,user,await cinemaHash(guest),await cinemaHash(remote),JSON.stringify(labels),'','[]',expiry).run()
+     return c.json({id,guest,remote,expiry})
+    }
+    if(body.stop){
+     await q("DELETE FROM LiveMusic1200 WHERE id=? AND owner=?",body.id,user).run()
+     return c.json({ok:true})
+    }
+    const room=await q("SELECT events,playing FROM LiveMusic1200 WHERE id=? AND owner=? AND expiry>?",body.id,user,now).first<any>()
+    if(!room)return error('Sala encerrada.',404)
+    const playing=String(body.playing||'').slice(0,125)
+    if(room.events!=='[]'||playing!==room.playing){
+     const ok=await q("UPDATE LiveMusic1200 SET events='[]',playing=? WHERE id=? AND owner=? AND events=?",playing,body.id,user,room.events).run()
+     if(!ok.meta.changes)return c.json({events:[]})
+    }
+    return c.json({events:JSON.parse(room.events)})
+   }
    if(action==='karaoke300'&&!read){
     if(limited)return error('O karaokê com vídeos externos requer perfil adulto.',403)
     const key='karaoke300'
@@ -170,7 +194,7 @@
     const key='MusicQueue50:'+JSON.stringify([user,body.send?recipient:device.id])
     if(body.send){
      if(!Array.isArray(body.ids)||!body.ids.length||body.ids.length>500||body.ids.some((id:any)=>typeof id!=='string'||id.length>150))return error('Fila inválida.')
-     await q('INSERT OR REPLACE INTO Config VALUES(?,?)',key,JSON.stringify({at:now,ids:body.ids,position:Math.max(0,Math.min(86400,+body.position||0))})).run()
+     await q('INSERT OR REPLACE INTO Config VALUES(?,?)',key,JSON.stringify({at:now,ids:body.ids,repeat:[1,2].includes(body.repeat)?body.repeat:0,source:String(body.source||'').slice(0,120),position:Math.max(0,Math.min(86400,+body.position||0))})).run()
      return c.json({ok:true})
     }
     const saved=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key IN (?,?) ORDER BY json_extract(Value,'$.at') DESC LIMIT 1",key,'MusicQueue50:'+JSON.stringify([user,''])).first('Value')||'null'))
