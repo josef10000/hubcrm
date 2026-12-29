@@ -82,7 +82,7 @@ export function inspectMkv1100(bytes: Uint8Array) {
 export async function probe930(db: any, drive: any) {
   const rows = await db
     .prepare(
-      "SELECT Id,FileId,Size FROM Items WHERE Type IN ('Movie','Episode') AND Size>0 AND FileId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.size')=Items.Size AND json_extract(Value,'$.v')=1100 AND json_extract(Value,'$.source')=Items.FileId AND json_extract(Value,'$.retry')>?) ORDER BY DateCreated DESC,Id LIMIT 10",
+      "SELECT Id,FileId,Size FROM Items WHERE Type IN ('Movie','Episode') AND Size>0 AND FileId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.size')=Items.Size AND json_extract(Value,'$.revision')=11001 AND json_extract(Value,'$.source')=Items.FileId AND json_extract(Value,'$.retry')>?) ORDER BY DateCreated DESC,Id LIMIT 10",
     )
     .bind(Date.now())
     .all();
@@ -134,11 +134,11 @@ export async function probe930(db: any, drive: any) {
             d.getUint32(0) === 1 ? Number(d.getBigUint64(8)) : d.getUint32(0);
           const type = decode(buf.slice(a + 4, a + 8));
           if (!len || len < 8 || len + p > size) break;
+          if (type === "trak") current = {};
           if (["moov", "trak", "mdia", "minf", "stbl"].includes(type)) {
             p += d.getUint32(0) === 1 ? 16 : 8;
             continue;
           }
-          if (type === "trak") current = {};
           if (type === "mdhd" || type === "mvhd") {
             const long = d.getUint8(8) === 1,
               at = long ? 28 : 20;
@@ -189,7 +189,7 @@ export async function probe930(db: any, drive: any) {
       );
       const result = {
         ...details,
-        v: 1100,
+        v: 1100, revision:11001,
         source: row.FileId,
         retry: Date.now() + (audio.length ? 7 * 86400000 : 86400000),
         size,
@@ -208,7 +208,7 @@ export async function probe930(db: any, drive: any) {
         .bind(
           "PlayProbe:" + row.Id,
           JSON.stringify({
-            v: 1100,
+            v: 1100, revision:11001,
             size: row.Size,
             source: row.FileId,
             codec: "unknown",

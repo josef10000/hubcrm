@@ -74,6 +74,7 @@ test("Drive: fila incremental, metadados e cache", async () => {
     for (const r of rows) {
       const d = JSON.parse(r.Value);
       assert.match(d.codec, /^(ac-3|A_AC3)$/);
+      assert(d.tracks.some(t=>t.codec===d.codec && !t.width));assert.equal(new Set(d.tracks.map(t=>t.codec)).size,2)
       assert(d.tracks.some((t) => t.width === 320 && t.height === 180));
       assert(d.tracks.some((t) => t.lang === "por"));
     }
