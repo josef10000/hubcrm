@@ -106,7 +106,7 @@ function usePaging150(kind:"play"|"music"){
   const current=data?.page||1,total=data?.count||0,last=Math.max(1,Math.ceil(total/size))
   return <div className="ma-pages">
    <input type="search" value={text} onChange={e=>search(e.target.value)} placeholder={kind==="music"?"Faixa, artista, álbum ou pasta":"Filtrar títulos"} aria-label="Buscar no catálogo"/>
-   <select aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option>{kind==="play"&&<option value="audio">Áudio pendente ou em revisão</option>}<option value="missing">Revisar dados ou capa</option><option value="family">Área infantil</option></select>
+   <select aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option>{kind==="play"&&<option value="audio">Áudio pendente ou em revisão</option>}<option value="missing">Revisar dados ou capa</option>{kind==="music"&&<><option value="art">Sem capa vinculada</option><option value="credits">Sem artista ou álbum</option><option value="time">Sem duração</option></>}<option value="family">Área infantil</option></select>
    <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);jump(1)}}><option value="title">Título</option>{kind==="music"&&<option value="artist">Artista</option>}<option value="size">Maior tamanho</option></select>
    <select aria-label="Itens por página" value={size} onChange={e=>{resize(+e.target.value);jump(1)}}>{[10,24,25,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</select>
    <div className="ma-row"><small aria-live="polite">{total?((current-1)*size+1)+"–"+Math.min(total,current*size)+" de "+total:"Nenhum resultado"}</small>
@@ -984,7 +984,7 @@ function Usage({ days }: { days: NonNullable<Data["daily"]> }) {
 }
 
 type MusicData = Page150 & {
- totals:{n:number;artists:number;albums:number;bytes:number}
+ totals:{n:number;artists:number;albums:number;bytes:number;noart?:number;credits?:number}
  probe?:{at:number;passed:number;total:number}
  stats?:{plays:number;seconds:number}
  folder:string
@@ -1045,6 +1045,7 @@ function MusicPanel({refresh}:{refresh:number}){
  <p role="status">{busy?"Consultando o Drive…":message}</p>
  <LyricsPanel151 refresh={version+refresh}/>
  {data?<><div className="ma-metrics">{[["Faixas",data.totals.n],["Artistas",data.totals.artists],["Álbuns",data.totals.albums],["Espaço ocupado",bytes(data.totals.bytes)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ {data.totals.noart!=null&&<p className="ma-muted">Sem capa vinculada · {data.totals.noart}　 Sem artista ou álbum · {data.totals.credits ?? 0}</p>}
  <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
  <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração nesta página",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Vazios nesta página",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
  <p>{Array.from(new Set(tracks.map(t=>t.ext))).map(ext=>ext.toUpperCase()+" · "+tracks.filter(t=>t.ext===ext).length).join("  /  ")}</p>

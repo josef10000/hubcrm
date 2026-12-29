@@ -37,6 +37,7 @@ export async function scanMusic(env:any, manual=false){
    await walk(musicRoot,[])
    await flush()
    const rows=(await q("SELECT id FROM MusicTrack").all()).results
+   if(!manual&&rows.length&&!seen.size)throw Error('Leitura vazia do Drive. Confirme a pasta antes da sincronização manual.')
    for(const r of rows)if(!seen.has(r.id)){
     jobs.push(q("DELETE FROM Config WHERE Key=?", 'MusicArt50:'+r.id))
     jobs.push(q("DELETE FROM MusicTrack WHERE id=?",r.id))

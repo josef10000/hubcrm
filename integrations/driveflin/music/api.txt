@@ -15,9 +15,9 @@
     if(!device.owner)return error('Apenas o responsável.',403)
     const film=body.kind==='play', take=[10,24,25,50,100].includes(Number(body.size))?Number(body.size):25
     const term=String(body.query||'').trim().slice(0,150).toLowerCase()
-    const table=film?'Items':'MusicTrack'
+    const table=film?'Items':"(SELECT id,coalesce(nullif(json_extract(meta,'$.title'),''),title) title,coalesce(nullif(json_extract(meta,'$.artist'),''),artist) artist,coalesce(nullif(json_extract(meta,'$.album'),''),album) album,bytes,ext,folder,family,meta FROM MusicTrack)"
     const baseWhere=film?"Type IN ('Movie','Episode','Series')":"1=1"
-    const filter=film&&body.filter==='audio'?"Type!='Series' AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.codec')!='unknown' AND lower(Value) NOT LIKE '%dts%' AND lower(Value) NOT LIKE '%truehd%')":body.filter==='missing'?(film?'PrimaryImageFileId IS NULL':"coalesce(artist,'')='' OR coalesce(album,'')='' OR json_extract(meta,'$.picture') IS NULL"):body.filter==='family'?(film?'Id IN (SELECT id FROM CinemaFamily)':'family=1'):'1=1'
+    const filter=!film&&body.filter==="art"? "(json_extract(meta,'$.picture') IS NULL AND json_extract(meta,'$.folderArt') IS NULL AND json_extract(meta,'$.release') IS NULL AND coalesce(album,'')<>'Entre Sol e Neon')":!film&&body.filter==="credits"? "(coalesce(artist,'')='' OR coalesce(album,'')='')":!film&&body.filter==="time"? "(coalesce(json_extract(meta,'$.duration'),0)<=0)":film&&body.filter==='audio'?"Type!='Series' AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.codec')!='unknown' AND lower(Value) NOT LIKE '%dts%' AND lower(Value) NOT LIKE '%truehd%')":body.filter==='missing'?(film?'PrimaryImageFileId IS NULL':"(coalesce(artist,'')='' OR coalesce(album,'')='' OR (json_extract(meta,'$.picture') IS NULL AND json_extract(meta,'$.folderArt') IS NULL AND json_extract(meta,'$.release') IS NULL AND coalesce(album,'')<>'Entre Sol e Neon'))"):body.filter==='family'?(film?'Id IN (SELECT id FROM CinemaFamily)':'family=1'):'1=1'
     const where=baseWhere+' AND '+filter+(term?" AND instr(lower("+(film?'Name':"title||' '||coalesce(artist,'')||' '||coalesce(album,'')||' '||coalesce(folder,'')")+"),?)>0":"")
     const args=term?[term]:[]
     const count=Number(await q("SELECT count(*) n FROM "+table+" WHERE "+where,...args).first("n"))
@@ -27,7 +27,7 @@
     const rows=(await q("SELECT "+fields+" FROM "+table+" WHERE "+where+" ORDER BY "+sort+",id LIMIT ? OFFSET ?",...args,take,(page-1)*take).all()).results
     if(film)return c.json({rows,count,page})
     return c.json({tracks:rows,count,page,folder:musicRoot,report:await status(),
-      totals:await q("SELECT count(*) n,COUNT(DISTINCT nullif(artist,'')) artists,COUNT(DISTINCT CASE WHEN album<>'' THEN json_array(artist,album) END) albums,COALESCE(sum(bytes),0) bytes FROM MusicTrack").first(),
+      totals:await q("SELECT count(*) n,COUNT(DISTINCT nullif(artist,'')) artists,COUNT(DISTINCT CASE WHEN album<>'' THEN json_array(artist,album) END) albums,COALESCE(sum(bytes),0) bytes,COUNT(CASE WHEN json_extract(meta,'$.picture') IS NULL AND json_extract(meta,'$.folderArt') IS NULL AND json_extract(meta,'$.release') IS NULL AND coalesce(album,'')<>'Entre Sol e Neon' THEN 1 END) noart,COUNT(CASE WHEN coalesce(artist,'')='' OR coalesce(album,'')='' THEN 1 END) credits FROM (SELECT id,coalesce(nullif(json_extract(meta,'$.title'),''),title) title,coalesce(nullif(json_extract(meta,'$.artist'),''),artist) artist,coalesce(nullif(json_extract(meta,'$.album'),''),album) album,bytes,ext,folder,family,meta FROM MusicTrack)").first(),
       stats:await q("SELECT COUNT(*) plays,COALESCE(SUM(seconds),0) seconds FROM MusicLog").first(),
       probe:JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicProbe'").first('Value')||'null'))})
    }

@@ -25,3 +25,15 @@ for(const kind of ['music','play']){
  assert.equal((await run({...body,filter:'family'})).count,0)
 }
 console.log('PASS 5123 tracks + 5123 films, totals, owner, filter, order and page bounds')
+db.exec(`UPDATE MusicTrack SET artist='',meta='{"artist":"Cantora","title":"Nova","picture":"1","duration":123}' WHERE id='00001';
+UPDATE MusicTrack SET album='' WHERE id='00002';`)
+const corrected=await run({kind:'music',query:'nova'})
+assert.equal(corrected.count,1)
+assert.equal(corrected.tracks[0].artist,'Cantora')
+assert.equal(corrected.totals.noart,5122)
+assert.equal(corrected.totals.credits,1)
+for(const [filter,count] of [['art',5122],['credits',1],['time',5122],['missing',5122]]){
+ assert.equal((await run({kind:'music',filter})).count,count)
+ assert.equal((await run({kind:'music',filter,query:'Nova'})).count,0)
+}
+console.log('PASS edited metadata and combined quality filters')
