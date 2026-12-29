@@ -15,7 +15,7 @@ function reconcile17(name, items, resume = false) {
   const next = insertRail17(name, items, resume);
   if (!old) {
     if (next)
-      rails.insertBefore(next, resume ? rails.firstChild : rails.querySelector('[data-rail="resume"]')?.nextSibling || rails.firstChild);
+      rails.insertBefore(next, (resume ? null : rails.querySelector('[data-rail="resume"]')?.nextSibling) || rails.querySelector('[data-rail="Em cartaz"]')?.nextSibling || null);
   } else if (!next) old.remove();
   else {
     const strip = old.querySelector(".strip12"),
@@ -380,7 +380,7 @@ function club17() {
         k.startsWith(b.textContent + " · "),
       );
       const list = $("#groups17");
-      list.replaceChildren();
+      list.replaceChildren();list.scrollLeft=0;
       $("#pieces17").textContent = "Sem dados para esta seleção.";
       for (const [k, v] of filtered) {
         const x = document.createElement("button");
@@ -556,12 +556,12 @@ function player17(video, item) {
   });
   update();
   const btn = document.createElement("button");
-  btn.textContent = "Capítulos";
+  btn.textContent = "Marcações do perfil";
   $(".tools").append(btn);
   btn.onclick = (e) => {
     e.stopPropagation();
     const d = dialog(
-      '<h2>Capítulos</h2><p>Use o ponto atual para marcar o vídeo.</p><div class="line"></div><section></section>',
+      '<h2>Marcações do perfil</h2><p>Use o ponto atual para marcar o vídeo.</p><div class="line"></div><section></section>',
     );
     for (const [key, label] of [
       ["intro", "Fim da abertura"],

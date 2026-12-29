@@ -284,10 +284,14 @@ function landing(items) {
     a.forEach((i) => seen.add(i.id));
     return rail12(name, a);
   };
+  // Keep the poster shelf independent from watch state, including single-title libraries.
+  const posters = recent.filter(i=>i.id!==slides12[0]?.id).slice(0,4);
+  if(posters.length<4 && slides12[0])posters.push(slides12[0]);
+  posters.forEach(i=>seen.add(i.id));
   let html =
     (slides12.length ? '<div id="feature12">' + stage12() + "</div>" : "") +
     '<div id="rails12">' +
-    take("Em cartaz", fresh, 4) + rail12("Continue assistindo", queue, true) +
+    rail12("Em cartaz", posters) + rail12("Continue assistindo", queue, true) +
     rail12("Minha lista", items.filter((i) => i.liked).slice(0, 12));
   const groups = {
     personal: ["Escolhidos para você", ranked],
@@ -711,7 +715,7 @@ function player12(video, item) {
     );
     if (!chapters) return;
     const ch = document.createElement("button");
-    ch.textContent = "Capítulos";
+    ch.textContent = "Capítulos do arquivo";
     $(".tools").append(ch);
     ch.onclick = () => {
       const d = dialog("<h2>Capítulos</h2>");

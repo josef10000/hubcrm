@@ -1,0 +1,95 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
+try {
+  for (const width of [1250, 360]) {
+    const p = await browser.newPage({
+      viewport: { width, height: 780 },
+      ignoreHTTPSErrors: true,
+      serviceWorkers: "block",
+    });
+    p.setDefaultTimeout(5500);
+    const errors = [];
+    p.on("pageerror", (e) => {
+      console.log(e.message);
+      errors.push(e.message);
+    });
+    const items = ["Viagem à Lua", "O grande roubo do trem"].map(
+      (title, n) => ({
+        id: "m" + n,
+        title,
+        position: 90,
+        duration: 600,
+        kind: "Movie",
+        meta: {
+          genres: [
+            "Ação",
+            "Crime",
+            "Ficção científica",
+            "Aventura",
+            "Terror",
+            "Fantasia",
+            "Faroeste",
+            "Drama",
+            "Comédia",
+            "Suspense",
+            "Musical",
+            "Documentário",
+            "Família",
+            "Guerra",
+          ],
+          people: [
+            { Name: "Georges Méliès", Type: "Director" },
+            { Name: "Mary Fuller", Type: "Actor" },
+          ],
+        },
+      }),
+    );
+    await p.route("**/cinema/**", (r) =>
+      r.fulfill({
+        json: r.request().url().endsWith("/me")
+          ? {
+              owner: true,
+              active: "p",
+              profiles: [{ id: "p", name: "Teste" }],
+              style: {},
+            }
+          : { items, history: [], top: [], wishes: [], notes: [] },
+      }),
+    );
+    await p.goto(process.env.PLAY_URL || "http://localhost:8802/");
+    await p.waitForSelector(".hero");
+    assert.equal(await p.locator('[data-rail="Em cartaz"] article').count(), 2);
+    const sizes = [];
+    for (const m of ["classic", "cinema", "immersive"]) {
+      await p.locator(".options900 button:last-child").click();
+      await p.locator("[data-action=mode900][data-value=" + m + "]").click();
+      await p.waitForTimeout(400);
+      sizes.push(
+        Math.round((await p.locator("#feature12 .hero").boundingBox()).height),
+      );
+      await p.screenshot({ path: "/tmp/" + m + width + ".jpg" });
+    }
+    console.log(width, sizes);
+    assert(sizes[0] + 40 < sizes[1] && sizes[1] + 40 < sizes[2]);
+    await p.evaluate(() => explore());
+    const strip = p.locator(".topics900 .flow900").first();
+    assert.equal(await strip.locator("button").count(), 14);
+    assert(!(await strip.innerText().then((t) => t.includes("Mary"))));
+    await strip.hover();
+    await p.mouse.wheel(0, 350);
+    await p.waitForFunction(
+      () => document.querySelector(".topics900 .flow900").scrollLeft > 0,
+    );
+    await p.screenshot({ path: "/tmp/genres" + width + ".jpg" });
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

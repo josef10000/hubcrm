@@ -64,6 +64,17 @@ function captions900(v) {
 async function command900(r, { cmd, n }) {
   const v = film900(),
     i = r.items[n];
+  if (cmd === "dequeue") {
+    if (n < r.queue.length) r.queue.splice(n, 1);
+    return;
+  }
+  if (cmd === "jump" && v && Number.isFinite(v.duration)) {
+    v.currentTime = Math.max(
+      0,
+      Math.min(v.duration, v.currentTime + (n ? 10 : -10)),
+    );
+    return;
+  }
   if (cmd === "queue" && i && r.queue.length < 50) {
     r.queue.push(i);
     toast("Na fila · " + name900(i));
@@ -105,6 +116,7 @@ async function host900(r) {
     const data = await call900("host", {
       room: r.room,
       snapshot: snapshot900(),
+      lineup: r.queue.map((i) => r.items.indexOf(i)),
     });
     if (room900 !== r) return;
     for (const ev of data.events) await command900(r, ev);
@@ -269,7 +281,7 @@ function renderRoom900(r) {
   const people = $("#people900"),
     chat = $("#messages900");
   if (!people || !chat) return;
-  const markup = JSON.stringify([r.members, r.queue?.length]);
+  const markup = JSON.stringify([r.members, r.queue?.map((i) => i.id)]);
   if (people.dataset.version !== markup) {
     people.dataset.version = markup;
     people.innerHTML = "<h3>Participantes</h3>";
@@ -379,12 +391,17 @@ function startup900() {
       host.after(bar);
       tap900(bar, "Escolher agora", discover900);
       tap900(bar, "Sala", roomPanel900);
-      tap900(bar, "Visual", (b) =>
+      tap900(bar, visual900(), (b) =>
         menu900(
           b,
           ["classic", "cinema", "immersive"]
             .map((m, j) =>
-              button("mode900", ["Clássico", "Cinema", "Imersivo"][j], m),
+              button(
+                "mode900",
+                (document.body.dataset.cinema === m ? "✓　" : "") +
+                  ["Clássico", "Cinema", "Imersivo"][j],
+                m,
+              ),
             )
             .join(""),
           "Visual",
@@ -431,7 +448,7 @@ function startup900() {
 async function phone900(token) {
   document.body.classList.add("phone900");
   main.innerHTML =
-    '<section class="hand900"><small>SYMPLES PLAY　 /　 CONTROLE</small><h1>Conectando…</h1><output aria-live="polite"></output><input id="pos900" type="range" min="0" max="1" aria-label="Posição"><div class="keys900"></div><label>Volume<input type="range" id="vol900" aria-label="Volume" min="0" max="1" step=".01"></label><div class="line"></div><input type="search" placeholder="Buscar no catálogo da sessão" aria-label="Buscar filme"><section id="choices900"></section></section>';
+    '<section class="hand900"><small>SYMPLES PLAY　 /　 CONTROLE</small><h1>Conectando…</h1><output aria-live="polite"></output><input id="pos900" type="range" min="0" max="1" aria-label="Posição"><div class="keys900"></div><label>Volume<input type="range" id="vol900" aria-label="Volume" min="0" max="1" step=".01"></label><div class="line"></div><section id="lineup900"></section><input type="search" placeholder="Buscar no catálogo da sessão" aria-label="Buscar filme"><section id="choices900"></section></section>';
   let state = {},
     choices = [],
     timer,
@@ -452,10 +469,29 @@ async function phone900(token) {
       });
       if (seq < stamp) return;
       stamp = seq;
+      // Server timestamps share the host clock, even when the phone clock differs.
+      const age = Math.max(0, data.now - data.stamp);
+      if (!data.paused && age < 35000 && data.duration)
+        data.time = Math.min(
+          data.duration,
+          data.time + (age * data.rate) / 1000,
+        );
       state = data;
       if (data.choices) {
         choices = data.choices;
         drawChoices();
+      }
+      const q = $("#lineup900");
+      const ids = data.lineup || [];
+      if (q.dataset.ids !== JSON.stringify(ids)) {
+        q.dataset.ids = JSON.stringify(ids);
+        q.textContent = ids.length ? "A seguir · " + ids.length : "";
+        ids.forEach((id, n) => {
+          const row = document.createElement("div");
+          row.textContent = choices[id];
+          tap900(row, "Retirar", () => send("dequeue", n));
+          q.append(row);
+        });
       }
       main.querySelector("h1").textContent = data.name;
       output.textContent =
@@ -472,6 +508,12 @@ async function phone900(token) {
             : "");
       slider.max = data.duration || 1;
       if (!slider.matches(":active")) slider.value = data.time || 0;
+      slider.disabled = !data.duration;
+      keys
+        .querySelectorAll("button")
+        .forEach((b) => (b.disabled = !data.duration));
+      if (cmd && navigator.vibrate && navigator.userActivation?.hasBeenActive)
+        navigator.vibrate(12);
       if (!volume.matches(":active")) volume.value = data.volume || 0;
       toggle.textContent = data.paused ? "Reproduzir" : "Pausar";
     } catch (e) {
@@ -485,16 +527,18 @@ async function phone900(token) {
     }
   }
   const keys = $(".keys900");
-  tap900(keys, "−10 s", () => send("seek", Math.max(0, state.time - 10)));
+  tap900(keys, "−10 s", () => send("jump", 0));
   const toggle = tap900(
     keys,
     "Reproduzir",
     () => send(state.paused ? "play" : "pause"),
     "hot",
   );
-  tap900(keys, "+10 s", () =>
-    send("seek", Math.min(state.duration, state.time + 10)),
-  );
+  tap900(keys, "+10 s", () => send("jump", 1));
+  slider.oninput = () => {
+    output.textContent =
+      clock6(+slider.value) + " / " + clock6(state.duration || 0);
+  };
   slider.onchange = () => send("seek", +slider.value);
   volume.onchange = () => send("vol", +volume.value);
   tap900(main.querySelector(".line"), "Legendas", () => send("cc"));
@@ -515,9 +559,13 @@ async function phone900(token) {
     });
   }
   search.oninput = drawChoices;
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) send();
+  });
+  window.addEventListener("online", () => send());
   timer = setInterval(() => {
     if (!document.hidden) send();
-  }, 4000);
+  }, 2500);
   await send();
 }
 
@@ -641,7 +689,7 @@ function discover900() {
   for (const g of [
     "",
     ...new Set(library.items.flatMap((i) => i.meta?.genres || [])),
-  ].slice(0, 14))
+  ])
     tap900(d.querySelector(".line"), g || "Todos", (b) => {
       genre = g;
       d.querySelectorAll(".line button").forEach((x) =>
@@ -649,6 +697,8 @@ function discover900() {
       );
       drawList();
     });
+  d.querySelector(".line").classList.add("flow900");
+  strips900(d);
   drawList();
 }
 function cues900(text) {
@@ -736,6 +786,10 @@ function cinema900(v, i) {
       "hot",
     );
     tap900(top, "Modo cinema", () => box.classList.toggle("theater900"));
+    tap900(top, "Capítulos locais", () => {
+      d.close();
+      chapters900(v, i);
+    });
     tap900(top, "Salvar quadro", () => {
       const canvas = document.createElement("canvas");
       if (!v.videoWidth) return toast("Aguarde o vídeo.");
@@ -888,8 +942,14 @@ document.addEventListener(
     const m = e.target.closest("[data-action=mode900]")?.dataset.value;
     if (m) {
       e.stopImmediatePropagation();
+      e.target.closest("dialog")?.close();
       document.body.dataset.cinema = m;
       localStorage.setItem(pref("mode900"), m);
+      const label = $(".options900 button:last-child");
+      if (label) label.textContent = visual900();
+      if (m === "classic") $("#feature12 iframe")?.remove();
+      $("#feature12")?.scrollIntoView({ block: "start", behavior: "instant" });
+      requestAnimationFrame(railsFit12);
     }
   },
   true,
@@ -942,3 +1002,175 @@ async function syncProgress900() {
   }
 }
 window.addEventListener("online", syncProgress900);
+
+function visual900() {
+  return (
+    "Visual · " +
+    ({ classic: "Clássico", immersive: "Imersivo", cinema: "Cinema" }[
+      document.body.dataset.cinema
+    ] || "Cinema")
+  );
+}
+function topicShelf900(label, get, action) {
+  const counts = new Map();
+  for (const i of library.items) {
+    for (const term of new Set(get(i) || []))
+      if (term) counts.set(term, (counts.get(term) || 0) + 1);
+  }
+  if (!counts.size) return "";
+  const entries = [...counts].sort(
+    ([a, x], [b, y]) => y - x || a.localeCompare(b, "pt-BR"),
+  );
+  return (
+    '<section class="topics900"><h2>' +
+    label +
+    '</h2><div class="line flow900" aria-label="' +
+    label +
+    '">' +
+    entries
+      .map(([term, n]) =>
+        button(action, esc(term) + "<small>" + n + "</small>", term),
+      )
+      .join("") +
+    "</div></section>"
+  );
+}
+function strips900(root) {
+  for (const el of root.querySelectorAll(
+    ".flow900,#tags9,#groups17,#filters17,#finder+.line,.line:has(> [data-action=topic]),.line:has(> [data-action=season9]),.line:has(> [data-action=prelude40])",
+  )) {
+    if (el.parentElement.classList.contains("band900")) continue;
+    const wrap = document.createElement("div");
+    wrap.className = "band900";
+    el.before(wrap);
+    wrap.append(el);
+    el.classList.add("flow900");
+    el.tabIndex = 0;
+    el.setAttribute("role", "group");
+    if (!el.ariaLabel) el.ariaLabel = "Opções da seção";
+    const step = (dir) =>
+      el.scrollBy({
+        left: dir * el.clientWidth * 0.78,
+        behavior: reduced12() ? "instant" : "smooth",
+      });
+    const [prev, next] = [-1, 1].map((dir) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = dir < 0 ? "‹" : "›";
+      b.onclick = () => step(dir);
+      wrap.append(b);
+      return b;
+    });
+    prev.ariaLabel = "Opções anteriores";
+    next.ariaLabel = "Próximas opções";
+    function edges() {
+      const overflow = el.scrollWidth > el.clientWidth + 2;
+      prev.hidden = next.hidden = !overflow;
+      prev.disabled = el.scrollLeft <= 1;
+      next.disabled = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    }
+    el.addEventListener("scroll", edges, { passive: true });
+    el.addEventListener("keydown", (e) => {
+      if (e.target !== el || !["ArrowRight", "ArrowLeft"].includes(e.key))
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      step(e.key === "ArrowRight" ? 1 : -1);
+    });
+    const resize = new ResizeObserver(edges);
+    resize.observe(el);
+    const changes = new MutationObserver(edges);
+    changes.observe(el, { childList: true });
+    const stop = () => {
+      resize.disconnect();
+      changes.disconnect();
+    };
+    if (root === main) {
+      const before = cleanup;
+      cleanup = () => {
+        stop();
+        before();
+      };
+    } else root.addEventListener("close", stop, { once: true });
+    edges();
+  }
+}
+document.addEventListener(
+  "wheel",
+  (e) => {
+    if (
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      !e.deltaY ||
+      Math.abs(e.deltaX) >= Math.abs(e.deltaY)
+    )
+      return;
+    const el = e.target.closest(".flow900,.strip12,.stills");
+    if (!el || el.scrollWidth <= el.clientWidth + 1) return;
+    const dx =
+      e.deltaY *
+      (e.deltaMode === 1 ? 28 : e.deltaMode === 2 ? el.clientWidth : 1);
+    if (
+      dx < 0
+        ? el.scrollLeft <= 1
+        : el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+    )
+      return;
+    e.preventDefault();
+    el.scrollBy({ left: dx, behavior: "instant" });
+  },
+  { passive: false },
+);
+function chapters900(video, item) {
+  const d = dialog(
+    '<h2>Capítulos locais</h2><p>Marque um ponto do vídeo neste aparelho.</p><form><input maxlength="64" placeholder="Nome do capítulo" aria-label="Nome do capítulo"><button class="hot">Marcar agora</button></form><section></section>',
+  );
+  const key = pref("chapters900:" + item.id),
+    local = !opts(profile).private;
+  const chapters = (video.chapters900 ??= local
+    ? JSON.parse(localStorage.getItem(key) || "[]")
+    : []);
+  const form = d.querySelector("form"),
+    field = form.querySelector("input"),
+    list = d.querySelector("section");
+  function render() {
+    list.replaceChildren();
+    function add(t, title, own) {
+      const line = document.createElement("div");
+      line.className = "chapter900";
+      tap900(line, clock6(t) + "　" + title, () => {
+        video.currentTime = t;
+        d.close();
+      });
+      if (own)
+        tap900(line, "Excluir", () => {
+          chapters.splice(chapters.indexOf(own), 1);
+          save();
+        });
+      list.append(line);
+    }
+    chapters.forEach((c) => add(c.t, c.title, c));
+    if (Number.isFinite(video.duration)) {
+      const step = Math.max(60, Math.ceil(video.duration / 12 / 60) * 60);
+      for (let t = 0; t < video.duration; t += step)
+        add(t, t ? "Ir para este ponto" : "Do começo");
+    }
+  }
+  function save() {
+    if (local) localStorage.setItem(key, JSON.stringify(chapters));
+    render();
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (chapters.length >= 80) return toast("Limite de 80 capítulos.");
+    chapters.push({
+      t: Math.floor(video.currentTime),
+      title: field.value.trim() || "Meu capítulo",
+    });
+    chapters.sort((a, b) => a.t - b.t);
+    field.value = "";
+    save();
+  };
+  render();
+}

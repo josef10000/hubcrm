@@ -81,6 +81,7 @@ function draw(content, links = "") {
   main.innerHTML = content;
   nav.innerHTML = links;
   surface12();
+  strips900(main);
   window.scrollTo(0, 0);
 }
 const landscape =
@@ -153,33 +154,16 @@ function explore() {
     const name = i.series || i.meta?.extra?.collection;
     if (name) groups.set(name, [...(groups.get(name) || []), i]);
   }
-  const stars = new Map();
-  for (const i of library.items)
-    for (const x of [
-      ...(i.meta?.genres || []),
-      ...(i.meta?.people || []).map((p) => p.Name),
-    ])
-      stars.set(x, (stars.get(x) || 0) + 1);
-  const top = [...stars].sort((a, b) => b[1] - a[1]).slice(0, 24);
+  const shelves900=topicShelf900("Gêneros",i=>i.meta?.genres,"topic")+
+    topicShelf900("Direção",i=>i.meta?.people?.filter(p=>p.Type==="Director").map(p=>p.Name),"actor")+
+    topicShelf900("Elenco",i=>i.meta?.people?.filter(p=>p.Type==="Actor").map(p=>p.Name),"actor");
   draw(
-    '<section class="stack"><span class="tag">Sua retrospectiva · ' +
-      new Date().getFullYear() +
-      "</span><h1>" +
-      mins +
-      " min</h1><p>" +
-      esc([genre, actor].filter(Boolean).join(" · ")) +
-      "</p><p>" +
-      new Set(seen.map((h) => h.item)).size +
-      " títulos · " +
-      seen.reduce((n, h) => n + h.ends, 0) +
-      ' reproduções concluídas · desde o início da medição</p><div class="line">' +
-      button("random", "Surpreenda-me") +
-
-      '</div><h2>Temas do acervo</h2><div class="line">' +
-      top
-        .map(([name, n]) => button("topic", esc(name) + " · " + n, name))
-        .join("") +
-      "</div></section>" +
+    '<section class="stack explore900"><div class="exploreHead900"><h1>Explorar</h1>' +
+      button("random", "Surpreenda-me") + '</div>'+shelves900+
+      (seen.length ? '<details><summary>Retrospectiva de '+new Date().getFullYear()+' · '+mins+
+        ' min</summary><p>'+esc([genre,actor].filter(Boolean).join(" · "))+'</p><p>'+
+        new Set(seen.map(h=>h.item)).size+' títulos · '+seen.reduce((n,h)=>n+h.ends,0)+
+        ' reproduções concluídas</p></details>' : '') + '</section>'+
       row(
         "Histórico",
         [

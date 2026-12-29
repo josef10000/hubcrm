@@ -77,6 +77,10 @@ try {
   await host.waitForFunction(() => film900()?.readyState >= 2);
   await host.keyboard.press("?");
   await host.waitForSelector('[accept=".srt,.vtt"]');
+  await host.getByText("Capítulos locais", { exact: true }).click();
+  await host.getByLabel("Nome do capítulo").fill("Teste");
+  await host.getByText("Marcar agora").click();
+  await host.locator(".chapter900").first().getByText("Excluir").click();
   await host.keyboard.press("Escape");
   await host.evaluate(() => showInvite900("phone"));
   await host.waitForSelector(".qr900 img");
@@ -101,6 +105,10 @@ try {
   );
   await host.waitForFunction(() => film900().currentTime >= 10);
   console.log("PASS phone QR + seek");
+  await phone.getByText("+ Fila", { exact: true }).last().click();
+  await phone.locator("#lineup900 button").click({ timeout: 11000 });
+  await host.waitForFunction(() => !room900.queue.length);
+  console.log("PASS fila");
   await host.evaluate(() => showInvite900("invite"));
   const invite = await host.locator(".pair900 input").inputValue();
   await host.keyboard.press("Escape");
