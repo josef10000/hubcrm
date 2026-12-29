@@ -26,7 +26,11 @@ try{
  })
  for(const width of [1280,375,320,768,960,1024,1440,1920]){
  await page.setViewportSize({width,height:width>1300?1000:790})
- await page.evaluate(()=>navigate('home'))
+ await page.evaluate(()=>{navigate('home');document.body.dataset.theme='midnight'})
+ assert(await page.evaluate(()=>['.feature50','.feature50 .next152'].every(selector=>{
+  const css=getComputedStyle(document.querySelector(selector))
+  return css.backgroundImage==='none'&&css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.boxShadow==='none'
+ })))
  await page.waitForTimeout(300)
  await page.screenshot({path:'/tmp/h503-'+width+'.png'})
  const failures=await page.evaluate(()=>{

@@ -1,4 +1,4 @@
-const version='symples-music-shell-1300.0-sessions'
+const version='symples-music-shell-1300.1-glass'
 const shell1200=['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version)

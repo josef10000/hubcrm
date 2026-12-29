@@ -995,6 +995,28 @@ dialog.night2000[open]{position:fixed;inset:0;max-width:none;max-height:none;wid
  .k300 :is(.sub400,.ktabs) button{flex:none;scroll-snap-align:start;white-space:nowrap}
  .mix2000 .row button{font-size:.83rem}
 }
+/* Continuous home backdrop even when the browser lacks the transparency media query. */
+body:has(.home50) .home50 .feature50,
+body:has(.home50) .home50 .feature50 .next152{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0;
+}
+body .home50 .feature50::before{content:none}
+body .home50 .feature50 .next152{backdrop-filter:none}
+body .home50 .feature50 .next152 button{border-color:transparent}
+body .home50 .feature50 .next152 button:is(:hover,:focus-visible){background:#ffffff10}
+body .home50 .feature50{margin-bottom:clamp(12px,1.6vw,24px)}
+body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header{
+ background:transparent!important;box-shadow:none;border-bottom:0;backdrop-filter:none;
+}
+body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header::before{
+ content:"";position:absolute;inset:0 0 -14px;pointer-events:none;z-index:-1;
+ background:linear-gradient(#09091166,transparent);backdrop-filter:blur(18px);
+ mask-image:linear-gradient(#000 65%,transparent);
+}
+@media(prefers-reduced-transparency:reduce){
+ body:has(.home50)>header::before{display:none}
+ body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header{background:var(--base,#101015)!important}
+}
 @property --ambient0{syntax:"<color>";inherits:true;initial-value:#623a28}
 @property --ambient1{syntax:"<color>";inherits:true;initial-value:#3a213c}
 @property --ambient2{syntax:"<color>";inherits:true;initial-value:#27233a}
