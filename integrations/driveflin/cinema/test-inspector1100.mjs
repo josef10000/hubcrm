@@ -32,7 +32,11 @@ test("Drive: fila incremental, metadados e cache", async () => {
         "-c:v",
         "libx264",
         "-c:a",
-        "ac3",
+        process.env.FIXTURE || "ac3",
+        "-strict",
+        "-2",
+        "-ar",
+        "48000",
         "-metadata:s:a:0",
         "language=por",
         path,
@@ -73,8 +77,16 @@ test("Drive: fila incremental, metadados e cache", async () => {
     assert.equal(rows.length, 12);
     for (const r of rows) {
       const d = JSON.parse(r.Value);
-      assert.match(d.codec, /^(ac-3|A_AC3)$/);
-      assert(d.tracks.some(t=>t.codec===d.codec && !t.width));assert.equal(new Set(d.tracks.map(t=>t.codec)).size,2)
+      assert.match(
+        d.codec,
+        process.env.FIXTURE === "dca"
+          ? /^(dtsc|A_DTS)$/
+          : process.env.FIXTURE === "truehd"
+            ? /^(mlpa|A_TRUEHD)$/
+            : /^(ac-3|A_AC3)$/,
+      );
+      assert(d.tracks.some((t) => t.codec === d.codec && !t.width));
+      assert.equal(new Set(d.tracks.map((t) => t.codec)).size, 2);
       assert(d.tracks.some((t) => t.width === 320 && t.height === 180));
       assert(d.tracks.some((t) => t.lang === "por"));
     }

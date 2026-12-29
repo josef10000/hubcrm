@@ -4,9 +4,12 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
 try {
-  for (const codec of ["ac3", "eac3", "dca"])
+  for (const codec of process.env.HD
+    ? ["truehd", "dca"]
+    : ["ac3", "eac3", "truehd", "dca"])
     for (const ext of ["mp4", "mkv"]) {
-      if (codec === "dca" && ext === "mp4") continue;
+      console.log(codec, ext);
+      let auxRequests = 0;
       const file = "/tmp/sound930." + ext;
       execFileSync("ffmpeg", [
         "-loglevel",
@@ -30,13 +33,15 @@ try {
         codec,
         "-strict",
         "-2",
+        "-ar",
+        "48000",
         "-ac",
         "6",
         "-metadata:s:a:0",
         "language=por",
         file,
       ]);
-      const rescue = codec === "dca";
+      const rescue = !!process.env.RESCUE && codec === "dca";
       if (rescue) execFileSync("python", ["rescue1100.py", file]);
       const original = readFileSync(file);
       const p = await browser.newPage({
@@ -47,11 +52,26 @@ try {
       p.on("console", (m) => {
         if (m.type() === "error") console.log(m.text().slice(0, 200));
       });
-      p.setDefaultTimeout(7000);
+      if (rescue)
+        await p.route("**/play.js*", async (r) => {
+          const response = await r.fetch();
+          await r.fulfill({
+            response,
+            body: (await response.text()).replace(
+              "m.registerDtsDecoder();",
+              "",
+            ),
+          });
+        });
+      p.setDefaultTimeout(15000);
       await p.route("**/cinema/**", (r) => {
         const u = new URL(r.request().url());
         if (u.pathname.endsWith("/video")) {
           const aux = u.searchParams.has("aux");
+          if (aux) auxRequests++;
+          if (aux && !rescue) {
+            return r.fulfill({ status: 404 });
+          }
           const media = aux ? readFileSync(file + ".symples.m4a") : original;
           const [, s, e] = r
             .request()
@@ -86,15 +106,22 @@ try {
                   {
                     id: "film",
                     title: "Teste",
-                    audioCodec: rescue
-                      ? "A_DTS"
-                      : codec === "eac3"
+                    audioCodec:
+                      codec === "truehd"
                         ? ext === "mp4"
-                          ? "ec-3"
-                          : "A_EAC3"
-                        : ext === "mp4"
-                          ? "ac-3"
-                          : "A_AC3",
+                          ? "mlpa"
+                          : "A_TRUEHD"
+                        : codec === "dca"
+                          ? ext === "mp4"
+                            ? "dtsc"
+                            : "A_DTS"
+                          : codec === "eac3"
+                            ? ext === "mp4"
+                              ? "ec-3"
+                              : "A_EAC3"
+                            : ext === "mp4"
+                              ? "ac-3"
+                              : "A_AC3",
                     kind: "Movie",
                     duration: 23,
                     meta: { genres: [] },
@@ -160,6 +187,7 @@ try {
         await film900().remote1100("delay", 1);
       });
       await sound();
+      assert.equal(auxRequests > 0, rescue);
       if (rescue) {
         assert(
           await p.evaluate(() => film900().tone900.context.state === "running"),

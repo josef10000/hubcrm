@@ -1,8 +1,10 @@
 // Optional local decoder. The video element remains the clock and transport.
 let decoder930;
 function library930() {
-  return (decoder930 ??= import("/audio930.js?v=1.66.8").then((m) => {
+  return (decoder930 ??= import("/audio930.js?v=1.66.8-hd").then((m) => {
     m.registerAc3Decoder();
+    m.registerDtsDecoder();
+    m.registerTrueHdDecoder();
     return m;
   }));
 }
@@ -114,6 +116,7 @@ function sound930(v, item) {
   const label = (item.audioCodec || "Não verificado")
     .replace(/A_EAC3|ec-3/gi, "E-AC-3")
     .replace(/A_AC3|ac-3/gi, "AC-3");
+  const risk = /dts|truehd|mlp|dca/i.test(label);
   const ac = /ac-?3/i.test(label);
   const unsupported =
     ac &&
@@ -160,7 +163,7 @@ function sound930(v, item) {
   }
   // A seek can take seconds on Drive. Buffer decoded samples while the video seeks.
   let held = false,
-    initializing = unsupported,
+    initializing = unsupported || risk,
     canStart = false,
     timeout,
     waiting = false;
@@ -406,7 +409,7 @@ function sound930(v, item) {
     restart();
   }
   async function auto() {
-    if (unsupported) graph();
+    if (unsupported || risk) graph();
     const all = await inspect();
     if (signal.aborted || active) return;
     const pt = (t) => /^(por|pt)(-|$)/i.test(t.lang) && t.ok;
@@ -429,6 +432,7 @@ function sound930(v, item) {
     if (
       unsupported ||
       risk ||
+      /^(dts|truehd)$/i.test(best.codec) ||
       (!label.includes("mp4a") &&
         /ac-?3/i.test(best.codec) &&
         !v.canPlayType('audio/mp4; codecs="ac-3"'))
@@ -561,7 +565,7 @@ function sound930(v, item) {
     try {
       preset(mode);
     } catch {}
-  const risk = /dts|truehd|mlp/i.test(label);
+
   if (unsupported || risk || !item.audioCodec || label === "unknown")
     auto()
       .catch(() => {

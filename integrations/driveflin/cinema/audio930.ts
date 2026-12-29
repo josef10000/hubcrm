@@ -82,7 +82,7 @@ export function inspectMkv1100(bytes: Uint8Array) {
 export async function probe930(db: any, drive: any) {
   const rows = await db
     .prepare(
-      "SELECT Id,FileId,Size FROM Items WHERE Type IN ('Movie','Episode') AND Size>0 AND FileId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.size')=Items.Size AND json_extract(Value,'$.revision')=11001 AND json_extract(Value,'$.source')=Items.FileId AND json_extract(Value,'$.retry')>?) ORDER BY DateCreated DESC,Id LIMIT 10",
+      "SELECT Id,FileId,Size FROM Items WHERE Type IN ('Movie','Episode') AND Size>0 AND FileId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.size')=Items.Size AND json_extract(Value,'$.revision')=11002 AND json_extract(Value,'$.source')=Items.FileId AND json_extract(Value,'$.retry')>?) ORDER BY DateCreated DESC,Id LIMIT 10",
     )
     .bind(Date.now())
     .all();
@@ -160,7 +160,30 @@ export async function probe930(db: any, drive: any) {
             }
           }
           if (type === "stsd" && len >= 24) {
-            const codec = decode(buf.slice(a + 20, a + 24));
+            let codec = decode(buf.slice(a + 20, a + 24));
+            // FFmpeg muxes DTS as mp4a with MPEG-4 object type 0xA9.
+            if (codec === "mp4a") {
+              const end = Math.min(len, d.byteLength, 4096);
+              for (let i = 52; i + 16 < end; i++) {
+                if (d.getUint32(i) !== 0x65736473) continue;
+                let pos = i + 8;
+                const descriptor = (tag: number) => {
+                  if (pos >= end || d.getUint8(pos++) !== tag) return false;
+                  for (let n = 0; n < 4 && pos < end; n++)
+                    if (!(d.getUint8(pos++) & 128)) return true;
+                  return false;
+                };
+                if (!descriptor(3) || pos + 3 > end) break;
+                pos += 2;
+                const flags = d.getUint8(pos++);
+                if (flags & 128) pos += 2;
+                if (flags & 64 && pos < end) pos += 1 + d.getUint8(pos);
+                if (flags & 32) pos += 2;
+                if (descriptor(4) && pos < end && d.getUint8(pos) === 0xa9)
+                  codec = "dtsc";
+                break;
+              }
+            }
             tags.add(codec);
             current.codec = codec;
             if (/^(avc.|hvc.|hev.|vp0.|av01)$/.test(codec) && len >= 52) {
@@ -182,14 +205,15 @@ export async function probe930(db: any, drive: any) {
         for (const t of details.tracks) if (t.codec) tags.add(t.codec);
       }
       const audio = [...tags].filter((t) =>
-        /^(A_|mp4a|ac-3|ec-3|dts.|Opus|alac|fLaC|\.mp3)/.test(t),
+        /^(A_|mp4a|ac-3|ec-3|dts.|mlpa|Opus|alac|fLaC|\.mp3)/.test(t),
       );
       const video = [...tags].filter((t) =>
         /^(V_|avc.|hvc.|hev.|vp0.|av01)/.test(t),
       );
       const result = {
         ...details,
-        v: 1100, revision:11001,
+        v: 1100,
+        revision: 11002,
         source: row.FileId,
         retry: Date.now() + (audio.length ? 7 * 86400000 : 86400000),
         size,
@@ -208,7 +232,8 @@ export async function probe930(db: any, drive: any) {
         .bind(
           "PlayProbe:" + row.Id,
           JSON.stringify({
-            v: 1100, revision:11001,
+            v: 1100,
+            revision: 11002,
             size: row.Size,
             source: row.FileId,
             codec: "unknown",
