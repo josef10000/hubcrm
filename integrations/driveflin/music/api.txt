@@ -210,6 +210,32 @@
     const allowed=new Set((await q('SELECT id FROM MusicTrack WHERE (?=0 OR family=1)',limited).all()).results.map(r=>r.id))
     return c.json({shared:shared.map((s:any)=>({name:String(s.name||'Mix'),ids:s.ids.filter((id:string)=>allowed.has(id))}))})
    }
+   if(action==='connect2'&&!read){
+    if(limited||rules?.hidden)return error('Use um perfil adulto fora do modo privado.',403)
+    const key='MusicConnect2:'+user
+    const op=body.op,token=String(body.token||'')
+    const previous=JSON.parse(await q("SELECT Value FROM Config WHERE Key=?",key).first("Value")||'null')
+    if(op==='read'){
+     if(!previous||previous.until<=now||now-previous.at>26000)return error('Nenhum aparelho transmitindo.',404)
+     const {track,seconds,paused,at,label,until}=previous
+     return c.json({track,seconds,paused,age:now-at,label,until,own:previous.device===device.id})
+    }
+    if(op!=='start'&&(!previous||previous.device!==device.id||token!==previous.token||previous.until<=now))return error('Transmissão encerrada.',409)
+    if(op==='stop'){
+     await q("DELETE FROM Config WHERE Key=? AND json_extract(Value,'$.token')=?",key,token).run()
+     return c.json({ok:true})
+    }
+    if(!['start','pulse'].includes(op)||typeof body.track!=='string'||body.track.length>160||!Number.isFinite(body.seconds)||body.seconds<0||body.seconds>86400)return error('Posição inválida.')
+    const state={device:device.id,token:op==='start'?crypto.randomUUID():token,track:body.track,seconds:body.seconds,paused:!!body.paused,at:now,label:String(body.label||'Music').slice(0,45),until:op==='start'?now+3600000:previous.until}
+    if(op==='start'){
+     const saved=await q("INSERT INTO Config VALUES(?,?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE json_extract(Value,'$.until')<=? OR json_extract(Value,'$.at')<?",key,JSON.stringify(state),now,now-26000).run()
+     if(!saved.meta.changes)return error('Já existe uma transmissão. Encerre no aparelho de origem.',409)
+    }else{
+     const saved=await q("UPDATE Config SET Value=? WHERE Key=? AND json_extract(Value,'$.token')=?",JSON.stringify(state),key,token).run()
+     if(!saved.meta.changes)return error('Sessão substituída.',409)
+    }
+    return c.json({token:state.token,until:state.until})
+   }
    if(action==='handoff50'&&!read){
     const recipient=String(body.to||'')
     if(body.send&&recipient&&!(await q("SELECT device FROM CinemaAccess WHERE device=? AND profile=? AND until>?",recipient,user,now).first()))return error('Aparelho indisponível.',404)

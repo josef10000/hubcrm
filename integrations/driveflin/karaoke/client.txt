@@ -247,6 +247,14 @@ function refresh(old) {
  ${host() ? '<div class="row">' + (c ? btn("pause", s.playing ? "Pausar" : "Retomar") + btn("restart", "Reiniciar") + btn("skip", "Pular", c.id) + btn("finish", "Finalizar", c.id) : n ? btn("start", "Começar", n.id, "primary") : "") + btn("tab", "TV e convite", "sala") + "</div>" : ""}
  ${c && !mine && s.live && !s.mute && s.playing ? '<div class="votes">' + emoji.map((v, i) => btn("emoji", v, i)).join("") + "</div><small>" + (s.score ? "Vale a maior reação a cada 15 s · 1 a 5 pontos" : "Torça à vontade") + "</small>" : ""}
  ${c && n ? "<p>A seguir · " + title(n) + "</p>" : ""}${s.challenge ? "<small>Desafio · " + esc(s.challenge) + "</small>" : ""}${s.chosen ? "<small>Sorteio · " + esc(s.chosen) + "</small>" : ""}`;
+  const waiting2=order400(s).filter(free)
+  const myPlace2=waiting2.findIndex(x=>[x.owner,x.duet].includes(s.me))
+  if(myPlace2>=0&&!mine){
+    const line=document.createElement("strong")
+    line.setAttribute("role","status")
+    line.textContent=myPlace2===0?"Prepare-se para cantar!":"Sua vez: "+(myPlace2+1)+" de "+waiting2.length
+    $("live").append(line)
+  }
   $("tabs").innerHTML = Object.entries({
     fila: "Fila " + s.queue.length,
     add: "+ Música",
@@ -563,6 +571,10 @@ function updateStage() {
   if(following.length&&!s.blind){
     const names=following.map(title).join(" · ")
     $("info").innerHTML+='<small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Depois · '+names+'</small>'
+  }
+  if(!c&&s.history.length&&s.theme!=="Cinema"){
+    const cheers=s.history.reduce((sum,x)=>sum+(Number(x.cheers)||0),0)
+    $("info").innerHTML+='<p style="font-size:.88em">'+s.history.length+' no palco / '+cheers+' aplausos</p>'
   }
   if (c?.duration)
     $("info").innerHTML +=

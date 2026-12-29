@@ -310,6 +310,27 @@ async function room300(k, mode, session) {
       );
   }
 }
+function round2(k){
+ const d=modal('<h2>Roteiro da noite</h2><p>Distribua os vídeos desta seleção entre os participantes. Cada pedido só entra na sala quando você o envia.</p><label>Um nome por linha<textarea rows="4" maxlength="700"></textarea></label><button class="hot" data-build>Sortear ordem</button><section class="teams2"></section>')
+ const area=d.querySelector('textarea'),box=d.querySelector('.teams2')
+ area.value=(k.people2||[]).join('\n')
+ d.querySelector('[data-build]').onclick=()=>{
+  const people=unique(area.value.split('\n').map(n=>n.trim().slice(0,30)).filter(Boolean)).slice(0,50)
+  if(!people.length)return toast('Digite pelo menos um nome.')
+  k.people2=people
+  const songs=shuffle(unique(k.rows.map(x=>x.video))).map(id=>k.rows.findIndex(x=>x.video===id))
+  const order=shuffle([...people])
+  box.innerHTML='<small>'+songs.length+' na seleção · '+people.length+' participantes</small>'
+  songs.slice(0,50).forEach((index,n)=>{
+   const item=k.rows[index]
+   const card=document.createElement('article')
+   card.innerHTML='<small>'+String(n+1).padStart(2,'0')+' · '+esc(order[n%order.length])+'</small><b>'+esc(item.title)+'</b>'+row(kb('play:'+index,'Ensaiar')+(k.s?kb('send:'+index,'Pedir em meu nome'):'')+'<button data-done aria-pressed="false">Concluir</button>')
+   const done=card.querySelector('[data-done]')
+   done.onclick=()=>{const checked=done.getAttribute('aria-pressed')!=='true';done.setAttribute('aria-pressed',String(checked));done.textContent=checked?'Concluída ✓':'Concluir'}
+   box.append(card)
+  })
+ }
+}
 function roulette2000(k,reset=false){
  if(!k.rows?.length)return toast('Escolha um repertório primeiro.')
  const uniqueVideos=new Map()
@@ -329,7 +350,7 @@ function roulette2000(k,reset=false){
 function cards300(k, items) {
   k.rows = items;
   return (
-    (items.length>1?'<div class="draw2000">'+kb('draw2000','Roleta musical')+'<small>Sem repetir nesta rodada</small></div>':'')+
+    (items.length>1?'<div class="draw2000">'+kb('draw2000','Roleta musical')+kb('round2','Roteiro da noite')+'<small>Sem repetir nesta rodada</small></div>':'')+
     '<div class="tiles300">' +
     items
       .map(
@@ -601,6 +622,7 @@ async function action300(value) {
     i = Number(id),
     x = k.rows[i],
     d = k.data;
+  if(a==='round2')return round2(k)
   if(a==='draw2000'||a==='restart2000')return roulette2000(k,a==='restart2000')
   if (Object.hasOwn(tabs300, a)) return go300(a);
   if(a==="more400"){k.limit400=(k.limit400||12)+12;return go300("stats")}

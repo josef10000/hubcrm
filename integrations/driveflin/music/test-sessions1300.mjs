@@ -59,6 +59,16 @@ try{
  await page.click('dialog[open] [data-a=backup2000]')
  const file=await pending
  assert.equal(JSON.parse(readFileSync(await file.path(),'utf8')).catalog.length,18)
+ await page.evaluate(()=>{close();edit(tracks[0])})
+ await page.setInputFiles('#image50',{name:'thumb.png',mimeType:'image/png',buffer:readFileSync(new URL('music180.png',import.meta.url))})
+ await page.waitForSelector('.crop2 canvas',{state:'attached'})
+ assert.equal(await page.locator('.crop2 input').count(),3)
+ await page.evaluate(()=>{close();round2({rows:[{video:'1',title:'Primeira'},{video:'2',title:'Segunda'}]})})
+ await page.fill('dialog[open] textarea','Ana\nBruno')
+ await page.click('dialog[open] [data-build]')
+ assert.equal(await page.locator('.teams2 article').count(),2)
+ await page.locator('.teams2 [data-done]').first().click()
+ assert.equal(await page.locator('.teams2 [aria-pressed=true]').count(),1)
  assert.deepEqual(errors,[])
  console.log('PASS session, quality, Vinyl, jacket, nightstand, roulette')
 }finally{await browser.close()}

@@ -418,7 +418,7 @@ async function begin(n,offset=0,fade=0){
  if(!document.hidden){
  $('#seek').max=d.duration;$('#seek').value=d.currentTime
  $('time').textContent=fmt(d.currentTime);$('time:last-child').textContent=fmt(d.duration)}
- const left=d.duration-d.currentTime,seconds=Math.min(Number(opts.fade||0),d.duration/3,(+queue[n+1]?.duration||Infinity)/3)
+ const left=d.duration-d.currentTime,seconds=Math.min(fade2(n),d.duration/3,(+queue[n+1]?.duration||Infinity)/3)
  if(ctx&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((n+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial&&!d.error&&!pocket500.recovering){cancel500();toast('Toque em reproduzir para iniciar.')}})
@@ -613,6 +613,7 @@ function more(t,anchor){
 }
 function edit(t,data=t){
  const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><details><summary>Capa e letra sincronizada</summary><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label></details><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>(k==='number'?'<details><summary>Créditos e dados técnicos</summary>':'')+field(k,l,data[k])).join('')+'</details><label>Importar LRC ou TXT<input type="file" id="lrc151" accept=".lrc,.txt"></label><label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>','editor75')
+ const saveCrop2=crop2(d,t)
  d.querySelector('#lrc151').onchange=async e=>{
   const f=e.target.files[0];if(!f)return
   if(f.size>96000)return toast('Arquivo muito grande')
@@ -636,7 +637,7 @@ function edit(t,data=t){
  d.querySelector('form').onsubmit=async e=>{
  e.preventDefault()
  try{const input=Object.fromEntries(new FormData(e.target));if(!input.title.trim())return toast('Informe um título.')
- if(d.querySelector('#image50').files[0])await saveArt50(t,d.querySelector('#image50').files[0],true)
+ await saveCrop2()
  Object.assign(t,await call('edit',{id:t.id,data:{...data,...input}}));navigate(view,arg);playerUI()}catch(err){toast(err.message)}
  }
 }
@@ -824,6 +825,7 @@ function form(title,fields,ok){
 }
 let flowMode=false,results=[]
 async function act(a,v,b){
+ if(profile&&a==='atlas2'&&!privateM)return atlas2()
  if(profile&&a==='memory2000')return notes2000(byId.get(v))
  if(profile&&a==='memories2000')return memories2000()
  if(profile&&a==='keys2000'&&!privateM)return keys2000()
@@ -874,7 +876,7 @@ async function act(a,v,b){
  }
  if(profile&&actions30(a,v,b))return
  if(a==='account')return account()
- if(a==='switch'||a==='exit'){lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
+ if(a==='switch'||a==='exit'){unlink2();priorArt2.clear();lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
  if(a==='sync'){
  const r=await call('sync');if(r.busy)return toast('Sincronização em andamento.')
  await openProfile(profile);return toast(r.count+' faixas encontradas.')

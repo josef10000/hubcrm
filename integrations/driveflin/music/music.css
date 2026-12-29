@@ -1017,6 +1017,28 @@ body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header::before{
  body:has(.home50)>header::before{display:none}
  body:not([data-theme=contrast],[data-theme=oled]):has(.home50)>header{background:var(--base,#101015)!important}
 }
+#link2{position:fixed;top:calc(env(safe-area-inset-top) + 64px);right:4vw;z-index:120;min-height:44px;background:#d0ffe8;color:#10231e;font-weight:700;box-shadow:0 6px 28px #0005}
+.connect2{padding:18px;border-radius:18px;background:linear-gradient(120deg,#314444,#1a2027);margin:12px 0}
+.connect2 h3{margin:8px 0}
+.connect2 small{letter-spacing:.15em;color:#abf1d6}
+.auto2,.auto2 label,.crop2 label,.teams2 article{display:grid;gap:10px}
+.auto2 select,.auto2 input,.crop2 input{width:100%;min-height:42px;min-width:0;background:#ffffff0a;color:inherit;border:1px solid #ffffff20;border-radius:12px;padding-inline:10px}
+.auto2 select option{background:#202027;color:white}
+.teams2 article,.countries2{padding:12px 0;border-top:1px solid #ffffff13}
+.teams2 [aria-pressed=true]{background:#a6eccd;color:#132a24}
+.crop2>div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.crop2 canvas,.crop2 .cover{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
+.sides2,.countries2{display:flex;gap:8px;flex-wrap:wrap}
+.sides2 button[aria-pressed=true]{background:#fff;color:#15131a}
+.stage.vinyl .record60 .grooves2{position:absolute;inset:0;width:100%;pointer-events:none;box-shadow:none;transform:none;mask-image:radial-gradient(circle closest-side,transparent 35%,black 37%)}
+.stage.vinyl .deck60{position:relative}
+.stage.vinyl .deck60 .sideLabel2{position:absolute;bottom:1%;inset-inline-start:2%;padding:5px 10px;background:#121015ba;color:#fff;font-size:10px;letter-spacing:.13em;border-radius:6px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .stage.vinyl .arm60{transition:transform .6s ease}
+ .stage.vinyl .flip2000 .back2000{animation:turn2 .32s ease-out}
+ @keyframes turn2{from{transform:perspective(750px) rotateY(-74deg);opacity:.5}to{transform:perspective(750px) rotateY(0);opacity:1}}
+}
+dialog.stage.vinyl[data-era][data-light=auto]{background:radial-gradient(ellipse at 28% 14%,var(--era-light),#100f15 81%)}
 @property --ambient0{syntax:"<color>";inherits:true;initial-value:#623a28}
 @property --ambient1{syntax:"<color>";inherits:true;initial-value:#3a213c}
 @property --ambient2{syntax:"<color>";inherits:true;initial-value:#27233a}
