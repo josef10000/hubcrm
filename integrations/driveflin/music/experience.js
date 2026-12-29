@@ -8,6 +8,22 @@ function navigation50(){
  return nav50.map(([a,label,path])=>'<button data-a="'+a+'"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"><path d="'+path+'"/></svg>'+label+'</button>').join('')
 }
 function appearance50(){document.body.dataset.theme=saved75('theme403')||localStorage.getItem('appearance50')||'aurora';economy600()}
+const firstCovers=new Map()
+function primeCovers(rows){
+ for(const item of firstCovers.values())URL.revokeObjectURL(item.url)
+ firstCovers.clear()
+ for(const [id,stamp,jpeg] of rows||[]){
+  try{
+   const bytes=Uint8Array.from(atob(jpeg),c=>c.charCodeAt(0))
+   if(bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)continue
+   firstCovers.set(id,{stamp,url:URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))})
+  }catch{}
+ }
+}
+function displayCover(t){
+ const cached=onlineMode&&firstCovers.get(t.id)
+ return cached&&cached.stamp===t.picture?cached.url:picture50(t)
+}
 function picture50(t){
  return art.get(t.id)||(onlineMode&&(t.picture||t.folderArt)?'/cinema/music?action=picture&id='+encodeURIComponent(t.id)+'&v='+encodeURIComponent(t.picture||t.folderArt):'')
 }
@@ -249,7 +265,20 @@ document.addEventListener('drop',e=>{
  queue.splice(dest,0,queue.splice(drag50,1)[0]);pos=queue.indexOf(playing);drag50=null;showQueue()
 })
 document.addEventListener('error',e=>{
- if(e.target instanceof HTMLImageElement&&e.target.closest('.cover'))e.target.remove()
+ const img=e.target
+ if(!(img instanceof HTMLImageElement)||!img.closest('.cover,.art700'))return
+ const url=new URL(img.src,location.href)
+ if(url.origin!==location.origin||url.pathname!=='/cinema/music'||!['picture','edition53'].includes(url.searchParams.get('action')))return
+ img.style.visibility='hidden'
+ const attempt=Number(img.dataset.retry||0)
+ if(attempt>=2)return
+ img.dataset.retry=String(attempt+1)
+ setTimeout(()=>{
+  if(!img.isConnected||img.src!==url.href)return
+  url.searchParams.set('retry',String(attempt+1))
+  img.onload=()=>{img.style.visibility='';img.onload=null}
+  img.src=url.href
+ },attempt?2400:450)
 },true)
 
 function progress54(rows){
@@ -1977,7 +2006,7 @@ function jacket700(c){
  const urls=new Set()
  if(c.pic?.startsWith('data:image/jpeg;base64,'))urls.add(c.pic)
  else for(const t of c.items){
- const src=picture50(t)||(/^[a-f0-9-]{36}$/.test(t.release)?editionURL53(t,t.release):'')
+ const src=displayCover(t)||(/^[a-f0-9-]{36}$/.test(t.release)?editionURL53(t,t.release):'')
  if(src)urls.add(src)
  if(urls.size===4)break
  }

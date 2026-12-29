@@ -122,7 +122,7 @@ async function openProfile(p,fresh=false){
  const cacheId='first60-'+p.id
  let stamp=''
  try{stamp=localStorage.getItem(cacheId)||''}catch{}
- let data=await call('library',fresh?{}:{cache60:true,stamp})
+ let data=await call('library',fresh?{covers:true}:{cache60:true,stamp,covers:true})
  if(data.unlock&&data.stamp&&window.indexedDB){
   const page=await catalog30(cacheId,data.unlock).catch(()=>null)
   if(!data.rows&&page)data.rows=await page.read().catch(()=>null)
@@ -133,6 +133,7 @@ async function openProfile(p,fresh=false){
  }
  if(!Array.isArray(data.rows))data=await call('library')
  if(p!==profile||!onlineMode)return
+ primeCovers(data.covers)
  const all=data.rows
  const epoch=++libraryEpoch
  const read=(s,fallback)=>{try{return JSON.parse(s)??fallback}catch{return fallback}}
@@ -200,7 +201,7 @@ function startApp(){
 }
 function cover(t){
  if(t.album==='Entre Sol e Neon'&&!picture50(t)&&!t.release)return '<div class="cover sessions30" aria-hidden="true"></div>'
- const url=picture50(t)||(/^[a-f0-9-]{36}$/.test(t.release)?editionURL53(t,t.release):'')
+ const url=displayCover(t)||(/^[a-f0-9-]{36}$/.test(t.release)?editionURL53(t,t.release):'')
  return '<div class="cover" style="--h:'+hue(t.album||t.title)+'"><span>♫</span>'+(url?'<img loading="lazy" alt="" src="'+esc(url)+'">':'')+'</div>'
 }
 function song(t,n,queued=false){

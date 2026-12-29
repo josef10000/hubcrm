@@ -14,6 +14,10 @@ try{
   if(path==='/music.js')return r.fulfill({body:['app.js','experience.js','recognition.js'].map(read).join('\n'),contentType:'text/javascript'})
   if(files[path])return r.fulfill({path:new URL(files[path],import.meta.url).pathname})
   if(path==='/cinema/me')return r.fulfill({json:{active:'p',profiles:[{id:'p',name:'Teste'}],owner:false}})
+  if(new URL(r.request().url()).searchParams.get('action')==='picture'){
+   if(!r.request().url().includes('retry='))return r.fulfill({status:503})
+   return r.fulfill({body:readFileSync(new URL('music180.png',import.meta.url)),contentType:'image/png'})
+  }
   const body=r.request().postDataJSON()||{}
   if(body.action==='library'){
    queries.push(body)
@@ -27,6 +31,18 @@ try{
  await page.reload()
  await page.waitForSelector('.picks60')
  assert.equal(queries[1].stamp,'key')
+ assert.equal(queries[1].covers,true)
+ await page.evaluate(()=>{
+  const c=document.createElement('canvas')
+  c.width=c.height=64
+  primeCovers([['test','v1',c.toDataURL('image/jpeg').split(',')[1]]])
+  const t={title:'Test',id:'test',picture:'v1'}
+  document.body.insertAdjacentHTML('afterbegin','<div id="cover-test">'+cover(t)+cover({...t,picture:'v2'})+'</div>')
+ })
+ await page.waitForFunction(()=>{
+  const [a,b]=document.querySelectorAll('#cover-test img')
+  return a.naturalWidth===64&&b.naturalWidth>0&&b.dataset.retry==='1'&&!b.style.visibility
+ })
  await page.evaluate(()=>new Promise(ok=>{indexedDB.deleteDatabase('symples-catalog30').onsuccess=ok}))
  await page.reload()
  await page.waitForSelector('.picks60')

@@ -120,7 +120,24 @@
     }
     const stamp=body.cache60&&unlock?new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(unlock))).join('-'):''
     const same=!!stamp&&stamp===body.stamp
-    return c.json({unlock,stamp,rows:same?null:rows,state,history,report,private:!!rules?.hidden,next:rows.length===200?start+200:null})
+    const covers=[]
+    if(body.covers===true&&!start&&!read){
+     try{
+      const selected=rows.filter(t=>JSON.parse(t.meta).picture).slice(0,4)
+      if(selected.length){
+       const artRows=(await q("SELECT Key,Value FROM Config WHERE Key IN (SELECT value FROM json_each(?)) AND length(Value)<=185000",JSON.stringify(selected.map(t=>'MusicArt50:'+t.id))).all()).results
+       let budget=240000
+       for(const t of selected){
+        const jpeg=artRows.find(a=>a.Key==='MusicArt50:'+t.id)?.Value
+        if(typeof jpeg==='string'&&jpeg.length<=budget){
+         covers.push([t.id,JSON.parse(t.meta).picture,jpeg])
+         budget-=jpeg.length
+        }
+       }
+      }
+     }catch{}
+    }
+    return c.json({covers,unlock,stamp,rows:same?null:rows,state,history,report,private:!!rules?.hidden,next:rows.length===200?start+200:null})
    }
    if(action==='state'&&!read){
     const k=String(body.key),v=JSON.stringify(body.value)
