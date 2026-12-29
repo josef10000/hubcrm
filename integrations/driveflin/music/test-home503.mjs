@@ -54,7 +54,7 @@ try{
  await page.click("nav .fold95")
  assert.equal(await page.locator("nav .rail95").isVisible(),false)
  }
- assert.equal(await page.locator('.quick50>button').count(),4)
+ assert.equal(await page.locator('.quick50>.album600>button[data-a=album30]').count(),4)
  if(width>=960){
  await page.evaluate(()=>{pos=1;playerUI()})
  assert.equal(await page.locator('.next152 [data-a=jump]').first().getAttribute('data-v'),'2')

@@ -1,3 +1,24 @@
+// Combine simultaneous checks (e.g. music page and lyrics report). Never cache a completed grant.
+const pendingHub600=new Map<string,Promise<number>>()
+async function verifyMediaSession600(token:string):Promise<number>{
+ const id=await cinemaHash(token)
+ const previous=pendingHub600.get(id)
+ if(previous)return previous
+ const check=(async()=>{
+  const host='hubsymples-central.vercel.app'
+   try{
+    const r=await fetch('https://'+host+'/api/system_handler?action=media-owner',{
+     method:'POST',headers:{Authorization:'Bearer '+token,'Cache-Control':'no-store'},
+     redirect:'manual',signal:AbortSignal.timeout(12000)
+    })
+    if([401,403,429].includes(r.status))return r.status
+    if(r.ok && (await r.json<{mediaOwner:boolean}>()).mediaOwner===true)return 200
+   }catch{ return 503 }
+  return 503
+ })().finally(()=>pendingHub600.delete(id))
+ pendingHub600.set(id,check)
+ return check
+}
 function suitable9(age:number,rating:any){
   return age>=18 || /^(L|Livre|0|10|12|14|16|18)$/i.test(String(rating)) && (Number(rating)||0)<=age;
 }

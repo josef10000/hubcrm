@@ -29,6 +29,7 @@ try{
  await page.evaluate(()=>{opts.vinyl=false;stage()})
  await page.waitForSelector('.verses151 [aria-current]')
  assert.equal(await page.innerText('.verses151 [aria-current]'),'Dois')
+ await page.click('.sync600 summary')
  await page.click('[aria-label="Atrasar letra"]')
  await page.waitForFunction(()=>document.querySelector('.verses151 [aria-current]')?.textContent==='Um')
  await page.click('[aria-label="Adiantar letra"]')

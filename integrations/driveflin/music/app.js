@@ -224,6 +224,7 @@ const radio={'Favoritas':null,'Redescobertas':null,'Academia':/dance|edm|funk|ro
 const channel=name=>name==='Favoritas'?tracksFor(likes):name==='Redescobertas'?ranked('forgotten'):name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
 function navigate(a,v=''){
  if(typeof leave300==="function")leave300(a);main.dataset.screen=a
+ top600(a)
  render120(a,v)
  if(a!=='karaoke200'&&main.dataset.screen===a)enhance120(a,v)
 }
@@ -309,6 +310,7 @@ function playerUI(){
  document.querySelectorAll('[data-track]').forEach(el=>el.classList.toggle('playing',el.dataset.track===current.id))
  document.body.style.setProperty('--tint','hsl('+hue(current.album||current.title)+' 47% 22%)')
  accent60(current)
+ transport600()
  syncMedia()
 }
 function playQueue(items,n=0,offset=0){if(!items.length)return toast('Seleção vazia.');close();queue=items.slice();begin(n,offset)}
@@ -730,6 +732,7 @@ function form(title,fields,ok){
 }
 let flowMode=false,results=[]
 async function act(a,v,b){
+ if(profile&&a.endsWith('600'))return actions600(a,v,b)
  if(profile&&a==='k300')return action300(v,b)
  const t=byId.get(v)
  if(profile&&act120(a,v,b))return
@@ -760,7 +763,7 @@ async function act(a,v,b){
  }
  if(profile&&actions30(a,v,b))return
  if(a==='account')return account()
- if(a==='switch'||a==='exit'){saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
+ if(a==='switch'||a==='exit'){colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
  if(a==='sync'){
  const r=await call('sync');if(r.busy)return toast('Sincronização em andamento.')
  await openProfile(profile);return toast(r.count+' faixas encontradas.')
@@ -799,7 +802,7 @@ async function act(a,v,b){
   })
  }
  if(a==='mixQueue'){queue=queue.slice(0,pos+1).concat(shuffle(queue.slice(pos+1)));return showQueue()}
- if(a==='append'){close();if(!current)return playQueue([t]);queue.push(t);return toast('Adicionada à fila.')}
+ if(a==='append'){close();if(!current)return playQueue([t]);queue.push(t);refresh503();return island600('Adicionada à fila')}
  if(a==='output30'){
   if(confirm('Trocar a saída neste aparelho? A página será recarregada e a reprodução será interrompida.')){
    localStorage.setItem('music-output',nativePlayback?'studio':'native');location.reload()
@@ -812,7 +815,7 @@ async function act(a,v,b){
  sleep60(m)
  if(onlineMode)await persist('settings',opts);return close()
  }
- if(a==='repeat'){repeat=(repeat+1)%3;b.textContent=['Sem repetição','Repetir faixa','Repetir fila'][repeat];return}
+ if(a==='repeat'){repeat=(repeat+1)%3;repeat600();b.textContent=['Sem repetição','Repetir faixa','Repetir fila'][repeat];return}
  if(a==='stage')return stage()
  if(a==='stageFull')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
  if(a==='vinyl'){opts.vinyl=!opts.vinyl;if(onlineMode&&!privateM)persist('settings',opts).catch(()=>{});return stage()}
@@ -925,16 +928,19 @@ async function analyze30(t){
   for(let i=lag;i<beats.length;i++)n+=beats[i]*beats[i-lag]
   if(n>score){score=n;tempo=Math.round(6000/lag)}
  }
+ const wave600=[]
  for(let x=0;x<600;x++){
   let peak=0
   for(let i=Math.floor(x*signal.length/600);i<(x+1)*signal.length/600;i++)peak=Math.max(peak,Math.abs(signal[i]))
-  brush.fillRect(x,55-peak*54,1,peak*108)
+  wave600.push(peak);brush.fillRect(x,55-peak*54,1,peak*108)
  }
+ if(!privateM){if(waves600.size>=24)waves600.delete(waves600.keys().next().value);waves600.set(t.id,wave600)}
  if(me.owner&&tempo&&!t.bpm){const save=document.createElement('button');save.textContent='Salvar BPM estimado';save.onclick=async()=>{try{Object.assign(t,await call('enrich',{id:t.id,data:{bpm:tempo}}));save.remove()}catch(err){toast(err.message)}};d.append(save)}
  d.querySelector('#estimate').textContent=fmt(data.duration)+' · '+(tempo?'Cerca de '+tempo+' BPM':'Sem pulso definido')+(current===t?' · Toque na onda para avançar':'')
  canvas.onclick=e=>{if(current===t)audio.currentTime=data.duration*e.offsetX/canvas.clientWidth}
 }
 function recordShop(name){
+ top600('records');page95('records',name)
  close();view='records';arg=name||'';window.scrollTo(0,0)
  const albums=new Map()
  for(const t of tracks){
@@ -947,7 +953,7 @@ function recordShop(name){
   const t=items[0]
   main.innerHTML=btn('records','← Discos')+'<section class="album50"><button class="flip50" data-a="flip50">'+cover(t)+'<span hidden>'+esc([t.composer,t.label,t.producer,t.year].filter(Boolean).join(' · ')||'Sem créditos adicionais')+'</span></button><div><small>ÁLBUM</small><h1>'+esc(t.album||'Singles')+'</h1>'+btn('artist50',t.artist||'Artista',t.artist)+'<p>'+esc([t.year,items.length+' faixas',fmt(items.reduce((s,i)=>s+(+i.duration||0),0))].filter(Boolean).join(' · '))+'</p>'+row(btn('play','▶ Ouvir disco',0,'hot')+btn('random','Embaralhar'))+'</div></section>'+list(items)
  }else{
-  main.innerHTML='<span class="eyebrow">HUB CITY / PRAÇA</span><h1>Loja de discos</h1><p>Explore os álbuns da sua biblioteca. Nenhuma compra é necessária.</p>'+row(btn('scores30','Trilhas do Symples Play')+btn('group','Artistas','artist'))+'<div class="bins30">'+[...albums].map(([k,items])=>'<button data-a="album30" data-v="'+esc(k)+'">'+cover(items[0])+'<b>'+esc(items[0].album||'Singles')+'</b><small>'+esc(items[0].artist)+' · '+items.length+' faixas</small></button>').join('')+'</div>'
+  main.innerHTML='<h1>Álbuns</h1>'+row(btn('scores30','Trilhas do Symples Play')+btn('group','Artistas','artist'))+'<div class="bins30">'+[...albums].map(([k,items])=>'<button data-a="album30" data-v="'+esc(k)+'">'+cover(items[0])+'<b>'+esc(items[0].album||'Singles')+'</b><small>'+esc(items[0].artist)+' · '+items.length+' faixas</small></button>').join('')+'</div>'
  }
 }
 function actions30(a,v,b){

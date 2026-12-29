@@ -4,10 +4,10 @@
   const hubToken=c.req.header("X-Hub-Token")
   if(hubToken){
     if(!/^(manage|music|sync|done|profile|edit|remove|revoke|correct|family|style|lookup|city|images|art|batch6)$/.test(op)||hubToken.length>8192)return error("Operação inválida",403)
-    const proof=await fetch("https://hubsymples-central.vercel.app/api/system_handler?action=media-owner",{
-      method:"POST",headers:{Authorization:"Bearer "+hubToken},redirect:"error",signal:AbortSignal.timeout(9000)
-    }).then(async r=>r.ok&&(await r.json<{mediaOwner:boolean}>()).mediaOwner===true).catch(()=>false)
-    if(!proof)return error("Sessão do proprietário não confirmada",403)
+    const proof=await verifyMediaSession600(hubToken)
+    if(proof===401)return error("Sessão expirada",401)
+    if(proof===403)return error("Use a conta verificada do proprietário do Hub Central.",403)
+    if(proof!==200)return c.json({error:"Verificação do Hub indisponível. Tente novamente em instantes."},proof===429?429:503)
     device={id:"hub-owner",owner:1}
   }
   if(idAction){
