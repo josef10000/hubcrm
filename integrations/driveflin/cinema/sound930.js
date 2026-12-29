@@ -67,7 +67,54 @@ function sound930(v, item) {
     }
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
   }
+  // A seek can take seconds on Drive. Buffer decoded samples while the video seeks.
+  let held = false,
+    initializing = unsupported,
+    canStart = false,
+    timeout,
+    waiting = false;
+  const note = document.createElement("output");
+  note.className = "buffer931";
+  note.textContent = "Sincronizando áudio…";
+  note.hidden = true;
+  box.append(note);
+  function hold() {
+    if (
+      signal.aborted ||
+      held ||
+      v.paused ||
+      v.ended ||
+      canStart ||
+      (!initializing && !active)
+    )
+      return;
+    held = true;
+    if (active && !job) {
+      restart();
+      if (!held) return;
+    }
+    note.hidden = false;
+    v.pause();
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      if (held) {
+        initializing = false;
+        fail();
+      }
+    }, 20000);
+  }
+  function release() {
+    clearTimeout(timeout);
+    note.hidden = true;
+    if (!held) return;
+    held = false;
+    if (!signal.aborted && v.isConnected && !v.ended)
+      v.play().catch(() => {
+        if (!signal.aborted) status("Toque para retomar.", true);
+      });
+  }
   function stop() {
+    canStart = false;
     version++;
     job?.return?.().catch(() => {});
     job = null;
@@ -81,6 +128,8 @@ function sound930(v, item) {
     stop();
     active = null;
     if (v.native930) v.native930.gain.value = 1;
+    initializing = false;
+    release();
     status("Áudio do navegador");
   }
   function fail() {
@@ -93,8 +142,9 @@ function sound930(v, item) {
   }
   function restart() {
     stop();
-    if (!active || v.paused || v.ended || v.seeking || v.readyState < 2) return;
+    if (!active || v.ended || (v.paused && !held)) return;
     if (ctx.state !== "running") {
+      release();
       status("Toque em Ativar som para liberar o áudio.", true);
       return;
     }
@@ -108,15 +158,54 @@ function sound930(v, item) {
     const it = (job = track.sink.buffers(
       Math.max(0, v.currentTime - offset - 0.15),
     ));
-    let next = 0;
-    for await (const { buffer, timestamp } of it) {
+    let next = -Infinity;
+    // Pre-roll protects the first spoken syllables against HTTP range latency.
+    const early = [];
+    while (true) {
+      const { value: frame, done } = await it.next();
+      if (done) break;
       if (token !== version) return;
-      while (timestamp + offset - v.currentTime > 1.2 * rate) {
-        await new Promise((r) => setTimeout(r, 70));
+      const { timestamp, buffer } = frame;
+      if (timestamp + offset + buffer.duration < v.currentTime - 0.04) continue;
+      early.push(frame);
+      if (
+        timestamp + offset + buffer.duration >= v.currentTime + 0.32 ||
+        early.length >= 40
+      )
+        break;
+    }
+    if (token !== version) return;
+    if (!early.length) {
+      fail();
+      return;
+    }
+    canStart = true;
+    release();
+    async function* frames() {
+      yield* early;
+      yield* it;
+    }
+    for await (const { buffer, timestamp } of frames()) {
+      if (token !== version) return;
+      while (
+        v.seeking ||
+        waiting ||
+        v.paused ||
+        v.readyState < 2 ||
+        timestamp + offset - v.currentTime > 1.2 * rate
+      ) {
+        await new Promise((r) =>
+          setTimeout(r, v.seeking || waiting || v.paused ? 12 : 60),
+        );
         if (token !== version) return;
       }
       const now = ctx.currentTime;
-      const target = now + (timestamp + offset - v.currentTime) / rate;
+      const latency = Math.min(
+        0.15,
+        (ctx.outputLatency || 0) + (ctx.baseLatency || 0),
+      );
+      const target =
+        now + (timestamp + offset - v.currentTime) / rate - latency;
       const when = Math.abs(target - next) < 0.045 ? next : target;
       const trim = Math.max(0, (now - when) * rate);
       if (trim >= buffer.duration) continue;
@@ -170,6 +259,7 @@ function sound930(v, item) {
   }
   function use(t) {
     graph();
+    initializing = false;
     active = t;
     v.native930.gain.value = 0;
     status(
@@ -250,9 +340,36 @@ function sound930(v, item) {
       });
     }
   }
-  for (const ev of ["pause", "waiting", "seeking", "ended", "emptied"])
-    on(ev, stop);
-  for (const ev of ["playing", "seeked", "ratechange"]) on(ev, restart);
+  on("pause", () => {
+    if (!held && v.paused) stop();
+  });
+  on("waiting", () => {
+    waiting = true;
+    if (canStart && !v.seeking) restart();
+  });
+  on("seeking", () => {
+    waiting = true;
+    restart();
+  });
+  on("seeked", () => {
+    waiting = false;
+    if (!v.paused)
+      setTimeout(() => {
+        if (!v.seeking && v.readyState >= 3) hold();
+      }, 40);
+  });
+  on("playing", () => {
+    waiting = false;
+    if (held && !v.paused) {
+      held = false;
+      note.hidden = true;
+      clearTimeout(timeout);
+    }
+    if (active && !job) restart();
+    if (initializing || (active && ctx.state === "running")) hold();
+  });
+  for (const e of ["ended", "emptied"]) on(e, stop);
+  on("ratechange", restart);
   on("volumechange", volume);
   on("loadedmetadata", () => {
     for (const track of Array.from(v.audioTracks || []))
@@ -262,14 +379,20 @@ function sound930(v, item) {
       }
   });
   if (unsupported || !item.audioCodec || label === "unknown")
-    auto().catch(() => {
-      if (unsupported) fail();
-    });
+    auto()
+      .catch(() => {
+        if (unsupported) fail();
+      })
+      .finally(() => {
+        initializing = false;
+        if (!active) release();
+      });
   v.audioPanel930 = panel;
   v.nativeAudio930 = native;
   const before = cleanup;
   cleanup = () => {
     life.abort();
+    clearTimeout(timeout);
     stop();
     input?.dispose();
     out?.disconnect();
