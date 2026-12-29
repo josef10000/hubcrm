@@ -1,6 +1,13 @@
 import { it, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { copyVerified, confirmed, part } from "./seedTransfer";
+import {
+  pairFiles,
+  checkCaption,
+  subtitleName,
+  copyVerified,
+  confirmed,
+  part,
+} from "./seedTransfer";
 const bytes = new Uint8Array(part + 16).fill(11);
 const file = {
   name: "Test.mkv",
@@ -66,4 +73,26 @@ it("never authorize cleanup on inconsistent metadata", () => {
     expect(() =>
       confirmed(file, hash, { ...record, ...diff }, "cinema"),
     ).toThrow();
+});
+it("identifica o par em qualquer ordem", () => {
+  const sub = { ...file, name: "Outra.pt-BR.srt" };
+  for (const pair of [
+    [file, sub],
+    [sub, file],
+  ])
+    expect(pairFiles(pair)).toEqual({ video: file, subtitle: sub });
+  expect(pairFiles([file]).subtitle).toBeUndefined();
+  for (const invalid of [[sub], [file, file], [file, sub, sub]])
+    expect(() => pairFiles(invalid)).toThrow();
+  expect(subtitleName(file.name, sub.name)).toBe("Test.pt-BR.srt");
+  expect(subtitleName("A.B.mp4", "legenda.VTT")).toBe("A.B.vtt");
+});
+it("verifica tempos e cabeçalho", () => {
+  const test = (s: string, n = "a.srt") =>
+    checkCaption(new TextEncoder().encode(s), n);
+  const cue = "00:00:01,000 --> 00:00:02,000\nTeste";
+  test(cue);
+  test("WEBVTT\n\n" + cue.replaceAll(",", "."), "a.vtt");
+  expect(() => test(cue, "a.vtt")).toThrow();
+  expect(() => test("<html>Expired</html>")).toThrow();
 });

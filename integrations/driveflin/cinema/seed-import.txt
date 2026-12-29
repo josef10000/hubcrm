@@ -5,7 +5,7 @@
     let src:URL
     try{src=new URL(String(body.link))}catch{return error("Cole um link direto do Seedr.")}
     if(src.protocol!=="https:"||src.username||src.password||src.port||src.hash||
-       !/^nw[0-9]+\.seedr\.cc$/.test(src.hostname)||!/^\/ff_get\/\d+\/\d+\/[^/]+$/i.test(src.pathname)||
+       !/^[a-z]{2}[0-9]{1,4}\.seedr\.cc$/.test(src.hostname)||!/^\/ff_get\/\d+\/\d+\/[^/]+$/i.test(src.pathname)||
        !src.searchParams.get("st")||!/^\d{10}$/.test(src.searchParams.get("e")||"")||src.href.length>4096)
       return error("Use o endereço HTTPS de download do Seedr.")
     if(Number(src.searchParams.get("e"))*1000<=Date.now())return error("Link expirado. Copie um novo endereço.")
@@ -27,9 +27,12 @@
     let name=""
     try{name=decodeURIComponent(src.pathname.split('/').at(-1)||'')}catch{}
     const type=bytes[0]===26&&bytes[1]===69&&bytes[2]===223&&bytes[3]===163?"mkv":String.fromCharCode(...bytes.slice(4,8))==="ftyp"?"mp4":""
-    if(!type||!name.toLowerCase().endsWith("."+type)||/[\x00-\x1f/\\]/.test(name))return error("Escolha um vídeo MKV ou MP4 válido.")
+    const subtitle=/\.(srt|vtt)$/i.test(name)
+    if(subtitle&&(size>5000000||type||bytes.includes(0)))return error("Use legendas SRT ou VTT de até 5 MB.")
+    if(!subtitle&&(!type||!name.toLowerCase().endsWith("."+type))||/[\x00-\x1f/\\]/.test(name))return error("Escolha MP4, MKV, SRT ou VTT.")
     const library=await q("SELECT FolderId folder,Id id FROM Libraries WHERE lower(CollectionType)='movies' ORDER BY Id LIMIT 1").first<any>()
     if(!library)return error("Configure a biblioteca de filmes.")
+    if(subtitle)return c.json({size,etag,name,folder:library.folder,matches:[]})
     const rows=await q("SELECT FileId id FROM Items WHERE LibraryId=? AND Type='Movie' AND Size=? LIMIT 5",library.id,size).all()
     const matches:any[]=[]
     if(rows.results.length){
@@ -46,7 +49,7 @@
        const meta=await dir.json<any>()
        parent=meta.trashed?null:meta.parents?.[0]
       }
-      if(parent===library.folder)matches.push({id:file.id,hash:file.sha256Checksum})
+      if(parent===library.folder)matches.push({id:file.id,hash:file.sha256Checksum,name:file.name,folder:file.parents[0]})
      }
     }
     return c.json({size,etag,name,folder:library.folder,matches})

@@ -14,10 +14,10 @@ const mf=new Miniflare({modules:true,scriptPath:resolve(process.argv[2]),compati
   if(token!=='Bearer demo-owner')return new Reply('',{status:403})
   return Reply.json({mediaOwner:true})
  }
- if(url.hostname==="nw30.seedr.cc"){
+ if(["nw30.seedr.cc","de23.seedr.cc"].includes(url.hostname)){
   const n=r.headers.get('Range')==="bytes=0-15"?16:1024
   const bytes=new Uint8Array(n)
-  bytes.set([26,69,223,163])
+  if(url.pathname.endsWith(".srt"))bytes.fill(49);else bytes.set([26,69,223,163])
   return new Reply(bytes,{status:206,headers:{"content-length":String(n),"content-range":"bytes 0-"+(n-1)+"/1024",etag:'"stable"'}})
  }
  if(url.hostname==='oauth2.googleapis.com')return Reply.json({access_token:'demo',expires_in:3600})
@@ -48,6 +48,10 @@ try{
  const info=await r.json()
  assert.equal(r.status,200,JSON.stringify(info))
  assert.equal(info.folder,'folder')
+ const de=link.replace("nw30","de23")
+ assert.equal((await testSeed({link:de})).status,200)
+ assert.equal((await testSeed({link:de.replace('.mkv','.srt')})).status,200)
+ assert.equal((await testSeed({link:de.replace("seedr.cc","seedr.cc.invalid")})).status,400)
  assert.equal(info.size,1024)
  const part=await testSeed({probe:false,size:1024,etag:info.etag})
  assert.equal((await part.arrayBuffer()).byteLength,1024)

@@ -6,7 +6,7 @@ export type SeedFile = {
   size: number;
   folder: string;
   etag: string;
-  matches: { hash: string; id: string }[];
+  matches: { hash: string; id: string; name: string; folder: string }[];
 };
 export const part = 4 * 1024 * 1024;
 export async function copyVerified(
@@ -48,4 +48,43 @@ export function confirmed(
   )
     throw Error("Cópia não confirmada. Mantenha o original no Seedr.");
   return record.id;
+}
+
+export function pairFiles(files: SeedFile[]) {
+  const videos = files.filter((f) => /\.(mp4|mkv)$/i.test(f.name));
+  const subtitles = files.filter((f) => /\.(vtt|srt)$/i.test(f.name));
+  if (
+    videos.length !== 1 ||
+    subtitles.length > 1 ||
+    files.length !== 1 + subtitles.length
+  )
+    throw Error(
+      "Use um vídeo MP4 ou MKV e, se quiser, uma legenda SRT ou VTT.",
+    );
+  return { video: videos[0], subtitle: subtitles[0] };
+}
+export function subtitleName(video: string, subtitle: string) {
+  const stem = video.replace(/\.[^.]+$/, "");
+  const base = subtitle.replace(/\.[^.]+$/, "");
+  const suffix =
+    base === stem
+      ? ""
+      : base.match(
+          /(?:\.(?:pt|por|en|eng|es|spa|it|ita|fr|fra|de|deu|ja|jpn|zh|zho|ko|kor|ru|rus)(?:[-_][a-z]{2})?)?(?:\.forced)?$/i,
+        )?.[0] || "";
+  return (
+    stem + suffix + subtitle.slice(subtitle.lastIndexOf(".")).toLowerCase()
+  );
+}
+export function checkCaption(bytes: Uint8Array, name: string) {
+  const text = new TextDecoder().decode(bytes);
+  if (
+    bytes.length > 5000000 ||
+    text.includes("\0") ||
+    (/\.vtt$/i.test(name) && !/^WEBVTT(?:\s|$)/.test(text)) ||
+    !/^\s*(?:\d+:)?\d{2}:\d{2}[,.]\d{3}\s+-->\s+(?:\d+:)?\d{2}:\d{2}[,.]\d{3}/m.test(
+      text,
+    )
+  )
+    throw Error("Legenda inválida. Confira os tempos e o formato SRT ou VTT.");
 }
