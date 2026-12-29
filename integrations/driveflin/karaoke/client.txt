@@ -207,14 +207,15 @@ const free = (x) =>
     .every((id) => s.people.some((p) => p.id === id && p.online && !p.away)) &&
   x.approved &&
   (!x.duet || x.accepted);
-function next() {
+function next(preview=false) {
   const q = s.queue.filter(free);
   const rank = (x) => s.history.findIndex((y) => y.owner === x.owner && (!x.family&&!y.family || x.name===y.name));
-  return s.fair
+  const ordered = s.fair
     ? q.sort(
         (a, b) => (rank(b) < 0 ? 999 : rank(b)) - (rank(a) < 0 ? 999 : rank(a)),
-      )[0]
-    : q[0];
+      )
+    : q;
+  return preview===true?ordered.slice(0,3):ordered[0];
 }
 function mobile() {
   root.innerHTML = `<section class="hero" id="live"></section><nav id="tabs"></nav><div id="panel"></div>`;
@@ -558,6 +559,11 @@ function updateStage() {
     (active ? "" : btn("enable", "Ativar som"));
   $("info").innerHTML =
     `<h2>${c ? title(c) : s.history.length ? "Intervalo" : "Boas-vindas"}</h2><p>${esc(c?.title)}</p><p>${n ? "A seguir · " + title(n) : s.closed?"Pedidos pausados":"Fila aberta"}</p><p>${esc(s.challenge)} ${esc(s.chosen)}</p>${s.error || ""}`;
+  const following=next(true).slice(1)
+  if(following.length&&!s.blind){
+    const names=following.map(title).join(" · ")
+    $("info").innerHTML+='<small style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Depois · '+names+'</small>'
+  }
   if (c?.duration)
     $("info").innerHTML +=
       '<progress style="width:100%" max="' +

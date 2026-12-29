@@ -31,7 +31,7 @@ try{
   await page.click('nav [data-a=new50]')
   await page.waitForTimeout(250)
   const panel=page.locator('.create95[open]')
-  assert.equal(await panel.locator('.choices95 svg').count(),5)
+  assert.deepEqual(await panel.locator('.choices95 button').evaluateAll(bs=>bs.map(b=>b.dataset.a)),['create','smart50','karaoke200','dj50','blend50','import'])
   assert.ok(await panel.evaluate(d=>d.scrollWidth<=d.clientWidth))
   if(process.env.SNAP)await page.screenshot({path:'/tmp/create'+width+'.jpg'})
   await panel.locator('[data-a=create]').click()

@@ -932,6 +932,69 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
 }
 
 /* Ambient 600 */
+body[data-theme=obsidian]{--base:#0b0c0f;--personal:#e9d9bd!important;--accent:#e9d9bd;background:linear-gradient(145deg,#1d1d21,#090a0c 58%) fixed!important}
+body[data-theme=midnight]{--base:#0b1022;--personal:#b4caff!important;--accent:#b4caff;background:radial-gradient(ellipse at 80% 0,#293554,transparent 65%),#090f21!important;background-attachment:fixed!important}
+body[data-theme=vinyl]{--base:#18120f;--personal:#ffc592!important;--accent:#ffc592;background:radial-gradient(ellipse at 10% 0,#422d22,transparent 64%),#140e0c!important;background-attachment:fixed!important}
+body[data-theme=crystal]{--base:#0c171e;--personal:#b7f2e8!important;--accent:#b7f2e8;background:radial-gradient(ellipse at 85% 0,#28434a,transparent 70%),linear-gradient(130deg,#101220,#10202a) fixed!important}
+body:is([data-theme=crystal],[data-theme=midnight],[data-theme=vinyl],[data-theme=obsidian]) :is(header,footer,nav){background:color-mix(in srgb,var(--base) 78%,transparent)!important}
+body[data-theme=crystal]:not(.eco600) :is(footer,header,dialog){backdrop-filter:blur(22px) saturate(128%)}
+body[data-theme=crystal] :is(.album600,.feature50){background:#ffffff06;border-radius:18px;box-shadow:inset 0 0 0 1px #ffffff0d}
+.themes600 [data-v=midnight]{background:linear-gradient(135deg,#253d7a,#131729)}
+.themes600 [data-v=vinyl]{background:linear-gradient(135deg,#854828,#25130f)}
+.themes600 [data-v=obsidian]{background:linear-gradient(135deg,#34343a,#090a0c)}
+.themes600 [data-v=crystal]{background:linear-gradient(135deg,#335d68,#192536)}
+.home50 .album600 .cover{box-shadow:0 10px 22px #0003}
+.home50 .picks60>div{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-block:4px}
+.home50 .picks60>div>button{flex:1 0 clamp(150px,17vw,240px);scroll-snap-align:start;min-height:74px;border:1px solid #ffffff0d}
+.home50 .picks60 [data-a=mix2000]{background:linear-gradient(120deg,#65342f,#292139)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not(.eco600) .album600 .cover{transition:transform .24s ease,box-shadow .24s}
+ body:not(.eco600) .album600:hover .cover{transform:translateY(-3px);box-shadow:0 13px 30px #0005}
+}
+.builder2000{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:18px}
+.builder2000 label,.choice2000{font-size:.84rem;color:#d4d4dc;min-width:0}
+.builder2000 select,.choice2000 select{display:block;width:100%;min-height:44px;border-radius:12px;padding:8px;margin-top:6px;background:#25252e;color:white;border:1px solid #ffffff18}
+.builder2000 input[type=checkbox]{width:18px;vertical-align:middle;accent-color:var(--personal)}
+.mix2000 output{font-weight:650}
+.preview2000{margin:12px 0;max-height:27dvh;overflow:auto}
+.preview2000>div{display:flex;align-items:center;gap:12px;padding-block:6px}
+.preview2000 .cover{width:40px;height:40px;flex:none}
+.preview2000 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview2000 small,.back2000 small{display:block;color:#c5c1c3}
+.report2000 details{padding:14px 0;border-top:1px solid #ffffff13}
+.report2000 summary{cursor:pointer;font-weight:600}
+dialog.stage.vinyl .record60 .cover{animation-duration:var(--rpm2000,1.8s)}
+dialog.stage.vinyl.still2000 .record60 :is(.cover,i),dialog.stage.vinyl.still2000 .record60:after{animation:none!important}
+dialog.stage.vinyl[data-light=amber]{background:radial-gradient(ellipse at 35% 10%,#774026,#130c0b 78%)}
+dialog.stage.vinyl[data-light=blue]{background:radial-gradient(ellipse at 72% 0,#322671,transparent 75%),linear-gradient(150deg,#162939,#090811)}
+dialog.stage.vinyl[data-light=wood]{background:repeating-linear-gradient(94deg,#ffffff03 0 2px,transparent 2px 9px),linear-gradient(130deg,#4f3224,#201711)}
+dialog.stage.vinyl[data-light=black]{background:#030303}
+dialog.stage .choice2000{display:inline-block;max-width:100%;margin:8px;text-align:left}
+.vinyl .jacket60{position:relative;cursor:pointer}
+.back2000{display:none;padding:7%;background:linear-gradient(145deg,#422c25,#13111a);text-align:left;line-height:1.5;overflow:auto;overflow-wrap:anywhere}
+.flip2000 .back2000{display:block;position:absolute;inset:0;border-radius:8px;box-shadow:0 14px 38px #0006}
+.flip2000>.cover{visibility:hidden}
+.back2000 small{margin:4px 0 12px}
+.back2000 div{font-size:clamp(12px,1vw,16px);padding:5px 0;border-top:1px solid #ffffff18}
+dialog.stage.room152 .verses151 button{font-size:calc(1em * var(--text2000,1))}
+dialog.stage.room152.contrast2000 .verses151 button{color:#ecebf1}
+dialog.stage.room152.contrast2000 .verses151 button[aria-current]{background:#fff;color:#111;text-shadow:none}
+dialog.night2000[open]{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100dvh;margin:0;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ambient0) 33%,black),#050508 73%);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:calc(22px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));text-align:center;overflow:auto}
+.night2000 time{font-size:clamp(38px,10dvh,100px);font-variant-numeric:tabular-nums;letter-spacing:-.055em;font-weight:300}
+.night2000 .cover{width:min(62vw,34dvh);height:min(62vw,34dvh);border-radius:6%;box-shadow:0 20px 60px #0007}
+.night2000 h2,.night2000 p{margin:0;overflow-wrap:anywhere}
+.night2000 progress{width:min(390px,86%);height:6px;accent-color:var(--personal)}
+.night2000 .row{justify-content:center}
+.k300 .draw2000{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:12px}
+.k300 .draw2000 button{background:linear-gradient(120deg,#713e38,#493254);padding-inline:18px;color:white}
+.k300 .draw2000 small{color:#bab9c3}
+.k300 .tiles300 article{border-radius:16px;border:1px solid #ffffff12;background:linear-gradient(155deg,#ffffff09,transparent)}
+.k300 .tiles300 article img{border-radius:11px}
+@media(max-width:580px){
+ .k300 :is(.sub400,.ktabs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:start;scroll-snap-type:x proximity}
+ .k300 :is(.sub400,.ktabs) button{flex:none;scroll-snap-align:start;white-space:nowrap}
+ .mix2000 .row button{font-size:.83rem}
+}
 @property --ambient0{syntax:"<color>";inherits:true;initial-value:#623a28}
 @property --ambient1{syntax:"<color>";inherits:true;initial-value:#3a213c}
 @property --ambient2{syntax:"<color>";inherits:true;initial-value:#27233a}

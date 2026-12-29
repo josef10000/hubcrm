@@ -310,9 +310,26 @@ async function room300(k, mode, session) {
       );
   }
 }
+function roulette2000(k,reset=false){
+ if(!k.rows?.length)return toast('Escolha um repertório primeiro.')
+ const uniqueVideos=new Map()
+ k.rows.forEach((x,i)=>{if(x.video)uniqueVideos.set(x.video,i)})
+ if(reset||!k.draw2000)k.draw2000=new Set()
+ const options=[...uniqueVideos.keys()].filter(id=>!k.draw2000.has(id))
+ if(!options.length){
+  if(!uniqueVideos.size)return toast('Sem vídeos disponíveis.')
+  return modal('<h2>Rodada completa</h2><p>Todos os vídeos desta seleção já saíram.</p>'+kb('restart2000','Começar outra rodada','hot'))
+ }
+ const video=options[Math.floor(Math.random()*options.length)]
+ k.draw2000.add(video)
+ const index=uniqueVideos.get(video),track=k.rows[index]
+ const d=modal('<small>ROLETA · '+(options.length-1)+' restantes</small><h2>'+esc(track.title)+'</h2><p>'+esc(track.channel||'Karaokê')+'</p>'+row(kb('play:'+index,'Ensaiar','hot')+(k.s?kb('send:'+index,'Adicionar à fila'):'')+kb('draw2000','Sortear novamente')))
+ d.addEventListener('click',e=>{if(e.target.closest('[data-v^="send:"]'))d.close()})
+}
 function cards300(k, items) {
   k.rows = items;
   return (
+    (items.length>1?'<div class="draw2000">'+kb('draw2000','Roleta musical')+'<small>Sem repetir nesta rodada</small></div>':'')+
     '<div class="tiles300">' +
     items
       .map(
@@ -584,6 +601,7 @@ async function action300(value) {
     i = Number(id),
     x = k.rows[i],
     d = k.data;
+  if(a==='draw2000'||a==='restart2000')return roulette2000(k,a==='restart2000')
   if (Object.hasOwn(tabs300, a)) return go300(a);
   if(a==="more400"){k.limit400=(k.limit400||12)+12;return go300("stats")}
  if(["calendar","change","cancel"].includes(a)){
