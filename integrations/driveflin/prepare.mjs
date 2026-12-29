@@ -265,11 +265,11 @@ writeFileSync(
   read("src/sync.ts")
     .replace(
       "WHERE TmdbId IS NULL AND",
-      "WHERE (TmdbId IS NULL OR (TmdbId='-1' AND NOT ?)) AND",
+      "WHERE (TmdbId IS NULL OR (TmdbId='-1' AND (?=0 OR NOT EXISTS (SELECT 1 FROM Config WHERE Key='CinemaRetry:'||Items.Id AND CAST(Value AS INTEGER)>?)))) AND",
     )
     .replace(
       'LIMIT 50").all()',
-      'ORDER BY TmdbId IS NULL DESC LIMIT 10").bind(env.CINEMA_INCREMENTAL ? 1 : 0).all()',
+      'ORDER BY TmdbId IS NULL DESC, DateCreated DESC LIMIT 8").bind(env.CINEMA_INCREMENTAL ? 1 : 0,Date.now()).all()',
     )
     .replace(
       /\/\/ Fallback if details fail[^]*?row.Id\).run\(\);/,
@@ -338,6 +338,25 @@ writeFileSync(
 
 // Fail closed on partial scans. Keep a bounded audit trail without Drive paths.
 const scan = read("src/sync.ts")
+  .replace(
+    String.raw`if (!name.match(/\.(mp4|mkv|avi|webm|m4v|mov|wmv)$/i)) continue;`,
+    String.raw`name = name.trim();
+        const mime = item.shortcutDetails?.targetMimeType || item.mimeType || "";
+        if (!/\.(mp4|mkv|avi|webm|m4v|mov|wmv)$/i.test(name) && !mime.startsWith("video/")) continue;`,
+  )
+  .replace("  // Background TMDB Metadata Enrichment", `  return {success:true}
+}
+async function enrichCinema(env:any){
+  if(!env.TMDB_API_KEY)return`)
+  .replace('await env.DB.prepare("UPDATE Items SET TmdbId = ? WHERE Id = ?").bind("-1", row.Id).run();',`await env.DB.batch([
+              env.DB.prepare("UPDATE Items SET TmdbId='-1' WHERE Id=?").bind(row.Id),
+              env.DB.prepare("INSERT OR REPLACE INTO Config VALUES(?,?)").bind("CinemaRetry:"+row.Id,String(Date.now()+86400000))
+            ]);`)
+  .replaceAll("WHEN Items.TmdbId IS NULL THEN excluded.Name","WHEN Items.TmdbId IS NULL OR Items.TmdbId='-1' THEN excluded.Name")
+  .replace("                  row.Id\n                ).run();",`                  row.Id
+                ).run();
+                env.report.matched=(env.report.matched||0)+1;`)
+
   .replace("const gdrive = new GoogleDrive(env);","const gdrive = env.deltaDrive;")
   .replace("seenIds.push(rowId);\n        pending.push", "seenIds.push(rowId);\n        if(env.dirty40&&!env.dirty40.has(fileId))continue;\n        pending.push")
   .replace("SELECT Id FROM Items WHERE LibraryId", "SELECT Id,FileId FROM Items WHERE LibraryId")
@@ -367,7 +386,7 @@ const scan = read("src/sync.ts")
   );
 if (
   scan.includes("console.error(`Error syncing") ||
-  !scan.includes("env.report.seen") || !scan.includes("env.dirty40")
+  !scan.includes("env.report.seen") || !scan.includes("env.dirty40") || !scan.includes('mime.startsWith("video/")') || !scan.includes("function enrichCinema")
 )
   throw Error("Revisar sincronização");
 writeFileSync(
@@ -375,6 +394,7 @@ writeFileSync(
   scan + cinemaFile("drive-delta.ts") + cinemaFile("drive-delta.ts")
     .replaceAll("CinemaFolder40","MusicXFolder40").replaceAll("CinemaChanges32","MusicChanges15")
     .replace("function driveDelta","function musicDelta")
+    .replace("||previous.playIndex!==3","").replace("playIndex:3,","")
     .replace(/const libraries=.*/, "const libraries=[{FolderId:musicRoot}]") + musicFile("sync.ts.txt") +
     `
 export async function runSync(env:any){
@@ -388,6 +408,7 @@ export async function runSync(env:any){
   if(!delta.skip)await scanCinema({...env,report,deltaDrive,dirty40:delta.dirty,confirmedGone:delta.removed})
   else Object.assign(report,{unchanged:true})
   await delta.commit()
+  await enrichCinema({...env,report})
   await db.prepare("INSERT OR REPLACE INTO Config VALUES('CinemaSuccess',?)").bind(String(Date.now())).run();
   report.ok=true;
   return {success:true};
@@ -405,13 +426,24 @@ writeFileSync(
   "wrangler.toml",
   read("wrangler.toml").replace(
     "[[d1_databases]]",
-    '[browser]\nbinding = "BROWSER54"\n[triggers]\ncrons = ["17 */6 * * *","*/15 * * * *"]\n\n[[d1_databases]]',
+    '[browser]\nbinding = "BROWSER54"\n[triggers]\ncrons = ["17 */6 * * *","*/15 * * * *","8,18,28,38,48,58 * * * *"]\n\n[[d1_databases]]',
   ),
 );
 // Distinguish upstream errors from a valid response with no matching title.
 writeFileSync(
   "src/tmdb.ts",
-  read("src/tmdb.ts").replace(
+  read("src/tmdb.ts")
+    .replace("let str = rawTitle;", String.raw`let str = rawTitle.replace(/_/g," ");
+  // Discard release-group and audio tags after the year, preserving numbered sequels.
+  const release = str.match(/^(.+?[. (\[-])((?:19|20)\d{2})(?=[. )\]_-])/);
+  if(release && /[a-zÀ-ÿ0-9]/i.test(release[1]) && !/(?:19|20)\d{2}\b/.test(str.slice(release[0].length)))str=release[1]+release[2];
+  str=str.replace(/\b\d+(?:[.,]\d+)?\s*(?:MB|GB|GiB|MiB)\b/gi," ");`)
+    .replace("const best = data.results[0];",`const normalized=(s:string)=>String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      const candidates=data.results.filter((x:any)=>!year||String(x.release_date||x.first_air_date||'').startsWith(year+"-"));
+      const exact=candidates.filter((x:any)=>[x.title,x.original_title,x.name,x.original_name].some(t=>t&&normalized(t)===normalized(query)));
+      const best=exact.length===1?exact[0]:year&&candidates.length===1?candidates[0]:null;
+      if(!best)return null;`)
+    .replace(
     /console.warn\("Falha na consulta TMDB"\);/g,
     'throw Error("Falha na consulta TMDB");',
   ),
@@ -426,6 +458,10 @@ async function scheduled9(rawEnv:Bindings,cron:string){
  const env=await connectedEnv(rawEnv);
  if(!env.GDRIVE_REFRESH_TOKEN)return;
  await cinemaSchema(env.DB);
+ if(cron==="8,18,28,38,48,58 * * * *"){
+  await runSync({...env,CINEMA_INCREMENTAL:true});
+  return
+ }
  if(cron!=="17 */6 * * *"){
   try{await scanMusic(env)}finally{try{await batch54(env)}finally{await prefetch151(env.DB)}}
   return

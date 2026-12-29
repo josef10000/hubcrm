@@ -14,7 +14,7 @@ export async function driveDelta(env:any,drive:any,at:number,report:any){
   if(!response.ok)throw Error('Cursor indisponível')
   return await response.json() as any
  }
- const manual=!env.CINEMA_INCREMENTAL
+ const manual=!env.CINEMA_INCREMENTAL||previous.playIndex!==3
  try{
   if(!manual&&previous.scope===scope&&previous.token&&at-previous.scan<86400000&&!drive.teamDriveId&&!libraries.some((l:any)=>l.FolderId==='root')){
    const pages=(await query("SELECT Key,Value FROM Config WHERE Key LIKE 'CinemaFolder40:%'").all()).results
@@ -84,7 +84,7 @@ export async function driveDelta(env:any,drive:any,at:number,report:any){
    }
    writes.push(query("INSERT OR REPLACE INTO Config VALUES(?,?)",'CinemaFolder40:'+key,json))
   }
-  const cursor={scope,token,scan:incremental?previous.scan:at}
+  const cursor={scope,token,playIndex:3,scan:incremental?previous.scan:at}
   writes.push(query("INSERT OR REPLACE INTO Config VALUES('CinemaChanges32',?)",JSON.stringify(cursor)))
   await db.batch(writes)
   report.folders=visited.size;report.updatedFolders=changed.size;report.incremental=incremental
