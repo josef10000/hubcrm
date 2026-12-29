@@ -1,0 +1,53 @@
+   if(action==="seedReader"){
+    if(read||!device.owner||!hubToken)return error("Exclusivo do proprietário no Hub.",403)
+    const start=Number(body.start),probe=body.probe===true,limit=4*1024*1024
+    if(!Number.isSafeInteger(start)||start<0||start>50*1024**3||probe&&start!==0)return error("Posição inválida")
+    let src:URL
+    try{src=new URL(String(body.link))}catch{return error("Cole um link direto do Seedr.")}
+    if(src.protocol!=="https:"||src.username||src.password||src.port||src.hash||
+       !/^nw[0-9]+\.seedr\.cc$/.test(src.hostname)||!/^\/ff_get\/\d+\/\d+\/[^/]+$/i.test(src.pathname)||
+       !src.searchParams.get("st")||!/^\d{10}$/.test(src.searchParams.get("e")||"")||src.href.length>4096)
+      return error("Use o endereço HTTPS de download do Seedr.")
+    if(Number(src.searchParams.get("e"))*1000<=Date.now())return error("Link expirado. Copie um novo endereço.")
+    const end=start+(probe?16:limit)-1
+    const upstream=await fetch(src.href,{redirect:"manual",headers:{Range:"bytes="+start+"-"+end,"Accept-Encoding":"identity"}}).catch(()=>null)
+    const range=upstream?.headers.get("content-range")?.match(/^bytes (\d+)-(\d+)\/(\d+)$/)
+    const size=Number(range?.[3])
+    if(!upstream?.body||upstream.status!==206||!range||!Number.isSafeInteger(size)||size<16||size>50*1024**3||
+       Number(range[1])!==start||Number(range[2])!==Math.min(end,size-1)||
+       Number(upstream.headers.get("content-length"))!==Number(range[2])-start+1||
+       !probe&&(body.size!==size||!body.etag||upstream.headers.get("etag")!==body.etag)){
+      await upstream?.body?.cancel()
+      return error("O Seedr recusou a leitura parcial ou o arquivo mudou. Atualize o link.",502)
+    }
+    if(!probe)return new Response(upstream.body,{headers:{"Content-Type":"application/octet-stream","Cache-Control":"private,no-store","X-Content-Type-Options":"nosniff"}})
+    const bytes=new Uint8Array(await upstream.arrayBuffer())
+    const etag=upstream.headers.get("etag")
+    if(!etag||etag.startsWith("W/"))return error("O Seedr não forneceu uma versão estável.")
+    let name=""
+    try{name=decodeURIComponent(src.pathname.split('/').at(-1)||'')}catch{}
+    const type=bytes[0]===26&&bytes[1]===69&&bytes[2]===223&&bytes[3]===163?"mkv":String.fromCharCode(...bytes.slice(4,8))==="ftyp"?"mp4":""
+    if(!type||!name.toLowerCase().endsWith("."+type)||/[\x00-\x1f/\\]/.test(name))return error("Escolha um vídeo MKV ou MP4 válido.")
+    const library=await q("SELECT FolderId folder,Id id FROM Libraries WHERE lower(CollectionType)='movies' ORDER BY Id LIMIT 1").first<any>()
+    if(!library)return error("Configure a biblioteca de filmes.")
+    const rows=await q("SELECT FileId id FROM Items WHERE LibraryId=? AND Type='Movie' AND Size=? LIMIT 5",library.id,size).all()
+    const matches:any[]=[]
+    if(rows.results.length){
+     const token=await new GoogleDrive(c.env).getAccessToken()
+     for(const row of rows.results){
+      const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(String(row.id))+"?fields=id,name,size,sha256Checksum,parents,trashed&supportsAllDrives=true",{headers:{Authorization:"Bearer "+token}})
+      if(!response.ok)return error("Não foi possível verificar duplicatas no Drive.",502)
+      const file=await response.json<any>()
+      if(file.trashed||Number(file.size)!==size||!file.sha256Checksum)continue
+      let parent=file.parents?.[0]
+      for(let depth=0;parent&&parent!==library.folder&&depth<3;depth++){
+       const dir=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(parent)+"?fields=parents,trashed&supportsAllDrives=true",{headers:{Authorization:"Bearer "+token}})
+       if(!dir.ok)break
+       const meta=await dir.json<any>()
+       parent=meta.trashed?null:meta.parents?.[0]
+      }
+      if(parent===library.folder)matches.push({id:file.id,hash:file.sha256Checksum})
+     }
+    }
+    return c.json({size,etag,name,folder:library.folder,matches})
+   }

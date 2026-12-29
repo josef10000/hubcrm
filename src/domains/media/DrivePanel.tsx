@@ -1,3 +1,4 @@
+import SeedImport from "./SeedImport";
 import { request } from "./mediaSession";
 import { symplesIdentity } from "../../../integrations/driveflin/cinema/id.js";
 import { media as symplesSites } from "@/shared/mediaOrigins";
@@ -718,6 +719,7 @@ export default function DrivePanel({
           )}
           {tab === "library" && (
             <section>
+              <SeedImport />
               {pager.controls(catalog)}
               <details>
                 <summary>Acesso infantil em lote · até 50 títulos</summary>
