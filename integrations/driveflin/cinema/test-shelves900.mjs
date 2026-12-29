@@ -60,11 +60,20 @@ try {
     await p.goto(process.env.PLAY_URL || "http://localhost:8802/");
     await p.waitForSelector(".hero");
     assert.equal(await p.locator('[data-rail="Em cartaz"] article').count(), 2);
+    const order=()=>p.locator("#rails12 > section").evaluateAll(xs=>xs.map(x=>x.dataset.rail).slice(0,2))
+    assert.deepEqual(await order(),["resume","Em cartaz"])
+    await p.evaluate(()=>reconcile17("Continue assistindo",[],true))
+    assert.equal((await order())[0],"Em cartaz")
+    await p.evaluate(()=>reconcile17("Continue assistindo",queue12(library.items).queue,true))
+    assert.deepEqual(await order(),["resume","Em cartaz"])
     const sizes = [];
     for (const m of ["classic", "cinema", "immersive"]) {
       await p.locator(".options900 button:last-child").click();
       await p.locator("[data-action=mode900][data-value=" + m + "]").click();
       await p.waitForTimeout(400);
+      const rect=await p.locator("#feature12 .hero").boundingBox()
+      assert(Math.abs(rect.x)<1 && Math.abs(rect.width-width)<1,JSON.stringify(rect))
+      assert(await p.locator('[data-rail="Em cartaz"] .tile .art').first().evaluate(el=>el.offsetHeight>el.offsetWidth))
       sizes.push(
         Math.round((await p.locator("#feature12 .hero").boundingBox()).height),
       );

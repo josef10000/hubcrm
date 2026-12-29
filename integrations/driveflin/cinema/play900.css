@@ -324,24 +324,29 @@ body .band900 > button {
   font-size: 13px;
   min-height: 40px;
 }
+body[data-cinema] #feature12 {
+  background: transparent;
+}
+body[data-cinema] #feature12 .hero.art {
+  margin-inline: calc(-1 * var(--edge));
+  border-radius: 0;
+}
+body[data-cinema] #feature12 .hero.art:after {
+  box-shadow: none;
+}
 body[data-cinema="classic"] #feature12 .hero.art {
-  min-height: clamp(305px, 42svh, 460px);
+  min-height: clamp(340px, 52svh, 610px);
   padding-top: 94px;
-  padding-bottom: 50px;
-  border-radius: 20px;
-  margin-inline: 0;
-  padding-inline: 4%;
-  background: #17171d;
+  padding-bottom: 62px;
 }
 body[data-cinema="classic"] #feature12 .hero.art .poster {
-  left: auto;
-  right: 0;
-  width: 54%;
-  object-position: center;
-  mask-image: linear-gradient(90deg, transparent, #000 42%);
+  width: 100%;
+  object-position: 60% 36%;
 }
 body[data-cinema="classic"] #feature12 .hero.art:after {
-  background: linear-gradient(90deg, #14141a 25%, transparent 90%);
+  background: linear-gradient(0deg,var(--base),transparent 42%),
+    linear-gradient(90deg,#08090ef2, #08090e99 38%, transparent 85%),
+    linear-gradient(180deg,#05050888,transparent 40%);
 }
 body[data-cinema="classic"] #feature12 .hero.art :is(p, .wordmark, .score) {
   display: none;
@@ -359,7 +364,7 @@ body[data-cinema="classic"] #rails12 [data-rail="Em cartaz"] article {
   border: 0;
 }
 body[data-cinema="classic"] #rails12 [data-rail="Em cartaz"] .tile .art {
-  aspect-ratio: 16/10;
+  aspect-ratio: 2/3;
 }
 body[data-cinema="immersive"] #feature12 .hero.art {
   min-height: 96svh;
@@ -410,8 +415,7 @@ body[data-cinema="immersive"] #rails12 [data-rail="Em cartaz"] .tile .art {
     font-size: 28px;
   }
   body[data-cinema="classic"] #feature12 .hero.art .poster {
-    width: 80%;
-    opacity: 0.62;
+    opacity: 0.85;
   }
   body[data-cinema="immersive"] #feature12 .hero.art {
     min-height: 86svh;

@@ -291,7 +291,7 @@ function landing(items) {
   let html =
     (slides12.length ? '<div id="feature12">' + stage12() + "</div>" : "") +
     '<div id="rails12">' +
-    rail12("Em cartaz", posters) + rail12("Continue assistindo", queue, true) +
+    rail12("Continue assistindo", queue, true) + rail12("Em cartaz", posters) +
     rail12("Minha lista", items.filter((i) => i.liked).slice(0, 12));
   const groups = {
     personal: ["Escolhidos para você", ranked],

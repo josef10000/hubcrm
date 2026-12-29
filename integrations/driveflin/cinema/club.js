@@ -15,7 +15,8 @@ function reconcile17(name, items, resume = false) {
   const next = insertRail17(name, items, resume);
   if (!old) {
     if (next)
-      rails.insertBefore(next, (resume ? null : rails.querySelector('[data-rail="resume"]')?.nextSibling) || rails.querySelector('[data-rail="Em cartaz"]')?.nextSibling || null);
+      rails.insertBefore(next, resume ? rails.firstChild :
+        (rails.querySelector('[data-rail="Em cartaz"]') || rails.querySelector('[data-rail="resume"]'))?.nextSibling || null);
   } else if (!next) old.remove();
   else {
     const strip = old.querySelector(".strip12"),
