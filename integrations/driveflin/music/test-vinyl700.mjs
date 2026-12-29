@@ -7,8 +7,8 @@ try{
  const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
  await page.route('https://music.test/**',r=>r.fulfill({contentType:'text/html',body:read('index.html').split('<script')[0]+'</body></html>'}))
  await page.goto('https://music.test/')
- await page.addStyleTag({content:read('music.css')})
- await page.addScriptTag({content:[read('app.js'),read('experience.js'),read('recognition.js').replace(/boot\(\)\s*$/,'')].join('\n')})
+ await page.addStyleTag({content:read('music.css')+read('../cinema/menu900.css')})
+ await page.addScriptTag({content:[read('app.js'),read('../cinema/menu900.js'),read('experience.js'),read('recognition.js').replace(/boot\(\)\s*$/,'')].join('\n')})
  await page.evaluate(()=>{
   profile={id:'test'};me={owner:true};privateM=false;onlineMode=true
   tracks=Array.from({length:24},(_,i)=>({id:String(i),album:'Disco '+i,artist:'Artista',title:'Faixa '+i,ext:'mp3'}))

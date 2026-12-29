@@ -37,7 +37,7 @@ for(const width of [390,1280]){
 }
 await p.context().setOffline(true)
 await p.reload()
-assert.equal(await p.evaluate(async()=>await caches.has('symples-music-shell-1200.0')),true)
+assert.equal(await p.evaluate(async()=>await caches.has('symples-music-shell-1200.0-menu1')),true)
 assert.deepEqual(errors,[])
 console.log('PASS installed shell, profile controls, share target, offline reload')
 }finally{await browser.close()}

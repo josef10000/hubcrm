@@ -178,9 +178,10 @@ function deck(video, item) {
   };
   $("#zoom").onclick = (e) => {
     fmt = (fmt + 1) % 3;
-    video.style.objectFit = ["contain", "cover", "fill"][fmt];
+    video.style.objectFit = ["contain", "cover", "contain"][fmt];
+    video.style.scale=fmt===2?"1.2":"1";
     e.target.textContent =
-      "Imagem · " + ["Ajustar", "Preencher", "Esticar"][fmt];
+      "Imagem · " + ["Ajustar", "Preencher", "Zoom 1,2×"][fmt];
   };
   $("#comfort").onclick = () => box.classList.toggle("warm");
   $("#low").onclick = async (e) => {
@@ -190,7 +191,8 @@ function deck(video, item) {
         const source = ctx.createMediaElementSource(video);
         compressor = ctx.createDynamicsCompressor();
         gain = ctx.createGain();
-        source.connect(compressor).connect(gain).connect(ctx.destination);
+        const tone=ctx.createBiquadFilter();tone.type="peaking";tone.frequency.value=2300;video.tone900=tone;
+        source.connect(tone).connect(compressor).connect(gain).connect(ctx.destination);
         compressor.ratio.value = 1;
       }
       await ctx.resume();

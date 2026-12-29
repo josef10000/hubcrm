@@ -17,7 +17,7 @@ let audio=decks[0],ctx,analyser,eq=[],gains=[],fadeTimer,art=new Map(),localUrls
 function toast(t){let box=$('dialog[open] .notice')||$('aside');box.textContent=t;box.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.hidden=true,4500)}
 function close(){document.querySelectorAll('dialog').forEach(d=>d.close())}
 function modal(content,cls=''){
- const parent=$('dialog[open]');close();const d=document.createElement('dialog');d.className=cls
+ const parent=document.querySelector('dialog.context900[open]')||$('dialog[open]');close();const d=document.createElement('dialog');d.className=cls
  d.innerHTML=btn('close','×','','close')+content+'<p class="notice" role="status" hidden></p>'
  d.querySelector('.close').ariaLabel='Fechar';d.onclose=()=>d.remove()
  d.onclick=e=>{if(e.target===d&&cls!=='stage'){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss75(d)}}
@@ -602,9 +602,12 @@ function showQueue(first=Math.max(0,pos-4)){
  const info=upcoming.length?'<p>A seguir · '+upcoming.length+(seconds&&upcoming.every(t=>+t.duration>0)?' · '+Math.ceil(seconds/60)+' min':'')+'</p>':''
  const dialog=modal('<h2>Fila</h2>'+info+(seconds?'<small>Fim estimado às '+new Date(Date.now()+1000*(seconds+Math.max(0,(audio.duration||0)-audio.currentTime))).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</small>':'')+row((queue.length?btn('saveQueue150','Salvar como playlist'):'')+btn('mixQueue','Misturar próximas')+btn('smart1200','Intercalar artistas')+btn('undo1200','Desfazer')+btn('room1200','Ouvir juntos')+btn('controls','Ajustes'))+(queue.length?(first?btn('queuePage1200','Anteriores',Math.max(0,first-60)):'')+queue.slice(first,first+60).map((t,n)=>song(t,n+first,true)).join('')+(first+60<queue.length?btn('queuePage1200','Próximas',first+60):''):'<p>Escolha uma música para iniciar a fila.</p>'),'queue75');for(const el of dialog.querySelectorAll('[data-a=jump]'))el.draggable=true}
 function account(){navigate('profile95')}
-function more(t){
+function more(t,anchor){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
- modal('<h2>Opções da faixa</h2><div class="track75">'+cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist||t.album)+'</small></div></div>'+row(btn('k300','Cantar esta música','track:'+t.id)+btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':''))+'<details><summary>Informações e créditos</summary><p>'+details+'</p></details>','actions75')
+ const mainActions=btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')
+ const other=btn('k300','Cantar esta música','track:'+t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')
+ menu900(anchor,'<strong class="caption900">'+esc(t.title)+'</strong>'+mainActions+'<details><summary>Mais ações</summary>'+other+'</details><details><summary>Informações e créditos</summary><p>'+details+'</p></details>','Opções de '+t.title,'actions75')
+
 }
 function edit(t,data=t){
  const d=modal('<h2>Editar faixa</h2>'+(data.release?cover(data):'')+row(btn('identify','Buscar no MusicBrainz',t.id))+'<div id="matches"></div><details><summary>Capa e letra sincronizada</summary><label>Trocar capa<input id="image50" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Importar letra sincronizada<input type="file" id="lrc30" accept=".lrc,.txt"></label></details><form>'+Object.entries({title:'Título',artist:'Artista',album:'Álbum',year:'Ano',genre:'Gênero',number:'Faixa',total:'Faixas no álbum',disc:'Disco',composer:'Compositor',albumArtist:'Artista do álbum',label:'Gravadora',producer:'Produção',isrc:'ISRC',bpm:'BPM',film:'Título do filme relacionado'}).map(([k,l])=>(k==='number'?'<details><summary>Créditos e dados técnicos</summary>':'')+field(k,l,data[k])).join('')+'</details><label>Importar LRC ou TXT<input type="file" id="lrc151" accept=".lrc,.txt"></label><label>Letra própria ou autorizada · texto ou LRC<textarea name="lyrics" rows="6">'+esc(data.lyrics)+'</textarea></label><button class="hot">Salvar</button></form>','editor75')
@@ -830,7 +833,7 @@ async function act(a,v,b){
    applyTab900(prev);return
   }
  }
- if(profile&&a.endsWith('700'))return actions700(a,v)
+ if(profile&&a.endsWith('700'))return actions700(a,v,b)
  if(profile&&a.endsWith('600'))return actions600(a,v,b)
  if(profile&&a==='k300')return action300(v,b)
  const t=byId.get(v)
@@ -919,7 +922,7 @@ async function act(a,v,b){
  if(a==='stage')return motion1200(stage)
  if(a==='stageFull')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
  if(a==='vinyl'){opts.vinyl=!opts.vinyl;if(onlineMode&&!privateM)persist('settings',opts).catch(()=>{});return stage()}
- if(a==='more')return more(t)
+ if(a==='more')return more(t,b)
  if(a==='tags')return tags(t)
  if(a==='edit')return edit(t)
  if(a==='identify'){

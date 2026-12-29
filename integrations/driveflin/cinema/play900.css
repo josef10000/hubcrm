@@ -1,0 +1,222 @@
+body[data-cinema] #feature12 .hero.art {
+  isolation: isolate;
+  gap: clamp(10px, 1.4vh, 22px);
+}
+body[data-cinema] #feature12 .hero.art h1 {
+  max-width: 17ch;
+  text-wrap: balance;
+}
+body[data-cinema] #feature12 .hero.art p {
+  max-width: 58ch;
+  color: #eeeef4;
+  line-height: 1.52;
+}
+.options900 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.options900 button,
+.bar900 button {
+  border-radius: 99px;
+  border: 1px solid #ffffff16;
+  background: #ffffff08;
+  padding: 10px 17px;
+  color: inherit;
+  font-weight: 500;
+  font-size: 14px;
+}
+.options900 button:hover,
+.bar900 button:hover {
+  background: #ffffff1c;
+}
+@media (min-width: 901px) {
+  body[data-cinema] #feature12 .hero.art {
+    min-height: clamp(510px, 74svh, 930px);
+    padding-bottom: clamp(72px, 10svh, 132px);
+    justify-content: flex-end;
+  }
+  body[data-cinema="classic"] #feature12 .hero.art {
+    min-height: 440px;
+    padding-bottom: 65px;
+  }
+  body[data-cinema="immersive"] #feature12 .hero.art {
+    min-height: 94svh;
+  }
+  body[data-cinema] #feature12 .hero.art h1 {
+    font-size: clamp(52px, 4.55vw, 104px);
+  }
+  body[data-cinema] #feature12 .hero.art p {
+    text-shadow: 0 2px 6px #0009;
+  }
+  .options900 [type="button"]:nth-child(2) {
+    display: none;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #rails12 article .tile img {
+    transition: scale 0.4s ease;
+  }
+  #rails12 article:hover .tile img {
+    scale: 1.035;
+  }
+  #rails12 article:hover {
+    box-shadow: 0 10px 32px #0005;
+  }
+}
+.deck .decktop .roomkey900 {
+  width: auto;
+  height: 40px;
+  padding: 7px 14px;
+  border: 1px solid #ffffff30;
+  color: white;
+  border-radius: 30px;
+  background: #19191d80;
+  backdrop-filter: blur(16px);
+  font-size: 14px;
+}
+.deck.theater900 video {
+  max-width: 92vw;
+  max-height: 89svh;
+  margin: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 80px #000b;
+}
+.deck .sub900,
+.deck .skip900 {
+  position: absolute;
+  right: 5%;
+  bottom: 23%;
+  z-index: 9;
+}
+.deck .sub900 {
+  left: 10%;
+  right: 10%;
+  pointer-events: none;
+  white-space: pre-line;
+  text-align: center;
+  color: white;
+  font: 600 clamp(16px, 2.2vw, 46px)/1.3 system-ui;
+  text-shadow:
+    0 2px 3px black,
+    0 0 6px black;
+}
+.deck .skip900 {
+  bottom: 17%;
+  background: #fafafa;
+  color: #101014;
+  border-radius: 8px;
+}
+.deck .skip900[hidden],
+.deck.touchLock .skip900 {
+  display: none !important;
+}
+dialog .row900 {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: none;
+  background: #ffffff08;
+  padding: 13px;
+  margin: 4px 0;
+  border-radius: 9px;
+}
+#messages900 {
+  max-height: 22dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#watchPanel900 form,
+#choices900 > div {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+#watchPanel900 form input,
+.pair900 input,
+.hand900 input {
+  width: 100%;
+  min-width: 0;
+}
+.qr900 img {
+  display: block;
+  margin: 15px auto;
+  width: min(235px, 100%);
+  height: auto;
+  border: 9px solid white;
+  border-radius: 14px;
+  image-rendering: pixelated;
+}
+body.phone900 header,
+body.phone900 nav,
+body.phone900 footer {
+  display: none !important;
+}
+body.phone900 main {
+  padding: 0;
+  margin: auto;
+  width: 100%;
+  max-width: 560px;
+}
+.hand900 {
+  background: radial-gradient(
+    ellipse 100% 370px at 80% 0,
+    #73352665,
+    transparent
+  );
+  padding: max(30px, env(safe-area-inset-top)) 20px
+    max(32px, env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+.hand900 h1 {
+  font-size: clamp(24px, 7vw, 40px);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.hand900 small {
+  color: #ffab86;
+  letter-spacing: 0.16em;
+}
+.hand900 [type="range"] {
+  accent-color: #ff986f;
+  min-height: 34px;
+}
+.hand900 button {
+  min-height: 48px;
+}
+.hand900 .keys900 {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1.6fr 1fr;
+}
+.hand900 .keys900 button {
+  min-height: 68px;
+  padding: 4px;
+}
+.hand900 output,
+.hand900 label {
+  color: #d5d3dc;
+  font-variant-numeric: tabular-nums;
+}
+#choices900 > div button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 460px) {
+  .options900 button {
+    font-size: 13px;
+    padding: 9px 12px;
+  }
+  .deck .decktop .roomkey900 {
+    padding: 5px 10px;
+  }
+}

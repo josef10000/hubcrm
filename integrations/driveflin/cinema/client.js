@@ -314,7 +314,14 @@ function trailer(i, auto = false) {
     "?autoplay=1&mute=" +
     (auto ? 1 : 0) +
     '"></iframe>';
-  if (auto && $(".hero")) $(".hero").insertAdjacentHTML("afterbegin", embed);
+  if (auto && $(".hero")) {
+    const target=$(".hero")
+    if(document.body.dataset.cinema==="classic"||target.getBoundingClientRect().bottom<100||target.querySelector("iframe"))return
+    target.insertAdjacentHTML("afterbegin",embed)
+    const frame=target.querySelector("iframe")
+    const observer=new IntersectionObserver(entries=>{if(!entries[0].isIntersecting){frame.remove();observer.disconnect()}})
+    observer.observe(frame)
+  }
   else dialog(embed);
 }
 function transport(video) {
@@ -410,7 +417,7 @@ function enhance(video, item) {
     button("cinema", "Cinema") +
     button("captions", "Legendas e áudio") +
     button("sleep", "Temporizador") +
-    button("session", "Assistir juntos") +
+    button("session", "Sessão por código") +
     button("info", "Estatísticas") +
     '<small id="readout"></small>';
   video.after(controls);
@@ -511,7 +518,7 @@ function enhance(video, item) {
         if (room) {
           clearTimeout(roomTimer);
           room = null;
-          e.target.textContent = "Assistir juntos";
+          e.target.textContent = "Sessão por código";
           return;
         }
         const code = prompt(
@@ -744,6 +751,7 @@ function avatar(i) {
   );
 }
 function profiles() {
+  clear900();marathon900=null;
   screen = "profiles";
   locked = api("lock", {}).catch(() => {});
   history.replaceState({}, "", "/");
@@ -820,7 +828,7 @@ function artwork(item, large = false, rail = false) {
     landscape +
     (/^\/[\w.-]+\.(jpg|png|webp)$/i.test(path)
       ? '<img alt="" class="poster" decoding="async" loading="lazy" src="https://image.tmdb.org/t/p/' +
-        (rail ? (innerWidth<700||economy40()?"w300":"w780") : large ? (innerWidth<700||economy40()?"w780":"w1280") : (innerWidth<600||economy40()?"w185":"w342")) +
+        (rail ? (innerWidth<700||economy40()?"w300":"w780") : large ? (innerWidth<700||economy40()?"w780":innerWidth>=1900&&item.backdrop?"original":"w1280") : (innerWidth<600||economy40()?"w185":"w342")) +
         path +
         '">'
       : "")
@@ -1052,7 +1060,7 @@ function home(type = "home") {
     if(library.failed)click25(hint,'Tentar novamente',async()=>{await refresh();home()})
     main.append(hint)
   }
-  start12(); if(type==="home")queueMicrotask(()=>{if(screen==='home')arrive25()});
+  start12();startup900(); if(type==="home")queueMicrotask(()=>{if(screen==='home')arrive25()});
   const normal = (s) =>
     s
       .normalize("NFD")
@@ -1115,6 +1123,7 @@ function detail(id) {
     links(),
   );
   connectDetails(item);
+  detail900(item);
 }
 function play(id) {
   const item = library.items.find((i) => i.id === id),
@@ -1137,7 +1146,7 @@ function play(id) {
   deck(video, item);
   player9(video, item);
   player12(video, item);
-  player17(video, item);controls25(video,item);
+  player17(video, item);controls25(video,item);cinema900(video,item);
   if (!document.pictureInPictureEnabled) $("[data-action=pip]").hidden = true;
   let saved = 0;
   video.onloadedmetadata = () => {
@@ -1184,21 +1193,7 @@ function play(id) {
     item.position = video.ended ? 0 : video.currentTime;
     item.duration = video.duration;
     item.updated = Date.now();
-    fetch("/cinema/progress", {
-      method: "POST",
-      headers: { "X-Cinema": "1", "Content-Type": "application/json" },
-      keepalive: true,
-      body: JSON.stringify({
-        id,
-        profile: p,
-        position: item.position,
-        duration: item.duration,
-      }),
-    })
-      .then((r) => {
-        if (!r.ok) toast("Progresso não salvo.");
-      })
-      .catch(() => toast("Progresso não salvo."));
+    sendProgress900({id,profile:p,position:item.position,duration:item.duration,at:item.updated});
   }
   video.onpause = save;
   video.ontimeupdate = () => {
@@ -1217,6 +1212,9 @@ function play(id) {
         seconds: 0,
         day: new Date().toISOString().slice(0, 10),
       });
+    if(guest900)return;
+    if(room900?.queue.length)return next900();
+    if(item.series&&marathon900===item.series&&episode900(item))return next900();
     if (finish9(item)) return;
     const next = sorted(library.items).find(
       (i) =>
@@ -1496,7 +1494,7 @@ document.addEventListener("keydown", (e) => {
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/play-sw.js").catch(() => {});
-api("me")
+if(!location.hash.startsWith("#phone="))api("me")
   .then((v) => {
     me = v;
     return start();

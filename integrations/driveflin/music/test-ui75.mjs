@@ -7,15 +7,15 @@ try{
  const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
  await page.route('https://music.test/**',r=>r.fulfill({contentType:'text/html',body:read('index.html').split('<script')[0]+'</body></html>'}))
  await page.goto('https://music.test/')
- await page.addStyleTag({content:read('music.css')})
- await page.addScriptTag({content:[read('app.js'),read('experience.js'),read('recognition.js').replace(/boot\(\)\s*$/,'')].join('\n')})
+ await page.addStyleTag({content:read('music.css')+read('../cinema/menu900.css')})
+ await page.addScriptTag({content:[read('app.js'),read('../cinema/menu900.js'),read('experience.js'),read('recognition.js').replace(/boot\(\)\s*$/,'')].join('\n')})
  await page.evaluate(()=>{
   profile={id:'test'};me={owner:true};privateM=false;onlineMode=true
   tracks=Array.from({length:24},(_,i)=>({id:String(i),album:'Disco '+i,artist:'Artista',title:'Faixa '+i,ext:'mp3'}))
   byId=new Map(tracks.map(t=>[t.id,t]))
   document.querySelector('nav').innerHTML=navigation50()
   document.querySelector('nav').hidden=false
-  current=tracks[0];queue=tracks;pos=0;opts={vinyl:true};playerUI();stage()
+  current=tracks[0];queue=tracks;pos=0;opts={vinyl:true};playerUI()
  })
  page.setDefaultTimeout(3000)
  const errors=[]
@@ -28,7 +28,8 @@ try{
    const d=page.locator('dialog[open]')
    assert.ok(await d.evaluate(x=>x.scrollWidth<=x.clientWidth+1),width+' '+f)
    await d.evaluate(x=>x.scrollTop=x.scrollHeight)
-   assert.ok(await d.locator('.close').evaluate(x=>x.getBoundingClientRect().top>=0),f)
+   if(f.startsWith('more'))assert.ok(await d.evaluate(x=>x.offsetWidth<=260&&!x.matches(':modal')))
+   else assert.ok(await d.locator('.close').evaluate(x=>x.getBoundingClientRect().top>=0),f)
    await page.keyboard.press('Escape')
    await page.waitForSelector('dialog[open]',{state:'detached'})
   }
