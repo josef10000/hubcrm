@@ -1,4 +1,4 @@
-import { auth } from "@/lib/authClient";
+import { request } from "./mediaSession";
 import { symplesIdentity } from "../../../integrations/driveflin/cinema/id.js";
 import { media as symplesSites } from "@/shared/mediaOrigins";
 import { HubSelect } from "@/shared/components/HubSelect";
@@ -84,32 +84,6 @@ type Data = {
   tmdb: boolean;
 };
 type Match = { id: number; name: string; date: string };
-async function request<T>(op: string, data?: object): Promise<T> {
-  await auth.authStateReady()
-  const user=auth.currentUser
-  if(!user)throw Error("Entre novamente no Hub Central.")
-  const token=await user.getIdToken()
-  const res = await fetch("/media-access/cinema/" + op, {
-    redirect:"error",
-    headers:{"X-Hub-Token":token},
-    credentials: "include",
-    cache: "no-store",
-    ...(data
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Cinema": "1","X-Hub-Token":token },
-          body: JSON.stringify(data),
-        }
-      : {}),
-  });
-  if ([401, 403].includes(res.status))
-    throw Error(
-      "Não foi possível confirmar a sessão do proprietário no Hub Central.",
-    );
-  const json = await res.json();
-  if (!res.ok) throw Error(json.error || "Não foi possível concluir.");
-  return json;
-}
 const sections = [
   ["", "Visão geral", LayoutDashboard],
   ["library", "Symples Play", LibraryBig],
@@ -196,11 +170,15 @@ export default function DrivePanel({
   }
   useEffect(() => {
     if(tab==="music")return;void load();
-    const focus = () => {
+    let last = Date.now();
+    const focus = (e:Event) => {
+      if (Date.now() - last < 30000 && e.type!=="online") return;
+      last = Date.now();
       void load();
     };
     window.addEventListener("focus", focus);
-    return () => {revision.current++;window.removeEventListener("focus", focus)};
+    window.addEventListener("online", focus);
+    return () => {revision.current++;window.removeEventListener("focus", focus);window.removeEventListener("online", focus)};
   }, [tab,pager.key]);
   const files = (tab==="library"?catalog?.rows:d?.files) || [],
     video = files.filter((f) => f.kind !== "Series")
@@ -1037,7 +1015,12 @@ function MusicPanel({refresh}:{refresh:number}){
   }catch(e){if(revision.current===seq)note(e instanceof Error?e.message:"Biblioteca indisponível.")}
   finally{if(revision.current===seq)wait(false)}
  }
- useEffect(()=>{void loadMusic();return()=>{revision.current++}},[pager.key,refresh])
+ useEffect(()=>{
+  const reloadMusic=()=>void loadMusic()
+  reloadMusic()
+  window.addEventListener("online",reloadMusic)
+  return()=>{revision.current++;window.removeEventListener("online",reloadMusic)}
+ },[pager.key,refresh])
  const tracks=(data?.tracks||[]).map(t=>({...t,...JSON.parse(t.meta||"{}") as {total?:string}}))
 
  const albums=new Map<string,{n:number;total:number}>(), names=new Map<string,number>()
