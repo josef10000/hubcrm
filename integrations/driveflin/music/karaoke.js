@@ -366,6 +366,7 @@ async function render300(v) {
       room300(k, "join", session300(k)).catch((e) => toast(e.message));
     const identity = ident300();
     main.innerHTML = `<div class="k300"><div class="khead">${avatar95(identity)}<div><small>SYMPLES MUSIC / ${esc(identity.name)}</small><h1>Karaokê</h1></div></div><div class="ktabs">${["home","songs","stats"].map((id,i)=>kb(id,["Palco","Repertório","Meu palco"][i],(id===tab||id==="home"&&["events","room","tv"].includes(tab)||id==="songs"&&["lists","practice"].includes(tab))?"hot":"")).join("")}</div><div class="sub400">${["room","events","tv","lists","practice"].map(id=>kb(id,tabs300[id],id===tab?"chosen400":"")).join("")}</div><section id="panel300"></section></div>`;
+    if(tab==='home'||tab==='room'||tab==='tv')$('.khead').insertAdjacentHTML('beforeend',row(btn('wake900','Tela ativa')+btn('send900','Compartilhar')))
     const panel = $("#panel300"),
       d = k.data;
     badge300(k);

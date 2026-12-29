@@ -574,7 +574,7 @@ document.body.classList.toggle('night75',localStorage.getItem('night75')==='true
 let lastSave75=0
 function remember75(){
  if(!profile||privateM||!current||!queue.length||!Number.isFinite(audio.currentTime))return
- try{localStorage.setItem(journalKey75('queue'),JSON.stringify({id:current.id,at:audio.currentTime,ids:queue.map(t=>t.id),pos}))}catch{}
+ try{localStorage.setItem(journalKey75('queue'),JSON.stringify({time:Date.now(),id:current.id,at:audio.currentTime,ids:queue.map(t=>t.id),pos}))}catch{}
 }
 for(const el of decks)el.addEventListener('timeupdate',()=>{
  if(el===audio&&Date.now()-lastSave75>15000){lastSave75=Date.now();remember75()}
@@ -690,7 +690,7 @@ function profile95(){
  '<div class="columns95"><section><h2>Preferências</h2>'+block95([
  ['theme50','moon','Aparência',theme],['controls','wave','Som e reprodução'],['custom95','room','Personalizar início']
  ],'settings95')+'</section><section><h2>Dispositivos</h2>'+block95([
- ['pocket500','wave','Reprodução em segundo plano'],['connect50','device','Aparelhos'],['offline','down','Modo offline'],['storage95','file','Armazenamento'],...(!matchMedia('(display-mode: standalone)').matches?[['install','down','Instalar aplicativo']]:[])
+ ['device900','device','App e downloads'],['pocket500','wave','Reprodução em segundo plano'],['connect50','device','Aparelhos'],['offline','down','Modo offline'],['storage95','file','Armazenamento'],...(!matchMedia('(display-mode: standalone)').matches?[['install','down','Instalar aplicativo']]:[])
  ],'settings95')+'</section></div><h2>Conta</h2>'+row((me.owner&&onlineMode?'<button data-symples="admin">Convites</button>':'')+btn('k300','Meu palco · Karaokê','stats')+btn('switch','Trocar perfil')+btn('exit','Sair'))+'<details class="account502"><summary>Preferências do perfil</summary>'+row(btn('backup95','Exportar preferências')+btn('reset95','Restaurar aparência'))+'</details></section>'
 }
 function download95(url,name){
@@ -968,7 +968,7 @@ function lab95(){
   const d=new Date(h.at)
   return d.getDate()===now.getDate()&&d.getMonth()===now.getMonth()&&d.getFullYear()<now.getFullYear()
  }).map(h=>h.track))
- main.innerHTML+='<h1>Explorar a coleção</h1><h2>Sessão por duração</h2><form class="form95">'+field('limit','Tempo disponível em minutos','45','number')+'<button class="hot">Montar seleção</button></form><div id="session95"></div><h2>Museu da música</h2>'+row(years.map(y=>btn('decade95',y+'–'+(y+9),y)).join('')||'Adicione o ano às faixas para explorar por década.')+
+ main.innerHTML+='<h1>Explorar a coleção</h1><h2>Preparar viagem</h2><form class="form95">'+field('limit','Tempo disponível em minutos','45','number')+'<button class="hot">Montar seleção</button></form><div id="session95"></div><h2>Museu da música</h2>'+row(years.map(y=>btn('decade95',y+'–'+(y+9),y)).join('')||'Adicione o ano às faixas para explorar por década.')+
  '<h2>Memórias de hoje</h2>'+row(anniversary.length?btn('anniversary95','Ouvir lembranças'):'Ainda não há reproduções desta data em anos anteriores.')+
  '<h2>Conexões entre artistas</h2><p>Artistas que compartilham gêneros na biblioteca.</p><div id="artists95"></div>'
  const artists=unique(tracks.map(t=>t.artist).filter(Boolean))
@@ -988,7 +988,7 @@ function lab95(){
   const target=Math.floor(+e.target.elements.limit.value*60)
   if(!Number.isFinite(target)||target<1||target>43200)return toast('Escolha até 720 minutos.')
   let left=target;items=[]
-  for(const t of shuffle(tracks.slice())){
+  for(const t of mix120(tracks.slice())){
    if(+t.duration>0&&Math.ceil(+t.duration)<=left){items.push(t);left-=Math.ceil(+t.duration)}
   }
   const bytes=items.reduce((n,t)=>n+(+t.bytes||0),0)
@@ -2073,3 +2073,214 @@ document.addEventListener('load',e=>{
  img.closest('.case700')?.style.setProperty('--glow','rgb('+r+' '+b+' '+c+' / .58)')
  }catch{}
 },true)
+
+// Installed app lifecycle. Never start audible playback on launch.
+const tabs900=new Set(['home','search','all','lists','radio','records','likes','profile95'])
+const client900=(()=>{try{
+ const key='pwa-instance900'
+ if(!localStorage.getItem(key))localStorage.setItem(key,crypto.randomUUID())
+ return localStorage.getItem(key)
+}catch{return crypto.randomUUID()}})()
+let unlock900,screen900,vaultBusy900,previous900=Date.now()
+function applyTab900(r){
+ if(!r||r.music!==profile?.id)return
+ const filter=$('#filter')
+ if(filter&&r.q){filter.value=r.q;filter.oninput?.()}
+ scrollTo({top:r.y||0,behavior:'instant'})
+}
+function restoreApp900(){
+ const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
+ const tab=installed&&onlineMode&&!privateM&&read700('lastTab')
+ navigate(tabs900.has(tab)?tab:'home')
+ if(installed&&onlineMode&&!privateM&&view===tab&&read700('scroll')?.a===tab)applyTab900(read700('scroll'))
+}
+function rememberTab900(){
+ if(!onlineMode||!profile?.id||privateM||!tabs900.has(view)||arg)return
+ store700('scroll',{music:profile.id,a:view,y:scrollY})
+}
+window.addEventListener('pagehide',rememberTab900)
+function resumeCard900(){
+ if(privateM||current||!profile||!onlineMode||$('#return900'))return
+ const last=state.resume,q=saved75('queue')
+ const other=last?.client&&last.client!==client900&&last.time>(q?.time||0)&&Date.now()-last.time<86400000
+ const data=other?last:q
+ const t=byId.get(data?.id)
+ if(!t||!data?.at||data.at<3||t.duration&&data.at>=t.duration-2)return
+ if(!other&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)return
+ const el=document.createElement('div')
+ el.id='return900'
+ el.innerHTML=cover(t)+'<button data-a="'+(other?'resume30':'resume75')+'"><small>'+(other?'Continuar de outro aparelho':'Continuar ouvindo')+' · '+fmt(data.at)+'</small><b>'+esc(t.title)+'</b></button>'+btn('dismiss900','×').replace('<button','<button aria-label="Dispensar"')
+ $('footer').before(el)
+}
+function watch900(reg){
+ const notify=()=>{if(reg.waiting&&navigator.serviceWorker.controller&&profile&&!document.hidden)island600('Atualização pronta para a próxima abertura.')}
+ reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',notify))
+ notify()
+ document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&navigator.onLine&&Date.now()-previous900>3600000){
+ previous900=Date.now();reg.update().catch(()=>{})
+ }
+ })
+}
+function update900(reg){
+ if(!audio.paused||pocket500.intent||view==='karaoke200'||document.querySelector('dialog.stage[open]'))return toast('Atualização pronta. Feche o app após a sessão para aplicar.')
+ rememberTab900();remember75()
+ const next=reg.waiting
+ if(!next)return
+ const timer=setTimeout(()=>toast('Feche as outras janelas do Music para atualizar.'),4000)
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+ clearTimeout(timer)
+ if(audio.paused&&!pocket500.intent&&view!=='karaoke200')location.reload()
+ },{once:true})
+ next.postMessage('activate153')
+}
+async function device900(){
+ const d=modal('<h2>App e downloads</h2><p id="report900" role="status">Consultando espaço…</p><div class="prefs900"><label>Saída de áudio<select id="route900"><option value="auto">Automática</option><option value="native">Estabilidade máxima</option><option value="studio">Estúdio</option></select></label><small>Aplicada na próxima abertura. Estabilidade máxima usa a saída direta, sem efeitos.</small><label>Limite de downloads<select id="cap900">'+[0,256,512,1024,2048,4096,8192].map(n=>'<option value="'+n+'">'+(n?n+' MB':'Espaço disponível')+'</option>').join('')+'</select></label><label><input type="checkbox" id="auto900"> Atualizar favoritas e playlists marcadas</label><small>Enquanto o app estiver aberto, por 30 minutos após desbloquear a sincronização. Usa dados móveis se disponíveis.</small><label><input type="checkbox" id="notice900"> Avisar sobre novos títulos ao abrir</label></div>'+row(btn('sync900','Sincronizar downloads','','hot')+btn('persist900','Proteger armazenamento')+btn('clean900','Limpar capas temporárias')+btn('refresh153','Verificar atualização'))+row(btn('pocket500','Diagnóstico de áudio')+btn('lab95','Preparar viagem')+btn('tools120','Carro e temporizador')))
+ const route=d.querySelector('#route900'),auto=d.querySelector('#auto900'),cap=d.querySelector('#cap900'),notice=d.querySelector('#notice900')
+ route.value=localStorage.getItem('music-output')||'auto'
+ route.onchange=()=>{if(route.value==='auto')localStorage.removeItem('music-output');else localStorage.setItem('music-output',route.value)}
+ auto.checked=!!read700('auto');cap.value=String(read700('cap')||0);notice.checked=!!read700('notice')
+ for(const el of [auto,cap,notice])el.disabled=!!privateM
+ auto.onchange=()=>{store700('auto',auto.checked);if(!auto.checked)unlock900=null}
+ cap.onchange=()=>store700('cap',Number(cap.value))
+ notice.onchange=async()=>{
+ if(notice.checked&&(!('Notification'in window)||await Notification.requestPermission()!=='granted')){notice.checked=false;toast('Notificações indisponíveis neste aparelho.')}
+ store700('notice',notice.checked)
+ }
+ const usage=await navigator.storage?.estimate?.().catch(()=>null)
+ const safe=await navigator.storage?.persisted?.().catch(()=>false)
+ d.querySelector('#report900').textContent=(usage?Math.ceil(usage.usage/1048576)+' MB usados pelo app · '+Math.floor((usage.quota-usage.usage)/1048576)+' MB de cota livre':'Cota indisponível')+(safe?' · Armazenamento persistente':' · O sistema pode liberar espaço')
+}
+function wanted900(){
+ return tracksFor([...new Set([...likes,...(read700('follow')||[]).flatMap(k=>state[k]?.ids||[])])])
+}
+async function auto900(){
+ const u=unlock900
+ if(!u||u.owner!==profile?.id||privateM||!read700('auto')||!navigator.onLine||!onlineMode||document.hidden||navigator.connection?.saveData)return
+ if(Date.now()>=u.until){unlock900=null;return}
+ if(u.busy){u.again=true;return}
+ u.busy=true
+ try{await u.sync(wanted900())}catch(e){island600(e.message)}
+ finally{u.busy=false;if(u.again){u.again=false;auto900()}}
+}
+async function action900(a,v,b){
+ switch(a){
+ case 'device900':return device900()
+ case 'dismiss900':$('#return900')?.remove();break
+ case 'persist900':toast(await navigator.storage?.persist?.()?'Armazenamento persistente ativo.':'O navegador não concedeu persistência.');break
+ case 'clean900':await caches.delete('music-covers30');clearCache60();return device900()
+ case 'follow900':{
+ if(privateM)return toast('Indisponível no modo privado.')
+ const all=read700('follow')||[],remove=all.includes(v)
+ store700('follow',remove?all.filter(k=>k!==v):all.concat(v))
+ b.textContent=remove?'Manter offline':'Parar sincronização'
+ if(!remove)return device900()
+ break}
+ case 'batch900':case 'sync900':{
+ const items=a==='batch900'?tracksFor(state[v].ids):wanted900()
+ if(!items.length)return toast('Escolha favoritas ou marque uma playlist para manter offline.')
+ return vault(items[0],items)}
+ case 'wake900':return wake900()
+ case 'send900':{
+ const url=new URL('/',location.origin);url.hash='karaoke=home'
+ if(navigator.share)await navigator.share({url:url.href,title:'Symples Karaokê'}).catch(()=>{})
+ else{await navigator.clipboard.writeText(url.href);toast('Link copiado.')}
+ break}
+ }
+}
+function releaseScreen900(){
+ screen900?.release().catch(()=>{});screen900=null
+ document.body.classList.remove('awake900')
+}
+async function wake900(restore=false){
+ if(screen900&&!restore){releaseScreen900();return toast('Bloqueio automático restaurado.')}
+ try{
+ const lock=await navigator.wakeLock.request('screen')
+ if(view!=='karaoke200'){await lock.release();return}
+ screen900=lock;document.body.classList.add('awake900')
+ lock.addEventListener('release',()=>{if(screen900===lock)screen900=null})
+ if(!restore)toast('Tela ativa enquanto o Karaokê estiver visível.')
+ }catch{releaseScreen900();toast('Este aparelho não permitiu manter a tela ativa.')}
+}
+function receiveShare900(token){
+ history.replaceState({},'',location.pathname)
+ const owner=profile?.id
+ const ch=new MessageChannel()
+ const timer=setTimeout(()=>toast('Compartilhamento expirado. Compartilhe novamente.'),4000)
+ ch.port1.onmessage=e=>{
+ clearTimeout(timer);ch.port1.close()
+ if(owner!==profile?.id)return
+ const data=e.data
+ if(!data)return toast('Arquivo ou link inválido ou expirado.')
+ if(data.file){
+ const src=URL.createObjectURL(data.file)
+ const d=modal('<h2>Ouvir neste aparelho</h2><p>'+esc(data.file.name)+'</p><audio controls preload="metadata" style="width:100%"></audio><small>Arquivo temporário. Não será enviado ao servidor.</small>')
+ const player=d.querySelector('audio');player.src=src;player.onplay=pause500
+ d.addEventListener('close',()=>{player.pause();URL.revokeObjectURL(src)},{once:true})
+ return
+ }
+ let url
+ try{url=new URL(data.link)}catch{}
+ if(!url||url.protocol!=='https:'||!['youtu.be','youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname))return toast('Compartilhe um vídeo do YouTube.')
+ const d=modal('<h2>Salvar no Karaokê</h2><p>'+esc(url.href)+'</p>'+field('title','Nome da música',data.title||'')+'<button class="hot">Salvar no repertório</button>')
+ d.querySelector('.hot').onclick=async ev=>{
+ const title=d.querySelector('input').value.trim().slice(0,100)
+ if(!title)return toast('Digite o nome da música.')
+ const b=ev.currentTarget;b.disabled=true
+ try{const k=await init300();await book300(k,'mySave',{link:url.href,title});go300('songs')}catch(err){toast(err.message)}finally{b.disabled=false}
+ }
+ }
+ navigator.serviceWorker?.controller?.postMessage({take900:token},[ch.port2])
+}
+function ready900(){
+ if(!profile||privateM||!onlineMode)return
+ if(view==='home'||view==='all')resumeCard900()
+ const id=profile.id,last=read700('added')||0
+ const added=tracks.filter(t=>+t.added>last)
+ if(added.length)store700('added',added.reduce((a,t)=>Math.max(a,+t.added),last))
+ if(last&&added.length&&read700('notice')&&window.Notification?.permission==='granted'){
+ navigator.serviceWorker?.getRegistration().then(reg=>{
+ if(profile?.id===id&&!privateM)reg?.showNotification('Symples Music',{body:added.length===1?'Uma nova faixa na biblioteca':added.length+' novas faixas na biblioteca',tag:'new900',icon:'/music192.png?v=60'}).catch(()=>{})
+ }).catch(()=>{})
+ }
+ auto900()
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){rememberTab900();if(current&&!audio.paused)checkpoint();return}
+ if(view==='karaoke200'&&!screen900&&document.body.classList.contains('awake900'))wake900(true)
+ if(current&&Number.isFinite(audio.duration))audio.ontimeupdate?.()
+})
+window.addEventListener('online',()=>{if(profile&&onlineMode){island600('Conexão recuperada');auto900()}})
+window.addEventListener('offline',()=>{if(profile&&onlineMode)island600('Sem rede · downloads disponíveis no perfil')})
+window.addEventListener('storage',e=>{
+ if(e.key==='active900'&&e.newValue&&current&&!audio.paused&&!pocket500.bus)pause500()
+})
+for(const d of decks)d.addEventListener('playing',()=>{
+ if(d!==audio||pocket500.bus)return
+ try{localStorage.setItem('active900',crypto.randomUUID())}catch{}
+})
+if('launchQueue'in window)window.launchQueue.setConsumer(({targetURL})=>{
+ if(!profile||!targetURL)return
+ const url=new URL(targetURL)
+ if(url.origin!==location.origin||!url.hash||url.hash===location.hash)return
+ const route=new URLSearchParams(url.hash.slice(1)),dest=route.get('music')
+ if(route.has('take900'))receiveShare900(route.get('take900'))
+ else if(route.has('karaoke')&&typeof go300==='function')go300('home')
+ else if(dest==='resume'){if(current)stage();else act('resume75','',null)}
+ else if(['storage95','likes','search'].includes(dest))navigate(dest)
+})
+// Follow the finger only after a deliberate vertical drag.
+document.addEventListener('touchmove',e=>{
+ if(!start60||e.touches.length!==1)return
+ const {el,x,y}=start60,p=e.touches[0],dy=p.clientY-y
+ if(!el.matches('footer,dialog.stage')||el.scrollTop>0||Math.abs(p.clientX-x)>=Math.abs(dy))return
+ const move=el.matches('footer')?Math.min(0,dy):Math.max(0,dy)
+ if(Math.abs(move)>8){el.style.translate='0 '+Math.round(move*.45)+'px';el.classList.add('drag900')}
+},{passive:true})
+for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,()=>{
+ for(const el of document.querySelectorAll('.drag900')){el.style.translate='';el.classList.remove('drag900')}
+},true)
+window.visualViewport?.addEventListener('resize',()=>{
+ document.body.classList.toggle('typing900',visualViewport.height<innerHeight*.77&&document.activeElement.matches('input,textarea'))
+})
+document.addEventListener('focusout',()=>document.body.classList.remove('typing900'))

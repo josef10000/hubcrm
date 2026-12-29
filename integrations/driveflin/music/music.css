@@ -1112,3 +1112,39 @@ body:is(.eco600,.hidden600) :is(.sleeve50,.live600,.deck60,.album600) *,body:is(
 .vc700 img{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.art700,.lp700{transition:none}}
 @media(min-width:2100px){main[data-screen=profile95] .profile95{max-width:none}}
+
+/* Installed Music */
+.splash900{min-height:65dvh;display:grid;place-content:center;justify-items:center;gap:14px;font-size:25px;letter-spacing:-.04em}
+.splash900 small,.prefs900 small,#return900 small{font-size:13px;font-weight:400;color:var(--muted);letter-spacing:normal}
+.prefs900{display:grid;gap:14px;margin:20px auto}
+.prefs900 select{margin-top:6px;width:100%;min-height:44px}
+.prefs900 input{width:20px;height:20px;vertical-align:middle;accent-color:coral}
+#return900{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(440px,94%);z-index:24;border-radius:18px;padding:8px;background:#252329f5;box-shadow:0 8px 30px #0008;display:flex;align-items:center;gap:8px}
+#return900 .cover{width:48px;height:48px;flex:none}
+#return900 button{background:none;text-align:left;display:grid;min-width:0;gap:3px}
+#return900 button:first-of-type{flex:1}
+#return900 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:has(#return300) #return900,body.typing900 :is(footer,#return900,nav){display:none!important}
+.awake900 [data-a=wake900]{background:var(--accent,#ff826e);color:#151415}
+.k300 .khead{flex-wrap:wrap}
+@media(display-mode:standalone){
+ html,body{overscroll-behavior-y:none;background-color:#0c0c10}
+ header{padding-top:max(6px,env(safe-area-inset-top))}
+ button,nav,footer,.cover{touch-action:manipulation;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+ input,textarea,select{font-size:max(16px,1em)}
+ button:active{filter:brightness(1.24)}
+}
+@media(max-width:959px){
+ #return900{bottom:calc(72px + env(safe-area-inset-bottom))}
+ .prefs900 label,.prefs900 select,.opts700 button{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ footer:not(.drag900),dialog.stage:not(.drag900){transition:translate .2s ease-out}
+ @keyframes enter900{from{opacity:.65;translate:0 6px}}
+ main[data-screen] > h1{animation:enter900 .16s ease-out}
+}
+@media(orientation:landscape) and (max-height:500px){
+ dialog.stage.car120[open]{padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
+ dialog.stage.car120 .cover{max-height:33dvh;max-width:33dvh}
+}
+body.hidden600 :is(.lp700,.spin600,.sleeve600,.turntable60){animation-play-state:paused!important}
