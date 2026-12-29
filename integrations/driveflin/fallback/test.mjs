@@ -15,3 +15,7 @@ await bridge.fetch(new Request(url,{headers:{cookie:'session=test; __Host-play=f
 assert.equal((await bridge.fetch(new Request(url,{method:'POST',headers:{origin:'https://example.com','X-Cinema':'1'}}),env)).status,403)
 assert.equal(calls,1)
 console.log('PASS origins and cookie isolation')
+for(const [app,file,status] of [['filmes','audio930.js',200],['filmes','audio930-license.txt',200],['music','audio930.js',404],['filmes','audio930-other.js',404]]){
+ const r=await bridge.fetch(new Request('https://example.test/'+app+'/'+file),{SERVICE:{fetch:async()=>new Response('ok')}})
+ assert.equal(r.status,status)
+}
