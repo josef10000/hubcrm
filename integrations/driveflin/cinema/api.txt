@@ -210,7 +210,8 @@ app.use("/cinema/*", async (c) => {
     const choices=JSON.parse(room.choices)
     if(body.cmd){
       const cmd=String(body.cmd),n=Number(body.n||0)
-      if(!['play','pause','seek','vol','cc','next','pick','queue','rate','jump','dequeue'].includes(cmd)||!Number.isFinite(n)||n<0||n>86400||
+      if(['sound','track','delay'].includes(cmd)&&(!Number.isInteger(n)||n<0||n>1))return error('Comando inválido');
+      if(!['sound','track','delay','play','pause','seek','vol','cc','next','pick','queue','rate','jump','dequeue'].includes(cmd)||!Number.isFinite(n)||n<0||n>86400||
         (['pick','queue'].includes(cmd)&&(!Number.isInteger(n)||!choices[n]))||
         (cmd==='dequeue'&&(!Number.isInteger(n)||n>=50))||(cmd==='jump'&&![0,1].includes(n))||(cmd==='vol'&&n>1)||(cmd==='rate'&&![.75,1,1.25,1.5,2].includes(n)))return error("Comando inválido.")
       const hits=await q("INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",'phone:'+room.id+':'+Math.floor(now/60000),now+120000).first<number>('n')
@@ -845,6 +846,19 @@ app.use("/cinema/*", async (c) => {
       Authorization:
         "Bearer " + (await new GoogleDrive(c.env).getAccessToken()),
     });
+    const aux=url.searchParams.has("aux")
+    if(aux){
+      const base="https://www.googleapis.com/drive/v3/files"
+      const movie=await (await fetch(base+"/"+encodeURIComponent(item.FileId)+"?fields=name,parents,modifiedTime&supportsAllDrives=true",{headers})).json<any>()
+      const folder=movie.parents?.[0]
+      if(!folder||!/^[\w-]+$/.test(folder)||!movie.name)return error("Sem faixa auxiliar",404)
+      const name=movie.name+".symples.m4a"
+      const params=new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and name='"+name.replace(/['\\]/g,"\\$&")+"'",fields:"files(id,name,mimeType,modifiedTime)",pageSize:"2",supportsAllDrives:"true",includeItemsFromAllDrives:"true"})
+      const list=await (await fetch(base+"?"+params,{headers})).json<any>()
+      const audio=list.files?.[0]
+      if(list.files?.length!==1||audio.name!==name||!audio.mimeType?.startsWith("audio/")||Date.parse(audio.modifiedTime)<Date.parse(movie.modifiedTime))return error("Sem faixa auxiliar atual",404)
+      item.FileId=audio.id
+    }
     if (url.searchParams.has("subtitles")) {
       const base = "https://www.googleapis.com/drive/v3/files";
       const get = async (path:string) => {
@@ -886,7 +900,7 @@ app.use("/cinema/*", async (c) => {
     if (!res.ok) return error("O Drive não entregou o vídeo.", 502);
     const h = new Headers({
       "Cache-Control": "private,no-store",
-      "Content-Type": res.headers.get("Content-Type")?.startsWith("video/")
+      "Content-Type": aux ? "audio/mp4" : res.headers.get("Content-Type")?.startsWith("video/")
         ? res.headers.get("Content-Type")!
         : "video/mp4",
       "Accept-Ranges": "bytes",
@@ -1054,6 +1068,16 @@ app.use("/cinema/*", async (c) => {
   }
   if (!device.owner)
     return error("Somente o administrador pode fazer isso.", 403);
+  if(op==="health1100"){
+    if(!read){
+      if(!body.id)return error("Selecione o filme")
+      await q("DELETE FROM Config WHERE Key=?", "PlayProbe:"+String(body.id)).run()
+      return c.json({ok:true})
+    }
+    const page=Math.max(0,Math.floor(Number(url.searchParams.get("page"))||0))
+    const rows=(await q("SELECT i.Id id,i.Name title,c.Value data FROM Items i LEFT JOIN Config c ON c.Key='PlayProbe:'||i.Id WHERE i.Type IN ('Movie','Episode') ORDER BY i.DateCreated DESC,i.Id LIMIT 26 OFFSET ?",page*25).all()).results
+    return c.json({rows:rows.map((r:any)=>{const d=JSON.parse(r.data||'{}');delete d.source;return {id:r.id,title:r.title,d}})})
+  }
   if (read && op === "city")
     return c.json({
       posters: (

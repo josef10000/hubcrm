@@ -412,6 +412,7 @@ export async function runSync(env:any){
   const delta=await driveDelta(env,deltaDrive,at,report)
   if(!delta.skip)await scanCinema({...env,report,deltaDrive,dirty40:delta.dirty,confirmedGone:delta.removed})
   else Object.assign(report,{unchanged:true})
+  if(delta.dirty?.size)await db.prepare("DELETE FROM Config WHERE Key IN (SELECT 'PlayProbe:'||Id FROM Items WHERE FileId IN (SELECT value FROM json_each(?)))").bind(JSON.stringify([...delta.dirty])).run()
   await delta.commit()
   await probe930(db,deltaDrive).catch(()=>console.warn("Diagnóstico adiado"))
   await enrichCinema({...env,report})

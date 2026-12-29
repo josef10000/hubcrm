@@ -114,7 +114,9 @@ function deck(video, item) {
     video.muted = false;
     video.volume = Number(e.target.value);
   };
+  const volumeKey=pref("volume1100");if(localStorage.getItem(volumeKey)!==null)video.volume=Math.min(1,Math.max(0,Number(localStorage.getItem(volumeKey))||0));$("#vol").value=video.volume
   video.onvolumechange = () => {
+    if(!video.muted)localStorage.setItem(volumeKey,String(video.volume));
     if (!box.isConnected) return;
     $("#mute").innerHTML = icon(
       video.muted || !video.volume ? "mute" : "sound",
@@ -191,7 +193,7 @@ function deck(video, item) {
         compressor = ctx.createDynamicsCompressor();
         gain = ctx.createGain();
         const tone=ctx.createBiquadFilter();tone.type="peaking";tone.frequency.value=2300;video.tone900=tone;
-        video.native930=ctx.createGain();source.connect(video.native930).connect(tone).connect(compressor).connect(gain).connect(ctx.destination);
+        video.comp1100=compressor;video.bass1100=ctx.createBiquadFilter();video.bass1100.type="lowshelf";video.bass1100.frequency.value=180;video.bass1100.gain.value=0;video.native930=ctx.createGain();source.connect(video.native930).connect(tone).connect(video.bass1100).connect(compressor).connect(gain).connect(ctx.destination);
         compressor.ratio.value = 1;
       }
       return ctx;

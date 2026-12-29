@@ -6,19 +6,24 @@
    }
    const status=async()=>JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicReport'").first('Value')||'null'))
    const touchCatalog=()=>q("INSERT OR REPLACE INTO Config VALUES('MusicRevision30',?)",crypto.randomUUID())
+   if(action==='rescan1100'&&!read){
+     if(!device.owner)return error('Apenas o responsável.',403)
+     await q("DELETE FROM Config WHERE Key='PlayProbe:'||?",String(body.id)).run()
+     return c.json({ok:true})
+   }
    if(action==='page150'&&!read){
     if(!device.owner)return error('Apenas o responsável.',403)
     const film=body.kind==='play', take=[10,24,25,50,100].includes(Number(body.size))?Number(body.size):25
     const term=String(body.query||'').trim().slice(0,150).toLowerCase()
     const table=film?'Items':'MusicTrack'
     const baseWhere=film?"Type IN ('Movie','Episode','Series')":"1=1"
-    const filter=body.filter==='missing'?(film?'PrimaryImageFileId IS NULL':"coalesce(artist,'')='' OR coalesce(album,'')='' OR json_extract(meta,'$.picture') IS NULL"):body.filter==='family'?(film?'Id IN (SELECT id FROM CinemaFamily)':'family=1'):'1=1'
+    const filter=film&&body.filter==='audio'?"Type!='Series' AND NOT EXISTS(SELECT 1 FROM Config WHERE Key='PlayProbe:'||Items.Id AND json_extract(Value,'$.codec')!='unknown' AND lower(Value) NOT LIKE '%dts%' AND lower(Value) NOT LIKE '%truehd%')":body.filter==='missing'?(film?'PrimaryImageFileId IS NULL':"coalesce(artist,'')='' OR coalesce(album,'')='' OR json_extract(meta,'$.picture') IS NULL"):body.filter==='family'?(film?'Id IN (SELECT id FROM CinemaFamily)':'family=1'):'1=1'
     const where=baseWhere+' AND '+filter+(term?" AND instr(lower("+(film?'Name':"title||' '||coalesce(artist,'')||' '||coalesce(album,'')||' '||coalesce(folder,'')")+"),?)>0":"")
     const args=term?[term]:[]
     const count=Number(await q("SELECT count(*) n FROM "+table+" WHERE "+where,...args).first("n"))
     const page=Math.max(1,Math.min(Math.ceil(count/take),Math.floor(Number(body.page)||1)))
     const sort=body.sort==='size'?(film?'Size DESC':'bytes DESC'):body.sort==='artist'&&!film?'artist COLLATE NOCASE,album COLLATE NOCASE,title COLLATE NOCASE':film?'Name COLLATE NOCASE':'title COLLATE NOCASE'
-    const fields=film?"Id id,Name name,Size bytes,Type kind,PrimaryImageFileId IS NOT NULL poster,TmdbId tmdb,Id IN (SELECT id FROM CinemaFamily) family":"id,title,artist,album,bytes,ext,folder,family,json_object('total',json_extract(meta,'$.total'),'duration',json_extract(meta,'$.duration')) meta"
+    const fields=film?"(SELECT json_remove(Value,'$.source') FROM Config WHERE Key='PlayProbe:'||Items.Id) diagnostic,Id id,Name name,Size bytes,Type kind,PrimaryImageFileId IS NOT NULL poster,TmdbId tmdb,Id IN (SELECT id FROM CinemaFamily) family":"id,title,artist,album,bytes,ext,folder,family,json_object('total',json_extract(meta,'$.total'),'duration',json_extract(meta,'$.duration')) meta"
     const rows=(await q("SELECT "+fields+" FROM "+table+" WHERE "+where+" ORDER BY "+sort+",id LIMIT ? OFFSET ?",...args,take,(page-1)*take).all()).results
     if(film)return c.json({rows,count,page})
     return c.json({tracks:rows,count,page,folder:musicRoot,report:await status(),

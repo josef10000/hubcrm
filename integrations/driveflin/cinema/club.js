@@ -136,7 +136,7 @@ function swapStage17(host) {
 }
 function rewind17(updated) {
   const hours = (Date.now() - Number(updated || Date.now())) / 3600000;
-  return hours >= 720 ? 60 : hours >= 168 ? 30 : hours >= 24 ? 15 : 5;
+  return hours >= 168 ? 15 : hours >= 24 ? 10 : hours >= 5 / 60 ? 5 : 0;
 }
 const prefs17 = [
   "identity32","tastes32","preset32","prelude40",

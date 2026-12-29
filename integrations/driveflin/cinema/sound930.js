@@ -19,6 +19,97 @@ function sound930(v, item) {
     version = 0,
     loading,
     offset = 0;
+  const key = pref("audio1100-" + item.id + "-");
+  const modes = [
+    "Original",
+    "Cinema",
+    "Diálogo",
+    "Noturno",
+    "Fones",
+    "TV",
+    "Personalizado",
+  ];
+  let mode = Number(localStorage.getItem(pref("mode1100"))) || 0,
+    auxInput,
+    auxTrack,
+    rescuing = false;
+  if (!modes[mode]) mode = 0;
+  const failed = new Set();
+  function preset(i) {
+    graph();
+    mode = i;
+    const [bass, voice, ratio] = [
+      [0, 0, 1],
+      [4, 1, 2],
+      [-2, 5, 3],
+      [-3, 3, 9],
+      [1, 2, 2],
+      [-4, 4, 4],
+      [0, Number(localStorage.getItem(pref("voice1100"))) || 0, 2],
+    ][i];
+    v.bass1100.gain.value = bass;
+    v.tone900.gain.value = voice;
+    v.comp1100.ratio.value = ratio;
+    localStorage.setItem(pref("mode1100"), i);
+    return modes[i];
+  }
+  function adjust(n) {
+    if (!active) return;
+    offset = Math.max(-2, Math.min(2, n || 0));
+    localStorage.setItem(key + active.index, String(offset));
+    restart();
+  }
+  v.remote1100 = async (cmd, n) => {
+    if (cmd === "sound") toast(preset((mode + 1) % modes.length));
+    if (cmd === "delay") {
+      if (!active) return toast("Ajuste disponível no áudio local");
+      adjust(offset + (n ? 0.05 : -0.05));
+      toast(Math.round(offset * 1000) + " ms");
+    }
+    if (cmd === "track") {
+      const all = (await inspect()).filter((t) => t.ok);
+      if (all.length && !signal.aborted)
+        use(all[(all.indexOf(active) + 1) % all.length]);
+    }
+  };
+  async function rescue() {
+    if (rescuing || signal.aborted) return;
+    rescuing = true;
+    const stamp = version;
+    try {
+      if (!auxTrack) {
+        const m = await library930();
+        if (signal.aborted || stamp !== version) return;
+        const url = new URL(v.currentSrc || v.src, location.href);
+        if (url.origin !== location.origin || url.pathname !== "/cinema/video")
+          throw Error();
+        url.searchParams.set("aux", "1");
+        auxInput?.dispose();
+        auxInput = new m.Input({
+          formats: [m.MP4],
+          source: new m.UrlSource(url.href, {
+            parallelism: 1,
+            getRetryDelay: () => null,
+          }),
+        });
+        const [a] = await auxInput.getAudioTracks();
+        if (!a || !(await a.canDecode())) throw Error();
+        auxTrack = {
+          codec: "AAC",
+          index: "aux",
+          lang: "Faixa auxiliar",
+          ok: true,
+          sink: new m.AudioBufferSink(a),
+        };
+      }
+      if (!signal.aborted && stamp === version) use(auxTrack);
+    } catch {
+      if (!signal.aborted && stamp === version)
+        status("Faixa auxiliar indisponível. Confira o áudio no Drive.", true);
+    } finally {
+      rescuing = false;
+    }
+  }
   const playing = new Set();
   const label = (item.audioCodec || "Não verificado")
     .replace(/A_EAC3|ec-3/gi, "E-AC-3")
@@ -113,6 +204,33 @@ function sound930(v, item) {
         if (!signal.aborted) status("Toque para retomar.", true);
       });
   }
+  let lastBuffer = 0,
+    recoveries = 0;
+  // Follow scheduled buffers, not signal level. Silent scenes still have samples.
+  const watch = setInterval(() => {
+    if (
+      !active ||
+      !canStart ||
+      waiting ||
+      v.paused ||
+      v.seeking ||
+      v.ended ||
+      v.readyState < 3 ||
+      v.duration - v.currentTime < 2
+    )
+      return;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+      return;
+    }
+    if (performance.now() - lastBuffer < 2400 || playing.size) return;
+    if (++recoveries > 2) {
+      fail();
+      return;
+    }
+    restart();
+    hold();
+  }, 750);
   function stop() {
     canStart = false;
     version++;
@@ -134,7 +252,18 @@ function sound930(v, item) {
   }
   function fail() {
     if (signal.aborted) return;
+    if (active) failed.add(active);
+    const next = tracks?.find((t) => t.ok && !failed.has(t));
+    if (next) {
+      clearTimeout(timeout);
+      held = false;
+      use(next);
+      if (v.paused && !v.ended)
+        v.play().catch(() => status("Toque para retomar", true));
+      return;
+    }
     native();
+    if (!failed.has(auxTrack)) void rescue();
     status(
       "Falha ao decodificar o áudio. Verifique a faixa ou tente novamente.",
       true,
@@ -179,6 +308,7 @@ function sound930(v, item) {
       fail();
       return;
     }
+    lastBuffer = performance.now();
     canStart = true;
     release();
     async function* frames() {
@@ -218,6 +348,8 @@ function sound930(v, item) {
         source.disconnect();
         playing.delete(source);
       };
+      lastBuffer = performance.now();
+      recoveries = 0;
       source.start(Math.max(now, when), trim);
       next = when + buffer.duration / rate;
     }
@@ -239,12 +371,14 @@ function sound930(v, item) {
         }),
       });
       tracks = await Promise.all(
-        (await input.getAudioTracks()).map(async (t) => {
+        (await input.getAudioTracks()).map(async (t, index) => {
           const lang = await t.getLanguageCode(),
             codec = await t.getCodec(),
             channels = await t.getNumberOfChannels();
           const ok = await t.canDecode();
           return {
+            index,
+            name: (await t.getName?.()) || "",
             lang,
             codec,
             channels,
@@ -260,7 +394,10 @@ function sound930(v, item) {
   function use(t) {
     graph();
     initializing = false;
+    if (signal.aborted) return;
     active = t;
+    offset = Number(localStorage.getItem(key + t.index)) || 0;
+    if (mode) preset(mode);
     v.native930.gain.value = 0;
     status(
       "Compatibilidade · " + t.codec.toUpperCase() + " · " + t.lang,
@@ -273,13 +410,25 @@ function sound930(v, item) {
     const all = await inspect();
     if (signal.aborted || active) return;
     const pt = (t) => /^(por|pt)(-|$)/i.test(t.lang) && t.ok;
-    const best = all.find(pt) || all.find((t) => t.ok);
-    if (!all.length)
+    function rank(t) {
+      return (
+        (/coment|comment|descri/i.test(t.name) ? 20 : 0) +
+        (pt(t) ? 0 : 10) +
+        (/brasil|brazil|pt-br/i.test(t.lang + " " + t.name) ? 0 : 1)
+      );
+    }
+    const best = all.filter((t) => t.ok).sort((a, b) => rank(a) - rank(b))[0];
+    if (!all.length) {
+      void rescue();
       return status("Este arquivo não tem faixa de áudio.", true);
-    if (!best)
+    }
+    if (!best) {
+      void rescue();
       return status("Não há decodificador local para esta faixa.", unsupported);
+    }
     if (
       unsupported ||
+      risk ||
       (!label.includes("mp4a") &&
         /ac-?3/i.test(best.codec) &&
         !v.canPlayType('audio/mp4; codecs="ac-3"'))
@@ -295,9 +444,39 @@ function sound930(v, item) {
     d.querySelector("p").textContent = message;
     const list = d.querySelector("section");
     d.querySelector("input").onchange = (e) => {
-      offset = Math.max(-2, Math.min(2, Number(e.target.value) / 1000 || 0));
-      restart();
+      adjust(Number(e.target.value) / 1000);
     };
+    const group = document.createElement("div");
+    group.className = "modes1100";
+    d.insertBefore(group, list);
+    modes.forEach((name, i) => {
+      const b = tap900(group, name, () => {
+        preset(i);
+        group
+          .querySelectorAll("button")
+          .forEach((el, j) => el.setAttribute("aria-pressed", String(i === j)));
+        slider.hidden = i !== 6;
+      });
+      b.setAttribute("aria-pressed", String(mode === i));
+    });
+    const slider = document.createElement("input");
+    Object.assign(slider, {
+      type: "range",
+      min: -8,
+      max: 8,
+      value: localStorage.getItem(pref("voice1100")) || 0,
+      hidden: mode !== 6,
+    });
+    slider.setAttribute("aria-label", "Ganho de voz em dB");
+    slider.oninput = () => {
+      localStorage.setItem(pref("voice1100"), slider.value);
+      preset(6);
+    };
+    group.append(slider);
+    tap900(d, "Buscar faixa auxiliar no Drive", async () => {
+      await rescue();
+      if (active === auxTrack && active) d.close();
+    });
     tap900(d, "Usar áudio do navegador", () => {
       native();
       d.close();
@@ -378,10 +557,15 @@ function sound930(v, item) {
         break;
       }
   });
-  if (unsupported || !item.audioCodec || label === "unknown")
+  if (mode)
+    try {
+      preset(mode);
+    } catch {}
+  const risk = /dts|truehd|mlp/i.test(label);
+  if (unsupported || risk || !item.audioCodec || label === "unknown")
     auto()
       .catch(() => {
-        if (unsupported) fail();
+        if (unsupported || risk) fail();
       })
       .finally(() => {
         initializing = false;
@@ -391,7 +575,9 @@ function sound930(v, item) {
   v.nativeAudio930 = native;
   const before = cleanup;
   cleanup = () => {
+    clearInterval(watch);
     life.abort();
+    auxInput?.dispose();
     clearTimeout(timeout);
     stop();
     input?.dispose();

@@ -90,6 +90,7 @@ async function command900(r, { cmd, n }) {
   if (cmd === "pause") v.pause();
   if (cmd === "next") next900();
   if (cmd === "cc") captions900(v);
+  if(["sound","delay","track"].includes(cmd))await v.remote1100?.(cmd,n)
   if (cmd === "seek" && isFinite(v.duration))
     v.currentTime = Math.min(n, v.duration);
   if (cmd === "rate") v.playbackRate = n;
@@ -542,6 +543,7 @@ async function phone900(token) {
   slider.onchange = () => send("seek", +slider.value);
   volume.onchange = () => send("vol", +volume.value);
   tap900(main.querySelector(".line"), "Legendas", () => send("cc"));
+  for(const [title,cmd,n] of [["Perfil sonoro","sound",0],["Outra faixa","track",0],["−50 ms","delay",0],["+50 ms","delay",1]])tap900(main.querySelector(".line"),title,()=>send(cmd,n))
   tap900(main.querySelector(".line"), "Próximo", () => send("next"));
   tap900(main.querySelector(".line"), "Velocidade", () =>
     send("rate", state.rate === 1 ? 1.25 : state.rate === 1.25 ? 1.5 : 1),

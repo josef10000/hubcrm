@@ -482,3 +482,6 @@ body .band900 .flow900 button:focus-visible {
 .deck .prompt930:not([hidden]){display:block!important;position:absolute;z-index:21;left:50%;top:18%;transform:translateX(-50%);color:#fff;background:#1a1923ef;box-shadow:0 6px 26px #0006;padding:12px 20px;border-radius:30px;border:1px solid #ffffff30;pointer-events:auto}
 .deck .prompt930[hidden]{display:none!important}
 .deck .buffer931:not([hidden]){position:absolute;display:block;top:20%;left:50%;translate:-50% 0;z-index:12;background:#121218ed;color:white;font-size:14px;padding:10px 18px;border-radius:30px;pointer-events:none}
+
+.modes1100{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.modes1100 button{font-size:13px;background:#ffffff0c;border:1px solid #ffffff12;border-radius:22px;padding:10px 14px}.modes1100 button[aria-pressed=true]{background:#fff;color:#17161c}.modes1100 input{width:100%}.modes1100 [hidden]{display:none}dialog:has(.modes1100){width:min(94vw,490px);background:#17161cf5;backdrop-filter:blur(26px);border:1px solid #ffffff16;border-radius:22px}
+@media(min-width:800px){.deck .transport{background:linear-gradient(120deg,#1d1c239c,#0b0b10ab);backdrop-filter:blur(22px) saturate(125%);border:1px solid #ffffff14;border-radius:18px;box-shadow:0 8px 36px #0004}.deck .transport button:hover{background:#ffffff17;border-radius:50%}}

@@ -1237,7 +1237,7 @@ async function manage() {
   const panel = '<section class="admin502"><h1>Administração</h1><section><h2>Google Drive</h2>' +
     (storage?.limit ? '<progress aria-label="Espaço usado" value="'+Number(storage.usage)+'" max="'+Number(storage.limit)+'"></progress>' : "") +
     '<p>' + (storage ? gb(storage.usage)+(storage.limit ? " de "+gb(storage.limit) : "")+" usados" : "Espaço indisponível") + '</p>' +
-    '<div class="line">'+button("sync","Sincronizar")+
+    '<div class="line">'+button("sync","Sincronizar")+button("health1100","Saúde do acervo","0")+
     m.folders.map(f => '<a target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/'+encodeURIComponent(f.FolderId)+'">'+esc(f.Name)+' ↗</a>').join("")+
     '</div><small>TMDB · '+(m.tmdb?"Configurado":"Sem chave")+'</small></section>'+
     '<section><h2>Aparelhos · '+m.devices.length+'</h2>'+button("activate","Autorizar TV")+
@@ -1320,6 +1320,12 @@ document.addEventListener("click", async (e) => {
       profiles();
     }
     if (a === "pair") await pair();
+    if(a==="health1100"){
+      const page=Number(v)
+      const {rows}=await api("health1100?page="+page)
+      draw("<h2>Saúde do acervo</h2>"+rows.slice(0,25).map(({id,title,d})=>'<details><summary>'+esc(title)+' · '+esc(d.codec==="unknown"?"Revisar áudio":d.codec||"Na fila")+'</summary><p>'+esc([d.video,...(d.tracks||[]).map(t=>[t.codec,t.lang,t.channels&&t.channels+" canais"].filter(Boolean).join(" "))].filter(Boolean).join(" · "))+'</p>'+button("redo1100","Reanalisar",id)+'</details>').join("")+(page?button(a,"Anterior",String(page-1)):"")+(rows.length>25?button(a,"Próxima",String(page+1)):""),button("manage","Administração"))
+    }
+    if(a==="redo1100"){await api("health1100",{id:v});b.disabled=true;b.textContent="Na próxima sincronização"}
     if (a === "manage") await manage();
     if (a === "exit") {
       localStorage.removeItem("playDefault");
