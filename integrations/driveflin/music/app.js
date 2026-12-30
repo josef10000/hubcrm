@@ -439,15 +439,12 @@ async function begin(n,offset=0,fade=0){
  const wasStage=$('dialog.stage[open]')?.className
  const old=audio;clearTimeout(fadeTimer)
  saveListen(old.ended||fade>0)
+ const departing=current
  pos=n;current=queue[n]
  const t=current,seq=++serial
- warm60(queue[n+1],seq)
- if(!nativePlayback&&!economical2500()&&depth500()&&!document.hidden&&onlineMode&&!privateM&&!navigator.connection?.saveData&&queue[n+1]&&!frequent60(queue[n+1])){
-  const preload=queue[n+1]
-  setTimeout(()=>{if(seq===serial&&current===t&&!fade&&!old.src.startsWith('blob:')&&old.paused&&!localUrls.has(preload.id)){
-    old.onerror=null;old.preload='metadata';old.src='/cinema/music?action=stream&id='+encodeURIComponent(preload.id)
-  }},2400)
- }
+ const ready=standbyTrack?.song===t&&!standbyTrack.deck?.error&&continuous()&&standbyTrack
+ if(ready)standbyTrack=null
+ else clearStandby()
  document.body.style.setProperty('--tone',hue(t.album||t.artist||t.title))
  
  sound()
@@ -455,22 +452,23 @@ async function begin(n,offset=0,fade=0){
  audio.pause()
  const d=audio, gain=gains[decks.indexOf(d)]?.gain, previous=gains[decks.indexOf(old)]?.gain
  if(!fade||!gain)old.pause()
- if(d.src.startsWith('blob:'))URL.revokeObjectURL(d.src)
- let local
- if(!localUrls.has(t.id)&&vault1200&&vault1200.owner===profile?.id&&vault1200.has(t.id)){
+ if((!ready||ready.url)&&d.src.startsWith('blob:'))URL.revokeObjectURL(d.src)
+ let local=ready?(ready.url||d.src):null
+ if(!ready&&!localUrls.has(t.id)&&vault1200&&vault1200.owner===profile?.id&&vault1200.has(t.id)){
  try{local=await vault1200.url(t.id)}catch{if(seq!==serial)return;if(!navigator.onLine){cancel500();return toast('Cópia indisponível. Confira seus downloads.')}}
  if(seq!==serial||!pocket500.intent){if(local)URL.revokeObjectURL(local);return}
  }
- if(localUrls.has(t.id)){
+ if(!ready&&localUrls.has(t.id)){
  try{local=await localUrls.get(t.id)()}catch{if(seq===serial){cancel500();playerUI();toast('Download indisponível.')}return}
  if(seq!==serial||!pocket500.intent){URL.revokeObjectURL(local);return}
  }
  d.preload='auto'
  const target60=local||cached60(t)||'/cinema/music?action=stream&id='+encodeURIComponent(t.id)
+ keepPrevious(departing)
  if(d.error||d.src!==new URL(target60,location.href).href){
   d.src=target60
   if(offset>0)try{d.currentTime=offset}catch{}
- }else d.currentTime=offset
+ }else if(d.currentTime!==offset)d.currentTime=offset
  if(gain){
  const at=ctx.currentTime
  gain.cancelScheduledValues(at);previous.cancelScheduledValues(at)
@@ -478,7 +476,8 @@ async function begin(n,offset=0,fade=0){
  gain.setValueAtTime(fade?0:target,at)
  if(fade){
  gain.linearRampToValueAtTime(target,at+fade);previous.setValueAtTime(previous.value,at);previous.linearRampToValueAtTime(0,at+fade)
- fadeTimer=setTimeout(()=>old.pause(),fade*1000)
+ overlapTrack={old,target}
+ fadeTimer=setTimeout(()=>{finishOverlap();stageNext(queue[pos+1],serial)},fade*1000)
  }
  }
  d.onloadedmetadata=()=>{
@@ -498,7 +497,8 @@ async function begin(n,offset=0,fade=0){
  d.onwaiting=d.onstalled=()=>{if(seq===serial&&!d.paused)stall500(seq)}
  d.oncanplay=()=>{if(seq===serial)clearTimeout(pocket500.stall)}
  d.onseeked=d.onratechange=()=>{if(seq===serial)updatePosition(true)}
- d.onplaying=()=>{if(seq===serial&&!d.paused){playing500(seq);syncMedia(true)}}
+ let warming=false
+ d.onplaying=()=>{if(seq===serial&&!d.paused){playing500(seq);if(!warming){warming=true;warm60(queue[pos+1],seq)}syncMedia(true)}}
  d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();refreshTransportFluid()}}
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
@@ -531,8 +531,8 @@ async function begin(n,offset=0,fade=0){
  const et=$('footer time'),tt=$('footer time:last-child')
  if(et.textContent!==fmt(d.currentTime))et.textContent=fmt(d.currentTime)
  if(tt.textContent!==fmt(d.duration))tt.textContent=fmt(d.duration)}
- const left=d.duration-d.currentTime,seconds=Math.min(fade2(n),d.duration/3,(+queue[n+1]?.duration||Infinity)/3)
- if(ctx&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((n+1)%queue.length,0,left)}
+ const left=d.duration-d.currentTime,seconds=Math.min(opts.vinyl?3:12,fade2(pos),d.duration/3,(+queue[n+1]?.duration||Infinity)/3)
+ if(ctx&&continuous()&&!document.hidden&&standbyTrack?.song===queue[pos+1]&&standbyTrack?.deck?.readyState>=3&&!standbyTrack.deck?.error&&!d.seeking&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((pos+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial&&!d.error&&!pocket500.recovering){cancel500();toast('Toque em reproduzir para iniciar.')}})
  remember75();playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120','cinema6000','tv6000'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
@@ -714,7 +714,7 @@ function stage(lyricsOnly=false){
 }
 function controls(){
  const range=(k,title,min,max,s,def)=>'<label>'+title+'<input name="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+s+'" value="'+esc(opts[k]??def)+'"></label>'
- const d=modal('<h2>Som e reprodução</h2><p>'+ (nativePlayback?'Saída nativa · recomendada com tela bloqueada. Equalizador e transições ficam no Estúdio.':'Estúdio · equalizador e transições. Se o áudio sumir ao bloquear, use a saída nativa.')+'</p>'+btn('output30',nativePlayback?'Ativar Estúdio':'Usar saída nativa')+row(Object.keys(presets).map(k=>btn('preset',k,k)).join(''))+range('balance','Balanço L / R',-1,1,.05,0)+range('volume','Volume',0,1,.01,.85)+range('fade','Transição entre faixas · 0 a 10 s',0,10,1,0)+'<label>Compensar volume com ReplayGain<input type="checkbox" name="normalize" '+(opts.normalize?'checked':'')+'></label><details><summary>Equalizador</summary><svg class="curve60" viewBox="0 0 312 120" role="img" aria-label="Ganho por banda de frequência"></svg>'+[32,64,125,250,500,1000,2000,4000,8000,16000].map((f,i)=>range('eq'+i,f+' Hz',-12,12,1,0)).join('')+'</details>'+btn('timer3000','Temporizador')+(localStorage.getItem('music-output')?btn('auto3000','Saída automática na próxima abertura'):'')+row(btn('repeat',['Sem repetição','Repetir faixa','Repetir fila'][repeat])+btn('apply','Salvar','','hot')))
+ const d=modal('<h2>Som e reprodução</h2><p>'+ (nativePlayback?'Saída nativa · recomendada com tela bloqueada. Equalizador e transições ficam no Estúdio.':'Estúdio · equalizador e transições. Se o áudio sumir ao bloquear, use a saída nativa.')+'</p>'+btn('output30',nativePlayback?'Ativar Estúdio':'Usar saída nativa')+row(Object.keys(presets).map(k=>btn('preset',k,k)).join(''))+range('balance','Balanço L / R',-1,1,.05,0)+range('volume','Volume',0,1,.01,.85)+'<label>Compensar volume com ReplayGain<input type="checkbox" name="normalize" '+(opts.normalize?'checked':'')+'></label><details><summary>Equalizador</summary><svg class="curve60" viewBox="0 0 312 120" role="img" aria-label="Ganho por banda de frequência"></svg>'+[32,64,125,250,500,1000,2000,4000,8000,16000].map((f,i)=>range('eq'+i,f+' Hz',-12,12,1,0)).join('')+'</details>'+btn('timer3000','Temporizador')+(localStorage.getItem('music-output')?btn('auto3000','Saída automática na próxima abertura'):'')+row(btn('repeat',['Sem repetição','Repetir faixa','Repetir fila'][repeat])+btn('apply','Salvar','','hot')))
  if(nativePlayback){
   for(const el of d.querySelectorAll('details,[data-a=preset],input[name=balance],input[name=normalize],input[name=fade]'))(el.closest('label')||el).hidden=true
  }
@@ -731,6 +731,7 @@ function controls(){
   d.querySelector('h2').after(compare)
  }
  d.querySelector('h2').insertAdjacentHTML('afterend',btn('pocket500','Reprodução em segundo plano'))
+ transitionPanel(d)
  d.oninput=e=>{const el=e.target;if(el.name==='minutes')return;opts[el.name]=el.type==='checkbox'?el.checked:Number(el.value);configure();graph60(d);if(el.name==='fade')el.parentElement.firstChild.textContent='Transição · '+el.value+' s'}
 }
 function refresh503(){
@@ -1093,6 +1094,7 @@ async function act(a,v,b){
  if(a==='append'){close();if(!current)return playQueue([t]);snapshot1200();manual1200.add(t.id);queue.push(t);changed5000();refresh503();return island600('Adicionada à fila')}
  if(a==='output30'){
   if(confirm('Trocar a saída neste aparelho? A página será recarregada e a reprodução será interrompida.')){
+   store700('audio4000',Object.fromEntries(audioKeys4000.filter(k=>opts[k]!=null).map(k=>[k,opts[k]])))
    localStorage.setItem('music-output',nativePlayback?'studio':'native');location.reload()
   }
   return

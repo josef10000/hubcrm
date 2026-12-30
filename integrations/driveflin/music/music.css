@@ -1546,3 +1546,9 @@ main .home50 .album600 .listen600:before {content:"";width:0;height:0;border-blo
 @container (min-width:690px) {
  .home50 .quick50:not(:has(>.album600:nth-child(6))) {grid-auto-columns:min(23.8cqi,250px)}
 }
+dialog .transitionsMusic{margin:14px 0;padding:16px;background:#8881;border:1px solid #8882;border-radius:18px}
+dialog .transitionsMusic h3{margin:0 0 8px}
+dialog .transitionsMusic label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:42px;margin:0;font-size:14px}
+dialog .transitionsMusic select,dialog .transitionsMusic input[type=range]{max-width:46%;min-width:0}
+dialog .transitionsMusic input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent,#ff795e)}
+dialog .transitionsMusic p{font-size:13px;opacity:.78;margin:8px 0 0}
