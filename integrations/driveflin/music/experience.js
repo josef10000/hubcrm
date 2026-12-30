@@ -3410,6 +3410,7 @@ async function sync2250(owner,get,put,cache,files){
   await call('state',{key:'likes',value})
   if(owner!==profile?.id||privateM)return
   likes=state.likes=value
+  paintFavoritesFluid(likes)
   const remaining=data.pending.filter(([id,add])=>add&&!byId.has(id))
   if(files&&!remaining.length)await snapshot2250(owner,files,put)
   else await put(key2250(owner),bytes2250({...data,pending:remaining}))

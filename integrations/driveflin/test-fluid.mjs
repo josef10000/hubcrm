@@ -35,16 +35,21 @@ try{
  },music)
  if(music){
   assert.deepEqual(await page.evaluate(()=>{
+    page95('home','')
+    window.counter=document.querySelector('.rail95 [data-a=likes] small')
     const cover=$('#now .cover'),transport=$('#transport [data-a=toggle]')
     refreshTransportFluid()
     toggleFavoriteFluid('0');toggleFavoriteFluid('0');toggleFavoriteFluid('0');toggleFavoriteFluid('1')
     return [likes.slice(),jobs.length,$('#transport [data-a=like]').getAttribute('aria-pressed'),cover===$('#now .cover'),transport===$('#transport [data-a=toggle]')]
   }),[['1','0'],1,'true',true,true])
+  assert.equal(await page.evaluate(()=>counter.textContent),'2')
   await page.evaluate(()=>jobs.shift().ok())
   assert.deepEqual(await page.evaluate(()=>jobs[0].body.value),['1','0'])
   await page.evaluate(()=>jobs.shift().fail(Error('offline')))
   assert.deepEqual(await page.evaluate(()=>likes),['0'])
+  assert.equal(await page.evaluate(()=>counter.textContent),'1')
   await page.evaluate(()=>tap())
+  assert.equal(await page.evaluate(()=>counter.isConnected&&counter.textContent),'0')
   await page.waitForFunction(()=>jobs.length===1)
   assert.equal(await page.evaluate(()=>$('#transport [data-a=like]').disabled),false)
   await page.evaluate(()=>jobs.shift().ok())

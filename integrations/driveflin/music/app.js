@@ -313,6 +313,8 @@ function emptyActions(){return me?.owner&&onlineMode?btn('sync','Sincronizar')+'
 // Favorites are a single server record, so flush snapshots in order across tracks.
 let favoriteWriteFluid
 function paintFavoritesFluid(ids){
+ const count=document.querySelector('.rail95 [data-a=likes] small')
+ if(count&&count.textContent!==String(ids.length))count.textContent=String(ids.length)
  const active=new Set(ids)
  for(const el of document.querySelectorAll('[data-a=like]')){
   const liked=active.has(el.dataset.v)
