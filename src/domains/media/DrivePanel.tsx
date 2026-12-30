@@ -107,9 +107,9 @@ function usePaging150(kind:"play"|"music"){
   const current=data?.page||1,total=data?.count||0,last=Math.max(1,Math.ceil(total/size))
   return <div className="ma-pages">
    <input type="search" value={text} onChange={e=>search(e.target.value)} placeholder={kind==="music"?"Faixa, artista, álbum ou pasta":"Filtrar títulos"} aria-label="Buscar no catálogo"/>
-   <select aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option>{kind==="play"&&<option value="audio">Áudio pendente ou em revisão</option>}<option value="missing">Revisar dados ou capa</option>{kind==="music"&&<><option value="art">Sem capa vinculada</option><option value="credits">Sem artista ou álbum</option><option value="time">Sem duração</option></>}<option value="family">Área infantil</option></select>
-   <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);jump(1)}}><option value="title">Título</option>{kind==="music"&&<option value="artist">Artista</option>}<option value="size">Maior tamanho</option></select>
-   <select aria-label="Itens por página" value={size} onChange={e=>{resize(+e.target.value);jump(1)}}>{[10,24,25,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</select>
+   <HubSelect aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option>{kind==="play"&&<option value="audio">Áudio pendente ou em revisão</option>}<option value="missing">Revisar dados ou capa</option>{kind==="music"&&<><option value="art">Sem capa vinculada</option><option value="credits">Sem artista ou álbum</option><option value="time">Sem duração</option></>}<option value="family">Área infantil</option></HubSelect>
+   <HubSelect aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);jump(1)}}><option value="title">Título</option>{kind==="music"&&<option value="artist">Artista</option>}<option value="size">Maior tamanho</option></HubSelect>
+   <HubSelect aria-label="Itens por página" value={size} onChange={e=>{resize(+e.target.value);jump(1)}}>{[10,24,25,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</HubSelect>
    <div className="ma-row"><small aria-live="polite">{total?((current-1)*size+1)+"–"+Math.min(total,current*size)+" de "+total:"Nenhum resultado"}</small>
    <button disabled={current<=1} onClick={()=>jump(1)} aria-label="Primeira página">«</button>
    <button disabled={current<=1} onClick={()=>jump(current-1)}>Anterior</button>
