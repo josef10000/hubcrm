@@ -214,11 +214,25 @@
     if(limited||rules?.hidden)return error('Use um perfil adulto fora do modo privado.',403)
     const key='MusicConnect2:'+user
     const op=body.op,token=String(body.token||'')
-    const previous=JSON.parse(await q("SELECT Value FROM Config WHERE Key=?",key).first("Value")||'null')
-    if(op==='read'){
+    const raw=await q("SELECT Value FROM Config WHERE Key=?",key).first("Value")
+    const previous=JSON.parse(raw||'null')
+    if(op==='read'||op==='command'){
      if(!previous||previous.until<=now||now-previous.at>26000)return error('Nenhum aparelho transmitindo.',404)
-     const {track,seconds,paused,at,label,until}=previous
-     return c.json({track,seconds,paused,age:now-at,label,until,own:previous.device===device.id})
+     const {track,seconds,paused,at,label,until,remote,ids,volume,ack,session}=previous
+     const own=previous.device===device.id
+     if(op==='command'){
+      if(own||!remote||!session||session!==body.session)return error('Controle indisponível.',403)
+      if(previous.cmd&&now-previous.cmd.at<14000)return error('Aguarde o comando anterior.',409)
+      const kind=body.kind,value=body.value
+      if(!['play','pause','skip','volume','take','end'].includes(kind))return error('Ação inválida.')
+      if(kind==='skip'&&(!Number.isInteger(value)||value<1||value>=ids.length))return error('Faixa indisponível.')
+      if(kind==='volume'&&(!Number.isFinite(value)||value<0||value>1))return error('Volume inválido.')
+      const id=crypto.randomUUID()
+      const cmd={kind,id,at:now,track,value:kind==='skip'||kind==='volume'?value:null,target:kind==='skip'?ids[value]:null}
+      const changed=await q("UPDATE Config SET Value=? WHERE Key=? AND Value=?",JSON.stringify({...previous,cmd}),key,raw).run()
+      return changed.meta.changes?c.json({id}):error('Sessão atualizada. Tente novamente.',409)
+     }
+     return c.json({track,seconds,paused,age:now-at,label,until,own,...(remote?{session,ids,volume,ack,remote:true}:{})})
     }
     if(op!=='start'&&(!previous||previous.device!==device.id||token!==previous.token||previous.until<=now))return error('Transmissão encerrada.',409)
     if(op==='stop'){
@@ -226,15 +240,19 @@
      return c.json({ok:true})
     }
     if(!['start','pulse'].includes(op)||typeof body.track!=='string'||body.track.length>160||!Number.isFinite(body.seconds)||body.seconds<0||body.seconds>86400)return error('Posição inválida.')
-    const state={device:device.id,token:op==='start'?crypto.randomUUID():token,track:body.track,seconds:body.seconds,paused:!!body.paused,at:now,label:String(body.label||'Music').slice(0,45),until:op==='start'?now+3600000:previous.until}
+    const remote=op==='start'?body.remote===true:previous.remote===true
+    const ids=remote&&Array.isArray(body.ids)?body.ids.slice(0,100).filter(id=>typeof id==='string'&&id.length<=160):[]
+    if(remote&&ids[0]!==body.track)return error('A fila mudou.')
+    const pending=remote&&op==='pulse'&&previous.cmd&&now-previous.cmd.at<14000?previous.cmd:null
+    const state={...(remote?{remote,ids,volume:Math.max(0,Math.min(1,Number(body.volume)||0)),ack:op==='pulse'?previous.handled:null,handled:pending?.id||previous?.handled,session:op==='start'?crypto.randomUUID():previous.session}:{}),device:device.id,token:op==='start'?crypto.randomUUID():token,track:body.track,seconds:body.seconds,paused:!!body.paused,at:now,label:String(body.label||'Music').slice(0,45),until:op==='start'?now+3600000:previous.until}
     if(op==='start'){
      const saved=await q("INSERT INTO Config VALUES(?,?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE json_extract(Value,'$.until')<=? OR json_extract(Value,'$.at')<?",key,JSON.stringify(state),now,now-26000).run()
      if(!saved.meta.changes)return error('Já existe uma transmissão. Encerre no aparelho de origem.',409)
     }else{
-     const saved=await q("UPDATE Config SET Value=? WHERE Key=? AND json_extract(Value,'$.token')=?",JSON.stringify(state),key,token).run()
-     if(!saved.meta.changes)return error('Sessão substituída.',409)
+     const saved=await q("UPDATE Config SET Value=? WHERE Key=? AND Value=?",JSON.stringify(state),key,raw).run()
+     if(!saved.meta.changes)return c.json({token:state.token,retry:true})
     }
-    return c.json({token:state.token,until:state.until})
+    return c.json({token:state.token,until:state.until,cmd:pending||undefined})
    }
    if(action==='handoff50'&&!read){
     const recipient=String(body.to||'')

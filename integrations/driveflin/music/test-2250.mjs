@@ -52,7 +52,7 @@ await page.evaluate(async()=>{
 })
 await page.locator('dialog[open] input').first().fill('teste-local-2250')
 await page.locator('dialog[open] [data-a=unlock]').click()
-await page.waitForFunction(()=>likes.length===1,null,{timeout:3500})
+await page.waitForFunction(()=>likes.length===1&&!vaultBusy900,null,{timeout:8000})
 assert.deepEqual(sent,['1'])
 console.log('PASS encrypted offline round trip and merge on profile unlock')
 await page.setViewportSize({width:390,height:844})

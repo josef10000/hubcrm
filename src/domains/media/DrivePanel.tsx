@@ -1010,6 +1010,52 @@ function LyricsPanel151({refresh}:{refresh:number}){
  {data.review.length>0&&<><h3>Confira a gravação · até 20 faixas</h3>{data.review.map(t=><p key={t.id}>{t.title} · {t.artist}</p>)}</>}
  </details>
 }
+function MusicAudit6000(){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState("")
+ const [result,setResult]=useState<{total:number;duplicates:string[];missing:string[];invalid:number}>()
+ const cancel=useRef(0)
+ useEffect(()=>()=>{cancel.current++},[])
+ async function run(){
+  const seq=++cancel.current;setBusy(true);setResult(undefined);setMessage("Lendo catálogo…")
+  const ids=new Set<string>(),keys=new Map<string,number>(),missing:string[]=[]
+  let total=-1,invalid=0
+  try{
+   for(let page=1;page<=1000;page++){
+    const data=await request<MusicData>("music",{action:"page150",kind:"music",page,size:50,query:"",filter:"",sort:"title"})
+    if(cancel.current!==seq)return
+    if(total<0)total=Number(data.count)
+    if(total!==Number(data.count)||data.page!==page)break
+    for(const t of data.tracks){
+     if(ids.has(t.id))continue
+     ids.add(t.id)
+     const key=[t.artist,t.title].map(x=>(x||"").trim().toLowerCase()).join(" · ")
+     if(t.title&&t.artist)keys.set(key,(keys.get(key)||0)+1)
+     if(!t.artist||!t.album||!t.title)missing.push(t.title||"Sem título")
+     try{JSON.parse(t.meta||"{}")}catch{invalid++}
+    }
+    setMessage(ids.size+" de "+total+" faixas")
+    if(ids.size===total){
+     setResult({total,missing,invalid,duplicates:[...keys].filter(([,n])=>n>1).map(([key,n])=>key+" × "+n)})
+     return
+    }
+    if(!data.tracks.length)break
+   }
+   setMessage("Leitura incompleta. Atualize e tente novamente.")
+  }catch{if(cancel.current===seq)setMessage("Falha na leitura. Tente novamente.")}
+  finally{if(cancel.current===seq)setBusy(false)}
+ }
+ return <div className="ma-row">
+  <button onClick={()=>{if(busy){cancel.current++;setMessage("Cancelado");setBusy(false)}else void run()}}>{busy?"Cancelar revisão":"Revisar catálogo inteiro"}</button>
+  <span role="status">{message}</span>
+  {result&&<><span>{result.duplicates.length} possíveis duplicatas · {result.missing.length} fichas incompletas · {result.invalid} erros de metadados</span>
+  <button onClick={()=>{
+   const a=document.createElement("a")
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}))
+   a.download="symples-music-revisao.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+  }}>Exportar relatório</button></>}
+ </div>
+}
+
 function MusicPanel({refresh}:{refresh:number}){
  const [version,bump]=useState(0)
  const pager=usePaging150("music"),revision=useRef(0)
@@ -1031,7 +1077,9 @@ function MusicPanel({refresh}:{refresh:number}){
   window.addEventListener("online",reloadMusic)
   return()=>{revision.current++;window.removeEventListener("online",reloadMusic)}
  },[pager.key,refresh])
- const tracks=(data?.tracks||[]).map(t=>({...t,...JSON.parse(t.meta||"{}") as {total?:string}}))
+ const tracks=(data?.tracks||[]).map(t=>{
+  try{return {...t,...JSON.parse(t.meta||"{}") as {total?:string}}}catch{return {...t,total:undefined}}
+ })
 
  const albums=new Map<string,{n:number;total:number}>(), names=new Map<string,number>()
  for(const t of tracks){
@@ -1047,6 +1095,7 @@ function MusicPanel({refresh}:{refresh:number}){
  <p role="status">{busy?"Consultando o Drive…":message}</p>
  <LyricsPanel151 refresh={version+refresh}/>
  {data?<><DirectUpload music={data.folder} sync={()=>loadMusic({action:"sync"})}/><div className="ma-metrics">{[["Faixas",data.totals.n],["Artistas",data.totals.artists],["Álbuns",data.totals.albums],["Espaço ocupado",bytes(data.totals.bytes)]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
+ <MusicAudit6000 key={version}/>
  {data.totals.noart!=null&&<p className="ma-muted">Sem capa vinculada · {data.totals.noart}　 Sem artista ou álbum · {data.totals.credits ?? 0}</p>}
  <div className="ma-line"><p>{data.report?(data.report.ok?"Sincronizado":"Falha na leitura")+" · "+new Date(data.report.at).toLocaleString("pt-BR"):"Aguardando primeira sincronização"}</p><a href={"https://drive.google.com/drive/folders/"+data.folder} target="_blank" rel="noreferrer">Pasta do Google Drive ↗</a></div>
  <div className="ma-metrics">{[["Reproduções registradas",data.stats?.plays??"—"],["Minutos ouvidos",data.stats?Math.round(data.stats.seconds/60):"—"],["Sem duração nesta página",tracks.filter(t=>!JSON.parse(t.meta||"{}").duration).length],["Vazios nesta página",tracks.filter(t=>!Number(t.bytes)).length]].map(([k,v])=><div key={k}><small>{k}</small><h2>{v}</h2></div>)}</div>
