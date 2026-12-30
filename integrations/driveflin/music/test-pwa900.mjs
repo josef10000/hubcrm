@@ -39,6 +39,7 @@ try{
  })
  assert.equal(await take(),'https://youtu.be/abcdefghijk')
  assert.equal(await take(),undefined);assert.equal(requests,0)
+ const other=await context.newPage();await other.goto(url)
  rev='1300.1'
  await p.evaluate(async()=>{
  const a=document.querySelector('audio'),buf=new Uint8Array(8044),v=new DataView(buf.buffer)
@@ -48,8 +49,11 @@ try{
  buf.fill(128,44);a.src=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));a.loop=true;await a.play()
  window.reg=await navigator.serviceWorker.getRegistration();await reg.update()
  })
- await p.waitForFunction(()=>reg.waiting?.state==='installed')
- assert.deepEqual(await p.evaluate(async()=>[document.querySelector('audio').paused,await (await fetch('/music.js')).text()]),[false,'1300.0'])
+ await p.waitForFunction(async()=>navigator.serviceWorker.controller?.state==='activated'&&await (await fetch('/music.js')).text()==='1300.1')
+ await other.reload()
+ assert.equal(await other.evaluate(async()=>await (await fetch('/music.js')).text()),'1300.1')
+ await other.close()
+ assert.deepEqual(await p.evaluate(async()=>[document.querySelector('audio').paused,await (await fetch('/music.js')).text()]),[false,'1300.1'])
  await p.close()
  const q=await context.newPage()
  await q.goto(url);await q.waitForFunction(async()=>navigator.serviceWorker.controller&&await (await fetch('/music.js')).text()==='1300.1')
@@ -64,5 +68,5 @@ try{
  assert.equal(await q.evaluate(async()=>await(await fetch('/music.js')).text()),'1300.1')
  await q.context().setOffline(true);await q.goto(url+'?source=test')
  assert.equal(await q.title(),'local')
- console.log('PASS local share, single use, uninterrupted waiting update and offline launch')
+ console.log('PASS local share, single use, uninterrupted multi-tab update and offline launch')
 }finally{await browser.close();server.close()}
