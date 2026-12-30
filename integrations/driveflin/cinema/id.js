@@ -124,6 +124,20 @@ export function symplesIdentity(mode,transport,initial=""){
   if(!res.ok)throw Error(value.error||'Tente novamente.')
   return value
  }
+ async function finishSignin(account){
+  // Keep the regular picker on locked profiles, switched sessions and network errors.
+  try{
+   const res=await fetch('/cinema/me',{cache:'no-store'})
+   if(res.ok){
+    const {profiles,active,owner}=await res.json()
+    const only=profiles?.length===1?profiles[0]:null
+    if(!owner&&!active&&only&&!only.locked&&only.id===account.profile){
+     await request('enter',{profile:only.id})
+    }
+   }
+  }catch{}
+  location.replace('/')
+ }
  async function picture(file){
   if(!file)return ''
   if(file.size>12000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Use JPG, PNG ou WebP até 12 MB.')
@@ -150,7 +164,8 @@ export function symplesIdentity(mode,transport,initial=""){
    const proof=Array.from(new Uint8Array(bits),v=>v.toString(16).padStart(2,'0')).join('')
    const r=await send(token?'accept':'signin',token?{login:user,secret:token,proof}:{login:user,secret:proof})
    pass.value=''
-   if(token&&r.profile){
+   if(!token)return finishSignin(r)
+   if(r.profile){
     try{
      await request('enter',{profile:r.profile})
      const prev=await request('passport',{profile:r.profile})
@@ -171,7 +186,7 @@ export function symplesIdentity(mode,transport,initial=""){
    button(extra.querySelector('footer'),'Continuar',async()=>{
     const value=extra.querySelector('input').value.trim()
     if(value.includes('#symples-id='))return loginForm(new URLSearchParams(new URL(value).hash.slice(1)).get("symples-id"))
-    await send('signin',{secret:value});location.replace('/')
+    return finishSignin(await send('signin',{secret:value}))
    })
   }
  }
