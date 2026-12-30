@@ -186,7 +186,7 @@ async function openProfile(p,fresh=false){
 }
 function startApp(){
  document.body.classList.toggle('local2250',!onlineMode)
- document.body.classList.toggle('night2250',!!read700('night2250'))
+ applyNight3000()
  if(onlineMode){offline2250=null;disposeCovers2500?.()}
  document.body.classList.remove('opening2250')
  if(typeof k300!=="undefined"&&k300&&k300.id!==profile.id)dispose300()
@@ -292,7 +292,7 @@ function render120(a,v){
  main.innerHTML=hero('DNA MUSICAL',Math.round(historyM.reduce((s,h)=>s+h.seconds,0)/60)+' min','Tempo registrado nas últimas 3.000 reproduções deste perfil.',btn('top','Mais ouvidas'))+grid([...f].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>tile('subset',k,JSON.stringify(['artist',k]),Math.round(n/60)+' min')))+'<h2>Máquina do tempo</h2>'+field('day','Escolha uma data','','date')+'<section id="day"></section>'
  $('[name=day]').onchange=e=>$('#day').innerHTML=list(tracksFor(historyM.filter(h=>new Date(h.at).toLocaleDateString('sv-SE')===e.target.value).map(h=>h.track)))
  }else{
- let items=tracks,title='Biblioteca',extra=row(btn('records','Álbuns')+btn('group','Artistas','artist')+btn('lists','Playlists')+btn('likes','Favoritas')+btn('offline','Baixados')+btn('radio','Rádio')+btn('manage75','Organizar'))
+ let items=tracks,title='Biblioteca',extra=row(btn('likes','Favoritas')+btn('group','Artistas','artist')+btn('offline','Baixados')+btn('manage75','Organizar'))
  if(a==='subset'){const [key,val]=JSON.parse(v);if(key==='artist')return artist50(val);title=val;items=tracks.filter(t=>(t[key]||'Sem identificação')===val).sort((x,y)=>Number(x.number)-Number(y.number));extra=''}
  if(a==='collection'){const l=state[v];title=l.name;items=tracksFor(l.ids);extra=row(btn('batch900','Baixar playlist',v)+btn('follow900',(read700('follow')||[]).includes(v)?'Parar sincronização':'Manter offline',v)+btn('rename','Renomear',v)+btn('delete','Excluir lista',v)+btn('export','Exportar M3U',v)+btn('copy95','Duplicar',v))}
  if(['recent','top','likes','weekly','monthly','never','forgotten'].includes(a)){title={weekly:'Sua semana',monthly:'Seu mês',never:'Para descobrir',likes:'Favoritas',recent:'Recentes',top:'Mais ouvidas',forgotten:'Esquecidas'}[a];items=a==='likes'?tracksFor(likes):a==='recent'?tracksFor(unique(historyM.map(h=>h.track))):ranked(a);extra=''}
@@ -574,7 +574,7 @@ function stage(){
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
- d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('k300','Cantar esta música','track:'+t.id)+(opts.vinyl?btn('disc95','Cor do vinil'):'')+btn('tools120','Tela e sessão')+btn('notes75','Encarte',t.id)+btn('frame75','Exposição')+btn('spaces','Ambiente')+btn('connect50','Aparelhos')+btn('queue','Fila')+(opts.vinyl?'':btn('font50','Letra'))+btn('controls30','Estúdio'))+'</details>')
+ d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('tools120','Modos')+btn('timer3000','Temporizador')+btn('connect50','Dispositivos')+btn('notes75','Encarte',t.id)+btn('k300','Cantar esta música','track:'+t.id))+'</details>')
  if(opts.vinyl){
  const options=document.createElement('select')
  options.setAttribute('aria-label','Acabamento do toca-discos')
@@ -589,6 +589,7 @@ function stage(){
  stage2250(d)
  rehearsal400(d,t)
  controls2000(d,t)
+ organize3000(d)
  if(!opts.vinyl)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
  scrub.oninput=()=>seekMedia(Number(scrub.value))
@@ -618,7 +619,7 @@ function stage(){
 }
 function controls(){
  const range=(k,title,min,max,s,def)=>'<label>'+title+'<input name="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+s+'" value="'+esc(opts[k]??def)+'"></label>'
- const d=modal('<h2>Som e reprodução</h2><p>'+ (nativePlayback?'Saída nativa · recomendada com tela bloqueada. Equalizador e transições ficam no Estúdio.':'Estúdio · equalizador e transições. Se o áudio sumir ao bloquear, use a saída nativa.')+'</p>'+btn('output30',nativePlayback?'Ativar Estúdio':'Usar saída nativa')+row(Object.keys(presets).map(k=>btn('preset',k,k)).join(''))+range('balance','Balanço L / R',-1,1,.05,0)+range('volume','Volume',0,1,.01,.85)+range('fade','Transição entre faixas · 0 a 10 s',0,10,1,0)+'<label>Compensar volume com ReplayGain<input type="checkbox" name="normalize" '+(opts.normalize?'checked':'')+'></label><details><summary>Equalizador</summary><svg class="curve60" viewBox="0 0 312 120" role="img" aria-label="Ganho por banda de frequência"></svg>'+[32,64,125,250,500,1000,2000,4000,8000,16000].map((f,i)=>range('eq'+i,f+' Hz',-12,12,1,0)).join('')+'</details>'+field('minutes','Dormir em quantos minutos? (0 cancela)',0,'number')+row(btn('repeat',['Sem repetição','Repetir faixa','Repetir fila'][repeat])+btn('apply','Salvar','','hot')))
+ const d=modal('<h2>Som e reprodução</h2><p>'+ (nativePlayback?'Saída nativa · recomendada com tela bloqueada. Equalizador e transições ficam no Estúdio.':'Estúdio · equalizador e transições. Se o áudio sumir ao bloquear, use a saída nativa.')+'</p>'+btn('output30',nativePlayback?'Ativar Estúdio':'Usar saída nativa')+row(Object.keys(presets).map(k=>btn('preset',k,k)).join(''))+range('balance','Balanço L / R',-1,1,.05,0)+range('volume','Volume',0,1,.01,.85)+range('fade','Transição entre faixas · 0 a 10 s',0,10,1,0)+'<label>Compensar volume com ReplayGain<input type="checkbox" name="normalize" '+(opts.normalize?'checked':'')+'></label><details><summary>Equalizador</summary><svg class="curve60" viewBox="0 0 312 120" role="img" aria-label="Ganho por banda de frequência"></svg>'+[32,64,125,250,500,1000,2000,4000,8000,16000].map((f,i)=>range('eq'+i,f+' Hz',-12,12,1,0)).join('')+'</details>'+btn('timer3000','Temporizador')+(localStorage.getItem('music-output')?btn('auto3000','Saída automática na próxima abertura'):'')+row(btn('repeat',['Sem repetição','Repetir faixa','Repetir fila'][repeat])+btn('apply','Salvar','','hot')))
  if(nativePlayback){
   for(const el of d.querySelectorAll('details,[data-a=preset],input[name=balance],input[name=normalize],input[name=fade]'))(el.closest('label')||el).hidden=true
  }
@@ -645,8 +646,8 @@ function showQueue(first=Math.max(0,pos-4)){
 function account(){navigate('profile95')}
 function more(t,anchor){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
- const mainActions=btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Rádio da faixa',t.id)+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')
- const other=(privateM?'':btn('memory2000','Memória musical',t.id))+btn('k300','Cantar esta música','track:'+t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id)+btn('download','Guardar offline',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')
+ const mainActions=btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Iniciar rádio',t.id)+(onlineMode&&me.owner?btn('download','Guardar offline',t.id):'')+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')
+ const other=btn('share3000','Compartilhar nome e artista',t.id)+btn('timer3000','Temporizador')+(privateM?'':btn('memory2000','Memória musical',t.id))+btn('k300','Cantar esta música','track:'+t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados e letra',t.id)+btn('tags','Ler tags do arquivo',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')
  menu900(anchor,'<strong class="caption900">'+esc(t.title)+'</strong>'+mainActions+'<details><summary>Mais ações</summary>'+other+'</details><details><summary>Informações e créditos</summary><p>'+details+'</p></details>','Opções de '+t.title,'actions75')
 
 }
@@ -868,6 +869,16 @@ function form(title,fields,ok){
 }
 let flowMode=false,results=[]
 async function act(a,v,b){
+ if(a==='auto3000'){localStorage.removeItem('music-output');b.remove();return toast('Saída automática na próxima abertura')}
+ if(a==='timer3000')return timer3000()
+ if(a==='bed3000'&&current){stage();return $('dialog.stage[open] .bedButton3000')?.click()}
+ if(a==='share3000'){
+  const t=byId.get(v)
+  if(!t)return
+  const text=[t.title,t.artist].filter(Boolean).join(' · ')
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Nome e artista copiados')}}catch(e){if(e.name!=='AbortError')toast('Não foi possível compartilhar')}
+  return
+ }
  if(profile&&a==='atlas2'&&!privateM)return atlas2()
  if(profile&&a==='memory2000')return notes2000(byId.get(v))
  if(profile&&a==='memories2000')return memories2000()
@@ -967,8 +978,6 @@ async function act(a,v,b){
  }
  if(a==='controls')return controls()
  if(a==='apply'){
- const m=Number($('dialog[open] input[name=minutes]').value);clearTimeout(timer)
- sleep60(m)
  if(onlineMode)await persist('settings',opts);return close()
  }
  if(a==='repeat'){repeat=(repeat+1)%3;repeat600();b.textContent=['Sem repetição','Repetir faixa','Repetir fila'][repeat];return}
@@ -1125,12 +1134,9 @@ function actions30(a,v,b){
  else if(a==='album30')recordShop(v)
  else if(a==='party30'||a==='addParty30'||a==='clearParty30'||a==='wave30'){
   extras30(a,v).catch(e=>toast(e.message))
- }else if(a==='discover30'){
-  const saved=state.resume
-  modal('<span class="eyebrow">SYMPLES / SESSIONS</span><h2>Seu espaço</h2>'+row(btn('spaces','Salas','','hot')+btn('time30','Máquina do tempo')+btn('year50','Retrospectiva')+btn('dna','DNA musical')+btn('discover30','Salas e memórias')+btn('studio75','Sua sala')+btn('theme50','Aparência')+btn('connect50','Dispositivos')+btn('controls','Estúdio')+(saved&&byId.has(saved.id)?btn('resume30','Retomar '+byId.get(saved.id).title+' · '+fmt(saved.at)):'')+btn('storage30','Armazenamento')+(onlineMode?btn('party30','Fila da casa'):''))+'<h3>Feito para agora</h3>'+grid(Object.entries(mixes()).map(([k,items])=>tile('mix30',k,k,items.length+' faixas'))))
- }else if(a==='storage30'){
-  navigator.storage?.estimate().then(s=>toast('Uso local do site · '+Math.round(s.usage/1048576)+' MB de '+Math.round(s.quota/1048576)+' MB'))
- }else if(a==='resume30')continue500()
+ }else if(a==='discover30')return studio75()
+ else if(a==='storage30')return navigate('storage95')
+ else if(a==='resume30')continue500()
  else if(a==='mix30'){const items=mixes()[v];if(items?.length)playQueue(items);else toast('Ainda não há faixas compatíveis.')}
  else if(a==='time30')timeRoom(dateKey(Date.now()))
  else if(a==='period30'){const day=$('dialog[open] [name=day30]').value;if(day){timeRoom(day.slice(0,+v||10));$('dialog[open] [name=day30]').value=day}}

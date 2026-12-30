@@ -57,10 +57,13 @@ function home50(){
  top600('home')
  const listened=tracksFor(unique(historyM.map(h=>h.track))).slice(0,6)
  const today400=new Date(),hour400=today400.getHours()
- const quick=[...new Map([featured,...listened.slice(0,1),...albums.slice(today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].map(t=>albumKey50(t)===albumKey50(featured)?featured:t).slice(0,4).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
+ const suggestions=[...new Map([...listened.slice(0,1),...albums.slice(today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].filter(t=>albumKey50(t)!==albumKey50(featured)).slice(0,4)
+ const used=new Set([featured,...suggestions].map(t=>t.id))
+ const news=listened.length?listened:tracks.filter(t=>!used.has(t.id)).slice(0,6)
+ const quick=suggestions.map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
  return '<div class="home50"><div hidden></div>'+
  '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  '+esc((profile.name||'Music').slice(0,22))+'</small><h1>Seu som, agora</h1><p>'+esc(unique([featured.artist,...tracks.map(t=>t.artist)].filter(Boolean)).slice(0,2).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('dj50','Personalizar')+(onlineMode?btn('karaoke200','Karaokê'):''))+'</div>'+hero152()+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
- (!current&&!privateM&&saved75('queue')?btn('resume75','Retomar fila'):'')+'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn('records','Ver tudo')+'</div>'+quick+'</div><div class="heading50"><h2>'+(listened.length?'Tocadas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(listened.length?listened:tracks.slice(0,6))+
+ (quick?'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn('records','Ver tudo')+'</div>'+quick+'</div>':'')+(news.length?'<div class="heading50"><h2>'+(listened.length?'Tocadas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(news):'')+
  '<h2>Feito para você</h2>'+row(btn('likes','♡ Favoritas')+btn('never','Para descobrir')+btn('blind50','Escuta às cegas')+btn('blend50','Mix em dupla'))+shelf60()+'</div>'
 }
 function find50(value){
@@ -148,15 +151,6 @@ function card50(info){
  info.forEach((s,i)=>{g.font='bold '+(i===1?105:62)+'px sans-serif';g.fillText(s,72,490+148*i,925)})
  const a=document.createElement('a');a.href=c.toDataURL();a.download='Symples.png';a.click()
 }
-function health50(){
- const names=new Map()
- for(const t of tracks){const k=clean50(t.artist+' '+t.title);names.set(k,(names.get(k)||0)+1)}
- const groups={'Possíveis duplicatas':tracks.filter(t=>names.get(clean50(t.artist+' '+t.title))>1),'Sem capa':find50('sem capa'),'Sem artista ou álbum':tracks.filter(t=>!t.artist||!t.album),'Arquivos vazios':tracks.filter(t=>!+t.bytes),'Sem duração':tracks.filter(t=>!+t.duration),'FLAC e WAV':tracks.filter(t=>['wav','flac'].includes(t.ext))}
- const checks=Object.entries(groups).filter(([,items])=>items.length)
- modal('<h2>Qualidade da biblioteca</h2><p>'+tracks.length+' faixas · '+(tracks.reduce((s,t)=>s+(Number(t.bytes)||0),0)/1048576).toFixed(1)+' MB</p>'+
-  (checks.map(([name,items])=>'<details><summary>'+esc(name)+' · '+items.length+'</summary>'+items.slice(0,80).map(t=>btn('more',t.title+' · '+t.ext,t.id)).join('')+'</details>').join('')||'<p>Nenhuma pendência encontrada.</p>'),'admin502')
-
-}
 function musicQuery50(title,artist){
  const text=s=>String(s||'').replace(/["\\]/g,' ').trim().slice(0,65)
  return 'recording:"'+text(title)+'"'+(text(artist)?' AND artist:"'+text(artist)+'"':'')
@@ -200,11 +194,11 @@ async function action50(a,v,b,t){
  case 'story60':await story60(v);break
  case 'set60':flowMode=false;playQueue(tracksFor(JSON.parse(v)));break
  case 'imports54':await imports54();break
- case 'quality50':health50();break
+ case 'quality50':libraryReport2000();break
  case 'lookup50':await lookup50();break
  case 'query50':$('.filters501').open=false;$('#filter').value=v;$('#filter').oninput();break
  case 'theme50':themes600();break
- case 'themeSet50':localStorage.setItem(journalKey75('theme403'),JSON.stringify(v));appearance50();close();if(view==='profile95')navigate('profile95');toast('Aparência atualizada');break
+ case 'themeSet50':setNight3000('off');localStorage.setItem(journalKey75('theme403'),JSON.stringify(v));appearance50();close();if(view==='profile95')navigate('profile95');toast('Aparência atualizada');break
  case 'artist50':artist50(v);break
  case 'follow50':{const names=state.following50||[];await persist('following50',names.includes(v)?names.filter(x=>x!==v):[v,...names]);artist50(v);break}
  case 'station50':playQueue(dj50(tracks.filter(x=>x.artist===t.artist||t.genre&&x.genre===t.genre)));break
@@ -226,7 +220,7 @@ async function action50(a,v,b,t){
  case 'publish50':if(!likes.length)throw Error('Favorite uma faixa primeiro.');await persist('share50',{name:profile.name,ids:likes.slice(0,100)});close();toast('Seleção compartilhada.');break
  case 'stop50':await persist('share50',null);close();break
  case 'font50':document.body.classList.toggle('bigWords');break
- case 'connect50':{const d=modal('<h2>Symples Connect</h2><small>'+esc([navigator.onLine?'Online':'Offline',nativePlayback?'Saída nativa':'Estúdio',lastFault50||'Sem erros de reprodução nesta sessão'].join(' · '))+'</small><p>Abra o mesmo perfil no outro aparelho e receba a fila em até 10 minutos. Até 500 faixas.</p>'+row((current?btn('send50','Enviar e pausar'):'')+btn('receive50','Receber fila')+(state.resume?btn('resume30','Retomar última posição'):'')))
+ case 'connect50':{const d=modal('<h2>Symples Connect</h2><small>'+esc([navigator.onLine?'Online':'Offline',nativePlayback?'Saída nativa':'Estúdio',lastFault50||'Sem erros de reprodução nesta sessão'].join(' · '))+'</small><p>Abra o mesmo perfil no outro aparelho e receba a fila em até 10 minutos. Até 500 faixas.</p>'+row((current?btn('send50','Enviar e pausar'):'')+btn('receive50','Receber fila')+(state.resume?btn('resume30','Continuar última sessão'):'')))
  panel2(d)
  if(onlineMode){const {clients,mine}=await call('clients50',{name:localStorage.getItem('music-device')||(mobilePlayback?'Celular ou tablet':'Computador')})
  const label=clients.find(x=>x.id===mine)?.label||'Aparelho'
@@ -422,9 +416,7 @@ function warm60(t,seq){
  },2500)
 }
 function shelf60(){
- const hour=new Date().getHours()
- const period=hour<6?'da madrugada':hour<12?'da manhã':hour<18?'da tarde':'da noite'
- return '<section class="picks60"><h2>Seu momento</h2><div>'+btn('mix2000','Sessão sob medida')+btn('studio75','Sua sala')+btn('flow','Mix '+period)+btn('disc60','Redescobrir','back')+btn('disc60','Recém-chegadas','fresh')+(onlineMode&&!privateM?btn('story60','Máquina do tempo',''):'')+'</div></section>'
+ return '<section class="picks60"><h2>Seu momento</h2><div>'+btn('mix2000','Sessão sob medida')+btn('studio75','Experiências')+btn('disc60','Redescobrir','back')+btn('disc60','Recém-chegadas','fresh')+(onlineMode&&!privateM?btn('story60','Resumo mensal',''):'')+'</div></section>'
 }
 function show60(key){
  const fresh=key==='fresh',last=new Map()
@@ -558,8 +550,19 @@ function panel75(d,parent){
 function journalKey75(k){return 'music75:'+profile.id+':'+k}
 function saved75(k){try{return JSON.parse(localStorage.getItem(journalKey75(k))||'null')}catch{return null}}
 function studio75(){
-
- modal('<h2>Sua sala</h2><p>Explore sua coleção</p>'+row(btn('tools120','Tela e sessão')+btn('moments600','Momentos e Replay')+btn('lab95','Duração, viagem e décadas')+btn('sleeves75','Estante de discos')+btn('colors75','Explorar por cor')+btn('dna','Diário musical')+btn('story60','Máquina do tempo')+btn('local75','Mix da casa')+(current?btn('frame75','Modo exposição')+btn('notes75','Encarte e créditos',current.id):'')+btn('night75','Modo madrugada · '+(document.body.classList.contains('night75')?'ligado':'desligado'))+(!privateM?btn('capsule75','Cápsulas musicais'):'')+btn('guide75','Guia visual')),'hub75')
+ const mixesList=Object.entries(mixes()).filter(([,items])=>items.length)
+ modal('<h2>Experiências</h2>'+block95([
+  ['sleeves75','record','Vinyl Collection','Estante de discos'],
+  ['colors75','record','Explorar por cor'],
+  ['moments600','clock','Momentos e Replay'],
+  ['lab95','clock','Viagens e décadas'],
+  ['time30','clock','Máquina do tempo','Escolher dia'],
+  ...(!privateM&&onlineMode?[['story60','clock','Resumo mensal'],['capsule75','clock','Cápsulas musicais']]:[]),
+  ['local75','mix','Mix da casa'],
+  ...(onlineMode?[['party30','room','Fila da casa']]:[]),
+  ['tools120','device','Modos e temporizador'],
+  ['guide75','file','Guia visual']
+ ],'settings95')+(mixesList.length?'<details><summary>Mixes disponíveis</summary>'+grid(mixesList.map(([k,items])=>tile('mix30',k,k,items.length+' faixas')))+'</details>':''),'hub75')
 }
 async function palette75(d){
  const nodes=[...d.querySelectorAll('.wall75 button')]
@@ -581,8 +584,8 @@ async function palette75(d){
 function action75(a,v,b,t){
  switch(a){
  case 'studio75':studio75();break
- case 'manage75':modal('<h2>Organizar biblioteca</h2>'+row(btn('quality50','Qualidade da biblioteca')+btn('storage95','Armazenamento')+(me.owner&&onlineMode&&!privateM?btn('imports54','Importações')+btn('center51','Identificar músicas')+btn('lookup50','Buscar capas'):'')),'hub75 admin502');break
- case 'night75':localStorage.setItem('night75',String(document.body.classList.toggle('night75')));studio75();break
+ case 'manage75':modal('<h2>Organizar biblioteca</h2>'+row(btn('quality50','Saúde da biblioteca')+btn('storage95','Armazenamento')+(me.owner&&onlineMode&&!privateM?btn('imports54','Importações')+btn('center51','Identificar músicas')+btn('lookup50','Buscar capas'):'')),'hub75 admin502');break
+ case 'night75':themes600();break
  case 'notes75':if(t)modal('<h2>Encarte</h2>'+cover(t)+'<h3>'+esc(t.title)+'</h3><p>'+[t.artist,t.album,t.year,t.genre,t.composer,t.producer,t.label,t.isrc].filter(Boolean).map(esc).join(' · ')+'</p><p style="white-space:pre-wrap">'+esc(t.lyrics)+'</p>');break
  case 'frame75':stage();$('.stage[open]').classList.add('frame75');break
  case 'local75':{
@@ -722,13 +725,15 @@ function profile95(){
  (byId.has(p.favorite)?row(btn('signature95','♫ '+byId.get(p.favorite).title,p.favorite)):'')+
  '<h2>Sua música</h2>'+block95([
  ['year50','clock','Retrospectiva','Seu resumo do ano'],['dna','wave','DNA musical','Gêneros e artistas'],
- ['discover30','record','Salas e memórias','Sessões e histórias'],['studio75','room','Sua sala','Discos e experiências']
+ ['studio75','record','Experiências','Vinyl e memórias'],['recent','clock','Histórico','Últimas reproduções']
  ],'tiles95')+
  '<div class="columns95"><section><h2>Preferências</h2>'+block95([
- ['theme50','moon','Aparência',theme],['controls','wave','Som e reprodução'],['custom95','room','Personalizar início'],...(!privateM?[['keys2000','device','Atalhos do player','Teclado']]:[])
- ],'settings95')+'</section><section><h2>Dispositivos</h2>'+block95([
- ['device900','device','App e downloads'],['room1200','room','Ouvir juntos e controle remoto'],['report2000','record','Saúde da biblioteca','Metadados e duplicatas'],['health1200','wave','Diagnóstico'],['pocket500','wave','Reprodução em segundo plano'],['connect50','device','Symples Connect'],['offline','down','Modo offline'],['storage95','file','Armazenamento'],...(!matchMedia('(display-mode: standalone)').matches?[['install','down','Instalar aplicativo']]:[])
- ],'settings95')+'</section></div><h2>Conta</h2>'+row((me.owner&&onlineMode?'<button data-symples="admin">Convites</button>':'')+btn('k300','Meu palco · Karaokê','stats')+btn('switch','Trocar perfil')+btn('exit','Sair'))+'<details class="account502"><summary>Preferências do perfil</summary>'+row(btn('backup95','Exportar preferências')+btn('reset95','Restaurar aparência'))+'</details></section>'
+ ['theme50','moon','Aparência',theme],['controls','wave','Som e reprodução'],['device900','down','Downloads e armazenamento'],['health1200','device','Diagnóstico e desempenho']
+ ],'settings95')+'</section><section><h2>Conexões</h2>'+block95([
+ ['connect50','device','Symples Connect','Transferir reprodução'],['room1200','room','Ouvir juntos','Sala e controle remoto'],['k300','record','Meu palco','Karaokê','stats'],
+ ['report2000','file','Saúde da biblioteca']
+ ],'settings95')+'</section></div>'+(me.owner&&onlineMode?row('<button data-symples="admin">Convites</button>'):'')+
+ '<details class="account502"><summary>Conta e sistema</summary>'+row(btn('switch','Trocar perfil')+btn('exit','Sair')+(!privateM?btn('keys2000','Atalhos do player'):'')+btn('backup95','Exportar preferências')+btn('reset95','Restaurar aparência')+(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone?btn('install','Instalar aplicativo'):'')+btn('refresh153','Verificar atualização'))+'<small>Symples Music Essential · 3000.0</small></details></section>'
 }
 function download95(url,name){
  const a=document.createElement('a');a.download=name;a.href=url;a.click()
@@ -959,7 +964,7 @@ function page95(a,v){
   main.querySelector('.form95').onchange=()=>localStorage.setItem(journalKey75('layout'),JSON.stringify([...main.querySelectorAll('input:not(:checked)')].map(i=>i.value)))
  }
  if(a==='storage95'){
-  main.innerHTML+='<h1>Armazenamento</h1>'
+  main.innerHTML+='<h1>Downloads e armazenamento</h1>'
  }
  if(a==='lab95')lab95()
  return true
@@ -1172,7 +1177,8 @@ function enhance120(a,v){
  }
  if(a==='storage95'){
   const bytes=tracks.reduce((n,t)=>n+(+t.bytes||0),0)
-  append('<section id="quota120" class="panel120"><h2>Espaço no navegador</h2><p id="size95">Estimativa indisponível</p></section><div class="metrics120">'+label120('Arquivos da biblioteca',tracks.length)+label120('Tamanho catalogado',(bytes/1073741824).toFixed(2)+' GB')+label120('Arquivos offline','…')+'</div>'+row(btn('offline','Downloads')+btn('clean120','Limpar cache de áudio')))
+  append('<section id="quota120" class="panel120"><h2>Espaço no navegador</h2><p id="size95">Estimativa indisponível</p></section><div class="metrics120">'+label120('Arquivos da biblioteca',tracks.length)+label120('Tamanho catalogado',(bytes/1073741824).toFixed(2)+' GB')+label120('Arquivos offline','…')+'</div>'+row(btn('offline','Ouvir offline')+btn('library1200','Gerenciar downloads'))+'<section class="device3000"></section>')
+  void device900(main.querySelector('.device3000'))
   const q=$('#quota120')
   navigator.storage?.estimate?.().then(({usage,quota})=>{
    if(!quota)return
@@ -1296,7 +1302,7 @@ function act120(a,v,b){
  switch(a){
  case 'switch':case 'exit':closeDisplay120();sleepTracks120=0;return false
  case 'pocket500':panel500(modal('<h2>Reprodução em segundo plano</h2>'));break
- case 'tools120':modal('<h2>Tela e sessão</h2>'+row((current?btn('display120','Galeria · Lounge')+btn('pip120','Mini player flutuante')+btn('car120','Modo carro'):'')+btn('focus120','Concentração · 25 min')+btn('end120','Parar após a faixa','1')+btn('end120','Parar após 3 faixas','3')+btn('end120','Finalizar com o álbum','album')+btn('end120','Cancelar temporizador','0')+btn('controls','Som e transições')+btn('poster120','Exportar pôster')),'hub75');break
+ case 'tools120':return modes3000()
  case 'display120':case 'pip120':openDisplay120(a==='pip120').catch(()=>toast('Não foi possível abrir a janela.'));break
  case 'focus120':sleepTracks120=0;sleep60(25);if(!current&&tracks.length)playQueue(mix120(tracks));if(current)stage();toast('Pausa programada em 25 minutos.');break
  case 'end120':{
@@ -1692,7 +1698,7 @@ function panel500(d){
  const box=document.createElement("section")
  box.className="pocket500"
  const canResume=onlineMode&&!privateM&&state.resume&&byId.has(state.resume.id)&&state.resume.device!==me?.id
- box.innerHTML='<h3>Ouvir com a tela bloqueada</h3><p></p><label>Reserva temporária<select aria-label="Reserva temporária"><option value="auto">Automática · próxima e recentes</option><option value="0">Desativada</option><option value="1">Econômica · 1 faixa</option><option value="3">Equilibrada · 3 faixas</option><option value="10">Viagem · até 10 faixas</option></select></label><small>Até 48 MB em memória. A reserva usa dados e fica desativada no modo privado ou com economia de dados sinalizada.</small><label><input type="checkbox"> Ocultar capa e título nos controles do sistema</label><div role="status"></div><button type="button">Verificar reprodução</button>'+row((canResume?btn("resume30","Continuar · "+byId.get(state.resume.id).title):"")+btn('tools120','Tela e temporizador')+(current?btn('car120','Modo carro'):'')+btn("lab95","Preparar viagem")+btn("flow","Rádio pessoal")+(onlineMode&&!privateM?btn("connect50","Aparelhos"):""))
+ box.innerHTML='<h3>Ouvir com a tela bloqueada</h3><p></p><label>Reserva temporária<select aria-label="Reserva temporária"><option value="auto">Automática · próxima e recentes</option><option value="0">Desativada</option><option value="1">Econômica · 1 faixa</option><option value="3">Equilibrada · 3 faixas</option><option value="10">Viagem · até 10 faixas</option></select></label><small>Até 48 MB em memória. A reserva usa dados e fica desativada no modo privado ou com economia de dados sinalizada.</small><label><input type="checkbox"> Ocultar capa e título nos controles do sistema</label><div role="status"></div><button type="button">Verificar reprodução</button>'+row((canResume?btn("resume30","Continuar · "+byId.get(state.resume.id).title):"")+btn('tools120','Modos e temporizador')+btn("lab95","Preparar viagem")+btn("flow","Rádio pessoal")+(onlineMode&&!privateM?btn("connect50","Aparelhos"):""))
  d.append(box)
  const select=box.querySelector("select"),hide=box.querySelector("input")
  select.value=localStorage.getItem("reserve500")||"auto"
@@ -1725,7 +1731,7 @@ function economy600(){
  document.body.classList.toggle('eco600',!!(low||saved75('economy600')))
 }
 function themes600(){
- const d=modal('<h2>Aparência</h2><section class="themes600">'+Object.entries(themes600Names).map(([k,v])=>btn('themeSet50',v,k)).join('')+'</section><p>Escolha um visual para este perfil.</p><label><input type="checkbox"> Reduzir efeitos e consumo de energia</label>','appearance600')
+ const d=modal('<h2>Aparência</h2><section class="themes600">'+Object.entries(themes600Names).filter(([k])=>k!=='oled').map(([k,v])=>btn('themeSet50',v,k)).join('')+'</section><p>Escolha um visual para este perfil.</p><label><input type="checkbox"> Reduzir efeitos e consumo de energia</label>','appearance600')
  const original=document.body.dataset.theme||'aurora'
  for(const b of d.querySelectorAll('[data-a=themeSet50]')){
   b.setAttribute('aria-pressed',String(b.dataset.v===original))
@@ -1734,6 +1740,7 @@ function themes600(){
  }
  const eco=d.querySelector('input');eco.checked=!!saved75('economy600')
  eco.onchange=()=>{localStorage.setItem(journalKey75('economy600'),JSON.stringify(eco.checked));economy600()}
+ appearance3000(d)
  d.addEventListener('close',appearance50,{once:true})
 }
 function palette600(colors){
@@ -2181,27 +2188,44 @@ function sessionBuilder2000(){
  }
  draw()
 }
-function libraryReport2000(){
- const groups=new Map(),played=new Set(historyM.map(h=>h.track))
- for(const t of tracks){
-  const key=[t.title,t.artist,Math.round(+t.duration||0)].join('|').toLowerCase()
-  if(!groups.has(key))groups.set(key,[])
-  groups.get(key).push(t)
+function duplicates3000(items){
+ const groups=new Map(),strong=[],review=[]
+ const normalize=x=>clean50(x).replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+ for(const t of items){
+  const title=normalize(t.title),artist=normalize(t.artist)
+  if(!title)continue
+  const k=JSON.stringify([artist,title])
+  if(!groups.has(k))groups.set(k,[])
+  groups.get(k).push(t)
  }
+ for(const group of groups.values()){
+  if(group.length<2)continue
+  group.sort((a,b)=>(+a.duration||0)-(+b.duration||0))
+  group.forEach((t,i)=>{
+   const near=normalize(t.artist)&&+t.duration>0&&[group[i-1],group[i+1]].some(x=>x&&+x.duration>0&&Math.abs(x.duration-t.duration)<=2)
+   ;(near?strong:review).push(t)
+  })
+ }
+ return [strong,review]
+}
+function libraryReport2000(){
+ const played=new Set(historyM.map(h=>h.track))
+ const [strong,review]=duplicates3000(tracks)
  const sets=[
- ['Possíveis duplicatas',[...groups.values()].filter(g=>g.length>1).flat()],
+ ['Duplicatas prováveis',strong],['Versões para conferir',review],
+ ['Arquivos vazios',tracks.filter(t=>!+t.bytes)],['FLAC e WAV',tracks.filter(t=>['wav','flac'].includes(t.ext))],
  ['Sem capa vinculada',tracks.filter(t=>!picture50(t)&&!t.release&&t.album!=='Entre Sol e Neon')],
  ['Sem artista',tracks.filter(t=>!t.artist)],['Sem álbum',tracks.filter(t=>!t.album)],
  ['Sem duração',tracks.filter(t=>!Number(t.duration))],['Não ouvidas no histórico',tracks.filter(t=>!played.has(t.id))]]
- const d=modal('<h2>Saúde da biblioteca</h2><p>'+tracks.length+' faixas · '+unique(tracks.map(t=>t.album).filter(Boolean)).length+' álbuns</p>'+sets.map(([name,items])=>'<details><summary>'+name+' · '+items.length+'</summary><div></div></details>').join('')+'<p>Duplicatas são estimadas pelo título, artista e duração. Nenhum arquivo é removido.</p><button data-export>Exportar relatório CSV</button>'+(privateM?'':btn('backup2000','Catálogo e playlists · JSON'))+'','report2000')
+ const d=modal('<h2>Saúde da biblioteca</h2><p>'+tracks.length+' faixas · '+unique(tracks.map(t=>t.album).filter(Boolean)).length+' álbuns</p>'+sets.map(([name,items])=>'<details><summary>'+name+' · '+items.length+'</summary><div></div></details>').join('')+'<p>Faixas com título e artista equivalentes e duração próxima (até 2 s) são prováveis duplicatas. Confira outras versões separadamente. Nenhum arquivo é removido.</p><button data-export>Exportar relatório CSV</button>'+(privateM?'':btn('backup2000','Catálogo e playlists · JSON'))+'','report2000')
  d.querySelectorAll('details').forEach((el,i)=>{
   let offset=0
   const more=()=>{
    const items=sets[i][1],node=el.querySelector('div')
-   node.querySelector('button')?.remove()
-   node.insertAdjacentHTML('beforeend',items.slice(offset,offset+20).map(t=>'<p>'+esc([t.title,t.artist,t.album].filter(Boolean).join(' · '))+'</p>').join(''))
+   node.querySelector('button.next3000')?.remove()
+   node.insertAdjacentHTML('beforeend',items.slice(offset,offset+20).map(t=>btn('more',[t.title,t.artist,t.album,fmt(t.duration)].filter(Boolean).join(' · '),t.id)).join(''))
    offset+=20
-   if(items.length>offset){const b=document.createElement('button');b.textContent='Mais faixas';b.onclick=more;node.append(b)}
+   if(items.length>offset){const b=document.createElement('button');b.className='next3000';b.textContent='Mais faixas';b.onclick=more;node.append(b)}
   }
   el.ontoggle=()=>{if(!offset&&el.open)more()}
  })
@@ -2259,27 +2283,6 @@ function controls2000(d,t){
   setting('Tamanho da letra','size',[['1','Padrão'],['1.2','Grande'],['1.45','Extra grande']],v=>d.style.setProperty('--text2000',v))
   setting('Contraste','contrast',[['default','Normal'],['high','Alto']],v=>d.classList.toggle('contrast2000',v==='high'))
  }
- const night=document.createElement('button')
- night.textContent='Modo de mesa'
- night.onclick=()=>night2000()
- extras.append(night)
-}
-function night2000(){
- const d=modal('<time></time><div class="nightArt"></div><h2></h2><p class="artist"></p><progress max="1"></progress>'+row(btn('prev','Anterior')+btn('toggle','Pausar')+btn('next','Próxima'))+btn('wake900','Tela ativa'),'night2000')
- let last
- function paint(){
-  if(!current||document.hidden)return
-  if(last!==current){
-   last=current;d.querySelector('.nightArt').innerHTML=cover(current)
-   d.querySelector('h2').textContent=current.title;d.querySelector('.artist').textContent=current.artist
-  }
-  d.querySelector('time').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
-  d.querySelector('progress').value=audio.duration?audio.currentTime/audio.duration:0
-  d.querySelector('[data-a=toggle]').textContent=audio.paused?'Ouvir':'Pausar'
- }
- paint()
- const id=setInterval(paint,1000)
- d.addEventListener('close',()=>clearInterval(id),{once:true})
 }
 function rail2000(){
  const rail=main.querySelector('.picks60>div')
@@ -2555,9 +2558,9 @@ function draw700(){
  const mode=(privateM?privateView700:read700('mode'))||'grid',pins=read700('pins')||[],order=read700('order:'+scope700)||[]
  const rank=k=>order.includes(k)?order.indexOf(k):Infinity
  const shown=shelf700.filter(c=>filter700==='all'||(filter700==='mine'?c.type==='mine':c.type!=='mine')).sort((a,b)=>Number(pins.includes(b.key))-Number(pins.includes(a.key))||rank(a.key)-rank(b.key))
- const options=(a,pairs,current)=>'<div class="switch700">'+pairs.map(([id,n])=>btn(a,n,id).replace('<button','<button aria-pressed="'+(id===current)+'"')).join('')+'</div>'
+ const options=(a,pairs,current)=>'<div class="switch700" role="group" aria-label="'+(a==='mode700'?'Visualização':'Filtrar playlists')+'">'+pairs.map(([id,n])=>btn(a,n,id).replace('<button','<button aria-pressed="'+(id===current)+'"')).join('')+'</div>'
  root.innerHTML='<div class="tools700">'+(scope700==='lists'?options('filter700',[['all','Todas'],['mine','Minhas'],['smart','Inteligentes']],filter700):'')+options('mode700',[['grid','Grade'],['list','Lista'],['vinyl','Vinil']],mode)+'</div>'+
- (mode==='vinyl'?'<h2>Symples Vinyl Collection</h2>':'')+'<div class="rack700 '+mode+'700">'+shown.map(c=>{
+ (mode==='vinyl'?'<h2>Symples Vinyl Collection</h2>':'')+(!shown.length?'<p role="status">Nenhum item neste filtro.</p>':'')+'<div class="rack700 '+mode+'700">'+shown.map(c=>{
  const n=shelf700.indexOf(c),len=c.items.length,sec=c.items.reduce((s,t)=>s+(+t.duration||0),0)
  const old=read700('pos:'+c.key),resume=old&&c.items.some(t=>t.id===old.id)&&c.type!=='radio'
  const offline=len&&c.items.every(t=>offline700.has(t.id)||localUrls.has(t.id))
@@ -2681,14 +2684,14 @@ window.addEventListener('pagehide',rememberTab900)
 function resumeCard900(){
  if(privateM||current||!profile||!onlineMode||$('#return900'))return
  const last=state.resume,q=saved75('queue')
- const other=last?.client&&last.client!==client900&&last.time>(q?.time||0)&&Date.now()-last.time<86400000
- const data=other?last:q
+ const other=!!last&&(!q||last.client!==client900&&last.time>q.time&&Date.now()-last.time<86400000)&&byId.has(last.id)
+ const data=other?last:byId.has(q?.id)?q:last
  const t=byId.get(data?.id)
- if(!t||!data?.at||data.at<3||t.duration&&data.at>=t.duration-2)return
- if(!other&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)return
+ if(!t||!data||t.duration&&data.at>=t.duration-2)return
+
  const el=document.createElement('div')
  el.id='return900'
- el.innerHTML=cover(t)+'<button data-a="'+(other?'resume30':'resume75')+'"><small>'+(other?'Continuar de outro aparelho':'Continuar ouvindo')+' · '+fmt(data.at)+'</small><b>'+esc(t.title)+'</b></button>'+btn('dismiss900','×').replace('<button','<button aria-label="Dispensar"')
+ el.innerHTML=cover(t)+'<button data-a="'+(other?'resume30':'resume75')+'"><small>'+(other?'Continuar de outro aparelho':'Continuar ouvindo')+' · '+fmt(data.at||0)+'</small><b>'+esc(t.title)+'</b></button>'+btn('dismiss900','×').replace('<button','<button aria-label="Dispensar"')
  $('footer').before(el)
 }
 function watch900(reg){
@@ -2713,17 +2716,16 @@ function update900(reg){
  },{once:true})
  next.postMessage('activate153')
 }
-async function device900(){
- const d=modal('<h2>App e downloads</h2><p id="report900" role="status">Consultando espaço…</p><div class="prefs900"><label>Saída de áudio<select id="route900"><option value="auto">Automática</option><option value="native">Estabilidade máxima</option><option value="studio">Estúdio</option></select></label><small>Aplicada na próxima abertura. Estabilidade máxima usa a saída direta, sem efeitos.</small><label>Limite de downloads<select id="cap900">'+[0,256,512,1024,2048,4096,8192].map(n=>'<option value="'+n+'">'+(n?n+' MB':'Espaço disponível')+'</option>').join('')+'</select></label><label><input type="checkbox" id="auto900"> Atualizar favoritas e playlists marcadas</label><small>Enquanto o app estiver aberto, por 30 minutos após desbloquear a sincronização. Usa dados móveis se disponíveis.</small><label><input type="checkbox" id="notice900"> Avisar sobre novos títulos ao abrir</label></div>'+row(btn('library1200','Gerenciar downloads')+(read700('pending')?.length?btn('pending1200','Retomar downloads'):'')+btn('sync900','Sincronizar downloads','','hot')+btn('persist900','Proteger armazenamento')+btn('clean900','Limpar capas temporárias')+btn('refresh153','Verificar atualização'))+row(btn('pocket500','Diagnóstico de áudio')+btn('lab95','Preparar viagem')+btn('tools120','Carro e temporizador')))
+async function device900(d){
+ if(!d)return navigate('storage95')
+ d.innerHTML='<div class="prefs900"><label>Limite de downloads<select id="cap900">'+[0,256,512,1024,2048,4096,8192].map(n=>'<option value="'+n+'">'+(n?n+' MB':'Espaço disponível')+'</option>').join('')+'</select></label><label><input type="checkbox" id="auto900"> Atualizar favoritas e playlists marcadas</label><small>Enquanto o app estiver aberto, por 30 minutos após desbloquear a sincronização. Usa dados móveis se disponíveis.</small><label><input type="checkbox" id="notice900"> Avisar sobre novos títulos ao abrir</label></div>'+row((read700('pending')?.length?btn('pending1200','Retomar downloads'):'')+btn('sync900','Sincronizar downloads','','hot')+btn('lab95','Preparar viagem'))+'<details><summary>Liberar espaço</summary><p>O cache é temporário. Para apagar músicas salvas, use Gerenciar downloads.</p>'+row(btn('clean120','Limpar cache de áudio')+btn('clean900','Limpar capas temporárias'))+'</details><details><summary>Opções avançadas</summary><p id="report900"></p>'+row(btn('persist900','Proteger armazenamento'))+'</details>'
  prefs2250(d)
  if(navigator.connection?.type){
  const label=document.createElement('label');label.innerHTML='<input type="checkbox"> Baixar apenas em Wi-Fi'
  const input=label.querySelector('input');input.checked=!!read700('wifi');input.onchange=()=>store700('wifi',input.checked)
  d.querySelector('.prefs900').append(label)
  }
- const route=d.querySelector('#route900'),auto=d.querySelector('#auto900'),cap=d.querySelector('#cap900'),notice=d.querySelector('#notice900')
- route.value=localStorage.getItem('music-output')||'auto'
- route.onchange=()=>{if(route.value==='auto')localStorage.removeItem('music-output');else localStorage.setItem('music-output',route.value)}
+ const auto=d.querySelector('#auto900'),cap=d.querySelector('#cap900'),notice=d.querySelector('#notice900')
  auto.checked=!!read700('auto');cap.value=String(read700('cap')||0);notice.checked=!!read700('notice')
  for(const el of [auto,cap,notice])el.disabled=!!privateM
  auto.onchange=()=>{store700('auto',auto.checked);if(!auto.checked)unlock900=null}
@@ -2732,9 +2734,9 @@ async function device900(){
  if(notice.checked&&(!('Notification'in window)||await Notification.requestPermission()!=='granted')){notice.checked=false;toast('Notificações indisponíveis neste aparelho.')}
  store700('notice',notice.checked)
  }
- const usage=await navigator.storage?.estimate?.().catch(()=>null)
  const safe=await navigator.storage?.persisted?.().catch(()=>false)
- d.querySelector('#report900').textContent=(usage?Math.ceil(usage.usage/1048576)+' MB usados pelo app · '+Math.floor((usage.quota-usage.usage)/1048576)+' MB de cota livre':'Cota indisponível')+(safe?' · Armazenamento persistente':' · O sistema pode liberar espaço')
+ d.querySelector('#report900').textContent=safe?'Armazenamento persistente':'O sistema pode liberar espaço'
+
 }
 function wanted900(){
  return tracksFor([...new Set([...likes,...(read700('follow')||[]).flatMap(k=>state[k]?.ids||[])])])
@@ -2754,7 +2756,7 @@ async function action900(a,v,b){
  case 'device900':return device900()
  case 'dismiss900':$('#return900')?.remove();break
  case 'persist900':toast(await navigator.storage?.persist?.()?'Armazenamento persistente ativo.':'O navegador não concedeu persistência.');break
- case 'clean900':await caches.delete('music-covers30');clearCache60();return device900()
+ case 'clean900':await caches.delete('music-covers30');toast('Capas temporárias removidas.');return
  case 'follow900':{
  if(privateM)return toast('Indisponível no modo privado.')
  const all=read700('follow')||[],remove=all.includes(v)
@@ -2963,7 +2965,7 @@ async function fetch1200(t,get,put,cache,active,button){
  const pieces=[],keys=[]
  let headers
  for(let start=0;start<Math.max(1,len||0);start+=step){
- if(!active())throw Error('Download pausado. Retome em App e downloads.')
+ if(!active())throw Error('Download pausado. Retome em Downloads e armazenamento.')
  if(read700('wifi')&&navigator.connection?.type&&navigator.connection.type!=='wifi')throw Error('Aguardando Wi-Fi.')
  const end=Math.min(len,start+step)-1,k=prefix+start
  if(partial)keys.push(k)
@@ -2973,7 +2975,7 @@ async function fetch1200(t,get,put,cache,active,button){
  const res=await fetch(url,{headers:partial?{Range:'bytes='+start+'-'+end}:{}})
  headers=res.headers
  if(res.status===200){pieces.splice(0,pieces.length,await res.arrayBuffer());break}
- if(!partial||res.status!==206||headers.get('content-range')!=='bytes '+start+'-'+end+'/'+len)throw Error('Download incompleto. Retome em App e downloads.')
+ if(!partial||res.status!==206||headers.get('content-range')!=='bytes '+start+'-'+end+'/'+len)throw Error('Download incompleto. Retome em Downloads e armazenamento.')
  const part=await res.arrayBuffer()
  if(part.byteLength!==end-start+1)throw Error('Trecho incompleto.')
  await put(k,part);pieces.push(part)
@@ -3035,7 +3037,7 @@ function stopRoom1200(){
 function roomPanel1200(){
  const room=live1200
  if(!room){
- const d=modal('<h2>Ouvir juntos</h2><p>Compartilhe apenas os títulos e artistas de até 100 músicas. Os convidados podem pedir e votar. Você aprova o que entra na fila. A sala dura uma hora e precisa desta tela ativa.</p><label>Repertório<select id="pool1200"><option value="queue">Fila atual</option><option value="likes">Favoritas</option><option value="recent">Adicionadas recentemente</option></select></label>'+row(btn('open1200','Abrir sala','','hot')+btn('connect50','Transferir reprodução')))
+ const d=modal('<h2>Ouvir juntos</h2><p>Compartilhe apenas os títulos e artistas de até 100 músicas. Os convidados podem pedir e votar. Você aprova o que entra na fila. A sala dura uma hora e precisa desta tela ativa.</p><label>Repertório<select id="pool1200"><option value="queue">Fila atual</option><option value="likes">Favoritas</option><option value="recent">Adicionadas recentemente</option></select></label>'+row(btn('open1200','Abrir sala','','hot')+btn('connect50','Symples Connect')))
  if(!queue.length)d.querySelector('select').value=likes.length?'likes':'recent'
  return
  }
@@ -3173,8 +3175,8 @@ async function act1200(a,v,b){
 }
 async function health1200(){
  const reg=await navigator.serviceWorker?.getRegistration()
- const list=[['Versão','2500.0'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
- const d=modal('<h2>Diagnóstico</h2><dl class="stats1200">'+list.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><details><summary>Eventos recentes</summary>'+(read700('faults')||[]).map(x=>'<p>'+new Date(x.at).toLocaleTimeString('pt-BR')+' · '+esc(x.label)+'</p>').join('')+'</details>'+row(btn('repair1200','Reparar cache')+btn('device900','App e downloads')))
+ const list=[['Versão','3000.0'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
+ const d=modal('<h2>Diagnóstico e desempenho</h2><dl class="stats1200">'+list.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><details><summary>Eventos recentes</summary>'+(read700('faults')||[]).map(x=>'<p>'+new Date(x.at).toLocaleTimeString('pt-BR')+' · '+esc(x.label)+'</p>').join('')+'</details>'+row(btn('pocket500','Reprodução em segundo plano')+btn('repair1200','Reparar cache')+btn('device900','Downloads e armazenamento')))
 }
 let announced1200=0
 function motion1200(open){
@@ -3260,19 +3262,13 @@ function buzz2250(n){
 }
 function prefs2250(d){
  const box=d.querySelector('.prefs900')
- for(const [key,label] of [['night2250','Noite · preto OLED'],['live2250','Vinyl ao girar o celular'],['fine2250','Ajuste fino ao afastar o dedo']]){
-  const l=document.createElement('label'),i=document.createElement('input')
-  i.type='checkbox';i.disabled=!!privateM;i.checked=read700(key)??(key==='fine2250')
-  i.onchange=()=>{store700(key,i.checked);buzz2250(8);if(key==='night2250')document.body.classList.toggle(key,i.checked)}
-  l.append(i,label);box.append(l)
- }
  if(!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
   const tip=document.createElement('small')
   tip.textContent=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'No Safari, abra Compartilhar e escolha Adicionar à Tela de Início.':'Para instalar, abra o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial.'
   box.append(tip)
  }
  const note=document.createElement('small')
- note.textContent='Ajuste fino: arraste a barra e afaste o dedo para cima. As favoritas offline sincronizam ao desbloquear a biblioteca com internet.'
+ note.textContent='As favoritas offline sincronizam ao desbloquear a biblioteca com internet.'
  box.append(note)
 }
 function stage2250(d){
@@ -3292,7 +3288,14 @@ function stage2250(d){
  clock.title='Voltar ao player';clock.setAttribute('aria-label','Voltar ao player')
  clock.tabIndex=0;clock.setAttribute('role','button')
  clock.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')show(false)}
- box.prepend(bed);d.append(clock)
+ bed.className='bedButton3000';box.querySelector('summary').after(bed);d.append(clock)
+ const tools=document.createElement('div')
+ tools.className='bedTools3000'
+ tools.innerHTML=(opts.vinyl?cover(current):'')+'<progress aria-label="Progresso da faixa" max="1"></progress>'+btn('wake900','Tela ativa')
+ d.append(tools)
+ const progress=()=>{if(d.classList.contains('bed2250'))tools.firstChild.value=audio.currentTime/audio.duration||0}
+ audio.addEventListener('timeupdate',progress)
+ d.addEventListener('close',()=>audio.removeEventListener('timeupdate',progress),{once:true})
  let interval
  const align=()=>{
   clearTimeout(interval)
@@ -3547,3 +3550,53 @@ document.addEventListener('freeze',()=>{
  fetch60?.abort()
 })
 document.addEventListener('resume',()=>{audioState2500();restoreOutput()})
+
+function applyNight3000(){
+ const black=!!read700('night2250')
+ document.body.classList.toggle('night2250',black)
+ document.body.classList.toggle('night75',!black&&(read700('low3000')??(localStorage.getItem('night75')==='true')))
+}
+function setNight3000(v){
+ if(privateM)return
+ store700('night2250',v==='black')
+ store700('low3000',v==='low')
+ applyNight3000()
+}
+function appearance3000(d){
+ d.insertAdjacentHTML('beforeend','<label>Modo noturno<select name="night"><option value="off">Desligado</option><option value="low">Luz baixa</option><option value="black">Preto OLED</option></select></label>'+btn('custom95','Personalizar início'))
+ const night=d.querySelector('[name=night]')
+ night.disabled=!!privateM
+ night.value=read700('night2250')||saved75('theme403')==='oled'?'black':document.body.classList.contains('night75')?'low':'off'
+ night.onchange=()=>{
+  if(saved75('theme403')==='oled'){localStorage.setItem(journalKey75('theme403'),JSON.stringify('classic'));appearance50()}
+  setNight3000(night.value)
+ }
+ for(const [key,label] of [['live2250','Vinyl ao girar o celular'],['fine2250','Ajuste fino ao afastar o dedo']]){
+  const el=document.createElement('label'),i=document.createElement('input')
+  i.type='checkbox';i.disabled=!!privateM;i.checked=read700(key)??(key==='fine2250')
+  i.onchange=()=>{store700(key,i.checked);buzz2250(8)}
+  el.append(label,i);d.append(el)
+ }
+}
+function modes3000(){
+ modal('<h2>Modos de reprodução</h2>'+row((current?btn('vinyl',opts.vinyl?'Clássico':'Symples Vinyl')+btn('car120','Carro')+btn('bed3000','Cabeceira')+btn('pip120','Miniplayer flutuante'):'')+btn('timer3000','Temporizador'))+'<details><summary>Ambiente</summary>'+row(btn('spaces','Cenário')+(current?btn('frame75','Exposição')+btn('display120','Galeria em outra janela')+btn('poster120','Exportar pôster'):''))+'</details>')
+}
+function timer3000(){
+ const remaining=Math.ceil((sleepEnd60-Date.now())/60000)
+ const d=modal('<h2>Temporizador</h2>'+(remaining>0?'<p>Restam '+remaining+' min</p>':sleepTracks120?'<p>Faixas restantes · '+sleepTracks120+'</p>':'')+row(btn('focus120','Concentração · 25 min')+(current?btn('end120','Após esta faixa','1')+btn('end120','Após 3 faixas','3')+btn('end120','Fim do álbum','album'):''))+'<form><label>Minutos<input type="number" min="1" max="1440" required value="30"></label><button type="submit" class="hot">Programar pausa</button></form>'+btn('end120','Cancelar temporizador','0'))
+ d.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  const m=d.querySelector('input').valueAsNumber
+  sleep60(m);close();toast('Pausa programada em '+m+' min')
+ }
+}
+function organize3000(d){
+ const box=d.querySelector('.extras60'),more=document.createElement('div'),toggle=document.createElement('button')
+ more.className='advanced3000';more.hidden=true
+ toggle.textContent='Mais ajustes';toggle.setAttribute('aria-expanded','false')
+ toggle.onclick=()=>{more.hidden=!more.hidden;toggle.setAttribute('aria-expanded',String(!more.hidden))}
+ const primary=box.querySelector('.row')
+ for(const el of [...box.children])if(el!==primary&&!el.matches('summary,.bedButton3000'))more.append(el)
+ more.insertAdjacentHTML('afterbegin',row((opts.vinyl?btn('disc95','Cor do vinil'):btn('font50','Letra'))+btn('queue','Fila')+btn('controls30','Som e reprodução')))
+ box.append(toggle,more)
+}
