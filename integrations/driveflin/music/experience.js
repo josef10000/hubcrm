@@ -3841,43 +3841,29 @@ function mount4000(d){
  void check()
 }
 const links4000={likes:'Favoritas',recent:'Histórico',offline:'Baixados',lists:'Playlists',radio:'Rádio',records:'Álbuns',studio75:'Experiências',dna:'DNA musical',stories4000:'Retrospectivas',theme50:'Aparência',controls:'Som e reprodução',device900:'Downloads e armazenamento',connect50:'Symples Connect',health1200:'Diagnóstico',timer3000:'Temporizador',mix2000:'Sessão sob medida',room1200:'Ouvir juntos',karaoke200:'Karaokê',report2000:'Saúde da biblioteca'}
-function chartBR(){
- const d=modal('<h2>Descobrir</h2><div class="row"><button id="brTop">Em alta no Brasil</button><button id="brSaved">Para depois</button></div><p id="brInfo"></p><section id="brSongs"></section>')
- const root=d.querySelector('#brSongs'),info=d.querySelector('#brInfo')
- let feed,only=false
- const saved=()=>read700('chartBR')||[]
- function show(){
-  d.querySelector('#brTop').classList.toggle('hot',!only)
-  d.querySelector('#brSaved').classList.toggle('hot',only)
-  root.replaceChildren()
-  const list=only?saved():feed?.items
-  info.textContent=only?'Salvas neste aparelho para este perfil':!feed?'Consultando Apple Music…':list?.length?'Apple Music · Brasil · '+new Date(feed.updated).toLocaleDateString('pt-BR'):'Ranking indisponível. Tente novamente mais tarde.'
-  if(only&&!list.length)info.textContent=privateM?'Lista indisponível no modo privado.':'Use + no ranking para guardar músicas aqui.'
-  for(const [i,t] of (list||[]).entries()){
-   if(!String(t.url).startsWith('https://music.apple.com/'))continue
-   const line=document.createElement('div'),link=document.createElement('a'),save=document.createElement('button')
-   line.style.cssText='display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff10'
-   link.href=t.url;link.target='_blank';link.rel='noopener noreferrer'
-   link.style.cssText='flex:1;min-width:0;color:inherit;text-decoration:none;overflow-wrap:anywhere'
-   link.innerHTML='<strong>'+(only?'':(i+1)+'. ')+esc(t.name)+'</strong><br><small>'+esc(t.artistName)+' ↗</small>'
-   const has=saved().some(x=>x.id===t.id)
-   save.textContent=has?'✓':'＋'
-   save.setAttribute('aria-pressed',String(has))
-   save.title=(has?'Remover de Para depois':'Salvar para depois')+' · '+t.name
-   save.setAttribute('aria-label',save.title)
-   save.onclick=()=>{
-    if(privateM)return toast('Saia do modo privado para salvar.')
-    store700('chartBR',has?saved().filter(x=>x.id!==t.id):[t,...saved()])
-    show()
-    root.children[Math.min(i,root.children.length-1)]?.querySelector('button')?.focus({preventScroll:true})
-   }
-   line.append(link,save);root.append(line)
+function savedForLaterBR(){
+ const saved=read700('chartBR')
+ if(!Array.isArray(saved)||!saved.length)return
+ const section=document.createElement('details')
+ section.className='filters501'
+ section.innerHTML='<summary>Para depois</summary>'
+ for(const t of saved){
+  if(!String(t?.url).startsWith('https://music.apple.com/'))continue
+  const line=document.createElement('p'),link=document.createElement('a')
+  link.href=t.url;link.target='_blank';link.rel='noopener noreferrer'
+  link.textContent=t.name+' · '+t.artistName+' ↗'
+  const remove=document.createElement('button')
+  remove.textContent='Remover'
+  remove.setAttribute('aria-label','Remover de Para depois · '+t.name)
+  remove.onclick=()=>{
+   store700('chartBR',(read700('chartBR')||[]).filter(x=>x.url!==t.url))
+   line.remove()
+   if(section.children.length===1)section.remove()
   }
+  line.className='row'
+  line.append(link,remove);section.append(line)
  }
- d.querySelector('#brTop').onclick=()=>{only=false;show()}
- d.querySelector('#brSaved').onclick=()=>{only=true;show()}
- show()
- fetch('/music.js?chartBR=1').then(r=>r.json()).catch(()=>({items:[]})).then(data=>{feed=data;if(d.open&&!only)show()})
+ if(section.children.length>1)main.append(section)
 }
 function search4000(value){
  const q=clean50(value.trim()),root=$('#links4000')

@@ -290,7 +290,7 @@ function render120(a,v){
   if(e.key==='Enter'&&!e.isComposing&&filter.value.trim())store700('search6000',unique([filter.value.trim().slice(0,80),...(read700('search6000')||[])]).slice(0,4))
  }
  filter.insertAdjacentHTML('afterend','<details class="filters501"><summary>Filtros rápidos</summary>'+row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm','Com letra','Duplicadas','Sem artista','Sem álbum'].map(q=>btn('query50',q,q)).join(''))+'</details>')
- const discover=document.createElement('button');discover.textContent='Em alta · Brasil';discover.onclick=chartBR;filter.before(discover)
+ savedForLaterBR()
  }else if(a==='group'){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
  main.innerHTML=(v==='artist'&&state.following50?.length?row(state.following50.map(x=>btn('artist50','♥ '+x,x)).join('')):'')+'<h1>'+({artist:'Artistas',album:'Álbuns',genre:'Gêneros',year:'Anos'}[v])+'</h1>'+grid([...map].sort((a,b)=>a[0].localeCompare(b[0],'pt')).map(([k,n])=>tile('subset',k,JSON.stringify([v,k]),n+' faixas')))

@@ -19,8 +19,6 @@ await page.evaluate(()=>localStorage.setItem("music-output","native"))
   document.querySelector('nav').hidden=false
  current=tracks[0];queue=tracks;pos=0;opts={vinyl:false};current.lyrics='[00:00]Teste';playerUI()
  })
- const feed={updated:new Date().toUTCString(),items:[{id:'1',name:'Teste',artistName:'Artista',url:'https://music.apple.com/br/'}]}
- await page.route('**/music.js?chartBR=1',r=>r.fulfill({json:{updated:feed.updated,items:feed.items}}))
  const state=await page.evaluate(()=>{
   if(!navigator.mediaSession)return 'unsupported'
   syncMedia(true)
@@ -33,12 +31,10 @@ await page.evaluate(()=>localStorage.setItem("music-output","native"))
  console.log(state)
  if(state!=='unsupported')assert.deepEqual(state,['Faixa 0','paused',true])
  await page.evaluate(()=>{navigate('search','')})
- await page.getByText('Em alta · Brasil',{exact:true}).click({timeout:5500})
- await page.locator('#brSongs button').first().click({timeout:5500})
- await page.locator('#brSaved').click()
- assert.equal(await page.locator('#brSongs a').count(),1)
- await page.locator('#brSongs button').first().click()
- assert.equal(await page.locator('#brSongs a').count(),0)
+ assert.equal(await page.getByText('Em alta · Brasil').count(),0)
+ assert.equal(await page.locator('dialog[open]').count(),0)
+ await page.evaluate(()=>{store700('chartBR',[{name:'Teste',artistName:'Artista',url:'https://music.apple.com/br/'}]);navigate('search','')})
+ assert.equal(await page.locator('details a[href="https://music.apple.com/br/"]').count(),1)
  assert.deepEqual(errors,[])
- console.log('PASS chart')
+ console.log('PASS search')
 }finally{await browser.close()}
