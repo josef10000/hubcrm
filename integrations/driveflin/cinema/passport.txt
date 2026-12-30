@@ -1,0 +1,51 @@
+  if (!read && op==="passport") {
+    if(!access||access.id!==body.profile||(member&&member!==access.id))return error("Selecione o perfil novamente.",403)
+    const id=access.id
+    const bucket=(c.env as any).ID_ART
+    const account=member?await q("SELECT apps FROM SymplesID WHERE id=?",member).first():null
+    const apps=account?String(account.apps).split(","):["music","play"]
+    const original=await q("SELECT p.name,l.photo,l.options FROM CinemaProfiles p LEFT JOIN PlayLooks l ON p.id=l.id WHERE p.id=?",id).first()
+    if(!original)return error("Perfil indisponível.",403)
+    const prefs=JSON.parse(String(original.options||"{}"))
+    const child=!!access.kids||Number(prefs.age??18)<18
+    const row=await q("SELECT * FROM IDPassport WHERE id=?",id).first()
+    const revision=row?.revision||""
+    const info=JSON.parse(String(row?.info||"{}"))
+    if(body.task==="revoke"){
+      if(!member||child)return error("Apenas a própria conta.",403)
+      await q("DELETE FROM CinemaDevices WHERE id<>? AND id IN (SELECT device FROM IDDevice WHERE account=? AND device=?)",device.id,id,String(body.target)).run()
+      return c.json({ok:true})
+    }
+    if(body.task==="overview"){
+      const devices=member&&!child?(await q("SELECT d.id,d.label,d.expiry,i.scope FROM IDDevice i JOIN CinemaDevices d ON i.device=d.id WHERE i.account=? AND d.expiry>?",id,now).all()).results.map((d:any)=>({...d,current:d.id===device.id})):[]
+      const year=new Date(now).getUTCFullYear()
+      const music=apps.includes("music")?await q("SELECT count(distinct track) n,sum(seconds) seconds FROM MusicLog WHERE profile=? AND at>=?",id,Date.UTC(year,0,1)).first():null
+      const play=apps.includes("play")?await q("SELECT count(distinct item) n,sum(seconds) seconds FROM CinemaWatch WHERE profile=? AND day>=?",id,year+"-01-01").first():null
+      const live=apps.includes("music")?await q("SELECT t.title FROM Config c JOIN MusicTrack t ON t.id=json_extract(c.Value,'$.track') WHERE c.Key=? AND json_extract(c.Value,'$.at')>? AND json_extract(c.Value,'$.paused')=0","MusicConnect2:"+id,now-26000).first():null
+      return c.json({year,music,play,devices,live})
+    }
+    if(body.task==="save"){
+      if(child)return error("Use o perfil de um adulto.",403)
+      if(body.revision!==revision)return error("Perfil atualizado em outro aparelho. Reabra para revisar.",409)
+      const name=String(body.name||"").trim(),bio=String(body.bio||"").trim(),color=String(body.color||""),handle=String(body.handle||"").trim().toLowerCase()
+      if(!name||name.length>50||bio.length>180||!/^#[a-f0-9]{6}$/i.test(color)||(handle&&!/^[a-z0-9_]{3,24}$/.test(handle)))return error("Confira o nome, a cor e o identificador.")
+      const photo=String(body.photo||""),cover=String(body.cover||"")
+      if(photo.length>180000||cover.length>420000||[photo,cover].some(x=>x&&!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(x)))return error("Imagem inválida ou muito grande.")
+      if(handle&&await q("SELECT 1 FROM IDPassport WHERE handle=? AND id<>?",handle,id).first())return error("Identificador em uso.",409)
+      const count=await q("INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n","passport:"+id+":"+Math.floor(now/3600000),now+7200000).first("n")
+      if(Number(count)>20)return error("Muitas alterações. Aguarde.",429)
+      const rev=crypto.randomUUID(),key="identity/"+rev
+      if(!bucket)return error("Armazenamento indisponível.",502)
+      await bucket.put(key,JSON.stringify({photo,cover}),{httpMetadata:{contentType:"application/json"}})
+      const data=JSON.stringify({name,bio,color,key})
+      const result=await (row?q("UPDATE IDPassport SET info=?,revision=?,handle=? WHERE id=? AND revision=?",data,rev,handle||null,id,revision):q("INSERT INTO IDPassport VALUES(?,?,?,?,?)",id,handle||null,data,rev,now)).run().catch(()=>null)
+      if(!result?.meta.changes){await bucket.delete(key);return error("Conflito ao salvar. Confira o identificador e reabra o perfil.",409)}
+      if(info.key)await bucket.delete(info.key).catch(()=>{})
+      return c.json({revision:rev})
+    }
+    if(body.revision&&body.revision===revision)return c.json({unchanged:true})
+    const art=info.key?await bucket.get(info.key):null
+    if(info.key&&!art)return error("Imagem indisponível. Tente novamente.",502)
+    const images=art?await art.json():{}
+    return c.json({revision,apps,child,created:row?.created,handle:row?.handle,name:info.name||original.name,bio:info.bio,color:info.color,legacy:original.photo,photo:images.photo??original.photo,cover:images.cover})
+  }

@@ -318,6 +318,7 @@ const faces = [
   "🌈",
 ];
 function portrait(p) {
+  if(typeof passportData==='function'&&passportData(p)?.revision)p={...p,photo:passportData(p).photo};
   const o = opts(p);
   return p.photo
     ? '<img class="portrait" src="' + esc(p.photo) + '" alt="">'

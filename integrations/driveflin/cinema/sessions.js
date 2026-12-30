@@ -410,7 +410,7 @@ function icon251(name){
 function menu251(personal){
  const groups=personal?[
  ['Seu cinema',[['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
- ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Meu visual','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
+ ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Visual do Play','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
  ]:[
  ['Escolher um título',[['explore','Gêneros e coleções','film'],['pick32','Por clima','heart'],['world25','Por país','compass'],['lab40','Descobertas do acervo','star'],...(profile.kids?[]:[['discover','Buscar fora do acervo','search']])]],
  ['Sessões',[['room900','Controle e sala','film'],['discover900','Escolher agora','calendar'],['agenda251','Minha agenda','calendar'],['studio9','Listas e sessões','folder'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['ambient','Cinema particular','star'],['wish','Pedidos','folder']]]
@@ -424,6 +424,7 @@ function menu251(personal){
  const next=agendaData251(library.items,entries25()).find(e=>e.movie&&Date.parse(e.date)>Date.now())
  summary.innerHTML=(i?artwork(i,true):'')+'<span>'+library.items.filter(x=>x.liked).length+' favoritos · '+new Set(library.history.filter(x=>x.ends).map(x=>x.item)).size+' assistidos'+(next?'<br>Próxima sessão · '+title(next.movie)+' · '+new Date(next.date).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'')+'</span>'
  d.querySelector('h2').after(summary)
+ if(typeof mountPassport==='function')mountPassport(summary,false)
  }
 }
 function agendaData251(items,rows){

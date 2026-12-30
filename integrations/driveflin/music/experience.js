@@ -562,7 +562,9 @@ function panel75(d,parent){
  }
 }
 function journalKey75(k){return 'music75:'+profile.id+':'+k}
-function saved75(k){try{return JSON.parse(localStorage.getItem(journalKey75(k))||'null')}catch{return null}}
+function saved75(k){try{
+ if(k==='identity'&&typeof sharedIdentity==='function'&&onlineMode)return sharedIdentity(profile)
+ return JSON.parse(localStorage.getItem(journalKey75(k))||'null')}catch{return null}}
 function studio75(){
  const mixesList=Object.entries(mixes()).filter(([,items])=>items.length)
  modal('<h2>Experiências</h2>'+block95([
@@ -801,6 +803,7 @@ function restore95(r){
 history.scrollRestoration='manual'
 addEventListener('popstate',e=>{if(profile)restore95(e.state)})
 function identity95(){
+ if(onlineMode&&profile?.id&&typeof fetchPassport==='function')fetchPassport(profile).catch(()=>{})
  if(!profile.id){$('#who').textContent=profile.name;return}
  const p=saved75('identity')||{}
  $('#who').textContent=p.name||profile.name
@@ -812,7 +815,7 @@ function profile95(){
  const p=saved75('identity')||{},hours=Math.floor(historyM.reduce((n,h)=>n+(+h.seconds||0),0)/3600)
  const playlists=Object.keys(state).filter(k=>k.startsWith('list-'))
  const theme=themes600Names[document.body.dataset.theme]||({aurora:'Aurora',studio:'Studio',oled:'OLED',contrast:'Contraste',compact:'Compacto'})[document.body.dataset.theme]||'Clássico'
- return '<section class="profile95"><div class="bio95">'+avatar95(p)+'<div><small>PERFIL PESSOAL</small><h1>'+esc(p.name||profile.name)+'</h1><p>'+tracks.length+' faixas · '+playlists.length+' playlists · '+hours+' h ouvidas</p></div>'+btn('edit95','Editar perfil')+'</div>'+
+ return '<section class="profile95"><div class="bio95">'+avatar95(p)+'<div><small>PERFIL PESSOAL</small><h1>'+esc(p.name||profile.name)+'</h1><p>'+tracks.length+' faixas · '+playlists.length+' playlists · '+hours+' h ouvidas</p></div>'+(onlineMode&&typeof openPassport==='function'?'<button data-passport>Symples ID</button>':btn('edit95','Editar perfil'))+'</div>'+
  (byId.has(p.favorite)?row(btn('signature95','♫ '+byId.get(p.favorite).title,p.favorite)):'')+
  '<h2>Sua música</h2>'+block95([
  ['stories4000','clock','Retrospectivas','Ano e memórias'],['dna','wave','DNA musical','Gêneros e artistas'],
@@ -836,10 +839,15 @@ async function photo95(file,size){
  img.close();return c.toDataURL('image/jpeg',.87)
 }
 function edit95(){
- const p=saved75('identity')||{}
+ const common=typeof passportData==='function'&&passportData(profile)?.revision
+ const p=common?localPassport(profile):saved75('identity')||{}
  main.innerHTML+='<h1>Editar perfil</h1><form class="form95">'+avatar95(p)+field('alias','Nome de exibição',p.name||profile.name)+'<label>Foto<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><label>Avatar<select name="symbol">'+['','♪','✦','☀','◉'].map(s=>'<option value="'+s+'" '+(p.symbol===s?'selected':'')+'>'+(s||'Inicial')+'</option>').join('')+'</select></label><label><input type="checkbox" name="remove"> Remover foto</label>'+field('color','Cor de destaque',p.color||'#ff806f','color')+'<label>Música do perfil<select name="favorite"><option value="">Nenhuma</option>'+tracks.map(t=>'<option value="'+esc(t.id)+'" '+(t.id===p.favorite?'selected':'')+'>'+esc(t.title+' · '+t.artist)+'</option>').join('')+'</select></label><label><input type="checkbox" name="reach" '+(p.reach?'checked':'')+'> Controles maiores</label><p>Personalização salva neste aparelho.</p><button class="hot">Salvar</button></form>'
  const editor=main.querySelector('.form95'),fields=editor.elements
- fields.remove.closest('label').hidden=!p.photo
+ fields.remove.closest('label').hidden=!!common||!p.photo
+ if(common){
+  for(const k of ['alias','photo','color'])fields[k].closest('label').hidden=true
+  main.querySelector('h1').textContent='Preferências do Music'
+ }
  const preview=editor.querySelector('.avatar95')
  let photoUrl
  editor.addEventListener('input',()=>{
@@ -1045,7 +1053,10 @@ function page95(a,v){
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
  main.innerHTML=btn('back95','‹  Voltar','','back95')
- if(a==='profile95')main.innerHTML+=profile95()
+ if(a==='profile95'){
+  main.innerHTML+=profile95()
+  if(onlineMode&&typeof mountPassport==='function')mountPassport(main.querySelector('.bio95'),true)
+ }
  if(a==='edit95')edit95()
  if(a==='build95')builder95(v)
  if(a==='custom95'){

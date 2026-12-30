@@ -218,7 +218,7 @@ writeFileSync(
         ";",
       musicRoutes(),
       ...routes,
-      cinemaFile("api.txt").replace("/*SYMPLES_ID*/",()=>cinemaFile("id.txt"))
+      cinemaFile("api.txt").replace("/*SYMPLES_ID*/",()=>cinemaFile("id.txt")).replace("/*PASSPORT*/",()=>cinemaFile("passport.txt"))
        .replace('      "CREATE TABLE IF NOT EXISTS PlayDaily',()=>musicFile("schema.txt")+'      "CREATE TABLE IF NOT EXISTS PlayDaily')
        .replace('  if (!read && op === "family6")',()=>musicFile('api.txt').replace("   if(action==='sync')",()=>cinemaFile('seed-import.txt')+"   if(action==='sync')")+'  if (!read && op === "family6")')
        .replace('          "CinemaState",','          "MusicState","MusicLog","CinemaState",').replace('i < 5 ? "profile"','i < 7 ? "profile"'),
@@ -433,7 +433,7 @@ writeFileSync(
   "wrangler.toml",
   read("wrangler.toml").replace(
     "[[d1_databases]]",
-    '[browser]\nbinding = "BROWSER54"\n[triggers]\ncrons = ["17 */6 * * *","*/15 * * * *","8,18,28,38,48,58 * * * *"]\n\n[[d1_databases]]',
+    '[[r2_buckets]]\nbinding = "ID_ART"\nbucket_name = "symples-id-private"\n\n[browser]\nbinding = "BROWSER54"\n[triggers]\ncrons = ["17 */6 * * *","*/15 * * * *","8,18,28,38,48,58 * * * *"]\n\n[[d1_databases]]',
   ),
 );
 // Distinguish upstream errors from a valid response with no matching title.

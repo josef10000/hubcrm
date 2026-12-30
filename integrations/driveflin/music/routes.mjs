@@ -19,7 +19,7 @@ app.use("*",async(c,next)=>{
  if(!music)return next()
  const path=url.pathname
  if(path==="/task54"&&c.req.method==="GET")return stream54(c,url.searchParams.get("id")||"")
- if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
+ if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/passport','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
  if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
  // Throttle empty-catalog refreshes and anonymous aggregate playback diagnostics. No user data in the response.
  if(path==='/'&&url.hostname==='music.hubsymples.com.br'&&c.env.DB){

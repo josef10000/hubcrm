@@ -824,6 +824,7 @@ function artwork(item, large = false, rail = false) {
 const title = (i) => esc(i.title.replace(/\.(mp4|mkv|webm|avi)$/i, ""));
 const links = nav12;
 async function refresh() {
+  if(typeof fetchPassport==='function')fetchPassport(profile).catch(()=>{});
   const id = profile.id, t40=performance.now(),
     data = await catalogPage40({ profile: id, pageSize: 100 });data.list40=performance.now()-t40;
   const ids = new Set(data.items.map((i) => i.id));

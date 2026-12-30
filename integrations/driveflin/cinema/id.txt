@@ -68,7 +68,7 @@
     const row=await q("SELECT a.id,a.apps FROM IDDevice i JOIN SymplesID a ON a.id=i.account WHERE i.device=? AND i.scope=? AND a.disabled=0 AND a.expiry>?",device.id,scope,now).first<{id:string;apps:string}>()
     if(!row||!row.apps.split(",").includes(scope))return error("Acesso encerrado.",401)
     member=row.id
-    if((op==="music")!==isMusic&&!["enter","exit","me","lock","weather"].includes(op))return error("Aplicativo sem acesso.",403)
+    if((op==="music")!==isMusic&&!["enter","exit","me","lock","weather","passport"].includes(op))return error("Aplicativo sem acesso.",403)
     if(op==="family6"||op==="enter"&&body.profile!==member)return error("Este perfil é privado.",403)
   }
   if(!member&&op==="enter"&&String(body.profile).startsWith("member_"))return error("Use o Symples ID deste perfil.",403)

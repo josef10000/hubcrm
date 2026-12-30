@@ -43,6 +43,7 @@ async function cinemaSchema(db: D1Database) {
       "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlaySample40(device TEXT PRIMARY KEY,firstMs INTEGER,stalls INTEGER,waitMs INTEGER,listMs INTEGER,stamp INTEGER)","CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayUndoRows(id TEXT,section TEXT,payload TEXT)","CREATE INDEX IF NOT EXISTS playUndoOwner ON PlayUndoRows(id)","CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS IDPassport(id TEXT PRIMARY KEY,handle TEXT UNIQUE,info TEXT,revision TEXT,created INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayLooks(id TEXT PRIMARY KEY,photo TEXT,options TEXT)",
       "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
       "CREATE TABLE IF NOT EXISTS CinemaFamily(id TEXT PRIMARY KEY)",
@@ -263,6 +264,7 @@ app.use("/cinema/*", async (c) => {
     device.id,
     now,
   ).first<{ id: string; kids: number }>();
+  /*PASSPORT*/
   if (!read && op === "lock") {
     if(access)await q("DELETE FROM PlayRoom900 WHERE owner=?",device.id+":"+access.id).run();
     await q("DELETE FROM CinemaAccess WHERE device=?", device.id).run();
@@ -776,6 +778,11 @@ app.use("/cinema/*", async (c) => {
       "SELECT id FROM PlayTrash WHERE until<=?",
       now,
     ).all();
+    if (expired.results.length) {
+      const art=(c.env as any).ID_ART
+      const files=await q("SELECT json_extract(info,'$.key') AS objectKey FROM IDPassport WHERE id IN (SELECT id FROM PlayTrash WHERE until<=?)",now).all()
+      for(const file of files.results)if(file.objectKey)await art.delete(file.objectKey)
+    }
     if (expired.results.length)
       await db.batch(
         [
@@ -785,7 +792,7 @@ app.use("/cinema/*", async (c) => {
           "CinemaAccess",
           "PlayNotes",
           "CinemaPrefs",
-          "PlayLooks",
+          "IDPassport","PlayLooks",
           "CinemaProfiles",
           "PlayExports","PlayUndo","PlayUndoRows","PlayTrash",
         ].map((t, i) =>

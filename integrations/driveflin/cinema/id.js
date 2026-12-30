@@ -104,3 +104,295 @@ if(typeof document!=="undefined"&&typeof location!=="undefined"&&/^(music|filmes
  if(code){history.replaceState(null,"",location.pathname);setTimeout(()=>symplesIdentity("signin",null,code),350)}
  document.addEventListener("click",e=>{const b=e.target.closest?.("[data-symples],[data-action=id402]");if(b){e.preventDefault();e.stopPropagation();symplesIdentity(b.dataset.symples||"admin")}},true)
 }
+
+// Symples ID 2. Keep the legacy local identity intact for import and rollback.
+let currentPassport,passportRequest
+function musicPassport(){return typeof journalKey75==='function'}
+function localPassport(p){
+ try{return musicPassport()?JSON.parse(localStorage.getItem('music75:'+p.id+':identity')||'{}'):{}}
+ catch{return {}}
+}
+function passportData(p){return p&&currentPassport?.owner===p?currentPassport.value:null}
+function sharedIdentity(p){
+ const local=localPassport(p),data=passportData(p)
+ if(!data?.revision)return local
+ return {...local,name:data.name,photo:data.photo,color:data.color}
+}
+function fetchPassport(p,force=false){
+ if(!p?.id||profile!==p||musicPassport()&&(!onlineMode||privateM))return Promise.resolve(null)
+ if(!force&&passportRequest?.owner===p)return passportRequest.pending
+ if(!force&&passportData(p)&&Date.now()-currentPassport.at<15000)return Promise.resolve(currentPassport.value)
+ const task={owner:p}
+ passportRequest=task
+ task.pending=api('passport',{profile:p.id,revision:passportData(p)?.revision}).then(data=>{
+  if(profile!==p||passportRequest!==task)return null
+  if(data.unchanged)data=passportData(p)
+  currentPassport={value:data,owner:p,at:Date.now()}
+  paintPassport(p)
+  return data
+ }).finally(()=>{if(passportRequest===task)passportRequest=null})
+ return task.pending
+}
+function paintPassport(p){
+ const data=passportData(p)
+ if(!data||profile!==p)return
+ const music=musicPassport(),personal=music?sharedIdentity(p):data
+ const name=personal.name||p.name
+ if(music){
+  const who=document.querySelector('#who')
+  if(who){who.textContent=name;who.dataset.initial=name[0]?.toUpperCase()}
+  if(data.color)document.body.style.setProperty('--personal',data.color)
+ }
+ if(!music){
+  const who=document.querySelector('.who12 > span:last-child')
+  if(who)who.textContent=name
+  if(data.color&&typeof surface12==='function'&&typeof library!=='undefined'&&library)surface12()
+ }
+ document.querySelectorAll('[data-id-card]').forEach(node=>{
+  if(node.dataset.idCard!==p.id)return
+  const target=node.nextElementSibling
+  node.replaceChildren()
+  if(data.cover){
+   const hero=new Image();hero.alt='';hero.src=data.cover
+   hero.style.cssText='width:100%;aspect-ratio:3;object-fit:cover;border-radius:18px;display:block;margin-bottom:12px'
+   node.append(hero)
+  }
+  if(music&&target){
+   const title=target.querySelector('h1'),face=target.querySelector('.avatar95')
+   if(title)title.textContent=name
+   if(face)face.outerHTML=avatar95(personal)
+  }else if(!music){
+   const heading=node.closest('dialog')?.querySelector('h2')
+   if(heading)heading.textContent=name
+   if(data.photo){
+    const img=new Image();img.src=data.photo;img.alt='';img.style.cssText='width:60px;height:60px;object-fit:cover;border-radius:50%'
+    node.append(img)
+   }
+   if(data.cover&&target)target.querySelectorAll('img').forEach(img=>img.hidden=true)
+   const b=document.createElement('button')
+   b.textContent='Symples ID · Minha conta';b.dataset.passport=''
+   b.style.cssText='margin:8px 12px;padding:12px 16px;border-radius:20px;background:#ffffff12;color:inherit'
+   node.append(b)
+  }
+  const text=document.createElement('p')
+  text.textContent=[data.handle?'@'+data.handle:'',data.bio].filter(Boolean).join(' · ')
+  text.style.cssText='overflow-wrap:anywhere;margin:6px 0 14px'
+  if(text.textContent)node.append(text)
+ })
+}
+function mountPassport(target,music){
+ if(!target||!profile?.id)return
+ const node=document.createElement('div')
+ node.dataset.idCard=profile.id
+ if(!music){
+  const b=document.createElement('button')
+  b.dataset.passport='';b.textContent='Symples ID · Minha conta'
+  node.append(b)
+ }
+ target.before(node)
+ paintPassport(profile)
+ fetchPassport(profile).catch(()=>{})
+}
+async function openPassport(){
+ const p=profile,music=musicPassport()
+ if(!p?.id)return
+ const d=document.createElement('dialog')
+ d.setAttribute('aria-label','Symples ID')
+ d.style.cssText='padding:0;width:min(468px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;background:#14151b;color:white;border:1px solid #ffffff20;border-radius:22px;margin:auto;scrollbar-width:none'
+ const host=document.createElement('div')
+ d.append(host)
+ const root=host.attachShadow({mode:'open'})
+ root.innerHTML=`<style>
+ *{box-sizing:border-box}section{padding:20px;color:#f7f7fb;font:14px/1.5 system-ui;text-align:left;color-scheme:dark}
+ header,nav,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;font-size:19px;font-weight:650;margin-bottom:16px}
+ button,a,input,textarea{font:inherit;color:inherit;border-radius:12px;border:1px solid #ffffff18;background:#22242d;padding:10px 13px;max-width:100%;min-height:44px}
+ button,a{cursor:pointer;text-decoration:none;font-weight:600}button:hover,a:hover{background:#343642}
+ label{display:block;margin:14px 0 6px}input,textarea{display:block;width:100%;margin-top:6px;font-size:16px}
+ input[type=color]{padding:3px}input[type=range]{padding:0;margin:0}p,small{color:#c5c7d2;overflow-wrap:anywhere}
+ .hero{background:linear-gradient(115deg,var(--accent),#21232e);border-radius:16px;aspect-ratio:3;position:relative;margin-bottom:42px}
+ .hero img{width:100%;height:100%;border-radius:inherit;object-fit:cover;position:absolute}
+ .hero img.face{width:78px;height:78px;left:15px;bottom:-31px;border:4px solid #14151b;border-radius:50%;background:#363946}
+ .hot{background:#ff996d;color:#211107;border:none}.hot:hover{background:#ffb28e}button:disabled{opacity:.5}
+ details{margin-top:16px;padding-top:12px;border-top:1px solid #ffffff16}summary{cursor:pointer;padding:8px 0;font-weight:600}
+ .choice img{width:38px;height:38px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:5px}
+ .choice[aria-pressed=true]{outline:2px solid #ff996d}h2{margin:4px 0;overflow-wrap:anywhere}
+ [role=status]{white-space:pre-wrap;color:#ffc39c}.qr img{width:180px;height:auto;border-radius:14px}
+ </style><section><header>Symples ID<button aria-label="Fechar">×</button></header><div role="status">Carregando perfil…</div><main></main></section>`
+ const get=s=>root.querySelector(s),main=get('main'),status=get('[role=status]')
+ get('header button').onclick=()=>d.close()
+ document.body.append(d);d.showModal()
+ const alive=()=>d.open&&profile===p
+ const timer=setInterval(()=>{if(!alive())d.close()},1000)
+ d.onclose=()=>{clearInterval(timer);d.remove()}
+ const fail=e=>{status.textContent=e.message||'Não foi possível concluir.';d.scrollTop=0}
+ function el(tag,parent,text,cls){
+  const n=document.createElement(tag);if(cls)n.className=cls
+  if(text)n.textContent=text
+  parent.append(n);return n
+ }
+ function button(parent,text,fn,cls){
+  const b=el('button',parent,text,cls)
+  b.onclick=async()=>{if(!alive())return;b.disabled=true;try{await fn()}catch(e){fail(e)}finally{b.disabled=false}}
+  return b
+ }
+ function group(title){
+  const box=el('details',main);el('summary',box,title);return box
+ }
+ try{
+  const data=await fetchPassport(p,true)
+  if(!alive())return
+  if(!data)throw Error('Saia do modo privado e conecte-se para editar sua conta.')
+  const local=localPassport(p)
+  let photo=data.revision?data.photo:local.photo||data.legacy||'',cover=data.cover||'',color=data.color||local.color||'#ce664c'
+  const title=data.revision?data.name:local.name||data.name
+  status.textContent=''
+  const hero=el('div',main,'','hero'),banner=el('img',hero),face=el('img',hero,'','face')
+  banner.alt=face.alt=''
+  function redraw(){
+   hero.style.setProperty('--accent',color)
+   for(const [node,src] of [[banner,cover],[face,photo]]){
+    node.hidden=!src
+    if(src)node.src=src;else node.removeAttribute('src')
+   }
+  }
+  redraw()
+  el('h2',main,title)
+  el('small',main,[data.handle&&'@'+data.handle,data.created&&'Identidade criada em '+new Date(data.created).toLocaleDateString('pt-BR')].filter(Boolean).join(' · '))
+  if(data.bio)el('p',main,data.bio)
+  const links=el('nav',main)
+  links.style.marginTop='14px'
+  for(const [app,label,domain] of [['music','Music','music'],['play','Play','filmes']]){
+   if(!data.apps.includes(app))continue
+   const a=el('a',links,label);a.href=music===(app==='music')?'/':'https://hubsymples-'+domain+'.vercel.app/'
+   if(music===(app==='music')){a.onclick=e=>{e.preventDefault();d.close()}}
+  }
+  if(music)button(links,'Karaokê',()=>{d.close();go300('home')})
+  else if(data.apps.includes('music'))el('a',links,'Karaokê').href='https://hubsymples-music.vercel.app/#karaoke=home'
+  if(!data.child){
+   const edit=group('Editar perfil compartilhado')
+   edit.open=!data.revision
+   el('p',edit,'As alterações valem para o Music e o Play. As fotos anteriores dos aplicativos continuam disponíveis na origem.')
+   function input(label,value,max,type='text'){
+    const field=el('input',el('label',edit,label))
+    field.type=type;field.value=value||'';field.maxLength=max;return field
+   }
+   const name=input('Nome de exibição',title,50),handle=input('Identificador · 3 a 24 letras sem acentos, números ou _',data.handle,24),bio=input('Biografia',data.bio,180)
+   const tone=input('Cor de destaque',color,7,'color')
+   tone.oninput=()=>{color=tone.value;redraw()}
+   const choices=el('div',edit,'','line')
+   let selected=!data.revision&&local.photo&&data.legacy&&local.photo!==data.legacy?false:true
+   if(!selected)el('p',edit,'Há duas fotos diferentes. Escolha qual usar antes de salvar.')
+   for(const [src,label] of [[local.photo,'Music'],[data.legacy,'Play'],[data.revision&&data.photo,'Atual']]){
+    if(!src)continue
+    const b=button(choices,label,()=>{photo=src;selected=true;redraw();choices.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(n===b)))},'choice')
+    const img=new Image();img.src=src;img.alt='';b.prepend(img)
+   }
+   for(const isFace of [true,false]){
+    const file=input(isFace?'Foto':'Capa','',1,'file')
+    if(!music&&!isFace&&typeof cfg32==='function'){
+     const item=library?.items?.find(item=>item.id===cfg32('identity32').cover)
+     const path=String(item?.backdrop||item?.poster||'').replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[a-z0-9]+/,'')
+     if(/^\/[\w.-]+\.(jpg|png|webp)$/i.test(path))button(edit,'Importar capa atual do Play',async()=>{
+      const img=new Image();img.crossOrigin='anonymous';img.src='https://image.tmdb.org/t/p/w1280'+path
+      await img.decode()
+      const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight
+      c.getContext('2d').drawImage(img,0,0)
+      await importFile(await new Promise(done=>c.toBlob(done,'image/jpeg',.94)))
+     })
+    }
+    file.accept='image/png,image/jpeg,image/webp'
+    const tools=el('div',edit)
+    let version=0
+    file.onchange=()=>importFile(file.files[0])
+    async function importFile(f){
+     const seq=++version
+     if(!f)return
+     try{
+      if(f.size>12000000||!/^image\/(jpeg|png|webp)$/.test(f.type))throw Error('Use JPG, PNG ou WebP de até 12 MB.')
+      const img=await createImageBitmap(f)
+      if(seq!==version||!alive()){img.close();return}
+      const c=document.createElement('canvas'),ctx=c.getContext('2d')
+      c.width=isFace?480:1200;c.height=isFace?480:400
+      tools.replaceChildren()
+      function slider(text,start,max){
+       const n=el('input',el('label',tools,text));n.type='range';n.max=max;n.value=start;n.oninput=crop;return n
+      }
+      const zoom=slider('Zoom',100,300),x=slider('Horizontal',50,100),y=slider('Vertical',50,100)
+      zoom.min=100
+      function crop(){
+       const scale=Math.max(c.width/img.width,c.height/img.height)*zoom.value/100
+       const w=c.width/scale,h=c.height/scale
+       ctx.fillStyle='#171820';ctx.fillRect(0,0,c.width,c.height)
+       ctx.drawImage(img,(img.width-w)*x.value/100,(img.height-h)*y.value/100,w,h,0,0,c.width,c.height)
+       let quality=.88,value
+       do{value=c.toDataURL('image/jpeg',quality);quality-=.1}while(value.length>(isFace?180000:420000)&&quality>.25)
+       if(isFace){photo=value;selected=true}else cover=value
+       redraw()
+      }
+      crop()
+      const preview=el('canvas',tools);preview.width=c.width;preview.height=c.height;preview.style.cssText='width:100%;max-height:150px;object-fit:contain'
+      const show=()=>preview.getContext('2d').drawImage(c,0,0)
+      tools.oninput=show;show()
+      if(!isFace)button(tools,'Usar cor da capa',()=>{
+       const sample=document.createElement('canvas');sample.width=sample.height=1
+       const g=sample.getContext('2d');g.drawImage(c,0,0,1,1)
+       tone.value=color='#'+Array.from(g.getImageData(0,0,1,1).data.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('');redraw()
+      })
+      d.addEventListener('close',()=>img.close(),{once:true})
+     }catch(e){file.value='';fail(e)}
+    }
+    button(edit,isFace?'Remover foto':'Remover capa',()=>{version++;tools.replaceChildren();file.value='';if(isFace){photo='';selected=true}else cover='';redraw()})
+   }
+   el('p',edit,'Apenas quem tem acesso a este perfil pode abrir a identidade compartilhada.')
+   button(edit,'Salvar nos dois aplicativos',async()=>{
+    if(!selected)throw Error('Escolha a foto do Music ou do Play.')
+    await api('passport',{profile:p.id,task:'save',name:name.value,handle:handle.value,bio:bio.value,color,revision:data.revision,photo,cover})
+    if(!alive())return
+    await fetchPassport(p,true)
+    d.close();if(typeof toast==='function')toast('Perfil salvo no Symples ID.')
+   },'hot')
+  }
+  if(!music)button(group('Preferências do Play'),'Visual do Play',()=>{d.close();identity32()})
+  if(music&&data.revision)button(group('Preferências do Music'),'Símbolo, favorita e ajustes locais',()=>{d.close();navigate('edit95')})
+  const stats=group('Retrospectiva e aparelhos')
+  stats.ontoggle=async()=>{
+   if(!stats.open)return
+   try{
+    const info=await api('passport',{profile:p.id,task:'overview'})
+    if(!alive())return
+    stats.querySelector('article')?.remove()
+    const panel=el('article',stats)
+    for(const [k,label] of [['music','faixas'],['play','títulos']])if(info[k])el('p',panel,info.year+' · '+info[k].n+' '+label+' · '+Math.floor((info[k].seconds||0)/60)+' min')
+    if(info.live)el('p',panel,'Connect · '+info.live.title)
+    for(const device of info.devices){
+     const row=el('div',panel,'','line')
+     el('span',row,device.label+' · '+device.scope+(device.current?' · Este aparelho':''))
+     if(!device.current)button(row,'Encerrar',async()=>{await api('passport',{profile:p.id,task:'revoke',target:device.id});row.remove()})
+    }
+   }catch(e){fail(e)}
+  }
+  if(!data.child){
+   const box=group('Passaporte · QR pessoal')
+   el('p',box,'Mostra apenas o nome e o identificador. Não concede acesso.')
+   button(box,'Mostrar QR',async()=>{
+    if(!window.qrcode)await new Promise((ok,no)=>{const script=document.createElement('script');script.src='/play-qr.js';script.onload=ok;script.onerror=no;document.head.append(script)})
+    const qr=window.qrcode(0,'M');qr.addData(unescape(encodeURIComponent('Symples ID · '+title+(data.handle?' @'+data.handle:''))));qr.make()
+    box.querySelector('.qr')?.remove()
+    el('div',box,'','qr').innerHTML=qr.createImgTag(5,20,'Passaporte')
+   })
+  }
+  const access=group('Conta e privacidade')
+  el('p',access,'Sua foto, capa e biografia são compartilhadas entre os apps. O histórico e as preferências de reprodução continuam separados.')
+  if(music)button(access,'Aparelhos e Connect',()=>{d.close();act('connect50')})
+  if(me.owner)button(access,'Convites',()=>{d.close();symplesIdentity('admin')})
+  button(access,'Trocar perfil',()=>{d.close();if(music)act('switch');else{document.querySelector('[data-action=profiles]')?.click()}})
+ }catch(e){fail(e)}
+}
+if(typeof document!=='undefined'){
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('[data-passport]')){e.preventDefault();e.stopPropagation();openPassport()}
+ },true)
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&typeof profile!=='undefined'&&profile?.id)fetchPassport(profile,!!document.querySelector('[data-id-card]')).catch(()=>{})
+ })
+}

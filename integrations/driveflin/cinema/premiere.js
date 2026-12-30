@@ -39,7 +39,7 @@ function nav12() {
     button("news12", glyph12("bell", "Novidades")) +
     button(
       "user12",
-      glyph12("user", "Perfil") + "<span>" + esc(profile.name) + "</span>",
+      glyph12("user", "Perfil") + "<span>" + esc((typeof passportData==="function"&&passportData(profile)?.name)||profile.name) + "</span>",
       "",
       "who12",
     )
@@ -65,7 +65,7 @@ function surface12() {
         (label === "Televisão" && setting12("big12") !== "off")),
   );
   body.dataset.skin = active ? setting12("skin12") || "original" : "original";
-  const accent=active?cfg32("identity32").color:null
+  const accent=active?((typeof passportData==="function"&&passportData(profile)?.color)||cfg32("identity32").color):null
   if(active&&body.dataset.skin==="original"&&/^#[a-f0-9]{6}$/i.test(accent))body.style.setProperty("--coral",accent)
   else body.style.removeProperty("--coral")
   const rgb=getComputedStyle(body).getPropertyValue("--coral").trim()
