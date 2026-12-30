@@ -175,3 +175,211 @@
     width: 100%;
   }
 }
+.dc .dc-filters {
+  order: 10;
+  flex-basis: 100%;
+  margin: 0;
+}
+.dc .dc-grid {
+  gap: 26px clamp(14px, 2cqw, 32px);
+  grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr));
+}
+.dc .dc-art {
+  position: relative;
+  box-shadow: 0 5px 15px #0003;
+  isolation: isolate;
+}
+.dc .dc-art img,
+.dc-neon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dc .dc-art img[hidden] {
+  display: none;
+}
+.dc-neon {
+  background:
+    linear-gradient(155deg, transparent 62%, #291746 62% 70%, transparent 70%),
+    linear-gradient(23deg, #14112d 33%, #542058 33% 47%, transparent 47%),
+    radial-gradient(circle at 55% 44%, #ffefac, #ff826f 25%, transparent 26%),
+    linear-gradient(155deg, #2b164f, #a33883 44%, #ff925b 65%, #181131 66%);
+}
+.dc .dc-name {
+  gap: 3px;
+  padding: 11px 0 0;
+}
+.dc .dc-name strong,
+.dc .dc-name small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+.dc .dc-name strong {
+  padding-right: 32px;
+}
+.dc .dc-list .dc-name {
+  padding: 0;
+}
+.dc .dc-list .dc-name strong {
+  padding: 0;
+}
+.dc.dc .dc-name small,
+.dc.dc .dc-page small,
+.dc .dc-tech,
+.dc .dc-row h2 + span {
+  color: #b6b5bf;
+  opacity: 1;
+  font: 400 12px/1.5 system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.dc.dc .dc-name small:last-child {
+  color: #9898a4;
+}
+.dc .dc-grid .dc-tools {
+  position: static;
+  background: none;
+  padding: 0;
+}
+.dc .dc-tools > button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #c7c6ce;
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+.dc .dc-tools > button:is(:hover, [aria-expanded="true"]) {
+  background: #ffffff14;
+  color: white;
+}
+.dc .dc-grid .dc-tools > button {
+  position: absolute;
+  right: -3px;
+  bottom: 39px;
+}
+.dc .dc-grid .dc-tools input {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  margin: 0;
+  box-shadow: 0 0 0 5px #100f16aa;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dc .dc-grid article:has(input:checked) .dc-art {
+  box-shadow: 0 0 0 2px #ffb865;
+}
+.dc .dc-cc {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  padding: 4px;
+  display: flex;
+  background: #121017bf;
+  border-radius: 6px;
+  color: white;
+}
+.dc .dc-tech {
+  padding: 8px 10px;
+  border-bottom: 1px solid #ffffff15;
+}
+.dc .dc-grid .dc-pop {
+  top: auto;
+  bottom: 76px;
+  right: 0;
+  left: auto;
+}
+.dc .dc-pop {
+  min-width: min(195px, 78cqw);
+  z-index: 10;
+  max-height: min(370px, 65dvh);
+  overflow: auto;
+}
+.dc .dc-floating {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95vw;
+  border-radius: 20px;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: #1d1c22f7;
+  box-shadow: 0 8px 46px #0009;
+  z-index: 30;
+}
+.dc summary {
+  color: #bcbac4;
+  font-size: 13px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dc:not(.dc-selecting) article:not(:hover, :focus-within) .dc-tools input {
+    opacity: 0;
+  }
+  .dc .dc-grid article:hover img {
+    transform: scale(1.035);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dc .dc-art img {
+    transition: transform 0.3s ease;
+  }
+}
+@container (max-width:490px) {
+  .dc .dc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+  .dc .dc-grid article:nth-child(odd) .dc-pop {
+    left: 0;
+    right: auto;
+  }
+  .dc .dc-name strong {
+    font-size: 13px;
+  }
+  .dc .dc-list .dc-tools {
+    gap: 5px;
+  }
+}
+.dc .dc-row button:not(.dc-danger, [aria-pressed="true"]),
+.dc .dc-page button {
+  color: #dedde5;
+  background: #ffffff08;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+}
+.dc .dc-row button:hover,
+.dc .dc-page button:hover {
+  background: #ffffff14;
+}
+.dc .dc-grid .dc-tools > button svg,
+.dc .dc-list .dc-tools > button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.dc .dc-name strong {
+  color: #f6f5f8;
+}
+.dc .dc-row input[type="search"] {
+  color: inherit;
+  background: #ffffff08;
+  border: 1px solid #ffffff18;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.dc .dc-row input[type="search"]::placeholder {
+  color: #a2a1ae;
+}
+.dc .dc-tools > button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}

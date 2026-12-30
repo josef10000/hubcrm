@@ -3,6 +3,8 @@ import { auth } from "@/lib/authClient";
 import { HubSelect } from "@/shared/components/HubSelect";
 import {
   MoreHorizontal,
+  SlidersHorizontal,
+  Captions,
   Music,
   Film,
   LayoutGrid,
@@ -14,6 +16,8 @@ import { request } from "./mediaSession";
 import { bytes } from "./types";
 import {
   clean,
+  catalogCover,
+  runtime,
   format,
   genres,
   quality,
@@ -90,6 +94,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     [busy, wait] = useState(false),
     [note, say] = useState(""),
     [loading, loadingSet] = useState(true);
+  const [expanded, expand] = useState(false);
   const [filters, change] = useState<Record<string, string>>({}),
     [sort, order] = useState("Título"),
     [grid, layout] = useState(!music);
@@ -476,7 +481,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
   );
   return (
     <section
-      className="dc"
+      className={selected.length ? "dc dc-selecting" : "dc"}
       aria-label="Gerenciar acervo"
       onKeyDown={(e) => {
         if (e.key === "Escape") open("");
@@ -514,31 +519,43 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           value={filters.q || ""}
           onChange={(e) => pick("q", e.target.value)}
         />
-        {!music && filter("kind", "Tipo", ["Filme", "Série", "Episódio"])}
-        {filter("genre", "Gênero", items.flatMap(genres))}
-        {filter("ext", "Formato", items.map(format))}
-        {filter(
-          "year",
-          "Ano",
-          items.map((x) => String(x.year || "")),
-        )}
-        {music
-          ? filter("quality", "Qualidade", items.map(quality))
-          : filter(
-              "codec",
-              "Áudio",
-              items.map((x) => x.codec || ""),
+        <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          <SlidersHorizontal size={15} />
+          Filtros{" "}
+          {Object.entries(filters).filter(([k, v]) => k !== "q" && v).length ||
+            ""}
+        </button>
+        {expanded && (
+          <div className="dc-row dc-filters">
+            {!music && filter("kind", "Tipo", ["Filme", "Série", "Episódio"])}
+            {filter("genre", "Gênero", items.flatMap(genres))}
+            {filter("ext", "Formato", items.map(format))}
+            {filter(
+              "year",
+              "Ano",
+              items.map((x) => String(x.year || "")),
             )}
-        {!music &&
-          audit &&
-          filter("sub", "Legenda", ["Com legenda", "Sem legenda"])}
-        {filter("status", "Revisão", [
-          "Possíveis duplicatas",
-          "Ficha incompleta",
-          "Sem capa",
-          ...(music ? ["Sem letra"] : []),
-          ...(audit ? ["Ausente no Drive"] : []),
-        ])}
+            {music
+              ? filter("quality", "Qualidade", items.map(quality))
+              : filter(
+                  "codec",
+                  "Áudio",
+                  items.map((x) =>
+                    x.codec === "unknown" ? "" : x.codec || "",
+                  ),
+                )}
+            {!music &&
+              audit &&
+              filter("sub", "Legenda", ["Com legenda", "Sem legenda"])}
+            {filter("status", "Revisão", [
+              "Possíveis duplicatas",
+              "Ficha incompleta",
+              "Sem capa",
+              ...(music ? ["Sem letra"] : []),
+              ...(audit ? ["Ausente no Drive"] : []),
+            ])}
+          </div>
+        )}
         <HubSelect
           aria-label="Ordem"
           value={sort}
@@ -567,74 +584,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           </button>
         )}
       </div>
-      <details>
-        <summary>
-          Armazenamento e integridade · {duplicates.ids.size} possíveis
-          duplicatas
-        </summary>
-        <p>
-          {items.filter(missing).length} fichas incompletas ·{" "}
-          {items.filter(noArt).length} sem capa · até {bytes(duplicates.bytes)}{" "}
-          em cópias estimadas. Arquivos na lixeira ainda ocupam espaço.
-        </p>
-        {[...items]
-          .sort((a, b) => b.bytes - a.bytes)
-          .slice(0, 5)
-          .map((x) => (
-            <p key={x.id}>
-              {x.title} · {bytes(x.bytes)}
-            </p>
-          ))}
-        <button disabled={busy || loading} onClick={() => task(inspect)}>
-          Conferir pastas no Drive
-        </button>
-        {audit && (
-          <>
-            <p>
-              {audit.missing.size} ausentes · {audit.orphans.length} sem vínculo
-              · {audit.sub.size} vídeos com legendas
-            </p>
-            {audit.orphans.map((x) => (
-              <p key={x.id}>
-                <a href={driveURL(x.id)} target="_blank" rel="noreferrer">
-                  {x.name} ↗
-                </a>
-              </p>
-            ))}
-          </>
-        )}
-      </details>
-      <details>
-        <summary>
-          Lixeira e histórico deste aparelho · {archived.length}
-        </summary>
-        {history.length === 0 && (
-          <p>Nenhuma alteração registrada neste navegador.</p>
-        )}
-        {history.map((x, i) => (
-          <div className="dc-row" key={i}>
-            <small>
-              {new Date(x.at).toLocaleString("pt-BR")} ·{" "}
-              {x.trash ? "Lixeira" : "Restaurado"} · {x.file.name}
-            </small>
-            {archived.includes(x) && (
-              <button
-                disabled={busy || !!check.length}
-                onClick={() => task(() => plan([], x))}
-              >
-                Restaurar
-              </button>
-            )}
-          </div>
-        ))}
-        <a
-          href="https://drive.google.com/drive/trash"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Abrir lixeira do Google Drive ↗
-        </a>
-      </details>
+
       <p id="catalog-review" role="status">
         {busy ? "Verificando no Drive…" : loading ? "Carregando acervo…" : note}
       </p>
@@ -752,7 +702,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
               Selecionar página
             </button>
             {selected.length > 0 && (
-              <>
+              <div className="dc-floating">
                 <button onClick={() => select([])}>Limpar seleção</button>
                 <button
                   className="dc-danger"
@@ -762,7 +712,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
                   <Trash2 size={15} /> Revisar {selected.length} ·{" "}
                   {bytes(size(selectedRows))}
                 </button>
-              </>
+              </div>
             )}
             {!music && !audit && (
               <button disabled={busy || loading} onClick={() => task(inspect)}>
@@ -770,18 +720,21 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
               </button>
             )}
           </div>
-          {pages}
+          {last > 1 && pages}
           {!loading && !match.length && (
             <p>Nenhum resultado para esta seleção.</p>
           )}
           <div className={grid ? "dc-grid" : "dc-list"}>
             {rows.map((x) => {
               const duration = Number(x.duration || x.seconds || 0);
-              const cover = x.poster?.startsWith("/")
-                ? "https://image.tmdb.org/t/p/w342" + x.poster
-                : art[x.id]?.startsWith("/9j/")
-                  ? "data:image/jpeg;base64," + art[x.id]
-                  : undefined;
+              const cover = catalogCover(x, art[x.id]);
+              const tech = [
+                format(x),
+                x.codec && x.codec !== "unknown" ? x.codec : "",
+                music ? quality(x) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ");
               const selectable = available.includes(x);
               return (
                 <article
@@ -795,43 +748,47 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
                   }}
                 >
                   <div className={"dc-art " + (music ? "square" : "")}>
-                    {cover ? (
-                      <img loading="lazy" alt="" src={cover} />
-                    ) : music ? (
-                      <Music />
+                    {music ? (
+                      x.album === "Entre Sol e Neon" ? (
+                        <span className="dc-neon" />
+                      ) : (
+                        <Music />
+                      )
                     ) : (
                       <Film />
                     )}
+                    {cover && (
+                      <img
+                        key={cover}
+                        loading="lazy"
+                        alt=""
+                        src={cover}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.hidden = true;
+                        }}
+                      />
+                    )}
+                    {!music && x.fileId && audit?.sub.has(x.fileId) && (
+                      <span className="dc-cc" title="Com legenda">
+                        <Captions size={17} aria-label="Com legenda" />
+                      </span>
+                    )}
                   </div>
                   <div className="dc-name">
-                    <strong>{x.title}</strong>
+                    <strong title={x.title}>{x.title}</strong>
                     <small>
                       {[
-                        music ? x.artist : names[x.kind],
-                        music ? x.album : x.series,
-                        x.year,
-                        genres(x).slice(0, 2).join(" · "),
+                        music ? x.artist : x.year,
+                        music
+                          ? x.album
+                          : x.series || genres(x)[0] || names[x.kind],
+                        runtime(duration, music),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
                     </small>
-                    <small>
-                      {[
-                        format(x),
-                        x.codec,
-                        duration
-                          ? music
-                            ? Math.floor(duration / 60) +
-                              ":" +
-                              String(Math.floor(duration % 60)).padStart(2, "0")
-                            : Math.ceil(duration / 60) + " min"
-                          : "",
-                        x.bytes ? bytes(x.bytes) : "",
-                        x.fileId && audit?.sub.has(x.fileId) ? "CC" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
+                    <small>{x.bytes ? bytes(x.bytes) : names[x.kind]}</small>
                   </div>
                   <div className="dc-tools">
                     {selectable && (
@@ -857,7 +814,16 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
                       <MoreHorizontal size={18} />
                     </button>
                     {menu === x.id && (
-                      <div className="dc-pop">
+                      <div
+                        className="dc-pop"
+                        ref={(el) => {
+                          if (el && el.getBoundingClientRect().left < 8) {
+                            el.style.left = "0";
+                            el.style.right = "auto";
+                          }
+                        }}
+                      >
+                        {tech && <div className="dc-tech">{tech}</div>}
                         <button
                           onClick={() => {
                             edit(x);
@@ -944,6 +910,74 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           {last > 1 && pages}
         </>
       )}
+      <details>
+        <summary>
+          Armazenamento e integridade · {duplicates.ids.size} possíveis
+          duplicatas
+        </summary>
+        <p>
+          {items.filter(missing).length} fichas incompletas ·{" "}
+          {items.filter(noArt).length} sem capa · até {bytes(duplicates.bytes)}{" "}
+          em cópias estimadas. Arquivos na lixeira ainda ocupam espaço.
+        </p>
+        {[...items]
+          .sort((a, b) => b.bytes - a.bytes)
+          .slice(0, 5)
+          .map((x) => (
+            <p key={x.id}>
+              {x.title} · {bytes(x.bytes)}
+            </p>
+          ))}
+        <button disabled={busy || loading} onClick={() => task(inspect)}>
+          Conferir pastas no Drive
+        </button>
+        {audit && (
+          <>
+            <p>
+              {audit.missing.size} ausentes · {audit.orphans.length} sem vínculo
+              · {audit.sub.size} vídeos com legendas
+            </p>
+            {audit.orphans.map((x) => (
+              <p key={x.id}>
+                <a href={driveURL(x.id)} target="_blank" rel="noreferrer">
+                  {x.name} ↗
+                </a>
+              </p>
+            ))}
+          </>
+        )}
+      </details>
+      <details>
+        <summary>
+          Lixeira e histórico deste aparelho · {archived.length}
+        </summary>
+        {history.length === 0 && (
+          <p>Nenhuma alteração registrada neste navegador.</p>
+        )}
+        {history.map((x, i) => (
+          <div className="dc-row" key={i}>
+            <small>
+              {new Date(x.at).toLocaleString("pt-BR")} ·{" "}
+              {x.trash ? "Lixeira" : "Restaurado"} · {x.file.name}
+            </small>
+            {archived.includes(x) && (
+              <button
+                disabled={busy || !!check.length}
+                onClick={() => task(() => plan([], x))}
+              >
+                Restaurar
+              </button>
+            )}
+          </div>
+        ))}
+        <a
+          href="https://drive.google.com/drive/trash"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Abrir lixeira do Google Drive ↗
+        </a>
+      </details>
     </section>
   );
 }

@@ -1,6 +1,9 @@
 import { it, expect, vi, afterEach } from "vitest";
 import {
   driveAccess,
+  catalogCover,
+  runtime,
+  format,
   subtitle,
   clean,
   duplicateKey,
@@ -91,4 +94,17 @@ it("recusa pasta, troca de versão, tamanho divergente ou falta de permissão", 
       (c) => !(c as unknown as [string, RequestInit])[1].method,
     ),
   ).toBe(true);
+});
+it("aceita o cartaz completo do Play e o caminho TMDB", () => {
+  const x = { poster: "https://image.tmdb.org/t/p/w500/abc.jpg" } as Item;
+  expect(catalogCover(x)).toBe(x.poster);
+  expect(catalogCover({ ...x, poster: "/abc.jpg" })).toContain("/w342/abc.jpg");
+  expect(
+    catalogCover({ ...x, poster: "https://example.org/x.jpg" }),
+  ).toBeUndefined();
+  expect(catalogCover({} as Item, "/9j/123")).toContain("data:image/jpeg");
+  expect(runtime(7560, false)).toBe("2h06");
+  expect(runtime(93, true)).toBe("1:33");
+  expect(format({ filename: "Smile 2" } as Item)).toBe("");
+  expect(format({ filename: "Smile 2.mkv" } as Item)).toBe("MKV");
 });

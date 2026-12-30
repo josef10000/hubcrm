@@ -47,7 +47,14 @@ export const clean = (s: string) =>
     .toLowerCase()
     .trim();
 export function format(x: Item) {
-  return (x.ext || x.filename?.split(".").pop() || "").toUpperCase();
+  const ext = (x.ext || x.filename?.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "")
+    .replace(/^\./, "")
+    .toUpperCase();
+  return /^(MP[234]|M4[AV]|MKV|AVI|MOV|WEBM|FLAC|WAV|AAC|OGG|OPUS|WMA|ALAC|AIFF|TS|MPEG|MKA|OGV|WMV|FLV|MTS|M2TS)$/.test(
+    ext,
+  )
+    ? ext
+    : "";
 }
 export function quality(x: Item) {
   if (["WAV", "FLAC"].includes(format(x))) return "Sem perdas";
@@ -175,4 +182,31 @@ export function driveAccess(token: string, guard: () => void) {
     return result;
   }
   return { get, children, prepare, move };
+}
+
+export function catalogCover(x: Item, image?: string) {
+  const poster = x.poster?.trim() || "";
+  if (
+    /^https:\/\/image\.tmdb\.org\/t\/p\/(original|w\d+)\/[\w.-]+$/i.test(poster)
+  )
+    return poster;
+  if (/^\/[\w-]+\.(jpg|png|webp)$/i.test(poster))
+    return "https://image.tmdb.org/t/p/w342" + poster;
+  if (image?.startsWith("/9j/")) return "data:image/jpeg;base64," + image;
+  if (/^[a-f0-9-]{36}$/i.test(x.release || ""))
+    return "https://coverartarchive.org/release/" + x.release + "/front-250";
+  return undefined;
+}
+export function runtime(seconds: number, music: boolean) {
+  if (!(seconds > 0)) return "";
+  if (music)
+    return (
+      Math.floor(seconds / 60) +
+      ":" +
+      String(Math.floor(seconds % 60)).padStart(2, "0")
+    );
+  const m = Math.ceil(seconds / 60);
+  return m < 60
+    ? m + " min"
+    : Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0");
 }
