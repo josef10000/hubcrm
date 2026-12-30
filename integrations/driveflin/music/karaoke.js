@@ -405,8 +405,24 @@ async function render300(v) {
     if (tab !== "room" && !k.host && session300(k))
       room300(k, "join", session300(k)).catch((e) => toast(e.message));
     const identity = ident300();
-    main.innerHTML = `<div class="k300"><div class="khead">${avatar95(identity)}<div><small>SYMPLES MUSIC / ${esc(identity.name)}</small><h1>Karaokê</h1></div></div><div class="ktabs">${["home","songs","stats"].map((id,i)=>kb(id,["Palco","Repertório","Meu palco"][i],(id===tab||id==="home"&&["events","room","tv"].includes(tab)||id==="songs"&&["lists","practice"].includes(tab))?"hot":"")).join("")}</div><div class="sub400">${["room","events","tv","lists","practice"].map(id=>kb(id,tabs300[id],id===tab?"chosen400":"")).join("")}</div><section id="panel300"></section></div>`;
-    if(tab==='home'||tab==='room'||tab==='tv')$('.khead').insertAdjacentHTML('beforeend',row(btn('wake900','Tela ativa')+btn('send900','Compartilhar')))
+    const stageIcon = path => '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    const icons = {
+      home:"M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4m-4 0h8",
+      songs:"M9 17V5l12-2v12M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 9l12-2",
+      stats:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a8 6 0 0 1 16 0v1",
+      wake900:"M5 4h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M8 21h8M12 18v3M9 12l3-3 3 3",
+      send900:"M12 15V3m-4 4 4-4 4 4M5 11H4v8q0 2 2 2h12q2 0 2-2v-8h-1"
+    };
+    const stageButton = (id,label,action=false) =>
+      '<button type="button" data-a="'+(action?id:"k300")+'" data-v="'+(action?"":id)+'" aria-label="'+label+'" title="'+label+'"'+(tab===id?' aria-current="page"':'')+'>'+
+      (icons[id]?stageIcon(icons[id]):'')+'<span>'+label+'</span></button>';
+    const actions = ["home","room","tv"].includes(tab)
+      ? '<div class="stageTools">'+stageButton("wake900","Tela ativa",true)+stageButton("send900","Compartilhar",true)+'</div>' : '';
+    main.innerHTML = '<div class="k300"><div class="stageTop"><div class="khead">'+avatar95(identity)+
+      '<div class="stageIdentity"><small>Symples Music <span>·</span> '+esc(identity.name)+'</small><h1>Karaokê</h1></div>'+actions+
+      '</div><div role="navigation" class="stageNav" aria-label="Karaokê"><div>'+["home","songs","stats"].map((id,i)=>stageButton(id,["Palco","Repertório","Meu palco"][i])).join("")+
+      '</div><div>'+["room","events","tv","lists","practice"].map(id=>stageButton(id,tabs300[id])).join("")+
+      '</div></div></div><section id="panel300"></section></div>';
     const panel = $("#panel300"),
       d = k.data;
     badge300(k);

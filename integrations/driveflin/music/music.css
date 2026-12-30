@@ -1431,3 +1431,51 @@ dialog.socialPanel .head75{padding-top:16px}
  .home50 .feature50 .row:has([data-a=together6000]) button{padding-inline:6px!important;gap:3px!important;font-size:11px!important}
  .home50 .feature50 .row button svg{width:15px}
 }
+
+.k300 .stageTop {
+  container-type:inline-size;margin-bottom:20px;
+  background:radial-gradient(ellipse 60% 110% at 0 0,#fb745914,transparent),linear-gradient(100deg,#ffffff06,transparent);
+  border-bottom:1px solid #ffffff15;border-radius:18px 18px 0 0;
+}
+.k300 .stageTop .khead {padding:18px 16px 14px;flex-wrap:nowrap;gap:12px}
+.stageTop .stageIdentity {min-width:0;flex:1}
+.stageTop .stageIdentity small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#c1b9bd;font-size:13px;font-weight:500}
+.stageIdentity small span {color:#ff947b;margin-inline:3px}
+.stageTop .khead h1 {font-size:clamp(24px,3cqi,32px);letter-spacing:-.045em;line-height:1.12;margin:3px 0 0}
+.stageTop .khead .avatar95 {width:46px;height:46px;font-size:19px;background:linear-gradient(135deg,#ffd2ba,#ff8876);color:#381820}
+.stageTools,.stageNav,.stageNav>div {display:flex;align-items:center;gap:6px}
+.k300 .stageTop button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:0;background:transparent;color:#bcbac4;min-height:44px;
+  padding:0 12px;border-radius:12px;font-size:14px;font-weight:550;white-space:nowrap;
+  transition:background .18s,color .18s;
+}
+.stageTop button svg,.stageTop button span {pointer-events:none}
+.stageTop button svg {flex:none;display:block;fill:none;stroke:currentColor}
+.k300 .stageTools button {background:#ffffff09;border:1px solid #ffffff10;color:#eeeaf0;font-size:13px}
+.k300 .stageTop button:hover {background:#ffffff0d;color:white}
+.k300 .stageTop button:focus-visible {outline:2px solid #ffa58e;outline-offset:-2px}
+.stageNav {padding:0 10px 10px;gap:14px}
+.stageNav>div+div {border-left:1px solid #ffffff18;padding-left:14px;gap:0}
+.k300 .stageNav button[aria-current],.awake900 .k300 .stageTools [data-a=wake900] {background:#ff856720;color:#ffa88f}
+@container (max-width:850px) {
+  .stageNav {display:grid;gap:4px;padding:0 5px 4px}
+  .stageNav>div {justify-content:space-evenly;gap:2px}
+  .stageNav>div:first-child {background:#ffffff06;border-radius:14px;padding:3px}
+  .stageNav>div:first-child button {flex:1}
+  .stageNav>div+div {border:0;padding:0}
+  .k300 .stageNav button {padding:0 6px;font-size:13px}
+}
+@container (max-width:525px) {
+  .k300 .stageTop .khead {padding:14px 8px;gap:9px}
+  .stageTools button span {display:none}
+  .k300 .stageTools button {width:44px;padding:0;border-radius:50%}
+  .stageTop .khead .avatar95 {width:40px;height:40px}
+  .stageTop .stageIdentity small {font-size:12px}
+  .k300 .stageNav button {padding:0 4px;font-size:clamp(12px,3.6cqi,14px);gap:5px}
+  .stageNav button svg {width:16px}
+}
+@container (max-width:345px) {
+  .stageNav button svg {display:none}
+  .stageNav {padding-inline:0}
+}
