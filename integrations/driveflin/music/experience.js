@@ -260,7 +260,7 @@ document.addEventListener('drop',e=>{
  if(!el||drag50==null)return
  e.preventDefault()
  const playing=queue[pos],dest=Number(el.dataset.v)
- queue.splice(dest,0,queue.splice(drag50,1)[0]);pos=queue.indexOf(playing);drag50=null;showQueue()
+ queue.splice(dest,0,queue.splice(drag50,1)[0]);pos=queue.indexOf(playing);drag50=null;changed5000();showQueue()
 })
 document.addEventListener('error',e=>{
  const img=e.target
@@ -467,7 +467,7 @@ document.addEventListener('touchend',e=>{
  }else if(el.matches('.song')&&Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy)){
   const b=el.querySelector('[data-a=like]')
   if(!b)return
-  if(dx>135&&current&&queue.length){snapshot1200();manual1200.add(el.dataset.track);queue.splice(pos+1,0,byId.get(el.dataset.track));refresh503();island600('Próxima na fila')}
+  if(dx>135&&current&&queue.length){snapshot1200();manual1200.add(el.dataset.track);queue.splice(pos+1,0,byId.get(el.dataset.track));changed5000();refresh503();island600('Próxima na fila')}
   else if(dx>0)act('append',el.dataset.track,b).catch(err=>toast(err.message))
   else b.click()
  }else return
@@ -598,16 +598,26 @@ function action75(a,v,b,t){
  }
  case 'colors75':case 'sleeves75':{
   const albums=[...new Map(tracks.map(t=>[albumKey50(t),t])).values()]
-  const d=modal('<h2>'+(a==='colors75'?'Por cor':'Estante de discos')+'</h2><div class="wall75"></div>'+btn('wall75','Mais discos'),'wallPanel75')
+  const d=modal('<h2>'+(a==='colors75'?'Por cor':'Estante de discos')+'</h2><div class="wall75'+(a==='colors75'?'':' shelf5000')+'"></div>'+btn('wall75','Mais discos'),'wallPanel75')
   let i=0
   const next=()=>{const wall=d.querySelector('.wall75')
    wall.insertAdjacentHTML('beforeend',albums.slice(i,i+30).map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<strong>'+esc(t.album||t.title)+'</strong><small>'+esc(t.artist)+'</small></button>').join(''))
    i+=30;d.querySelector('[data-a=wall75]').hidden=i>=albums.length
    if(a==='colors75')palette75(d)
   }
+  if(a==='sleeves75')d.querySelector('.wall75').addEventListener('click',e=>{
+   const b=e.target.closest('[data-a=album30]')
+   if(!b)return
+   e.stopPropagation()
+   const album=tracks.filter(t=>albumKey50(t)===b.dataset.v)
+   if(!album.length)return
+   const key=b.dataset.v
+   const detail=modal('<section class="sleeve5000">'+cover(album[0])+'<h2>'+esc(album[0].album||album[0].title)+'</h2><p>'+esc(album[0].artist)+'</p>'+row('<button class="hot">Tocar no Vinyl</button>'+btn('album30','Ver faixas',key))+'</section>')
+   detail.querySelector('.hot').onclick=()=>{opts.vinyl=true;store700('player4000',true);playQueue(album);stage()}
+  })
   d.querySelector('[data-a=wall75]').onclick=next;next();break
  }
- case 'resume75':{const q=saved75('queue');if(q){const items=tracksFor(q.ids);const i=items[q.pos]?.id===q.id?q.pos:items.findIndex(t=>t.id===q.id);playQueue(items,Math.max(0,i),i<0?0:q.at)}break}
+ case 'resume75':void resumeQueue5000();break
  case 'guide75':modal('<h2>Guia visual</h2><p>Symples Music · 95.0</p><div class="swatches75"><i></i><i></i><i></i></div><h3>Hierarquia</h3><p>Texto de leitura</p><small>Informação complementar</small><h3>Ações</h3>'+row(btn('close','Principal','','hot')+btn('close','Secundária'))+'<details><summary>Espaçamento e movimento</summary><p>4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 px</p><p>Toque mínimo de 44 px. Entrada de 180 ms com redução de movimento opcional.</p></details>');break
  default:return false
  }
@@ -615,10 +625,78 @@ function action75(a,v,b,t){
 }
 document.body.classList.toggle('night75',localStorage.getItem('night75')==='true')
 let lastSave75=0
-function remember75(){
- if(!profile||privateM||!current||!queue.length||!Number.isFinite(audio.currentTime))return
- try{localStorage.setItem(journalKey75('queue'),JSON.stringify({time:Date.now(),id:current.id,at:audio.currentTime,ids:queue.map(t=>t.id),pos}))}catch{}
+// Checkpoints stay small. Write a new order only when membership or order changes.
+let orderDB5000,orderRevision5000=0
+const snapshots5000=new Map(),orderTokens5000=new WeakMap()
+function queueToken5000(items){
+ if(!orderTokens5000.has(items))orderTokens5000.set(items,crypto.randomUUID())
+ return orderTokens5000.get(items)
 }
+function orderStore5000(){
+ if(!orderDB5000)orderDB5000=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('symples-orders-5000',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('orders')
+  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();orderDB5000=null};resolve(db)}
+  req.onerror=req.onblocked=()=>reject(Error('Armazenamento indisponível'))
+ }).catch(e=>{orderDB5000=null;throw e})
+ return orderDB5000
+}
+function checkpoint5000(key,fields){
+ const path=journalKey75(key)
+ let entry=snapshots5000.get(path)
+ if(!entry||entry.list!==queueToken5000(queue)||entry.size!==queue.length||entry.rev!==orderRevision5000){
+  const ids=queue.map(t=>t.id),rev=crypto.randomUUID()
+  entry={list:queueToken5000(queue),size:queue.length,rev:orderRevision5000,ref:rev,fields}
+  snapshots5000.set(path,entry)
+  if(snapshots5000.size>12)snapshots5000.delete(snapshots5000.keys().next().value)
+  const local=()=>{try{localStorage.setItem(path+':ids',JSON.stringify({rev,ids}));entry.local=true}catch{entry.partial=true}}
+  if(ids.length<256||!('indexedDB' in window))local()
+  else{
+   entry.pending=true
+   orderStore5000().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('orders','readwrite')
+    tx.oncomplete=resolve;tx.onabort=tx.onerror=reject
+    tx.objectStore('orders').put({rev,ids},path)
+   })).catch(()=>{if(snapshots5000.get(path)===entry)local()}).finally(()=>{
+    entry.pending=false
+    if(snapshots5000.get(path)===entry&&entry.list===queueToken5000(queue)&&profile&&!privateM&&journalKey75(key)===path)saveCheckpoint5000(path,entry)
+   })
+  }
+ }
+ entry.fields=fields
+ if(!entry.pending)saveCheckpoint5000(path,entry)
+}
+function saveCheckpoint5000(path,e){
+ try{localStorage.setItem(path,JSON.stringify({...e.fields,ref:e.ref,local:e.local,partial:e.partial}))}catch{}
+}
+async function loadOrder5000(key,q){
+ if(q.ids||q.order)return q.ids||q.order
+ if(q.partial)return [q.id]
+ const path=journalKey75(key)
+ try{
+  const data=q.local?saved75(key+':ids'):await new Promise((resolve,reject)=>{
+   orderStore5000().then(db=>{
+    const request=db.transaction('orders').objectStore('orders').get(path)
+    request.onsuccess=()=>resolve(request.result);request.onerror=reject
+   }).catch(reject)
+  })
+  if(data?.rev===q.ref)return data.ids
+ }catch{}
+ return [q.id]
+}
+async function resumeQueue5000(){
+ const q=saved75('queue'),owner=profile,token=serial
+ if(!q||privateM)return
+ const ids=await loadOrder5000('queue',q)
+ if(owner!==profile||token!==serial||privateM)return
+ const items=tracksFor(ids),i=items[q.pos]?.id===q.id?q.pos:items.findIndex(t=>t.id===q.id)
+ playQueue(items,Math.max(0,i),i<0?0:q.at)
+}
+function remember75(){
+ if(!profile||privateM||!current||!queue.length||!Number.isFinite(audio.currentTime)||queue[pos]?.id!==current.id)return
+ checkpoint5000('queue',{time:Date.now(),id:current.id,at:audio.currentTime,pos})
+}
+function changed5000(){orderRevision5000++;remember75()}
 for(const el of decks)el.addEventListener('timeupdate',()=>{
  if(el===audio&&Date.now()-lastSave75>7000){lastSave75=Date.now();remember75()}
 })
@@ -735,7 +813,7 @@ function profile95(){
  ],'settings95')+'</section><section><h2>Biblioteca e aparelhos</h2>'+block95([
  ['device900','down','Downloads e armazenamento'],['connect50','device','Dispositivos','Symples Connect']
  ],'settings95')+'</section></div>'+(me.owner&&onlineMode?row('<button data-symples="admin">Convites</button>'):'')+
- '<details class="account502"><summary>Conta e sistema</summary>'+row(btn('switch','Trocar perfil')+btn('exit','Sair')+(!privateM?btn('keys2000','Atalhos do player'):'')+btn('health1200','Diagnóstico e desempenho')+(!privateM?btn('prefs4000','Preferências e backup'):'')+(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone?btn('install','Instalar aplicativo'):'')+btn('refresh153','Verificar atualização'))+'<small>Symples Music Essential · 4000.0</small></details></section>'
+ '<details class="account502"><summary>Conta e sistema</summary>'+row(btn('switch','Trocar perfil')+btn('exit','Sair')+(!privateM?btn('keys2000','Atalhos do player'):'')+btn('health1200','Diagnóstico e desempenho')+(!privateM?btn('prefs4000','Preferências e backup'):'')+(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone?btn('install','Instalar aplicativo'):'')+btn('refresh153','Verificar atualização'))+'<small>Symples Music Studio · 5000.0</small></details></section>'
 }
 function download95(url,name){
  const a=document.createElement('a');a.download=name;a.href=url;a.click()
@@ -2491,13 +2569,15 @@ function read700(k){return privateM?null:saved75('vc:'+k)}
 function mark700(){
  const a=active700
  if(!a||privateM||a.profile!==profile?.id||a.queue!==queue||current!==queue[pos])return
- store700('pos:'+a.key,{id:current.id,time:audio.ended?0:Math.floor(audio.currentTime||0),order:queue.map(t=>t.id),at:Date.now()})
+ checkpoint5000('vc:pos:'+a.key,{id:current.id,time:audio.ended?0:Math.floor(audio.currentTime||0),at:Date.now()})
 }
-function run700(c,resume=false){
+async function run700(c,resume=false){
  if(!c.items.length)return toast('Ainda não há faixas nesta seleção.')
  const p=resume&&read700('pos:'+c.key)
  const ids=new Set(c.items.map(t=>t.id))
- const items=p?tracksFor([...p.order.filter(k=>ids.delete(k)),...ids]):c.items
+ const owner=profile,token=serial,order=p?await loadOrder5000('vc:pos:'+c.key,p):[]
+ if(owner!==profile||serial!==token)return
+ const items=p?tracksFor([...order.filter(k=>ids.delete(k)),...ids]):c.items
  const i=p?items.findIndex(t=>t.id===p.id):-1
  flowMode=false
  playQueue(items,Math.max(i,0),i<0?0:p.time,c.key)
@@ -2677,7 +2757,7 @@ function restoreApp900(){
 }
 function rememberTab900(){
  if(!onlineMode||!profile?.id||privateM||!tabs900.has(view)||arg)return
- store700('scroll',{music:profile.id,a:view,...anchor1200()})
+ store700('scroll',{music:profile.id,a:view,q:view==='search'?($('#filter')?.value||'').slice(0,180):'',...anchor1200()})
 }
 window.addEventListener('pagehide',rememberTab900)
 function resumeCard900(){
@@ -2929,7 +3009,7 @@ function reorder1200(smart){
  const pool=smart?mix120(list):shuffle(list)
  let i=0
  for(let n=pos+1;n<queue.length;n++)if(!fixed(queue[n]))queue[n]=pool[i++]
- remember75();warm60(queue[pos+1],serial);showQueue()
+ changed5000();warm60(queue[pos+1],serial);showQueue()
 }
 function fault1200(label){
  if(privateM||!profile?.id)return
@@ -3138,7 +3218,7 @@ async function act1200(a,v,b){
  if(a==='mute1200')room.block.add(room.votes.get(+v).client)
  if(a==='accept1200'){
  const t=room.items[+v]
- if(!current)playQueue([t]);else{snapshot1200();manual1200.add(t.id);queue.push(t);remember75();refresh503()}
+ if(!current)playQueue([t]);else{snapshot1200();manual1200.add(t.id);queue.push(t);changed5000();refresh503()}
  }
  room.votes.delete(+v);requests1200();$('#live1200').textContent='Sala · '+room.votes.size+' pedidos';break}
  case 'library1200':return library1200()
@@ -3174,7 +3254,7 @@ async function act1200(a,v,b){
 }
 async function health1200(){
  const reg=await navigator.serviceWorker?.getRegistration()
- const list=[['Versão','4000.0'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
+ const list=[['Versão','5000.0'],['Vinyl',stats5000.mode],['Renderização',stats5000.fps?stats5000.fps+' FPS · '+stats5000.ms+' ms por quadro':'Sem medição'],['Primeira tela',stats5000.ready+' ms'],['Início do áudio',stats5000.audio?stats5000.audio+' ms':'Sem medição'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
  const d=modal('<h2>Diagnóstico e desempenho</h2><dl class="stats1200">'+list.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><details><summary>Eventos recentes</summary>'+(read700('faults')||[]).map(x=>'<p>'+new Date(x.at).toLocaleTimeString('pt-BR')+' · '+esc(x.label)+'</p>').join('')+'</details>'+row(btn('pocket500','Reprodução em segundo plano')+btn('repair1200','Reparar cache')+btn('device900','Downloads e armazenamento')))
 }
 let announced1200=0
@@ -3347,7 +3427,7 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addE
 let swipe2250
 document.addEventListener('touchstart',e=>{
  swipe2250=null
- if(e.touches.length!==1||!current||!e.target.closest('.deck60,#now')||e.target.closest('input,select'))return
+ if(e.touches.length!==1||!current||read700('swipe4000')==='off'||!e.target.closest('.deck60,#now')||e.target.closest('input,select'))return
  swipe2250={el:e.target.closest('.deck60,#now'),x:e.touches[0].clientX,y:e.touches[0].clientY}
 },{passive:true})
 document.addEventListener('touchmove',e=>{
@@ -3551,21 +3631,24 @@ document.addEventListener('freeze',()=>{
 document.addEventListener('resume',()=>{audioState2500();restoreOutput()})
 
 function applyNight3000(){
- const black=!!read700('night2250')
+ scheduleNight5000()
+ const hour=new Date().getHours()
+ const black=read700('autoNight5000')?hour>=21||hour<6:!!read700('night2250')
  document.body.classList.toggle('night2250',black)
  document.body.classList.toggle('night75',!black&&(read700('low3000')??(localStorage.getItem('night75')==='true')))
 }
 function setNight3000(v){
  if(privateM)return
+ store700('autoNight5000',v==='auto')
  store700('night2250',v==='black')
  store700('low3000',v==='low')
  applyNight3000()
 }
 function appearance3000(d){
- d.insertAdjacentHTML('beforeend','<label>Modo noturno<select name="night"><option value="off">Desligado</option><option value="low">Luz baixa</option><option value="black">Preto OLED</option></select></label>'+btn('custom95','Personalizar início'))
+ d.insertAdjacentHTML('beforeend','<label>Modo noturno<select name="night"><option value="off">Desligado</option><option value="low">Luz baixa</option><option value="black">Preto OLED</option><option value="auto">OLED automático · 21h às 6h</option></select></label>'+btn('custom95','Personalizar início'))
  const night=d.querySelector('[name=night]')
  night.disabled=!!privateM
- night.value=read700('night2250')||saved75('theme403')==='oled'?'black':document.body.classList.contains('night75')?'low':'off'
+ night.value=read700('autoNight5000')?'auto':read700('night2250')||saved75('theme403')==='oled'?'black':document.body.classList.contains('night75')?'low':'off'
  night.onchange=()=>{
   if(saved75('theme403')==='oled'){localStorage.setItem(journalKey75('theme403'),JSON.stringify('classic'));appearance50()}
   setNight3000(night.value)
@@ -3614,11 +3697,17 @@ function organize3000(d){
  const primary=box.querySelector('.row')
  more.append(primary.querySelector('[data-a=notes75]'),primary.querySelector('[data-a=k300]'))
  for(const el of [...box.children])if(el!==primary&&!el.matches('summary,.bedButton3000'))more.append(el)
+ if(opts.vinyl)panel5000(d,more)
  if(opts.vinyl)more.insertAdjacentHTML('afterbegin',row(btn('disc95','Cor do vinil')+btn('controls30','Som e reprodução')))
  box.append(toggle,more)
 }
 
 // Load optional renderers only when the corresponding screen needs them.
+const stats5000={mode:'Leve',fps:0,ms:0,ready:0,audio:0}
+let playStart5000=0
+for(const media of decks)media.addEventListener('playing',()=>{
+ if(media===audio&&playStart5000){stats5000.audio=Math.round(performance.now()-playStart5000);playStart5000=0}
+})
 const scripts4000=new Map()
 function script4000(src,integrity){
  if(scripts4000.has(src))return scripts4000.get(src)
@@ -3634,14 +3723,40 @@ function script4000(src,integrity){
 function eligible4000(){
  return !navigator.standalone&&!matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches&&
   matchMedia('(min-width: 1000px) and (pointer: fine)').matches&&!economical2500()&&!navigator.connection?.saveData&&
-  !read700('lite4000')&&typeof WebGL2RenderingContext!=='undefined'&&navigator.onLine
+  !read700('lite4000')&&typeof WebGL2RenderingContext!=='undefined'
 }
-async function mount4000(d){
- if(!eligible4000())return
- try{
-  await Promise.all([script4000('/vinyl4000.js'),script4000('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js','sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O')])
-  if(d.open&&eligible4000())turntable4000(d,window.THREE)
- }catch{d.dataset.renderer='lite'}
+let renderer5000
+function mount4000(d){
+ const standalone=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
+ const wide=matchMedia('(min-width: 1000px) and (pointer: fine)')
+ const eligible=()=>d.open&&!document.hidden&&eligible4000()&&!d.matches('.bed2250,.car120,.frame75')
+ let loading=false,retry=0,attempt=0
+ const check=async()=>{
+  if(!d.open||document.hidden)return
+  if(!eligible()){renderer5000?.dispose();renderer5000=null;stats5000.mode='Leve';return}
+  if(loading||renderer5000?.dialog===d)return
+  loading=true
+  try{
+   if(!window.StudioThree5000)await script4000('/vinyl4000.js?v=5000')
+   if(!eligible())return
+   if(renderer5000)renderer5000.attach(d,check)
+   else renderer5000=turntable4000(d,window.StudioThree5000,check)
+  }catch{stats5000.mode='Leve';d.dataset.renderer='lite'}
+  finally{loading=false}
+ }
+ const recover=()=>{renderer5000=null;stats5000.mode='Leve';if(attempt++<2)retry=setTimeout(check,1200)}
+ d.recover5000=recover
+ const events=[[wide,'change'],[standalone,'change'],[window,'online'],[d,'refresh2500'],[document,'visibilitychange']]
+ for(const [el,k] of events)el.addEventListener(k,check)
+ const observer=new MutationObserver(check)
+ observer.observe(d,{attributes:true,attributeFilter:['class']})
+ observer.observe(document.body,{attributes:true,attributeFilter:['class']})
+ d.addEventListener('close',()=>{
+  clearTimeout(retry);observer.disconnect()
+  for(const [el,k] of events)el.removeEventListener(k,check)
+  if(renderer5000?.dialog===d){renderer5000.dispose();renderer5000=null}
+ },{once:true})
+ void check()
 }
 const links4000={likes:'Favoritas',recent:'Histórico',offline:'Baixados',lists:'Playlists',radio:'Rádio',records:'Álbuns',studio75:'Experiências',dna:'DNA musical',stories4000:'Retrospectivas',theme50:'Aparência',controls:'Som e reprodução',device900:'Downloads e armazenamento',connect50:'Symples Connect',health1200:'Diagnóstico',timer3000:'Temporizador',mix2000:'Sessão sob medida',room1200:'Ouvir juntos',karaoke200:'Karaokê',report2000:'Saúde da biblioteca'}
 function search4000(value){
@@ -3702,21 +3817,36 @@ function actions4000(a,v,b){
  }
 }
 
-const appearanceKeys4000=['theme403','economy600','disc','finish400','vc:low3000','vc:night2250','vc:light','vc:contrast','vc:size']
+const appearanceKeys4000=['vc:autoNight5000','vc:camera5000','vc:quality5000','vc:model5000','theme403','economy600','disc','finish400','vc:low3000','vc:night2250','vc:light','vc:contrast','vc:size']
 const layoutKeys4000=['layout','order','dense','featured','pins','vc:quick4000']
-const audioKeys4000=['volume','balance','fade','normalize',...Array.from({length:10},(_,i)=>'eq'+i)]
+const audioKeys4000=['offset','volume','balance','fade','normalize',...Array.from({length:10},(_,i)=>'eq'+i)]
 const prefKeys4000=[...appearanceKeys4000,...layoutKeys4000,'vc:pins','vc:order:lists','vc:order:radio','vc:mode','vc:player4000','vc:rpm','vc:live2250','vc:fine2250','vc:swipe4000','vc:lite4000','vc:cap','vc:wifi','vc:keys']
 function backup4000(){
  const values={}
  for(const k of prefKeys4000){const x=saved75(k);if(x!=null)values[k]=x}
  const audio=Object.fromEntries(audioKeys4000.filter(k=>opts[k]!=null).map(k=>[k,opts[k]]))
- return {format:'symples-4000',values,audio,identity:saved75('identity')}
+ const shifts=[]
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i),prefix=journalKey75('shift:')
+  if(key?.startsWith(prefix)){
+   const id=key.slice(prefix.length),delay=saved75('shift:'+id)
+   if(Number.isFinite(delay))shifts.push([id,delay])
+  }
+ }
+ return {format:'symples-5000',values,audio,identity:saved75('identity'),shifts}
 }
 function validate4000(data){
  const fail=()=>{throw Error('Arquivo de preferências inválido ou incompatível.')}
- if(data?.format!=='symples-4000'||!data.values||!data.audio)fail()
+ if(data&&data.format==null&&Object.hasOwn(data,'layout')&&Object.hasOwn(data,'appearance')){
+  const values={}
+  if(data.layout!=null)values.layout=data.layout
+  if(data.appearance)values.theme403=data.appearance
+  data={format:'symples-3000',values,audio:{},identity:data.identity}
+ }else if(!['symples-4000','symples-5000'].includes(data?.format))fail()
+ if(!data.values||typeof data.values!=='object'||Array.isArray(data.values)||!data.audio||typeof data.audio!=='object'||Array.isArray(data.audio))fail()
+ if(data.shifts!=null&&(!Array.isArray(data.shifts)||data.shifts.some(x=>!Array.isArray(x)||typeof x[0]!=='string'||x[0].length>300||!Number.isFinite(x[1])||Math.abs(x[1])>60)))fail()
  const arrays=['order','layout','pins','vc:pins','vc:order:radio','vc:order:lists','vc:quick4000']
- const choices={theme403:Object.keys(themes600Names),'vc:swipe4000':['off','normal','reverse'],'vc:mode':['grid','list','vinyl'],'vc:light':['auto','amber','blue','wood','black'],'vc:rpm':['33','45','still'],'vc:size':['1','1.2','1.45'],'vc:contrast':['default','high'],disc:[0,1,2,3,4,5,6,7],finish400:[0,1,2,3,4,5],'vc:cap':[0,256,512,1024,2048,4096,8192]}
+ const choices={'vc:camera5000':['classic','top','film','macro','auto'],'vc:quality5000':['auto','eco','balanced','ultra'],'vc:model5000':['heritage','studio','obsidian','crystal','minimal','midnight'],theme403:Object.keys(themes600Names),'vc:swipe4000':['off','normal','reverse'],'vc:mode':['grid','list','vinyl'],'vc:light':['auto','amber','blue','wood','black'],'vc:rpm':['33','45','still'],'vc:size':['1','1.2','1.45'],'vc:contrast':['default','high'],disc:[0,1,2,3,4,5,6,7],finish400:[0,1,2,3,4,5],'vc:cap':[0,256,512,1024,2048,4096,8192]}
  for(const [k,x] of Object.entries(data.values)){
   if(!prefKeys4000.includes(k))fail()
   if(k==='vc:keys'){
@@ -3731,7 +3861,7 @@ function validate4000(data){
  }
  for(const [k,x] of Object.entries(data.audio)){
   if(!audioKeys4000.includes(k))fail()
-  const [min,max]=({volume:[0,1],balance:[-1,1],fade:[0,10]})[k]||[-12,12]
+  const [min,max]=({offset:[-15,15],volume:[0,1],balance:[-1,1],fade:[0,10]})[k]||[-12,12]
   if(k==='normalize'?typeof x!=='boolean':!Number.isFinite(x)||x<min||x>max)fail()
  }
  const p=data.identity
@@ -3767,19 +3897,19 @@ function preferences4000(){
  refresh()
  get('swipe').onchange=e=>store700('swipe4000',e.target.value)
  get('lite').onchange=e=>store700('lite4000',e.target.checked)
- d.querySelector('#export4000').onclick=()=>download95('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(backup4000())),'Symples-4000.json')
+ d.querySelector('#export4000').onclick=()=>download95('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(backup4000())),'Symples-5000.json')
  let undo
  function apply(values,sound){
   if(profile?.id!==owner||privateM||!d.open)return
+  if(sound)values['vc:audio4000']=sound
   const prev={values:Object.fromEntries(Object.keys(values).map(k=>[k,saved75(k)])),sound:sound?backup4000().audio:null}
   try{
-   if(sound)values['vc:audio4000']=sound
    applyPrefs4000(values,sound);refresh()
    undo=prev;get('undo').hidden=false
    toast('Preferências aplicadas neste aparelho.')
   }catch{toast('Não foi possível salvar as preferências. Confira o espaço disponível.')}
  }
- get('undo').onclick=()=>{if(undo){apply(undo.values,undo.sound);get('undo').hidden=true}}
+ get('undo').onclick=()=>{if(undo){applyPrefs4000(undo.values,undo.sound);refresh();get('undo').hidden=true;toast('Preferências recuperadas.')}}
  for(const [name,keys] of [['look',appearanceKeys4000],['home',layoutKeys4000],['sound',[]]]){
   get(name).onclick=()=>{
    const values=Object.fromEntries(keys.map(k=>[k,null]))
@@ -3793,11 +3923,96 @@ function preferences4000(){
   if(f.size>2e6)return toast('O arquivo deve ter até 2 MB.')
   try{
    const data=validate4000(JSON.parse(await f.text()))
-   if(!d.open||profile?.id!==owner||!confirm('Aplicar o backup neste aparelho?'))return
-   const values=Object.fromEntries(prefKeys4000.map(k=>[k,data.values[k]??null]))
-   if(data.identity&&confirm('Substituir também o nome e a foto locais?'))values.identity=data.identity
-   apply(values,data.audio)
-  }catch{toast('Arquivo inválido. Use um backup do Symples 4000.')}
+   if(!d.open||profile?.id!==owner)return
+   d.querySelector('.preview5000')?.remove()
+   const preview=document.createElement('section')
+   preview.className='preview5000'
+   preview.innerHTML='<h3>Conferir backup · '+esc(data.format.slice(8))+'</h3><p>Somente as opções marcadas serão substituídas.</p>'
+   const changes=[]
+   const group=(label,n,run,checked=true)=>{
+    if(!n)return
+    const l=document.createElement('label'),input=document.createElement('input')
+    input.type='checkbox';input.checked=checked;l.append(label+' ('+n+')',input);preview.append(l)
+    changes.push(()=>{if(input.checked)run()})
+   }
+   let values,sound
+   for(const [label,keys] of [['Aparência e Vinyl',appearanceKeys4000],['Início',layoutKeys4000],['Organização e aparelhos',prefKeys4000.filter(k=>!layoutKeys4000.includes(k)&&!appearanceKeys4000.includes(k))]]){
+    const found=keys.filter(k=>Object.hasOwn(data.values,k))
+    group(label,found.length,()=>{for(const k of found)values[k]=data.values[k]})
+   }
+   group('Som',Object.keys(data.audio).length,()=>sound={...backup4000().audio,...data.audio})
+   group('Ajustes de letras',data.shifts?.length,()=>{for(const [id,x] of data.shifts)values['shift:'+id]=x})
+   group('Nome e foto',data.identity?1:0,()=>values.identity=data.identity,false)
+   const commit=document.createElement('button');commit.textContent='Aplicar seleção'
+   commit.onclick=()=>{values={};sound=null;changes.forEach(f=>f());if(!sound&&!Object.keys(values).length)return toast('Escolha uma seção.');apply(values,sound);preview.remove()}
+   preview.append(commit);d.querySelector('input[type=file]').parentElement.after(preview);preview.scrollIntoView({block:'nearest'})
+  }catch{toast('Arquivo inválido. Confira o formato do backup.')}
  }
  d.addEventListener('close',()=>{if(profile?.id===owner&&view==='profile95'&&!$('dialog[open]'))navigate('profile95')},{once:true})
 }
+
+function panel5000(d,more){
+ const panel=document.createElement('section')
+ panel.className='studio5000'
+ const finish=more.querySelector('[aria-label="Acabamento do toca-discos"]')
+ if(finish){
+  const l=document.createElement('label');l.append('Toca-discos',finish);panel.append(l)
+ }
+ for(const [k,label,items] of [
+  ['camera5000','Câmera 3D',{classic:'Clássica',top:'Superior',film:'Cinema',macro:'Detalhe da agulha',auto:'Movimento suave'}],
+  ['quality5000','Qualidade 3D',{auto:'Automática',eco:'Econômica · 24 FPS',balanced:'Equilibrada · 30 FPS',ultra:'Ultra · 60 FPS'}]
+ ]){
+  const l=document.createElement('label'),select=document.createElement('select')
+  for(const [id,name] of Object.entries(items))select.add(new Option(name,id))
+  select.value=read700(k)||select.options[0].value
+  select.onchange=()=>{store700(k,select.value);d.dataset[k]=select.value}
+  d.dataset[k]=select.value
+  l.className='gpu5000';l.append(label,select);panel.append(l)
+ }
+ const hint=document.createElement('small')
+ hint.className='gpu5000';hint.textContent='Arraste a base para mudar o ângulo ou o disco para buscar um trecho. Duplo clique restaura a câmera. O botão à esquerda liga ou pausa. À direita, clique para alternar a rotação ou arraste o botão inferior para regular o volume.'
+ panel.append(hint)
+ const lift=document.createElement('button')
+ lift.textContent='Levantar agulha';lift.className='gpu5000'
+ lift.onclick=()=>{if(audio.paused)resume500();else pause500()}
+ const sync=()=>lift.textContent=audio.paused?'Baixar agulha e ouvir':'Levantar agulha e pausar'
+ const media=audio;sync()
+ for(const event of ['play','pause'])media.addEventListener(event,sync)
+ d.addEventListener('close',()=>{for(const event of ['play','pause'])media.removeEventListener(event,sync)},{once:true})
+ panel.append(lift)
+ more.prepend(panel)
+ const platter=d.querySelector('.record60 .cover')
+ if(platter?.animate&&!motion2500.matches){
+  const spin=platter.animate([{rotate:'0deg'},{rotate:'360deg'}],{duration:1800,iterations:Infinity})
+  spin.pause();platter.style.animation='none'
+  let id=0,rate=0,last=0
+  const draw=now=>{
+   id=0
+   if(!d.open||document.hidden||economical2500()||d.querySelector('.real4000')||d.matches('.bed2250,.car120,.frame75')){
+    spin.pause();last=0;return
+   }
+   const target=media.paused||d.classList.contains('still2000')?0:d.querySelector('.choice2000 select')?.value==='45'?1.35:1
+   const dt=Math.min(80,now-last);last=now
+   rate+=(target-rate)*(1-Math.exp(-dt/210))
+   if(Math.abs(rate-target)<.01)rate=target
+   if(rate){spin.updatePlaybackRate(rate);if(spin.playState!=='running')spin.play()}else spin.pause()
+   if(rate!==target)id=requestAnimationFrame(draw)
+  }
+  const wake=()=>{if(!id&&!document.hidden)id=requestAnimationFrame(draw);if(document.hidden)spin.pause()}
+  const observer=new MutationObserver(wake)
+  for(const el of [d,d.querySelector('.plinth60')])observer.observe(el,{attributes:true,attributeFilter:['class']})
+  const events=[[document,'visibilitychange'],[media,'play'],[media,'pause'],[d,'change'],[d,'refresh2500']]
+  for(const [el,k] of events)el.addEventListener(k,wake)
+  d.addEventListener('close',()=>{observer.disconnect();cancelAnimationFrame(id);spin.cancel();for(const [el,k] of events)el.removeEventListener(k,wake)},{once:true})
+  wake()
+ }
+}
+let nightClock5000
+function scheduleNight5000(){
+ clearTimeout(nightClock5000)
+ if(!profile||document.hidden||!read700('autoNight5000'))return
+ const now=new Date(),next=new Date(now)
+ next.setHours(now.getHours()<6?6:now.getHours()<21?21:30,0,0,0)
+ nightClock5000=setTimeout(applyNight3000,next-now+100)
+}
+document.addEventListener('visibilitychange',()=>{if(profile)applyNight3000()})

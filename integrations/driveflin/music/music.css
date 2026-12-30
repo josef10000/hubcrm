@@ -1346,3 +1346,33 @@ dialog.preferences4000 :is(input,select){max-width:100%}
 dialog.preferences4000 [role=status]{white-space:normal}
 dialog.stage.vinyl.exhibit4000 :is(.time60,.transport60,.extras60,.close,[data-a=vinyl]){opacity:0;pointer-events:none;transition:opacity .5s}
 dialog.stage.vinyl.exhibit4000{cursor:none}
+
+/* Studio edition */
+.studio5000,.preview5000{display:grid;gap:12px;padding:16px;border:1px solid #ffffff18;border-radius:18px;background:#ffffff05}
+.studio5000 label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio5000 small{white-space:normal;line-height:1.5}
+.stage:not(:has(.real4000)) .gpu5000{display:none!important}
+dialog.stage.vinyl .plinth60.real4000 canvas.turntable4000{pointer-events:auto;cursor:grab;touch-action:none;z-index:4}
+dialog.stage.vinyl .real4000 canvas.turntable4000:active{cursor:grabbing}
+.stage.vinyl .plinth60:not(.real4000) .arm60{transition:transform .75s cubic-bezier(.25,.65,.15,1);filter:drop-shadow(3px 6px 3px #0008)}
+.stage.vinyl .plinth60:not(.real4000) .record60{box-shadow:0 6px 9px #000b,0 0 0 2px #929096,0 0 0 5px #121216}
+.stage.vinyl .deck60 .jacket60{perspective:900px}
+.stage.vinyl .deck60 .jacket60:is(:focus-visible,:hover){outline:1px solid #ffffff40;outline-offset:6px}
+.sleeve5000{text-align:center;padding:18px}
+.sleeve5000 .cover{width:min(290px,70vw);margin:auto;aspect-ratio:1;height:auto;box-shadow:0 16px 38px #0008}
+@media(min-width:850px) and (pointer:fine){
+ dialog.wallPanel75:has(.shelf5000){width:min(1050px,94vw);max-width:94vw}
+ .wallPanel75 .wall75.shelf5000{display:flex;gap:0;flex-wrap:wrap;padding:30px 12px;perspective:1300px;background:linear-gradient(#0003,#0000)}
+ .wallPanel75 .shelf5000 button{position:relative;display:block;flex:0 0 54px;min-width:0;height:225px;border-radius:3px;background:linear-gradient(90deg,#252329,#423c3a 50%,#18151b);border:1px solid #ffffff13;box-shadow:0 10px 0 #5a3325,0 17px 0 #211512;padding:8px}
+ .wallPanel75 .shelf5000 button strong{writing-mode:vertical-rl;max-height:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .wallPanel75 .shelf5000 button small{display:none}
+ .wallPanel75 .shelf5000 button .cover{position:absolute;top:6px;left:0;width:190px;height:190px;opacity:0;pointer-events:none;transform:rotateY(-87deg);transform-origin:left}
+ .wallPanel75 .shelf5000 button:is(:hover,:focus-visible){z-index:2;transform:translateY(-12px)}
+ .wallPanel75 .shelf5000 button:is(:hover,:focus-visible) .cover{opacity:1;transform:rotateY(-20deg);box-shadow:10px 8px 28px #0009}
+}
+@media(prefers-reduced-motion:no-preference){
+ .shelf5000 button,.shelf5000 .cover{transition:opacity .22s,transform .34s}
+ .sleeve5000 .cover,.stage.vinyl .jacket60{animation:sleeveIn5000 .48s ease-out}
+ @keyframes sleeveIn5000{from{transform:translateY(8px) rotateY(55deg);opacity:.25}}
+}
+@media(max-width:849px){.wallPanel75 .wall75.shelf5000{display:flex;overflow:auto;scroll-snap-type:x mandatory;gap:12px}.wallPanel75 .shelf5000 button{flex:0 0 65%;scroll-snap-align:center}}

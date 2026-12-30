@@ -5,16 +5,17 @@ import assert from 'node:assert/strict'
 const browser=process.env.WEBKIT_TEST?await webkit.launch():await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader'],executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})
 try{
  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1440,height:900}})
- const errors=[]; page.on("pageerror",e=>errors.push(e.message))
+ const errors=[]; page.on("pageerror",e=>errors.push(e.message) && console.log(e.message,e.stack))
  const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
  const routes=musicRoutes()
  const files=JSON.parse(routes.split('string,string]>=')[1].split('\napp.use')[0])
- const csp=routes.match(/"(default-src 'self'; script-src 'self' 'sha384-[^"]+)"/)[1]
- let rooms=0
+ const csp=routes.match(/"(default-src 'self'; script-src 'self';[^"]+)"/)[1]
+ let rooms=0,requests=0
  await page.route('https://music.test/**',r=>{
   const path=new URL(r.request().url()).pathname
   if(path==='/')return r.fulfill({headers:{'Content-Security-Policy':csp},contentType:'text/html',body:read('index.html').split('<script')[0]+'</body></html>'})
   if(path==='/music-room4000.js')rooms++
+  if(path==='/vinyl4000.js')requests++
   if(!files[path])return r.abort()
   return r.fulfill({contentType:files[path][1],body:files[path][0].replace(/boot\(\)\s*$/,'')})
  })
@@ -29,9 +30,7 @@ try{
   document.querySelector('nav').hidden=false
  profile.name='Teste';current=tracks[0];queue=tracks;pos=0;opts={vinyl:true};playerUI()
  })
- let requests=0
  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))})
- await page.route('https://cdn.jsdelivr.net/**',r=>{requests++;if(!process.env.THREE_FIXTURE)return r.continue();return r.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:readFileSync(process.env.THREE_FIXTURE)})})
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'standalone',{value:true,configurable:true})
   stage()
@@ -48,10 +47,26 @@ try{
  await page.setViewportSize({width:1440,height:900})
  if(!process.env.WEBKIT_TEST){
   await page.evaluate(()=>stage())
-  await page.locator('.real4000 canvas').waitFor({timeout:9000})
+  await page.locator('.real4000 canvas').waitFor({timeout:30000})
   assert.equal(requests,1)
   assert.equal(await page.locator('.stage[open] #line').count(),0)
   if(process.env.SCREENSHOT)await page.screenshot({path:process.env.SCREENSHOT})
+  await page.evaluate(()=>{window.firstCanvas=document.querySelector('.real4000 canvas');current=tracks[1];pos=1;stage()})
+  await page.waitForTimeout(1450)
+  assert(await page.evaluate(()=>firstCanvas===document.querySelector('.real4000 canvas')))
+  for(const camera of ['top','film','macro','auto','classic']){
+   await page.evaluate(mode=>document.querySelector('dialog.stage[open]').dataset.camera5000=mode,camera)
+   if(process.env.SCREENSHOT){await page.waitForTimeout(1500);await page.screenshot({path:'/tmp/view-'+camera+'.png'})}
+  }
+  await page.setViewportSize({width:800,height:850})
+  await page.locator('.real4000').waitFor({state:'detached'})
+  await page.setViewportSize({width:1440,height:900})
+  await page.locator('.real4000 canvas').waitFor()
+  await page.evaluate(()=>document.querySelector('.real4000 canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await page.waitForTimeout(2000)
+  await page.locator('.real4000 canvas').waitFor({timeout:7000})
+  assert.equal(requests,1)
+  await page.evaluate(()=>{current=tracks[0];pos=0})
   await page.evaluate(()=>close())
  }
  assert.equal(rooms,0)

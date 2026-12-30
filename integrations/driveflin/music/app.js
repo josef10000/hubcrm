@@ -256,6 +256,7 @@ function ranked(id){
 const radio={'Favoritas':null,'Redescobertas':null,'Academia':/dance|edm|funk|rock/i,'Madrugada':/ambient|jazz|piano/i,'Neon Drive':/house|synth|electro|neon/i,'Café Central':/jazz|bossa|piano/i,'After Hours':/ambient|lo.fi|soul|house/i,'Deep Focus':/lo.fi|ambient|piano|instrumental/i,Mix:null,Hits:null,Discovery:null,Instrumental:/instrumental|clássic|classical/i,Rock:/rock|metal/i,Brasil:/mpb|samba|sertanejo|pagode|forró|bossa/i,Focus:/instrumental|classical|ambient|lo.fi/i,Night:/jazz|soul|blues|chill/i,Nostalgia:/^(19|200)/}
 const channel=name=>name==='Favoritas'?tracksFor(likes):name==='Redescobertas'?ranked('forgotten'):name==='Hits'?ranked('top'):name==='Discovery'?ranked('never'):tracks.filter(t=>!radio[name]||radio[name].test(name==='Nostalgia'?t.year:[t.genre,t.folder,t.title].join(' ')))
 function navigate(a,v=''){
+ if(!stats5000.ready&&profile)stats5000.ready=Math.round(performance.now())
  const previous2250=main.dataset.screen
  if(previous2250&&previous2250!==a&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   main.animate?.([{opacity:.5,transform:'translateX('+(restoring95?-10:10)+'px)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'})
@@ -361,7 +362,7 @@ async function begin(n,offset=0,fade=0){
  if(!queue[n])return
  if(interrupted2500)return toast('Aguarde o fim da interrupção de áudio.')
  if(!onlineMode&&!localUrls.has(queue[n].id))return toast('Faixa indisponível offline.')
- start500(n,offset)
+ playStart5000=performance.now();start500(n,offset)
  const wasStage=$('dialog.stage[open]')?.className
  const old=audio;clearTimeout(fadeTimer)
  saveListen(old.ended||fade>0)
@@ -457,7 +458,7 @@ async function begin(n,offset=0,fade=0){
  if(ctx&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((n+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial&&!d.error&&!pocket500.recovering){cancel500();toast('Toque em reproduzir para iniciar.')}})
- playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
+ remember75();playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
 }
 function next(auto=false){
  if(auto&&sleepTracks120>0&&--sleepTracks120===0){pause500();toast('Sessão encerrada.');return}
@@ -580,9 +581,9 @@ function stage(){
  if(opts.vinyl){
  const options=document.createElement('select')
  options.setAttribute('aria-label','Acabamento do toca-discos')
- const styles=['Clássico','Estúdio','Aurora','Herança','Minimalista','Meia-noite']
+ const styles=['Obsidian','Studio','Crystal','Heritage','Minimal','Midnight']
  options.innerHTML=styles.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')
- options.value=String(saved75('finish400')||0)
+ options.value=String(saved75('finish400')??3)
  d.dataset.finish=options.value
  options.onchange=()=>{d.dataset.finish=options.value;if(!privateM)localStorage.setItem(journalKey75('finish400'),options.value)}
  d.querySelector('.extras60').append(options)
@@ -606,7 +607,7 @@ function stage(){
  const duration=Number.isFinite(audio.duration)?audio.duration:0
  if(+scrub.max!==(duration||1))scrub.max=duration||1
  if(!scrub.matches(':active'))scrub.value=audio.currentTime
- const now=fmt(audio.currentTime),end=fmt(duration)
+ const now=d.dataset.preview5000||fmt(audio.currentTime),end=fmt(duration)
  if(elapsed.textContent!==now)elapsed.textContent=now
  if(total.textContent!==end)total.textContent=end
  if(opts.vinyl&&!d.querySelector('.real4000'))needle.style.transform='rotate('+(duration?12+19*audio.currentTime/duration:0)+'deg)'
@@ -634,7 +635,8 @@ function refresh503(){
  if(!panel)return
  const index=[...panel.querySelectorAll('button')].indexOf(document.activeElement)
  const template=document.createElement('template')
- const featured=byId.get(saved75("featured"))||tracks.find(t=>albumKey50(t)===$(".home50 .sleeve50")?.dataset.v)
+ const sleeveKey=$('.home50 .sleeve50')?.dataset.v
+ const featured=byId.get(saved75('featured'))||tracks.find(t=>albumKey50(t)===sleeveKey)
  template.innerHTML=hero152(featured)
  const next=template.content.firstElementChild
  if(!next){panel.remove();return}
@@ -935,7 +937,7 @@ async function act(a,v,b){
  }
  if(profile&&actions30(a,v,b))return
  if(a==='account')return account()
- if(a==='switch'||a==='exit'){disposeCovers2500?.();offline2250=null;document.body.classList.remove('local2250','night2250');unlink2();priorArt2.clear();lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
+ if(a==='switch'||a==='exit'){snapshots5000.clear();pages95.clear();clearTimeout(nightClock5000);disposeCovers2500?.();offline2250=null;document.body.classList.remove('local2250','night2250');unlink2();priorArt2.clear();lock1200();await stopRoom1200();unlock900=null;$('#return900')?.remove();pages95.clear();colors600.clear();waves600.clear();saveListen();release500();sleep60(0);libraryEpoch++;if(a==='exit')window.indexedDB?.deleteDatabase('symples-catalog30');if(onlineMode)await api(a==='switch'?'lock':'exit',{});return location.assign('/')}
  if(a==='sync'){
  const r=await call('sync');if(r.busy)return toast('Sincronização em andamento.')
  await openProfile(profile);return toast(r.count+' faixas encontradas.')
@@ -960,12 +962,12 @@ async function act(a,v,b){
  if(a==='next')return next()
  if(a==='queue')return showQueue()
  if(a==='jump'){close();return begin(+v)}
- if(a==='remove'){if(+v===pos)return toast('A faixa atual está tocando.');const removed=queue.splice(+v,1)[0];if(+v<pos)pos--;showQueue()
+ if(a==='remove'){if(+v===pos)return toast('A faixa atual está tocando.');const removed=queue.splice(+v,1)[0];if(+v<pos)pos--;changed5000();showQueue()
  const undo=document.createElement('button'),panel=$('.queue75[open]')
  undo.textContent='Desfazer remoção';undo.className='undo75'
- undo.onclick=()=>{queue.splice(+v,0,removed);if(+v<=pos)pos++;showQueue()}
+ undo.onclick=()=>{queue.splice(+v,0,removed);if(+v<=pos)pos++;changed5000();showQueue()}
  panel.querySelector('.head75').after(undo);return}
- if(a==='up'){if(+v>pos+1)queue.splice(+v-1,0,queue.splice(+v,1)[0]);return showQueue()}
+ if(a==='up'){if(+v>pos+1)queue.splice(+v-1,0,queue.splice(+v,1)[0]);changed5000();return showQueue()}
  if(a==='saveQueue150'){
   const ids=[...new Set(queue.map(t=>t.id))]
   return form('Salvar fila',field('name','Nome','Fila de '+new Date().toLocaleDateString('pt-BR')),async x=>{
@@ -974,7 +976,7 @@ async function act(a,v,b){
   })
  }
  if(a==='mixQueue')return reorder1200(false)
- if(a==='append'){close();if(!current)return playQueue([t]);snapshot1200();manual1200.add(t.id);queue.push(t);refresh503();return island600('Adicionada à fila')}
+ if(a==='append'){close();if(!current)return playQueue([t]);snapshot1200();manual1200.add(t.id);queue.push(t);changed5000();refresh503();return island600('Adicionada à fila')}
  if(a==='output30'){
   if(confirm('Trocar a saída neste aparelho? A página será recarregada e a reprodução será interrompida.')){
    localStorage.setItem('music-output',nativePlayback?'studio':'native');location.reload()

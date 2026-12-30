@@ -1,4 +1,4 @@
-const version='symples-music-shell-4000.0-essential'
+const version='symples-music-shell-5000.0-studio'
 const shell1200=['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60']
 // Reuse the handle for parallel CSS, JS and icon requests in this worker.
 let shellHandle2500
@@ -22,6 +22,19 @@ self.addEventListener('message',e=>{if(e.data==='activate153')e.waitUntil(self.c
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-music-shell-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
+ if(u.origin===location.origin&&u.pathname==='/vinyl4000.js'&&u.search==='?v=5000'&&e.request.method==='GET'){
+  e.respondWith((async()=>{
+   const cache=await caches.open(version)
+   const cached=await cache.match(e.request)
+   if(cached)return cached
+   const response=await fetch(e.request)
+   if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){
+    const copy=response.clone()
+    try{await cache.put(e.request,copy)}catch{}
+   }
+   return response
+  })());return
+ }
  if(u.origin===location.origin&&u.pathname==='/'&&e.request.mode==='navigate'){
   if(e.request.method==='POST'&&u.search==='?share900'){
    e.respondWith(receive900(e.request));return
