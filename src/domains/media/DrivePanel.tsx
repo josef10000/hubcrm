@@ -1,3 +1,4 @@
+import DriveCatalog from "./DriveCatalog";
 import DirectUpload from "./DirectUpload";
 import SeedImport from "./SeedImport";
 import { request } from "./mediaSession";
@@ -107,9 +108,9 @@ function usePaging150(kind:"play"|"music"){
   const current=data?.page||1,total=data?.count||0,last=Math.max(1,Math.ceil(total/size))
   return <div className="ma-pages">
    <input type="search" value={text} onChange={e=>search(e.target.value)} placeholder={kind==="music"?"Faixa, artista, álbum ou pasta":"Filtrar títulos"} aria-label="Buscar no catálogo"/>
-   <select aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option>{kind==="play"&&<option value="audio">Áudio pendente ou em revisão</option>}<option value="missing">Revisar dados ou capa</option>{kind==="music"&&<><option value="art">Sem capa vinculada</option><option value="credits">Sem artista ou álbum</option><option value="time">Sem duração</option></>}<option value="family">Área infantil</option></select>
-   <select aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);jump(1)}}><option value="title">Título</option>{kind==="music"&&<option value="artist">Artista</option>}<option value="size">Maior tamanho</option></select>
-   <select aria-label="Itens por página" value={size} onChange={e=>{resize(+e.target.value);jump(1)}}>{[10,24,25,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</select>
+   <HubSelect aria-label="Filtrar catálogo" value={filter} onChange={e=>{choose(e.target.value);jump(1)}}><option value="">Todos</option>{kind==="play"&&<option value="audio">Áudio pendente ou em revisão</option>}<option value="missing">Revisar dados ou capa</option>{kind==="music"&&<><option value="art">Sem capa vinculada</option><option value="credits">Sem artista ou álbum</option><option value="time">Sem duração</option></>}<option value="family">Área infantil</option></HubSelect>
+   <HubSelect aria-label="Ordenar" value={sort} onChange={e=>{order(e.target.value);jump(1)}}><option value="title">Título</option>{kind==="music"&&<option value="artist">Artista</option>}<option value="size">Maior tamanho</option></HubSelect>
+   <HubSelect aria-label="Itens por página" value={size} onChange={e=>{resize(+e.target.value);jump(1)}}>{[10,24,25,50,100].map(n=><option key={n} value={n}>{n} por página</option>)}</HubSelect>
    <div className="ma-row"><small aria-live="polite">{total?((current-1)*size+1)+"–"+Math.min(total,current*size)+" de "+total:"Nenhum resultado"}</small>
    <button disabled={current<=1} onClick={()=>jump(1)} aria-label="Primeira página">«</button>
    <button disabled={current<=1} onClick={()=>jump(current-1)}>Anterior</button>
@@ -723,7 +724,8 @@ export default function DrivePanel({
             <section>
               <DirectUpload folders={d.folders} sync={()=>load("sync",{})}/>
               <SeedImport />
-              {pager.controls(catalog)}
+              <DriveCatalog kind="play" revision={d} refresh={()=>load()}/>
+              <details><summary>Administração avançada · TMDB, áudio e acesso infantil</summary>{pager.controls(catalog)}
               <details>
                 <summary>Acesso infantil em lote · até 50 títulos</summary>
                 <div className="ma-row">
@@ -896,7 +898,7 @@ export default function DrivePanel({
                           )))}
                   </details>
                 ))}
-            </section>
+            </details></section>
           )}
         </>
       )}
@@ -1107,7 +1109,8 @@ function MusicPanel({refresh}:{refresh:number}){
  {duplicates.map(([name,n])=><p key={name}>{name} · {n} cópias</p>)}{incomplete.map(([album,a])=><p key={album}>{album} · {a.n}/{a.total}</p>)}</details>
  <p>Perfis infantis e com restrição de idade só acessam faixas liberadas. Para ajustar capas e letras, abra os detalhes da faixa no Symples Music.</p>
  </>:null}
- {pager.controls(data)}
+ {data&&<DriveCatalog kind="music" revision={data} refresh={()=>loadMusic()}/>}
+ <details><summary>Administração avançada · letras e acesso infantil</summary>{pager.controls(data)}
  {selected.length>0&&<div className="ma-row">{selected.length} selecionadas{[true,false].map(allow=><button key={String(allow)} disabled={busy} onClick={()=>{if(confirm("Atualizar o acesso infantil de "+selected.length+" faixas?"))void loadMusic({action:"batch150",ids:selected,allow})}}>{allow?"Liberar":"Restringir"}</button>)}</div>}
  {data?<>{tracks.map(t=><div key={t.id} className="ma-line"><input type="checkbox" aria-label={"Selecionar "+t.title} checked={selected.includes(t.id)} disabled={busy||selected.length>=50&&!selected.includes(t.id)} onChange={e=>select(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/><p>{t.title} · {t.artist||"Sem artista"}<br/><small>{t.album} · {t.ext} · {bytes(t.bytes)}</small></p><label className="import151">Importar letra<input disabled={busy} aria-label={"Importar letra de "+t.title} type="file" accept=".lrc,.txt" onChange={async e=>{
  const file=e.target.files?.[0];e.target.value="";if(!file)return
@@ -1116,7 +1119,7 @@ function MusicPanel({refresh}:{refresh:number}){
  if(!words.trim()||words.length>24000)return note("Use de 1 a 24 mil caracteres.")
  if(confirm("Substituir a letra de "+t.title+" por esta letra própria ou autorizada?"))void loadMusic({action:"import151",id:t.id,words})
  }}/></label><button disabled={busy} onClick={()=>loadMusic({action:"family",id:t.id,allow:!t.family})}>{t.family?"Retirar da área infantil":"Liberar para crianças"}</button></div>)}</>:<a href={host+"/gestao"} target="_blank" rel="noreferrer">Autorizar o responsável</a>}
- </section>
+ </details></section>
 }
 
 function Diagnostics1100({data}:{data:string}){

@@ -17,6 +17,29 @@
      await q("DELETE FROM Config WHERE Key='PlayProbe:'||?",String(body.id)).run()
      return c.json({ok:true})
    }
+   if(action==='catalogDrive'&&!read){
+    if(!device.owner)return error('Apenas o responsável.',403)
+    const film=body.kind==='play'
+    if(!film&&body.kind!=='music')return error('Catálogo inválido.',400)
+    if(body.covers){
+     if(film||!Array.isArray(body.covers)||body.covers.length>6)return error('Seleção inválida.',400)
+     return c.json((await q("SELECT substr(Key,12) id,Value image FROM Config WHERE Key IN (SELECT 'MusicArt50:'||value FROM json_each(?)) AND length(Value) BETWEEN 4 AND 185000 AND Value LIKE '/9j/%'",JSON.stringify(body.covers)).all()).results)
+    }
+    if(body.edit){
+     const name=String(body.edit.title||'').trim().slice(0,240),id=String(body.id||'')
+     if(!name||!id)return error('Informe o título.',400)
+     if(film)await q("UPDATE Items SET Name=? WHERE Id=? AND Type IN ('Movie','Episode','Series')",name,id).run()
+     else{
+      await q("UPDATE MusicTrack SET meta=json_set(coalesce(meta,'{}'),'$.title',?,'$.artist',?,'$.album',?) WHERE id=?",name,String(body.edit.artist||'').trim().slice(0,180),String(body.edit.album||'').trim().slice(0,180),id).run()
+      await q("INSERT OR REPLACE INTO Config VALUES('MusicRevision30',?)",crypto.randomUUID()).run()
+     }
+     return c.json({ok:true})
+    }
+    const sql=film?
+    "SELECT i.Id id,i.FileId fileId,i.Name title,i.Type kind,i.Size bytes,i.EncryptedName filename,i.DateCreated added,i.PrimaryImageFileId poster,i.TmdbId tmdb,i.ParentIndexNumber season,i.IndexNumber episode,series.Name series,json_extract(i.MediaInfo,'$.tmdb.genres') genres,substr(json_extract(i.MediaInfo,'$.tmdb.releaseDate'),1,4) year,json_extract(i.MediaInfo,'$.tmdb.extra.runtime')*60 duration,json_extract(c.Value,'$.codec') codec,json_extract(c.Value,'$.duration') seconds,l.FolderId root FROM Items i LEFT JOIN Libraries l ON l.Id=i.LibraryId LEFT JOIN Items parent ON parent.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parent.Type='Series' THEN parent.Id ELSE parent.ParentId END AND series.Type='Series' LEFT JOIN Config c ON c.Key='PlayProbe:'||i.Id WHERE i.Type IN ('Movie','Series','Episode') ORDER BY i.Id LIMIT 200 OFFSET ?":
+    "SELECT t.id,t.id fileId,'Music' kind,coalesce(nullif(json_extract(meta,'$.title'),''),t.title) title,coalesce(nullif(json_extract(meta,'$.artist'),''),artist) artist,coalesce(nullif(json_extract(meta,'$.album'),''),album) album,t.folder,t.ext,t.bytes,t.added,json_extract(meta,'$.year') year,json_extract(meta,'$.genre') genres,json_extract(meta,'$.duration') duration,json_extract(meta,'$.picture') picture,json_extract(meta,'$.release') release,json_extract(meta,'$.folderArt') folderArt,json_extract(meta,'$.audio54') signature,(length(coalesce(json_extract(meta,'$.lyrics'),''))>0 OR EXISTS(SELECT 1 FROM Lyrics151 WHERE id=t.id AND length(words)>0)) lyrics FROM MusicTrack t ORDER BY t.id LIMIT 200 OFFSET ?"
+    return c.json({root:film?null:musicRoot,items:(await q(sql,Math.max(0,Math.trunc(Number(body.offset)||0))).all()).results})
+   }
    if(action==='page150'&&!read){
     if(!device.owner)return error('Apenas o responsável.',403)
     const film=body.kind==='play', take=[10,24,25,50,100].includes(Number(body.size))?Number(body.size):25

@@ -19,9 +19,9 @@ const fields = "id,parents,trashed,size,sha256Checksum";
 const gb = (n: number) =>
   (n / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB";
 const target = { target: "_blank", rel: "noopener noreferrer" };
-export async function googleToken() {
+export async function googleToken(manage: "manage" | "inspect" | "upload" = "upload") {
   const provider = new GoogleAuthProvider();
-  provider.addScope("https://www.googleapis.com/auth/drive.file");
+  provider.addScope(manage === "inspect" ? "https://www.googleapis.com/auth/drive.readonly" : manage === "manage" ? "https://www.googleapis.com/auth/drive" : "https://www.googleapis.com/auth/drive.file");
   const result = await reauthenticateWithPopup(auth.currentUser, provider);
   const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
   if (!token) throw Error("Autorize o Google Drive para enviar arquivos.");
