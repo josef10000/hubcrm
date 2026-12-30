@@ -47,6 +47,22 @@ async function record(item, kind, value) {
   if (value != null)
     library.notes.unshift({ item, kind, value, stamp: Date.now() });
 }
+const seekBurstsFluid=new WeakMap()
+function skipFluid(video,delta){
+  if(!Number.isFinite(video.duration))return
+  let burst=seekBurstsFluid.get(video)
+  const clamp=t=>Math.max(0,Math.min(video.duration,t))
+  if(!burst){
+    video.currentTime=clamp(video.currentTime+delta)
+    burst={target:null}
+    seekBurstsFluid.set(video,burst)
+  }else burst.target=clamp((burst.target??video.currentTime)+delta)
+  clearTimeout(burst.timer)
+  burst.timer=setTimeout(()=>{
+    seekBurstsFluid.delete(video)
+    if(burst.target!==null&&video.isConnected&&Number.isFinite(video.duration))video.currentTime=burst.target
+  },110)
+}
 function deck(video, item) {
   video.dataset.item = item.id;
   const box = video.parentElement,
@@ -105,9 +121,8 @@ function deck(video, item) {
   };
   $("#cc").onclick = () =>
     tools.querySelector("[data-action=captions]").click();
-  $("#less").onclick = () =>
-    (video.currentTime = Math.max(0, video.currentTime - 10));
-  $("#plus").onclick = () => (video.currentTime += 10);
+  $("#less").onclick = () => skipFluid(video,-10);
+  $("#plus").onclick = () => skipFluid(video,10);
   $("#central").onclick = () => toggle.click();
   $("#mute").onclick = () => (video.muted = !video.muted);
   $("#vol").oninput = (e) => {

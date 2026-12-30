@@ -585,7 +585,7 @@ async function event12(a, v, b) {
       break
     }
     case "restart12":
-      await record(v, "state12", null);
+      record(v, "state12", null).catch(()=>toast("Não foi possível atualizar o histórico."));
       seek6 = 0;
       channel6 = null;
       play(v);
@@ -740,18 +740,19 @@ window.addEventListener(
   { passive: true },
 );
 function railsFit12() {
-  for (const strip of document.querySelectorAll(".strip12")) {
-    const buttons = strip.parentElement.querySelectorAll(".arrow12");
-    buttons.forEach((b, j) => {
-      b.hidden = strip.scrollWidth <= strip.clientWidth + 1;
-      b.setAttribute(
-        "aria-label",
-        j ? "Próximos títulos" : "Títulos anteriores",
-      );
-    });
-  }
+  const sizes=[...document.querySelectorAll(".strip12")].map(strip=>({
+    buttons:strip.parentElement.querySelectorAll(".arrow12"),
+    hidden:strip.scrollWidth<=strip.clientWidth+1
+  }))
+  for(const {buttons,hidden} of sizes)buttons.forEach((b,j)=>{
+    if(b.hidden!==hidden)b.hidden=hidden
+    if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',j?'Próximos títulos':'Títulos anteriores')
+  })
 }
-window.addEventListener("resize", railsFit12);
+let resizeFrame17
+window.addEventListener("resize",()=>{
+ if(!resizeFrame17)resizeFrame17=requestAnimationFrame(()=>{resizeFrame17=0;railsFit12()})
+});
 document.addEventListener(
   "error",
   (e) => {

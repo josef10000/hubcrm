@@ -309,6 +309,69 @@ function render120(a,v){
  }
 }
 function emptyActions(){return me?.owner&&onlineMode?btn('sync','Sincronizar')+'<a href="https://drive.google.com/drive/folders/1GARfvWQ57skLDRI_ktC7R8AQ3sV0BdjT" target="_blank" rel="noreferrer">Pasta do Drive ↗</a>':btn('retry','Atualizar')}
+// Favorites are a single server record, so flush snapshots in order across tracks.
+let favoriteWriteFluid
+function paintFavoritesFluid(ids){
+ const active=new Set(ids)
+ for(const el of document.querySelectorAll('[data-a=like]')){
+  const liked=active.has(el.dataset.v)
+  if(el.getAttribute('aria-pressed')===String(liked)&&el.classList.contains('liked')===liked)continue
+  el.textContent=liked?'♥':'♡'
+  el.classList.toggle('liked',liked)
+  el.setAttribute('aria-pressed',String(liked))
+ }
+}
+function toggleFavoriteFluid(id,restore=false){
+ const owner=profile,session=state,online=onlineMode,offline=offline2250
+ if(restore&&likes.includes(id))return
+ const before=likes,adding=!likes.includes(id)
+ const job=favoriteWriteFluid?.session===session&&favoriteWriteFluid.owner===owner&&favoriteWriteFluid.online===online?favoriteWriteFluid:{owner,session,online,saved:before}
+ likes=adding?[id,...likes]:likes.filter(x=>x!==id)
+ paintFavoritesFluid(likes)
+ if(navigator.userActivation?.isActive)navigator.vibrate?.(12)
+ const valid=()=>profile===owner&&state===session&&onlineMode===online&&(online||offline===offline2250)
+ if(!adding)undo95('Removida das favoritas.',()=>{if(valid())return toggleFavoriteFluid(id,true)})
+ if(job.promise)return job.promise
+ favoriteWriteFluid=job
+ job.promise=(async()=>{
+  try{
+   while(valid()&&job.saved!==likes){
+    const desired=likes
+    try{
+     if(online)await call('state',{key:'likes',value:desired})
+     else if(offline)await offline(desired,job.saved)
+     else throw Error('Downloads indisponíveis.')
+    }catch(error){
+     if(valid()){
+      likes=job.saved;paintFavoritesFluid(likes)
+      toast('Não foi possível salvar as favoritas. Tente novamente.')
+     }
+     return
+    }
+    if(!valid())return
+    job.saved=session.likes=desired
+   }
+   if(valid()&&online&&likes.length>before.length)auto900()
+  }finally{
+   if(favoriteWriteFluid===job)favoriteWriteFluid=null
+   if(valid()&&view==='likes'&&$('#songs')){
+    const y=scrollY
+    $('#songs').outerHTML=list(tracksFor(likes))
+    window.scrollTo({top:y,behavior:'instant'});window1200()
+   }
+  }
+ })()
+ return job.promise
+}
+function refreshTransportFluid(){
+ const button=$('#transport [data-a=toggle]'),svg=button?.querySelector('svg')
+ if(!svg||!svg.querySelector('path'))return playerUI()
+ const paused=audio.paused
+ svg.querySelector('path').setAttribute('d',paused?'M7 4v16l13-8Z':'M8 5v14M16 5v14')
+ svg.setAttribute('stroke-width',paused?'2':'4')
+ button.ariaLabel=button.title=paused?'Reproduzir':'Pausar'
+ syncMedia()
+}
 async function persist(key,value){
  if(!onlineMode&&key==='likes'&&offline2250)return offline2250(value)
  if(!onlineMode)throw Error('Conecte-se para editar o perfil.')
@@ -354,7 +417,7 @@ function playerUI(){
  if(!privateM&&onlineMode){
  const like=document.createElement('button')
  like.dataset.a='like';like.dataset.v=current.id;like.ariaLabel='Favoritar faixa atual';like.className='fav mini95'
- like.textContent=likes.includes(current.id)?'♥':'♡';$('#transport').append(like)
+ like.setAttribute('aria-pressed',String(likes.includes(current.id)));like.classList.toggle('liked',likes.includes(current.id));like.textContent=likes.includes(current.id)?'♥':'♡';$('#transport').append(like)
  }
  $('#transport').insertAdjacentHTML('beforeend',btn('stage',opts?.vinyl?'Vinil':'Letras e fila','','expand503'))
  document.querySelectorAll('[data-track]').forEach(el=>el.classList.toggle('playing',el.dataset.track===current.id))
@@ -432,12 +495,12 @@ async function begin(n,offset=0,fade=0){
  d.oncanplay=()=>{if(seq===serial)clearTimeout(pocket500.stall)}
  d.onseeked=d.onratechange=()=>{if(seq===serial)updatePosition(true)}
  d.onplaying=()=>{if(seq===serial&&!d.paused){playing500(seq);syncMedia(true)}}
- d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();playerUI()}}
+ d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();refreshTransportFluid()}}
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
  if(!d.ended&&!d.error&&!pocket500.recovering&&pocket500.intent)fault1200('Pausa externa ou do sistema')
  if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75();checkpoint(true)}
- playerUI()
+ refreshTransportFluid()
  }}
  d.onerror=()=>{if(seq===serial){
   lastFault50='Código '+(d.error?.code||0)+' · '+new Date().toLocaleTimeString('pt-BR')
@@ -1036,20 +1099,7 @@ async function act(a,v,b){
  $('#matches').innerHTML=results.map((x,i)=>btn('match',[x.artist,x.title,x.album].filter(Boolean).join(' · '),JSON.stringify([v,i]))).join('')||'Sem resultados.';return
  }
  if(a==='match'){const [id,i]=JSON.parse(v);return edit(byId.get(id),{...byId.get(id),...results[i]})}
- if(a==='like'){
- const after=likes.includes(v)?likes.filter(x=>x!==v):[v,...likes]
- await persist('likes',after);likes=after
- if(after.includes(v))auto900()
- if(navigator.userActivation?.isActive)navigator.vibrate?.(12)
- b.setAttribute('aria-pressed',String(likes.includes(v)))
- b.textContent=likes.includes(v)?'♥':'♡';b.classList.toggle('liked',likes.includes(v));document.querySelectorAll('[data-a=like]').forEach(el=>{if(el.dataset.v===v){el.textContent=b.textContent;el.classList.toggle('liked',likes.includes(v));el.setAttribute('aria-pressed',String(likes.includes(v)))}})
- if(!likes.includes(v))undo95('Removida das favoritas.',async()=>{
- const restored=unique([v,...likes]);await persist('likes',restored);likes=restored
- if(view==='likes')navigate('likes')
- document.querySelectorAll('[data-a=like]').forEach(el=>{if(el.dataset.v===v){el.textContent='♥';el.classList.add('liked');el.setAttribute('aria-pressed','true')}})
- })
- if(view==='likes'&&!likes.includes(v))document.querySelectorAll('main .song').forEach(el=>{if(el.dataset.track===v)el.remove()});return
- }
+ if(a==='like')return toggleFavoriteFluid(v)
  if(a==='addList')return modal('<h2>Escolha uma playlist</h2>'+row(btn('create','Nova playlist',v,'hot')+Object.keys(state).filter(k=>k.startsWith('list-')).map(k=>btn('addTo',state[k].name,JSON.stringify([k,v]))).join('')))
  if(a==='rename')return form('Nome da playlist',field('name','Nome',state[v]?.name||''),async x=>{
  if(!x.name.trim())throw Error('Informe um nome.')
@@ -1070,6 +1120,7 @@ async function act(a,v,b){
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return
+ if(b.dataset.a==='like'){try{await act('like',b.dataset.v,b)}catch(e){toast(e.message)}return}
  b.disabled=true;try{await act(b.dataset.a,b.dataset.v,b)}catch(err){toast(err.message||'Operação indisponível.')}finally{b.disabled=false}
 })
 document.addEventListener('keydown',e=>{

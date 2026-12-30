@@ -93,7 +93,8 @@ function find50(value){
  for(const t of tracks)counts.set(key(t),(counts.get(key(t))||0)+1)
  token(/duplicadas/,t=>counts.get(key(t))>1)
  }
- token(/\bfavoritas?\b/,t=>likes.includes(t.id))
+ const favorites=new Set(likes)
+ token(/\bfavoritas?\b/,t=>favorites.has(t.id))
  token(/nunca ouvi(?:das?)?/,t=>!played.has(t.id))
  token(/sem capa/,t=>!picture50(t)&&!t.release&&t.album!=='Entre Sol e Neon')
  token(/menos de (\d+) min(?:utos)?/, (t,n)=>+t.duration>0&&t.duration<n*60)
@@ -1254,24 +1255,34 @@ function enhance120(a,v){
   const input=$('#filter')
   const genres=counts120(tracks,'genre').slice(0,10)
   append('<section id="explore120">'+row(btn('colors75','Explorar por cor')+btn('flip120','Descobrir uma faixa')+btn('lab95','Décadas e artistas'))+'<div class="genres120">'+genres.map(([g])=>'<button style="--tone:'+hue(g)+'" data-a="subset" data-v="'+esc(JSON.stringify(['genre',g]))+'">'+esc(g)+'</button>').join('')+'</div>'+shelf120(catalogue(),'Álbuns para explorar')+row(counts120(tracks,'artist').slice(0,8).map(([n])=>btn('artist50',n,n)).join(''))+'</section>')
-  const recent=document.createElement('div')
-  recent.className='row'
-  if(!privateM){
-   recent.innerHTML=(saved75('recentSearch')||[]).map(q=>btn('query50',q,q)).join('')
-   $('#explore120').prepend(recent)
-   input.addEventListener('change',()=>{
-    const q=input.value.trim().slice(0,90)
-    if(q)localStorage.setItem(journalKey75('recentSearch'),JSON.stringify(unique([q,...(saved75('recentSearch')||[])]).slice(0,6)))
-   })
-  }
   const run=input.oninput
-  input.oninput=()=>{
+  const artists=unique(tracks.map(t=>t.artist).filter(Boolean)).map(name=>[name,clean50(name)])
+  let timer
+  function render(){
+   if(!input.isConnected)return
    run()
-   const term=clean50(input.value.trim());$('#explore120').hidden=!!term;const categories=main.querySelector('[data-a=group]')?.parentElement;if(categories)categories.hidden=!!term
+   const term=clean50(input.value.trim())
+   $('#explore120').hidden=!!term
+   const categories=main.querySelector('[data-a=group]')?.parentElement
+   if(categories)categories.hidden=!!term
    if(!term)return
-   const matches=unique(tracks.map(t=>t.artist).filter(n=>n&&clean50(n).includes(term))).slice(0,5)
-   $('#results').insertAdjacentHTML('afterbegin',row(matches.map(n=>btn('artist50',n,n)).join('')+Object.keys(state).filter(k=>k.startsWith('list-')&&clean50(state[k].name).includes(term)).slice(0,5).map(k=>btn('collection',state[k].name,k)).join('')))
+   const matches=[]
+   for(const [name,key] of artists)if(key.includes(term)){
+    matches.push(btn('artist50',name,name))
+    if(matches.length===5)break
+   }
+   if(matches.length)$('#results').insertAdjacentHTML('afterbegin',row(matches.join('')))
   }
+  input.oninput=e=>{
+   clearTimeout(timer)
+   if(e?.isComposing)return
+   if(e&&input.value&&tracks.length>360)timer=setTimeout(render,85)
+   else render()
+  }
+  input.addEventListener('change',()=>{
+   const value=input.value.trim().slice(0,80)
+   if(value)store700('search6000',unique([value,...(read700('search6000')||[])]).slice(0,4))
+  })
  }
  if(a==='storage95'){
   const bytes=tracks.reduce((n,t)=>n+(+t.bytes||0),0)
@@ -3346,8 +3357,8 @@ async function open2250(files,get,put,cache){
   if(ids.length)state[k]={name:v.name,ids}
  }
  likes=(saved.likes||[]).filter(id=>valid.has(id))
- const update=async value=>{
-  const old=new Set(likes),next=new Set(value)
+ const update=async (value,baseline=likes)=>{
+  const old=new Set(baseline),next=new Set(value)
   const changed=[...valid].filter(id=>old.has(id)!==next.has(id))
   const run=async()=>{
    if(offline2250!==update||onlineMode||!await cache.match('/_index'))throw Error('Abra os downloads novamente.')
@@ -3881,7 +3892,8 @@ function backup4000(){
    if(Number.isFinite(delay))shifts.push([id,delay])
   }
  }
- return {format:'symples-5000',values,audio,identity:saved75('identity'),shifts}
+ const identity=saved75('identity')
+ return {format:'symples-5000',values,audio,identity:typeof identity?.name==='string'?identity:null,shifts}
 }
 function validate4000(data){
  const fail=()=>{throw Error('Arquivo de preferências inválido ou incompatível.')}

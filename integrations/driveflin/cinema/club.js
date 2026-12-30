@@ -84,37 +84,66 @@ async function changeQueue17(i, status) {
     pending17.delete(key);
   }
 }
-async function like17(id) {
-  const source = library,
-    i = source.items.find((i) => i.id === id),
-    key = "like" + id;
-  if (!i || pending17.has(key)) return;
-  pending17.add(key);
-  try {
-    const liked = !i.liked;
-    await api("like", { profile: profile.id, id, liked });
-    if (source !== library) return;
-    i.liked = liked;
-    const like = $(".hero [data-action=like]");
-    if (like?.dataset.value === id) {
-      like.textContent = liked ? "✓ Na minha lista" : "+ Minha lista";
-      reflect12();
-    }
-    reconcile17(
-      "Minha lista",
-      source.items.filter((i) => i.liked).slice(0, 12),
-    );
-    if (screen === "liked" && !liked && !$("#search")?.value) {
-      for (const el of main.querySelectorAll(".tile"))
-        if (el.dataset.value === id) el.remove();
-      if (!main.querySelector(".tile"))
-        $("#content").innerHTML =
-          "<p>Use + Minha lista para guardar seus favoritos.</p>";
-    }
-    toast(liked ? "Adicionado à sua lista" : "Removido da sua lista");
-  } finally {
-    pending17.delete(key);
+// Serialize writes per movie. The last tap wins even on a slow connection.
+const movieWrites17=new WeakMap()
+function markMovie17(item,liked){
+  item.liked=liked
+  for(const el of document.querySelectorAll('.hero [data-action=like]')){
+    if(el.dataset.value!==item.id)continue
+    const text=liked?'✓ Na minha lista':'+ Minha lista'
+    const span=el.querySelector('span')||document.createElement('span')
+    span.textContent=text
+    if(!span.parentNode)el.replaceChildren(span)
+    el.setAttribute('aria-pressed',String(liked))
+    el.setAttribute('aria-label',text)
   }
+}
+function renderList17(source,item,settled=true){
+  const rails=$('#rails12')
+  const anchor=rails&&[...rails.children].find(n=>n.dataset.rail!=='Minha lista'&&n.getBoundingClientRect().bottom>0)
+  const top=anchor?.getBoundingClientRect().top
+  reconcile17('Minha lista',source.items.filter(t=>t.liked).slice(0,12))
+  if(anchor?.isConnected&&scrollY>0){
+    const dy=anchor.getBoundingClientRect().top-top
+    if(dy)window.scrollBy({top:dy,behavior:'instant'})
+  }
+  if(settled&&screen==='liked'&&!item.liked&&!$('#search')?.value){
+    for(const el of main.querySelectorAll('.tile'))if(el.dataset.value===item.id)el.remove()
+    if(!main.querySelector('.tile')&&$('#content'))$('#content').innerHTML='<p>Use + Minha lista para guardar seus favoritos.</p>'
+  }
+}
+async function like17(id){
+  const source=library,owner=profile,item=source.items.find(t=>t.id===id)
+  if(!item)return
+  const running=movieWrites17.get(item)
+  const job=running||{saved:!!item.liked}
+  markMovie17(item,!item.liked)
+  renderList17(source,item,false)
+  if(!$(".hero [data-action=like]")||$(".hero [data-action=like]").dataset.value!==id)toast(item.liked?'Adicionando à sua lista…':'Removendo da sua lista…')
+  if(running)return running.promise
+  movieWrites17.set(item,job)
+  job.promise=(async()=>{
+    try{
+      while(job.saved!==item.liked){
+        const wanted=item.liked
+        try{
+          await api('like',{profile:owner.id,id,liked:wanted})
+        }catch(error){
+          if(profile===owner&&library===source){
+            markMovie17(item,job.saved)
+            renderList17(source,item)
+            toast('Não foi possível salvar a lista. Tente novamente.')
+          }
+          return
+        }
+        if(profile!==owner||library!==source)return
+        job.saved=wanted
+      }
+      if(screen==='liked')renderList17(source,item)
+      toast(item.liked?'Adicionado à sua lista':'Removido da sua lista')
+    }finally{movieWrites17.delete(item)}
+  })()
+  return job.promise
 }
 function swapStage17(host) {
   const old = host.querySelector(".hero");

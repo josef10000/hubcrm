@@ -339,16 +339,32 @@ function transport(video) {
       toast("Use o botão de tela cheia do navegador.");
     }
   };
-  slider.oninput = () => {
-    if (Number.isFinite(video.duration))
-      video.currentTime = (video.duration * slider.value) / 1000;
-  };
+  let previewTime=null,seekTimer
+  function commitSeek(){
+    clearTimeout(seekTimer)
+    if(previewTime!==null&&video.isConnected&&Number.isFinite(video.duration)){
+      video.currentTime=Math.min(video.duration,previewTime)
+    }
+    previewTime=null
+  }
+  slider.oninput=()=>{
+    if(!Number.isFinite(video.duration))return
+    previewTime=video.duration*slider.value/1000
+    at.textContent=stamp(previewTime)
+    clearTimeout(seekTimer)
+    seekTimer=setTimeout(commitSeek,160)
+  }
+  slider.onchange=commitSeek
+  slider.onpointercancel=commitSeek
   video.addEventListener("timeupdate", () => {
-    if (!Number.isFinite(video.duration) || !video.duration) return;
+    if (previewTime!==null||!Number.isFinite(video.duration)||!video.duration) return;
     const fraction = video.currentTime / video.duration;
-    at.textContent = stamp(video.currentTime);
-    end.textContent = stamp(video.duration);
-    slider.value = Math.round(1000 * fraction);
+    const elapsed=stamp(video.currentTime),duration=stamp(video.duration)
+    if(at.textContent!==elapsed)at.textContent=elapsed
+    if(end.textContent!==duration)end.textContent=duration
+    const progress=Math.round(1000*fraction)
+    if(+slider.value!==progress)slider.value=progress
+    if(document.hidden||video.seeking)return
     const bin = Math.floor(fraction * 90);
     if (video.readyState >= 2 && !frames.has(bin)) {
       const frame = document.createElement("canvas");
@@ -1054,7 +1070,9 @@ function home(type = "home") {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
-  $("#search").oninput = (e) => {
+  let searchTimerFluid
+  const renderSearchFluid = (e) => {
+    if(!e.target.isConnected)return
     document.body.classList.toggle(
       "immersive",
       !e.target.value && screen === "home",
@@ -1067,6 +1085,12 @@ function home(type = "home") {
       $("#content").innerHTML = type==="home"&&list.length?landing(list.filter(i=>rating(i)!=="never")):content;
       start12();
     } else pages9(results);
+  };
+  $("#search").oninput=e=>{
+    clearTimeout(searchTimerFluid)
+    if(e.isComposing)return
+    if(e.type==='input'&&e.target.value&&list.length>180)searchTimerFluid=setTimeout(()=>renderSearchFluid(e),80)
+    else renderSearchFluid(e)
   };
 }
 function detail(id) {
@@ -1363,7 +1387,7 @@ document.addEventListener("click", async (e) => {
     if (["home", "liked", "wish"].includes(a)) home(a);
     if (["home", "profiles", "liked", "wish"].includes(a)) search9 = null;
     if (a === "play") {
-      if (noteFor(v, "state12")) await record(v, "state12", null);
+      if (noteFor(v, "state12")) record(v, "state12", null).catch(()=>toast("Não foi possível atualizar o histórico."));
       channel6 = null;
       history.pushState({ cinema: "player", id: v }, "", location.pathname);
       play(v);

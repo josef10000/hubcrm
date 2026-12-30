@@ -881,10 +881,10 @@ function cinema900(v, i) {
           v.currentTime = Math.max(0, Math.min(v.duration, s));
       };
       const cmd = {
-        arrowleft: () => jump(v.currentTime - 5),
-        arrowright: () => jump(v.currentTime + 5),
-        j: () => jump(v.currentTime - 10),
-        l: () => jump(v.currentTime + 10),
+        arrowleft: () => skipFluid(v,-5),
+        arrowright: () => skipFluid(v,+5),
+        j: () => skipFluid(v,-10),
+        l: () => skipFluid(v,+10),
         c: () => captions900(v),
         p: () => $("[data-action=pip]")?.click(),
         s: () => $("#saveScene")?.click(),
