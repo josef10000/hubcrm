@@ -810,7 +810,7 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
 .home50 .feature50 small{color:#dbccc4;font-size:11px;font-weight:550;letter-spacing:.13em;text-transform:uppercase}
 .home50 .feature50 p{color:#dedade;margin:0 0 22px}
 .home50 .feature50 .row button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:30px;padding:12px 18px;font-size:14px;font-weight:600}
-.home50 .feature50 .row button:before{content:"";width:15px;height:15px;background:currentColor}
+.home50 .feature50 .row button[data-a=flow]:before{content:"";width:15px;height:15px;background:currentColor}
 .home50 .feature50 [data-a=flow]:before{clip-path:polygon(24% 6%,94% 50%,24% 94%)}
 .home50 .feature50 [data-a=dj50]:before{clip-path:polygon(0 23%,28% 23%,28% 9%,40% 9%,40% 23%,100% 23%,100% 34%,40% 34%,40% 49%,28% 49%,28% 34%,0 34%,0 66%,60% 66%,60% 52%,72% 52%,72% 66%,100% 66%,100% 77%,72% 77%,72% 91%,60% 91%,60% 77%,0 77%)}
 .home50 .feature50 [data-a=karaoke200]:before{mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='7' width='6' height='12' rx='3'/%3E%3Cpath d='M4 8a6 6 0 0 0 12 0M10 14v5M6 19h8' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -1397,4 +1397,37 @@ dialog.stage.cinema6000[open]{background:radial-gradient(ellipse at 23% 45%,hsl(
 @media(max-width:760px){
  footer:not([hidden]){background-image:linear-gradient(90deg,currentColor var(--progress6000,0%),transparent 0)!important;background-size:100% 2px!important;background-repeat:no-repeat!important}
  .mix6000 button{flex-basis:min(72vw,248px)}
+}
+
+.feature50 .row button svg,.socialItems svg{flex:none;pointer-events:none}
+dialog.socialPanel{width:min(410px,100%);padding:16px 14px max(18px,env(safe-area-inset-bottom));border-radius:24px}
+dialog.socialPanel .head75{margin:0;padding:0 6px 12px;border:0;background:none}
+dialog.socialPanel .head75 h2{font-size:21px}
+dialog.socialPanel .head75 .close{width:36px;height:36px;min-height:36px;min-width:36px}
+.socialItems{display:grid;gap:3px}
+dialog.socialPanel .socialItems button{display:grid;grid-template-columns:40px 1fr 18px;gap:12px;align-items:center;text-align:left;border:0;padding:11px 10px;border-radius:15px;background:transparent;font-size:15px;transition:background .15s}
+.socialItems button span:first-child{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;color:var(--tone);background:color-mix(in srgb,currentColor 12%,transparent)}
+.socialItems button:nth-child(1){--tone:#ff947d}
+.socialItems button:nth-child(2){--tone:#b8a0ff}
+.socialItems button:nth-child(3){--tone:#ff91bb}
+.socialItems button:nth-child(4){--tone:#6edacb}
+.socialItems button small{display:block;font-size:12.5px;font-weight:400;opacity:.72;margin-top:3px;white-space:normal}
+.socialItems button>svg{opacity:.5}
+dialog.socialPanel .socialItems button:is(:hover,:focus-visible,:active){background:color-mix(in srgb,currentColor 7%,transparent)}
+@media(max-width:440px){
+ dialog.socialPanel{border-radius:24px 24px 0 0}
+ .home50 .feature50 .row button:has(svg){gap:5px;padding-inline:10px}
+}
+dialog.socialPanel .head75{padding-top:16px}
+@media(max-width:600px){
+ .home50 .feature50>div:first-child:has(.row [data-a=together6000]){max-width:100%!important;width:100%}
+ .home50 .feature50>div:first-child>:is(h1,p,small){max-width:60%}
+ .home50 .feature50 .row:has([data-a=together6000]){position:relative;z-index:2;gap:4px}
+}
+@media(max-width:600px){
+ .home50 .feature50:has([data-a=together6000]) .sleeve50{top:14%;bottom:auto;align-self:start;margin-top:0;width:min(24%,92px);margin-right:11%}
+}
+@media(max-width:375px){
+ .home50 .feature50 .row:has([data-a=together6000]) button{padding-inline:6px!important;gap:3px!important;font-size:11px!important}
+ .home50 .feature50 .row button svg{width:15px}
 }

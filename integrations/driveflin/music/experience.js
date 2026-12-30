@@ -50,6 +50,32 @@ const albumKey50=t=>JSON.stringify([t.albumArtist||t.artist||'',t.album||'Single
 function filters503(){
  return '<div class="filters503">'+btn('home','Tudo','','active50')+btn('records','Álbuns')+btn('lists','Playlists')+btn('radio','Rádio')+'</div>'
 }
+function socialIcon6000(key){
+ const paths={
+  mix2000:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  together6000:'M5 8a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M2 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1',
+  karaoke200:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-3 0h6',
+  room1200:'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
+  blend50:'M2 6h3c6 0 8 12 14 12h3m-3-3 3 3-3 3M2 18h3q2 0 4-2m6-8q2-2 4-2h3m-3-3 3 3-3 3',
+  connect50:'M11 16H3V4h17v3M7 20h4M9 16v4M15 10h7v11h-7Z',
+  next:'M9 6l6 6-6 6'
+ }
+ return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>'
+}
+function homeButton6000(action,label){
+ return '<button data-a="'+action+'" data-v="">'+socialIcon6000(action)+label+'</button>'
+}
+function togetherPanel6000(){
+ const items=[
+  ['karaoke200','Karaokê','Crie uma sala ou entre para cantar'],
+  ['room1200','Sala e convites','Convide amigos para ouvir com você'],
+  ['blend50','Mix em dupla','Misture os gostos de dois perfis'],
+  ['connect50','Connect','Controle a música em outro aparelho']
+ ]
+ return modal('<h2>Juntos</h2><div class="socialItems">'+items.map(([action,title,hint])=>
+  '<button data-a="'+action+'" data-v=""><span>'+socialIcon6000(action)+'</span><span>'+title+'<small>'+hint+'</small></span>'+socialIcon6000('next')+'</button>'
+ ).join('')+'</div>','socialPanel')
+}
 function home50(){
  if(!tracks.length)return hero('SYMPLES MUSIC','Sua biblioteca','Adicione músicas ao Drive e sincronize para começar.',emptyActions())
  const dynamic=!privateM&&!read700('fixed6000')&&(historyM.length||likes.length)
@@ -68,7 +94,7 @@ function home50(){
  const news=listened.length?listened:tracks.filter(t=>!used.has(t.id)).slice(0,6)
  const quick=suggestions.map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
  return '<div class="home50"><div hidden></div>'+
- '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  '+esc((profile.name||'Music').slice(0,22))+'</small><h1>Seu som, agora</h1><p>'+esc(unique([featured.artist,...tracks.map(t=>t.artist)].filter(Boolean)).slice(0,2).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+btn('mix2000','Personalizar')+(onlineMode?btn('together6000','Juntos'):''))+'</div>'+hero152(featured)+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
+ '<section class="feature50"><div><small>'+(hour400<6?'Madrugada':hour400<12?'Bom dia':hour400<18?'Boa tarde':'Boa noite')+'  /  '+esc((profile.name||'Music').slice(0,22))+'</small><h1>Seu som, agora</h1><p>'+esc(unique([featured.artist,...tracks.map(t=>t.artist)].filter(Boolean)).slice(0,2).join('   ·   '))+'</p>'+row(btn('flow','Ouvir mix','','hot')+homeButton6000('mix2000','Personalizar')+(onlineMode?homeButton6000('together6000','Juntos'):''))+'</div>'+hero152(featured)+'<button class="sleeve50"  data-a="album30" aria-label="Abrir disco em destaque" data-v="'+esc(albumKey50(featured))+'">'+cover(featured)+'</button></section>'+
  (quick?'<div class="quick50"><div class="heading50"><h2>Para ouvir agora</h2>'+btn('records','Ver tudo')+'</div>'+quick+'</div>':'')+(news.length?'<div class="heading50"><h2>'+(listened.length?'Tocadas recentemente':'Novidades')+'</h2>'+btn(listened.length?'recent':'all','Ver tudo')+'</div>'+list(news):'')+
  '<h2>Feito para você</h2>'+mixes6000(plan)+row(btn('likes','♡ Favoritas')+(privateM?btn('never','Para descobrir'):'')+btn('blind50','Escuta às cegas'))+shelf60()+'</div>'
 }
@@ -4194,7 +4220,7 @@ function mixes6000(plan){
  }).join('')+'</div>'
 }
 function actions6000(a,v,b){
- if(a==='together6000')return modal('<h2>Juntos</h2>'+row(btn('karaoke200','Karaokê')+btn('room1200','Sala e convites')+btn('blend50','Mix em dupla')+btn('connect50','Connect')))
+ if(a==='together6000')return togetherPanel6000()
  if(a==='fixed6000'){store700('fixed6000',!read700('fixed6000'));close();return navigate('home')}
  if(a==='preview6000'){
   const items=smart6000(v).slice(0,30)
