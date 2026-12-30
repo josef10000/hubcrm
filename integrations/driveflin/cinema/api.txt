@@ -221,12 +221,12 @@ app.use("/cinema/*", async (c) => {
     if(body.cmd){
       const cmd=String(body.cmd),n=Number(body.n||0)
       if(['sound','track','delay'].includes(cmd)&&(!Number.isInteger(n)||n<0||n>1))return error('Comando inválido');
-      if(!['sound','track','delay','play','pause','seek','vol','cc','next','pick','queue','rate','jump','dequeue'].includes(cmd)||!Number.isFinite(n)||n<0||n>86400||
-        (['pick','queue'].includes(cmd)&&(!Number.isInteger(n)||!choices[n]))||
+      if(!['sound','track','delay','play','pause','seek','vol','cc','next','pick','vote','queue','rate','jump','dequeue'].includes(cmd)||!Number.isFinite(n)||n<0||n>86400||
+        (['pick','vote','queue'].includes(cmd)&&(!Number.isInteger(n)||!choices[n]))||
         (cmd==='dequeue'&&(!Number.isInteger(n)||n>=50))||(cmd==='jump'&&![0,1].includes(n))||(cmd==='vol'&&n>1)||(cmd==='rate'&&![.75,1,1.25,1.5,2].includes(n)))return error("Comando inválido.")
       const hits=await q("INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",'phone:'+room.id+':'+Math.floor(now/60000),now+120000).first<number>('n')
       if(Number(hits)>90)return error("Aguarde um instante.",429)
-      const done=await q("UPDATE PlayRoom900 SET commands=json_insert(commands,'$[#]',json(?)) WHERE id=? AND json_array_length(commands)<20",JSON.stringify({cmd,n}),room.id).run()
+      const done=await q("UPDATE PlayRoom900 SET commands=json_insert(commands,'$[#]',json(?)) WHERE id=? AND json_array_length(commands)<20",JSON.stringify({cmd,n,...(cmd==="vote"?{voter:await cinemaHash(room.id+":"+String(body.voter||"").slice(0,64))}:{})}),room.id).run()
       if(!done.meta.changes)return error("A tela ainda não recebeu seus comandos.",409)
     }
     const {name,time,duration,paused,volume,rate,stamp,lineup}=JSON.parse(room.state)
@@ -965,7 +965,7 @@ app.use("/cinema/*", async (c) => {
         );
       const age = (await limits(p))?.age ?? 18;
       const rows = await q(
-        "SELECT i.Id id,(SELECT json_extract(Value,'$.codec') FROM Config WHERE Key='PlayProbe:'||i.Id) audioCodec,i.TmdbId tmdbId,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name,i.Id LIMIT ? OFFSET ?",
+        "SELECT i.Id id,(SELECT json_extract(Value,'$.codec') FROM Config WHERE Key='PlayProbe:'||i.Id) audioCodec,i.TmdbId tmdbId,series.Name series,i.Name title,i.Type kind,COALESCE(NULLIF(i.Overview,''),series.Overview) info,COALESCE(i.PrimaryImageFileId,series.PrimaryImageFileId) poster,COALESCE(i.BackdropImageFileId,series.BackdropImageFileId) backdrop,COALESCE(json_extract(CASE WHEN json_valid(series.MediaInfo) THEN series.MediaInfo END,'$.tmdb'),json_extract(CASE WHEN json_valid(i.MediaInfo) THEN i.MediaInfo END,'$.tmdb')) metadata,i.ParentId parent,i.LibraryId library,i.ParentIndexNumber season,i.IndexNumber episode,i.DateCreated added,i.Size bytes,s.liked,s.position,s.duration,s.updated FROM Items i LEFT JOIN Items parentItem ON parentItem.Id=i.ParentId LEFT JOIN Items series ON series.Id=CASE WHEN parentItem.Type='Series' THEN parentItem.Id ELSE parentItem.ParentId END AND series.Type='Series' LEFT JOIN CinemaState s ON i.Id=s.item AND s.profile=? WHERE i.Type IN ('Movie','Episode') AND i.FileId IS NOT NULL AND (?=0 OR i.Id IN (SELECT id FROM CinemaFamily)) ORDER BY i.DateCreated DESC,i.Name,i.Id LIMIT ? OFFSET ?",
         p,
         access.kids || 0,paging?100:-1,offset,
       ).all();

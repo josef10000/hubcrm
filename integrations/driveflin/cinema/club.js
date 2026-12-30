@@ -670,13 +670,16 @@ function subtitles17(video, id, apply) {
     return r;
   }
   let menu, names, currentName;
-  function select(track) {
+  const rememberKey=pref("captions2000-"+id)
+  function select(track,quiet=false) {
+    if(!opts(profile).private)localStorage.setItem(rememberKey,track===local?.track&&track?currentName:"")
     for (const t of tracks()) t.mode = t === track ? "showing" : "disabled";
     render();
+    if(quiet)return;
     menu?.close();
     toast(track ? "Legenda ativada" : "Legendas desligadas");
   }
-  async function choose(name) {
+  async function choose(name,quiet=false) {
     if (pending || disposed) return;
     if (local && currentName === name) return select(local.track);
     pending = true;
@@ -685,7 +688,7 @@ function subtitles17(video, id, apply) {
     let next;
     try {
       const raw = (await prepare(name)).replace(/^\uFEFF/,"").replace(/\r/g,"").trim();
-      if (disposed || !d.open) return;
+      if (disposed || (quiet?menu?.open:!d?.open)) return;
       const text = raw.startsWith("WEBVTT") ? raw : "WEBVTT\n\n" + raw.replace(/(\d+:\d+:\d+),(\d{3})/g,"$1.$2");
       next = document.createElement("track");
       next.kind = "subtitles";
@@ -697,15 +700,15 @@ function subtitles17(video, id, apply) {
         video.append(next);
         next.track.mode = "hidden";
       });
-      if (disposed || !d.open) return;
+      if (disposed || (quiet?menu?.open:!d?.open)) return;
       if (!next.track.cues?.length) throw Error();
       remove();
       local = next;
       currentName = name;
-      select(local.track);
+      select(local.track,quiet);
       apply();
     } catch {
-      if (!disposed && d.open) d.querySelector("output").textContent = "Falha ao abrir esta legenda. Tente novamente.";
+      if (!disposed && d?.open) d.querySelector("output").textContent = "Falha ao abrir esta legenda. Tente novamente.";
     } finally {
       if (next && next !== local) {
         next.remove();
@@ -749,6 +752,8 @@ function subtitles17(video, id, apply) {
     failure=false;
     try {
       names=await (await load("list")).json();
+      const saved=opts(profile).private?null:localStorage.getItem(rememberKey)
+      if(saved&&names.includes(saved)&&!disposed&&!menu&&!enabled())await choose(saved,true)
       for (const name of names) {
         if (disposed) return;
         inferred.set(name,detect(await prepare(name)||""));
@@ -783,7 +788,7 @@ function subtitles17(video, id, apply) {
       choices.push([language(t.language)||language(t.label)||unknown,t.mode==="showing",()=>select(t)]);
     for(const name of names||[]){
       const tag=name.match(/\.([a-z]{2,3}(?:[-_][a-z]{2})?)(?:\.forced)?\.(srt|vtt)$/i)?.[1];
-      const label=language(tag)||inferred.get(name)||unknown;
+      const label=(language(tag)||inferred.get(name)||unknown)+(/(?:^|[._ -])(?:forced|for[cç]ad[ao]s?)(?:[._ -]|$)/i.test(name)?" · Forçada":"");
       choices.push([label,currentName===name && local?.track.mode==="showing",()=>choose(name)]);
     }
     rows(subs,choices);
@@ -811,6 +816,7 @@ function subtitles17(video, id, apply) {
     if (menu?.open) return menu.close();
     menu=dialog('<div class="ccColumns"><section><h3>Áudio</h3><div class="soundList"></div></section><section><h3>Legendas</h3><div class="ccList"></div><output aria-live="polite"></output></section></div>');
     menu.classList.add("ccOptions");
+    cueStyle2000(video,id,menu);
     menu.setAttribute("aria-label","Áudio e legendas");
     refreshSheet();
     if(failure)preload();

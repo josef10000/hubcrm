@@ -539,6 +539,8 @@ function enhance(video, item) {
     }
   };
   function apply() {
+    const ms=Number(setting12('delay2000-'+item.id))||0
+    if(ms)adjustCues2000(video,ms)
     video.style.setProperty(
       "--cue",
       (cfg32("cc32-"+item.id).cue || localStorage.getItem(pref("cue"))) || "#fff",
@@ -980,6 +982,7 @@ function home(type = "home") {
       "</div>",
     links(),
   );
+  if(type==="home"&&!library.failed)notifyWishes2000()
   if(library.loading||library.failed){
     const hint=document.createElement('div');hint.id='loading25';hint.setAttribute('role','status')
     hint.textContent=library.loading?'Atualizando catálogo…':'Catálogo parcial. '
@@ -1078,6 +1081,7 @@ function play(id) {
   document.body.classList.add("watch6");
   enhance(video, item);
   deck(video, item);
+  comfort2000(video,item);
   player9(video, item);
   player12(video, item);
   player17(video, item);controls25(video,item);cinema900(video,item);sound930(video,item);
@@ -1306,6 +1310,7 @@ document.addEventListener("click", async (e) => {
       await refresh();
       home();
     }
+    if(a==="wish2000"&&!profile.kids)return wishes2000()
     if (["home", "liked", "wish"].includes(a)) home(a);
     if (["home", "profiles", "liked", "wish"].includes(a)) search9 = null;
     if (a === "play") {

@@ -165,7 +165,7 @@ function deck(video, item) {
     if (performance.now() - lastTap < 320) {
       clearTimeout(tap);
       lastTap = 0;
-      if (e.pointerType === "touch")
+      if (e.pointerType === "touch" || Math.abs(e.clientX-innerWidth/2)>innerWidth/6)
         (e.clientX < innerWidth / 2 ? $("#less") : $("#plus")).click();
       else full.click();
     } else {
@@ -225,24 +225,27 @@ function deck(video, item) {
       toast("Áudio noturno indisponível neste aparelho.");
     }
   };
-  $("#glow").onclick = () => {
-    if (light) {
-      clearInterval(light);
-      light = null;
-      box.style.boxShadow = "";
-      return;
-    }
-    const c = document.createElement("canvas");
-    c.width = c.height = 1;
-    const pen = c.getContext("2d", { willReadFrequently: true });
-    light = setInterval(() => {
-      if (document.hidden || video.readyState < 2) return;
-      pen.drawImage(video, 0, 0, 1, 1);
-      const [r, g, b] = pen.getImageData(0, 0, 1, 1).data;
-      box.style.boxShadow =
-        "0 0 110px 28px rgb(" + r + " " + g + " " + b + " / .65)";
-    }, 700);
-  };
+  const ambientButton=$("#glow")
+  function ambientLevel(level){
+    clearInterval(light);box.style.boxShadow=""
+    ambientButton.textContent="Luz ambiente · "+["Desligada","Suave","Cinema"][level]
+    if(!level)return
+    const c=document.createElement("canvas");c.width=4;c.height=2
+    const pen=c.getContext("2d",{willReadFrequently:true})
+    light=setInterval(()=>{
+      if(!video.isConnected){clearInterval(light);return}
+      if(document.hidden||video.paused||video.readyState<2||video.seeking)return
+      try{
+        pen.drawImage(video,0,0,4,2)
+        const pixels=pen.getImageData(0,0,4,2).data
+        const glow=(i,x)=>x+"px 0 120px 40px rgba("+[0,1,2].map(k=>(pixels[i+k]+pixels[i+16+k])>>1).join(",")+","+(level===1?.28:.64)+")"
+        box.style.boxShadow=glow(0,-36)+","+glow(12,36)
+      }catch{ambientLevel(0)}
+    },850)
+  }
+  let level=Number(setting12("ambient2000"))||0
+  ambientLevel(level)
+  ambientButton.onclick=()=>{level=(level+1)%3;localStorage.setItem(pref("ambient2000"),level);ambientLevel(level)}
   $("#saveScene").onclick = () => {
     const time = Math.floor(video.currentTime),
       d = dialog(
@@ -666,6 +669,7 @@ async function discover(mode = "trending", term = "", ref = "", page = 1) {
   try {
     const d = await api("discover", { mode, term, ref, page });
     if (!target.isConnected) return;
+    if(mode==="collection")d.results.sort((a,b)=>String(a.date||"9999").localeCompare(b.date||"9999"))
     results6 = d.results;
     target.innerHTML =
       '<div class="grid">' +
@@ -699,6 +703,12 @@ async function discover(mode = "trending", term = "", ref = "", page = 1) {
       (page > 1 ? button("prior6", "Anterior") : "") +
       (page < Math.min(100, d.pages) ? button("after6", "Próxima") : "") +
       "</div>";
+    if(mode==="collection"&&d.results.length){
+      const ownedCount=d.results.filter(owned).length
+      const summary=document.createElement("p")
+      summary.textContent=term+" · "+ownedCount+" no acervo · "+(d.results.length-ownedCount)+" faltando · ordem de lançamento"
+      target.prepend(summary)
+    }
     if (!d.results.length) target.textContent = "Nenhum resultado encontrado.";
     target.onclick = (e) => {
       const a = e.target.closest("button")?.dataset.action;
@@ -735,7 +745,7 @@ function openRemote(x) {
       (requested(x)
         ? "Pedido enviado"
         : '<button class="hot" id="order6">Solicitar</button>') +
-      '<button id="later6">Lista de desejos</button></div></div>',
+      '<button id="later6">Quero assistir</button></div></div>',
   );
   if ($("#order6"))
     $("#order6").onclick = async () => {
@@ -752,7 +762,7 @@ function openRemote(x) {
   $("#later6").onclick = async () => {
     await record(key, "later", remoteTitle(x) + " · " + (x.date || "sem data"));
     d.close();
-    toast("Adicionado ao calendário.");
+    toast("Salvo em Quero assistir.");
   };
 }
 function diary() {

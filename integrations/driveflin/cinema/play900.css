@@ -590,3 +590,31 @@ html body dialog.ccOptions section button[aria-pressed=true] {background:#ffffff
 html body dialog.ccOptions .ccColumns section {margin:0;padding:0;min-height:0}
 html body dialog.ccOptions[open] {padding-top:42px}
 html body dialog.ccOptions .close:focus:not(:focus-visible) {outline:none}
+
+/* Cinema · controls kept inside the player, safe in fullscreen */
+.deck .feedback2000{position:absolute;top:21%;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;background:#0a0b10d9;border-radius:22px;color:#fff;font:600 14px system-ui;padding:10px 18px;white-space:nowrap}
+.deck .feedback2000[hidden]{display:none}
+.deck video::cue,.sample2000{font-family:var(--face2000,system-ui);background-color:var(--plate2000,rgba(0,0,0,.4));text-shadow:var(--shade2000,0 2px 4px black)}
+.caption2000{border-top:1px solid #ffffff18;margin:14px 0 0;padding:12px 4px;font-size:14px}
+.caption2000 summary{color:#cccdd6;cursor:pointer}
+.caption2000 label,.wish2000{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.caption2000 :is(input,select){max-width:50%;accent-color:var(--coral,#ff795c)}
+.sample2000{text-align:center;color:white;margin:16px auto;padding:12px;border-radius:10px;font-size:18px}
+.wish2000+.wish2000{border-top:1px solid #ffffff12}
+.wish2000 .row900{flex:1;text-align:left}
+.pass2000{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:4px 15px;margin:6px 0 16px;padding:12px;background:linear-gradient(115deg,#ff785422,#ffffff06);border-radius:16px}
+.pass2000 img{width:54px;height:78px;object-fit:cover;grid-row:span 2;border-radius:7px}
+.pass2000 time{font-size:12px;color:#c0c0ca}
+.tile .art .preview2000{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;background:black}
+#choices900>div:has([data-vote2000]){display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px}
+#choices900 [data-vote2000]{width:auto;min-width:56px}
+@media(prefers-reduced-motion:no-preference){
+ .deck{transition:box-shadow .75s ease}
+ #feature12 .hero>img.poster{animation:develop2000 .55s ease-out}
+ @keyframes develop2000{from{opacity:.2;transform:scale(1.015)}}
+}
+@media(min-aspect-ratio:21/9) and (min-width:1600px){#feature12 .hero{min-height:68vh}#feature12 .hero>img.poster{object-position:center 36%}}
+.filter2000{display:flex;gap:8px;flex-wrap:wrap;margin-block:12px}
+.filter2000 select{flex:1;min-width:120px}
+#feature12 .premiere2000{position:absolute;top:clamp(78px,10vh,115px);right:5%;z-index:3;pointer-events:none;border-radius:18px;padding:7px 13px;background:#13141ab3;box-shadow:0 4px 24px #0002;color:#fff;font:600 11px/1.2 system-ui;letter-spacing:.06em}
+@media(max-width:600px){#feature12 .premiere2000{top:112px;font-size:10px}}

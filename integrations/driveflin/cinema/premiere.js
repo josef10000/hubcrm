@@ -123,6 +123,8 @@ function settings12(el) {
       "</div>" +
       [
         ["big12", "Modo televisão"],
+        ["autoNight2000","Suavizar a tela das 22h às 6h"],
+        ["preview2000","Prévia silenciosa do arquivo ao passar o mouse"],
         ["intro12", "Abertura da marca", true],
         ["blur12", "Preenchimento ambiente", true],
         ["full12", "Tentar tela cheia ao iniciar"],
@@ -315,6 +317,14 @@ function landing(items) {
           ...groups[key],
           Math.max(3, Math.min(12, Math.floor(items.length / 6))),
         );
+    const recentWatch=library.history.find(h=>h.ends)
+    const source=recentWatch&&items.find(i=>i.id===recentWatch.item)
+    const genre=source?.meta?.genres?.[0]
+    if(genre)html+=take("Porque você assistiu "+source.title,fresh.filter(i=>i.meta?.genres?.includes(genre)),6)
+    html+=take("Clássicos",fresh.filter(i=>parseInt(i.meta?.releaseDate)<1980),6)
+    html+=take("Uma noite de suspense",fresh.filter(i=>i.meta?.genres?.some(g=>["Thriller","Suspense","Mistério"].includes(g))),6)
+    html+=take("Vale a pena rever",items.filter(i=>finished(i)&&i.liked),6)
+    html+=take("Para assistir em família",fresh.filter(i=>i.meta?.genres?.includes("Família")),6)
     html += take("Descobertas", fresh.slice().reverse(), 8);
   }
   html +=
@@ -328,10 +338,16 @@ function landing(items) {
     "</div>"
   );
 }
+function recent2000(item){
+ const value=Number(item?.added)||Date.parse(item?.added)
+ const age=Date.now()-(value<1e11?value*1000:value)
+ return age>=0&&age<7*86400000
+}
 function stage12() {
   const item = slides12[slide12];
   return (
     '<div class="browse402" role="group" aria-label="Catálogo">'+button("home","Início")+button("movies","Filmes")+button("series","Séries")+button("tv","TV")+'</div>'+
+    (recent2000(item)?'<span class="premiere2000">Symples Premiere</span>':'')+
     hero(item).replace(
       'loading="lazy"',
       'loading="eager" fetchpriority="high"',
@@ -640,13 +656,14 @@ function sessions12(items) {
     tools.append(btn);
   }
 }
+let marathon2000=0
 function countdown12(next, item) {
   const d = dialog(
     "<h2>Próximo episódio</h2><p>" +
       title(next) +
       '</p><button class="hot"></button> <button id="stop12">Parar aqui</button>',
   );
-  let t = 10,
+  let t = Number(setting12("countdown2000")||10),
     go = false;
   const b = d.querySelector(".hot");
   b.onclick = () => {
@@ -654,8 +671,12 @@ function countdown12(next, item) {
     d.close();
   };
   $("#stop12").onclick = () => d.close();
-  b.textContent = "Assistir em 10 s";
+  const ask=++marathon2000>=3
+  if(ask){marathon2000=0;d.querySelector("h2").textContent="Ainda está assistindo?"}
+  b.textContent = ask?"Continuar maratona":"Assistir em "+t+" s";
+  if(!ask&&!t)queueMicrotask(()=>b.click())
   const id = setInterval(() => {
+    if(ask)return;
     if (!--t) b.click();
     else b.textContent = "Assistir em " + t + " s";
   }, 1000);
@@ -808,7 +829,7 @@ function hoverStart12(e) {
     el.contains(e.relatedTarget) ||
     !profile ||
     profile.kids ||
-    setting12("trailer") !== "on" ||
+    (setting12("trailer") !== "on" && setting12("preview2000")!=="on") ||
     me.style?.trailers === false ||
     reduced12() ||
     !matchMedia("(hover:hover)").matches
@@ -816,7 +837,8 @@ function hoverStart12(e) {
     return;
   const item = library.items.find((i) => i.id === el.dataset.value);
   const key = item?.meta?.extra?.trailer;
-  if (!/^[\w-]{11}$/.test(key || "")) return;
+  const localPreview=item&&setting12("preview2000")==="on"&&!economy40()&&!navigator.connection?.saveData
+  if (!localPreview&&!/^[\w-]{11}$/.test(key || "")) return;
   clearTimeout(hover12);
   hover12 = setTimeout(() => {
     if (
@@ -829,6 +851,20 @@ function hoverStart12(e) {
     document
       .querySelectorAll(".hero iframe,.tile iframe")
       .forEach((x) => x.remove());
+    if(localPreview){
+      const clip=document.createElement("video")
+      clip.className="preview2000";clip.muted=true;clip.playsInline=true
+      clip.onloadedmetadata=()=>{if(isFinite(clip.duration))clip.currentTime=Math.min(60,clip.duration*.1)}
+      clip.src="/cinema/video?id="+encodeURIComponent(item.id)
+      el.querySelector(".art")?.append(clip)
+      const stop=()=>{clip.pause();clip.removeAttribute("src");clip.load();clip.remove()}
+      const leave=()=>{if(!el.isConnected||document.hidden||!el.matches(":hover,:focus-visible")){clearInterval(watch);stop()}}
+      const watch=setInterval(leave,300)
+      setTimeout(()=>clearInterval(watch),8600)
+      el.addEventListener("mouseleave",stop,{once:true})
+      setTimeout(stop,8500)
+      clip.play().catch(stop);return
+    }
     const f = document.createElement("iframe");
     f.title = "Prévia sem som";
     f.allow = "autoplay";

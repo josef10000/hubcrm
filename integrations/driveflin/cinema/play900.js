@@ -54,9 +54,14 @@ function next900() {
   else toast("Fim da seleção.");
 }
 function captions900(v) { return v.toggleCC?.(); }
-async function command900(r, { cmd, n }) {
+async function command900(r, { cmd, n, voter }) {
   const v = film900(),
     i = r.items[n];
+  if(cmd==="vote"&&i&&voter){
+    r.votes??=new Map()
+    if(r.votes.size<100||r.votes.has(voter))r.votes.set(voter,n)
+    return
+  }
   if (cmd === "dequeue") {
     if (n < r.queue.length) r.queue.splice(n, 1);
     return;
@@ -174,6 +179,12 @@ async function showInvite900(role) {
       "</small>",
   );
   d.classList.add("pair900");
+  const playing=library.items.find(i=>i.id===film900()?.dataset.item)
+  if(playing){
+   const ticket=document.createElement("div");ticket.className="pass2000"
+   ticket.innerHTML=artwork(playing)+"<strong>"+esc(name900(playing))+"</strong><time>"+new Date().toLocaleString("pt-BR")+"</time>"
+   d.querySelector(".qr900").before(ticket)
+  }
   const a = d.querySelector(".line");
   tap900(
     a,
@@ -275,7 +286,7 @@ function renderRoom900(r) {
   const people = $("#people900"),
     chat = $("#messages900");
   if (!people || !chat) return;
-  const markup = JSON.stringify([r.members, r.queue?.map((i) => i.id)]);
+  const markup = JSON.stringify([r.members, r.queue?.map((i) => i.id),votes2000(r)]);
   if (people.dataset.version !== markup) {
     people.dataset.version = markup;
     people.innerHTML = "<h3>Participantes</h3>";
@@ -299,6 +310,12 @@ function renderRoom900(r) {
         tap900(el, member.ok ? "Remover" : "Recusar", decide(false));
       }
       people.append(el);
+    }
+    if(room900&&r.votes?.size){
+      const label=document.createElement('h3')
+      label.textContent="Votos da sala · "+r.votes.size;people.append(label)
+      for(const [n,count] of votes2000(r).slice(0,5))tap900(people,count+" · "+name900(r.items[n]),()=>{people.closest("dialog")?.close();play(r.items[n].id)},"row900")
+      tap900(people,"Zerar votação",()=>{r.votes.clear();renderRoom900(r)})
     }
     if (room900 && r.queue.length)
       people.insertAdjacentHTML(
@@ -434,6 +451,8 @@ async function phone900(token) {
   const output = main.querySelector("output"),
     slider = $("#pos900"),
     volume = $("#vol900");
+  let voter=crypto.randomUUID()
+  try{voter=localStorage.getItem("voteDevice2000")||voter;localStorage.setItem("voteDevice2000",voter)}catch{}
   async function send(cmd, n) {
     const seq = ++busy;
     try {
@@ -442,8 +461,9 @@ async function phone900(token) {
         token,
         cmd,
         n,
-        list: !choices.length,
+        voter:cmd==="vote"?voter:undefined,list: !choices.length,
       });
+      if(cmd==="vote")for(const b of document.querySelectorAll("[data-vote2000]"))b.textContent=+b.dataset.vote2000===n?"✓ Voto":"Votar"
       if (seq < stamp) return;
       stamp = seq;
       // Server timestamps share the host clock, even when the phone clock differs.
@@ -533,6 +553,8 @@ async function phone900(token) {
       const row = document.createElement("div");
       tap900(row, label, () => send("pick", n));
       tap900(row, "+ Fila", () => send("queue", n));
+      const vote=tap900(row,"Votar",()=>send("vote",n))
+      vote.dataset.vote2000=n
       target.append(row);
     });
   }
@@ -553,6 +575,18 @@ function detail900(item) {
   const bar = document.createElement("section");
   bar.className = "line bar900";
   hero.after(bar);
+  const collection=item.meta?.extra?.collection
+  if(collection&&!profile.kids){
+    const entries=library.items.filter(i=>i.meta?.extra?.collection===collection)
+    const count=entries.filter(i=>noteFor(i.id,'state12')==='done'||library.history.some(h=>h.ends&&h.item===i.id)).length
+    tap900(bar,collection+' · '+count+'/'+entries.length+' vistos',async()=>{
+      const res=await api("discover",{mode:"franchise",term:collection,page:1})
+      if(!bar.isConnected)return
+      const hit=res.results.find(x=>region25(x.title)===region25(collection))
+      if(hit)discover('collection',collection,hit.id)
+      else discover('franchise',collection)
+    })
+  }
   const cast = item.meta?.people || [];
   if (cast.length)
     tap900(bar, "Elenco e equipe", () => {
@@ -596,8 +630,16 @@ function detail900(item) {
       const show = (s) => {
         const list = d.querySelector("section");
         list.replaceChildren();
-        for (const i of episodes.filter((x) => x.season === s)) {
-          const seen = library.history.some((h) => h.item === i.id && h.ends);
+        const season=episodes.filter(x=>x.season===s)
+        const missing=seasonGaps2000(season)
+        if(missing.length){const p=document.createElement("p");p.textContent="Ausentes na sequência · "+missing.slice(0,15).join(", ");list.append(p)}
+        if(!opts(profile).private)tap900(list,"Marcar temporada como assistida",async()=>{
+          if(!confirm("Marcar os "+season.length+" episódios desta temporada como assistidos?"))return
+          for(const i of season)if(noteFor(i.id,"state12")!=="done")await changeQueue17(i,"done")
+          show(s)
+        })
+        for (const i of season) {
+          const seen = noteFor(i.id,"state12")==="done"||library.history.some((h) => h.item === i.id && h.ends);
           tap900(
             list,
             "T" +
@@ -638,9 +680,17 @@ function discover900() {
   );
   const select = d.querySelector("select"),
     list = d.querySelector("section");
+  const extra=document.createElement("div")
+  extra.className="filter2000"
+  extra.innerHTML='<select aria-label="Clima"><option value="">Qualquer clima</option><option value="Comédia|Animação|Romance">Leve</option><option value="Ação|Aventura|Ficção científica">Aventura</option><option value="Terror|Mistério|Thriller|Suspense">Tensão</option></select><select aria-label="Companhia"><option>Sozinho</option><option>A dois</option><option>Em família</option></select>'
+  select.parentElement.after(extra)
+  const [mood,company]=extra.children
+  extra.onchange=drawList
   let genre = "";
   function drawList() {
-    const candidates = library.items.filter((i) => {
+    const candidates = eligible40().filter((i) => {
+      if(mood.value&&!i.meta?.genres?.some(g=>mood.value.split("|").includes(g)))return false
+      if(company.selectedIndex===2&&!i.meta?.genres?.some(g=>["Família","Animação"].includes(g)))return false
       const time = duration9(i) || i.meta?.extra?.runtime * 60;
       return (
         (!genre || i.meta?.genres?.includes(genre)) &&
@@ -651,7 +701,9 @@ function discover900() {
     list.textContent = candidates.length
       ? ""
       : "Nenhum título para este filtro.";
-    candidates.slice(0, 40).forEach((i) =>
+    const ranked=[...new Set([...rank32(candidates),...candidates])]
+    if(company.selectedIndex===1)ranked.sort((a,b)=>Number(b.meta?.genres?.includes("Romance")||false)-Number(a.meta?.genres?.includes("Romance")||false))
+    ranked.slice(0, 3).forEach((i) =>
       tap900(
         list,
         name900(i) + (i.position ? "  ·  Continuar" : ""),
@@ -1103,3 +1155,122 @@ function posterLabelAuto(image){
 }
 document.addEventListener('load',e=>posterLabelAuto(e.target),true)
 document.addEventListener('error',e=>posterLabelAuto(e.target),true)
+
+function comfort2000(video,item){
+ const box=video.parentElement,tools=box.querySelector('.tools')
+ for(const [k,v] of [['--face2000',setting12('font2000')||'system-ui'],['--plate2000','rgba(0,0,0,'+Number(setting12('bg2000')||40)/100+')'],['--shade2000',setting12('shadow2000')==='off'?'none':'0 2px 4px black']])video.style.setProperty(k,v)
+ const badge=document.createElement('output')
+ badge.className='feedback2000';badge.hidden=true;box.append(badge)
+ let timer,waiting
+ function show(text,ms=900){
+  clearTimeout(timer);badge.hidden=false;badge.textContent=text
+  timer=setTimeout(()=>badge.hidden=true,ms)
+ }
+ video.addEventListener('waiting',()=>{clearTimeout(waiting);waiting=setTimeout(()=>{if(!video.paused&&video.readyState<3)show('Carregando…',4000)},650)})
+ video.addEventListener('playing',()=>{clearTimeout(waiting);if(badge.textContent==='Carregando…')badge.hidden=true})
+ video.addEventListener('wheel',e=>{
+  if(box.classList.contains('touchLock')||e.ctrlKey||!e.deltaY)return
+  e.preventDefault()
+  video.volume=Math.max(0,Math.min(1,(video.muted?0:video.volume)-Math.sign(e.deltaY)*.04))
+  video.muted=false;show('Volume · '+Math.round(video.volume*100)+'%')
+ },{passive:false})
+ for(const [id,msg] of [['less','−10 s'],['plus','+10 s']])box.querySelector('#'+id).addEventListener('click',()=>show(msg))
+ if(!navigator.connection?.saveData)video.preload='auto'
+ const night=()=>{const h=new Date().getHours();return h>=22||h<6}
+ if(night()&&setting12('autoNight2000')==='on')box.classList.add('night32')
+ const action=document.createElement('button')
+ action.textContent='Assistir do início'
+ action.onclick=()=>{video.currentTime=0;video.play().catch(()=>{});tools.hidden=true}
+ tools.append(action)
+ const delay=document.createElement('select')
+ delay.setAttribute('aria-label','Intervalo entre episódios')
+ for(const seconds of [0,5,10,15,30])delay.add(new Option(seconds?'Próximo em '+seconds+' s':'Próximo sem espera',seconds))
+ delay.value=setting12('countdown2000')||'10'
+ delay.onchange=()=>localStorage.setItem(pref('countdown2000'),delay.value)
+ if(item.series)tools.append(delay)
+}
+function cueStyle2000(video,id,menu){
+ const style=document.createElement('details')
+ style.className='caption2000'
+ style.innerHTML='<summary>Ajustar legendas</summary><div class="sample2000">Uma noite de cinema</div><label>Fonte<select><option value="system-ui">Sistema</option><option value="Georgia">Serifada</option><option value="monospace">Monoespaçada</option></select></label><label>Fundo<input type="range" min="0" max="100" step="5"></label><label>Sombra<input type="checkbox"></label><label><span></span><input aria-label="Sincronização em milissegundos" type="range" min="-10000" max="10000" step="50"></label><button type="button">Zerar atraso</button>'
+ const [font,bg,shadow,delay]=style.querySelectorAll('select,input')
+ font.value=setting12('font2000')||'system-ui'
+ bg.value=setting12('bg2000')||'40'
+ shadow.checked=setting12('shadow2000')!=='off'
+ delay.value=setting12('delay2000-'+id)||'0'
+ function apply(){
+  for(const el of [video,style.querySelector('div')]){
+   el.style.setProperty('--face2000',font.value)
+   el.style.setProperty('--plate2000','rgba(0,0,0,'+(+bg.value/100)+')')
+   el.style.setProperty('--shade2000',shadow.checked?'0 2px 4px black':'none')
+  }
+  style.querySelector('span').textContent='Sincronia · '+delay.value+' ms'
+  adjustCues2000(video,+delay.value)
+ }
+ style.oninput=e=>{
+  e.stopPropagation()
+  for(const [k,v] of [['font2000',font.value],['bg2000',bg.value],['shadow2000',shadow.checked?'on':'off'],['delay2000-'+id,delay.value]])localStorage.setItem(pref(k),v)
+  apply()
+ }
+ style.querySelector('button').onclick=()=>{delay.value=0;delay.dispatchEvent(new Event('input',{bubbles:true}))}
+ menu.append(style);apply()
+}
+const cueTimes2000=new WeakMap()
+function adjustCues2000(video,ms){
+ for(const track of video.textTracks){
+  if(!['captions','subtitles'].includes(track.kind)||!track.cues)continue
+  for(const cue of Array.from(track.cues)){
+   if(!cueTimes2000.has(cue))cueTimes2000.set(cue,[cue.startTime,cue.endTime])
+   const [a,b]=cueTimes2000.get(cue)
+   cue.startTime=Math.max(0,a+ms/1000);cue.endTime=Math.max(.001,b+ms/1000)
+  }
+ }
+}
+function wishRows2000(){
+ const done=new Set(library.history.filter(h=>h.ends).map(h=>h.item))
+ return library.notes.filter(n=>n.kind==='later').map(n=>{
+  const match=/^tmdb-(movie|tv)(\d+)$/.exec(n.item)
+  const item=match&&owned({kind:match[1],id:Number(match[2])})
+  const status=!item?'Quero assistir':done.has(item.id)||noteFor(item.id,'state12')==='done'?'Assistido':item.position?'Assistindo':'Disponível'
+  return {item,status,n}
+ })
+}
+function wishes2000(){
+ const d=dialog('<h2>Quero assistir</h2><div class="line"></div><section></section>')
+ const bar=d.querySelector('.line'),list=d.querySelector('section')
+ function show(filter){
+  list.replaceChildren()
+  for(const {item,status,n} of wishRows2000()){
+   if(filter&&filter!==status)continue
+   const row=document.createElement('div');row.className='wish2000'
+   const label=String(n.value).split(' · ')[0]
+   tap900(row,label+' · '+status,()=>{d.close();item?detail(item.id):discover('search',label.replace(/ \(\d{4}\)$/,''))},'row900')
+   tap900(row,'Remover',async()=>{await record(n.item,'later',null);show(filter)})
+   list.append(row)
+  }
+  if(!list.children.length)list.textContent='Nenhum título nesta seleção.'
+ }
+ for(const k of ['','Quero assistir','Disponível','Assistindo','Assistido'])tap900(bar,k||'Todos',()=>show(k))
+ tap900(bar,'Buscar no TMDB',()=>{d.close();discover()},'hot')
+ show('')
+}
+function notifyWishes2000(){
+ if(profile.kids||library.loading||opts(profile).private||!library.notes?.some(n=>n.kind==='later'))return
+ const ready=wishRows2000().filter(x=>x.status==='Disponível')
+ const ids=ready.map(x=>x.n.item)
+ let old=[]
+ try{old=JSON.parse(setting12('ready2000')||'[]')}catch{}
+ const added=ready.filter(x=>!old.includes(x.n.item))
+ if(added.length)toast(added.length===1?'Já disponível · '+name900(added[0].item):added.length+' títulos da sua lista chegaram ao Play')
+ localStorage.setItem(pref('ready2000'),JSON.stringify(ids))
+}
+function seasonGaps2000(rows){
+ const nums=rows.map(i=>Number(i.episode)).filter(n=>Number.isInteger(n)&&n>0&&n<5000)
+ const have=new Set(nums)
+ return Array.from({length:Math.max(0,...nums)},(_,k)=>k+1).filter(n=>!have.has(n))
+}
+function votes2000(r){
+ const tally=new Map()
+ for(const n of r.votes?.values()||[])tally.set(n,(tally.get(n)||0)+1)
+ return [...tally].sort((a,b)=>b[1]-a[1])
+}
