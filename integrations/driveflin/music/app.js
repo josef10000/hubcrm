@@ -290,6 +290,7 @@ function render120(a,v){
   if(e.key==='Enter'&&!e.isComposing&&filter.value.trim())store700('search6000',unique([filter.value.trim().slice(0,80),...(read700('search6000')||[])]).slice(0,4))
  }
  filter.insertAdjacentHTML('afterend','<details class="filters501"><summary>Filtros rápidos</summary>'+row(['Favoritas','Nunca ouvi','Menos de 4 minutos','Sem capa','Acima de 120 bpm','Com letra','Duplicadas','Sem artista','Sem álbum'].map(q=>btn('query50',q,q)).join(''))+'</details>')
+ const discover=document.createElement('button');discover.textContent='Em alta · Brasil';discover.onclick=chartBR;filter.before(discover)
  }else if(a==='group'){
  const map=new Map();for(const t of tracks){const k=t[v]||'Sem identificação';map.set(k,(map.get(k)||0)+1)}
  main.innerHTML=(v==='artist'&&state.following50?.length?row(state.following50.map(x=>btn('artist50','♥ '+x,x)).join('')):'')+'<h1>'+({artist:'Artistas',album:'Álbuns',genre:'Gêneros',year:'Anos'}[v])+'</h1>'+grid([...map].sort((a,b)=>a[0].localeCompare(b[0],'pt')).map(([k,n])=>tile('subset',k,JSON.stringify([v,k]),n+' faixas')))
@@ -502,7 +503,7 @@ async function begin(n,offset=0,fade=0){
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
  if(!d.ended&&!d.error&&!pocket500.recovering&&pocket500.intent)fault1200('Pausa externa ou do sistema')
- if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75();checkpoint(true)}
+ if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75();checkpoint(true);holdPausedSession()}
  refreshTransportFluid()
  }}
  d.onerror=()=>{if(seq===serial){
@@ -582,11 +583,11 @@ function syncMedia(force=false){
    const src=hidden500?null:picture50(current)
    const artwork=src?[{src,sizes:'any'}]:[192,512].map(n=>({src:'/music'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
    session.metadata=new MediaMetadata(hidden500?{title:'Symples Music',artwork}:{title:current.title,artist:current.artist||'Symples Music',album:current.album||'',artwork})
-  }catch{try{session.metadata=null}catch{}}
+  }catch{try{session.metadata=new MediaMetadata({title:hidden500?'Symples Music':current.title,artist:hidden500?'':current.artist||''})}catch{mediaTrack=null}}
   for(const [k,f] of Object.entries({play:resume500,pause:pauseLocal6000,stop:()=>{pauseLocal6000();seekMedia(0);remember75()},
    nexttrack:()=>next(),previoustrack:()=>audio.currentTime>5?seekMedia(0):begin(Math.max(0,pos-1)),seekto:e=>seekMedia(e.seekTime),seekforward:e=>seekMedia(audio.currentTime+(e.seekOffset||10)),seekbackward:e=>seekMedia(audio.currentTime-(e.seekOffset||10))}))try{session.setActionHandler(k,f)}catch{}
  }
- session.playbackState=audio.paused||audio.ended?'paused':'playing'
+ try{session.playbackState=audio.paused||audio.ended?'paused':'playing'}catch{}
  updatePosition(true)
 }
 function restoreOutput(){
@@ -595,6 +596,15 @@ function restoreOutput(){
  if(!interrupted2500&&pocket500.intent&&!audio.paused&&ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{})
  syncMedia(true)
 }
+function holdPausedSession(){
+ if(!current||!audio.paused||audio.ended||audio.error||pocket500.recovering)return
+ syncMedia(!navigator.mediaSession?.metadata)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)holdPausedSession()})
+document.addEventListener('freeze',holdPausedSession)
+document.addEventListener('resume',restoreOutput)
+window.addEventListener('pagehide',holdPausedSession)
+navigator.audioSession?.addEventListener?.('statechange',holdPausedSession)
 window.addEventListener('pageshow',restoreOutput)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreOutput()})
 window.addEventListener('focus',restoreOutput)

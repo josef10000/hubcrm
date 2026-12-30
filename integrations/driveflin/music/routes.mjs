@@ -18,6 +18,16 @@ app.use("*",async(c,next)=>{
  const music=url.hostname==='music.hubsymples.com.br'||url.hostname==='127.0.0.1'&&url.port==='8802'
  if(!music)return next()
  const path=url.pathname
+ if(path==="/music.js"&&url.searchParams.get("chartBR")==="1"&&c.req.method==="GET"){
+ try {
+  const r=await fetch("https://rss.marketingtools.apple.com/api/v2/br/music/most-played/25/songs.json",{signal:AbortSignal.timeout(8000),cf:{cacheTtl:3600,cacheEverything:true}})
+  if(!r.ok)throw Error()
+  const {feed}=await r.json()
+  const items=feed.results.slice(0,25).map(({id,name,artistName,url})=>({id,name,artistName,url}))
+  return Response.json({updated:feed.updated,items},{headers:{"Cache-Control":"public,max-age=3600"}})
+ }catch{return Response.json({items:[]},{status:503})}
+}
+
  if(path==="/task54"&&c.req.method==="GET")return stream54(c,url.searchParams.get("id")||"")
  if(['/cinema/start','/cinema/login','/cinema/claim','/cinema/me','/cinema/lock','/cinema/enter','/cinema/music','/cinema/bridge','/cinema/passport','/cinema/weather','/cinema/exit','/play-qr.js'].includes(path))return next()
  if(c.req.method!=='GET'||!Object.hasOwn(musicFiles,path))return c.notFound()
