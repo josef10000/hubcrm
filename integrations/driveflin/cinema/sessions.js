@@ -258,20 +258,7 @@ function controls25(video,i){
  video.addEventListener('ended',release)
  const observer=new MutationObserver(()=>{if(!video.isConnected){release();observer.disconnect()}})
  observer.observe(main,{childList:true})
- click25(tools,'Segunda legenda',()=>{
- const d=dialog('<h2>Legenda adicional</h2><input type="file" accept=".srt,.vtt">')
- const remove=()=>{for(const track of video.querySelectorAll('[data-second]')){URL.revokeObjectURL(track.src);track.remove()}}
- click25(d,'Remover',()=>{remove();d.close()})
- d.querySelector('input').onchange=async event=>{
- const f=event.target.files[0];if(!f||f.size>5000000)return
- const raw=(await f.text()).replace(/^\uFEFF/,'').replace(/\r/g,'')
- const track=document.createElement('track');track.kind='subtitles';track.dataset.second='1'
- track.src=URL.createObjectURL(new Blob([raw.startsWith('WEBVTT')?raw:'WEBVTT\n\n'+raw.replace(/(\d+:\d+:\d+),(\d{3})/g,'$1.$2')],{type:'text/vtt'}))
- remove();video.append(track);track.track.mode='showing'
- track.onload=()=>{for(const cue of track.track.cues){cue.snapToLines=false;cue.line=10}}
- d.close()
- }
- })
+
 }
 function backup25(){
  const d=dialog('<h2>Cópia pessoal</h2><p>Contém diário, sessões, histórico disponível, favoritos e posições. Guarde em local privado.</p>')

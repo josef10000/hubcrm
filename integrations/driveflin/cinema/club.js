@@ -641,68 +641,84 @@ function synopsis17(i) {
     ? "Sinopse oculta para evitar spoilers."
     : i.info;
 }
-function subtitles17(video, el, file) {
-  const panel = document.createElement("div");
-  file.after(panel);
-  const url = new URL(video.src);
-  if (url.origin !== location.origin || url.pathname !== "/cinema/video")
-    return;
-  const load = async (name) => {
-    url.searchParams.set("subtitles", name);
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw Error();
-    return res;
-  };
-  panel.textContent = "Procurando legendas na pasta do vídeo…";
-  load("list")
-    .then((r) => r.json())
-    .then((names) => {
-      panel.textContent = names.length
-        ? "Legendas do Drive "
-        : "Nenhuma legenda com o nome deste vídeo na pasta.";
-      for (const name of names) {
-        const btn = document.createElement("button");
-        btn.textContent = name;
-        panel.append(btn);
-        btn.onclick = async () => {
-          try {
-            const blob = await (await load(name)).blob();
-            if (video.isConnected) await file.onchange(null, blob);
-          } catch {
-            toast("Falha ao carregar legenda");
-          }
-        };
+function subtitles17(video, id, apply) {
+  let pending = false, disposed = false, local;
+  const tracks = () => Array.from(video.textTracks).filter(t => ["captions","subtitles"].includes(t.kind));
+  const enabled = () => tracks().some(t => t.mode === "showing");
+  function render() {
+    const on = enabled();
+    const label = pending ? "Buscando legenda…" : on ? "Desativar legenda" : "Ativar legenda";
+    video.parentElement?.querySelectorAll("#cc,[data-action=captions]").forEach(b => {
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      b.setAttribute("aria-pressed", String(on));
+      b.disabled = pending;
+      if (b.id === "cc") b.style.color = on ? "var(--coral,coral)" : "";
+      else b.textContent = label;
+    });
+  }
+  function remove() {
+    if (!local) return;
+    local.remove();
+    URL.revokeObjectURL(local.src);
+    local = null;
+  }
+  async function load(name) {
+    const query = new URLSearchParams({id, subtitles:name});
+    const r = await fetch("/cinema/video?" + query, {cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if (!r.ok) throw Error();
+    return r;
+  }
+  video.toggleCC = async () => {
+    if (pending || disposed) return;
+    try {
+      if (enabled()) {
+        tracks().forEach(t => t.mode = "disabled");
+        return toast("Legenda desativada");
       }
-    })
-    .catch(
-      () =>
-        (panel.textContent =
-          "Consulta ao Drive indisponível. Você pode usar uma legenda local."),
-    );
-  const offset = document.createElement("div");
-  offset.innerHTML =
-    "<p>Sincronizar legenda</p><button>−0,5 s</button> <output>0 s</output> <button>+0,5 s</button> <button>Desligar</button>";
-  panel.after(offset);
-  const out = offset.querySelector("output");
-  offset.querySelectorAll("button").forEach(
-    (b, n) =>
-      (b.onclick = () => {
-        const track = video.querySelector("track[data-local]");
-        if (!track) return toast("Selecione uma legenda");
-        if (n === 2) {
-          track.track.mode = "disabled";
-          return;
-        }
-        track.track.mode = "showing";
-        const delta = n === 0 ? -0.5 : 0.5;
-        track.dataset.offset = Number(track.dataset.offset || 0) + delta;
-        for (const cue of Array.from(track.track.cues || [])) {
-          cue.startTime += delta;
-          cue.endTime += delta;
-        }
-        out.textContent = track.dataset.offset + " s";
-      }),
-  );
+      const existing = local?.track || tracks().find(t => /^pt/i.test(t.language)) || tracks()[0];
+      if (existing) existing.mode = "showing";
+      else {
+        pending = true;
+        render();
+        const names = await (await load("list")).json();
+        if (disposed) return;
+        if (!names.length) return toast("Nenhuma legenda encontrada no Drive para este vídeo.");
+        const rank = s => (/\.(pt[-_]?br|pt|por|pob)(\.|$)/i.test(s) ? 0 : 1) + (/\.forced\./i.test(s) ? 2 : 0);
+        const name = names.sort((a,b) => rank(a)-rank(b))[0];
+        const raw = (await (await load(name)).text()).replace(/^\uFEFF/,"").replace(/\r/g,"").trim();
+        if (disposed) return;
+        const text = raw.startsWith("WEBVTT") ? raw : "WEBVTT\n\n" + raw.replace(/(\d+:\d+:\d+),(\d{3})/g,"$1.$2");
+        local = document.createElement("track");
+        local.kind = "subtitles";
+        local.label = "Drive";
+        local.src = URL.createObjectURL(new Blob([text],{type:"text/vtt"}));
+        await new Promise((resolve,reject) => {
+          local.onload = resolve;
+          local.onerror = reject;
+          video.append(local);
+          local.track.mode = "showing";
+        });
+        if (disposed) return;
+        if (!local.track.cues?.length) throw Error();
+        apply();
+      }
+      toast("Legenda ativada");
+    } catch {
+      remove();
+      if (!disposed) toast("Não foi possível carregar a legenda do Drive. Tente novamente.");
+    } finally {
+      pending = false;
+      if (!disposed) render();
+    }
+  };
+  video.textTracks.addEventListener("change",render);
+  queueMicrotask(render);
+  return () => {
+    disposed = true;
+    video.textTracks.removeEventListener("change",render);
+    remove();
+  };
 }
 function double17(available) {
   const movies = available.filter((i) => !i.series && duration9(i) > 0);

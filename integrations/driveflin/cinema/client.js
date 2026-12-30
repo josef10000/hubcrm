@@ -415,12 +415,13 @@ function enhance(video, item) {
     button("back10", "−10 s") +
     button("forward10", "+10 s") +
     button("cinema", "Cinema") +
-    button("captions", "Legendas e áudio") +
+    button("captions", "Ativar legenda") +
     button("sleep", "Temporizador") +
     button("session", "Sessão por código") +
     button("info", "Estatísticas") +
     '<small id="readout"></small>';
   video.after(controls);
+  const releaseCC = subtitles17(video, item.id, apply);
   let seconds = 0,
     last = 0,
     sleep,
@@ -532,87 +533,7 @@ function enhance(video, item) {
         e.target.textContent = "Sair · " + room;
         tick();
       }
-      if (a === "captions") {
-        const tracks = Array.from(video.audioTracks || []);
-        const el = dialog(
-          '<h2>Legendas e áudio</h2><p>Legenda local · SRT ou WebVTT</p><input type="file" accept=".vtt,.srt"><p>Cor e tamanho</p><input type="color"><input type="range" min="14" max="48"><p>Posição</p><input type="range" min="10" max="95"><p>' +
-            (tracks.length
-              ? "Faixas disponíveis"
-              : "O navegador gerencia a faixa original.") +
-            "</p>" +
-            tracks
-              .map(
-                (t, i) =>
-                  '<button data-track="' +
-                  i +
-                  '">' +
-                  esc(t.label || t.language || "Áudio " + (i + 1)) +
-                  "</button>",
-              )
-              .join(""),
-        );
-        const audioOptions=tap900(el,"Faixas e compatibilidade",()=>{el.close();video.audioPanel930()});
-        el.querySelector("h2").after(audioOptions);
-        el.querySelectorAll("[data-track]").forEach(
-          (b) =>
-            (b.onclick = () => {
-              video.nativeAudio930?.();
-              tracks.forEach((t, i) => (t.enabled = i === +b.dataset.track));
-              localStorage.setItem(pref("audio"), b.dataset.track);
-            }),
-        );
-        const [file, color, size, line] = el.querySelectorAll("input");
-        subtitles17(video, el, file);
-        const scoped=document.createElement('input');scoped.type='checkbox';scoped.checked=!!setting12('cc32-'+item.id)
-        const captionLabel=document.createElement('label');captionLabel.append(scoped,' Somente neste título e aparelho')
-        el.append(captionLabel)
-        scoped.onchange=()=>{if(!scoped.checked){localStorage.removeItem(pref('cc32-'+item.id));apply()}else color.oninput()}
-        for (const ctrl of [color, size, line]) ctrl.onchange = ()=>{if(!scoped.checked)savePrefs17()};
-        color.value = (cfg32("cc32-"+item.id).cue || localStorage.getItem(pref("cue"))) || "#ffffff";
-        size.value = (cfg32("cc32-"+item.id).size || localStorage.getItem(pref("size"))) || 24;
-        line.value = (cfg32("cc32-"+item.id).line || localStorage.getItem(pref("line"))) || 88;
-        color.oninput =
-          size.oninput =
-          line.oninput =
-            () => {
-              if(scoped.checked)localStorage.setItem(pref("cc32-"+item.id),JSON.stringify({cue:color.value,size:size.value,line:line.value}));else for (const [k, v] of Object.entries({
-                cue: color.value,
-                size: size.value,
-                line: line.value,
-              }))
-                localStorage.setItem(pref(k), v);
-              apply();
-            };
-        file.onchange = async (event, fromDrive) => {
-          const f = fromDrive || file.files[0];
-          if (!f) return;
-          const track = document.createElement("track");
-          track.kind = "subtitles";
-          track.label = "Local";
-          track.default = true;
-          if (f.size > 5000000) return toast("Legenda muito grande");
-          const raw = (await f.text())
-            .replace(/^\uFEFF/, "")
-            .replace(/\r/g, "");
-          const text = raw.startsWith("WEBVTT")
-            ? raw
-            : "WEBVTT\n\n" + raw.replace(/(\d+:\d+:\d+),(\d{3})/g, "$1.$2");
-          for (const old of video.querySelectorAll("track[data-local]")) {
-            URL.revokeObjectURL(old.src);
-            old.remove();
-          }
-          track.dataset.local = "1";
-          track.src = URL.createObjectURL(
-            new Blob([text], { type: "text/vtt" }),
-          );
-          video.append(track);
-          track.track.mode = "showing";
-          track.onload = () => {
-            apply();
-            subtitleSearch9(video, track);
-          };
-        };
-      }
+      if (a === "captions") await video.toggleCC();
     } catch (err) {
       toast(err.message);
     }
@@ -642,6 +563,7 @@ function enhance(video, item) {
   const hide = () => flush(false);
   window.addEventListener("pagehide", hide);
   cleanup = () => {
+    releaseCC();
     stopPreview();
     active = false;
     flush(false);

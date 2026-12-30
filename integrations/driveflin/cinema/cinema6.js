@@ -110,7 +110,7 @@ function deck(video, item) {
   );
   full.insertAdjacentHTML(
     "beforebegin",
-    ib("cc", "cc", "Legendas e áudio") + ib("gear", "sliders", "Opções"),
+    ib("cc", "cc", "Ativar legenda") + ib("gear", "sliders", "Opções"),
   );
   $("#leave").onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

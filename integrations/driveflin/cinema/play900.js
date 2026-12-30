@@ -53,14 +53,7 @@ function next900() {
   if (next) play(next.id);
   else toast("Fim da seleção.");
 }
-function captions900(v) {
-  const tracks = Array.from(v.textTracks);
-  if (!tracks.length) return toast("Carregue uma legenda em Legendas e áudio.");
-  const current = tracks.findIndex((t) => t.mode === "showing");
-  tracks.forEach(
-    (t, i) => (t.mode = i === current + 1 ? "showing" : "disabled"),
-  );
-}
+function captions900(v) { return v.toggleCC?.(); }
 async function command900(r, { cmd, n }) {
   const v = film900(),
     i = r.items[n];
@@ -720,23 +713,8 @@ function cinema900(v, i) {
   const store = opts(profile).private
     ? {}
     : JSON.parse(localStorage.getItem(key) || "{}");
-  const second = document.createElement("div");
-  second.className = "sub900";
-  box.append(second);
-  let cues = [],
-    offset = 0,
-    skip;
+  let skip;
   function update() {
-    const time = v.currentTime - offset;
-    let a = 0,
-      b = cues.length;
-    while (a < b) {
-      const m = (a + b) >> 1;
-      if (cues[m].start <= time) a = m + 1;
-      else b = m;
-    }
-    const line = a && cues[a - 1].end > time ? cues[a - 1].text : "";
-    if (line !== second.textContent) second.textContent = line;
     const intro = store.intro && v.currentTime < store.intro;
     const end =
       store.credits && v.currentTime >= store.credits && episode900(i);
@@ -756,9 +734,7 @@ function cinema900(v, i) {
   v.addEventListener("timeupdate", update);
   function panel() {
     const d = dialog(
-      '<h2>Sala e reprodução</h2><div class="line"></div><h3>Segunda legenda</h3><input aria-label="Legenda SRT ou VTT" type="file" accept=".srt,.vtt"><label>Atraso em segundos <input type="number" min="-60" max="60" step=".1" value="' +
-        offset +
-        '"></label><h3>Marcar no ponto atual</h3><section class="line"></section><p>← → 5 s · J/L 10 s · 0–9 posição · Espaço pausa · F tela cheia · M som · C legendas · P janela · T cinema · S salvar cena · N próximo · ? atalhos</p>',
+      '<h2>Sala e reprodução</h2><div class="line"></div><h3>Marcar no ponto atual</h3><section class="line"></section><p>← → 5 s · J/L 10 s · 0–9 posição · Espaço pausa · F tela cheia · M som · C legendas · P janela · T cinema · S salvar cena · N próximo · ? atalhos</p>',
     );
     const top = d.querySelector("div.line");
     if(v.audioPanel930)tap900(top,"Áudio do filme",()=>{d.close();v.audioPanel930()});
@@ -816,24 +792,6 @@ function cinema900(v, i) {
           Math.floor(v.currentTime),
       );
       toast("Link copiado. Requer acesso ao filme.");
-    });
-    const file = d.querySelector("[type=file]");
-    file.onchange = async () => {
-      const f = file.files[0];
-      if (!f) return;
-      if (f.size > 2000000) return toast("Limite de 2 MB.");
-      cues = cues900(await f.text());
-      update();
-      toast(cues.length ? "Legenda carregada." : "Sem marcações válidas.");
-    };
-    d.querySelector("[type=number]").oninput = (e) => {
-      offset = Math.min(60, Math.max(-60, +e.target.value || 0));
-      update();
-    };
-    tap900(d, "Desligar segunda legenda", () => {
-      cues = [];
-      file.value = "";
-      update();
     });
     for (const [id, label] of [
       ["intro", "Fim da abertura"],
