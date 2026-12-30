@@ -1,0 +1,67 @@
+#hub-access {
+  color-scheme: dark;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px,5vh,56px) 16px;
+  background: radial-gradient(ellipse at 32% 20%, #e9691812, transparent 46%),
+              radial-gradient(ellipse at 72% 83%, #04748713, transparent 46%), #08090d;
+  color: #f6f6fa;
+  font: 400 14px/1.45 system-ui, sans-serif;
+}
+#hub-access section {
+  width: min(100%,416px);
+  min-width: 0;
+  padding: 32px 34px 22px;
+  border: 1px solid #ffffff1c;
+  border-radius: 24px;
+  background: linear-gradient(155deg,#1b1b21,#121318 55%);
+  box-shadow: 0 24px 72px #0006;
+}
+#hub-access header, #hub-access button, #hub-access .access-divider {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+}
+#hub-access header { font-size:21px; font-weight:600; background:none; position:static }
+#hub-access h1 { margin:24px 0 20px; text-align:center; font-size:23px; letter-spacing:-.04em; font-weight:650; color:#fff }
+#hub-access p { margin:0 0 18px; color:#c2c5cf }
+#hub-access [role=alert] { color:#ffaaa3 }
+#hub-access [role=status] { color:#7ee3bb }
+#hub-access form { display:grid; gap:18px }
+#hub-access label { display:block; font-size:14px; font-weight:550; color:#edeef3 }
+#hub-access .access-row { display:flex; align-items:center; justify-content:space-between }
+#hub-access .access-field { position:relative; margin-top:7px }
+#hub-access .access-field > svg { position:absolute; top:15px; left:14px; color:#989fad; pointer-events:none }
+#hub-access input {
+  display:block; width:100%; height:48px; padding:0 14px; border-radius:12px;
+  font-size:16px; background:#0c0d12 !important; color:#fff !important; border:1px solid #393b45;
+}
+#hub-access .access-field input { padding-left:42px }
+#hub-access #access-pass { padding-right:46px }
+#hub-access input::placeholder { color:#9397a5; opacity:1 }
+#hub-access input:autofill { -webkit-text-fill-color:white; box-shadow:inset 0 0 0 60px #0c0d12 }
+#hub-access button {
+  cursor:pointer; background:none; border:0; padding:0; color:#ffac69;
+  font:600 13px/1.4 system-ui,sans-serif; letter-spacing:normal; text-transform:none;
+}
+#hub-access button:hover { color:#ffd7b7 }
+#hub-access button:disabled { opacity:.65; cursor:wait }
+#hub-access .access-field button { position:absolute; right:1px; top:1px; width:46px; height:46px; color:#c1c4ce }
+#hub-access button[type=submit], #hub-access .access-google {
+  width:100%; height:46px; border-radius:12px; font-size:15px;
+}
+#hub-access button[type=submit] { margin-top:4px; background:#ff964b; color:#241206; font-weight:700 }
+#hub-access button[type=submit]:hover { background:#ffad72 }
+#hub-access .access-divider { color:#a9aab4; margin:14px 0; font-size:13px }
+#hub-access .access-divider::before, #hub-access .access-divider::after { content:''; flex:1; height:1px; background:#303139 }
+#hub-access .access-google { border:1px solid #3d3e47; color:#f2f2f5; background:#212229 }
+#hub-access .access-google:hover { background:#2b2c35 }
+#hub-access .access-bottom { text-align:center; color:#b8bac5; margin-top:16px; font-size:13px }
+#hub-access .access-bottom button { display:inline-flex; min-height:38px }
+#hub-access :is(input,button):focus-visible { outline:2px solid #ffab65; outline-offset:2px }
+@media(max-width:480px), (max-height:650px) {
+  #hub-access { padding:14px; grid-template-columns:minmax(0,1fr) }
+  #hub-access section { padding:22px 18px 12px; border-radius:20px }
+  #hub-access h1 { font-size:21px; margin:16px 0 }
+  #hub-access form { gap:14px }
+}
