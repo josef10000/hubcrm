@@ -485,3 +485,15 @@ body .band900 .flow900 button:focus-visible {
 
 .modes1100{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.modes1100 button{font-size:13px;background:#ffffff0c;border:1px solid #ffffff12;border-radius:22px;padding:10px 14px}.modes1100 button[aria-pressed=true]{background:#fff;color:#17161c}.modes1100 input{width:100%}.modes1100 [hidden]{display:none}dialog:has(.modes1100){width:min(94vw,490px);background:#17161cf5;backdrop-filter:blur(26px);border:1px solid #ffffff16;border-radius:22px}
 @media(min-width:800px){.deck .transport{background:linear-gradient(120deg,#1d1c239c,#0b0b10ab);backdrop-filter:blur(22px) saturate(125%);border:1px solid #ffffff14;border-radius:18px;box-shadow:0 8px 36px #0004}.deck .transport button:hover{background:#ffffff17;border-radius:50%}}
+
+/* The artwork leads the home carousel. Keep the heading available to screen readers. */
+#feature12 .hero.art:has(img.poster, img.wordmark) h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
