@@ -10,6 +10,31 @@
     if(proof!==200)return c.json({error:"Verificação do Hub indisponível. Tente novamente em instantes."},proof===429?429:503)
     device={id:"hub-owner",owner:1}
   }
+  if(!read&&(op==="remove"||idAction==="purge"||idAction==="accessList"||idAction==="forgetDevice")){
+    if(!device?.owner)return error("Apenas o responsável.",403)
+    if(idAction==="accessList"){
+      const profiles=await q("SELECT id,name FROM CinemaProfiles WHERE id NOT IN (SELECT id FROM SymplesID) AND id<>'home'").all()
+      const devices=await q("SELECT d.id,d.label,d.owner,d.expiry,p.name FROM CinemaDevices d LEFT JOIN IDDevice i ON d.id=i.device LEFT JOIN CinemaProfiles p ON p.id=i.account WHERE d.expiry>? AND d.id<>? ORDER BY d.expiry DESC",now,device.id).all()
+      return c.json({profiles:profiles.results,devices:devices.results})
+    }
+    if(body.permanent!==true)return error("Atualize a página e confirme a exclusão definitiva.",409)
+    const target=String(body.id||"")
+    if(idAction==="forgetDevice"){
+      if(!target||device.id===target)return error("Use Sair neste aparelho.")
+      await q("DELETE FROM CinemaDevices WHERE id=?",target).run()
+      return c.json({ok:true})
+    }
+    if(!target||target==="home")return error("Perfil protegido.",403)
+    const row=await q("SELECT p.name,json_extract(a.info,'$.key') art FROM CinemaProfiles p LEFT JOIN IDPassport a ON a.id=p.id WHERE p.id=?",target).first()
+    if(!row||row.name!==body.name)return error("Perfil alterado. Atualize a lista.",409)
+    if(row.art){
+      if(!c.env.ID_ART)return error("Armazenamento indisponível.",502)
+      await c.env.ID_ART.delete(String(row.art))
+    }
+    const deleted=await q("DELETE FROM CinemaProfiles WHERE id=? AND name=?",target,row.name).run()
+    if(!deleted.meta.changes)return error("Atualize a lista.",409)
+    return c.json({ok:true})
+  }
   if(idAction){
     const hash=(v:string)=>cinemaHash("symples-id-v1:"+v)
     if(idAction==="accept"||idAction==="signin"){

@@ -485,6 +485,7 @@ function editProfile(p) {
   async function submit(action, data) {
     try {
       await api(action, data);
+      if(action==="remove")forgetLocalProfile(data.id);
       me = await api("me");
       d.close();
       profiles();
@@ -524,8 +525,8 @@ function editProfile(p) {
   };
   if ($("#deleteP"))
     $("#deleteP").onclick = () => {
-      if (confirm("Mover " + p.name + " para a lixeira por 30 dias?"))
-        submit("remove", { id: p.id });
+      if (confirm("Excluir definitivamente " + p.name + " do Music e do Play? Isso apaga histórico, listas, imagens e convites e encerra as sessões vinculadas. Sem recuperação."))
+        submit("remove", { id: p.id, name:p.name, permanent:true });
     };
   d.querySelectorAll("[data-action]").forEach(
     (b) =>

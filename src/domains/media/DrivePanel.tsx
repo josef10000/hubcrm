@@ -280,10 +280,10 @@ export default function DrivePanel({
               confirm(
                 "Excluir " +
                   p.name +
-                  " e guardar por 30 dias na lixeira do Symples Play?",
+                  " definitivamente do Play e do Music? Histórico, convites, imagens, listas e sessões vinculadas serão apagados sem recuperação.",
               )
             )
-              void load("remove", { id: p.id });
+              void load("remove", { id: p.id, name:p.name, permanent:true });
           }}
         >
           Excluir
@@ -525,8 +525,8 @@ export default function DrivePanel({
                     {o.owner ? "Admin" : "Espectador"} · até{" "}
                     {new Date(o.expiry).toLocaleDateString("pt-BR")}
                     {o.id !== d.self && (
-                      <button onClick={() => load("revoke", { id: o.id })}>
-                        Revogar
+                      <button onClick={() => confirm("Excluir o aparelho #"+o.id.slice(-6).toUpperCase()+" e encerrar seu acesso ao Play e ao Music?") && load("revoke", { id: o.id })}>
+                        Excluir aparelho
                       </button>
                     )}
                   </div>

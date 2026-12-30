@@ -59,10 +59,13 @@ async function cinemaSchema(db: D1Database) {
       "CREATE TABLE IF NOT EXISTS CinemaDevices(id TEXT PRIMARY KEY, token TEXT UNIQUE, label TEXT, owner INTEGER, expiry INTEGER)",
       "CREATE TABLE IF NOT EXISTS CinemaPair(code TEXT PRIMARY KEY, proof TEXT, expiry INTEGER, approved INTEGER DEFAULT 0)",
       "CREATE TABLE IF NOT EXISTS CinemaProfiles(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE UNIQUE,avatar INTEGER)",
-      "INSERT OR IGNORE INTO CinemaProfiles VALUES('home','Casa',0)",
+      "INSERT OR IGNORE INTO CinemaProfiles SELECT 'home','Casa',0 WHERE NOT EXISTS (SELECT 1 FROM CinemaProfiles)",
       "CREATE TABLE IF NOT EXISTS CinemaState(profile TEXT,item TEXT,liked INTEGER DEFAULT 0,position REAL DEFAULT 0,duration REAL DEFAULT 0,updated INTEGER DEFAULT 0,PRIMARY KEY(profile,item))",
       "CREATE TABLE IF NOT EXISTS CinemaWish(id TEXT PRIMARY KEY,profile TEXT,title TEXT,status TEXT,created INTEGER,UNIQUE(profile,title))",
       "CREATE TABLE IF NOT EXISTS PlayRoom900(id TEXT PRIMARY KEY,owner TEXT UNIQUE,phone TEXT UNIQUE,invite TEXT UNIQUE,expires INTEGER,state TEXT,choices TEXT,commands TEXT,members TEXT,chat TEXT)",
+      "CREATE TABLE IF NOT EXISTS LiveMusic1200(id TEXT PRIMARY KEY,owner TEXT UNIQUE,guest TEXT UNIQUE,remote TEXT UNIQUE,labels TEXT,playing TEXT,events TEXT,expiry INTEGER)",
+      "CREATE TRIGGER IF NOT EXISTS purge_CinemaDevices AFTER DELETE ON CinemaDevices BEGIN DELETE FROM IDBridge WHERE device=OLD.id; DELETE FROM IDLinked WHERE device=OLD.id; DELETE FROM IDDevice WHERE device=OLD.id; DELETE FROM CinemaAccess WHERE device=OLD.id; DELETE FROM PlaySample40 WHERE device=OLD.id; DELETE FROM CinemaRooms WHERE owner=OLD.id; DELETE FROM PlayRoom900 WHERE instr(owner,OLD.id||':')=1; DELETE FROM Config WHERE Key='MusicClient50:'||OLD.id OR (Key LIKE 'MusicQueue50:%' AND substr(Key,-length(OLD.id)-2)=OLD.id||'\"]'); END",
+      "CREATE TRIGGER IF NOT EXISTS purge_CinemaProfiles AFTER DELETE ON CinemaProfiles BEGIN DELETE FROM CinemaDevices WHERE id IN (SELECT device FROM IDDevice WHERE account=OLD.id); DELETE FROM IDDevice WHERE account=OLD.id; DELETE FROM CinemaAccess WHERE profile=OLD.id; DELETE FROM CinemaState WHERE profile=OLD.id; DELETE FROM CinemaWatch WHERE profile=OLD.id; DELETE FROM CinemaWish WHERE profile=OLD.id; DELETE FROM PlayNotes WHERE profile=OLD.id; DELETE FROM MusicState WHERE profile=OLD.id; DELETE FROM MusicLog WHERE profile=OLD.id; DELETE FROM SymplesID WHERE id=OLD.id; DELETE FROM IDPassport WHERE id=OLD.id; DELETE FROM CinemaPrefs WHERE id=OLD.id; DELETE FROM PlayLooks WHERE id=OLD.id; DELETE FROM PlayExports WHERE id=OLD.id; DELETE FROM PlayUndo WHERE id=OLD.id; DELETE FROM PlayUndoRows WHERE id=OLD.id; DELETE FROM PlayTrash WHERE id=OLD.id; DELETE FROM LiveMusic1200 WHERE owner=OLD.id; DELETE FROM PlayRoom900 WHERE substr(owner,-length(OLD.id)-1)=':'||OLD.id; DELETE FROM Config WHERE Key='MusicConnect2:'||OLD.id OR instr(Key,'MusicQueue50:[\"'||OLD.id||'\",')=1; END",
       "CREATE TABLE IF NOT EXISTS CinemaRate(k TEXT PRIMARY KEY,n INTEGER,expiry INTEGER)",
     ].map((q) => db.prepare(q)),
   );
@@ -1205,19 +1208,6 @@ app.use("/cinema/*", async (c) => {
         salt,
         pin || body.clear ? 1 : 0,
         pin || body.clear ? 1 : 0,
-      ),
-      q("DELETE FROM CinemaAccess WHERE profile=?", id),
-    ]);
-    return c.json({ ok: true });
-  }
-  if (!read && op === "remove" && body.id !== "home") {
-    const id = String(body.id);
-    if (id === "home") return error("Perfil principal protegido");
-    await db.batch([
-      q(
-        "INSERT OR REPLACE INTO PlayTrash VALUES(?,?)",
-        id,
-        now + 30 * 86400000,
       ),
       q("DELETE FROM CinemaAccess WHERE profile=?", id),
     ]);

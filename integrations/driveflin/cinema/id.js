@@ -101,6 +101,41 @@ export function symplesIdentity(mode,transport,initial=""){
  }
  const {members}=await send("members")
  list.textContent=members.length?"":"Ainda não há convites."
+ function eraseButton(row,x){
+  button(row,"Excluir definitivamente",async()=>{
+   if(!confirm('Excluir “'+x.name+'” do Music e do Play? Isso apaga os dados do perfil, histórico, listas, imagens e convites e encerra suas sessões vinculadas. Sem recuperação.'))return
+   await send('purge',{id:x.id,name:x.name,permanent:true})
+   forgetLocalProfile(x.id)
+   location.reload()
+  })
+ }
+ const controls=document.createElement('details')
+ controls.innerHTML='<summary>Perfis e aparelhos</summary><div></div>'
+ main.append(controls)
+ controls.ontoggle=async()=>{
+  if(!controls.open)return
+  const area=controls.querySelector('div')
+  area.textContent='Carregando…'
+  try{
+   const {profiles,devices}=await send('accessList')
+   area.replaceChildren()
+   function line(text){
+    const p=document.createElement('p'),row=document.createElement('footer')
+    p.textContent=text;area.append(p,row);return row
+   }
+   for(const p of profiles)eraseButton(line(p.name),p)
+   const title=document.createElement('h3')
+   title.textContent='Aparelhos autorizados ('+devices.length+')';area.append(title)
+   for(const d of devices){
+    const title=[d.name,d.label,'#'+d.id.slice(-6).toUpperCase(),d.owner?'Administrador':'Espectador','até '+new Date(d.expiry).toLocaleDateString('pt-BR')].filter(Boolean).join(' · ')
+    button(line(title),'Excluir aparelho',async()=>{
+     if(!confirm('Encerrar o acesso deste aparelho no Music e no Play?\n'+title))return
+     await send('forgetDevice',{id:d.id,permanent:true})
+     await controls.ontoggle()
+    })
+   }
+  }catch(e){area.textContent=e.message}
+ }
  for(const x of members){
  const item=document.createElement("details");list.append(item)
  const title=document.createElement("summary");title.textContent=x.name;item.append(title)
@@ -114,6 +149,7 @@ export function symplesIdentity(mode,transport,initial=""){
  const res=await send(act,{id:x.id});if(res.invite)invite(res,x.apps);else await admin()
  })
  }
+ eraseButton(row,x)
  }
  }
  if(mode==="admin")admin().catch(e=>out.textContent=e.message)
@@ -204,6 +240,14 @@ if(typeof document!=="undefined"&&typeof location!=="undefined"&&/^(music|filmes
  document.addEventListener("click",e=>{const b=e.target.closest?.("[data-symples],[data-action=id402]");if(b){e.preventDefault();e.stopPropagation();symplesIdentity(b.dataset.symples||"admin")}},true)
 }
 
+function forgetLocalProfile(id){
+ try{
+  if(localStorage.getItem('playDefault')===id)localStorage.removeItem('playDefault')
+  for(const key of Object.keys(localStorage)){
+   if(key.startsWith('play4-'+id+'-')||key.startsWith('music75:'+id+':')||key==='first60-'+id)localStorage.removeItem(key)
+  }
+ }catch{}
+}
 // Symples ID 2. Keep the legacy local identity intact for import and rollback.
 let currentPassport,passportRequest
 function musicPassport(){return typeof journalKey75==='function'}
