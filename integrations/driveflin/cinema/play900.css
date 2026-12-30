@@ -618,3 +618,31 @@ html body dialog.ccOptions .close:focus:not(:focus-visible) {outline:none}
 .filter2000 select{flex:1;min-width:120px}
 #feature12 .premiere2000{position:absolute;top:clamp(78px,10vh,115px);right:5%;z-index:3;pointer-events:none;border-radius:18px;padding:7px 13px;background:#13141ab3;box-shadow:0 4px 24px #0002;color:#fff;font:600 11px/1.2 system-ui;letter-spacing:.06em}
 @media(max-width:600px){#feature12 .premiere2000{top:112px;font-size:10px}}
+
+html body dialog#watchPanel900[open]{
+  box-sizing:border-box;width:min(408px,calc(100vw - 28px));max-width:none;
+  max-height:88dvh;margin:auto;padding:12px;overflow:auto;
+  background:linear-gradient(145deg,#222128f7,#141419fa 75%);color:#faf9fc;
+  border:1px solid #ffffff17;border-radius:22px;box-shadow:0 20px 74px #0009;
+  text-align:left
+}
+#watchPanel900::backdrop{background:#07070b80;backdrop-filter:blur(8px)}
+#watchPanel900 h2{font:650 20px/1.3 system-ui;letter-spacing:-.65px;margin:9px 46px 17px 12px}
+#watchPanel900 button.close{position:absolute;right:15px;top:16px;display:grid;place-items:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;margin:0;border:0;border-radius:50%;color:#c5c4cd;background:#ffffff0d;font:400 21px/1 system-ui}
+#watchPanel900 .roomChoices{display:grid;gap:4px}
+#watchPanel900 .roomChoices button{margin:0;background:transparent;border:0;color:#fbfaff;text-align:left;padding:14px 12px;border-radius:13px;white-space:normal}
+#watchPanel900 .roomChoices button:has(svg){display:grid;grid-template-columns:38px 1fr 16px;gap:12px;align-items:center;width:100%}
+#watchPanel900 .roomChoices svg{width:16px;height:16px;stroke:#9999a4;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#watchPanel900 .roomChoices svg:first-child{box-sizing:border-box;width:38px;height:38px;padding:8px;border-radius:12px;background:#ff907519;stroke:#ff9a81}
+#watchPanel900 .roomChoices strong{display:block;font:600 15px/1.35 system-ui;letter-spacing:-.25px}
+#watchPanel900 .roomChoices small{display:block;color:#b7b6c0;font:400 13px/1.45 system-ui;letter-spacing:0;text-transform:none;margin-top:3px}
+#watchPanel900 .roomChoices button:not(:has(svg)){color:#ff9986}
+#watchPanel900 button:is(:hover,:focus-visible){background:#ffffff0c}
+#watchPanel900 button:focus-visible{outline:2px solid #ff9986;outline-offset:-2px}
+#watchPanel900 :is(#people900,#messages900):empty{display:none}
+#watchPanel900 form{flex-wrap:wrap}
+#watchPanel900 form input{min-width:0}
+@media(max-width:600px){
+ html body dialog#watchPanel900[open]{margin:auto auto 10px;width:calc(100vw - 16px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+#watchPanel900 h2:focus{outline:none}

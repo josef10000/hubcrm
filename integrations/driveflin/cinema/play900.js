@@ -231,26 +231,25 @@ function roomPanel900() {
     '<h2>Sala de cinema</h2><div class="line"></div><section id="people900"></section><div id="messages900" aria-live="polite"></div>',
   );
   d.id = "watchPanel900";
+  d.setAttribute("aria-label","Sala de cinema");
+  const heading=d.querySelector("h2");heading.tabIndex=-1;heading.focus();
   const actions = d.querySelector(".line");
-  if (film900() && !guest900)
-    tap900(actions, "Configurar reprodução", () => {
-      d.close();
-      film900()?.settings900();
-    });
+  actions.className = "roomChoices";
+  function choice(label, hint, path, run) {
+    const button=tap900(actions,label,()=>{d.close();return run()});
+    button.setAttribute("aria-label",label);
+    button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span><strong>'+label+'</strong><small>'+hint+'</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  }
   if (!guest900) {
-    for (const [role, label] of [
-      ["phone", "Controle remoto"],
-      ["invite", "Assistir juntos"],
-    ])
-      tap900(
-        actions,
-        label,
-        () => {
-          d.close();
-          return showInvite900(role);
-        },
-        role === "phone" ? "hot" : "",
-      );
+    choice("Controle remoto","Controle esta tela pelo celular.",
+      "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4",
+      ()=>showInvite900("phone"));
+    choice("Assistir juntos","Sincronize o vídeo com amigos.",
+      "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM1 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 4.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 5 6",
+      ()=>showInvite900("invite"));
+    if (film900()) choice("Reprodução","Ajuste o player desta tela.",
+      "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
+      ()=>film900()?.settings900());
   }
   if (!r) return;
   tap900(actions, room900 ? "Encerrar sala" : "Sair da sala", () => end900(d));
