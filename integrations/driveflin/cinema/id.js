@@ -68,6 +68,37 @@ export function symplesIdentity(mode,transport,initial=""){
  invite(await send("invite",values),values.music?"music":"play")
  },true)
  const list=main.querySelector("div")
+ if(!transport){
+  const screens=document.createElement('details')
+  screens.innerHTML='<summary>Conectar aparelho</summary><p>Confira o código na outra tela. Só autorize aparelhos seus. Eles terão acesso aos perfis por até 90 dias.</p><input maxlength="11" aria-label="Código do aparelho" placeholder="Código de 10 caracteres"><footer></footer><article></article>'
+  main.prepend(screens)
+  const field=screens.querySelector('input'),area=screens.querySelector('article')
+  async function refresh(){
+   const {pending}=await send('pending')
+   if(!screens.isConnected)return
+   screens.firstChild.textContent='Conectar aparelho'+(pending.length?' · '+pending.length+' pendente(s)':'')
+   area.replaceChildren()
+   for(const item of pending){
+    button(area,'Conferir '+item.code.slice(0,5)+' '+item.code.slice(5),()=>{field.value=item.code;field.focus()})
+   }
+  }
+  for(const [title,mode] of [['Autorizar','allowScreen'],['Recusar','denyScreen']]){
+   button(screens.querySelector('footer'),title,async()=>{
+    const code=field.value.replace(/\s/g,'').toUpperCase()
+    if(!/^[0-9A-F]{10}$/.test(code))throw Error('Confira o código na outra tela.')
+    if(mode==='allowScreen'&&!confirm('O código '+code+' aparece no seu aparelho? Autorizar acesso aos perfis por até 90 dias?'))return
+    await send(mode,{code})
+    field.value='';out.textContent=mode==='allowScreen'?'Aparelho autorizado.':'Solicitação recusada.'
+    await refresh()
+   },mode==='allowScreen')
+  }
+  const poll=async()=>{
+   if(!screens.isConnected)return
+   if(!document.hidden)await refresh().catch(()=>{})
+   if(screens.isConnected)setTimeout(poll,12000)
+  }
+  poll()
+ }
  const {members}=await send("members")
  list.textContent=members.length?"":"Ainda não há convites."
  for(const x of members){
@@ -87,21 +118,74 @@ export function symplesIdentity(mode,transport,initial=""){
  }
  if(mode==="admin")admin().catch(e=>out.textContent=e.message)
  else{
- main.innerHTML='<h2>Entre com Symples ID</h2><p>Use o convite recebido ou seu código pessoal.</p><input aria-label="Convite ou código" type="password" autocomplete="off"><footer></footer>'
- const input=main.querySelector("input");input.value=initial
- async function submit(){
- const raw=input.value.trim(),secret=raw.split("#symples-id=").at(-1)
- const r=await send(raw.includes("#symples-id=")||initial&&raw===initial?"accept":"signin",{secret})
- if(r.credential)result(r.credential,false);else location.replace("/")
+ const request=async(op,data)=>{
+  const res=await fetch('/cinema/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-Cinema':'1'},body:JSON.stringify(data),cache:'no-store'})
+  const value=await res.json()
+  if(!res.ok)throw Error(value.error||'Tente novamente.')
+  return value
  }
- button(main.querySelector("footer"),initial?"Ativar convite":"Entrar",submit,true)
- input.onkeydown=e=>{if(e.key==="Enter")main.querySelector("button").click()}
- input.focus()
+ async function picture(file){
+  if(!file)return ''
+  if(file.size>12000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Use JPG, PNG ou WebP até 12 MB.')
+  const img=await createImageBitmap(file),canvas=document.createElement('canvas')
+  canvas.width=canvas.height=300
+  const side=Math.min(img.width,img.height)
+  canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,300,300)
+  img.close()
+  return canvas.toDataURL('image/jpeg',.82)
+ }
+ function loginForm(token){
+  out.textContent=''
+  main.innerHTML=(token?'<h2>Boas-vindas ao Symples</h2><p>Crie seu acesso para os aplicativos do convite.</p><label>Seu nome<input name="display" maxlength="32" required autocomplete="name"></label><label>Foto opcional<input type="file" accept="image/jpeg,image/png,image/webp"></label>':'<h2>Entrar com Symples ID</h2>')+
+   '<label>Usuário<input name="login" autocomplete="username" maxlength="32" autocapitalize="none" placeholder="ex. ana.silva"></label><label>Senha<input type="password" autocomplete="'+(token?'new-password':'current-password')+'" placeholder="Mínimo de 10 caracteres" maxlength="128"></label><footer></footer>'
+  const login=main.querySelector('[name=login]'),pass=main.querySelector('[type=password]'),row=main.querySelector('footer')
+  button(row,token?'Aceitar convite':'Entrar',async()=>{
+   const user=login.value.trim().toLowerCase(),name=main.querySelector('[name=display]')?.value.trim()
+   if(token&&!name)throw Error('Informe seu nome.')
+   if(!/^[a-z0-9._-]{3,32}$/.test(user))throw Error('Use 3 a 32 letras sem acentos, números, ponto, hífen ou sublinhado.')
+   if(pass.value.length<10)throw Error('Use ao menos 10 caracteres na senha.')
+   const photo=token?await picture(main.querySelector('[type=file]').files[0]):''
+   const enc=new TextEncoder(),base=await crypto.subtle.importKey('raw',enc.encode(pass.value),'PBKDF2',false,['deriveBits'])
+   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('SymplesID/login/v1/'+user),iterations:600000},base,192)
+   const proof=Array.from(new Uint8Array(bits),v=>v.toString(16).padStart(2,'0')).join('')
+   const r=await send(token?'accept':'signin',token?{login:user,secret:token,proof}:{login:user,secret:proof})
+   pass.value=''
+   if(token&&r.profile){
+    try{
+     await request('enter',{profile:r.profile})
+     const prev=await request('passport',{profile:r.profile})
+     if(!prev.revision)await request('passport',{profile:r.profile,task:'save',revision:'',name,photo:photo||'',cover:'',color:'#ff7964'})
+    }catch{
+     main.innerHTML='<h2>Convite aceito</h2><p>Seu acesso está pronto. Conclua o nome e a foto em Perfil → Symples ID.</p><footer></footer>'
+     button(main.querySelector('footer'),'Continuar',()=>location.replace('/'),true)
+     return
+    }
+   }
+   location.replace('/')
+  },true)
+  pass.onkeydown=e=>{if(e.key==='Enter')row.firstChild.click()}
+  if(!token){
+   const extra=document.createElement('details')
+   extra.innerHTML='<summary>Usar link de convite ou código pessoal</summary><input aria-label="Convite ou código" type="password" autocomplete="off"><footer></footer>'
+   main.append(extra)
+   button(extra.querySelector('footer'),'Continuar',async()=>{
+    const value=extra.querySelector('input').value.trim()
+    if(value.includes('#symples-id='))return loginForm(new URLSearchParams(new URL(value).hash.slice(1)).get("symples-id"))
+    await send('signin',{secret:value});location.replace('/')
+   })
+  }
+ }
+ loginForm(initial)
  }
 }
 if(typeof document!=="undefined"&&typeof location!=="undefined"&&/^(music|filmes)\.hubsymples\.com\.br$|^hubsymples-(music|filmes)\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)){
  const code=new URLSearchParams(location.hash.slice(1)).get("symples-id")
- if(code){history.replaceState(null,"",location.pathname);setTimeout(()=>symplesIdentity("signin",null,code),350)}
+ if(code){
+  window.symplesInviteOpen=true
+  history.replaceState(null,"",location.pathname)
+  symplesIdentity("signin",null,code)
+  document.querySelector('dialog[aria-label="Symples ID"]').addEventListener('close',()=>location.replace('/'),{once:true})
+ }
  document.addEventListener("click",e=>{const b=e.target.closest?.("[data-symples],[data-action=id402]");if(b){e.preventDefault();e.stopPropagation();symplesIdentity(b.dataset.symples||"admin")}},true)
 }
 

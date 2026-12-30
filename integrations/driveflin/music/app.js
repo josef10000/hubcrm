@@ -36,6 +36,7 @@ const field=(name,label,value='',type='text')=>'<label>'+esc(label)+'<input name
 function hero(over,title,text,actions){return '<section class="hero"><div><span class="eyebrow">'+esc(over)+'</span><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+row(actions)+'</div><div class="disc"></div></section>'}
 let booting153=false
 async function boot(fresh=false){
+ if(window.symplesInviteOpen||new URLSearchParams(location.hash.slice(1)).has("symples-id"))return
  if(typeof bridgeArrival==='function'&&await bridgeArrival())return
  const invite=new URLSearchParams(location.hash.slice(1)).get('listen');if(invite)return guest1200(invite)
  if(booting153)return
@@ -90,7 +91,7 @@ async function boot(fresh=false){
   const msg=auth?'Conecte seu perfil do Symples Play e leve sua biblioteca com você.':
    !navigator.onLine?'Você está offline. Reconecte a internet ou abra seus downloads.':
    'Não foi possível carregar a '+step+' ('+code+').'
-  const access='<button data-symples="signin">Entrar com Symples ID</button>'+btn('pair','Conectar por QR Code','','hot')+btn('login','Sou responsável')
+  const access='<button data-symples="signin">Entrar com Symples ID</button>'+btn('pair','Conectar aparelho por código','','hot')+btn('login','Sou responsável')
   main.innerHTML=hero('SYMPLES MUSIC','Seu som. Seu tempo.',msg,(auth?access:btn('retry','Tentar novamente','','hot')+(me?.profiles?.length?btn('profiles153','Escolher perfil'):'')+btn('refresh153','Atualizar aplicativo'))+btn('offline','Ouvir offline'))
  }finally{clearTimeout(slow);booting153=false;document.body.classList.remove('opening2250')}
 }
@@ -100,7 +101,7 @@ async function pair(){
  const script=document.createElement('script');script.src='/play-qr.js'
  if(!window.qrcode)await new Promise((ok,no)=>{script.onload=ok;script.onerror=no;document.head.append(script)})
  const code=qrcode(0,'M');code.addData(playOrigin153+'/ativar#'+v.code);code.make()
- const d=modal('<h2>Conectar esta tela</h2><div class="qr">'+code.createImgTag(5,4)+'</div><p>Leia com o celular autorizado no Symples Play e confirme o código em até 5 minutos.</p><h3>'+esc(v.code)+'</h3>')
+ const d=modal('<h2>Conectar esta tela</h2><div class="qr">'+code.createImgTag(5,4)+'</div><p>Use o QR ou confirme o código em Convites → Conectar aparelho no PC em até 5 minutos.</p><h3>'+esc(v.code)+'</h3>')
  const end=Date.now()+300000
  async function poll(){if(!d.open)return
  if(Date.now()>end){d.close();return toast('Código expirado. Gere outro.')}

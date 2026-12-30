@@ -676,12 +676,12 @@ function start() {
       (activating || location.pathname === "/gestao"
         ? '<span class="tag">Acesso do responsável</span><h2>Entre para continuar</h2>' +
           login
-        : '<span class="tag">Boas-vindas</span><h2>Conecte esta tela</h2><button data-symples="signin">Entrar com Symples ID</button><p>Abra a câmera do celular e leia o QR Code para aprovar este aparelho.</p><div id="pair">Gerando código…</div><details><summary>Entrar como administrador neste aparelho</summary>' +
+        : '<span class="tag">Boas-vindas</span><h2>Acesse o Symples Play</h2><button data-symples="signin">Entrar com Symples ID</button><div id="pair"><button data-action="pair">Conectar TV ou aparelho por código</button></div><details><summary>Entrar como administrador neste aparelho</summary>' +
           login +
           "</details>") +
       "</div></div>",
   );
-  if ($("#pair")) pair().catch((e) => toast(e.message));
+
 }
 async function pair() {
   const v = await api("start", { label }),
@@ -692,7 +692,7 @@ async function pair() {
   $("#pair").innerHTML =
     '<div class="pair"><div class="qr" aria-label="QR Code de ativação">' +
     qr.createSvgTag({ cellSize: 5, margin: 12, scalable: true }) +
-    '</div><div class="stack"><small>Ou acesse no celular<br>' +
+    '</div><div class="stack"><small>No PC, use Convites → Conectar aparelho ou acesse<br>' +
     location.host +
     '/ativar</small><b class="pin">' +
     v.code.slice(0, 5) +
@@ -1512,7 +1512,7 @@ document.addEventListener("keydown", (e) => {
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/play-sw.js").catch(() => {});
-if(!location.hash.startsWith("#phone=")) (async()=>{
+if(!window.symplesInviteOpen&&!location.hash.startsWith("#phone=")) (async()=>{
  if(typeof bridgeArrival==="function"&&await bridgeArrival())return
  try{me=await api("me")}catch(err){
   if(err.status===401&&typeof bridgeStart==="function"&&await bridgeStart())return

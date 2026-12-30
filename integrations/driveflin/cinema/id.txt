@@ -19,24 +19,37 @@
       const accept=idAction==="accept"
       const secret=String(body.secret||"").trim()
       if(!/^[a-f0-9]{48}$/.test(secret))return error("Confira o código do Symples ID.")
+      const login=String(body.login||"").trim().toLowerCase()
+      if(login&&!/^[a-z0-9._-]{3,32}$/.test(login))return error("Use de 3 a 32 caracteres no usuário.")
+      const proof=String(body.proof||"")
+      if(accept&&login&&!/^[a-f0-9]{48}$/.test(proof))return error("Confira a senha.")
       const digest=await hash(secret)
-      const account=await q("SELECT id,apps,expiry,cap FROM SymplesID WHERE "+(accept?"invite=? AND deadline>?":"credential=? AND expiry>?")+" AND disabled=0 AND expiry>?",digest,now,now).first<{id:string;apps:string;expiry:number;cap:number}>()
+      const account=await q("SELECT id,apps,expiry,cap FROM SymplesID WHERE "+(accept?"invite=? AND deadline>?":"credential=? AND expiry>?")+" AND disabled=0 AND expiry>? AND id NOT IN (SELECT id FROM PlayTrash)",!accept&&login?login+":"+digest:digest,now,now).first<{id:string;apps:string;expiry:number;cap:number}>()
       if(!account)return error("Código inválido, expirado ou revogado.",403)
       const scope=isMusic?"music":"play"
       if(!account.apps.split(",").includes(scope))return error("Este convite é para o outro aplicativo.",403)
       const token=randomHex(32),sid="sid_"+randomHex(12),credential=randomHex(24)
       const expiry=Math.min(account.expiry,now+90*86400000)
+      const stored=login?login+":"+await hash(accept?proof:secret):accept?await hash(credential):digest
       const ops=[q("DELETE FROM CinemaDevices WHERE expiry<=?",now)]
-      if(accept)ops.push(q("UPDATE SymplesID SET invite=NULL,credential=? WHERE id=? AND invite=? AND disabled=0 AND deadline>?",await hash(credential),account.id,digest,now))
-      ops.push(q("INSERT INTO CinemaDevices SELECT ?,?,?,0,? FROM SymplesID WHERE id=? AND disabled=0 AND credential=? AND (SELECT count(*) FROM IDDevice i JOIN CinemaDevices d ON d.id=i.device WHERE i.account=SymplesID.id)<cap",sid,await cinemaHash(token),scope,expiry,account.id,accept?await hash(credential):digest),
+      if(accept)ops.push(q("UPDATE SymplesID SET invite=NULL,credential=? WHERE id=? AND invite=? AND disabled=0 AND deadline>? AND NOT EXISTS (SELECT 1 FROM SymplesID WHERE substr(credential,1,length(?)+1)=?||':')",stored,account.id,digest,now,login,login))
+      ops.push(q("INSERT INTO CinemaDevices SELECT ?,?,?,0,? FROM SymplesID WHERE id=? AND disabled=0 AND credential=? AND (SELECT count(*) FROM IDDevice i JOIN CinemaDevices d ON d.id=i.device WHERE i.account=SymplesID.id)<cap",sid,await cinemaHash(token),scope,expiry,account.id,stored),
       q("INSERT INTO IDDevice SELECT id,?,? FROM CinemaDevices WHERE id=?",account.id,scope,sid))
       const result=await db.batch(ops)
-      if(!result.at(-1)?.meta.changes)return error("Limite de aparelhos ou convite já utilizado.",409)
+      if(!result.at(-1)?.meta.changes)return error("Confira o limite de aparelhos, o convite ou escolha outro usuário.",409)
       set("__Host-play",token,Math.floor((expiry-now)/1000))
-      return c.json({ok:true,credential:accept?credential:undefined})
+      return c.json({ok:true,profile:account.id,credential:accept&&!login?credential:undefined})
     }
     if(!device?.owner)return error("Apenas o responsável.",403)
-    if(idAction==="members")return c.json({members:(await q("SELECT a.id,p.name,a.apps,a.expiry,a.deadline,a.disabled,a.cap,a.credential IS NOT NULL active,(SELECT count(*) FROM IDDevice i JOIN CinemaDevices d ON d.id=i.device WHERE i.account=a.id AND d.expiry>?) devices FROM SymplesID a JOIN CinemaProfiles p ON p.id=a.id ORDER BY a.rowid DESC",now).all()).results})
+    if(idAction==="pending")return c.json({pending:(await q("SELECT code,expiry FROM CinemaPair WHERE approved=0 AND expiry>? ORDER BY expiry DESC LIMIT 8",now).all()).results})
+    if(idAction==="allowScreen"||idAction==="denyScreen"){
+      const pairCode=String(body.code||"").replace(/\s/g,"").toUpperCase()
+      if(!/^[A-F0-9]{10}$/.test(pairCode))return error("Confira os 10 caracteres da tela.")
+      const sql=idAction==="allowScreen"?"UPDATE CinemaPair SET approved=1":"DELETE FROM CinemaPair"
+      if(!(await q(sql+" WHERE code=? AND approved=0 AND expiry>?",pairCode,now).run()).meta.changes)return error("Código vencido ou já utilizado.")
+      return c.json({ok:true})
+    }
+    if(idAction==="members")return c.json({members:(await q("SELECT a.id,p.name,a.apps,a.expiry,a.deadline,a.disabled,a.cap,a.credential IS NOT NULL active,(SELECT count(*) FROM IDDevice i JOIN CinemaDevices d ON d.id=i.device WHERE i.account=a.id AND d.expiry>?) devices FROM SymplesID a JOIN CinemaProfiles p ON p.id=a.id WHERE a.id NOT IN (SELECT id FROM PlayTrash) ORDER BY a.rowid DESC",now).all()).results})
     if(idAction==="invite"){
       const name=String(body.name||"").trim().slice(0,32)
       const apps=["play","music"].filter(k=>body[k]===true).join(",")
