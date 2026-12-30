@@ -796,6 +796,13 @@ document.addEventListener("keydown", (e) => {
 let hover12;
 function hoverStart12(e) {
   const el = e.target.closest?.(".tile");
+  if (el && e.type === "mouseover" && !el.contains(e.relatedTarget) &&
+      matchMedia("(hover:hover) and (pointer:fine)").matches && !economy40()) {
+    const src = el.querySelector("img.poster")?.currentSrc;
+    if (src?.startsWith("https://image.tmdb.org/"))
+      el.style.setProperty("--cover-light", "url(" + JSON.stringify(src) + ")");
+    else el.style.removeProperty("--cover-light");
+  }
   if (
     !el ||
     el.contains(e.relatedTarget) ||

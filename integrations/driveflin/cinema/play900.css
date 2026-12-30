@@ -526,3 +526,38 @@ body #rails12 .rail12[data-rail="Em cartaz"] .dots12 {background:transparent;col
 @media(max-width:760px){
   body #rails12 .rail12[data-rail="Em cartaz"] .strip12 article {flex-basis:clamp(120px,35vw,156px)}
 }
+
+/* Keep the frame and captions stationary across shelves and catalog grids. */
+body button.tile {position:relative;isolation:isolate}
+body button.tile:is(:hover,:focus-visible),
+body .strip12 button.tile:is(:hover,:focus-visible) .art {transform:none}
+body .rail12 button.tile:hover:not(:focus-visible),
+body button.tile:hover:not(:focus-visible) {outline:none;box-shadow:none}
+body button.tile:focus-visible {outline:2px solid var(--rail251,#fff);outline-offset:2px}
+body button.tile .art {overflow:hidden}
+body button.tile:is(:hover,:focus-visible) img.poster {transform:none}
+#rails12 article:hover .tile img {scale:1}
+#rails12 article:hover {box-shadow:none}
+body button.tile .play12 {
+  display:grid;place-items:center;width:46px;height:46px;box-sizing:border-box;
+  padding:0 0 0 2px;color:white;background:rgba(18,18,24,.48);
+  backdrop-filter:blur(12px);box-shadow:0 4px 16px #0003;pointer-events:none
+}
+@media (hover:hover) and (pointer:fine) {
+  body button.tile:hover .art {box-shadow:0 8px 18px #0006}
+  body button.tile[style*="--cover-light"]::before {
+    content:"";position:absolute;inset:5px 5px 36px;z-index:-1;pointer-events:none;
+    border-radius:16px;background:var(--cover-light,none) center/cover;
+    filter:blur(15px);opacity:0
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    body button.tile .art {transition:box-shadow 250ms ease}
+    body button.tile .play12 {transition:opacity 250ms ease}
+    body button.tile img.poster,#rails12 article .tile img.poster {transition:transform 250ms ease}
+    body button.tile:hover img.poster {transform:scale(1.03)}
+    body button.tile[style*="--cover-light"]::before {transition:opacity 250ms ease}
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  body button.tile[style*="--cover-light"]:hover::before {opacity:.32}
+}
