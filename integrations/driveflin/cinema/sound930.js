@@ -124,7 +124,7 @@ function sound930(v, item) {
       'audio/mp4; codecs="' + (/ec-?3/i.test(label) ? "ec-3" : "ac-3") + '"',
     );
   const box = v.parentElement;
-  const button = tap900($(".tools"), "Áudio · " + label, panel);
+  const button = tap900($(".tools"), "Ajustes de som", panel);
   const prompt = tap900(
     box,
     "Ativar som",
@@ -143,7 +143,7 @@ function sound930(v, item) {
     : "Áudio do navegador";
   function status(m, warn = false) {
     message = m;
-    button.textContent = "Áudio · " + (active ? "Compatibilidade" : label);
+    button.textContent = "Ajustes de som";
     prompt.textContent = active ? "Ativar som" : "Verificar áudio";
     prompt.hidden = !warn;
     const p = document.getElementById("audioState930");
@@ -412,15 +412,7 @@ function sound930(v, item) {
     if (unsupported || risk) graph();
     const all = await inspect();
     if (signal.aborted || active) return;
-    const pt = (t) => /^(por|pt)(-|$)/i.test(t.lang) && t.ok;
-    function rank(t) {
-      return (
-        (/coment|comment|descri/i.test(t.name) ? 20 : 0) +
-        (pt(t) ? 0 : 10) +
-        (/brasil|brazil|pt-br/i.test(t.lang + " " + t.name) ? 0 : 1)
-      );
-    }
-    const best = all.filter((t) => t.ok).sort((a, b) => rank(a) - rank(b))[0];
+    const best = all.find(t=>t.ok);
     if (!all.length) {
       void rescue();
       return status("Este arquivo não tem faixa de áudio.", true);
@@ -554,13 +546,6 @@ function sound930(v, item) {
   for (const e of ["ended", "emptied"]) on(e, stop);
   on("ratechange", restart);
   on("volumechange", volume);
-  on("loadedmetadata", () => {
-    for (const track of Array.from(v.audioTracks || []))
-      if (/^(por|pt)(-|$)/i.test(track.language)) {
-        track.enabled = true;
-        break;
-      }
-  });
   if (mode)
     try {
       preset(mode);
@@ -575,6 +560,9 @@ function sound930(v, item) {
         initializing = false;
         if (!active) release();
       });
+  v.inspectAudio930 = inspect;
+  v.useAudio930 = use;
+  v.currentAudio930 = () => active;
   v.audioPanel930 = panel;
   v.nativeAudio930 = native;
   const before = cleanup;

@@ -561,3 +561,32 @@ body button.tile .play12 {
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   body button.tile[style*="--cover-light"]:hover::before {opacity:.32}
 }
+
+html body dialog.ccOptions[open] {
+  position:fixed;inset:auto 0 0;margin:0 auto;width:min(580px,100%);max-width:100%;
+  box-sizing:border-box;max-height:78dvh;overflow:auto;
+  padding:30px 22px calc(20px + env(safe-area-inset-bottom));
+  color:#fafafa;background:rgba(22,22,28,.96);backdrop-filter:blur(18px);
+  border:1px solid #ffffff15;border-bottom:0;border-radius:22px 22px 0 0;
+  box-shadow:0 -14px 60px #0005;transform:none;
+}
+dialog.ccOptions::backdrop {background:linear-gradient(transparent 30%,#0006);backdrop-filter:none}
+dialog.ccOptions::before {content:"";position:absolute;top:10px;left:calc(50% - 18px);width:36px;height:4px;border-radius:4px;background:#ffffff36}
+html body dialog.ccOptions .close {position:absolute;inset:12px 12px auto auto;width:36px;height:36px;padding:0;font-size:21px;background:transparent;border:0}
+.ccColumns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.ccColumns h3 {font-size:16px;margin:0 0 12px 10px;letter-spacing:0}
+html body dialog.ccOptions section button {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;
+  width:100%;min-height:46px;margin:3px 0;padding:10px 12px;font-size:14px;
+  border:0;border-radius:10px;background:transparent;color:#cccad2;white-space:normal;overflow-wrap:anywhere;
+}
+html body dialog.ccOptions section button:is(:hover,:focus-visible) {background:#ffffff0b}
+html body dialog.ccOptions section button[aria-pressed=true] {background:#ffffff10;color:white;font-weight:600;opacity:1}
+.ccOptions button[aria-pressed=true]::after {content:"✓";color:#ff916f}
+.ccOptions output {font-size:13px;color:#bbb}
+@media(max-width:480px){.ccColumns{grid-template-columns:1fr;gap:14px}}
+@media(prefers-reduced-motion:no-preference){html body dialog.ccOptions[open]{animation:riseCC .24s ease-out}}
+@keyframes riseCC {from{transform:translateY(100%)}}
+html body dialog.ccOptions .ccColumns section {margin:0;padding:0;min-height:0}
+html body dialog.ccOptions[open] {padding-top:42px}
+html body dialog.ccOptions .close:focus:not(:focus-visible) {outline:none}

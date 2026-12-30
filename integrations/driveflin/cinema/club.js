@@ -647,7 +647,7 @@ function subtitles17(video, id, apply) {
   const enabled = () => tracks().some(t => t.mode === "showing");
   function render() {
     const on = enabled();
-    const label = pending ? "Buscando legenda…" : "Legendas";
+    const label = pending ? "Buscando legenda…" : "Áudio e legendas";
     video.parentElement?.querySelectorAll("#cc,[data-action=captions]").forEach(b => {
       b.title = label;
       b.setAttribute("aria-label", label);
@@ -665,7 +665,7 @@ function subtitles17(video, id, apply) {
   }
   async function load(name) {
     const query = new URLSearchParams({id, subtitles:name});
-    const r = await fetch("/cinema/video?" + query, {cache:"no-store",signal:AbortSignal.timeout(15000)});
+    const r = await fetch("/cinema/video?" + query, {cache:"no-store",signal:AbortSignal.any([life.signal,AbortSignal.timeout(15000)])});
     if (!r.ok) throw Error();
     return r;
   }
@@ -684,12 +684,12 @@ function subtitles17(video, id, apply) {
     const d = menu;
     let next;
     try {
-      const raw = (await (await load(name)).text()).replace(/^\uFEFF/,"").replace(/\r/g,"").trim();
+      const raw = (await prepare(name)).replace(/^\uFEFF/,"").replace(/\r/g,"").trim();
       if (disposed || !d.open) return;
       const text = raw.startsWith("WEBVTT") ? raw : "WEBVTT\n\n" + raw.replace(/(\d+:\d+:\d+),(\d{3})/g,"$1.$2");
       next = document.createElement("track");
       next.kind = "subtitles";
-      next.label = name;
+      next.label = inferred.get(name)||unknown;
       next.src = URL.createObjectURL(new Blob([text],{type:"text/vtt"}));
       await new Promise((resolve,reject) => {
         next.onload = resolve;
@@ -715,46 +715,119 @@ function subtitles17(video, id, apply) {
       if (!disposed) render();
     }
   }
-  video.toggleCC = async () => {
+  const files = new Map(), life = new AbortController();
+  const language = code => {
+    try {
+      const tag = (code || "").replace("_","-").toLowerCase();
+      if (!/^[a-z]{2,3}(-[a-z]{2})?$/.test(tag) || ["und","mul","zxx"].includes(tag)) return "";
+      const title = new Intl.DisplayNames(["pt-BR"],{type:"language",fallback:"none"}).of(tag);
+      return title ? title[0].toUpperCase()+title.slice(1) : "";
+    } catch { return ""; }
+  };
+  function detect(raw) {
+    const sample = new Set(raw.slice(0,24000).toLowerCase().match(/[a-zà-ÿ]+/g));
+    const groups = {
+      en:"the and that this you with your what have are not for was would can here",
+      pt:"não você que uma para está isso com por mas muito meu como sim aqui eu",
+      es:"que una para está eso con por pero muy mi como aquí yo tengo gracias usted",
+      fr:"les une des que avec vous pour dans pas est suis mais mon nous cette comme",
+      it:"gli che per sono non una come con questo mio cosa grazie qui tutto lui siamo",
+      de:"ich der die das und nicht mit ist ein sie wir sich aber für haben was"
+    };
+    const scores=Object.entries(groups).map(([k,s])=>[k,s.split(" ").filter(w=>sample.has(w)).length]).sort((a,b)=>b[1]-a[1]);
+    return scores[0][1]>=5 && scores[0][1]-scores[1][1]>=3 ? language(scores[0][0]) : "";
+  }
+  function prepare(name) {
+    if (!files.has(name)) files.set(name,load(name).then(r=>r.text()).catch(()=>{files.delete(name);return null}));
+    return files.get(name);
+  }
+  let fetching, audio, failure=false;
+  const unknown = "Idioma não identificado";
+  async function preload() {
+    if (fetching || disposed) return;
+    fetching=true;
+    failure=false;
+    try {
+      names=await (await load("list")).json();
+      for (const name of names) {
+        if (disposed) return;
+        inferred.set(name,detect(await prepare(name)||""));
+        refreshSheet();
+      }
+    } catch {failure=true}
+    finally {fetching=false;refreshSheet()}
+  }
+  function refreshSheet() {
+    const d=menu;
+    if (!d?.open || disposed) return;
+    const subs=d.querySelector(".ccList"), sound=d.querySelector(".soundList");
+    function rows(container, options) {
+      const counts=new Map();
+      const buttons=options.map(([text,checked,fn],i)=>{
+        const n=(counts.get(text)||0)+1;
+        counts.set(text,n);
+        const label=options.filter(o=>o[0]===text).length>1?text+" · "+n:text;
+        const b=container.children[i]||document.createElement("button");
+        b.type="button";
+        b.textContent=label;
+        b.setAttribute("aria-pressed",String(checked));
+        b.disabled=!fn;
+        b.onclick=fn;
+        if(!b.parentNode)container.append(b);
+        return b;
+      });
+      while(container.children.length>buttons.length)container.lastChild.remove();
+    }
+    const choices=[["Desligadas",!enabled(),()=>select(null)]];
+    for(const t of tracks().filter(t=>t!==local?.track && !t.__loading))
+      choices.push([language(t.language)||language(t.label)||unknown,t.mode==="showing",()=>select(t)]);
+    for(const name of names||[]){
+      const tag=name.match(/\.([a-z]{2,3}(?:[-_][a-z]{2})?)(?:\.forced)?\.(srt|vtt)$/i)?.[1];
+      const label=language(tag)||inferred.get(name)||unknown;
+      choices.push([label,currentName===name && local?.track.mode==="showing",()=>choose(name)]);
+    }
+    rows(subs,choices);
+    d.querySelector("output").textContent=failure?"Drive indisponível":!names?"Buscando faixas…":choices.length===1?"Nenhuma legenda disponível":"";
+    const native=Array.from(video.audioTracks||[]);
+    const active=video.currentAudio930?.();
+    const options=native.map((t,i)=>[language(t.language)||unknown,active?active.index===i:t.enabled,()=>{
+      video.nativeAudio930?.();
+      native.forEach(x=>x.enabled=x===t);
+      menu.close();
+    }]);
+    for(const t of (audio||[]).slice(native.length)){
+      options.push([language(t.lang)||unknown,active?active===t:t.index===0,t.ok||t.index===0?()=>{
+        if(t.index===0&&!t.ok)video.nativeAudio930();
+        else if(active!==t)video.useAudio930(t);
+        menu.close();
+      }:null]);
+    }
+    if(!options.length)options.push([audio?unknown:"Verificando…",!!audio,null]);
+    rows(sound,options);
+  }
+  const inferred=new Map();
+  video.toggleCC = () => {
     if (disposed || pending) return;
     if (menu?.open) return menu.close();
-    const d = menu = dialog('<h2>Legendas</h2><div class="stack"></div><output aria-live="polite"></output>');
-    d.classList.add("ccOptions");
-    d.style.cssText = "width:min(340px,92vw);max-height:70dvh;padding:18px;overflow:auto";
-    const list = d.querySelector(".stack"), status = d.querySelector("output");
-    const option = (text, checked, fn) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = (checked ? "✓  " : "") + text;
-      b.setAttribute("aria-pressed",String(checked));
-      b.style.cssText = "text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:44px;width:100%;border-radius:10px";
-      b.onclick = fn;
-      list.append(b);
-    };
-    option("Desligadas", !enabled(), () => select(null));
-    const native = tracks().filter(t => t !== local?.track);
-    native.forEach((t,i) => option(t.label || t.language || "Faixa " + (i+1), t.mode === "showing", () => select(t)));
-    status.textContent = "Buscando no Drive…";
-    try {
-      const files = names || await (await load("list")).json();
-      if (!d.open || disposed) return;
-      if (files.length) names = files;
-      status.textContent = files.length || native.length ? "" : "Nenhuma legenda disponível.";
-      for (const name of files) {
-        option(name, currentName === name && local?.track.mode === "showing", () => {
-          if (pending) return;
-          status.textContent = "Carregando…";
-          choose(name);
-        });
-      }
-    } catch {
-      if (d.open) status.textContent = "Drive indisponível. Abra as legendas para tentar novamente.";
-    }
+    menu=dialog('<div class="ccColumns"><section><h3>Áudio</h3><div class="soundList"></div></section><section><h3>Legendas</h3><div class="ccList"></div><output aria-live="polite"></output></section></div>');
+    menu.classList.add("ccOptions");
+    menu.setAttribute("aria-label","Áudio e legendas");
+    refreshSheet();
+    if(failure)preload();
   };
+  preload();
+  queueMicrotask(async()=>{
+    if(disposed)return;
+    try {audio=await video.inspectAudio930()} catch {audio=[]}
+    refreshSheet();
+  });
+  video.addEventListener("loadedmetadata",refreshSheet,{signal:life.signal});
   video.textTracks.addEventListener("change",render);
   queueMicrotask(render);
   return () => {
     disposed = true;
+    life.abort();
+    files.clear();
     menu?.close();
     video.textTracks.removeEventListener("change",render);
     remove();

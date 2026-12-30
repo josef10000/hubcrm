@@ -737,7 +737,7 @@ function cinema900(v, i) {
       '<h2>Sala e reprodução</h2><div class="line"></div><h3>Marcar no ponto atual</h3><section class="line"></section><p>← → 5 s · J/L 10 s · 0–9 posição · Espaço pausa · F tela cheia · M som · C legendas · P janela · T cinema · S salvar cena · N próximo · ? atalhos</p>',
     );
     const top = d.querySelector("div.line");
-    if(v.audioPanel930)tap900(top,"Áudio do filme",()=>{d.close();v.audioPanel930()});
+    if(v.toggleCC)tap900(top,"Áudio e legendas",()=>{d.close();v.toggleCC()});
     tap900(
       top,
       "Controle e sala",
