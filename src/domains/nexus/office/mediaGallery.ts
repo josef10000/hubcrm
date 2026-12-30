@@ -80,17 +80,16 @@ export function artwork() {
     window.addEventListener("storage", (e) => {
       if (e.key === "symples-city-posters") invalidate();
     });
-    window
-      .addEventListener("city-art-changed", invalidate)
-      [("play", "music")].forEach(
-        (app, i) =>
-          void decode("/symples-" + app + "-studio.svg")
-            .then((img) => {
-              gallery.logos[i] = img;
-              revision++;
-            })
-            .catch(() => {}),
-      );
+    window.addEventListener("city-art-changed", invalidate);
+    ["play", "music"].forEach(
+      (app, i) =>
+        void decode("/symples-" + app + "-studio.svg")
+          .then((img) => {
+            gallery.logos[i] = img;
+            revision++;
+          })
+          .catch(() => {}),
+    );
   }
   return gallery;
 }
