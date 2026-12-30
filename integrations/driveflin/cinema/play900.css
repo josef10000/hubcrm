@@ -497,3 +497,32 @@ body .band900 .flow900 button:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Compact premiere shelf */
+#rails12 .rail12[data-rail="resume"] {margin-bottom:12px}
+#rails12 .rail12[data-rail="Em cartaz"] h2 {font-size:clamp(17px,1.4vw,21px);font-weight:650}
+#rails12 .rail12[data-rail="Em cartaz"] .catalog402 {
+  display:inline-flex;align-items:center;gap:8px;padding:0 4px;min-height:40px;
+  font-size:13px;font-weight:500;color:#b9bac4;background:transparent;border:0;
+}
+#rails12 .rail12[data-rail="Em cartaz"] .catalog402::after {
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)
+}
+#rails12 .rail12[data-rail="Em cartaz"] .catalog402:hover {color:white}
+body #rails12 .rail12[data-rail="Em cartaz"] .strip12 {
+  --poster-gap:clamp(10px,1vw,16px);
+  display:flex;gap:var(--poster-gap);padding:8px 0 10px;margin:0;
+  overflow-x:auto;scroll-padding:0;scrollbar-width:none;
+}
+body #rails12 .rail12[data-rail="Em cartaz"] .strip12 article {
+  flex:0 0 clamp(148px,calc((100% - 5 * var(--poster-gap)) / 6),210px);
+  padding:0;border:0;background:transparent;min-width:0;
+}
+body #rails12 .rail12[data-rail="Em cartaz"] .tile .art {border-radius:9px}
+body #rails12 .rail12[data-rail="Em cartaz"] .tile small {
+  font-size:12px;color:#acadb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:28px;margin-top:4px
+}
+body #rails12 .rail12[data-rail="Em cartaz"] .dots12 {background:transparent;color:#bdbec7;bottom:0;right:0}
+@media(max-width:760px){
+  body #rails12 .rail12[data-rail="Em cartaz"] .strip12 article {flex-basis:clamp(120px,35vw,156px)}
+}

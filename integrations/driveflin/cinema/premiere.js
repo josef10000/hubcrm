@@ -285,8 +285,8 @@ function landing(items) {
     return rail12(name, a);
   };
   // Keep the poster shelf independent from watch state, including single-title libraries.
-  const posters = recent.filter(i=>i.id!==slides12[0]?.id).slice(0,4);
-  if(posters.length<4 && slides12[0])posters.push(slides12[0]);
+  const posters = recent.filter(i=>i.id!==slides12[0]?.id).slice(0,6);
+  if(posters.length<6 && slides12[0])posters.push(slides12[0]);
   posters.forEach(i=>seen.add(i.id));
   let html =
     (slides12.length ? '<div id="feature12">' + stage12() + "</div>" : "") +
