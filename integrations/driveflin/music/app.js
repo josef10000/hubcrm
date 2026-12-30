@@ -233,7 +233,7 @@ function cover(t){
 }
 function song(t,n,queued=false){
  const id=esc(t.id)
- return '<div '+(queued?'':'draggable="true" ')+'class="song '+(t.id===current?.id?'playing':'')+'" data-track="'+id+'">'+cover(t)+'<button class="text" data-a="'+(queued?'jump':'play')+'" data-v="'+n+'"><b>'+esc(t.title)+'</b><small>'+esc([t.artist,t.album].filter(Boolean).join(' · '))+'</small></button>'+(!queued&&view==='home'&&+t.duration?'<time class="duration503">'+fmt(+t.duration)+'</time>':'')+(queued?btn('up','↑',n)+btn('remove','×',n):btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))+btn('more','•••',t.id))+'</div>'
+ return '<div '+(queued?'':'draggable="true" ')+'class="song '+(t.id===current?.id?'playing':'')+'" data-track="'+id+'">'+cover(t)+'<button class="text" data-a="'+(queued?'jump':'play')+'" data-v="'+n+'"><b>'+esc(t.title)+'</b><small class="artistFull">'+esc([t.artist,t.album].filter(Boolean).join(' · '))+'</small>'+(!queued&&view==='home'?'<small class="artistSolo">'+esc(t.artist||'')+'</small>':'')+'</button>'+(!queued&&view==='home'?'<span class="recentAlbum">'+esc(t.album||'')+'</span>':'')+(!queued&&view==='home'&&+t.duration?'<time class="duration503">'+fmt(+t.duration)+'</time>':'')+(queued?btn('up','↑',n)+btn('remove','×',n):btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))+btn('more','•••',t.id))+'</div>'
 }
 function list(items,key){visible700=key;visible=items;return '<section id="songs">'+(items.length?items.length>360?virtual1200(items,0):items.slice(0,60).map((t,n)=>song(t,n)).join('')+(items.length>60?btn('nextPage','Mostrar mais',60):''):'<p>Nenhuma faixa nesta seleção.</p>')+'</section>'}
 function unique(a){return [...new Set(a)]}
@@ -659,16 +659,17 @@ function scenery(dialog,room){
  }
  render2500(dialog,draw,true)
 }
-function stage(){
+function stage(lyricsOnly=false){
+ const vinylMode=opts.vinyl&&lyricsOnly!==true
  const t=current
- const d=modal(deck60(t)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><canvas width="560" height="64"></canvas>'+(opts.vinyl?'':'<button data-a="words95" aria-pressed="false">Letras</button><p id="line"></p>')+transport60(),'stage'+(opts.vinyl?' vinyl':''))
+ const d=modal(deck60(t)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><canvas width="560" height="64"></canvas>'+(vinylMode?'':'<button data-a="words95" aria-pressed="false">Letras</button><p id="line"></p>')+transport60(),'stage'+(vinylMode?' vinyl':''))
  const canvas=d.querySelector('canvas'),paint=canvas.getContext('2d'),line=d.querySelector('#line')
  const tick151=line?mount151(d,t,line):null
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
  d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('tools120','Modos')+btn('timer3000','Temporizador')+btn('connect50','Dispositivos')+btn('notes75','Encarte',t.id)+btn('k300','Cantar esta música','track:'+t.id))+'</details>')
- if(opts.vinyl){
+ if(vinylMode){
  const options=document.createElement('select')
  options.setAttribute('aria-label','Acabamento do toca-discos')
  const styles=['Obsidian','Studio','Crystal','Heritage','Minimal','Midnight']
@@ -679,11 +680,12 @@ function stage(){
  d.querySelector('.extras60').append(options)
  }
  layout152(d,t)
+ if(lyricsOnly===true){d.classList.add("words95");d.querySelector("[data-a=words95]")?.setAttribute("aria-pressed","true")}
  stage2250(d)
  rehearsal400(d,t)
  controls2000(d,t)
  organize3000(d)
- if(!opts.vinyl)scenery(d,d.dataset.room)
+ if(!vinylMode)scenery(d,d.dataset.room)
  const needle=d.querySelector('.arm60'),scrub=d.querySelector('.seek60')
  scrub.oninput=()=>seekMedia(Number(scrub.value))
  const bins=new Uint8Array(128),playButton=d.querySelector('[data-a=toggle]')
@@ -700,9 +702,9 @@ function stage(){
  const now=d.dataset.preview5000||fmt(audio.currentTime),end=fmt(duration)
  if(elapsed.textContent!==now)elapsed.textContent=now
  if(total.textContent!==end)total.textContent=end
- if(opts.vinyl&&!d.querySelector('.real4000'))needle.style.transform='rotate('+(duration?12+19*audio.currentTime/duration:0)+'deg)'
+ if(vinylMode&&!d.querySelector('.real4000'))needle.style.transform='rotate('+(duration?12+19*audio.currentTime/duration:0)+'deg)'
  tick151?.()
- if(playing&&!opts.vinyl&&analyser&&!economical2500()&&canvas.getClientRects().length){
+ if(playing&&!vinylMode&&analyser&&!economical2500()&&canvas.getClientRects().length){
  analyser.getByteFrequencyData(bins);d.style.setProperty("--beat",String(bins[3]/255));paint.clearRect(0,0,560,64)
  for(let j=0;j<70;j++){paint.fillStyle='hsl('+(j+310)+' 90% 75%)';const h=bins[j]/4;paint.fillRect(j*8,32-h/2,5,h)}
  }
@@ -1102,7 +1104,7 @@ async function act(a,v,b){
  if(a==='repeat'){repeat=(repeat+1)%3;repeat600();b.textContent=['Sem repetição','Repetir faixa','Repetir fila'][repeat];return}
  if(a==='stage')return motion1200(stage)
  if(a==='stageFull')return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
- if(a==='vinyl'){opts.vinyl=!opts.vinyl;store700('player4000',opts.vinyl);return stage()}
+ if(a==='vinyl'){opts.vinyl=!b.closest('dialog')?.classList.contains('vinyl');store700('player4000',opts.vinyl);return stage()}
  if(a==='more')return more(t,b)
  if(a==='tags')return tags(t)
  if(a==='edit')return edit(t)

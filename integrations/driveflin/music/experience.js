@@ -89,8 +89,15 @@ function home50(){
  const featuredIds=new Set(hidden.has('feature50')?[]:[featured.id,...(up.length?up:tracks.filter(t=>t.id!==featured.id).slice(0,3)).map(t=>t.id)])
  const listened=tracksFor(unique(historyM.map(h=>h.track))).filter(t=>!featuredIds.has(t.id)).slice(0,6)
  const today400=new Date(),hour400=today400.getHours()
- const suggestions=[...new Map([...albums.slice(dynamic||read700('fixed6000')?0:today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()].filter(t=>!featuredIds.has(t.id)&&!listened.some(l=>l.id===t.id)).slice(0,4)
- const used=new Set([...featuredIds,...(hidden.has('quick50')?[]:suggestions.map(t=>t.id))])
+ const suggestions=[...new Map([...albums.slice(dynamic||read700('fixed6000')?0:today400.getDate()%albums.length),...albums].map(t=>[albumKey50(t),t])).values()]
+ const priority=new Set([...featuredIds,...listened.map(t=>t.id)])
+ suggestions.sort((a,b)=>Number(priority.has(a.id))-Number(priority.has(b.id)))
+ for(const t of tracks){
+  if(suggestions.length>=10)break
+  if(!suggestions.some(x=>albumKey50(x)===albumKey50(t)))suggestions.push(t)
+ }
+ suggestions.length=Math.min(10,suggestions.length)
+ const used=new Set(featuredIds)
  const news=listened.length?listened:tracks.filter(t=>!used.has(t.id)).slice(0,6)
  const quick=suggestions.map(t=>'<button data-a="album30" data-v="'+esc(albumKey50(t))+'">'+cover(t)+'<span>'+esc(t.album||t.title)+'<small>'+esc(t.artist)+'</small></span></button>').join('')
  return '<div class="home50"><div hidden></div>'+
@@ -1619,7 +1626,7 @@ function studio152(d){
  refresh()
 }
 function layout152(d,t){
- if(opts.vinyl)return
+ if(d.classList.contains('vinyl'))return
  d.classList.add('room152','words95')
  const get=s=>d.querySelector(s),left=document.createElement('div'),right=document.createElement('div')
  left.className='left152';right.className='right152'
@@ -2413,7 +2420,7 @@ function controls2000(d,t){
   select.onchange=()=>{store700(key,select.value);apply(select.value)}
   apply(select.value);extras.append(el)
  }
- if(opts.vinyl){
+ if(d.classList.contains('vinyl')){
   vinyl2(d,t)
   setting('Rotação visual','rpm',[['33','33⅓ RPM'],['45','45 RPM'],['still','Sem rotação']],v=>{
    d.style.setProperty('--rpm2000',v==='45'?'1.333333s':'1.8s')
@@ -2442,8 +2449,7 @@ function controls2000(d,t){
   setting('Contraste','contrast',[['default','Normal'],['high','Alto']],v=>d.classList.toggle('contrast2000',v==='high'))
  }
 }
-function rail2000(){
- const rail=main.querySelector('.picks60>div')
+function rail2000(rail=main.querySelector('.picks60>div')){
  if(!rail)return
  rail.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return
@@ -2455,6 +2461,7 @@ function rail2000(){
 }
 function home600(){
  rail2000()
+ rail2000(main.querySelector('.quick50'))
  const sleeve=main.querySelector('.sleeve50')
  if(!sleeve)return
  sleeve.onpointermove=e=>{
@@ -2519,6 +2526,16 @@ function repeat600(){
 }
 function transport600(){
  const controls=$('#transport'),t=current
+ const addPlayerTool=(label,path,action)=>{
+  const b=document.createElement('button')
+  b.className='musicLink13';b.title=label;b.setAttribute('aria-label',label)
+  b.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+path+'"/></svg>'
+  if(action)b.dataset.a=action
+  else b.onclick=()=>stage(true)
+  controls.append(b)
+ }
+ addPlayerTool('Letras','M4 4h16v13H9l-5 4z M8 9h8M8 13h5')
+ if(onlineMode&&!privateM&&!profile?.kids)addPlayerTool('Symples Connect','M11 16H3V4h18v3M2 20h9M15 10h7v11h-7z M18 18h1','connect50')
  controls.insertAdjacentHTML('beforeend','<button class="shuffle600" data-a="mix600" title="Misturar próximas" aria-label="Misturar próximas"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h3c6 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c6 0 7-12 13-12h4m-4-4 4 4-4 4"/></svg></button><button data-a="cycle600"></button><input type="range" min="0" max="1" step=".01" aria-label="Volume" class="volume600">')
  repeat600()
  const volume=controls.querySelector('.volume600')
@@ -3755,7 +3772,7 @@ function timer3000(){
  }
 }
 function organize3000(d){
- if(opts.vinyl){
+ if(d.classList.contains('vinyl')){
   void mount4000(d)
   if(matchMedia('(min-width: 1000px) and (pointer: fine)').matches){
    let timeout
@@ -3774,13 +3791,13 @@ function organize3000(d){
  }
  const box=d.querySelector('.extras60'),more=document.createElement('div'),toggle=document.createElement('button')
  more.className='advanced3000';more.hidden=true
- toggle.textContent=opts.vinyl?'Personalizar toca-discos':'Mais ajustes';toggle.setAttribute('aria-expanded','false')
+ toggle.textContent=d.classList.contains('vinyl')?'Personalizar toca-discos':'Mais ajustes';toggle.setAttribute('aria-expanded','false')
  toggle.onclick=()=>{more.hidden=!more.hidden;toggle.setAttribute('aria-expanded',String(!more.hidden))}
  const primary=box.querySelector('.row')
  more.append(primary.querySelector('[data-a=notes75]'),primary.querySelector('[data-a=k300]'))
  for(const el of [...box.children])if(el!==primary&&!el.matches('summary,.bedButton3000'))more.append(el)
- if(opts.vinyl)panel5000(d,more)
- if(opts.vinyl)more.insertAdjacentHTML('afterbegin',row(btn('disc95','Cor do vinil')+btn('controls30','Som e reprodução')))
+ if(d.classList.contains('vinyl'))panel5000(d,more)
+ if(d.classList.contains('vinyl'))more.insertAdjacentHTML('afterbegin',row(btn('disc95','Cor do vinil')+btn('controls30','Som e reprodução')))
  box.append(toggle,more)
 }
 
