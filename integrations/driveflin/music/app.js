@@ -36,6 +36,7 @@ const field=(name,label,value='',type='text')=>'<label>'+esc(label)+'<input name
 function hero(over,title,text,actions){return '<section class="hero"><div><span class="eyebrow">'+esc(over)+'</span><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+row(actions)+'</div><div class="disc"></div></section>'}
 let booting153=false
 async function boot(fresh=false){
+ if(typeof bridgeArrival==='function'&&await bridgeArrival())return
  const invite=new URLSearchParams(location.hash.slice(1)).get('listen');if(invite)return guest1200(invite)
  if(booting153)return
  if(!fresh&&!profile)document.body.classList.add('opening2250')
@@ -84,6 +85,7 @@ async function boot(fresh=false){
    return vault()
   }
   const auth=e.status===401
+  if(auth&&step==='sessão'&&!me&&!current&&typeof bridgeStart==='function'&&await bridgeStart())return
   const code=e.status?'HTTP '+e.status:e.name==='TimeoutError'?'tempo esgotado':e.network?'rede indisponível':e.name==='SyntaxError'?'resposta inválida':'falha ao abrir'
   const msg=auth?'Conecte seu perfil do Symples Play e leve sua biblioteca com você.':
    !navigator.onLine?'Você está offline. Reconecte a internet ou abra seus downloads.':

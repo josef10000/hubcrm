@@ -396,3 +396,52 @@ if(typeof document!=='undefined'){
   if(!document.hidden&&typeof profile!=='undefined'&&profile?.id)fetchPassport(profile,!!document.querySelector('[data-id-card]')).catch(()=>{})
  })
 }
+
+// One top-level round trip. Only the initiating tab holds the verifier.
+const bridgeOrigins={
+ 'hubsymples-music.vercel.app':'hubsymples-filmes.vercel.app',
+ 'hubsymples-filmes.vercel.app':'hubsymples-music.vercel.app',
+ 'music.hubsymples.com.br':'filmes.hubsymples.com.br',
+ 'filmes.hubsymples.com.br':'music.hubsymples.com.br'
+}
+function bridgePeer(){
+ return location.protocol==='https:'&&location.pathname==='/'&&!location.search&&window.top===window&&bridgeOrigins[location.host]
+}
+async function bridgeRequest(body){
+ const response=await fetch('/cinema/bridge',{method:'POST',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(9000),headers:{'Content-Type':'application/json','X-Cinema':'1'},body:JSON.stringify(body)})
+ if(!response.ok)throw Error('Entre neste aplicativo para continuar.')
+ return response.json()
+}
+let triedBridge=false
+async function bridgeStart(){
+ const peer=bridgePeer()
+ if(!peer||triedBridge||!navigator.onLine||location.hash&&!/^#karaoke=home$/.test(location.hash))return false
+ triedBridge=true
+ try{
+  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+  const verifier=hex(crypto.getRandomValues(new Uint8Array(32)))
+  const challenge=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))
+  sessionStorage.setItem('symples-transfer',JSON.stringify({verifier,at:Date.now(),hash:location.hash}))
+  location.replace('https://'+peer+'/#id-request='+challenge)
+  return true
+ }catch{return false}
+}
+async function bridgeArrival(){
+ const peer=bridgePeer(),match=/^#id-(request|return)=([a-f0-9]{64}|none)$/.exec(location.hash)
+ if(!peer||!match)return false
+ triedBridge=true
+ history.replaceState(null,'','/')
+ if(match[1]==='request'){
+  let secret='none'
+  try{secret=(await bridgeRequest({task:'issue',challenge:match[2]})).secret}catch{}
+  location.replace('https://'+peer+'/#id-return='+secret)
+  return true
+ }
+ try{
+  const state=JSON.parse(sessionStorage.getItem('symples-transfer'))
+  sessionStorage.removeItem('symples-transfer')
+  if(state?.hash==='#karaoke=home')history.replaceState(null,'','/'+state.hash)
+  if(match[2]!=='none'&&state&&Date.now()-state.at<90000)await bridgeRequest({task:'redeem',secret:match[2],verifier:state.verifier})
+ }catch{}
+ return false
+}

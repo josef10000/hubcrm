@@ -383,8 +383,7 @@ async function join900(r) {
 }
 function startup900() {
   if (profile) {
-    document.body.dataset.cinema =
-      localStorage.getItem(pref("mode900")) || "cinema";
+    document.body.dataset.cinema = "immersive";
     const host = $("#feature12");
     if (host && !$(".options900")) {
       const bar = document.createElement("div");
@@ -392,22 +391,6 @@ function startup900() {
       host.after(bar);
       tap900(bar, "Escolher agora", discover900);
       tap900(bar, "Sala", roomPanel900);
-      tap900(bar, visual900(), (b) =>
-        menu900(
-          b,
-          ["classic", "cinema", "immersive"]
-            .map((m, j) =>
-              button(
-                "mode900",
-                (document.body.dataset.cinema === m ? "✓　" : "") +
-                  ["Clássico", "Cinema", "Imersivo"][j],
-                m,
-              ),
-            )
-            .join(""),
-          "Visual",
-        ),
-      );
     }
   }
   if (!profile || !library) return;
@@ -939,24 +922,6 @@ document.addEventListener(
   },
   true,
 );
-document.addEventListener(
-  "click",
-  (e) => {
-    const m = e.target.closest("[data-action=mode900]")?.dataset.value;
-    if (m) {
-      e.stopImmediatePropagation();
-      e.target.closest("dialog")?.close();
-      document.body.dataset.cinema = m;
-      localStorage.setItem(pref("mode900"), m);
-      const label = $(".options900 button:last-child");
-      if (label) label.textContent = visual900();
-      if (m === "classic") $("#feature12 iframe")?.remove();
-      $("#feature12")?.scrollIntoView({ block: "start", behavior: "instant" });
-      requestAnimationFrame(railsFit12);
-    }
-  },
-  true,
-);
 if (params900.has("phone")) phone900(params900.get("phone"));
 
 // Keep only failed positions. The server rejects retries older than another device's save.
@@ -1006,14 +971,6 @@ async function syncProgress900() {
 }
 window.addEventListener("online", syncProgress900);
 
-function visual900() {
-  return (
-    "Visual · " +
-    ({ classic: "Clássico", immersive: "Imersivo", cinema: "Cinema" }[
-      document.body.dataset.cinema
-    ] || "Cinema")
-  );
-}
 function topicShelf900(label, get, action) {
   const counts = new Map();
   for (const i of library.items) {
@@ -1177,3 +1134,14 @@ function chapters900(video, item) {
   };
   render();
 }
+
+// Keep the title available to screen readers and as a fallback for missing art.
+function posterLabelAuto(image){
+ if(!image.matches?.('#rails12 .rail12 .tile img.poster'))return
+ const title=image.closest('.tile').querySelector('b')
+ if(!title)return
+ if(image.naturalWidth)title.style.cssText='position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap'
+ else title.removeAttribute('style')
+}
+document.addEventListener('load',e=>posterLabelAuto(e.target),true)
+document.addEventListener('error',e=>posterLabelAuto(e.target),true)

@@ -1,0 +1,24 @@
+  if(!read && op==="bridge"){
+    const scope=isMusic?"music":"play"
+    const other=isMusic?"play":"music"
+    const hex=(s:any)=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s)
+    if(body.task==="issue"){
+      if(!device||device.linked||!hex(body.challenge))return error("Sessão de origem indisponível.",403)
+      if(member){
+        const apps=String(await q("SELECT apps FROM SymplesID WHERE id=?",member).first("apps")||"")
+        if(!apps.split(",").includes(other))return error("Aplicativo não autorizado.",403)
+      }
+      const secret=randomHex(32)
+      await q("INSERT OR REPLACE INTO IDBridge(device,scope,digest,challenge,expiry) VALUES(?,?,?,?,?)",device.id,other,await cinemaHash(secret),body.challenge,now+60000).run()
+      return c.json({secret})
+    }
+    if(device)return error("Este aplicativo já tem uma sessão.",409)
+    if(body.task!=="redeem"||!hex(body.secret)||!hex(body.verifier))return error("Solicitação inválida.")
+    const grant=await q("DELETE FROM IDBridge WHERE digest=? AND challenge=? AND scope=? AND expiry>? RETURNING device",await cinemaHash(body.secret),await cinemaHash(body.verifier),scope,now).first("device")
+    if(!grant)return error("Transferência expirada.",403)
+    const token=randomHex(32)
+    const expiry=await q("INSERT OR REPLACE INTO IDLinked(device,scope,token,expiry) SELECT d.id,?,?,d.expiry FROM CinemaDevices d WHERE d.id=? AND d.expiry>? AND (substr(d.id,1,4)<>'sid_' OR EXISTS (SELECT 1 FROM IDDevice i JOIN SymplesID a ON a.id=i.account WHERE i.device=d.id AND i.scope=? AND a.disabled=0 AND a.expiry>? AND instr(','||a.apps||',',','||?||',')>0)) RETURNING expiry",scope,await cinemaHash(token),grant,now,other,now,scope).first("expiry")
+    if(!expiry)return error("Acesso encerrado.",403)
+    set("__Host-play",token,Math.max(1,Math.floor((Number(expiry)-now)/1000)))
+    return c.json({ok:true})
+  }

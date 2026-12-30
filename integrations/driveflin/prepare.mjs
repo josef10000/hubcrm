@@ -218,7 +218,7 @@ writeFileSync(
         ";",
       musicRoutes(),
       ...routes,
-      cinemaFile("api.txt").replace("/*SYMPLES_ID*/",()=>cinemaFile("id.txt")).replace("/*PASSPORT*/",()=>cinemaFile("passport.txt"))
+      cinemaFile("api.txt").replace("/*SYMPLES_ID*/",()=>cinemaFile("id.txt")).replace("/*BRIDGE*/",()=>cinemaFile("bridge.txt")).replace("/*PASSPORT*/",()=>cinemaFile("passport.txt"))
        .replace('      "CREATE TABLE IF NOT EXISTS PlayDaily',()=>musicFile("schema.txt")+'      "CREATE TABLE IF NOT EXISTS PlayDaily')
        .replace('  if (!read && op === "family6")',()=>musicFile('api.txt').replace("   if(action==='sync')",()=>cinemaFile('seed-import.txt')+"   if(action==='sync')")+'  if (!read && op === "family6")')
        .replace('          "CinemaState",','          "MusicState","MusicLog","CinemaState",').replace('i < 5 ? "profile"','i < 7 ? "profile"'),

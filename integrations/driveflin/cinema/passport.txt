@@ -11,6 +11,16 @@
     const row=await q("SELECT * FROM IDPassport WHERE id=?",id).first()
     const revision=row?.revision||""
     const info=JSON.parse(String(row?.info||"{}"))
+    // Only a first-time preview created by this device can be discarded.
+    if(info.preview && (body.task==="discardPreview"||info.preview.until<=now)){
+      if(body.task==="discardPreview"&&(info.preview.device!==device.id||body.revision!==revision))return error("Prévia alterada.",409)
+      const removed=await q("DELETE FROM IDPassport WHERE id=? AND revision=?",id,revision).run()
+      if(!removed.meta.changes)return error("Perfil atualizado.",409)
+      if(info.key)await bucket.delete(info.key)
+      if(body.task==="discardPreview")return c.json({ok:true})
+      return c.json({revision:"",apps,child,name:original.name,legacy:original.photo,photo:original.photo})
+    }
+    if(body.task==="discardPreview")return error("Prévia indisponível.",409)
     if(body.task==="revoke"){
       if(!member||child)return error("Apenas a própria conta.",403)
       await q("DELETE FROM CinemaDevices WHERE id<>? AND id IN (SELECT device FROM IDDevice WHERE account=? AND device=?)",device.id,id,String(body.target)).run()
@@ -37,7 +47,8 @@
       const rev=crypto.randomUUID(),key="identity/"+rev
       if(!bucket)return error("Armazenamento indisponível.",502)
       await bucket.put(key,JSON.stringify({photo,cover}),{httpMetadata:{contentType:"application/json"}})
-      const data=JSON.stringify({name,bio,color,key})
+      const preview=body.preview===true&&!row?{device:device.id,until:now+300000}:undefined
+      const data=JSON.stringify({name,bio,color,key,preview})
       const result=await (row?q("UPDATE IDPassport SET info=?,revision=?,handle=? WHERE id=? AND revision=?",data,rev,handle||null,id,revision):q("INSERT INTO IDPassport VALUES(?,?,?,?,?)",id,handle||null,data,rev,now)).run().catch(()=>null)
       if(!result?.meta.changes){await bucket.delete(key);return error("Conflito ao salvar. Confira o identificador e reabra o perfil.",409)}
       if(info.key)await bucket.delete(info.key).catch(()=>{})

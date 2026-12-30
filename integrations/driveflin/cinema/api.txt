@@ -43,6 +43,8 @@ async function cinemaSchema(db: D1Database) {
       "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlaySample40(device TEXT PRIMARY KEY,firstMs INTEGER,stalls INTEGER,waitMs INTEGER,listMs INTEGER,stamp INTEGER)","CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayUndoRows(id TEXT,section TEXT,payload TEXT)","CREATE INDEX IF NOT EXISTS playUndoOwner ON PlayUndoRows(id)","CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
+      "CREATE TABLE IF NOT EXISTS IDBridge(device TEXT PRIMARY KEY,scope TEXT,digest TEXT UNIQUE,challenge TEXT,expiry INTEGER)",
+      "CREATE TABLE IF NOT EXISTS IDLinked(device TEXT PRIMARY KEY,scope TEXT,token TEXT UNIQUE,expiry INTEGER)",
       "CREATE TABLE IF NOT EXISTS IDPassport(id TEXT PRIMARY KEY,handle TEXT UNIQUE,info TEXT,revision TEXT,created INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayLooks(id TEXT PRIMARY KEY,photo TEXT,options TEXT)",
       "CREATE TABLE IF NOT EXISTS PlayNotes(profile TEXT,item TEXT,kind TEXT,value TEXT,stamp INTEGER,PRIMARY KEY(profile,item,kind))",
@@ -113,7 +115,11 @@ app.use("/cinema/*", async (c) => {
     "SELECT id,owner FROM CinemaDevices WHERE token=? AND expiry>?",
     await cinemaHash(cookie("__Host-play")),
     now,
-  ).first<{ id: string; owner: number }>();
+  ).first<{ id: string; owner: number; linked?: number }>();
+  if(!device && cookie("__Host-play")){
+    const scope=url.hostname==="music.hubsymples.com.br"||url.hostname==="127.0.0.1"&&url.port==="8802"?"music":"play"
+    device=await q("SELECT d.id,d.owner,1 linked FROM IDLinked l JOIN CinemaDevices d ON d.id=l.device WHERE l.token=? AND l.scope=? AND d.expiry>? AND l.expiry>?",await cinemaHash(cookie("__Host-play")),scope,now,now).first<{id:string;owner:number;linked:number}>()
+  }
   const body: any =
     read || op === "upload" ? {} : await c.req.json().catch(() => ({}));
   const label = String(body.label || "Navegador")
@@ -145,7 +151,7 @@ app.use("/cinema/*", async (c) => {
     if (!count || count.n > 15)
       return error("Aguarde dez minutos para tentar novamente.", 429);
     await db.batch(
-      ["CinemaRate", "CinemaPair", "CinemaDevices"].map((t) =>
+      ["CinemaRate", "CinemaPair", "CinemaDevices", "IDLinked", "IDBridge"].map((t) =>
         q("DELETE FROM " + t + " WHERE expiry<=?", now),
       ),
     );
@@ -224,6 +230,7 @@ app.use("/cinema/*", async (c) => {
     return c.json({name,time,duration,paused,volume,rate,stamp,lineup,now,choices:body.list?choices:undefined})
   }
   /*SYMPLES_ID*/
+  /*BRIDGE*/
   if (!device) return error("Autorize este aparelho.", 401);
   if (!read && op === "exit") {
     await q("DELETE FROM CinemaDevices WHERE id=?", device.id).run();

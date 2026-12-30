@@ -41,7 +41,7 @@ async function api(op, data) {
   if (!r.ok) {
     if (r.status === 401 && op !== "login" && op !== "me")
       location.replace("/");
-    throw Error(v.error || "Falha ao acessar o cinema. Tente de novo.");
+    throw Object.assign(Error(v.error || "Falha ao acessar o cinema. Tente de novo."),{status:r.status});
   }
   return v;
 }
@@ -1488,12 +1488,14 @@ document.addEventListener("keydown", (e) => {
 });
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("/play-sw.js").catch(() => {});
-if(!location.hash.startsWith("#phone="))api("me")
-  .then((v) => {
-    me = v;
-    return start();
-  })
-  .catch((err) => (me ? toast(err.message) : start()));
+if(!location.hash.startsWith("#phone=")) (async()=>{
+ if(typeof bridgeArrival==="function"&&await bridgeArrival())return
+ try{me=await api("me")}catch(err){
+  if(err.status===401&&typeof bridgeStart==="function"&&await bridgeStart())return
+ }
+ return start()
+})().catch(err=>toast(err.message))
+
 
 document.addEventListener("visibilitychange",async()=>{
  if(document.hidden||!me||!profile||screen==="watch")return
