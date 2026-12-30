@@ -7,7 +7,7 @@ import {campusOf,type CampusKey} from './campus';
 import {isMuseum} from './museumFloor';
 import type { OfficeAgent, OfficeFloor } from './officeModel';
 import {venueOf, type Venue} from './lifeFloors';
-type Stop = keyof typeof import('./world12/places17').places17 | keyof typeof import('./world12/campus14').campus14 | typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
+type Stop = 'playStudio'|'musicStudio'|keyof typeof import('./world12/places17').places17 | keyof typeof import('./world12/campus14').campus14 | typeof import('./outside45').newPlaces[number]|'plaza'|'market'|'lake'|'bowling'|'sport'|'music'|'cafe'|'nap'|'servers'|'parking'|'pets'|'observatory'|Venue | CampusKey | 'museum' | 'gym' | 'shop' | 'game' | 'base';
 export const visitLabels={cafe:'Pausa para café',books:'Leitura na livraria',restaurant:'Refeição no restaurante',grocery:'Compras no mercado',store:'Compras na loja'};
 type Memory = {stop:Stop;at:number;withId?:string;shop?:keyof typeof visitLabels};
 export type Routine = {
@@ -20,6 +20,7 @@ export type Routine = {
 };
 export type Lives = Record<string,Routine>;
 export const titles:Record<Stop,string> = {
+  playStudio:'Symples Play',musicStudio:'Symples Music',
   arena:'Campeonato de arcade',sushi:'Na casa de sushi',sauna:'Na sauna',konbini:'Na loja de conveniência',planetarium:'No planetário',robotics:'Montando robôs',atelier:'No ateliê',greenhouse:'Na estufa botânica',
   photo:'Sessão fotográfica', workshop:'Na oficina', foodcourt:'Na praça de alimentação', aquarium:'No aquário', fair:'No parque de diversões', courts:'Treino em quadra', railway:'Na estação ferroviária', auditorium:'No auditório', hotel:'No hotel', hospital:'Em consulta',
   zen:'Jardim japonês',lookout:'No mirante',beach:'No clube',petpark:'Passeando com os pets',

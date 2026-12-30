@@ -1,4 +1,4 @@
-import {playPosters} from "./playPosters";
+import {studioDisplay} from "../mediaGallery";
 import {currentCue,venueCue} from '../world12/media16';
 import {finishFloor,venuePose,handoff} from './craft15';
 import {tableService} from "./tableService";
@@ -385,13 +385,13 @@ export class OfficeScene extends Phaser.Scene {
     this.sky ??= this.textures.createCanvas("shared-city", 1400, 60)!;
     if(!this.dedicatedSky&&!this.closedWall)this.background.add(this.add.image(0, this.exterior?0:5, "shared-city").setOrigin(0).setDisplaySize(worldWidth,this.exterior?76:59));
     this.background.add(this.add.image(0, 0, hall).setOrigin(0));
+    studioDisplay(this,this.background,stretch,roomKey);
     this.obstacles = [
       games || commons ? { x: 500, y: 66, w: 1000, h: 132 } : { x: 500, y: 48, w: 1000, h: 76 },
     ];
     this.obstacles.push(...scenery);
     if(this.kit)this.obstacles.push(...this.kit.walls);
     if(this.activityKey==='cinema'&&this.kit){
-      void playPosters(this,this.background,stretch).catch(()=>{});
       // Near edges sit in front of seated visitors, behind people in the next aisle.
       const backs=new Map<number,Phaser.GameObjects.Graphics>();
       const width=Math.max(.72*stretch,1);

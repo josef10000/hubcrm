@@ -14,6 +14,17 @@ export function servicePosts(key: string, props: OfficeProp[]): Post[] {
   }
   const prop = (kind: string) => props.find((p) => !p.hidden && p.kind === kind);
   switch (key) {
+    case 'playStudio':
+      at(170,348,'Projecionista','#ff9361','use','up');
+      at(828,348,'Curadora','#da5950','use','up');
+      at(808,494,'Cineasta','#ffbd77','talk','left','papers');
+      break;
+    case 'musicStudio':
+      at(170,348,'Técnica de som','#ca81ed','use','up');
+      at(830,348,'DJ','#f86c92','use','up');
+      at(206,484,'Produtor','#79dcd0','talk','right');
+      at(810,486,'Arquivista','#ffa25a','stand','left','papers');
+      break;
     case 'sushi':
       at(250,292,'Sushiman','#f8edcf','use','left','tray');
       break;
@@ -115,7 +126,7 @@ export function serviceTeam(
     Object.assign(look, {
       top: p.color,
       topStyle: chef ? 'jacket' : key === 'library' ? 'blouse' : 'polo',
-      accessory: uniform ? 'cap' : key === 'library' ? 'glasses' : key === 'cinema' ? 'headphones' : 'none',
+      accessory: uniform ? 'cap' : key === 'library' ? 'glasses' : key === 'cinema' || key === 'musicStudio' ? 'headphones' : 'none',
       bottom: '#273546',
       bottomStyle: 'pants',
       accessoryColor: chef ? '#fff8e5' : '#273746',

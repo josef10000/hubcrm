@@ -580,14 +580,15 @@ export default function DrivePanel({
                   defaultChecked={
                     localStorage.getItem("symples-city-posters") === "on"
                   }
-                  onChange={(e) =>
+                  onChange={(e) => {
                     localStorage.setItem(
                       "symples-city-posters",
                       e.target.checked ? "on" : "off",
-                    )
-                  }
+                    );
+                    window.dispatchEvent(new Event("city-art-changed"));
+                  }}
                 />{" "}
-                Mostrar cartazes na próxima visita ao cinema da Hub City neste
+                Mostrar cartazes do Play e capas do Music nos estúdios e na Hub City neste
                 navegador
               </label>
               <form

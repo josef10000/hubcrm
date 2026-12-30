@@ -1,3 +1,4 @@
+import {marquee} from './marquee';
 import type {Pane} from './dayLife';
 import {shops} from '../urbanHours';
 
@@ -247,5 +248,6 @@ export function building(c:CanvasRenderingContext2D,kind:string,seed:number,nigh
     block(x,d+4,0,6,5,3,shade('#a67659'),side,stone);
     block(x,d+4,3,6,5,5,shade('#47a469'),shade('#287563'),shade('#88ca65'));
   }
+  marquee(c,kind,night,seed);
   c.restore();
 }

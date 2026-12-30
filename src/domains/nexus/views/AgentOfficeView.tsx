@@ -114,15 +114,15 @@ export default function AgentOfficeView() {
   }, [followingId, displayAgents, floors, setActiveOperationId, setActiveFloorId]);
   const activeOperation = operations.find(operation => operation.id === activeOperationId) ?? operations[0];
   useEffect(() => {
-    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded && activeOperation.expanded14 && activeOperation.expanded17)) return;
+    if (!loaded || !activeOperation || (activeOperation.lifeAdded && activeOperation.campusAdded && activeOperation.clubsAdded && activeOperation.cityAdded && activeOperation.outsideAdded && activeOperation.expanded14 && activeOperation.expanded17 && activeOperation.mediaStudiosAdded)) return;
     const id = activeOperation.id;
     setFloors(current => {
       const rooms=activeOperation.lifeAdded?current:installLifeFloors(current,id);
       const campus=activeOperation.campusAdded?rooms:installCampus(rooms,id);
-      const keys=activeOperation.clubsAdded?[...(activeOperation.cityAdded?[]:Object.keys(districts)),...(activeOperation.outsideAdded?[]:newPlaces),...(activeOperation.expanded14?[]:campus14Keys),...(activeOperation.expanded17?[]:placeKeys17)]:undefined;
+      const keys=activeOperation.clubsAdded?[...(activeOperation.mediaStudiosAdded?[]:["playStudio","musicStudio"]),...(activeOperation.cityAdded?[]:Object.keys(districts)),...(activeOperation.outsideAdded?[]:newPlaces),...(activeOperation.expanded14?[]:campus14Keys),...(activeOperation.expanded17?[]:placeKeys17)]:undefined;
       return openSpaces(installClubs(campus,id,keys),id);
     });
-    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true,expanded14:true,expanded17:true} : op));
+    setOperations(current => current.map(op => op.id === id ? {...op, lifeAdded:true,campusAdded:true,clubsAdded:true,cityAdded:true,outsideAdded:true,expanded14:true,expanded17:true,mediaStudiosAdded:true} : op));
   }, [loaded, activeOperation, setFloors, setOperations]);
   const operationFloors = useMemo(() => floors.filter(floor => floor.operationId === activeOperation?.id), [floors, activeOperation?.id]);
   const {

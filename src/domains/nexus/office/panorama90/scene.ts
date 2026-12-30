@@ -1,3 +1,5 @@
+import {galleryVersion} from '../mediaGallery';
+import {streetMedia} from './marquee';
 import { landmarkArt,lunchQueue } from './landmarks';
 import type {Landmark} from '../cityChronicle';
 import {currentCue,cityCue} from '../world12/media16';
@@ -243,7 +245,7 @@ export function createScene() {
         s.watchOnly && !v.plots && !s.commerce ? siteStage(now,i) :
         Math.min(...(v.plots?.[i]?.map((p) => p.stage) ?? []), 6),
     );
-    const key = [Math.floor(hour), night, v.level, working, celebrate, logo.naturalWidth, ...stages].join('/');
+    const key = [galleryVersion(),Math.floor(Date.now()/60000),Math.floor(hour), night, v.level, working, celebrate, logo.naturalWidth, ...stages].join('/');
     if (key !== signature) {
       signature = key;
       panes.clear();
@@ -437,6 +439,7 @@ export function createScene() {
         stations(c, s.agents, now < arrival, recent(v.events.goal), t);
       }
       else if (parks.has(kind) && stage < 0) parkLive(c, kind, t + seed, night);
+      if(stage<0){c.save();if(kind==="studio"){const z=facadeScale[seed%4];c.scale(z,z)}streetMedia(c,kind,seed,night,still?0:t);c.restore()}
       if (stage === 5) {
         // Inauguration ribbon and balloons. Stage six removes the decorations.
         c.fillStyle = '#ee4138';

@@ -1,5 +1,11 @@
   if(op==='music'){
    const action=read?url.searchParams.get('action'):body.action
+   if(action==='cityGallery'&&!read){
+    if(!device.owner)return error('Apenas o responsável.',403)
+    const films=await q("SELECT DISTINCT PrimaryImageFileId AS image FROM Items WHERE Type IN ('Movie','Series') AND PrimaryImageFileId IS NOT NULL ORDER BY DateCreated DESC LIMIT 6").all()
+    const albums=await q("SELECT c.Value AS image FROM MusicTrack t JOIN Config c ON c.Key='MusicArt50:'||t.id WHERE length(c.Value) BETWEEN 4 AND 185000 AND c.Value LIKE '/9j/%' GROUP BY coalesce(nullif(t.album,''),t.title),t.artist ORDER BY max(t.added) DESC LIMIT 4").all()
+    return c.json({films:films.results.map(row=>row.image),albums:albums.results.map(row=>row.image)})
+   }
    if(action==='sync'){
     if(read||!device.owner)return error('Apenas o responsável.',403)
     try{return c.json(await scanMusic(c.env,true))}catch{return error('Confira a permissão de leitura da pasta no Google Drive.',502)}
