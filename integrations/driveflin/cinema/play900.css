@@ -510,7 +510,7 @@ body .band900 .flow900 button:focus-visible {
 }
 #rails12 .rail12[data-rail="Em cartaz"] .catalog402:hover {color:white}
 body #rails12 .rail12[data-rail="Em cartaz"] .strip12 {
-  --poster-gap:clamp(10px,1vw,16px);
+  --poster-gap:clamp(14px,2vw,32px);
   display:flex;gap:var(--poster-gap);padding:8px 0 10px;margin:0;
   overflow-x:auto;scroll-padding:0;scrollbar-width:none;
 }
