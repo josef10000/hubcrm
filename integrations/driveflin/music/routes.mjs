@@ -3,7 +3,10 @@ import {readFileSync} from 'node:fs'
 export const musicFile=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 export function musicRoutes(){
  const files={'/acoustic-worker.js':['chromaprint/worker.js','text/javascript'],'/rusty_chromaprint_wasm_bg.js':['chromaprint/rusty_chromaprint_wasm_bg.js','text/javascript'],'/chromaprint-license.txt':['chromaprint/LICENSE.txt','text/plain'],'/':['index.html','text/html; charset=utf-8'],'/music.js':['app.js','text/javascript'],'/music.css':['music.css','text/css'],'/music.webmanifest':['music.webmanifest','application/manifest+json'],'/music-sw.js':['sw.js','text/javascript'],'/icon.svg':['icon.svg','image/svg+xml'],'/tags.js':['jsmediatags.min.js','text/javascript']}
- const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='music.css'?musicFile('../cinema/admin.css')+musicFile('../cinema/menu900.css'):'')+(name==='app.js'?'\n'+musicFile('../cinema/id.js').replace('export function','function')+'\n'+musicFile('../cinema/menu900.js')+'\n'+musicFile('experience.js')+'\n'+karaokeBundle()+'\n'+musicFile('recognition.js'):''),type]])
+ const bundle=karaokeBundle(),split=bundle.indexOf('function installRoom300(')
+ if(split<0)throw Error('Missing room module')
+ const values=Object.entries(files).map(([path,[name,type]])=>[path,[musicFile(name)+(name==='music.css'?musicFile('../cinema/admin.css')+musicFile('../cinema/menu900.css'):'')+(name==='app.js'?'\n'+musicFile('../cinema/id.js').replace('export function','function')+'\n'+musicFile('../cinema/menu900.js')+'\n'+musicFile('experience.js')+'\n'+bundle.slice(0,split-1)+'\n'+musicFile('recognition.js'):''),type]])
+ values.push(['/music-room4000.js',["'use strict';\n"+bundle.slice(split),'text/javascript']],['/vinyl4000.js',[musicFile('vinyl4000.js'),'text/javascript']])
  values.push(['/chromaprint.wasm',[readFileSync(new URL('./chromaprint/rusty_chromaprint_wasm_bg.wasm',import.meta.url),'base64'),'application/wasm']])
  for(const size of [180,192,512,1024])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])
  values.push(['/batch54',['<!doctype html><script src="/tags.js"></script><script src="/batch54.js"></script>','text/html']])
@@ -46,7 +49,7 @@ app.use("*",async(c,next)=>{
  }
  const [raw,type]=musicFiles[path]
  const data=(type==='application/wasm'||type==='image/png')?Uint8Array.from(atob(raw),s=>s.charCodeAt(0)):raw
- return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'strict-origin','X-Content-Type-Options':'nosniff','Content-Security-Policy':(path==='/acoustic-worker.js'?"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'":"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube.com; connect-src 'self' https://symples-karaoke.hubsymples.workers.dev wss://symples-karaoke.hubsymples.workers.dev; img-src 'self' https://i.ytimg.com data: blob: https://upload.wikimedia.org https://commons.wikimedia.org https://coverartarchive.org https://archive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")}})
+ return new Response(data,{headers:{'Content-Type':type,'Cache-Control':'no-cache','Referrer-Policy':'strict-origin','X-Content-Type-Options':'nosniff','Content-Security-Policy':(path==='/acoustic-worker.js'?"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'":"default-src 'self'; script-src 'self' 'sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O'; style-src 'self' 'unsafe-inline'; frame-src https://www.youtube.com; connect-src 'self' https://symples-karaoke.hubsymples.workers.dev wss://symples-karaoke.hubsymples.workers.dev; img-src 'self' https://i.ytimg.com data: blob: https://upload.wikimedia.org https://commons.wikimedia.org https://coverartarchive.org https://archive.org https://*.archive.org; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'")}})
 })
 `
 }

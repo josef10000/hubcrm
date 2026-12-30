@@ -285,6 +285,8 @@ function session300(k) {
 }
 async function room300(k, mode, session) {
   if (!k.host) {
+    if(typeof installRoom300!=='function')await script4000('/music-room4000.js')
+    if(k!==k300||view!=='karaoke200'||(k.tab!=='room'&&!session)||k.host)return
     mount300(k);
     try {
       await k.controller.open(mode, session);
@@ -416,7 +418,7 @@ async function render300(v) {
       return await room300(k, mode, resume);
     }
     if (tab === "home") {
-      panel.innerHTML = `<section class="hero300"><small>PALCO • AO VIVO</small><h2>Hoje o palco é seu.</h2><p>Reúna a turma ou ensaie no seu tempo.</p>${row(k.s || session300(k) ? kb("room", "Retomar sala", "hot") : kb("create", "Criar sala", "hot") + kb("join", "Entrar com código"))}</section><div class="ksection"><h2>Mais pedidas</h2>${kb("songs", "Ver todas")}</div><div id="top300">Carregando repertório…</div><div class="ksection"><h2>Últimas apresentações</h2>${kb("stats", "Meu palco")}</div>${recent300(d.shows.slice(0, 3))}`;
+      panel.innerHTML = `<section class="hero300"><small>PALCO • AO VIVO</small><h2>Hoje o palco é seu.</h2><p>Reúna a turma ou ensaie no seu tempo.</p>${row(k.s || session300(k) ? kb("room", "Retomar sala", "hot") : kb("create", "Criar sala", "hot") + kb("join", "Entrar com código"))}</section><div class="ksection"><h2>Mais pedidas</h2>${kb("songs", "Meu repertório")}</div><div id="top300">Carregando repertório…</div><div class="ksection"><h2>Últimas apresentações</h2>${kb("stats", "Histórico de festas")}</div>${recent300(d.shows.slice(0, 3))}`;
       const node = $("#top300");
       const list = await book300(k);
       if (node.isConnected)

@@ -1,4 +1,4 @@
-const version='symples-music-shell-3000.0-essential'
+const version='symples-music-shell-4000.0-essential'
 const shell1200=['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60']
 // Reuse the handle for parallel CSS, JS and icon requests in this worker.
 let shellHandle2500

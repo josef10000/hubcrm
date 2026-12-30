@@ -1325,3 +1325,24 @@ body.hidden600 :is(.record60,.scenery,.disc,.cover,.splash900 img){animation-pla
 .bedTools3000 progress{width:min(75vw,320px);height:4px;accent-color:#ffac89}
 .profile95 .account502:not([open])>.row{display:none!important}
 .bedTools3000 .cover{width:min(35vw,20dvh);height:auto;aspect-ratio:1;margin:auto}
+
+/* Vinyl desktop. Leave the original target in place for gestures. */
+dialog.stage.vinyl .plinth60.real4000{background:none!important;box-shadow:none!important;border:none;overflow:visible}
+dialog.stage.vinyl .plinth60.real4000>:not(canvas),.plinth60.real4000:before,.plinth60.real4000:after{opacity:0!important;animation:none!important}
+dialog.stage.vinyl .plinth60 canvas.turntable4000{display:block!important;position:absolute!important;inset:-7%!important;width:114%!important;height:114%!important;max-width:none;max-height:none;pointer-events:none;filter:drop-shadow(0 17px 15px #0009);opacity:1;transform:none}
+dialog.stage.focus4000 :is(.top152,.right152,.time60,.extras60,.transport60,.close,.tabs152){visibility:hidden!important;pointer-events:none}
+dialog.stage.focus4000{cursor:pointer}
+[data-a=pin4000][aria-pressed=true]{color:var(--bg,#111);background:var(--personal,#ffab89)}
+.home50>.row,.profile95 .columns95{gap:10px}
+.profile95 .settings95 button,.profile95 .tiles95 button{min-height:60px}
+@media(max-width:640px){.profile95 .columns95{display:block}.home50>.row{flex-wrap:nowrap;overflow-x:auto}.home50>.row button{flex:none}}
+@media(prefers-reduced-motion:reduce){.home50 *,.stage *{transition:none!important}}
+@media(min-width:1000px){
+ dialog.stage.vinyl .deck60:has(.real4000){width:max-content;max-width:100%;margin-inline:auto}
+ dialog.stage.vinyl .deck60:has(.real4000) .sideLabel2{inset-inline-start:3%;bottom:2%}
+}
+dialog.preferences4000 label{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+dialog.preferences4000 :is(input,select){max-width:100%}
+dialog.preferences4000 [role=status]{white-space:normal}
+dialog.stage.vinyl.exhibit4000 :is(.time60,.transport60,.extras60,.close,[data-a=vinyl]){opacity:0;pointer-events:none;transition:opacity .5s}
+dialog.stage.vinyl.exhibit4000{cursor:none}
