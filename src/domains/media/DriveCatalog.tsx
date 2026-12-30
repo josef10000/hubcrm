@@ -45,6 +45,11 @@ const driveURL = (id: string) =>
 const size = (rows: Item[]) =>
   rows.reduce((a, b) => a + Number(b.bytes || 0), 0);
 const when = (x: Item) => Number(x.added) || Date.parse(String(x.added)) || 0;
+const audioReview = (x: Item) =>
+  x.kind !== "Series" && (!x.codec || x.codec.toLowerCase() === "unknown");
+const audioSupport = (x: Item) =>
+  /^(a_)?(e?ac-?3|dts.*|truehd|mlp)$/i.test(x.codec || "");
+const emptyFile = (x: Item) => !!x.fileId && Number(x.bytes) === 0;
 const missing = (x: Item) =>
   x.kind === "Music" ? !x.artist || !x.album : !x.tmdb;
 const noArt = (x: Item) => !(x.picture || x.folderArt || x.release || x.poster);
@@ -206,6 +211,12 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
               return noArt(x);
             case "Ficha incompleta":
               return missing(x);
+            case "Áudio não identificado":
+              return audioReview(x);
+            case "Áudio para testar":
+              return audioSupport(x);
+            case "Tamanho zerado":
+              return emptyFile(x);
             case "Sem letra":
               return !x.lyrics;
             case "Ausente no Drive":
@@ -551,7 +562,10 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
               "Possíveis duplicatas",
               "Ficha incompleta",
               "Sem capa",
-              ...(music ? ["Sem letra"] : []),
+              "Tamanho zerado",
+              ...(music
+                ? ["Sem letra"]
+                : ["Áudio não identificado", "Áudio para testar"]),
               ...(audit ? ["Ausente no Drive"] : []),
             ])}
           </div>
@@ -920,6 +934,46 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           {items.filter(noArt).length} sem capa · até {bytes(duplicates.bytes)}{" "}
           em cópias estimadas. Arquivos na lixeira ainda ocupam espaço.
         </p>
+        <div className="dc-row">
+          {Object.entries({
+            "Sem capa": items.filter(noArt).length,
+            "Ficha incompleta": items.filter(missing).length,
+            "Possíveis duplicatas": duplicates.ids.size,
+            "Tamanho zerado": items.filter(emptyFile).length,
+            ...(music
+              ? {}
+              : {
+                  "Áudio não identificado": items.filter(audioReview).length,
+                  "Áudio para testar": items.filter(audioSupport).length,
+                }),
+            ...(audit ? { "Ausente no Drive": audit.missing.size } : {}),
+          }).map(
+            ([label, count]) =>
+              count > 0 && (
+                <button
+                  key={label}
+                  onClick={(e) => {
+                    change({ status: label });
+                    jump(1);
+                    expand(true);
+                    e.currentTarget
+                      .closest(".dc")
+                      ?.scrollIntoView({ block: "start" });
+                  }}
+                >
+                  {label} · {count}
+                </button>
+              ),
+          )}
+        </div>
+        {!music && (
+          <p>
+            {items.filter((x) => x.kind === "Movie").length} filmes ·{" "}
+            {items.filter((x) => x.kind === "Series").length} séries ·{" "}
+            {items.filter((x) => x.kind === "Episode").length} episódios. AC-3,
+            DTS e formatos semelhantes podem precisar do decodificador do Play.
+          </p>
+        )}
         {[...items]
           .sort((a, b) => b.bytes - a.bytes)
           .slice(0, 5)
