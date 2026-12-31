@@ -6,7 +6,7 @@
   const returning = /^#id-return=(?:none|[a-f0-9]{64})$/.test(location.hash)
   if (kind !== 'hub' && /^#id-request=[a-f0-9]{64}$/.test(location.hash) && location.pathname==='/' && !location.search && window.top===window) {
     const release = new MutationObserver(()=>{
-      if(document.querySelector('main>[data-opening]'))return
+      if(!document.querySelector('main')||document.querySelector('main>[data-opening]'))return
       release.disconnect()
       curtain?.remove()
       document.getElementById('openingRetry')?.remove()
@@ -19,98 +19,133 @@
   if (!kind || window.top !== window || location.pathname !== '/' || (location.hash && !returning) || document.hidden || document.querySelector('dialog[open]') || document.querySelector('symples-motion')) return
   const play = kind === 'play', music = kind === 'music'
   const key = 'symples-motion-'+kind
-  let short, muted
+  // Repeat visits still animate. Only the optional sound is limited to the first visit.
+  let quiet=true, muted=true
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || localStorage.getItem(key+'-off') === '1') return
-    short = returning || performance.getEntriesByType('navigation')[0]?.type === 'reload'
-    short ||= !!sessionStorage.getItem(key)
+    quiet = returning || performance.getEntriesByType('navigation')[0]?.type === 'reload'
+    quiet ||= !!sessionStorage.getItem(key)
     sessionStorage.setItem(key,'1')
     muted = localStorage.getItem(key+'-sound') !== 'on'
-  } catch { return }
+  } catch { /* Animations work even when storage is restricted. */ }
   const title = play ? 'Symples Play' : music ? 'Symples Music' : 'Hub Central'
   const colors = play ? ['#ff4c39','#ffae63','#ffdd9c'] : music ? ['#ec3c86','#ab68ff','#ff9969'] : ['#ff930b','#00b6cb','#fddf77']
   const host = document.createElement('symples-motion')
   const root = host.attachShadow({mode:'open'})
-  const count = innerWidth<620 ? 18 : 38
-  const motes = Array.from({length:count},(_,i)=>{
-    const angle=i*2.39996, radius=65+(i*57)%230
-    return '<i style="--x:'+Math.round(Math.cos(angle)*radius)+'px;--y:'+Math.round(Math.sin(angle)*radius*.58)+'px;--c:'+colors[i%3]+';animation-delay:'+((i*61)%530)+'ms"></i>'
-  }).join('')
-  // Facets travel through the mark, then separate into the brand's spectrum.
-  const tint = play ? ['#de1028','#ff5123','#ffae56','#ad103b'] :
-    music ? ['#8f32df','#e02282','#ff5863','#ffae84'] : ['#ff690d','#ffb122','#00c995','#0088de']
-  const blades = innerWidth < 620 ? 20 : 36
-  const spectrum = short ? '' : Array.from({length:blades},(_,i)=>{
-    const x=(i+.5)/blades-.5
-    return '<b style="--x:'+Math.round(x*110)+'vw;--w:'+((.65+(i*7%11)/9)*100/blades).toFixed(2)+'vw;--c:'+tint[Math.floor(i*4/blades)]+';--d:'+(i*73%115)+'ms"></b>'
-  }).join('')
+  // A short, looping phrase. Each column holds the actual top/bottom of one
+  // capsule. Moving the path endpoints preserves the round ends at every beat.
+  function equalizer(){
+    const notes = [
+      [[58,80],[39,93],[22,106],[32,85],[48,66]],
+      [[35,91],[22,106],[43,82],[53,72],[37,80]],
+      [[53,76],[36,85],[13,114],[27,101],[50,71]],
+      [[48,89],[51,74],[42,91],[18,106],[28,92]],
+      [[32,91],[27,106],[49,76],[39,81],[53,71]],
+      [[51,76],[45,85],[24,106],[15,110],[42,87]],
+      [[36,84],[22,109],[17,113],[37,92],[50,73]],
+      [[53,79],[48,86],[36,91],[52,70],[36,79]],
+      [[58,80],[39,93],[22,106],[32,85],[48,66]]
+    ]
+    const beat = 'dur="2.08s" repeatCount="indefinite" calcMode="spline" keySplines="'+
+      notes.slice(1).map(()=>'.33 0 .22 1').join(';')+'"'
+    return '<svg viewBox="0 0 128 128"><defs><linearGradient id="ink" x1="16" y1="20" x2="105" y2="110" gradientUnits="userSpaceOnUse">'+
+      '<stop stop-color="#ffdb85"/><stop offset=".45" stop-color="#ff646a"/><stop offset="1" stop-color="#bf6dff"/></linearGradient></defs>'+
+      '<g fill="none" stroke-linecap="round" stroke-width="13" stroke="url(#ink)">'+
+      notes[0].map((_,i)=>{
+        const paths=notes.map(frame=>'M'+(24+i*20)+' '+frame[i][0]+' V'+frame[i][1])
+        return '<path class="bar" d="'+paths[0]+'"><animate attributeName="d" '+beat+' values="'+paths.join(';')+'"/></path>'
+      }).join('')+'</g></svg>'
+  }
+
+  // The eight spokes turn by two positions per cycle. The radial wave reaches
+  // each hub in sequence, with the colour field fixed in the light behind it.
+  function network(){
+    const tips=['#ff8800','#53b56e','#008dbd','#007eb3','#00a99f','#ffb321','#ff4800','#ff3200']
+    const patches=tips.map((color,i)=>{
+      const theta=i*Math.PI/4
+      return '<radialGradient id="tip'+i+'" cx="'+(48+38*Math.sin(theta))+'" cy="'+(48-38*Math.cos(theta))+'" r="31" gradientUnits="userSpaceOnUse">'+
+        '<stop offset=".28" stop-color="'+color+'"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient>'
+    }).join('')
+    const spokes=tips.map((_,i)=>{
+      const wave='dur="2.2s" begin="'+(i*.095).toFixed(3)+'s" repeatCount="indefinite" keyTimes="0;.13;.275;.4;1" calcMode="spline" keySplines=".5 0 .6 1;.15 0 .26 1;.4 0 .3 1;0 0 1 1"'
+      return '<g transform="rotate('+45*i+' 48 48)">'+
+        '<line x1="48" x2="48" y1="33" y2="10" stroke="white" stroke-width="6.3"><animate attributeName="y2" values="10;21;8;10;10" '+wave+'/></line>'+
+        '<circle class="satellite" cx="48" cy="10" r="7.5"><animate attributeName="cy" values="10;21;8;10;10" '+wave+'/></circle></g>'
+    }).join('')
+    return '<svg viewBox="0 0 96 96"><defs><linearGradient id="ring" x1="26" y1="35" x2="68" y2="60" gradientUnits="userSpaceOnUse">'+
+      '<stop stop-color="#ff9a09"/><stop offset=".36" stop-color="#f5c526"/><stop offset=".69" stop-color="#81bc57"/><stop offset="1" stop-color="#11a99b"/></linearGradient>'+
+      patches+'<mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">'+
+      '<circle cx="48" cy="48" r="15" stroke="white" stroke-width="5.5" fill="none"/>'+
+      '<g fill="white" class="orbit"><animateTransform attributeName="transform" type="rotate" values="0 48 48;66 48 48;90 48 48" keyTimes="0;.46;1" dur="2.2s" calcMode="spline" keySplines=".35 0 .25 .9;.24 .42 .4 1" repeatCount="indefinite"/>'+
+      spokes+'</g></mask></defs><g mask="url(#shape)"><rect width="96" height="96" fill="url(#ring)"/>'+
+      tips.map((_,i)=>'<rect width="96" height="96" fill="url(#tip'+i+')"/>').join('')+'</g></svg>'
+  }
+
+  // The Play mark has two real faces. Pivot them at the right-hand fold, with
+  // a separate inner edge and a moving specular band clipped to each face.
+  function ribbons(){
+    const faces=[
+      ['sun','M17 61V24C17 14 28 9 37 14L78 38Q87 43 82 53L66 51L54 40Z',
+        'x1="15" y1="7" x2="76" y2="75"','#ffe4aa','#ffa563','#ff544d','#b13f28'],
+      ['ember','M17 70L64 43Q77 36 82 44Q88 54 77 60L36 84Q20 92 17 76Z',
+        'x1="79" y1="45" x2="14" y2="85"','#ffac67','#ff5b56','#d9336b','#8a1734']
+    ]
+    return '<div class="fold">'+faces.map(([id,d,axis,a,b,c,edge],i)=>
+      '<svg class="'+id+'" viewBox="0 0 96 96"><defs><linearGradient id="'+id+'" '+axis+' gradientUnits="userSpaceOnUse">'+
+      '<stop stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>'+
+      '<linearGradient id="light-'+id+'" x1="-90" x2="-25" y1="0" y2="24" gradientUnits="userSpaceOnUse">'+
+      '<animateTransform attributeName="gradientTransform" type="translate" values="0 0;210 0;210 0" keyTimes="0;.56;1" begin="'+(i*.16)+'s" dur="2.35s" repeatCount="indefinite"/>'+
+      '<stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="#fffce0" stop-opacity=".55"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>'+
+      '<path id="face-'+id+'" d="'+d+'"/></defs>'+
+      '<use href="#face-'+id+'" fill="'+edge+'" y="1.7"/><use href="#face-'+id+'" fill="url(#'+id+')"/>'+
+      '<use href="#face-'+id+'" fill="url(#light-'+id+')"/>'+
+      '</svg>'
+    ).join('')+'</div>'
+  }
+
   root.innerHTML=`<style>
-  :host{all:initial;position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#030305;color:white;overflow:hidden;isolation:isolate;cursor:pointer;font-family:Inter,"Segoe UI",system-ui,sans-serif;--a:${colors[0]};--b:${colors[1]};--gold:${colors[2]}}
-  .scene{position:relative;width:100%;height:0;display:grid;place-items:center;transform:translateY(-24px);pointer-events:none}
-  .scene>*{position:absolute}
-  .mist{width:min(1140px,140vw);height:min(660px,95vh);background:radial-gradient(ellipse at 43% 50%,var(--a),transparent 47%),radial-gradient(ellipse at 62% 52%,var(--b),transparent 50%);opacity:.14;animation:breathe 2.45s both}
-  .ray{height:1px;width:min(950px,98vw);background:linear-gradient(90deg,transparent,var(--a),white,var(--b),transparent);animation:ray 1.55s both;box-shadow:0 0 14px var(--a)}
-  .ray:after{content:'';position:absolute;inset:-24px 0;background:radial-gradient(ellipse,var(--gold),transparent 68%);filter:blur(9px);opacity:.45}
-  .pool{top:calc(var(--size)*.5);width:calc(var(--size)*2.5);height:18px;background:radial-gradient(ellipse,var(--a),transparent 67%);filter:blur(7px);animation:pool 2.2s both}
-  .logo{width:var(--size);height:var(--size);filter:drop-shadow(0 0 18px ${colors[0]}44);animation:arrive 1.55s cubic-bezier(.16,.76,.2,1) both}
-  .logo svg{width:100%;height:100%;overflow:visible}
-  .logo path,.logo circle{transform-origin:center;transform-box:fill-box}
-  .play path:first-of-type{animation:fold 830ms 140ms both}
-  .play path:last-of-type{animation:ribbon 720ms 370ms both}
-  .music path{animation:wave 1.4s var(--delay) both}
-  .hub path,.hub circle{animation:node .78s var(--delay) both}
-  .glint{position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 35%,#fff9 49%,transparent 62%);background-size:320% 100%;mask:var(--mark) center/contain no-repeat}
-  i{height:2px;width:2px;border-radius:50%;background:var(--c);box-shadow:0 0 7px var(--c);animation:drift 1.55s both}
-  h1{margin:0;top:calc(var(--size)*.5 + 17px);font-size:clamp(26px,4vw,42px);font-weight:720;letter-spacing:-.055em;white-space:nowrap;animation:word .72s .91s both}
-  h1 span{color:${play?'#ff9678':music?'#ff7998':'#f3f5fc'};font-weight:${kind==='hub'?680:440}}
-  button{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));right:22px;display:grid;place-items:center;border:1px solid #ffffff21;background:#ffffff08;color:#d6d4dd;width:42px;height:42px;border-radius:50%;cursor:pointer}
+  :host{all:initial;position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:#030305;color:#fff;cursor:pointer;font:500 16px "Segoe UI",system-ui,sans-serif;--warm:${colors[0]};--cool:${colors[1]}}
+  .scene{position:relative;display:grid;justify-items:center;gap:clamp(24px,4.1vh,42px);pointer-events:none;--size:clamp(118px,min(34vw,25vh),186px)}
+  .scene:before,.scene:after{content:"";position:absolute;top:calc(var(--size)*.5);left:50%;width:calc(var(--size)*4.8);height:calc(var(--size)*3.7);background:radial-gradient(ellipse,var(--warm),transparent 66%);animation:halo 3.6s ease-in-out infinite alternate;z-index:-1}
+  .scene:after{background:radial-gradient(ellipse,var(--cool),transparent 65%);animation-direction:alternate-reverse;animation-delay:-1s}
+  .logo{position:relative;width:var(--size);height:var(--size);perspective:calc(var(--size)*3.1)}
+  .logo svg,.fold{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .logo:after{content:"";position:absolute;top:106%;left:-19%;width:138%;height:7%;background:radial-gradient(ellipse at 39% center,var(--warm),transparent 51%),radial-gradient(ellipse at 65% center,var(--cool),transparent 48%);filter:blur(5px);opacity:.27;animation:floor 2.2s ease-in-out infinite}
+  .music:after{animation-duration:1.04s}
+  .play:after{animation-duration:2.35s}
+  .fold{perspective:calc(var(--size)*3.8);animation:turn 2.35s cubic-bezier(.42,0,.22,1) infinite}
+  .fold svg{transform-origin:82% 50%;backface-visibility:hidden}
+  .sun{animation:arch 2.35s cubic-bezier(.42,0,.24,1) infinite}
+  .ember{animation:lift 2.35s cubic-bezier(.42,0,.22,1) infinite}
+  h1{font:750 clamp(28px,min(7.4vw,5.5vh),48px)/1.2 "Segoe UI",system-ui,sans-serif;margin:0;letter-spacing:-.04em;white-space:nowrap}
+  h1 span{font-weight:${kind==='hub'?700:420};color:${play?'#ff9678':music?'#ff7998':'#f3f5fc'}}
+  button{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));right:22px;display:grid;place-items:center;border:1px solid #ffffff21;background:#ffffff08;color:#d6d4dd;width:44px;height:44px;border-radius:50%;cursor:pointer}
   button:hover,button:focus-visible{background:#fff2}
   button svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .scene{--size:clamp(92px,min(20vw,22vh),144px)}
-  .spectrum{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;animation:ignite .89s linear both}
-  .spectrum b{position:absolute;width:var(--w);height:115%;background:linear-gradient(90deg,transparent,var(--c) 36%,#fff9 40%,var(--c) 43%,transparent 90%);animation:refraction .76s var(--d) cubic-bezier(.52,0,.62,1) both}
-  .scene{animation:float 2.5s 1s ease-in-out alternate infinite}
-  .glint{animation:sweep 3s .68s both infinite}
-  :host(.exit){pointer-events:none;animation:reveal var(--out) ease-out both}
-  :host(.exit) .scene{animation:push var(--out) ease-in both}
-  :host(.exit) .spectrum{animation:part var(--out) both}
-  :host(.exit) .spectrum b{animation:open var(--out) cubic-bezier(.38,0,.66,1) both}
-  :host(.fast) .spectrum{display:none}
-  :host(.exit) button{visibility:hidden}
   .choices{position:absolute;bottom:12%;display:flex;justify-content:center;gap:12px}
   .choices button{position:static;width:auto;padding:0 18px;border-radius:24px;color:white;font:500 15px system-ui}
-  @keyframes ignite{0%,100%{opacity:0}29%{opacity:.85}72%{opacity:.24}}
-  @keyframes refraction{from{transform:translateX(var(--x)) scaleX(.24)}50%{transform:translateX(calc(var(--x)*.58)) scaleX(1.05)}to{transform:translateX(0) scaleX(.04)}}
-  @keyframes float{from{transform:translateY(-24px)}to{transform:translateY(-28px) scale(1.035)}}
-  @keyframes reveal{0%,24%{opacity:1}100%{opacity:0}}
-  @keyframes part{0%,100%{opacity:0}40%{opacity:.8}}
-  @keyframes open{from{transform:scaleX(.03)}to{transform:translateX(calc(var(--x)*3)) scaleX(3)}}
-  @keyframes push{from{transform:translateY(-24px)}to{transform:translateY(-24px) scale(1.35);opacity:0}}
-  @keyframes ray{0%{opacity:0;transform:scaleX(.01)}22%{opacity:1}65%{opacity:.42}100%{opacity:0;transform:scaleX(1)}}
-  @keyframes breathe{0%{opacity:0;transform:scale(.36)}48%{opacity:.19}100%{opacity:.075;transform:scale(1.15)}}
-  @keyframes pool{0%,30%{opacity:0;transform:scaleX(.2)}65%{opacity:.32}100%{opacity:.12}}
-  @keyframes arrive{0%{opacity:0;transform:perspective(460px) rotateY(-46deg) scale(.46)}35%{opacity:1}75%{transform:scale(1.035)}100%{transform:scale(1)}}
-  @keyframes fold{from{opacity:0;transform:translate(-9px,-12px) rotate(-17deg)}to{opacity:1;transform:none}}
-  @keyframes ribbon{from{opacity:0;transform:translate(-29px,18px)}to{opacity:1;transform:none}}
-  @keyframes wave{0%{transform:scaleY(.01)}25%{transform:scaleY(1.2)}47%{transform:scaleY(.26)}68%{transform:scaleY(1.08)}85%{transform:scaleY(.74)}100%{transform:scaleY(1)}}
-  @keyframes node{0%{opacity:0;transform:scale(.05)}72%{transform:scale(1.18)}100%{transform:scale(1)}}
-  @keyframes sweep{0%{background-position:100% 0;opacity:0}12%,19%{opacity:.92}34%,100%{background-position:0 0;opacity:0}}
-  @keyframes drift{0%{opacity:0;transform:translate(var(--x),var(--y))}35%{opacity:.84}100%{opacity:0;transform:translate(0,0)}}
-  @keyframes word{from{opacity:0;transform:translateY(9px);letter-spacing:.06em}to{opacity:1;transform:none}}
-  ${short?'.scene *{animation:none!important}.ray,i,.glint,.pool,:host>button{display:none}':''}
-  </style><div class="spectrum">${spectrum}</div><div class="scene"><div class="mist"></div><div class="ray"></div>${motes}<div class="pool"></div><div class="logo ${kind}"></div><h1>${title.split(' ')[0]} <span>${title.split(' ')[1]}</span></h1></div><div class="choices"></div><button type="button"></button>`
-  const logo=root.querySelector('.logo')
-  const svg=play?"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\" fill=\"none\"><defs><linearGradient id=\"sun\" x1=\"15\" y1=\"7\" x2=\"76\" y2=\"75\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FFE4AA\"/><stop offset=\".5\" stop-color=\"#FFA563\"/><stop offset=\"1\" stop-color=\"#FF544D\"/></linearGradient><linearGradient id=\"ember\" x1=\"79\" y1=\"45\" x2=\"14\" y2=\"85\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FFAC67\"/><stop offset=\".52\" stop-color=\"#FF5B56\"/><stop offset=\"1\" stop-color=\"#D9336B\"/></linearGradient></defs><path d=\"M17 61V24C17 14 28 9 37 14L78 38Q87 43 82 53L65 63L35 45V31L53 42L62 47L34 63L17 73Z\" fill=\"url(#sun)\"/><path d=\"M17 61L54 40L67 48L34 67V77L17 75Z\" fill=\"#080607\"/><path d=\"M17 70L64 43Q77 36 82 44Q88 54 77 60L36 84Q20 92 17 76Z\" fill=\"url(#ember)\"/></svg>":music?"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\"><defs><linearGradient id=\"g\" x1=\"16\" y1=\"20\" x2=\"105\" y2=\"110\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#ffdb85\"/><stop offset=\".45\" stop-color=\"#ff646a\"/><stop offset=\"1\" stop-color=\"#bf6dff\"/></linearGradient></defs><g fill=\"none\" stroke=\"url(#g)\" stroke-linecap=\"round\" stroke-width=\"13\"><path d=\"M24 58v22\"/><path d=\"M44 39v54\"/><path d=\"M64 22v84\"/><path d=\"M84 32v53\"/><path d=\"M104 48v18\"/></g></svg>":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 96 96\"><defs><linearGradient id=\"ring\" x1=\"26\" y1=\"35\" x2=\"68\" y2=\"60\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#ff9a09\"/><stop offset=\".36\" stop-color=\"#f5c526\"/><stop offset=\".69\" stop-color=\"#81bc57\"/><stop offset=\"1\" stop-color=\"#11a99b\"/></linearGradient><mask id=\"shape\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"96\" height=\"96\"><circle cx=\"48\" cy=\"48\" r=\"15\" fill=\"none\" stroke=\"white\" stroke-width=\"5.5\"/><g stroke=\"white\" stroke-width=\"6.3\"><path d=\"M48.00 33.00 L48.00 10.00\"/><path d=\"M58.61 37.39 L74.87 21.13\"/><path d=\"M63.00 48.00 L86.00 48.00\"/><path d=\"M58.61 58.61 L74.87 74.87\"/><path d=\"M48.00 63.00 L48.00 86.00\"/><path d=\"M37.39 58.61 L21.13 74.87\"/><path d=\"M33.00 48.00 L10.00 48.00\"/><path d=\"M37.39 37.39 L21.13 21.13\"/></g><g fill=\"white\"><circle cx=\"48.00\" cy=\"10.00\" r=\"7.5\"/><circle cx=\"74.87\" cy=\"21.13\" r=\"7.5\"/><circle cx=\"86.00\" cy=\"48.00\" r=\"7.5\"/><circle cx=\"74.87\" cy=\"74.87\" r=\"7.5\"/><circle cx=\"48.00\" cy=\"86.00\" r=\"7.5\"/><circle cx=\"21.13\" cy=\"74.87\" r=\"7.5\"/><circle cx=\"10.00\" cy=\"48.00\" r=\"7.5\"/><circle cx=\"21.13\" cy=\"21.13\" r=\"7.5\"/></g></mask><radialGradient id=\"tip-0\" cx=\"48.00\" cy=\"10.00\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#ff8800\"/><stop offset=\"1\" stop-color=\"#ff8800\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-1\" cx=\"74.87\" cy=\"21.13\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#53b56e\"/><stop offset=\"1\" stop-color=\"#53b56e\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-2\" cx=\"86.00\" cy=\"48.00\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#008dbd\"/><stop offset=\"1\" stop-color=\"#008dbd\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-3\" cx=\"74.87\" cy=\"74.87\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#007eb3\"/><stop offset=\"1\" stop-color=\"#007eb3\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-4\" cx=\"48.00\" cy=\"86.00\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#00a99f\"/><stop offset=\"1\" stop-color=\"#00a99f\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-5\" cx=\"21.13\" cy=\"74.87\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#ffb321\"/><stop offset=\"1\" stop-color=\"#ffb321\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-6\" cx=\"10.00\" cy=\"48.00\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#ff4800\"/><stop offset=\"1\" stop-color=\"#ff4800\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"tip-7\" cx=\"21.13\" cy=\"21.13\" r=\"31\" gradientUnits=\"userSpaceOnUse\"><stop offset=\".28\" stop-color=\"#ff3200\"/><stop offset=\"1\" stop-color=\"#ff3200\" stop-opacity=\"0\"/></radialGradient></defs><g mask=\"url(#shape)\"><rect width=\"96\" height=\"96\" fill=\"url(#ring)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-0)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-1)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-2)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-3)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-4)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-5)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-6)\"/><rect width=\"96\" height=\"96\" fill=\"url(#tip-7)\"/></g></svg>"
-  logo.innerHTML=svg
-  logo.querySelectorAll('path,circle').forEach((node,i)=>node.style.setProperty('--delay',(music?Math.abs(i-2)*85:((i%8)*75))+'ms'))
-  const glint=document.createElement('div')
-  glint.className='glint'
-  glint.style.setProperty('--mark','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')
-  logo.append(glint)
+  :host(.exit){pointer-events:none;animation:reveal var(--out) ease-out both}
+  :host(.exit) .scene{animation:push var(--out) ease-in both}
+  :host(.exit) button{visibility:hidden}
+  @keyframes turn{
+    0%,87%,100%{transform:rotateY(0) rotateX(0)}
+    21%{transform:translateX(-3%) rotateY(-34deg) rotateX(12deg)}
+    52%{transform:translateX(4%) rotateY(32deg) rotateX(-11deg)}
+    74%{transform:rotateY(-4deg) rotateX(2deg)}
+  }
+  @keyframes arch{0%,80%,100%{transform:none}24%{transform:rotateZ(4deg) rotateY(6deg)}54%{transform:rotateZ(-3deg) rotateY(-8deg)}}
+  @keyframes lift{0%,80%,100%{transform:translateZ(1px)}26%{transform:translateZ(1px) rotateZ(-5deg) rotateY(26deg)}54%{transform:translateZ(1px) rotateZ(1deg) rotateY(-11deg)}}
+  @keyframes floor{0%,100%{opacity:.23;transform:scaleX(1)}35%{opacity:.36;transform:scaleX(.7)}63%{opacity:.19;transform:scaleX(1.1)}}
+  @keyframes halo{from{opacity:.065;transform:translate(-60%,-52%) scale(.8)}to{opacity:.135;transform:translate(-42%,-48%) scale(1)}}
+  @keyframes push{to{transform:scale(1.075)}}
+  @keyframes reveal{from{opacity:1}to{opacity:0}}
+  @media(max-height:420px){.scene{--size:26vh;gap:4vh}.choices{bottom:3%}h1{font-size:24px}}
+  </style><div class="scene"><div aria-hidden="true" class="logo ${kind}">${play?ribbons():music?equalizer():network()}</div>
+    <h1>${title.split(' ')[0]} <span>${title.split(' ')[1]}</span></h1></div><div class="choices"></div><button type="button"></button>`
   let ctx,closed=false,frame,retry,exit
   const started=performance.now()
-  const surface=document.getElementById('root') || document.querySelector('main')
-  const pending=()=>!surface?.childElementCount || !!surface.querySelector('[data-opening]')
+  const surface=()=>document.querySelector(kind==='hub'?'#root':'main')
+  const pending=()=>!surface()?.childElementCount || !!surface().querySelector('[data-opening]')
   const observer=new MutationObserver(check)
   function check(){
     if(closed||frame||exit)return
@@ -122,8 +157,7 @@
         frame=0
         if(closed||pending())return
         const elapsed=performance.now()-started
-        const duration=short||elapsed<350?110:300
-        if(duration===110)host.classList.add('fast')
+        const duration=elapsed<320?120:230
         host.style.setProperty('--out',duration+'ms')
         host.classList.add('exit')
         observer.disconnect()
@@ -138,7 +172,7 @@
     root.querySelector('.choices').append(choice)
   }
   function offline(){
-    offer('Ouvir offline',()=>{stop();surface.querySelector('[data-opening] button')?.click()})
+    offer('Ouvir offline',()=>{stop();surface().querySelector('[data-opening] button')?.click()})
   }
   const button=root.querySelector('button')
   function icon(){
@@ -152,7 +186,7 @@
     if(c)c.close().catch(()=>{})
   }
   function sound(){
-    if(muted||closed||short||!window.AudioContext)return
+    if(muted||closed||quiet||!window.AudioContext)return
     try{
       const c=ctx=new AudioContext()
       if(c.state!=='running'){silence();return}
@@ -183,7 +217,7 @@
     if(!['Tab','Shift','Control','Alt','Meta'].includes(e.key))stop()
   }
   icon()
-  button.onclick=e=>{e.stopPropagation();muted=!muted;icon();try{localStorage.setItem(key+'-sound',muted?'off':'on')}catch{};muted?silence():sound()}
+  button.onclick=e=>{e.stopPropagation();quiet=false;muted=!muted;icon();try{localStorage.setItem(key+'-sound',muted?'off':'on')}catch{};muted?silence():sound()}
   host.addEventListener('pointerdown',e=>e.stopPropagation())
   host.onclick=e=>{e.stopPropagation();stop()}
   window.addEventListener('keydown',keyDown,true)

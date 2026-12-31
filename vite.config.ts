@@ -1,12 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { readFileSync } from 'node:fs';
 import {defineConfig} from 'vite';
 import { bundleBudget } from './scripts/bundle-budget';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), bundleBudget()],
+    plugins: [react(), tailwindcss(), bundleBudget(), {
+      name: 'hub-opening',
+      transformIndexHtml(html) {
+        // Inline only in the Hub entry, ahead of the React bundle.
+        return html.replace('<script src="/symples-motion.js?v=kinetic"></script>', () =>
+          '<script>' + readFileSync(path.resolve(__dirname, 'public/symples-motion.js'), 'utf8') + '</script>',
+        );
+      },
+    }],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

@@ -1,44 +1,74 @@
 import {chromium} from 'playwright'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium'})
-const base=new URL("../../",import.meta.url)
-const js=readFileSync(new URL("public/symples-motion.js",base),'utf8')
-try{await Promise.all(['play','music','hub'].map(async kind=>{
-const page=await browser.newPage({viewport:{width:390,height:520}})
-page.on('pageerror',console.error)
-const markup=kind==='hub'?readFileSync(new URL('index.html',base),'utf8').split('<script')[0]+'</head><body><div id="root"><div data-opening></div></div>':readFileSync(new URL("integrations/driveflin/"+(kind==='play'?'cinema':'music')+"/index.html",base),'utf8').split('<script')[0]
-assert.ok(markup.includes('data-brand="'+kind+'"'))
-assert.doesNotMatch(markup,/class="(splash900|boot)"/)
-const ready=()=>page.evaluate(()=>{document.querySelector('main,#root').innerHTML='<section>Início</section>'})
-await page.route('**/*',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',body:markup+'<script>'+js+'</script>'}):r.abort())
-await page.goto('https://local.test/')
-const host=page.locator("symples-motion")
-await host.waitFor({timeout:1500})
-if(process.env.MOTION_SHOTS) {
- await page.waitForTimeout(260)
- await page.screenshot({path:'/tmp/'+kind+'prism.png'})
+import {withMotion,motionSource} from './music/routes.mjs'
+
+const base=new URL('../../',import.meta.url)
+const read=file=>readFileSync(new URL(file,base),'utf8')
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})
+
+// Measure the actual SVG geometry or the two independent planes; a moving
+// background, a fade or a container transform alone must not pass this test.
+async function moving(host, kind) {
+  const samples=await host.evaluate(async (el,kind)=>{
+    const root=el.shadowRoot
+    const read=()=>{
+      if(kind==='music')return [...root.querySelectorAll('.bar')].map(p=>p.getTotalLength())
+      if(kind==='hub')return [...root.querySelectorAll('.satellite')].map(c=>c.cy.animVal.value)
+      return ['.sun','.ember'].map(s=>getComputedStyle(root.querySelector(s)).transform)
+    }
+    const values=[read()]
+    for(let i=0;i<5;i++){
+      await new Promise(resolve=>setTimeout(resolve,90))
+      values.push(read())
+    }
+    return values
+  },kind)
+  const movingParts=samples[0].filter((value,i)=>samples.some(row=>row[i]!==value))
+  assert.ok(movingParts.length>=(kind==='music'?4:2),kind+' logo must move independently')
 }
-await page.waitForTimeout(3100)
-assert.equal(await host.evaluate(el=>getComputedStyle(el).opacity),'1')
-assert.equal(await page.locator('[data-opening]').innerText(),'')
-assert.equal(await host.locator("h1").count(),1)
- if(process.env.MOTION_SHOTS)await page.screenshot({path:'/tmp/'+kind+'motion.png'})
-await host.locator('button').click({timeout:1500})
-assert.equal(await page.evaluate(k=>localStorage.getItem('symples-motion-'+k+'-sound'),kind),'on')
-await ready()
-await host.waitFor({state:'detached',timeout:800})
-assert.equal(await page.locator('section').innerText(),'Início')
-await page.reload()
-await page.keyboard.press("Escape")
-assert.equal(await host.count(),0)
-await page.reload()
-assert.equal(await host.count(),1)
-await ready()
-await host.waitFor({state:'detached',timeout:620})
-assert.equal(await host.count(),0)
-await page.emulateMedia({reducedMotion:'reduce'})
-await page.reload()
-assert.equal(await host.count(),0)
-console.log('PASS',kind)
-}))}finally{await browser.close()}
+
+try {
+  await Promise.all(['play','music','hub'].map(async kind=>{
+    const page=await browser.newPage({viewport:{width:kind==='hub'?1280:390,height:640}})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    const file=kind==='hub'?'index.html':'integrations/driveflin/'+(kind==='play'?'cinema':'music')+'/index.html'
+    const html=read(file).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'')
+    assert.ok(html.includes('data-brand="'+kind+'"'))
+    assert.doesNotMatch(html,/class="(splash900|boot)"/)
+    const body=withMotion(html)
+    assert.ok(body.indexOf('function equalizer')<body.indexOf(kind==='hub'?'<div id="root"':'<main'))
+    await page.route('**/*',r=>r.request().resourceType()==='document'?
+      r.fulfill({contentType:'text/html',body,headers:{'Content-Security-Policy':"script-src 'self' "+motionSource}}):r.abort())
+    const ready=()=>page.evaluate(()=>{document.querySelector('main,#root').innerHTML='<section>Início</section>'})
+    const host=page.locator('symples-motion')
+    await page.goto('https://local.test/')
+    await host.waitFor({timeout:2000})
+    await moving(host,kind)
+    if(process.env.MOTION_SHOTS)await page.screenshot({path:'/tmp/'+kind+'kinetic.png'})
+    await page.waitForTimeout(2600)
+    assert.equal(await host.evaluate(el=>getComputedStyle(el).opacity),'1')
+    await moving(host,kind)
+    if(kind!=='hub')assert.equal(await page.locator('[data-opening]').innerText(),'')
+    assert.equal(await host.locator('h1').count(),1)
+    await host.locator('button').click({timeout:2000})
+    assert.equal(await page.evaluate(k=>localStorage.getItem('symples-motion-'+k+'-sound'),kind),'on')
+    await ready()
+    await host.waitFor({state:'detached',timeout:950})
+    assert.equal(await page.locator('section').innerText(),'Início')
+    await page.reload()
+    await moving(host,kind)
+    await page.keyboard.press('Escape')
+    assert.equal(await host.count(),0)
+    await page.reload()
+    assert.equal(await host.count(),1)
+    await ready()
+    await host.waitFor({state:'detached',timeout:750})
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await page.reload()
+    assert.equal(await host.count(),0)
+    assert.deepEqual(errors,[])
+    console.log('PASS',kind)
+  }))
+}finally{await browser.close()}

@@ -7,7 +7,7 @@
     <link rel="apple-touch-icon" href="/logo-hub.png" />
     <meta name="theme-color" content="#08111d" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <style id="motionFirst" data-brand="hub">html{background:#030305!important}html::after{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 5rem 1px at center,#ffab36,transparent),radial-gradient(ellipse 8rem 2rem at center,#ffab3614,transparent),#030305;z-index:2147483645;pointer-events:none;animation:symplesFirst 1.1s ease-in-out infinite alternate}@keyframes symplesFirst{from{transform:scaleX(1)}to{transform:scaleX(1.65)}}html::after{background-position:center;background-repeat:no-repeat;background-color:#030305}@media(prefers-reduced-motion:reduce){html::after{animation:none}}#openingRetry{display:block!important;position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:2147483647;color:#fff;font:16px system-ui;animation:openingRetry 15s step-end both}@keyframes openingRetry{from{visibility:hidden}to{visibility:visible}}</style>
+    <style id="motionFirst" data-brand="hub">html{background:#030305!important}html::after{content:"";position:fixed;inset:0;z-index:2147483645;background:#030305;pointer-events:none}#openingRetry{display:block!important;position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:2147483647;color:#fff;font:16px system-ui;animation:openingRetry 15s step-end both}@keyframes openingRetry{from{visibility:hidden}to{visibility:visible}}</style>
     <title>Hub Central - Hub Symples</title>
     <script defer src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
     <script>
@@ -23,7 +23,7 @@
   </head>
   <body><a id="openingRetry" hidden href="">Tentar novamente</a>
     <div id="root"></div>
-    <script src="/symples-motion.js?v=prism"></script>
+    <script src="/symples-motion.js?v=kinetic"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

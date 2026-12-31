@@ -9,7 +9,7 @@ try{
  const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
  const routes=musicRoutes()
  const files=JSON.parse(routes.split('string,string]>=')[1].split('\napp.use')[0])
- const csp=routes.match(/"(default-src 'self'; script-src 'self';[^"]+)"/)[1]
+ const csp=routes.match(/"(default-src 'self'; script-src 'self' 'sha256-[^']+';[^"]+)"/)[1]
  let rooms=0,requests=0
  await page.route('https://music.test/**',r=>{
   const path=new URL(r.request().url()).pathname

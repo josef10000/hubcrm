@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {musicFile,musicRoutes} from "./music/routes.mjs";
+import {musicFile,musicRoutes,brandMotion,motionSource,withMotion} from "./music/routes.mjs";
 // Run only inside a fresh, dedicated clone. Never apply schema.sql to existing data.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -142,7 +142,6 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
-const brandMotion=musicFile("../../../public/symples-motion.js");
 const playBuild=createHash("sha256").update(brandMotion).update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
 
 const routes = ["/", "/ativar", "/gestao"].map(
@@ -151,7 +150,7 @@ const routes = ["/", "/ativar", "/gestao"].map(
     JSON.stringify(path) +
     ',c=>{c.header("Cache-Control","no-store");c.header("Referrer-Policy","no-referrer");c.header("Content-Security-Policy",' +
     JSON.stringify(
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
+      "default-src 'self'; script-src 'self' "+motionSource+" 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'",
     ) +
     ");return c.html(playPage)})",
 );
@@ -159,7 +158,7 @@ for (const [path, type, data] of [
   [
     "/play.js",
     "text/javascript",
-    brandMotion+";\n"+cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
+    cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
       "\n" +
       cinemaFile("cinema6.js") +
       "\n" +
@@ -211,7 +210,7 @@ writeFileSync(
     [
       "const playPage=" +
         JSON.stringify(
-          cinemaFile("index.html").replaceAll("?v=403","?v="+playBuild).replace(
+          withMotion(cinemaFile("index.html")).replaceAll("?v=403","?v="+playBuild).replace(
             /<\/style>(?=\s*<body>)/,
             () => cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + cinemaFile("admin.css") + cinemaFile("play900.css") + cinemaFile("menu900.css") + "</style>",
           ),
