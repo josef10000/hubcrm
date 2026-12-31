@@ -28,6 +28,36 @@ try {
   };
   await enter("teste-evolution");
   await click("Criar cofre →");
+  await p.locator(".spark button").nth(12).click();
+  await click("Escrever neste dia");
+  await p.getByLabel("O que aconteceu").fill("Caminhei no parque");
+  await p
+    .locator("dialog input[type=file]")
+    .setInputFiles("public/evolution/192.png");
+  await click("Salvar");
+  await p.locator(".memory").waitFor();
+  await p.screenshot({ path: "/tmp/journal.png" });
+  await click("Voltar a hoje");
+  await click("Fotos");
+  await click("Adicionar foto");
+  await p.getByLabel("Legenda").fill("Outra foto");
+  await p
+    .locator("dialog input[type=file]")
+    .setInputFiles("public/evolution/512.png");
+  await click("Salvar");
+  await click("Comparar");
+  await click("Comparar");
+  await p.locator(".pair").waitFor();
+  await click("Saúde");
+  await click("Cintura");
+  await click("Medir agora");
+  await p.getByLabel("Centímetros").fill("85");
+  await click("Salvar");
+  await p
+    .getByText(/85 cm ·/)
+    .first()
+    .waitFor();
+  await click("Hoje");
   await click("+ 250 ml");
   await p.getByText("250", { exact: true }).waitFor();
   for (const g of [

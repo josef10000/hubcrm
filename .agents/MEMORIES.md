@@ -1519,3 +1519,4 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Hub Sorte · rota /sorte e atalhos restritos ao proprietário. src/domains/sorte usa GET anônimo /api/resumo do portal, sem repassar credenciais. Totais financeiros são manuais e locais por conta e mês, ocultos no modo privacidade. Mantenha a validação de tipos, lint e testes de integrations/hub-sorte em sua própria aplicação.
 
 - Symples Evolution em /evolucao abre /evolution/index.html. Cofre local em IndexedDB com AES-GCM, sem sincronização. Atualizar versão do cache em public/evolution/sw.js a cada alteração. Teste com scripts/evo-test.mjs.
+- Evolution reúne diário de 14 dias, álbum e mapa corporal em public/evolution/atlas.js. Manter datas locais e fotos no cofre.

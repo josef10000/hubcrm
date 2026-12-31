@@ -367,3 +367,265 @@ dialog h2 {
     padding-top: 3vh;
   }
 }
+body {
+  background:
+    radial-gradient(ellipse 85% 560px at 73% 0, #18413e8c, transparent), #0a1214;
+}
+main {
+  max-width: 1260px;
+}
+main > header {
+  margin-bottom: 14px;
+}
+main > header a {
+  display: inline;
+  font-size: 14px;
+}
+.journal,
+.feature,
+.anatomy {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 90% -20%, #49765d69, transparent 64%),
+    linear-gradient(135deg, #152c31, #0e2022);
+  border: 1px solid #cefff318;
+  border-radius: 28px;
+  padding: clamp(18px, 3vw, 42px);
+  margin-bottom: 24px;
+}
+.journal h2,
+.feature h1,
+.anatomy h2 {
+  font:
+    normal clamp(30px, 4vw, 54px)/1.06 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 12px 0;
+}
+.journal header {
+  margin-bottom: 12px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 12px 0;
+}
+.controls button {
+  font-size: 13px;
+  min-height: 36px;
+  border-radius: 30px;
+  padding: 6px 12px;
+}
+.controls button.selected {
+  color: #122124;
+  background: var(--green);
+}
+.spark {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  height: 175px;
+  margin: 0 -6px;
+  background: repeating-linear-gradient(0deg, transparent 0 34px, #fff1 35px);
+}
+.spark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 145px;
+}
+.spark > div {
+  position: relative;
+  height: 145px;
+}
+.spark button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 175px;
+  padding: 146px 0 0;
+  background: none;
+  border: 0;
+  color: #abbfba;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.spark span {
+  pointer-events: none;
+  position: absolute;
+  top: var(--top);
+  transform: translateY(-110%);
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  color: #bee5d6;
+}
+.spark span:after {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: 3px auto -5px;
+  background: #96efce;
+  border-radius: 100%;
+}
+.spark button:hover,
+.spark .chosen button {
+  background: #bafad91c;
+  color: #e3ffae;
+}
+.spark .chosen span:after {
+  background: #efffa7;
+  box-shadow: 0 0 14px #dcff84;
+}
+.memory {
+  padding-top: 22px;
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flow-root;
+}
+.memory p,
+.card p {
+  white-space: pre-wrap;
+}
+.memory .photo {
+  float: right;
+  width: 30%;
+  margin-left: 12px;
+}
+.memory h2 {
+  font-size: 27px;
+}
+.hero {
+  padding: 4px 0;
+}
+.hero h1 {
+  font-size: 32px;
+  margin: 8px 0;
+}
+.hero:after {
+  display: none;
+}
+.meals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.meals > div {
+  border-top: 1px solid #ffffff35;
+  padding-top: 10px;
+}
+.meals img {
+  margin-top: 8px;
+}
+.anatomy {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  gap: 18px;
+}
+.anatomy svg {
+  width: 100%;
+  max-height: 360px;
+}
+.pace {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+.pace b {
+  display: grid;
+  place-items: center;
+  flex: 0 0 86px;
+  height: 86px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #122828 83%, transparent 85%),
+    conic-gradient(#ceff9e var(--arc), #ffffff1c 0);
+}
+figure {
+  margin: 0 0 12px;
+}
+figcaption {
+  font-size: 14px;
+  color: #c3d7d0;
+}
+.album img,
+.pair img {
+  height: 260px;
+  object-fit: contain;
+  background: #050c0d;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 18px 0;
+}
+.pair img {
+  max-height: 50vw;
+}
+.bookmark {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  main > header {
+    gap: 2px;
+  }
+  main > header a {
+    font-size: 12px;
+    margin-right: 6px;
+  }
+  main > header button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .journal {
+    margin-inline: -6px;
+  }
+  .journal p {
+    font-size: 13px;
+  }
+  .controls button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .spark button,
+  .spark span {
+    font-size: 11px;
+  }
+  .anatomy {
+    display: block;
+  }
+  .anatomy svg {
+    height: 205px;
+  }
+  .anatomy .controls {
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .sub {
+    margin: 8px 0 15px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+}
+.spark .quiet span:after {
+  opacity: 0.36;
+}
+.memory button {
+  margin: 4px;
+}
+.memory p {
+  line-height: 1.75;
+}

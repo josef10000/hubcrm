@@ -1,3 +1,4 @@
+import { atlas, journal, syncDate } from "./atlas.js";
 import { reading } from "./reading.js";
 import { health } from "./health.js";
 import { shop } from "./shop.js";
@@ -129,6 +130,10 @@ async function save(item, deleting = false) {
     };
     await write(next);
     state = next;
+    if (view === "hoje" && row.type === "diario" && !deleting) {
+      date = row.date;
+      syncDate(date, day());
+    }
     modal.close();
     render();
   } finally {
@@ -250,6 +255,7 @@ const groups = [
     {
       hoje: "Linha do tempo",
       diario: "Diário",
+      fotos: "Fotos",
       metas: "Metas",
       futuro: "Visão de futuro",
     },
@@ -445,7 +451,7 @@ function home(rows) {
           month: "long",
         })) +
     "</small><h1>" +
-    (report ? "Seu ritmo" : "Um passo de cada vez.") +
+    (report ? "Seu ritmo" : "Meu dia") +
     "</h1><div class=actions>" +
     (report
       ? [7, 30, 365]
@@ -464,6 +470,7 @@ function home(rows) {
           "+ 250 ml",
           () =>
             save({
+              date,
               title: "Água · 250 ml",
               type: "agua",
               ml: 250,
@@ -566,13 +573,15 @@ function render() {
       Number(x).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
   };
   const content =
-    group === "Intelecto"
-      ? reading(ctx)
-      : group === "Saúde" || ["estetica", "referencias"].includes(view)
-        ? health(ctx)
-        : ["Estilo", "Coleção"].includes(group)
-          ? shop(ctx)
-          : home(rows);
+    view === "fotos"
+      ? ""
+      : group === "Intelecto"
+        ? reading(ctx)
+        : group === "Saúde" || ["estetica", "referencias"].includes(view)
+          ? health(ctx)
+          : ["Estilo", "Coleção"].includes(group)
+            ? shop(ctx)
+            : home(rows);
   main.innerHTML =
     "<header>" +
     brand +
@@ -589,6 +598,17 @@ function render() {
       .map(([v, label]) => jump(v, label, v === view ? "selected" : ""))
       .join("") +
     "</nav><section class=body>" +
+    (view === "hoje"
+      ? journal({
+          ...ctx,
+          date,
+          pick: (d) => {
+            date = d;
+            syncDate(d, day());
+            render();
+          },
+        })
+      : atlas(ctx)) +
     content +
     "</section>";
   const input = main.querySelector("input[type=date]");
@@ -596,6 +616,7 @@ function render() {
     input.onchange = () => {
       if (input.value) {
         date = input.value;
+        syncDate(date, day());
         render();
       }
     };
