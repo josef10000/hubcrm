@@ -42,6 +42,7 @@ describe('Diretório visual do Hub', () => {
     expect(limited).toContain('/workspace');
     for (const path of [
       '/analytics',
+      '/sorte',
       '/media',
       '/business',
       '/operations',

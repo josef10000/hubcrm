@@ -158,7 +158,8 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
       ),
     );
   if (owner)
-    add('Mídia', 'Acervo, processamento e infraestrutura', Radio, [
+    add('Mídia', 'Acervo, processamento e portais', Radio, [
+      ...from('/sorte').map(item => ({ ...item, description: 'Loterias, concursos, resultados e finanças do portal' })),
       ...from('/media', '/media/library', '/media/processing', '/media/infra'),
       { label: 'Armazenamento', href: '/media/storage', icon: Store },
       { label: 'Usuários do acervo', href: '/media/users', icon: ShieldCheck },

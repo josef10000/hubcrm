@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default defineConfig(
-  globalIgnores(['dist/**', 'coverage/**', 'test-results/**', 'playwright-report/**']),
+  globalIgnores(['integrations/hub-sorte/**', 'dist/**', 'coverage/**', 'test-results/**', 'playwright-report/**']),
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tseslint.parser },

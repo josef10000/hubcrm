@@ -6,6 +6,7 @@ import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 
+const SorteView = lazy(() => import('@/domains/sorte/SorteView'));
 const MediaView = lazy(() => import('@/domains/media/MediaView'));
 const RecoveryCenter = lazy(() => import('../RecoveryCenter'));
 // Layouts & Shell
@@ -120,6 +121,7 @@ export function AppRouter() {
                   <AppLayout>
                     <Routes>
                       <Route path="/" element={<HubCentralCommandView />} />
+                      <Route path="/sorte" element={<SorteView/>}/>
                       <Route path="/media/*" element={<MediaView/>}/>
                       <Route path="/support"  element={<SupportView />} />
                       <Route path="/chat" element={<ChatView />} />

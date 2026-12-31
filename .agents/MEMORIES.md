@@ -1515,3 +1515,5 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Symples Music 6500.0 · retorno pre-music-lyrics-6500. Letras no relógio de reprodução, Enhanced LRC, ajustes por faixa e saída. A varredura associa .lrc de mesmo nome na mesma pasta, sem ambiguidades. Ver integrations/driveflin/music/test-lyrics6500.mjs e test-lyrics151.mjs.
 
 - Play PWA e pausa de letras do Music · retorno pre-play-pwa-lyrics-off. Play usa cinema/app-icon.svg, render-icons.mjs e sw.js. Os atalhos dependem do perfil ativo e o cache guarda só recursos públicos. test-pwa.mjs usa PLAY_URL local. Music abre na capa ou Vinil e mantém os dados das letras sem busca agendada.
+
+- Hub Sorte · rota /sorte e atalhos restritos ao proprietário. src/domains/sorte usa GET anônimo /api/resumo do portal, sem repassar credenciais. Totais financeiros são manuais e locais por conta e mês, ocultos no modo privacidade. Mantenha a validação de tipos, lint e testes de integrations/hub-sorte em sua própria aplicação.
