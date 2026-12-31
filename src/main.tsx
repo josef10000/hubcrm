@@ -12,11 +12,7 @@ import { Logger } from '@/lib/logger';
 
 startHealth();
 const App = lazy(() => import('./App'));
-const pending = (
-  <div role="status" className="grid min-h-screen place-items-center text-text-muted">
-    Abrindo Hub Central…
-  </div>
-);
+const pending = <div data-opening="" role="status" aria-label="Abrindo Hub Central" />;
 // Only gate the first protected visit. AppRouter keeps all authorization checks.
 function Start() {
   const [state, setState] = useState<'waiting' | 'login' | 'app'>(() =>

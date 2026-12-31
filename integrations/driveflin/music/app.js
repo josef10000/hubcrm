@@ -55,9 +55,14 @@ async function boot(fresh=false){
   return
  }
  let step='sessão'
- const wait=()=>{main.innerHTML='<section class="hero"><div><h1>Conectando…</h1><p role="status">Abrindo a biblioteca</p>'+btn('offline','Ouvir offline')+'</div></section>'}
- if(fresh)wait()
- const slow=setTimeout(()=>{if(onlineMode&&!current&&$('nav').hidden&&!$('dialog[open]'))wait()},1200)
+ // Keep the current view mounted during a retry. The opening owns first-load feedback.
+ const slow=setTimeout(async()=>{
+  const marker=main.querySelector('[data-opening]')
+  if(marker&&await savedDownloads&&marker.isConnected&&!current&&onlineMode){
+   marker.innerHTML=btn('offline','Ouvir offline')
+   window.dispatchEvent(new Event('symples-offline-available'))
+  }
+ },3500)
  try{
   for(let attempt=0;attempt<2;attempt++){
    try{

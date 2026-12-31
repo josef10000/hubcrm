@@ -212,8 +212,8 @@ writeFileSync(
       "const playPage=" +
         JSON.stringify(
           cinemaFile("index.html").replaceAll("?v=403","?v="+playBuild).replace(
-            "</style>",
-            cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + cinemaFile("admin.css") + cinemaFile("play900.css") + cinemaFile("menu900.css") + "</style>",
+            /<\/style>(?=\s*<body>)/,
+            () => cinemaFile("premiere.css") + cinemaFile("club.css") + cinemaFile("sessions.css") + cinemaFile("admin.css") + cinemaFile("play900.css") + cinemaFile("menu900.css") + "</style>",
           ),
         ) +
         ";",
