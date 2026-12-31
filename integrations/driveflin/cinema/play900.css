@@ -668,3 +668,18 @@ dialog.episodeUI .poster{width:100%;height:100%;object-fit:cover}
  @keyframes lensUI{from{scale:1.024}to{scale:1.066}}
 }
 body.motionHiddenUI :is(.hero,.art) .poster{animation-play-state:paused!important}
+
+/* Installed and edge-to-edge mobile browsers */
+@media (pointer:coarse), (display-mode:standalone) {
+  body:not(.watch6) header {
+    padding-top:calc(10px + env(safe-area-inset-top));
+    padding-inline:max(var(--edge),env(safe-area-inset-left)) max(var(--edge),env(safe-area-inset-right));
+  }
+  body:not(.watch6) main {padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  body:not(.watch6) header button,dialog.menu32 button {min-height:44px;touch-action:manipulation}
+  input[type=search],input[type=password],input[type=email] {font-size:16px}
+}
+@media (display-mode:standalone) {
+  html {overscroll-behavior-y:contain}
+  button,nav a {-webkit-tap-highlight-color:transparent}
+}

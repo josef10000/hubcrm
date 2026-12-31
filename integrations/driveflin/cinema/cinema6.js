@@ -1107,8 +1107,9 @@ window.addEventListener("offline", () =>
   toast("Sem conexão. O conteúdo em memória continua disponível."),
 );
 window.addEventListener("online", () => {
-  if ($("video")?.error) $("video").load();
-  else if (profile) refresh().catch(() => {});
+  if (document.body.classList.contains('watch6')) {
+    $("video")?.dispatchEvent(new Event('online-retry'))
+  } else if (profile) refresh().catch(() => {});
 });
 
 function extras6(item) {

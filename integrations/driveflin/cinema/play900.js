@@ -459,6 +459,17 @@ function startup900() {
   }
   if (!profile || !library) return;
   syncProgress900();
+  const shortcut=['lista','buscar','sala'].find(k=>params900.has(k))
+  if(shortcut&&!params900.has('invite')&&!params900.has('scene')){
+    params900.delete(shortcut)
+    history.replaceState(history.state,'',location.pathname+location.search)
+    queueMicrotask(()=>{
+      if(!profile||!library||screen==='player')return
+      if(shortcut==='lista')home('liked')
+      if(shortcut==='buscar')document.querySelector('nav [data-action=find12]')?.click()
+      if(shortcut==='sala')roomPanel900()
+    })
+  }
   if (params900.has("invite") && !guest900) {
     const token = params900.get("invite");
     params900.delete("invite");

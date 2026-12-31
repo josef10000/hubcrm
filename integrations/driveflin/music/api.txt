@@ -84,7 +84,7 @@
    }
    if(!access||(!read&&body.profile!==access.id))return error('Selecione um perfil.',403)
    const user=access.id, rules=await limits(user), limited=access.kids||(rules?.age??18)<18?1:0
-   if(!read&&action==="lyrics151")return c.json(await lookup151(db,String(body.id),limited,true,Number(body.duration),device.owner?Number(body.choice)||0:0)||{kind:"missing"})
+   if(!read&&action==="lyrics151")return c.json({kind:"missing"})
    if(rules?.paused)return error('Perfil pausado.',403)
    if(action==='live1200'&&!read){
     if(limited||rules?.hidden)return error('Requer perfil adulto fora do modo privado.',403)
@@ -374,6 +374,7 @@
      await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(?,meta) WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
      return c.json({...meta,...original})
     }
+    if(typeof body.data?.lyrics!=='string')delete meta.lyrics
     meta.manual="1"
     await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(meta,?) WHERE id=?",JSON.stringify(meta),track),touchCatalog()])
     return c.json(meta)

@@ -115,11 +115,11 @@ function find50(value){
   for(const h of historyM)if(h.at>=+new Date(now.getFullYear(),now.getMonth(),1)&&(h.done||h.seconds>=30))counts.set(h.track,(counts.get(h.track)||0)+1)
   return tracksFor([...counts.keys()].sort((a,b)=>counts.get(b)-counts.get(a)))
  }
- token(/sem letras?/,t=>!t.lyrics)
+ if(lyricsEnabled)token(/sem letras?/,t=>!t.lyrics)
  token(/do ano (\d{4})/,(t,n)=>+t.year===n)
  token(/sem artista/,t=>!t.artist)
  token(/sem album/,t=>!t.album)
- token(/com letra/,t=>!!t.lyrics)
+ if(lyricsEnabled)token(/com letra/,t=>!!t.lyrics)
  token(/mais de (\d+) min(?:utos)?/,(t,n)=>+t.duration>n*60)
  if(query.includes('duplicadas')){
  const key=t=>clean50([t.artist,t.title].join(' ')),counts=new Map()
@@ -473,7 +473,7 @@ function stageNext(song,seq,local){
  if(local)URL.revokeObjectURL(local)
  return
  }
- if(!document.hidden&&!navigator.connection?.saveData&&!privateM)void lyrics151(song)
+ if(lyricsEnabled&&!document.hidden&&!navigator.connection?.saveData&&!privateM)void lyrics151(song)
  const url=local||cached60(song)
  if(!url)return
  clearStandby()
@@ -756,7 +756,7 @@ function action75(a,v,b,t){
  case 'studio75':studio75();break
  case 'manage75':modal('<h2>Organizar biblioteca</h2>'+row(btn('quality50','Saúde da biblioteca')+btn('storage95','Armazenamento')+(me.owner&&onlineMode&&!privateM?btn('imports54','Importações')+btn('center51','Identificar músicas')+btn('lookup50','Buscar capas'):'')),'hub75 admin502');break
  case 'night75':themes600();break
- case 'notes75':if(t)modal('<h2>Encarte</h2>'+cover(t)+'<h3>'+esc(t.title)+'</h3><p>'+[t.artist,t.album,t.year,t.genre,t.composer,t.producer,t.label,t.isrc].filter(Boolean).map(esc).join(' · ')+'</p><p style="white-space:pre-wrap">'+esc(t.lyrics)+'</p>');break
+ case 'notes75':if(t)modal('<h2>Encarte</h2>'+cover(t)+'<h3>'+esc(t.title)+'</h3><p>'+[t.artist,t.album,t.year,t.genre,t.composer,t.producer,t.label,t.isrc].filter(Boolean).map(esc).join(' · ')+'</p>'+(lyricsEnabled?'<p style="white-space:pre-wrap">'+esc(t.lyrics)+'</p>':''));break
  case 'frame75':stage();$('.stage[open]').classList.add('frame75');break
  case 'local75':{
   const ids=new Set(historyM.slice(0,30).map(h=>h.track))
@@ -1530,7 +1530,7 @@ async function openDisplay120(pip){
  buttons[0].onclick=()=>act('prev','',buttons[0])
  buttons[1].onclick=()=>toggle()
  buttons[2].onclick=()=>next()
- buttons[3].onclick=()=>{mode=(mode+1)%3;d.body.className=['','v','words'][mode]}
+ buttons[3].onclick=()=>{mode=(mode+1)%(lyricsEnabled?3:2);d.body.className=['','v','words'][mode]}
  let last
  function update(){
   if(w.closed||!current){closeDisplay120();return}
@@ -1613,6 +1613,7 @@ matchMedia('(min-width:1000px)').addEventListener('change',()=>{
 
 const lyricJobs151=new WeakMap()
 function lyrics151(t){
+ if(!lyricsEnabled)return Promise.resolve({words:''})
  if(t.lyrics?.trim())return Promise.resolve({kind:'manual',words:t.lyrics})
  if(t.sideLyrics?.trim())return Promise.resolve({kind:'drive',words:t.sideLyrics})
  const fallback=t.embedded?.trim()?{kind:'embedded',words:t.embedded}:null
@@ -1947,7 +1948,9 @@ function layout152(d,t){
  vinyl.textContent='Vinil'
  const gallery=document.createElement('button')
  gallery.textContent='Ambiente';gallery.onclick=()=>openDisplay120(false).catch(()=>toast('Autorize a janela de exibição.'))
- tabs.append(lyrics,upcoming,artwork,vinyl,gallery)
+ if(lyricsEnabled)tabs.append(lyrics)
+ else {lyrics.remove();get('#line')?.remove()}
+ tabs.append(upcoming,artwork,vinyl,gallery)
  const list=document.createElement('div');list.className='queue152'
  let limit=20
  function paint400(){
@@ -1974,7 +1977,7 @@ function layout152(d,t){
   for(const b of [lyrics,upcoming,artwork])b.setAttribute('aria-pressed',String(choice===b))
  }
  for(const b of [lyrics,upcoming,artwork])b.onclick=()=>switchTab(b)
- switchTab(lyrics)
+ switchTab(lyricsEnabled?lyrics:artwork)
  let tap=0
  hold600(get('.deck60'),t)
  get('.deck60').addEventListener('pointerup',()=>{
@@ -1985,7 +1988,7 @@ function layout152(d,t){
  identity.innerHTML=cover(t)+'<div><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+'</small></div>'+btn('like',likes.includes(t.id)?'♥':'♡',t.id,'fav '+(likes.includes(t.id)?'liked':''))
  get('h2').hidden=true;get('h2').nextElementSibling.hidden=true
  left.append(get('.deck60'),identity,get('.time60'),get('.transport60'))
- right.append(tabs,text,list,get('.extras60'))
+ right.append(tabs,...(text?[text]:[]),list,get('.extras60'))
  d.append(left,right)
  d.insertAdjacentHTML('afterbegin','<div class="top152"><b>Symples Music</b><small>Tocando agora</small>'+btn('controls','Som')+'</div>')
 }
@@ -2755,7 +2758,7 @@ function controls2000(d,t){
    face.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();face.click()}}
   }
  }else{
-  setting('Tamanho da letra','size',[['1','Padrão'],['1.2','Grande'],['1.45','Extra grande']],v=>d.style.setProperty('--text2000',v))
+  if(lyricsEnabled)setting('Tamanho da letra','size',[['1','Padrão'],['1.2','Grande'],['1.45','Extra grande']],v=>d.style.setProperty('--text2000',v))
   setting('Contraste','contrast',[['default','Normal'],['high','Alto']],v=>d.classList.toggle('contrast2000',v==='high'))
  }
 }
@@ -2844,7 +2847,7 @@ function transport600(){
   else b.onclick=()=>stage(true)
   controls.append(b)
  }
- addPlayerTool('Letras','M4 4h16v13H9l-5 4z M8 9h8M8 13h5')
+ if(lyricsEnabled)addPlayerTool('Letras','M4 4h16v13H9l-5 4z M8 9h8M8 13h5')
  if(onlineMode&&!privateM&&!profile?.kids)addPlayerTool('Symples Connect','M11 16H3V4h18v3M2 20h9M15 10h7v11h-7z M18 18h1','connect50')
  controls.insertAdjacentHTML('beforeend','<button class="shuffle600" data-a="mix600" title="Misturar próximas" aria-label="Misturar próximas"><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h3c6 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c6 0 7-12 13-12h4m-4-4 4 4-4 4"/></svg></button><button data-a="cycle600"></button><input type="range" min="0" max="1" step=".01" aria-label="Volume" class="volume600">')
  repeat600()
@@ -2872,6 +2875,7 @@ function lyricAt600(time){
  return plain6500(rows[index6500(rows,time6500(current,time))]?.[3]||'')
 }
 function loadTimeline600(t){
+ if(!lyricsEnabled)return
  if(!t||document.hidden||timelines600.has(t))return
  timelines600.set(t,[])
  lyrics151(t).then(({words})=>{if(words)timelines600.set(t,parse151(words));else timelines600.delete(t)}).catch(()=>timelines600.delete(t))
@@ -3404,7 +3408,7 @@ function restore1200(r){
  scrollTo({top:y,behavior:'instant'});window1200()
 }
 function index1200(t){
- const fields=[t.title,t.album,t.artist,t.genre,t.year,t.composer,t.film,t.folder,t.lyrics,t.isrc,t.label]
+ const fields=[t.title,t.album,t.artist,t.genre,t.year,t.composer,t.film,t.folder,lyricsEnabled?t.lyrics:'',t.isrc,t.label]
  const prev=indexCache1200.get(t)
  if(prev&&fields.every((v,i)=>v===prev.fields[i]))return prev.value
  const value=clean50(fields.join(' '))
@@ -4380,7 +4384,7 @@ function preferences4000(){
     group(label,found.length,()=>{for(const k of found)values[k]=data.values[k]})
    }
    group('Som',Object.keys(data.audio).length,()=>sound={...backup4000().audio,...data.audio})
-   group('Ajustes de letras',data.shifts?.length,()=>{for(const [id,x] of data.shifts)values['shift:'+id]=x})
+   if(lyricsEnabled)group('Ajustes de letras',data.shifts?.length,()=>{for(const [id,x] of data.shifts)values['shift:'+id]=x})
    group('Nome e foto',data.identity?1:0,()=>values.identity=data.identity,false)
    const commit=document.createElement('button');commit.textContent='Aplicar seleção'
    commit.onclick=()=>{values={};sound=null;changes.forEach(f=>f());if(!sound&&!Object.keys(values).length)return toast('Escolha uma seção.');apply(values,sound);preview.remove()}
@@ -4464,10 +4468,11 @@ function remote6000(){
  let timer,busy=false,pending,session,failures=0,last=''
  const valid=()=>d.open&&onlineMode&&!privateM&&profile?.id===owner&&!profile.kids
  const lyric=document.createElement('p')
- lyric.className='connectLyrics6500';status.after(lyric)
+ lyric.className='connectLyrics6500';if(lyricsEnabled)status.after(lyric)
  let remoteTimer,remoteTrack
  d.addEventListener('close',()=>clearTimeout(remoteTimer),{once:true})
  function remoteVerse(item,seconds,paused){
+  if(!lyricsEnabled)return
   clearTimeout(remoteTimer)
   if(remoteTrack!==item){remoteTrack=item;lyric.textContent=''}
   const start=performance.now()

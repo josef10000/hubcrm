@@ -520,7 +520,7 @@ async function event12(a, v, b) {
     case "user12":menu251(true);break;
     case "help12":
       dialog(
-        "<h2>Instalar Symples Play</h2><p>Use o menu do navegador e escolha Instalar aplicativo ou Adicionar à Tela de Início, se disponível.</p>",
+        "<h2>Instalar Symples Play</h2><p>No iPhone ou iPad, abra no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.</p><p>No Android ou computador, abra o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</p>",
       );
       break;
     case "news12": {

@@ -10,7 +10,7 @@ const server=createServer((req,res)=>{
  if(path==='/vinyl4000.js')vinyl++
  const [body,type]=files[path]
  res.setHeader('Content-Type',type)
- res.end(type==='image/png'?Buffer.from(body,'base64'):body.replace(/boot\(\)\s*$/,''))
+ res.end(type==='image/png'?Buffer.from(body,'base64'):body.replace('const lyricsEnabled=false','const lyricsEnabled=true').replace(/boot\(\)\s*$/,''))
 })
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
 const browser=process.env.WEBKIT_TEST?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})

@@ -1,5 +1,5 @@
 export const musicRoot='1GARfvWQ57skLDRI_ktC7R8AQ3sV0BdjT'
-export async function scanMusic(env:any, manual=false){
+export async function scanMusic(env:any, manual=false, readSidecars=false){
  const db=env.DB, at=Date.now(), key=String(at)
  const q=(sql:string,...a:any[])=>db.prepare(sql).bind(...a)
  const lock=await q("INSERT INTO Config VALUES('MusicLock',?) ON CONFLICT(Key) DO UPDATE SET Value=excluded.Value WHERE CAST(Value AS INTEGER)<?",key,at-900000).run()
@@ -45,7 +45,7 @@ export async function scanMusic(env:any, manual=false){
      const album=path.length>1?path.at(-1):''
      jobs.push(q("INSERT INTO MusicTrack(id,title,artist,album,bytes,ext,added,folder) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,artist=excluded.artist,album=excluded.album,bytes=excluded.bytes,ext=excluded.ext,folder=excluded.folder WHERE title!=excluded.title OR artist!=excluded.artist OR album!=excluded.album OR bytes!=excluded.bytes OR folder!=excluded.folder OR ext!=excluded.ext",file.id,parts.join(' - ')||file.name,artist,album,Number(file.size)||0,ext,at,path.join(' / ')))
      const side=companions.get(stem(file.name))
-     if(side&&Number(side.size)>0&&Number(side.size)<=64000){
+     if(readSidecars&&side&&Number(side.size)>0&&Number(side.size)<=64000){
       const version=[side.id,side.modifiedTime,side.size].join('/')
       if(manual||prior.get(file.id)!==version){
        if(!remaining)pendingSidecars=true
@@ -60,7 +60,7 @@ export async function scanMusic(env:any, manual=false){
         }
        }catch{pendingSidecars=true}
       }
-     }else if(prior.has(file.id))jobs.push(q("UPDATE MusicTrack SET meta=json_remove(meta,'$.sideLyrics','$.sideVersion') WHERE id=?",file.id))
+     }else if(readSidecars&&prior.has(file.id))jobs.push(q("UPDATE MusicTrack SET meta=json_remove(meta,'$.sideLyrics','$.sideVersion') WHERE id=?",file.id))
      if(artwork)jobs.push(q("UPDATE MusicTrack SET meta=json_set(meta,'$.folderArt',?) WHERE id=? AND json_extract(meta,'$.folderArt') IS NOT ?",artwork.id,file.id,artwork.id))
      else jobs.push(q("UPDATE MusicTrack SET meta=json_remove(meta,'$.folderArt') WHERE id=? AND json_extract(meta,'$.folderArt') IS NOT NULL",file.id))
      if(jobs.length>=50)await flush()

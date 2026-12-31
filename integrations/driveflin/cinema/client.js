@@ -1169,18 +1169,30 @@ function play(id,trigger) {
         if (t.language === opts(profile).lang) t.enabled = true;
   };
   let retried = 0;
-  let last32=0
+  let last32=0,retryTimer
+  const oldCleanup=cleanup
+  const checkpoint=()=>{if(document.hidden&&video.currentTime>0)save()}
+  document.addEventListener('visibilitychange',checkpoint)
+  cleanup=()=>{
+    clearTimeout(retryTimer)
+    document.removeEventListener('visibilitychange',checkpoint)
+    oldCleanup()
+  }
   video.addEventListener("timeupdate",()=>{if(video.currentTime>0)last32=video.currentTime})
   function reconnect32(){
     if(!video.isConnected)return
+    clearTimeout(retryTimer)
+    $("#videoError").textContent=""
     seek6=last32||item.position||0
     video.load()
     video.play().catch(()=>{})
   }
+  video.addEventListener('online-retry',()=>{if(video.error?.code===2)reconnect32()})
+  video.addEventListener('playing',()=>{clearTimeout(retryTimer);retried=0})
   video.onerror = () => {
     if (!video.isConnected) return;
     if (retried<2 && video.error?.code === 2 && navigator.onLine) {
-      setTimeout(reconnect32,1200*++retried);
+      retryTimer=setTimeout(reconnect32,1200*++retried);
       return;
     }
     api("fault", { id, code: video.error?.code }).catch(() => {});
@@ -1401,8 +1413,10 @@ document.addEventListener("click", async (e) => {
       b.textContent = t.playbackRate + "×";
     }
     if (a === "install") {
-      await install.prompt();
-      install = null;
+      if(!install)return
+      const prompt=install
+      install=null
+      await prompt.prompt()
       b.remove();
     }
     if (["revoke", "done", "sync"].includes(a)) {
@@ -1502,8 +1516,21 @@ document.addEventListener("keydown", (e) => {
       : (i + (/Right|Down/.test(e.key) ? 1 : -1) + els.length) % els.length
   ]?.focus();
 });
+window.addEventListener('appinstalled',()=>{
+  install=null
+  document.querySelectorAll('[data-action="install"],[data-action="help12"]').forEach(b=>b.remove())
+  toast('Symples Play instalado.')
+})
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("/play-sw.js").catch(() => {});
+  navigator.serviceWorker.register("/play-sw.js",{updateViaCache:'none'}).then(reg=>{
+    let checked=Date.now()
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden&&!reg.waiting&&Date.now()-checked>3600000){
+        checked=Date.now()
+        reg.update().catch(()=>{})
+      }
+    })
+  }).catch(()=>{});
 if(!window.symplesInviteOpen&&!location.hash.startsWith("#phone=")) (async()=>{
  if(typeof bridgeArrival==="function"&&await bridgeArrival())return
  try{me=await api("me")}catch(err){

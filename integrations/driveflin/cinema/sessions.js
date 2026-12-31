@@ -252,12 +252,55 @@ function controls25(video,i){
  const q=video.getVideoPlaybackQuality?.()
  dialog('<h2>Reprodução</h2><p>'+video.videoWidth+' × '+video.videoHeight+' · '+video.playbackRate+'×</p><p>Quadros perdidos · '+(q?.droppedVideoFrames??'—')+'</p><p>Falha de mídia · '+(video.error?.code||'Nenhuma')+'</p>')
  })
- const release=()=>{lock?.release();lock=null}
- video.addEventListener('play',async()=>{try{if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');if(!video.isConnected||video.paused)release()}}catch{}})
+ const release=()=>{lock?.release().catch(()=>{});lock=null}
+ let pending=false
+ async function stayAwake(){
+  if(document.hidden||video.paused||!video.isConnected)return release()
+  if(pending||!navigator.wakeLock||(lock&&!lock.released))return
+  pending=true
+  try{
+   lock=await navigator.wakeLock.request('screen')
+   if(document.hidden||video.paused||!video.isConnected)release()
+  }catch{}finally{pending=false}
+ }
+ video.addEventListener('playing',stayAwake)
  video.addEventListener('pause',release)
  video.addEventListener('ended',release)
- const observer=new MutationObserver(()=>{if(!video.isConnected){release();observer.disconnect()}})
- observer.observe(main,{childList:true})
+ document.addEventListener('visibilitychange',stayAwake)
+ const ms=navigator.mediaSession,handlers=[]
+ function bind(action,callback){
+  try{ms.setActionHandler(action,callback);handlers.push(action)}catch{}
+ }
+ function position(){
+  if(!ms||!Number.isFinite(video.duration)||video.duration<=0)return
+  try{ms.setPositionState({duration:video.duration,position:Math.min(video.duration,Math.max(0,video.currentTime)),playbackRate:video.playbackRate})}catch{}
+ }
+ function update(){
+  if(!ms)return
+  try{ms.playbackState=video.paused?'paused':'playing'}catch{}
+  position()
+ }
+ if(ms){
+  try{ms.metadata=new MediaMetadata({title:opts(profile).private?'Symples Play':name900(i),artist:'Symples Play',artwork:[{src:'/play512.png',sizes:'512x512',type:'image/png'}]})}catch{}
+  const seek=t=>{if(Number.isFinite(t)&&Number.isFinite(video.duration))video.currentTime=Math.max(0,Math.min(t,video.duration))}
+  bind('play',()=>video.play().catch(()=>{}))
+  bind('pause',()=>video.pause())
+  bind('seekto',e=>seek(e.seekTime))
+  bind('seekbackward',e=>seek(video.currentTime-(e.seekOffset||10)))
+  bind('seekforward',e=>seek(video.currentTime+(e.seekOffset||10)))
+  for(const event of ['playing','pause','seeked','ratechange','loadedmetadata'])video.addEventListener(event,update)
+ }
+ const before=cleanup
+ cleanup=()=>{
+  document.removeEventListener('visibilitychange',stayAwake)
+  release()
+  if(ms){
+   for(const event of ['playing','pause','seeked','ratechange','loadedmetadata'])video.removeEventListener(event,update)
+   for(const action of handlers)try{ms.setActionHandler(action,null)}catch{}
+   try{ms.metadata=null;ms.playbackState='none';ms.setPositionState()}catch{}
+  }
+  before()
+ }
 
 }
 function backup25(){
@@ -397,7 +440,7 @@ function icon251(name){
 function menu251(personal){
  const groups=personal?[
  ['Seu cinema',[['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
- ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Visual do Play','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv'],['exit','Sair deste aparelho','exit']]]
+ ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Visual do Play','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],...(navigator.standalone||matchMedia('(display-mode: standalone)').matches?[]:[install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv']]),['exit','Sair deste aparelho','exit']]]
  ]:[
  ['Escolher um título',[['explore','Gêneros e coleções','film'],['pick32','Por clima','heart'],['world25','Por país','compass'],['lab40','Descobertas do acervo','star'],...(profile.kids?[]:[['discover','Buscar fora do acervo','search'],['wish2000','Quero assistir','heart']])]],
  ['Sessões',[['room900','Controle e sala','film'],['discover900','Escolher agora','calendar'],['agenda251','Minha agenda','calendar'],['studio9','Listas e sessões','folder'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['ambient','Cinema particular','star'],['wish','Pedidos','folder']]]

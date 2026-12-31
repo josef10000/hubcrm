@@ -1,3 +1,4 @@
+import {playManifest} from "./cinema/pwa.mjs";
 import {createHash} from "node:crypto";
 import {musicFile,musicRoutes,brandMotion,uiMotion,motionSource,withMotion} from "./music/routes.mjs";
 // Run only inside a fresh, dedicated clone. Never apply schema.sql to existing data.
@@ -143,7 +144,7 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
-const playBuild=createHash("sha256").update(brandMotion).update(uiMotion).update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
+const playBuild=createHash("sha256").update(brandMotion).update(uiMotion).update(JSON.stringify(playManifest)).update(["sw.js","app-icon.svg","icon.svg","sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
 
 const routes = ["/", "/ativar", "/gestao"].map(
   (path) =>
@@ -175,17 +176,9 @@ for (const [path, type, data] of [
   [
     "/play.webmanifest",
     "application/manifest+json",
-    JSON.stringify({
-      name: "Symples Play",
-      short_name: "Play",
-      start_url: "/",
-      display: "standalone",
-      background_color: "#101019",
-      theme_color: "#101019",
-      icons: [{ src: "/play.svg", sizes: "any", type: "image/svg+xml" }],
-    }),
+    JSON.stringify(playManifest),
   ],
-  ["/play-sw.js", "text/javascript", "const CACHE='symples-static-"+playBuild+"'\nself.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('symples-static-')&&k!==CACHE).map(k=>caches.delete(k))))))\nself.addEventListener('fetch',event=>{\n const r=event.request,u=new URL(r.url)\n if(r.method!=='GET'||u.origin!==self.location.origin||u.search!=='?v="+playBuild+"'||!['/play.js','/play-qr.js'].includes(u.pathname))return\n event.respondWith((async()=>{\n const hit=await caches.match(r,{cacheName:CACHE}).catch(()=>null)\n if(hit)return hit\n const response=await fetch(r)\n if(response.ok&&response.headers.get('Content-Type')?.includes('javascript')){\n const copy=response.clone()\n await caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{})\n }\n return response\n })())\n})"],
+  ["/play-sw.js", "text/javascript", cinemaFile("sw.js").replaceAll("__PLAY_BUILD__",playBuild)],
 ])
   routes.push(
     "app.get(" +
@@ -196,6 +189,11 @@ for (const [path, type, data] of [
       type +
       '","Cache-Control":"no-cache"}}))',
   );
+for(const n of [180,192,512]){
+ const path="/play"+n+".png"
+ const png=readFileSync(new URL("./cinema"+path,import.meta.url),"base64")
+ routes.push('app.get('+JSON.stringify(path)+',()=>new Response(Uint8Array.from(atob('+JSON.stringify(png)+'),s=>s.charCodeAt(0)),{headers:{"Content-Type":"image/png","Cache-Control":"public,max-age=3600"}}))')
+}
 routes.push(`app.get("/audio930.js",c=>{
  const raw=Uint8Array.from(atob(${JSON.stringify(cinemaFile("audio930/bundle.gz.b64"))}),c=>c.charCodeAt(0))
  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip")),{headers:{"Content-Type":"text/javascript","Cache-Control":"public,max-age=86400"}})
@@ -471,7 +469,7 @@ async function scheduled9(rawEnv:Bindings,cron:string){
   return
  }
  if(cron!=="17 */6 * * *"){
-  try{await scanMusic(env)}finally{try{await batch54(env)}finally{await prefetch151(env.DB)}}
+  try{await scanMusic(env)}finally{await batch54(env)}
   return
  }
  const quota=await playQuota(env);

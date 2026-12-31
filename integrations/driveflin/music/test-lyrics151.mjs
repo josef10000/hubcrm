@@ -42,7 +42,7 @@ const scan=Function('GoogleDrive','musicDelta','fetch',ts.transpile(src('sync.ts
  class {async listFolder(){return {files:folder}} async getAccessToken(){return 'mock'}},
  async()=>({skip:false,commit:async()=>{}}),async()=>new Response('[00:02.00]Teste'))
 const readSide=async()=>{
- await scan({DB:d1})
+ await scan({DB:d1},false,true)
  return JSON.parse(db.prepare("SELECT meta FROM MusicTrack WHERE id='song'").get().meta).sideLyrics
 }
 assert.equal(await readSide(),'[00:02.00]Teste')
