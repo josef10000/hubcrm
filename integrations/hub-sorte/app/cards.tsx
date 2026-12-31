@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { games, digits, suffix } from "./games";
-import { pad, money, date } from "../packages/shared";
+import { money, date } from "../packages/shared";
 import type { Published } from "./data";
 export function Card({ d, hero = false }: { d: Published; hero?: boolean }) {
   const href = "/" + d.game + "/concurso/" + d.number;
@@ -8,13 +8,15 @@ export function Card({ d, hero = false }: { d: Published; hero?: boolean }) {
   return (
     <section className={"panel " + d.game + (hero ? " feature" : "")}>
       <div className="info">
-        <div className="flex justify-between items-center flex-wrap gap-2">
+        <div className="drawTitle">
           <h2>
             <Link href={"/" + d.game}>{games[d.game].label}</Link>
           </h2>
-          <small className="drawDate">{date(d.date)}</small>
         </div>
-        <p>Concurso {d.number}</p>
+        <p className="drawLine">
+          Concurso {d.number} <span>·</span>{" "}
+          <time dateTime={d.date}>{date(d.date)}</time>
+        </p>
         <div className="balls">
           {d.numbers.map((n, i) => (
             <span key={i}>{digits(d.game, n)}</span>
@@ -52,11 +54,11 @@ export function Card({ d, hero = false }: { d: Published; hero?: boolean }) {
       {hero && (
         <aside>
           <div>
-            <small>Estimativa da CAIXA</small>
+            <small>Estimativa do próximo prêmio</small>
             <strong>{money(d.estimate)}</strong>
             <p>
               {d.nextDate
-                ? "Próximo sorteio previsto para " + date(d.nextDate)
+                ? "Sorteio previsto para " + date(d.nextDate)
                 : "Data a confirmar"}
             </p>
           </div>

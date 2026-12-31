@@ -30,6 +30,7 @@ try {
         getComputedStyle(document.querySelector(".opening")!).position ===
         "fixed",
     );
+    const started = Date.now();
     await page.waitForTimeout(210);
     assert.equal(await splash.isVisible(), width !== 320);
     if (width === 390) {
@@ -42,6 +43,8 @@ try {
     }
     release();
     await splash.waitFor({ state: "detached", timeout: 18000 });
+    if (width === 390)
+      assert.ok(Date.now() - started >= 1950, "Trevo encerrou cedo demais");
     assert.equal(await page.locator(".panel").count(), 10);
     assert(
       await page.evaluate(

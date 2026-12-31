@@ -11,8 +11,8 @@
     { "name": "Probabilidades", "url": "/ferramentas/probabilidades" }
   ],
   "display": "standalone",
-  "theme_color": "#0b2d29",
-  "background_color": "#0b2d29",
+  "theme_color": "#092c27",
+  "background_color": "#092c27",
   "icons": [
     { "src": "/192.png", "sizes": "192x192", "type": "image/png" },
     {

@@ -27,23 +27,38 @@ export function Opening() {
       setPhase("done");
       return;
     }
-    const finish = () => {
+    let cancelled = false;
+    const skip = () => {
+      cancelled = true;
+      setPhase("done");
+    };
+    const finish = async () => {
       const overlay = document.querySelector(".opening");
+      // Respect the time already played while the app was loading.
+      const turn = overlay?.querySelector(".crest svg")?.getAnimations?.()[0];
+      if (turn) await turn.finished.catch(() => {});
+      if (cancelled) return;
       setPhase(
         overlay && getComputedStyle(overlay).visibility === "visible"
           ? "ready"
           : "done",
       );
     };
+    window.addEventListener("keydown", skip, { once: true });
     if (document.readyState === "loading")
       document.addEventListener("DOMContentLoaded", finish, { once: true });
     else finish();
-    return () => document.removeEventListener("DOMContentLoaded", finish);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("keydown", skip);
+      document.removeEventListener("DOMContentLoaded", finish);
+    };
   }, []);
   if (phase === "done") return null;
   return (
     <div
       aria-hidden="true"
+      onClick={() => setPhase("done")}
       className={"opening " + phase}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget) setPhase("done");

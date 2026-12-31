@@ -1,5 +1,5 @@
 import { Install } from "./install";
-export const viewport = { themeColor: "#0b2d29", viewportFit: "cover" };
+export const viewport = { themeColor: "#092c27", viewportFit: "cover" };
 import "./style.css";
 import "./sorte-motion.css";
 import { Opening, Clover } from "./opening";

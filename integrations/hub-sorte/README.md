@@ -33,4 +33,4 @@ Quando os dois serviços oficiais e a API Guidi falham, o agendador usa somente 
 
 ## Abertura
 
-A composição Sorte fica no estúdio Remotion compartilhado do Hub. Dentro de scripts/brand-motion, execute npm ci e node compile-sorte.mjs para atualizar a animação. Só o CSS compilado segue para o app. O trevo acompanha a abertura do documento até a hidratação e o carregamento do HTML, com saída de segurança se o JavaScript falhar. O modo de movimento reduzido pula a abertura. Para testar, use TEST_URL=http://localhost:3012 npx tsx tests/opening.ts com o servidor de produção em execução.
+A composição Sorte fica no estúdio Remotion compartilhado do Hub. Dentro de scripts/brand-motion, execute npm ci e node compile-sorte.mjs para atualizar a animação. Só o CSS compilado segue para o app. O trevo gira por 2,2 segundos e sai em 360 ms após o giro e a hidratação do HTML. A abertura aceita toque ou tecla para pular, com saída de segurança se o JavaScript falhar. O modo de movimento reduzido pula a abertura. Para testar, use TEST_URL=http://localhost:3012 npx tsx tests/opening.ts com o servidor de produção em execução.
