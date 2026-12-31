@@ -1,3 +1,4 @@
+import { metricMotion } from '@shared/motion/hubMotion';
 import {useProductContext} from '@/shared/context26';
 import { useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -382,7 +383,7 @@ export default function AnalyticsView() {
         </section>
       ) : (
         <>
-          <div className="hub-metric-grid grid grid-cols-2 lg:grid-cols-4">
+          <div ref={metricMotion} className="hub-metric-grid grid grid-cols-2 lg:grid-cols-4">
             {pages[tab].map((m) => (
               <button key={m[0]} onClick={() => explain(m)} className="hub-metric-tile text-left min-w-0">
                 <Info size={15} data-hub-metric-icon="true" />

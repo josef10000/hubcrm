@@ -3,7 +3,7 @@ import { homeAngles, homeDuration } from './hubHomeMotion';
 
 export function animateHubHome(button: HTMLButtonElement) {
   const icon = button.querySelector('img');
-  if (!icon?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.hidden || document.documentElement.dataset.hubMotion === 'off' || !icon?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   icon.getAnimations().find(animation => animation.id === 'hub-home')?.cancel();
   icon.animate(homeAngles.map(angle => ({ transform: `rotate(${angle}deg)` })), {
     id: 'hub-home',

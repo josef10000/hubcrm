@@ -14,14 +14,14 @@ const nativePlayback=(()=>{try{const mode=localStorage.getItem('music-output');r
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 const decks=[...document.querySelectorAll('audio')]
 let audio=decks[0],ctx,analyser,eq=[],gains=[],fadeTimer,art=new Map(),localUrls=new Map(),sessionStart=0
-function toast(t){let box=$('dialog[open] .notice')||$('aside');box.textContent=t;box.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.hidden=true,4500)}
+function toast(t){let box=$('dialog[open] .notice')||$('aside');box.textContent=t;box.hidden=false;globalThis.SymplesUI?.play(box);clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.hidden=true,4500)}
 function close(){document.querySelectorAll('dialog').forEach(d=>d.close())}
 function modal(content,cls=''){
  const parent=document.querySelector('dialog.context900[open]')||$('dialog[open]');close();const d=document.createElement('dialog');d.className=cls
  d.innerHTML=btn('close','×','','close')+content+'<p class="notice" role="status" hidden></p>'
  d.querySelector('.close').ariaLabel='Fechar';d.onclose=()=>d.remove()
  d.onclick=e=>{if(e.target===d&&cls!=='stage'){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss75(d)}}
- document.body.append(d);if(!cls.includes('stage'))panel75(d,parent);d.showModal();return d
+ document.body.append(d);if(!cls.includes('stage'))panel75(d,parent);d.showModal();if(!cls.includes('stage'))globalThis.SymplesUI?.play(d,'menu');return d
 }
 async function api(op,body){
  const init=body?{method:'POST',headers:{'Content-Type':'application/json','X-Cinema':'1'},body:JSON.stringify(body)}:{}
@@ -320,11 +320,15 @@ function emptyActions(){return me?.owner&&onlineMode?btn('sync','Sincronizar')+'
 let favoriteWriteFluid
 function paintFavoritesFluid(ids){
  const count=document.querySelector('.rail95 [data-a=likes] small')
- if(count&&count.textContent!==String(ids.length))count.textContent=String(ids.length)
+ if(count&&count.textContent!==String(ids.length)){
+  count.textContent=String(ids.length)
+  globalThis.SymplesUI?.play(count,'pop')
+ }
  const active=new Set(ids)
  for(const el of document.querySelectorAll('[data-a=like]')){
   const liked=active.has(el.dataset.v)
   if(el.getAttribute('aria-pressed')===String(liked)&&el.classList.contains('liked')===liked)continue
+  if(liked&&el.getClientRects().length)globalThis.SymplesUI?.play(el,'pop')
   el.textContent=liked?'♥':'♡'
   el.classList.toggle('liked',liked)
   el.setAttribute('aria-pressed',String(liked))
@@ -436,6 +440,15 @@ function playerUI(){
  syncMedia()
 }
 function playQueue(items,n=0,offset=0,key){if(!items.length)return toast('Seleção vazia.');archive4000(items);mark700();active700=null;undoQueue1200=null;manual1200.clear();close();queue=items.slice();if(key)active700={profile:profile.id,key,queue};begin(n,offset)}
+// Only the row that started playback may travel to the mini player.
+let selectedArtUI
+document.addEventListener('click',event=>{
+ selectedArtUI=undefined
+ const row=event.target.closest?.('[data-a=play],[data-a=jump]')?.closest('.song[data-track]')
+ if(row&&globalThis.SymplesUI?.enabled()){
+  selectedArtUI={id:row.dataset.track,art:globalThis.SymplesUI.snapshot(row.querySelector('.cover')),at:performance.now()}
+ }
+},true)
 async function begin(n,offset=0,fade=0){
  if(!queue[n])return
  if(interrupted2500)return toast('Aguarde o fim da interrupção de áudio.')
@@ -444,7 +457,12 @@ async function begin(n,offset=0,fade=0){
  const wasStage=$('dialog.stage[open]')?.className
  const old=audio;clearTimeout(fadeTimer)
  saveListen(old.ended||fade>0)
- const departing=current
+ document.body.style.setProperty('--blend-ui',fade?Math.min(12,fade)+'s':'920ms')
+ const departing=current,backward=n<pos&&!(pos===queue.length-1&&n===0)
+ const motion=globalThis.SymplesUI
+ const source=!wasStage&&selectedArtUI?.id===queue[n].id&&performance.now()-selectedArtUI.at<800?selectedArtUI.art:null
+ selectedArtUI=undefined
+ const lastCover=wasStage&&motion?.snapshot($('dialog.stage[open] .jacket60 .cover'))
  pos=n;current=queue[n]
  const t=current,seq=++serial
  const ready=standbyTrack?.song===t&&!standbyTrack.deck?.error&&continuous()&&standbyTrack
@@ -541,6 +559,19 @@ async function begin(n,offset=0,fade=0){
  }
  d.play().catch(()=>{if(seq===serial&&!d.error&&!pocket500.recovering){cancel500();toast('Toque em reproduzir para iniciar.')}})
  remember75();playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120','cinema6000','tv6000'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
+ // Playback has already started. Visual transitions neither gate play() nor
+ // move either audio element, including the native lock-screen path.
+ if(motion?.enabled()&&departing!==t){
+  const stageView=$('dialog.stage[open]')
+  const target=stageView?.querySelector('.jacket60 .cover')||$('#now .cover')
+  const dir=backward?'prev':'slide'
+  if(source)motion.land(source,target)
+  else if(lastCover&&fade)motion.land(lastCover,target,{duration:Math.min(1250,fade*1000),dissolve:true})
+  else if(!stageView?.classList.contains('vinyl'))motion.play(target,dir)
+  motion.play(stageView?.querySelector('h2')||$('#now .text'),dir,30)
+  motion.play(stageView?.querySelector('h2 + p'),'fade',60)
+  if(stageView&&departing?.album!==t.album)motion.play(stageView.querySelector('.jacket60'),dir)
+ }
 }
 function next(auto=false){
  if(auto&&sleepTracks120>0&&--sleepTracks120===0){pause500();toast('Sessão encerrada.');return}
@@ -686,6 +717,7 @@ function stage(lyricsOnly=false){
  }
  layout152(d,t)
  if(lyricsOnly===true){d.classList.add("words95");d.querySelector("[data-a=words95]")?.setAttribute("aria-pressed","true")}
+ d.oncancel=e=>{e.preventDefault();collapseStageUI(d)}
  stage2250(d)
  rehearsal400(d,t)
  controls2000(d,t)
@@ -1034,7 +1066,7 @@ async function act(a,v,b){
  if(profile&&await identifyAction(a,v,t))return
  if(profile&&await action50(a,v,b,t))return
  if(['home','search','group','subset','radio','all','lists','recent','dna','likes','top','weekly','monthly','never','forgotten','collection'].includes(a))return profile?navigate(a,v):undefined
- if(a==='close')return dismiss75(b.closest('dialog'))
+ if(a==='close')return b.closest('dialog.stage')?collapseStageUI(b.closest('dialog')):dismiss75(b.closest('dialog'))
  if(a==='retry')return boot(true)
  if(a==='profiles153')return profiles()
  if(a==='refresh153'){

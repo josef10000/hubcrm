@@ -1,7 +1,10 @@
+import { hubMotion } from '@shared/motion/hubMotion';
 import type Phaser from "phaser";
 import type { Point } from "../officeNavigation";
 
 export function paintLift(g: Phaser.GameObjects.Graphics, point: Point, stretch: number, open: number) {
+  // Ease the drawing only. Traffic and collision timing stay authoritative.
+  if (open > 0 && open < 1) open = hubMotion()?.value('sweep',open) ?? open;
   const x = Math.round(point.x * stretch),
     y = point.y;
   const r = (dx: number, dy: number, w: number, h: number, color: number) =>

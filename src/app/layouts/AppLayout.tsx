@@ -43,14 +43,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [setFocusMode]);
 
-  useEffect(() => {
-    const area = document.querySelector<HTMLElement>('[data-hub-scroll-area]');
-    if (!area || !area.animate || document.querySelector('[data-hub-motion="off"]') ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = area.animate([{opacity: .72}, {opacity: 1}], {duration: 145, easing: 'ease-out'});
-    return () => animation.cancel();
-  }, [pathname]);
-
   const isStandaloneChat =
     pathname === '/chat' && window.location.search.includes('standalone=true');
   const isDashboard = pathname === '/';

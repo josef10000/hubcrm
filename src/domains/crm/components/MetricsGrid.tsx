@@ -1,3 +1,4 @@
+import { metricMotion } from '@shared/motion/hubMotion';
 import React, { memo } from 'react';
 import { Users, BarChart3, DollarSign, Calendar, Activity } from 'lucide-react';
 import { usePermissions } from '@auth';
@@ -22,7 +23,7 @@ const MetricsGrid = memo(function MetricsGrid({
   const isFinancialRestricted = !hasPermission('MANAGE_FINANCE');
 
   return (
-    <div className={`hub-metric-grid grid grid-cols-1 sm:grid-cols-2 ${isFinancialRestricted ? 'lg:grid-cols-2' : 'lg:grid-cols-5'} gap-4 mb-8`}>
+    <div ref={metricMotion} className={`hub-metric-grid grid grid-cols-1 sm:grid-cols-2 ${isFinancialRestricted ? 'lg:grid-cols-2' : 'lg:grid-cols-5'} gap-4 mb-8`}>
       <div className="hub-metric-tile flex items-center">
         <div data-hub-metric-icon="true" className="mr-3 text-emerald-400">
           <Users size={24} />

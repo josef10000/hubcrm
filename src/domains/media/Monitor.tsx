@@ -1,3 +1,4 @@
+import { metricMotion } from '@shared/motion/hubMotion';
 import { createPortal } from 'react-dom';
 import ConfirmationModal from '@/shared/components/ConfirmationModal';
 import { useState, useRef, useEffect } from 'react';
@@ -54,7 +55,7 @@ function Capacity({ data }: { data: Stats }) {
         <Radio size={18} />
         Telemetria da ponte
       </h3>
-      <div className="hub-metric-grid grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div ref={metricMotion} className="hub-metric-grid grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
           ['Entrada', data.rx === null ? '—' : bytes(data.rx) + '/s'],
           ['Saída', data.tx === null ? '—' : bytes(data.tx) + '/s'],

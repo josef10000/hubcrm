@@ -646,3 +646,25 @@ html body dialog#watchPanel900[open]{
  html body dialog#watchPanel900[open]{margin:auto auto 10px;width:calc(100vw - 16px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
 #watchPanel900 h2:focus{outline:none}
+
+.hand900 output{position:relative;overflow:hidden;display:block;padding-block:6px}
+.groupIntroUI{position:absolute;inset:0;z-index:20;display:grid;align-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 70% 100%,#562622dd,transparent 70%),#07070bf5;color:#fff;text-align:center;padding:5%;pointer-events:none}
+.groupIntroUI small{letter-spacing:.22em;color:#ffae8a}
+.groupIntroUI strong{font:750 clamp(24px,5vw,72px)/1.1 system-ui;letter-spacing:-.04em;text-wrap:balance}
+.groupIntroUI span{opacity:.78;max-width:72ch;overflow-wrap:anywhere}
+.groupIntroUI b{font:600 clamp(36px,7vw,84px)/1 system-ui;min-height:1em;font-variant-numeric:tabular-nums}
+dialog.episodeUI .art{width:100%;aspect-ratio:2.45;max-height:32dvh;border-radius:14px;overflow:hidden;position:relative}
+dialog.episodeUI .poster{width:100%;height:100%;object-fit:cover}
+@media (prefers-reduced-motion:no-preference){
+ body:not([data-motion=off]) .deck .transport input[type=range]{transition:scale .16s}
+ body:not([data-motion=off]) .deck .transport input[type=range]:is(:hover,:focus-visible){scale:1 1.15}
+ body:not([data-motion=off]):not(.economy40) .tile .art .poster{animation:artworkUI .24s ease-out}
+ @keyframes artworkUI{from{opacity:.35}}
+ body:not([data-motion=off]) .deck .tools:not([hidden]){animation:controlsUI .21s ease-out}
+ @keyframes controlsUI{from{opacity:.3;translate:0 8px}}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ body:not([data-motion=off]):not(.economy40) #feature12 .hero:not(.fade17)>img.poster{animation:develop2000 .5s ease-out,lensUI 15s ease-out both;translate:var(--lens-x,0) var(--lens-y,0);transition:translate .65s ease-out}
+ @keyframes lensUI{from{scale:1.024}to{scale:1.066}}
+}
+body.motionHiddenUI :is(.hero,.art) .poster{animation-play-state:paused!important}

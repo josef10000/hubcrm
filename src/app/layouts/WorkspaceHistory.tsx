@@ -1,3 +1,4 @@
+import { hubMotion } from '@shared/motion/hubMotion';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -47,13 +48,15 @@ export function WorkspaceHistory({ visible }: {visible: boolean}) {
       area.addEventListener('touchstart', stop, { passive: true });
     }
     restore();
-    if (action !== 'POP' && document.documentElement.dataset.hubMotion !== 'off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      area.animate([{ opacity: 0.8 }, { opacity: 1 }], { duration: 125, easing: 'ease-out' });
-    }
+    const motion = hubMotion();
+    const transition = action !== 'POP' ? motion?.play(area, 'fade') : undefined;
+    const indicator = document.querySelector('main nav [aria-current="page"]');
+    if (indicator) motion?.play(indicator, 'enter');
     const saveScroll = () => { entry.scroll = area.scrollTop; };
     area.addEventListener('scroll', saveScroll);
     return () => {
       stop();
+      transition?.cancel();
       area.removeEventListener('scroll', saveScroll);
     };
   }, [action, key, pathname, setGlobalSearch]);

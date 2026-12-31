@@ -653,6 +653,10 @@ function countdown12(next, item) {
   );
   let t = Number(setting12("countdown2000")||10),
     go = false;
+  d.classList.add('episodeUI')
+  d.insertAdjacentHTML('afterbegin','<div class="art">'+artwork(next,true,true)+'</div>')
+  const motion=globalThis.SymplesUI
+  motion?.cascade(d.querySelectorAll('.art,h2,p'))
   const b = d.querySelector(".hot");
   b.onclick = () => {
     go = true;
@@ -666,7 +670,7 @@ function countdown12(next, item) {
   const id = setInterval(() => {
     if(ask)return;
     if (!--t) b.click();
-    else b.textContent = "Assistir em " + t + " s";
+    else {b.textContent = "Assistir em " + t + " s";if(t<=3)motion?.play(b,'pop')}
   }, 1000);
   d.addEventListener("close", () => {
     clearInterval(id);

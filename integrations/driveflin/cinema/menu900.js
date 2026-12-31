@@ -112,6 +112,7 @@ function menu900(anchor, html, label, classes = "") {
     d.remove();
   };
   place();
+  globalThis.SymplesUI?.play(d,"menu");
   d.querySelector("button,a,summary")?.focus({ preventScroll: true });
   return d;
 }

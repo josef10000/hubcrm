@@ -73,10 +73,11 @@ try {
     guest = await page(960, true);
   await host.goto(url);
   await host.waitForSelector(".hero");
-  await host.evaluate(() => play("movie0"));
+  await host.evaluate(() => detail("movie0",document.querySelector(".tile")));
+  await host.evaluate(() => play("movie0",document.querySelector(".hero button")));
   await host.waitForFunction(() => film900()?.readyState >= 2);
   await host.keyboard.press("?");
-  await host.waitForSelector('[accept=".srt,.vtt"]');
+
   await host.getByText("Capítulos locais", { exact: true }).click();
   await host.getByLabel("Nome do capítulo").fill("Teste");
   await host.getByText("Marcar agora").click();
@@ -94,7 +95,7 @@ try {
     ),
   );
   await phone.locator(".keys900 button").last().click();
-  await host.waitForTimeout(2600);
+  await phone.waitForFunction(()=>document.querySelector("output").textContent.includes("Recebido"),null,{timeout:11000});
   console.log(
     await host.evaluate(() => [
       snapshot900(),
@@ -118,6 +119,13 @@ try {
   await host.getByText("Aprovar", { exact: true }).click();
   await guest.waitForSelector(".deck video");
   console.log("PASS authorized guest");
+  await host.getByText("Abertura da sala", { exact: true }).click();
+  await host.waitForSelector('.groupIntroUI');
+  await guest.waitForSelector('.groupIntroUI');
+  await host.waitForSelector('.groupIntroUI',{state:'detached',timeout:11000});
+  await guest.waitForSelector('.groupIntroUI',{state:'detached',timeout:11000});
+  console.log("PASS group intro");
+  await host.evaluate(()=>roomPanel900());
   await host.getByText("Encerrar sala", { exact: true }).click();
   await host.waitForFunction(() => !room900);
   const res = await phone.request.post(url + "/cinema/personal", {

@@ -1,3 +1,4 @@
+import { metricMotion } from '@shared/motion/hubMotion';
 import FiscalBridge188 from '@/shared/components/FiscalBridge188';
 import {useProductContext} from '@/shared/context26';
 import { usePermissions } from '@auth';
@@ -573,7 +574,7 @@ function BusinessWorkspace({ scope }: { scope: string }) {
                 )}
                 {section === sections[0] ? (
                   <>
-                    <div className="hub-metric-grid sm:grid-cols-2 lg:grid-cols-4">
+                    <div ref={metricMotion} className="hub-metric-grid sm:grid-cols-2 lg:grid-cols-4">
                       {['', ...sources].map((source) => (
                         <button
                           key={source}

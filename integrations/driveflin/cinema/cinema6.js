@@ -114,10 +114,11 @@ function deck(video, item) {
   );
   $("#leave").onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    detail(item.id);
+    leaveUI(video,item.id);
   };
   $("#gear").onclick = () => {
     tools.hidden = !tools.hidden;
+    if(!tools.hidden)globalThis.SymplesUI?.play(tools);
   };
   $("#cc").onclick = () =>
     tools.querySelector("[data-action=captions]").click();
@@ -1066,12 +1067,13 @@ async function events6(a, v) {
     play(id);
   }
   if (a === "return6") {
+    const settle=returnUI()
     if (lastBrowse === "studio") studio9();
     else if (lastBrowse === "explore") explore();
     else if (lastBrowse === "discover") discover();
     else home(lastBrowse === "liked" ? "liked" : "home");
     restore9();
-    window.scrollTo(0, scroll6);restore40();
+    window.scrollTo({top:scroll6,behavior:"instant"});restore40();settle();
   }
   if (a === "about")
     dialog(
@@ -1084,7 +1086,7 @@ window.addEventListener("popstate", (e) => {
   if (screen === "player") {
     const id = $("video")?.dataset.item;
     if (id) {
-      detail(id);
+      leaveUI($("video"),id);
       return;
     }
   }
@@ -1093,12 +1095,13 @@ window.addEventListener("popstate", (e) => {
     library.items.some((i) => i.id === e.state.id)
   )
     return detail(e.state.id);
+  const settle=returnUI()
   if (lastBrowse === "studio") studio9();
   else {
     home();
     restore9();
   }
-  window.scrollTo(0, scroll6);
+  window.scrollTo({top:scroll6,behavior:"instant"});restore40();settle();
 });
 window.addEventListener("offline", () =>
   toast("Sem conexão. O conteúdo em memória continua disponível."),

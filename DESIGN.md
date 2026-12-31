@@ -49,6 +49,8 @@ Formulários extensos abrem em janela ou painel com rolagem interna, título ace
 
 ## Movimento, responsividade e acessibilidade
 
+Use a composição `Interactions` para revisar curvas de entrada, troca de capas e confirmação. O adaptador `SymplesUI` ocupa até 4 KiB com gzip. A fila, os gestos e a reprodução respondem de imediato. Vincule confirmações a respostas reais e preserve os indicadores de progresso ao desativar o movimento. Ao ocultar o aplicativo, cancele efeitos e mantenha o áudio independente.
+
 **Remotion é o padrão de animação do Hub Central, Symples Music e Symples Play.** Crie novas animações de marca, aberturas, sequências e transições coreografadas em `scripts/brand-motion`. Use `npm run motion` para revisar os quadros no Studio. Compartilhe curvas e arte com o navegador por meio de `npm run motion:compile` e valide com `npm run motion:check`. Mantenha o editor e os vídeos fora do carregamento dos apps. A tela pronta determina a saída da abertura, inclusive em conexões rápidas. Respeite a preferência por movimento reduzido.
 
 Movimentos da interface sinalizam seleção, abertura e conclusão. Os tokens compartilhados definem 120 ms para controles, 160 ms para mudanças de cor e 220 ms para superfícies; use as classes `hub-motion-control`, `hub-motion-colors` e `hub-motion-surface` em vez de `transition-all`. Mantenha as propriedades animadas explícitas e não anime layout sem necessidade.

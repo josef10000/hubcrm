@@ -3,6 +3,7 @@
 Este arquivo armazena o histórico consolidado de decisões, integrações de APIs, estruturas de dados e regras de negócio para consultas do agente em futuras sessões de desenvolvimento.
 
 ## Animações Symples
+- A biblioteca de interações nasce em `scripts/brand-motion/interactions.mjs` e `ui.mjs`. Compile e confira com `npm run motion:compile` e `npm run motion:check`. O Hub importa o adaptador via `hubMotion.ts` e os Workers incorporam o mesmo código, inclusive no Karaokê. O cache do Music é `6000.21-motion`. Tag de retorno `pre-symples-motion-ui`.
 - O padrão de autoria é Remotion para Hub Central, Music e Play. Consulte `DESIGN.md` e `scripts/brand-motion/README.md`. O editor e o renderizador ficam fora dos apps. Gere as curvas com `npm run motion:compile` e valide com `npm run motion:check`.
 - Na abertura do Hub, mantenha o giro no plano até a tela real ficar pronta. O destino é a marca visível do cabeçalho ou do login, medida em tempo de execução.
 

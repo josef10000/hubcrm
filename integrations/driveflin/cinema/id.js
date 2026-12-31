@@ -298,12 +298,16 @@ function paintPassport(p){
   if(data.cover){
    const hero=new Image();hero.alt='';hero.src=data.cover
    hero.style.cssText='width:100%;aspect-ratio:3;object-fit:cover;border-radius:18px;display:block;margin-bottom:12px'
+   hero.onload=()=>globalThis.SymplesUI?.play(hero,'fade')
    node.append(hero)
   }
   if(music&&target){
    const title=target.querySelector('h1'),face=target.querySelector('.avatar95')
    if(title)title.textContent=name
-   if(face)face.outerHTML=avatar95(personal)
+   if(face){
+    face.outerHTML=avatar95(personal)
+    globalThis.SymplesUI?.play(target.querySelector('.avatar95'),'fade')
+   }
   }else if(!music){
    const heading=node.closest('dialog')?.querySelector('h2')
    if(heading)heading.textContent=name

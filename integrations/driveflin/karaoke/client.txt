@@ -1,3 +1,9 @@
+const motionParty=globalThis.SymplesUI
+function cueParty(node,n){
+ if(!node||node.textContent===String(n))return
+ node.textContent=String(n)
+ motionParty?.play(node,'pop')
+}
 const bridge300=typeof musicBridge==="undefined"?null:musicBridge;
 const $ = (id) => document.getElementById(id),
   root = $("root"),
@@ -599,9 +605,11 @@ function updateStage() {
         (s.reaction.wave ? "🔥🔥🔥" : emoji[s.reaction.index]) +
         "</span>"
       : "";
-    setTimeout(() => {
-      $("clap").textContent = "";
-    }, 1700);
+    const reaction=$("clap").firstElementChild
+    if(reaction){
+      motionParty?.play(reaction,'rise')
+      setTimeout(()=>reaction.remove(),1700)
+    }
   }
   if (!c || s.error) {
     player?.destroy?.();
@@ -615,6 +623,11 @@ function updateStage() {
     ) {
       $("display").innerHTML = markup;
       $("display").dataset.last = markup;
+      const key=[s.showRecap,s.break,last?.id,!!s.duel,!!s.error,s.voteUntil>clock250()].join('/')
+      if($("display").dataset.cue!==key){
+        $("display").dataset.cue=key
+        motionParty?.cascade($("display").querySelectorAll('.award,.reveal>strong,.reveal>h1,.reveal>.score,.reveal>p'))
+      }
     }
     if (last && Math.max(s.voteUntil, s.duel?.until || 0) > clock250()) {
       clearTimeout(screenTimer);
@@ -631,12 +644,17 @@ function updateStage() {
   }
   if (c.intro > clock250()) {
     clearTimeout(screenTimer);
+    if(!$("intro250")||$("display").dataset.cue!==String(c.id)){
+    $("display").dataset.cue=String(c.id)
     $("display").innerHTML =
       "<div><strong>Agora no palco</strong><h1>" +
       (c.collective ? "Todo mundo canta" : title(c)) +
       "</h1><p>" +
       esc(c.title) +
-      '</p><b class="score" id="intro250">3</b></div>';
+      '</p><b class="score" id="intro250"></b></div>';
+    motionParty?.cascade($("display").querySelectorAll("strong,h1,p"))
+    }
+    cueParty($("intro250"),Math.max(1,Math.ceil((c.intro-clock250())/1000)))
     screenTimer = setTimeout(updateStage, c.intro - clock250() + 30);
     return;
   }
@@ -1077,10 +1095,7 @@ setInterval(() => {
   if ($("battle250") && s.duel?.until <= clock250()) $("battle250").remove();
   if ($("vote250") && s.voteUntil <= clock250()) $("vote250").remove();
   if (tv && s.current && $("intro250"))
-    $("intro250").textContent = Math.max(
-      1,
-      Math.ceil((s.current.intro - clock250()) / 1000),
-    );
+    cueParty($("intro250"),Math.max(1,Math.ceil((s.current.intro-clock250())/1000)));
   if ($("lights"))
     $("lights").style.background =
       "linear-gradient(" +

@@ -1,3 +1,4 @@
+import { hubMotion } from '@shared/motion/hubMotion';
 import { navGroups } from '@/constants/navigation';
 import { directory } from '@/app/explore/directory';
 import { score188, personal188, finance188, fiscal188 } from '../search188';
@@ -896,6 +897,18 @@ export function CommandPalette() {
       paletteRef.current
         ?.querySelector('[data-command-selected="true"]')
         ?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const panel = paletteRef.current;
+    const motion = hubMotion();
+    motion?.play(panel, 'menu');
+    if (panel) motion?.cascade(panel.querySelectorAll('[role=option]'));
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) hubMotion()?.play(paletteRef.current?.querySelector('[data-command-selected="true"] svg'), 'pop');
   }, [selectedIndex, isOpen]);
 
   if (!isOpen) return preview ? <RecordPreview data={preview} onClose={() => setPreview(null)} /> : null;

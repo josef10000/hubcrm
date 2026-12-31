@@ -228,7 +228,7 @@ function turntable4000(d,T){
   const mix=drag?1:1-Math.exp(-dt*8)
   camera.position.lerp(cameraPos,mix);center.lerp(focus,mix);camera.lookAt(center)
   moving=camera.position.distanceToSquared(cameraPos)>.01||center.distanceToSquared(focus)>.01
-  glint.rotation.z=-a*.82+Math.sin(h)*.17
+  glint.rotation.z=-a*.82+Math.sin(h)*.17+.035*Math.sin(motor.rotation.y*2)
  }
  function draw(now){
   frame=0
@@ -248,7 +248,7 @@ function turntable4000(d,T){
   const active=!audio.paused&&!audio.ended
   const elapsed=now-first
   const change=swap?clamp((now-swap)/1050,0,1):1
-  const wave=Math.sin(change*Math.PI)
+  const wave=globalThis.SymplesUI?.value("vinyl",change)??Math.sin(change*Math.PI)
   vinyl.position.y=wave*76;vinyl.position.x=flip?0:-115*wave
   vinyl.rotation.x=flip?Math.PI*(change<.5?change:change-1):0
   vinyl.scale.setScalar(1-.13*wave);glint.visible=change===1

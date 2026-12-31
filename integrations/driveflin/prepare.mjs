@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {musicFile,musicRoutes,brandMotion,motionSource,withMotion} from "./music/routes.mjs";
+import {musicFile,musicRoutes,brandMotion,uiMotion,motionSource,withMotion} from "./music/routes.mjs";
 // Run only inside a fresh, dedicated clone. Never apply schema.sql to existing data.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ if (
 )
   throw Error("Revisão DriveFlin inesperada");
 const read = (p) => readFileSync(p, "utf8");
-let src = read("src/index.ts").replace("import { runSync }", "import { runSync,scanMusic,musicRoot }");
+let src = read("src/index.ts").replace("type Bindings = {","type Bindings = {\n  ID_ART?: R2Bucket;").replace("import { runSync }", "import { runSync,scanMusic,musicRoot }");
 if (!src.includes('hashPassword("admin"'))
   throw Error("Confira a versão ou use um clone limpo");
 src = src
@@ -142,7 +142,7 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
-const playBuild=createHash("sha256").update(brandMotion).update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
+const playBuild=createHash("sha256").update(brandMotion).update(uiMotion).update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
 
 const routes = ["/", "/ativar", "/gestao"].map(
   (path) =>
@@ -158,7 +158,7 @@ for (const [path, type, data] of [
   [
     "/play.js",
     "text/javascript",
-    cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
+    uiMotion+cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
       "\n" +
       cinemaFile("cinema6.js") +
       "\n" +

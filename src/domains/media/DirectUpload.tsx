@@ -296,7 +296,7 @@ export default function DirectUpload({ music, folders, sync }: Props) {
             {rows.map((r, i) => {
               const job = plan(r);
               return (
-                <div className="du-item" key={i}>
+                <div className="du-item" key={r.file.name + '-' + r.file.lastModified + '-' + i} data-complete={r.done || undefined}>
                   {r.art && <img width="42" height="42" alt="" src={r.art} />}
                   <div>
                     <strong>{r.title || job.name}</strong>
@@ -315,8 +315,10 @@ export default function DirectUpload({ music, folders, sync }: Props) {
                       </small>
                     )}
                     <small>
+                      {r.done && <span className="du-check" aria-hidden="true">✓ </span>}
                       {r.status}{" "}
                       {r.progress > 0 ? Math.floor(r.progress * 100) + "%" : ""}
+                      {r.progress > 0 && !r.done && <progress aria-label={'Envio de ' + job.name} value={r.progress} max={1} />}
                     </small>
                   </div>
                   <button

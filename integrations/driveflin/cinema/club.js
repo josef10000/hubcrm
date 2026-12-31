@@ -21,6 +21,7 @@ function reconcile17(name, items, resume = false) {
   else {
     const strip = old.querySelector(".strip12"),
       x = strip.scrollLeft;
+    const arrange=globalThis.SymplesUI?.arrange(strip,'article')
     const existing = new Map(
       [...strip.children].map((el) => [
         el.querySelector(".tile").dataset.value,
@@ -39,6 +40,7 @@ function reconcile17(name, items, resume = false) {
         strip.insertBefore(tile, strip.children[index] || null);
     });
     strip.scrollLeft = x;
+    arrange?.();
   }
   railsFit12();
 }

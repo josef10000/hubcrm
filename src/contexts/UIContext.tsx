@@ -128,6 +128,10 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     const themeClasses = Array.from(root.classList).filter(c => c.startsWith('theme-'));
     themeClasses.forEach(c => root.classList.remove(c));
+    if (themeClasses.length && !themeClasses.includes('theme-' + themeColor)) {
+      root.classList.add('switching-hub-theme');
+      window.setTimeout(() => root.classList.remove('switching-hub-theme'), 340);
+    }
     root.classList.add(`theme-${themeColor}`);
     root.classList.toggle('dark', themeColor !== 'branco-elite');
     localStorage.setItem('hubcrm-theme', themeColor);

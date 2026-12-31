@@ -1552,3 +1552,29 @@ dialog .transitionsMusic label{display:flex;justify-content:space-between;align-
 dialog .transitionsMusic select,dialog .transitionsMusic input[type=range]{max-width:46%;min-width:0}
 dialog .transitionsMusic input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent,#ff795e)}
 dialog .transitionsMusic p{font-size:13px;opacity:.78;margin:8px 0 0}
+
+/* Replay and cues driven by the actual player. */
+.connectSignal{position:relative;display:block;overflow:hidden;padding-bottom:5px}
+.replayCovers{display:flex;justify-content:center;padding:16px 0}
+.replayCovers .cover{width:clamp(72px,16vw,136px);aspect-ratio:1;box-shadow:0 9px 25px #0004;border-radius:9px}
+.replayCovers .cover+.cover{margin-left:-12px}
+.replayCovers .cover:first-child{rotate:-6deg}
+.replayCovers .cover:nth-child(2){z-index:1}
+.replayCovers .cover:nth-child(3){rotate:6deg}
+.replayStats{display:flex;justify-content:center;flex-wrap:wrap;gap:18px 30px;margin:26px auto 4px}
+.replayStats dt{font-size:.78rem;opacity:.74}
+.replayStats dd{font-size:clamp(1.1rem,2vw,1.48rem);font-weight:650;margin:.35rem 0;overflow-wrap:anywhere}
+.story60 section{display:grid;justify-items:center;text-align:center}
+.story60 section h2{overflow-wrap:anywhere;max-width:100%}
+.story60 section .cover{width:min(48vw,26dvh,210px);height:auto;aspect-ratio:1}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.eco600):has(.home50){transition-duration:var(--blend-ui,920ms)}
+ .stage .verses151 button{transition:color .24s,opacity .24s,scale .24s;transform-origin:left}
+ .stage .verses151 button[aria-current]{scale:1.015}
+ #line .activeVerse{animation:verseUI .23s ease-out}
+ @keyframes verseUI{from{opacity:.58;translate:0 4px}}
+ body:not(.eco600) :is(.replayCovers,.story60,.sleeve50) .cover img{animation:artUI .22s ease-out}
+ @keyframes artUI{from{opacity:.25}}
+}
+body.hidden600 .cover img{animation-play-state:paused!important}
+body.eco600 .cover img{animation:none!important}

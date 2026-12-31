@@ -179,8 +179,17 @@ function rankedStats50(rows,key){
  }
  return [...scores].sort((a,b)=>b[1]-a[1])
 }
+function highlightsUI(data){
+ const result=[]
+ if(Number.isInteger(data.peak))result.push(['Horário favorito · Brasília',String(data.peak).padStart(2,'0')+'h'])
+ if(Number.isInteger(data.discoveries))result.push(['Novas faixas no histórico',data.discoveries])
+ return result
+}
 async function year50(year){
- const [now,old]=await Promise.all([year,year-1].map(year=>call('summary50',{year})))
+ if(privateM||!onlineMode)return
+ const owner=profile
+ const [now,old]=await Promise.all([call('summary50',{year,insights:true}),call('summary50',{year:year-1})])
+ if(owner!==profile||privateM||!onlineMode)return
  const items=tracksFor(now.logs.map(h=>h.track))
  const total=x=>Math.round(x.logs.reduce((s,h)=>s+h.seconds,0)/60)
  const artists=rankedStats50(now.logs,'artist'),genres=rankedStats50(now.logs,'genre')
@@ -189,6 +198,13 @@ async function year50(year){
  const info=[year+' · '+total(now)+' minutos',artists[0]?.[0],items[0]?.title,rankedStats50(now.logs,'album')[0]?.[0]].filter(Boolean)
  close();view='year50'
  main.innerHTML='<section class="wrap50"><small>SYMPLES / RETROSPECTIVA</small><h1>'+esc(info[0])+'</h1><h2>'+esc(info.slice(1).join(' · ')||'Sem registros neste ano')+'</h2><p>'+total(old)+' min em '+(year-1)+' · '+artists.length+' artistas</p>'+row(btn('year50','← '+(year-1),year-1)+(year<new Date().getFullYear()?btn('year50',year+1+' →',year+1):'')+(items.length?btn('play','▶ Reviver',0,'hot')+btn('card50','Salvar cartão',JSON.stringify(info)):''))+'</section>'+mood+(first?'<h2>Primeira faixa do ano</h2>'+btn('memory50',byId.get(first.track)?.title||'Ouvir',first.track):'')+list(items)
+ const wrap=main.querySelector('.wrap50')
+ if(items.length){
+  const album=rankedStats50(now.logs,'album')[0]?.[0]
+  wrap.insertAdjacentHTML('afterbegin','<div class="replayCovers">'+Array.from(new Map(items.map(t=>[t.album||t.id,t])).values()).slice(0,3).map(cover).join('')+'</div>')
+  wrap.insertAdjacentHTML('beforeend','<dl class="replayStats">'+[...(album?[['Álbum mais ouvido',album]]:[]),...highlightsUI(now)].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>')
+  globalThis.SymplesUI?.cascade(wrap.querySelectorAll('.cover,.replayStats>div'))
+ }
 }
 function card50(info){
  const c=document.createElement('canvas');c.width=1080;c.height=1350
@@ -565,16 +581,33 @@ async function story60(value){
  const now=new Date(Date.now()-10800000).toISOString().slice(0,7)
  const [month,index='0']=(value||now).split('/')
  const [year,m]=month.split('-').map(Number)
+ const owner=profile
  const d=modal('<div class="story60">Preparando seu mês…</div>')
- const logs=(await call('summary50',{year,month:m})).logs
- if(!d.open)return
- const items=logs.filter(h=>byId.has(h.track)),top=byId.get(items[0]?.track)
- const artist=rankedStats50(items,'artist')[0]?.[0]
- const cards=[['Tempo ouvindo',Math.round(items.reduce((n,h)=>n+h.seconds,0)/60)+' min'],['Artista mais ouvido',artist],['Faixa do mês',top?.title]]
- const i=Number(index),step=n=>new Date(Date.UTC(year,m-1+n,1)).toISOString().slice(0,7)
+ const data=await call('summary50',{year,month:m,insights:true})
+ if(!d.open||profile!==owner||privateM)return
+ const items=data.logs.filter(h=>byId.has(h.track)),top=byId.get(items[0]?.track)
+ const artist=rankedStats50(items,'artist')[0]?.[0],album=rankedStats50(items,'album')[0]?.[0]
+ const cards=[['Tempo ouvindo',Math.round(items.reduce((n,h)=>n+Number(h.seconds),0)/60)+' min'],
+  ['Artista mais ouvido',artist,'artist'],['Faixa do mês',top?.title],['Álbum mais ouvido',album,'album'],...highlightsUI(data)].filter(x=>x[1]!=null)
+ const step=n=>new Date(Date.UTC(year,m-1+n,1)).toISOString().slice(0,7)
  const el=d.querySelector('.story60')
- el.innerHTML='<small>SYMPLES / SEU MÊS</small>'+row(btn('story60','‹',step(-1))+'<input type="month" aria-label="Mês da retrospectiva" min="1900-01" max="'+now+'" value="'+month+'">'+(month<now?btn('story60','›',step(1)):''))+(top?'<progress max="3" value="'+(i+1)+'"></progress>'+cover(top)+'<p>'+cards[i][0]+'</p><h2>'+esc(cards[i][1]||'Sem crédito')+'</h2>'+row(btn('story60',i===2?'Rever':'Próxima',month+'/'+((i+1)%3))+btn('set60','Ouvir mês',JSON.stringify(items.slice(0,100).map(h=>h.track)),'hot')):'<p>Nenhuma reprodução registrada nesse mês.</p>')
+ el.innerHTML='<small>SYMPLES / SEU MÊS</small>'+row(btn('story60','‹',step(-1))+'<input type="month" aria-label="Mês da retrospectiva" min="1900-01" max="'+now+'" value="'+month+'">'+(month<now?btn('story60','›',step(1)):''))+
+ (top?'<progress aria-label="Retrospectiva"></progress><section aria-live="polite"></section>'+row('<button type="button" data-replay></button>'+btn('set60','Ouvir mês',JSON.stringify(items.slice(0,100).map(h=>h.track)),'hot')):'<p>Nenhuma reprodução registrada nesse mês.</p>')
  el.querySelector('input').onchange=e=>{if(e.target.value&&e.target.validity.valid)story60(e.target.value).catch(err=>toast(err.message))}
+ if(!top)return
+ // Reuse one response and the same focused button for every page.
+ const screen=el.querySelector('section'),button=el.querySelector('[data-replay]'),progress=el.querySelector('progress')
+ let i=Number(index)||0
+ function show(){
+  const [title,text,key]=cards[i]||cards[0]
+  const t=key?items.map(h=>byId.get(h.track)).find(t=>t[key]===text):top
+  screen.innerHTML=cover(t||top)+'<p>'+esc(title)+'</p><h2>'+esc(text)+'</h2>'
+  progress.max=cards.length;progress.value=i+1
+  button.textContent=i===cards.length-1?'Rever':'Próxima'
+  globalThis.SymplesUI?.cascade(screen.children)
+ }
+ button.onclick=()=>{i=(i+1)%cards.length;show()}
+ show()
 }
 let start60,scroll60=0
 document.addEventListener('touchstart',e=>{
@@ -590,7 +623,7 @@ document.addEventListener('touchend',e=>{
  if(Math.abs(dy)>48&&Math.abs(dy)>Math.abs(dx)*1.6){
   if(el.matches('footer')&&dy<0&&current)motion1200(stage)
   else if(el.matches('dialog.stage')&&dy<0&&e.target.closest('.deck60'))showQueue()
-  else if(el.matches('dialog.stage')&&el.scrollTop<=0&&dy>0)close()
+  else if(el.matches('dialog.stage')&&el.scrollTop<=0&&dy>0)collapseStageUI(el)
   else return
  }else if(current&&el.matches('footer,dialog.stage')&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){
   if(read700('swipe4000')==='off')return
@@ -1683,6 +1716,7 @@ function mount151(d,t,line){
   const el=area.children[ix]
   if(!el){if(!hold)area.scrollTop=0;return}
   el.setAttribute('aria-current','true')
+  if(!hold)globalThis.SymplesUI?.play(el,'fade')
   if(!hold)area.scrollTo({top:el.offsetTop+el.clientHeight/2-area.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
  }
 }
@@ -2594,7 +2628,7 @@ function island600(message){
  if(footer.hidden)return toast(message)
  let note=footer.querySelector('.island600')
  if(!note){note=document.createElement('output');note.className='island600';footer.append(note)}
- note.textContent=message;clearTimeout(note.timer);note.timer=setTimeout(()=>note.remove(),1900)
+ note.textContent=message;globalThis.SymplesUI?.play(note,'rise');clearTimeout(note.timer);note.timer=setTimeout(()=>note.remove(),1900)
 }
 function hold600(el,t){
  if(!el)return
@@ -3128,7 +3162,7 @@ if('launchQueue'in window)window.launchQueue.setConsumer(({targetURL})=>{
 })
 // Follow the finger only after a deliberate vertical drag.
 document.addEventListener('touchmove',e=>{
- if(!start60||e.touches.length!==1)return
+ if(!start60||e.touches.length!==1||motion2500.matches)return
  const {el,x,y}=start60,p=e.touches[0],dy=p.clientY-y
  if(!el.matches('footer,dialog.stage')||el.scrollTop>0||Math.abs(p.clientX-x)>=Math.abs(dy))return
  const move=el.matches('footer')?Math.min(0,dy):Math.max(0,dy)
@@ -3447,17 +3481,18 @@ async function health1200(){
 }
 let announced1200=0
 function motion1200(open){
- if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden||!current)return open()
- const cover=$('#now .cover')
- if(!cover)return open()
- cover.style.viewTransitionName='current-record'
- const tr=document.startViewTransition(()=>{
- cover.style.viewTransitionName=''
+ const motion=globalThis.SymplesUI
+ const cover=motion?.snapshot($('#now .cover'))
  open()
- const next=$('dialog.stage[open] .cover')
- if(next)next.style.viewTransitionName='current-record'
- })
- tr.finished.finally(()=>{cover.style.viewTransitionName='';const img=$('dialog.stage[open] .cover');if(img)img.style.viewTransitionName=''})
+ const stage=$('dialog.stage[open]')
+ if(!motion?.land(cover,stage?.querySelector('.jacket60 .cover')))motion?.play(stage?.querySelector('.deck60'),'rise')
+ motion?.play(stage?.querySelector('h2'),'enter',45)
+}
+function collapseStageUI(d){
+ const motion=globalThis.SymplesUI
+ const cover=motion?.snapshot(d.querySelector('.jacket60 .cover'))
+ dismiss75(d)
+ if(!d.open)motion?.land(cover,$('#now .cover'))
 }
 
 // Music 2250. Offline preferences stay inside the encrypted download vault.
@@ -3621,7 +3656,7 @@ document.addEventListener('touchstart',e=>{
 },{passive:true})
 document.addEventListener('touchmove',e=>{
  const s=swipe2250
- if(!s||e.touches.length!==1||economical2500())return
+ if(!s||e.touches.length!==1||motion2500.matches||economical2500())return
  const dx=e.touches[0].clientX-s.x,dy=e.touches[0].clientY-s.y
  if(Math.abs(dx)>Math.abs(dy)*2){
   s.el.classList.add('tracking2500')
@@ -4254,14 +4289,23 @@ function remote6000(){
    session=data.session;failures=0
    const items=tracksFor(data.ids),item=byId.get(data.track)
    if(!item)throw Error('Faixa indisponível.')
-   if(pending?.id&&pending.id===data.ack){
+   const confirmed=pending?.id&&pending.id===data.ack
+   if(confirmed){
+    globalThis.SymplesUI?.play(body.querySelector('.cover'),'pop')
     const take=pending.kind==='take'
     pending=null
-    if(take&&data.paused){close();flowMode=false;playQueue(items,0,data.seconds);return}
+    if(take&&data.paused){
+     const art=globalThis.SymplesUI?.snapshot(body.querySelector('.cover'))
+     close();flowMode=false;playQueue(items,0,data.seconds)
+     if(current?.id===item.id)globalThis.SymplesUI?.land(art,$('#now .cover'))
+     return
+    }
    }
    if(pending&&Date.now()-pending.at>16500){pending=null;toast('Sem confirmação. Confira o aparelho de origem.')}
    const seconds=data.seconds+(data.paused?0:data.age/1000)
-   status.textContent=pending?'Aguardando confirmação…':data.label+' · '+(data.paused?'Em pausa':'Tocando')+' · '+fmt(seconds)+' / '+fmt(item.duration)
+   const message=pending?'Aguardando confirmação…':data.label+' · '+(data.paused?'Em pausa':'Tocando')+' · '+fmt(seconds)+' / '+fmt(item.duration)
+   if(status.textContent!==message)status.textContent=message
+   if(confirmed)globalThis.SymplesUI?.signal(status,true)
    const mark=JSON.stringify([data.ids,data.paused])
    if(mark!==last){
     last=mark
@@ -4281,7 +4325,7 @@ function remote6000(){
  async function command(kind,value){
   if(!valid()||pending||!session)return
   const action=pending={kind,at:Date.now()}
-  status.textContent='Enviando…'
+  status.classList.add('connectSignal');status.textContent='Enviando…';globalThis.SymplesUI?.signal(status)
   try{
    const result=await call('connect2',{op:'command',session,kind,value})
    if(!valid())return

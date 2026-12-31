@@ -2,6 +2,7 @@ import { library } from "./catalog.js";
 import { Meter, normalize } from "./quota.js";
 import page from "./page.html";
 import client from "./client.txt";
+import motion from "./motion.txt";
 import qr from "./qr.txt";
 const json = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -83,7 +84,7 @@ async function handle300(req,env,music){
       ["/", "/palco", "/sala", "/app.js", "/qr.js"].includes(path)
     ) {
       const js = path.endsWith(".js");
-      return new Response(js ? (path === "/qr.js" ? qr : client) : page, {
+      return new Response(js ? (path === "/qr.js" ? qr : motion+client) : page, {
         headers: {
           "Content-Type":
             (js ? "text/javascript" : "text/html") + "; charset=utf-8",

@@ -23,6 +23,7 @@ let code = location.hash
 const activating = location.pathname === "/ativar";
 function toast(msg) {
   $(".notice").textContent = msg;
+  globalThis.SymplesUI?.play($(".notice"));
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($(".notice").textContent = ""), 6500);
 }
@@ -56,6 +57,7 @@ const button = (a, title, v = "", style = "") =>
   title +
   "</button>";
 function draw(content, links = "") {
+  document.body.classList.toggle('economy40',!!profile&&typeof economy40==='function'&&!!economy40())
   if (document.body.classList.contains("watch6")) {
     if (festival9?.queue[0] === $("video")?.dataset.item) festival9 = null;
     sleep9 = false;
@@ -83,6 +85,7 @@ function draw(content, links = "") {
   surface12();
   strips900(main);
   window.scrollTo(0, 0);
+  if(!main.querySelector("video"))globalThis.SymplesUI?.play(main.querySelector("h2,.hero .line"),"fade");
 }
 const landscape =
   '<div class="sun"></div><svg class="land" viewBox="0 0 800 540" preserveAspectRatio="none" style="height:77%" aria-hidden="true"><path fill="#8e4b65" d="M0 94L70 115 138 90 285 170 351 143 460 233 568 191 611 211 800 127V540H0"/><path fill="#512f55" d="M0 126L76 184 168 149 210 172 336 260 395 230 508 267 665 197 712 206 800 139V540H0"/><path fill="#2b2242" d="M0 176L215 243 295 291 390 311 565 302 690 252 800 183V540H0"/><path fill="#16162e" d="M0 237L163 284 362 359 488 352 676 317 800 263V540H0"/><path fill="#0e1022" d="M0 306Q250 426 445 415T800 313V540H0"/></svg>';
@@ -255,6 +258,7 @@ function dialog(html) {
   };
   el.onclose = () => el.remove();
   el.showModal();
+  globalThis.SymplesUI?.play(el,"menu");
   return el;
 }
 function preferences() {
@@ -679,6 +683,7 @@ function avatar(i) {
   );
 }
 function profiles() {
+  originUI=playingUI=undefined
   clear900();marathon900=null;
   screen = "profiles";
   locked = api("lock", {}).catch(() => {});
@@ -1019,7 +1024,49 @@ function home(type = "home") {
     else renderSearchFluid(e)
   };
 }
-function detail(id) {
+// Remember the actual rail and artwork, without cloning or snapshotting a video.
+let originUI,playingUI
+function artworkUI(id,button){
+ const el=button?.closest('.tile,.hero')||[...main.querySelectorAll('.tile')].find(x=>x.dataset.value===id)
+ const art=el?.matches('.hero')?el:el?.querySelector('.art')
+ return globalThis.SymplesUI?.snapshot(art)
+}
+function leaveUI(video,id){
+ const from=playingUI?.id===id&&playingUI.profile===profile?playingUI:null
+ if(!from?.direct||from.library!==library)return detail(id)
+ const rect=video.getBoundingClientRect()
+ // Commit progress before rebuilding the rail. Cleanup also pauses the
+ // outgoing video, so release its save handler after this single write.
+ if(!video.ended&&video.currentTime>0)video.onpause?.()
+ video.onpause=null
+ home()
+ restore40()
+ window.scrollTo({top:from.y,behavior:'instant'})
+ const tile=[...main.querySelectorAll('[data-rail="resume"] .tile')].find(b=>b.dataset.value===id)
+ if(tile){
+  tile.focus({preventScroll:true})
+  tile.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+  const target=tile.querySelector('.art')
+  const cover=globalThis.SymplesUI?.snapshot(target)||from.art
+  if(cover)globalThis.SymplesUI?.land({...cover,rect},target,{dissolve:true})
+  else globalThis.SymplesUI?.play(tile,'rise')
+ }
+}
+function returnUI(){
+ const start=originUI?.profile===profile&&originUI?.library===library?originUI:null
+ const photo=globalThis.SymplesUI?.snapshot(main.querySelector('.hero'))
+ return ()=>{
+  if(!start)return
+  const shelf=[...main.querySelectorAll('[data-rail]')].find(s=>s.dataset.rail===start.rail)||main
+  const tile=[...shelf.querySelectorAll('.tile')].find(t=>t.dataset.value===start.id)
+  if(!tile)return
+  tile.focus({preventScroll:true})
+  globalThis.SymplesUI?.land(photo,tile.querySelector('.art'))
+ }
+}
+function detail(id,trigger) {
+  const photo=trigger?artworkUI(id,trigger):null
+  if(trigger&&screen!=='detail')originUI={id,profile,library,rail:trigger.closest('[data-rail]')?.dataset.rail}
   channel6 = null;
   screen = "detail";
   const item = library.items.find((i) => i.id === id),
@@ -1062,8 +1109,17 @@ function detail(id) {
   );
   connectDetails(item);
   detail900(item);
+  const motion=globalThis.SymplesUI
+  if(motion){
+    motion.land(photo,main.querySelector('.hero'))
+    motion.cascade(main.querySelectorAll('.hero.full > :is(.line,.wordmark,p)'))
+  }
 }
-function play(id) {
+function play(id,trigger) {
+  const direct=screen==='home'&&!!trigger?.closest('[data-rail="resume"]')
+  if(direct)save40()
+  const art=trigger?artworkUI(id,trigger):null
+  playingUI={direct,id,profile,library,art,y:scrollY}
   const item = library.items.find((i) => i.id === id),
     p = profile.id;
   draw(
@@ -1082,6 +1138,14 @@ function play(id) {
   document.body.classList.add("watch6");
   enhance(video, item);
   deck(video, item);
+  if(art?.src){
+    video.poster=art.src
+    globalThis.SymplesUI?.land(art,video)
+    // A real poster stays until decoding starts. No timer delays playback.
+    const clear=()=>video.removeAttribute('poster')
+    video.addEventListener('playing',clear,{once:true})
+    video.addEventListener('error',clear,{once:true})
+  }
   comfort2000(video,item);
   player9(video, item);
   player12(video, item);
@@ -1318,7 +1382,7 @@ document.addEventListener("click", async (e) => {
       if (noteFor(v, "state12")) record(v, "state12", null).catch(()=>toast("Não foi possível atualizar o histórico."));
       channel6 = null;
       history.pushState({ cinema: "player", id: v }, "", location.pathname);
-      play(v);
+      play(v,b);
     }
     if (a === "detail") {
       history.pushState({ cinema: "detail", id: v }, "", location.pathname);
@@ -1326,10 +1390,10 @@ document.addEventListener("click", async (e) => {
         lastBrowse = screen;
         scroll6 = scrollY;save40();
       }
-      detail(v);
+      detail(v,b);
       palette9();
     }
-    if (a === "like") await like17(v);
+    if (a === "like") { globalThis.SymplesUI?.play(b,"pop"); await like17(v); }
     if (a === "pip") await $("video").requestPictureInPicture();
     if (a === "speed") {
       const t = $("video");

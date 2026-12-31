@@ -1,3 +1,4 @@
+import { hubMotion } from '@shared/motion/hubMotion';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "@/lib/authClient";
 import { HubSelect } from "@/shared/components/HubSelect";
@@ -118,6 +119,8 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     orphans: Entry[];
     free?: number;
   }>();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const moveRef = useRef<(() => void) | undefined>(undefined);
   const access = useRef<ReturnType<typeof driveAccess> | undefined>(undefined),
     alive = useRef(true);
   useEffect(() => {
@@ -146,6 +149,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           if (data.items.length < 200) break;
         }
         if (!cancelled) {
+          moveRef.current = hubMotion()?.arrange(gridRef.current, 'article');
           set([...all.values()]);
           select([]);
           open("");
@@ -240,6 +244,12 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     current = Math.min(last, page),
     start = (current - 1) * limit;
   const rows = match.slice(start, start + limit);
+  useEffect(() => {
+    moveRef.current?.();
+    moveRef.current = undefined;
+    if (gridRef.current) hubMotion()?.cascade(gridRef.current.querySelectorAll('article:not([data-seen]) .dc-art'));
+    gridRef.current?.querySelectorAll('article:not([data-seen])').forEach(el => el.setAttribute('data-seen',''));
+  }, [items, start, limit, grid]);
   const coverIds = JSON.stringify(
     rows
       .filter((t) => t.picture && !art[t.id])
@@ -738,7 +748,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           {!loading && !match.length && (
             <p>Nenhum resultado para esta seleção.</p>
           )}
-          <div className={grid ? "dc-grid" : "dc-list"}>
+          <div ref={gridRef} className={grid ? "dc-grid" : "dc-list"}>
             {rows.map((x) => {
               const duration = Number(x.duration || x.seconds || 0);
               const cover = catalogCover(x, art[x.id]);

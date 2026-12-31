@@ -152,14 +152,14 @@
     const covers=[]
     if(body.covers===true&&!start&&!read){
      try{
-      const selected=rows.filter(t=>JSON.parse(t.meta).picture).slice(0,4)
+      const selected=rows.filter(t=>JSON.parse(String(t.meta)).picture).slice(0,4)
       if(selected.length){
        const artRows=(await q("SELECT Key,Value FROM Config WHERE Key IN (SELECT value FROM json_each(?)) AND length(Value)<=185000",JSON.stringify(selected.map(t=>'MusicArt50:'+t.id))).all()).results
        let budget=240000
        for(const t of selected){
         const jpeg=artRows.find(a=>a.Key==='MusicArt50:'+t.id)?.Value
         if(typeof jpeg==='string'&&jpeg.length<=budget){
-         covers.push([t.id,JSON.parse(t.meta).picture,jpeg])
+         covers.push([t.id,JSON.parse(String(t.meta)).picture,jpeg])
          budget-=jpeg.length
         }
        }
@@ -231,7 +231,11 @@
     if(!Number.isInteger(month)||month<0||month>12)return error('Mês inválido.')
     const start=Date.UTC(year,month?month-1:0,1,3),end=Date.UTC(year,month||12,1,3)
     const logs=(await q("SELECT l.track,count(*) plays,sum(l.seconds) seconds,min(l.at) firstAt,max(l.at) lastAt FROM MusicLog l JOIN MusicTrack t ON t.id=l.track WHERE l.profile=? AND l.at>=? AND l.at<? AND (?=0 OR t.family=1) GROUP BY l.track ORDER BY seconds DESC",user,start,end,limited).all()).results
-    return c.json({logs})
+    if(!body.insights||!logs.length)return c.json({logs})
+    // Aggregate on demand. Never return other profiles' or adult-only titles.
+    const peak=await q("SELECT ((CAST(l.at / 3600000 AS INTEGER)+21)%24) AS hour FROM MusicLog l JOIN MusicTrack t ON t.id=l.track WHERE l.profile=? AND l.at>=? AND l.at<? AND (?=0 OR t.family=1) GROUP BY hour ORDER BY SUM(l.seconds) DESC,hour LIMIT 1",user,start,end,limited).first<number>("hour")
+    const discoveries=await q("SELECT count(*) AS n FROM (SELECT l.track FROM MusicLog l JOIN MusicTrack t ON t.id=l.track WHERE l.profile=? AND l.at<? AND (?=0 OR t.family=1) GROUP BY l.track HAVING MIN(l.at)>=?)",user,end,limited,start).first<number>("n")
+    return c.json({logs,peak,discoveries})
    }
    if(action==='blend50'&&!read){
     const lists=(await q("SELECT v FROM MusicState WHERE k='share50' AND profile<>?",user).all()).results
@@ -243,7 +247,7 @@
     if(limited||rules?.hidden)return error('Use um perfil adulto fora do modo privado.',403)
     const key='MusicConnect2:'+user
     const op=body.op,token=String(body.token||'')
-    const raw=await q("SELECT Value FROM Config WHERE Key=?",key).first("Value")
+    const raw=await q("SELECT Value FROM Config WHERE Key=?",key).first<string>("Value")
     const previous=JSON.parse(raw||'null')
     if(op==='read'||op==='command'){
      if(!previous||previous.until<=now||now-previous.at>26000)return error('Nenhum aparelho transmitindo.',404)
@@ -270,7 +274,7 @@
     }
     if(!['start','pulse'].includes(op)||typeof body.track!=='string'||body.track.length>160||!Number.isFinite(body.seconds)||body.seconds<0||body.seconds>86400)return error('Posição inválida.')
     const remote=op==='start'?body.remote===true:previous.remote===true
-    const ids=remote&&Array.isArray(body.ids)?body.ids.slice(0,100).filter(id=>typeof id==='string'&&id.length<=160):[]
+    const ids=remote&&Array.isArray(body.ids)?body.ids.slice(0,100).filter((id:unknown)=>typeof id==='string'&&id.length<=160):[]
     if(remote&&ids[0]!==body.track)return error('A fila mudou.')
     const pending=remote&&op==='pulse'&&previous.cmd&&now-previous.cmd.at<14000?previous.cmd:null
     const state={...(remote?{remote,ids,volume:Math.max(0,Math.min(1,Number(body.volume)||0)),ack:op==='pulse'?previous.handled:null,handled:pending?.id||previous?.handled,session:op==='start'?crypto.randomUUID():previous.session}:{}),device:device.id,token:op==='start'?crypto.randomUUID():token,track:body.track,seconds:body.seconds,paused:!!body.paused,at:now,label:String(body.label||'Music').slice(0,45),until:op==='start'?now+3600000:previous.until}

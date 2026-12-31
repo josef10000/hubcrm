@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 export const musicFile=name=>readFileSync(new URL(name,import.meta.url),'utf8')
 // The logo can move during bundle download. Only these exact bytes are
 // authorised as an inline script by the two application shells.
+export const uiMotion='"use strict";\n'+musicFile("../../../src/shared/motion/symples-ui.js").replace(/\r\n/g,'\n')
 export const brandMotion=musicFile("../../../public/symples-motion.js").replace(/\r\n/g,'\n')
 export const motionSource="'sha256-"+createHash('sha256').update(brandMotion).digest('base64')+"'"
 export function withMotion(page){
@@ -15,7 +16,7 @@ export function musicRoutes(){
  const files={'/acoustic-worker.js':['chromaprint/worker.js','text/javascript'],'/rusty_chromaprint_wasm_bg.js':['chromaprint/rusty_chromaprint_wasm_bg.js','text/javascript'],'/chromaprint-license.txt':['chromaprint/LICENSE.txt','text/plain'],'/':['index.html','text/html; charset=utf-8'],'/music.js':['app.js','text/javascript'],'/music.css':['music.css','text/css'],'/music.webmanifest':['music.webmanifest','application/manifest+json'],'/music-sw.js':['sw.js','text/javascript'],'/icon.svg':['icon.svg','image/svg+xml'],'/tags.js':['jsmediatags.min.js','text/javascript']}
  const bundle=karaokeBundle(),split=bundle.indexOf('function installRoom300(')
  if(split<0)throw Error('Missing room module')
- const values=Object.entries(files).map(([path,[name,type]])=>[path,[(name==='index.html'?withMotion(musicFile(name)):musicFile(name))+(name==='music.css'?musicFile('../cinema/admin.css')+musicFile('../cinema/menu900.css'):'')+(name==='app.js'?'\n'+musicFile('../cinema/id.js').replace('export function','function')+'\n'+musicFile('../cinema/menu900.js')+'\n'+musicFile('experience.js')+'\n'+bundle.slice(0,split-1)+'\n'+musicFile('recognition.js'):''),type]])
+ const values=Object.entries(files).map(([path,[name,type]])=>[path,[(name==='index.html'?withMotion(musicFile(name)):name==='app.js'?uiMotion+musicFile(name):musicFile(name))+(name==='music.css'?musicFile('../cinema/admin.css')+musicFile('../cinema/menu900.css'):'')+(name==='app.js'?'\n'+musicFile('../cinema/id.js').replace('export function','function')+'\n'+musicFile('../cinema/menu900.js')+'\n'+musicFile('experience.js')+'\n'+bundle.slice(0,split-1)+'\n'+musicFile('recognition.js'):''),type]])
  values.push(['/music-room4000.js',["'use strict';\n"+bundle.slice(split),'text/javascript']],['/vinyl4000.js',[musicFile('studio-three.min.js')+'\n'+musicFile('vinyl4000.js'),'text/javascript']])
  values.push(['/chromaprint.wasm',[readFileSync(new URL('./chromaprint/rusty_chromaprint_wasm_bg.wasm',import.meta.url),'base64'),'application/wasm']])
  for(const size of [180,192,512,1024])values.push(['/music'+size+'.png',[readFileSync(new URL('music'+size+'.png',import.meta.url),'base64'),'image/png']])

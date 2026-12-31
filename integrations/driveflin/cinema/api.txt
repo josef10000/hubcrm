@@ -226,11 +226,11 @@ app.use("/cinema/*", async (c) => {
         (cmd==='dequeue'&&(!Number.isInteger(n)||n>=50))||(cmd==='jump'&&![0,1].includes(n))||(cmd==='vol'&&n>1)||(cmd==='rate'&&![.75,1,1.25,1.5,2].includes(n)))return error("Comando inválido.")
       const hits=await q("INSERT INTO CinemaRate VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",'phone:'+room.id+':'+Math.floor(now/60000),now+120000).first<number>('n')
       if(Number(hits)>90)return error("Aguarde um instante.",429)
-      const done=await q("UPDATE PlayRoom900 SET commands=json_insert(commands,'$[#]',json(?)) WHERE id=? AND json_array_length(commands)<20",JSON.stringify({cmd,n,...(cmd==="vote"?{voter:await cinemaHash(room.id+":"+String(body.voter||"").slice(0,64))}:{})}),room.id).run()
+      const done=await q("UPDATE PlayRoom900 SET commands=json_insert(commands,'$[#]',json(?)) WHERE id=? AND json_array_length(commands)<20",JSON.stringify({cmd,n,receipt:/^[a-f0-9-]{36}$/.test(body.receipt||'')?body.receipt:undefined,...(cmd==="vote"?{voter:await cinemaHash(room.id+":"+String(body.voter||"").slice(0,64))}:{})}),room.id).run()
       if(!done.meta.changes)return error("A tela ainda não recebeu seus comandos.",409)
     }
-    const {name,time,duration,paused,volume,rate,stamp,lineup}=JSON.parse(room.state)
-    return c.json({name,time,duration,paused,volume,rate,stamp,lineup,now,choices:body.list?choices:undefined})
+    const {name,time,duration,paused,volume,rate,stamp,lineup,received}=JSON.parse(room.state)
+    return c.json({name,time,duration,paused,volume,rate,stamp,lineup,received,now,choices:body.list?choices:undefined})
   }
   /*SYMPLES_ID*/
   /*BRIDGE*/
@@ -473,7 +473,7 @@ app.use("/cinema/*", async (c) => {
       }
       const s=body.snapshot||{}
       const lineup=Array.isArray(body.lineup)?body.lineup.filter((n:unknown)=>typeof n==="number"&&Number.isInteger(n)&&n>=0&&n<150).slice(0,50):[]
-      const state={lineup,id:String(s.id||'').slice(0,180),name:String(s.name||'').slice(0,120),time:Math.min(86400,Math.max(0,Number(s.time)||0)),duration:Number(s.duration)||0,volume:Number(s.volume)||0,paused:!!s.paused,rate:Number(s.rate)||1,stamp:now}
+      const state={lineup,received:Array.isArray(body.received)?body.received.filter((r:unknown)=>typeof r==="string"&&/^[a-f0-9-]{36}$/.test(r)).slice(-20):[],premiere:0,id:String(s.id||'').slice(0,180),name:String(s.name||'').slice(0,120),time:Math.min(86400,Math.max(0,Number(s.time)||0)),duration:Number(s.duration)||0,volume:Number(s.volume)||0,paused:!!s.paused,rate:Number(s.rate)||1,stamp:now}
       if(body.cine==='create'){
         if(!Array.isArray(body.choices)||body.choices.length>150||!body.choices.every((x:any)=>typeof x==='string'&&x.length<=120))return error('Seleção inválida.')
         const room=crypto.randomUUID(),phone=crypto.randomUUID(),invite=crypto.randomUUID(),expires=now+4*3600000
@@ -484,6 +484,12 @@ app.use("/cinema/*", async (c) => {
       const row=await q('SELECT * FROM PlayRoom900 WHERE id=? AND owner=? AND expires>?',roomId,who,now).first<any>()
       if(!row)return error('Sessão encerrada.',404)
       const members=JSON.parse(row.members),chat=JSON.parse(row.chat)
+      if(body.cine==='premiere'){
+        const until=now+7500
+        const changed=await q("UPDATE PlayRoom900 SET state=json_set(state,'$.premiere',?,'$.paused',json('true'),'$.stamp',?) WHERE id=? AND owner=? AND json_extract(state,'$.id')=?",until,now,roomId,who,String(body.item||'')).run()
+        if(!changed.meta.changes)return error('Aguarde a sincronização do filme com a sala.',409)
+        return c.json({now,until})
+      }
       if(body.member){
         const person=members.find((m:any)=>m.key===body.member)
         if(person){person.ok=body.admit===true;person.blocked=!person.ok}
@@ -495,9 +501,10 @@ app.use("/cinema/*", async (c) => {
       }
       if(body.chatOnly)return c.json({ok:true})
       const last=JSON.parse(row.state)
+      if(last.id===state.id&&last.premiere>now)state.premiere=last.premiere
       let events:any[]=[]
-      if(row.commands!=='[]'||JSON.stringify(last.lineup)!==JSON.stringify(lineup)||last.id!==state.id||last.paused!==state.paused||last.rate!==state.rate||last.volume!==state.volume||Math.abs(last.time+(last.paused?0:(now-last.stamp)*last.rate/1000)-state.time)>1.2||now-last.stamp>20000){
-        const ok=await q("UPDATE PlayRoom900 SET state=?,commands='[]' WHERE id=? AND commands=?",JSON.stringify(state),roomId,row.commands).run()
+      if(JSON.stringify(last.received)!==JSON.stringify(state.received)||row.commands!=='[]'||JSON.stringify(last.lineup)!==JSON.stringify(lineup)||last.id!==state.id||last.paused!==state.paused||last.rate!==state.rate||last.volume!==state.volume||Math.abs(last.time+(last.paused?0:(now-last.stamp)*last.rate/1000)-state.time)>1.2||now-last.stamp>20000){
+        const ok=await q("UPDATE PlayRoom900 SET state=?,commands='[]' WHERE id=? AND commands=? AND state=?",JSON.stringify(state),roomId,row.commands,row.state).run()
         if(ok.meta.changes)events=JSON.parse(row.commands)
       }
       return c.json({events,members,chat})

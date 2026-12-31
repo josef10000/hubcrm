@@ -98,7 +98,43 @@ async function command900(r, { cmd, n, voter }) {
     if ($("#vol")) $("#vol").value = n;
   }
 }
+// Host and guests use the same server deadline, even if they join mid-count.
+function premiereUI(room,until,serverNow,host=false){
+  const video=film900()
+  if(!video||!until||until<=serverNow||room.intro===until)return
+  room.intro=until
+  room.stopIntro?.()
+  const deadline=performance.now()+until-serverNow
+  const panel=document.createElement('div')
+  panel.className='groupIntroUI'
+  panel.innerHTML='<small>SYMPLES PLAY APRESENTA</small><strong></strong><span></span><b></b>'
+  panel.querySelector('strong').textContent=snapshot900().name
+  const people=(room.members||[]).filter(p=>typeof p==='string'||p.ok&&!p.blocked).map(p=>p.name||p)
+  panel.querySelector('span').textContent=[...new Set([profile.name,...people])].slice(0,12).join(' · ')
+  video.parentElement.append(panel)
+  let timer
+  const stop=()=>{clearTimeout(timer);panel.remove();video.removeEventListener('playing',stop)}
+  room.stopIntro=stop
+  video.addEventListener('playing',stop,{once:true})
+  globalThis.SymplesUI?.cascade(panel.children)
+  const tick=()=>{
+    const left=deadline-performance.now()
+    if(!video.isConnected||room!==(host?room900:guest900))return stop()
+    if(left<=0){
+      stop()
+      if(host&&left>-1800)video.play().catch(()=>toast('Toque em reproduzir para começar.'))
+      return
+    }
+    const count=Math.ceil(left/1000)
+    const label=panel.querySelector('b')
+    label.textContent=count<=5?String(count):''
+    if(count<=5)globalThis.SymplesUI?.play(label,'pop')
+    timer=setTimeout(tick,Math.max(30,left-(count-1)*1000+5))
+  }
+  tick()
+}
 function clear900() {
+  room900?.stopIntro?.();guest900?.stopIntro?.()
   for (const r of [room900, guest900]) if (r) clearTimeout(r.timer);
   room900 = guest900 = null;
   $("#watchPanel900")?.remove();
@@ -115,10 +151,17 @@ async function host900(r) {
     const data = await call900("host", {
       room: r.room,
       snapshot: snapshot900(),
+      received:r.received,
       lineup: r.queue.map((i) => r.items.indexOf(i)),
     });
     if (room900 !== r) return;
-    for (const ev of data.events) await command900(r, ev);
+    for (const ev of data.events) {
+      await command900(r, ev)
+      if(ev.receipt){
+        r.received=[...(r.received||[]),ev.receipt].slice(-20)
+        globalThis.SymplesUI?.play(film900()?.parentElement.querySelector('#central'),'pop')
+      }
+    }
     const pending = data.members.filter((x) => !x.ok && !x.blocked);
     if (pending.length > r.pending)
       toast("Pedido de entrada · Abra a sala para aprovar.");
@@ -247,6 +290,17 @@ function roomPanel900() {
     choice("Assistir juntos","Sincronize o vídeo com amigos.",
       "M12 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM1 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 4.5a4 4 0 0 1 0 7.5M18 14a6 6 0 0 1 5 6",
       ()=>showInvite900("invite"));
+    if(room900&&film900())choice("Abertura da sala","Contagem regressiva com os convidados.",
+      "M4 6h16v12H4ZM10 9l5 3-5 3Z",async()=>{
+        const video=film900()
+        if(!video||room900!==r)return
+        const resume=!video.paused
+        video.pause()
+        try{
+          const launch=await call900('premiere',{room:r.room,item:video.dataset.item})
+          if(room900===r&&video===film900())premiereUI(r,launch.until,launch.now,true)
+        }catch(err){if(resume&&video.isConnected)video.play().catch(()=>{});throw err}
+      })
     if (film900()) choice("Reprodução","Ajuste o player desta tela.",
       "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
       ()=>film900()?.settings900());
@@ -366,12 +420,13 @@ async function join900(r) {
           if (s.paused) film900()?.pause();
         }
         const v = film900();
+        if(s.premiere>data.now&&v){v.pause();premiereUI(r,s.premiere,data.now)}
         if (v && v.readyState >= 1) {
           if (Math.abs(v.currentTime - t) > 1.8)
             v.currentTime = Math.min(t, v.duration);
           v.playbackRate = s.rate;
           if (s.paused && !v.paused) v.pause();
-          else if (!s.paused && v.paused && !v.ended)
+          else if (!s.paused && !(s.premiere>data.now) && v.paused && !v.ended)
             await v.play().catch(() => {
               if (!r.warned) toast("Clique no player para iniciar.");
               r.warned = true;
@@ -452,15 +507,22 @@ async function phone900(token) {
     volume = $("#vol900");
   let voter=crypto.randomUUID()
   try{voter=localStorage.getItem("voteDevice2000")||voter;localStorage.setItem("voteDevice2000",voter)}catch{}
+  let awaiting
   async function send(cmd, n) {
-    const seq = ++busy;
+    const seq = ++busy
+    const receipt=cmd?crypto.randomUUID():undefined
+    if(cmd){
+      awaiting={receipt,at:Date.now()}
+      output.textContent="Enviando…"
+      globalThis.SymplesUI?.signal(output)
+    }
     try {
       const data = await api("personal", {
         cine: "phone",
         token,
         cmd,
         n,
-        voter:cmd==="vote"?voter:undefined,list: !choices.length,
+        receipt,voter:cmd==="vote"?voter:undefined,list: !choices.length,
       });
       if(cmd==="vote")for(const b of document.querySelectorAll("[data-vote2000]"))b.textContent=+b.dataset.vote2000===n?"✓ Voto":"Votar"
       if (seq < stamp) return;
@@ -490,6 +552,9 @@ async function phone900(token) {
         });
       }
       main.querySelector("h1").textContent = data.name;
+      const received=awaiting&&data.received?.includes(awaiting.receipt)
+      const expired=awaiting&&Date.now()-awaiting.at>16000
+      if(received||expired)awaiting=null
       output.textContent =
         clock6(data.time || 0) +
         " / " +
@@ -499,9 +564,8 @@ async function phone900(token) {
         "×" +
         (data.now - data.stamp > 35000
           ? " · Aguardando tela"
-          : cmd
-            ? " · Enviado"
-            : "");
+          : received?" · Recebido na TV":expired?" · Sem confirmação":awaiting?" · Enviado":"");
+      if(received)globalThis.SymplesUI?.signal(output,true)
       slider.max = data.duration || 1;
       if (!slider.matches(":active")) slider.value = data.time || 0;
       slider.disabled = !data.duration;
@@ -513,6 +577,7 @@ async function phone900(token) {
       if (!volume.matches(":active")) volume.value = data.volume || 0;
       toggle.textContent = data.paused ? "Reproduzir" : "Pausar";
     } catch (e) {
+      if(receipt===awaiting?.receipt&&cmd)awaiting=null
       output.textContent = e.message;
       if (/encerrado/.test(e.message)) {
         clearInterval(timer);
@@ -1162,7 +1227,7 @@ function comfort2000(video,item){
  badge.className='feedback2000';badge.hidden=true;box.append(badge)
  let timer,waiting
  function show(text,ms=900){
-  clearTimeout(timer);badge.hidden=false;badge.textContent=text
+  clearTimeout(timer);badge.hidden=false;badge.textContent=text;globalThis.SymplesUI?.play(badge,"rise")
   timer=setTimeout(()=>badge.hidden=true,ms)
  }
  video.addEventListener('waiting',()=>{clearTimeout(waiting);waiting=setTimeout(()=>{if(!video.paused&&video.readyState<3)show('Carregando…',4000)},650)})
@@ -1174,6 +1239,8 @@ function comfort2000(video,item){
   video.muted=false;show('Volume · '+Math.round(video.volume*100)+'%')
  },{passive:false})
  for(const [id,msg] of [['less','−10 s'],['plus','+10 s']])box.querySelector('#'+id).addEventListener('click',()=>show(msg))
+ video.addEventListener('pause',()=>{if(!video.ended)globalThis.SymplesUI?.play(box.querySelector('#central'),'rise')})
+ video.addEventListener('volumechange',()=>globalThis.SymplesUI?.signal(box.querySelector('.transport')))
  if(!navigator.connection?.saveData)video.preload='auto'
  const night=()=>{const h=new Date().getHours();return h>=22||h<6}
  if(night()&&setting12('autoNight2000')==='on')box.classList.add('night32')
@@ -1272,4 +1339,20 @@ function votes2000(r){
  const tally=new Map()
  for(const n of r.votes?.values()||[])tally.set(n,(tally.get(n)||0)+1)
  return [...tally].sort((a,b)=>b[1]-a[1])
+}
+
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('motionHiddenUI',document.hidden))
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+ let frameUI=0
+ main.addEventListener('pointermove',e=>{
+  const stage=e.target.closest('#feature12 .hero')
+  if(!stage||frameUI||!globalThis.SymplesUI?.enabled()||globalThis.SymplesUI.light()||economy40())return
+  frameUI=requestAnimationFrame(()=>{
+   frameUI=0
+   const rect=stage.getBoundingClientRect()
+   if(!rect.width||!rect.height)return
+   stage.style.setProperty('--lens-x',((e.clientX-rect.left)/rect.width-.5)*-9+'px')
+   stage.style.setProperty('--lens-y',((e.clientY-rect.top)/rect.height-.5)*-6+'px')
+  })
+ },{passive:true})
 }

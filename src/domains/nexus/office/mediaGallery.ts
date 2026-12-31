@@ -1,3 +1,4 @@
+import { hubMotion } from '@shared/motion/hubMotion';
 import type Phaser from "phaser";
 import { studioFrames } from "./mediaStudios";
 type Art = {
@@ -127,7 +128,10 @@ export function studioDisplay(
   layer.add(panel);
   const keys: string[] = [];
   function clear() {
-    if (panel.scene) panel.removeAll(true);
+    if (panel.scene) {
+      if (panel.list?.length) scene.tweens?.killTweensOf(panel.list);
+      panel.removeAll(true);
+    }
     for (const name of keys.splice(0))
       if (scene.textures?.exists(name)) scene.textures.remove(name);
   }
@@ -142,7 +146,14 @@ export function studioDisplay(
     const name = "studio-" + key + "-" + keys.length;
     if (!scene.textures.exists(name)) scene.textures.addImage(name, img);
     keys.push(name);
-    panel.add(scene.add.image(x, y, name).setOrigin(0).setDisplaySize(w, h));
+    const cover = scene.add.image(x, y, name).setOrigin(0).setDisplaySize(w, h);
+    panel.add(cover);
+    const ui = hubMotion();
+    if (w >= 60 && ui && !ui.light() && scene.tweens) {
+      cover.setAlpha(0).setY(y + 5);
+      scene.tweens.add({targets:cover, alpha:1, y, duration:400, delay:keys.length*44,
+        ease:(v:number) => ui.value('enter',v)});
+    }
   }
   function refresh() {
     const v = galleryVersion(),

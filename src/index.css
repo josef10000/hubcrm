@@ -493,3 +493,17 @@ html[data-hub-privacy='active'] #root canvas:not([data-privacy-motion='keep']) {
   filter: blur(14px) brightness(0.35) !important;
   opacity: 0.16 !important;
 }
+
+/* Motion never hides a value, or changes the underlying progress. */
+.du-item small progress{display:block;width:100%;height:3px;margin-top:5px;accent-color:var(--hub-accent,currentColor)}
+.du-check{display:inline-block;color:#56d8ac;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-hub-motion=off]).switching-hub-theme :is(.hub-panel,.hub-metric-tile,main,header,nav){transition:background-color .26s,color .24s,border-color .28s}
+ html:not([data-hub-motion=off]) :is(.du-item,.du-item img,.dc-art img,.dc-floating,[data-hub-popup]){animation:hub-arrival .21s ease-out}
+ html:not([data-hub-motion=off]) .du-check{animation:hub-check .33s ease-out}
+ html:not([data-hub-motion=off]) [data-command-selected] {transition:background-color .14s,color .14s}
+ html:not([data-hub-motion=off]) [data-hub-metric-value]{font-variant-numeric:tabular-nums}
+ html:not([data-hub-motion=off]) .hub-metric-grid progress::-webkit-progress-value{transition:width .32s ease-out}
+ @keyframes hub-arrival{from{opacity:.4;translate:0 4px}}
+ @keyframes hub-check{from{scale:.72}60%{scale:1.14}to{scale:1}}
+}
