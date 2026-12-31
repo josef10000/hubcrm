@@ -284,6 +284,7 @@ function preferences() {
   settings17(el);
   el.onchange = (e) => {
     localStorage.setItem(pref(e.target.id), e.target.checked ? "on" : "off");
+    if(e.target.id==="intro12")localStorage.setItem("symples-motion-play-off",e.target.checked?"0":"1");
     resetIdle();
     surface12();
     savePrefs17();

@@ -89,19 +89,7 @@ function surface12() {
     setting12("news12") !== newsKey12()
   )
     nav.querySelector("[data-action=news12]").classList.add("unread12");
-  if (
-    screen === "home" &&
-    !sessionStorage.getItem("intro12") &&
-    !reduced12() &&
-    setting12("intro12") !== "off"
-  ) {
-    sessionStorage.setItem("intro12", "1");
-    const mark = document.createElement("div");
-    mark.className = "intro12";
-    mark.innerHTML = '<img src="/play.svg" alt="">Symples Play';
-    body.append(mark);
-    setTimeout(() => mark.remove(), 1450);
-  }
+  if(profile && screen==="home") localStorage.setItem("symples-motion-play-off",setting12("intro12")==="off"||me.style?.motion==="off"?"1":"0");
   if (body.classList.contains("tv12"))
     requestAnimationFrame(() => {
       if (!$("dialog[open]"))

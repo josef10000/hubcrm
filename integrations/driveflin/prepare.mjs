@@ -142,7 +142,8 @@ if (process.env.CINEMA_DOMAIN === "filmes.hubsymples.com.br") {
 }
 
 const cinemaFile = (name) => read(new URL("./cinema/" + name, import.meta.url));
-const playBuild=createHash("sha256").update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
+const brandMotion=musicFile("../../../public/symples-motion.js");
+const playBuild=createHash("sha256").update(brandMotion).update(["sound930.js","menu900.css","menu900.js","play900.js","play900.css","id.js","client.js","cinema6.js","studio.js","premiere.js","club.js","sessions.js","premiere.css","club.css","sessions.css","admin.css","index.html"].map(cinemaFile).join("\n")).update(read(new URL("../../public/play-qr.js",import.meta.url))).digest("hex").slice(0,16);
 
 const routes = ["/", "/ativar", "/gestao"].map(
   (path) =>
@@ -158,7 +159,7 @@ for (const [path, type, data] of [
   [
     "/play.js",
     "text/javascript",
-    cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
+    brandMotion+";\n"+cinemaFile("id.js").replace("export function","function")+"\n"+cinemaFile("client.js") +
       "\n" +
       cinemaFile("cinema6.js") +
       "\n" +
