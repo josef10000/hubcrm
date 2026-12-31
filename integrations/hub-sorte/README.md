@@ -24,3 +24,5 @@ Na Vercel o portal consulta a API com revalidação de dez minutos e usa o acerv
 Jogos e avisos são locais. O service worker preserva a página inicial, o conferidor e páginas visitadas. Avisos são verificados ao abrir, voltar à aba ou a cada quinze minutos com ela ativa. Não há envio remoto de bilhetes, apostas, publicidade, analytics pago ou push em segundo plano.
 
 O protótipo de Worker, D1 e integrações em apps/worker, migrations e docs é opcional e não está em produção. O portal utiliza arquivos versionados e cache da Vercel para permanecer no plano gratuito pessoal.
+
+A rotina diária no GitHub Actions confere o último concurso e importa sequencialmente as novidades em JSON dos serviços oficiais servicebus2 e servicebus3. Se faltar um concurso, houver divergência ou a validação falhar, o lote não é publicado. Para atualizar localmente use `npx tsx scripts/update.ts`. O hash dos pacotes incrementais cobre as linhas normalizadas. A importação completa das planilhas continua disponível para reconstrução.

@@ -1,5 +1,6 @@
 {
   "framework": "nextjs",
+  "regions": ["gru1"],
   "installCommand": "npm ci",
   "buildCommand": "npm run build"
 }

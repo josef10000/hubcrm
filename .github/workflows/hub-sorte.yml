@@ -18,8 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: python3 scripts/history.py
       - run: npm ci --ignore-scripts
+      - run: node_modules/.bin/tsx scripts/update.ts
       - run: npm test
       - name: Versionar apenas os resultados verificados
         run: |

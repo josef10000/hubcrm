@@ -10,7 +10,7 @@ import {
   type Extra,
   type Game,
 } from "./games";
-type Row = [
+export type Row = [
   number,
   string,
   number[],
@@ -195,28 +195,32 @@ export function list(k: Game) {
   ];
 }
 async function refresh(k: Game, n?: number) {
-  try {
-    const url =
-      "https://servicebus3.caixa.gov.br/portaldeloterias/api/" +
-      k.replaceAll("-", "") +
-      (n ? "/" + n : "");
-    const r = await fetch(url, {
-      next: { revalidate: n ? 86400 : 600, tags: ["draws"] },
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!r.ok) return;
-    const d = current(k, await r.json());
-    if (
-      (n && d.number !== n) ||
-      !Number.isFinite(Date.parse(d.date)) ||
-      d.date > new Date().toISOString().slice(0, 10)
-    )
-      return;
-    d.updatedAt = new Date(r.headers.get("date") || Date.now()).toISOString();
-    d.version = "CAIXA · " + d.number;
-    return d;
-  } catch {
-    return;
+  for (const host of ["servicebus2", "servicebus3"]) {
+    try {
+      const url =
+        "https://" +
+        host +
+        ".caixa.gov.br/portaldeloterias/api/" +
+        k.replaceAll("-", "") +
+        (n ? "/" + n : "");
+      const r = await fetch(url, {
+        next: { revalidate: n ? 86400 : 600, tags: ["draws"] },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!r.ok) continue;
+      const d = current(k, await r.json());
+      if (
+        (n && d.number !== n) ||
+        !Number.isFinite(Date.parse(d.date)) ||
+        d.date > new Date().toISOString().slice(0, 10)
+      )
+        return;
+      d.updatedAt = new Date(r.headers.get("date") || Date.now()).toISOString();
+      d.version = "CAIXA · " + d.number;
+      return d;
+    } catch {
+      continue;
+    }
   }
 }
 async function additions(k: Game) {

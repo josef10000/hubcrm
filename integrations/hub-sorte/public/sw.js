@@ -1,4 +1,4 @@
-const id = "hub-sorte-v1";
+const id = "hub-sorte-v2";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(id).then(async (c) => {
@@ -16,6 +16,10 @@ self.addEventListener("install", (e) =>
           /(?:src|href)="(\/_next\/static\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,
         ))
           files.add(file);
+        for (const [file] of html.matchAll(
+          /static\/chunks\/[A-Za-z0-9_./%~-]+\.js/g,
+        ))
+          files.add("/_next/" + file);
       }
       await c.addAll([...files]);
     }),
