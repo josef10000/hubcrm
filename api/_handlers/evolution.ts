@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { db } from "../_utils/firebase.js";
 const play = "https://hubsymples-filmes.vercel.app";
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -40,17 +40,83 @@ export default async function evolution(
     return fail(403, "Origem inválida.");
   const b = req.body || {};
   const token = req.cookies?.[cookie] || "";
-  const setCookie = (v: string) =>
+  const setCookie = (v: string, age = 2592000) =>
     res.setHeader(
       "Set-Cookie",
       cookie +
         "=" +
         v +
         "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" +
-        (v ? 2592000 : 0),
+        (v ? age : 0),
     );
   const unauthorized = () => fail(401, "Entre com seu Symples ID.");
   try {
+    const pairs = db.collection("evolutionPairs");
+    if (b.op === "pairStart") {
+      if (token) return fail(409, "Saia da conta antes de iniciar um teste.");
+      const now = Date.now(),
+        until = now + 300000;
+      const ip = String(
+        req.headers["x-vercel-forwarded-for"] ||
+          req.headers["x-forwarded-for"] ||
+          req.socket?.remoteAddress ||
+          "unknown",
+      )
+        .split(",")[0]
+        .trim();
+      const throttle = db.collection("evolutionPairLimits").doc(hash(ip));
+      const secret = randomBytes(32).toString("hex"),
+        code = randomBytes(6).toString("hex").toUpperCase();
+      const ref = pairs.doc(hash(code));
+      const ok = await db.runTransaction(async (tx) => {
+        const rate = (await tx.get(throttle)).data();
+        if (rate && rate.until > now && rate.count >= 10) return false;
+        if ((await tx.get(ref)).exists) return false;
+        tx.set(
+          throttle,
+          rate && rate.until > now
+            ? { count: rate.count + 1, until: rate.until }
+            : { count: 1, until },
+        );
+        tx.set(ref, { proof: hash(secret), until });
+        return true;
+      });
+      if (!ok) return fail(429, "Aguarde cinco minutos para tentar novamente.");
+      return res.json({ code, secret, until });
+    }
+    const code = String(b.code || "")
+      .replace(/[- ]/g, "")
+      .toUpperCase();
+    if (b.op === "pairClaim") {
+      if (
+        token ||
+        !/^([A-F0-9]{12})$/.test(code) ||
+        !/^[a-f0-9]{64}$/.test(b.secret)
+      )
+        return fail(400, "Pedido inválido.");
+      const ref = pairs.doc(hash(code)),
+        session = randomBytes(32).toString("hex");
+      const result = await db.runTransaction(async (tx) => {
+        const data = (await tx.get(ref)).data();
+        if (!data || data.proof !== hash(b.secret) || data.until <= Date.now())
+          return null;
+        if (!data.parent) return { waiting: true };
+        const parent = (
+          await tx.get(db.collection("evolutionSessions").doc(data.parent))
+        ).data();
+        if (!parent || parent.parent || parent.until <= Date.now()) return null;
+        tx.delete(ref);
+        tx.set(db.collection("evolutionSessions").doc(hash(session)), {
+          parent: data.parent,
+          key: parent.key,
+          until: Math.min(parent.until, Date.now() + 300000),
+        });
+        return { waiting: false, mark: data.mark };
+      });
+      if (!result) return fail(410, "Código expirado ou utilizado.");
+      if (!result.waiting) setCookie(session, 300);
+      return res.json(result);
+    }
     if (b.op === "login") {
       if (
         typeof b.login !== "string" ||
@@ -100,26 +166,55 @@ export default async function evolution(
     }
     if (!/^[a-f0-9]{64}$/i.test(token)) return unauthorized();
     const binding = db.collection("evolutionSessions").doc(hash(token));
+    const linked = (await binding.get()).data();
     if (b.op === "logout") {
       await binding.delete();
       setCookie("");
-      await identity("exit", token, {}).catch(() => null);
+      if (linked && !linked.parent)
+        await identity("exit", token, {}).catch(() => null);
       return res.json({ ok: true });
     }
-    const linked = (await binding.get()).data();
     if (!linked || linked.until <= Date.now()) return unauthorized();
-    const check = await identity("me", token);
-    if (!check.ok)
-      return [401, 403].includes(check.status)
-        ? unauthorized()
-        : fail(503, "Play indisponível.");
-    const me = await check.json();
-    if (
-      me.owner ||
-      me.profiles?.length !== 1 ||
-      hash("symples-id/" + me.profiles[0].id) !== linked.key
-    )
-      return unauthorized();
+    if (linked.parent) {
+      if (!["load", "check"].includes(b.op))
+        return fail(403, "Sessão somente para leitura.");
+      const parent = (
+        await db.collection("evolutionSessions").doc(linked.parent).get()
+      ).data();
+      if (!parent || parent.until <= Date.now() || parent.key !== linked.key)
+        return unauthorized();
+    } else {
+      const check = await identity("me", token);
+      if (!check.ok)
+        return [401, 403].includes(check.status)
+          ? unauthorized()
+          : fail(503, "Play indisponível.");
+      const me = await check.json();
+      if (
+        me.owner ||
+        me.profiles?.length !== 1 ||
+        hash("symples-id/" + me.profiles[0].id) !== linked.key
+      )
+        return unauthorized();
+      if (b.op === "pairApprove") {
+        if (
+          !/^[A-F0-9]{12}$/.test(code) ||
+          !/^([A-F0-9]{4} ){3}[A-F0-9]{4}$/.test(b.mark) ||
+          linked.key !== b.space
+        )
+          return fail(400, "Confira o código.");
+        const ref = pairs.doc(hash(code));
+        const ok = await db.runTransaction(async (tx) => {
+          const data = (await tx.get(ref)).data();
+          if (!data || data.parent || data.until <= Date.now()) return false;
+          tx.set(ref, { ...data, parent: hash(token), mark: b.mark });
+          return true;
+        });
+        if (!ok)
+          return fail(410, "Código inválido, expirado ou já autorizado.");
+        return res.json({ ok: true });
+      }
+    }
     const root = db.collection("evolutionPrivate").doc(linked.key);
     const records = root.collection("records");
     if (b.op === "load" || b.op === "check") {

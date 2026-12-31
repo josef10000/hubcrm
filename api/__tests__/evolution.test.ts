@@ -113,3 +113,52 @@ it("binds the cloud space to the verified profile and rejects stale updates and 
   profile = "user1";
   expect((await call({ op: "check" }, token)).code).toBe(401);
 });
+it("requires consent and browser proof, consumes once, denies writing and expires", async () => {
+  const token = "a".repeat(64);
+  const profile = "individual";
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("music")
+      ? Response.json(
+          { profile },
+          {
+            headers: {
+              "set-cookie": "__Host-play=" + token + "; Secure; HttpOnly",
+            },
+          },
+        )
+      : Response.json({ owner: 0, profiles: [{ id: profile }] }),
+  );
+  await call({ op: "login", login: "user1", proof: "a".repeat(48) });
+  const { space } = (await call({ op: "check" }, token)).data;
+  const { code, secret } = (await call({ op: "pairStart" })).data;
+  const approve = {
+    op: "pairApprove",
+    code,
+    space,
+    mark: "1234 ABCD 1234 ABCD",
+  };
+  const claim = { op: "pairClaim", code, secret };
+  expect((await call(approve)).code).toBe(401);
+  expect((await call(claim)).data.waiting).toBe(true);
+  expect((await call(approve, token)).code).toBe(200);
+  expect((await call(approve, token)).code).toBe(410);
+  expect((await call({ ...claim, secret: "0".repeat(64) })).code).toBe(410);
+  const response = await call(claim);
+  expect(response.data.mark).toEqual(approve.mark);
+  const paired = response["Set-Cookie"].split(";")[0].split("=")[1];
+  expect((await call(claim)).code).toBe(410);
+  expect((await call({ op: "check" }, paired)).data.space).toBe(space);
+  expect((await call({ op: "save" }, paired)).code).toBe(403);
+  expect((await call(approve, paired)).code).toBe(403);
+  const another = (await call({ op: "pairStart" })).data;
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 300001);
+  try {
+    expect((await call({ ...approve, code: another.code }, token)).code).toBe(
+      410,
+    );
+    expect((await call({ op: "check" }, paired)).code).toBe(401);
+  } finally {
+    clock.mockRestore();
+  }
+});

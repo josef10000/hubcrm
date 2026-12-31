@@ -1,3 +1,4 @@
+import { requestPair, authorize } from "./pair.js";
 import { atlas, journal, syncDate } from "./atlas.js";
 import { reading } from "./reading.js";
 import { health } from "./health.js";
@@ -55,6 +56,10 @@ async function start() {
   try {
     state = await load();
     render();
+    if (location.hash === "#parear") {
+      history.replaceState(null, "", location.pathname);
+      authorize(modal, state.rows);
+    }
   } catch (error) {
     main.innerHTML =
       "<div class=gate>" +
@@ -69,6 +74,16 @@ async function start() {
       main.querySelector("button").onclick = start;
       return;
     }
+    if (location.hash !== "#parear")
+      f.insertAdjacentHTML(
+        "afterend",
+        action("Gerar código de teste", () => requestPair(main, brand)),
+      );
+    else
+      f.insertAdjacentHTML(
+        "beforebegin",
+        "<p>Entre para autorizar a conferência com o código do outro aparelho.</p>",
+      );
     f.onsubmit = async (event) => {
       event.preventDefault();
       const btn = f.querySelector("button");
@@ -464,6 +479,7 @@ async function verifyCloud() {
 function backup() {
   return (
     "<h1>Dados na nuvem</h1><p>Os registros e as fotos ficam no Firestore e acompanham seu Symples ID. A conexão é necessária para ler e salvar. Use a migração apenas se tiver um cofre da versão antiga.</p>" +
+    action("Autorizar teste", () => authorize(modal, state.rows)) +
     action("Conferir sincronização", verifyCloud, "primary") +
     '<section id="comparison" role="status"></section>' +
     action("Migrar cofre anterior", migrate) +

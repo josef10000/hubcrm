@@ -1522,3 +1522,4 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Evolution reúne diário de 14 dias, álbum e mapa corporal em public/evolution/atlas.js. Manter datas locais e fotos no cofre.
 - Evolution agora usa Symples ID individual via Play e Firestore privado no servidor. Nenhum novo registro local. IndexedDB apenas para migração opcional do cofre anterior. Manter verificação de perfil e revisão por gravação.
 - Evolution sincroniza sem recarregar a tela. Aplicar a revisão da nuvem somente após todas as páginas e sem edição concorrente. scripts/evo-test.mjs usa API simulada.
+- Evolution permite pareamento temporário de leitura com prova do navegador, aprovação pelo Symples ID, código de cinco minutos e encerramento automático. Testar com scripts/evo-pair-test.mjs.
