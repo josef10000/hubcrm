@@ -19,3 +19,11 @@ for(const [app,file,status] of [['filmes','audio930.js',200],['filmes','audio930
  const r=await bridge.fetch(new Request('https://example.test/'+app+'/'+file),{SERVICE:{fetch:async()=>new Response('ok')}})
  assert.equal(r.status,status)
 }
+for(const n of [180,192,512,1024]){
+ for(const app of ['filmes','music','central']){
+  for(const method of ['GET','HEAD','POST']){
+   const r=await bridge.fetch(new Request('https://example.test/'+app+'/play'+n+'.png',{method}),{SERVICE:{fetch:async()=>new Response('ok')}})
+   assert.equal(r.status,app==='filmes'&&method!=='POST'&&n!==1024?200:404)
+  }
+ }
+}
