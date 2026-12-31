@@ -1,0 +1,18 @@
+{
+  "name": "symples-brand-motion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "node compile.mjs",
+    "check": "node compile.mjs --check",
+    "still": "remotion still studio.jsx Symples --is-production=false",
+    "render": "remotion render studio.jsx Symples out/Symples.mp4 --is-production=false"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.553",
+    "esbuild": "0.28.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "remotion": "4.0.553"
+  }
+}

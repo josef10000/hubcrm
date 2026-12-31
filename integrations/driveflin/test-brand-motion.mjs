@@ -65,7 +65,31 @@ try {
     assert.equal(await host.locator('h1').count(),1)
     await host.locator('button').click({timeout:2000})
     assert.equal(await page.evaluate(k=>localStorage.getItem('symples-motion-'+k+'-sound'),kind),'on')
-    await ready()
+    // Finish in the middle of a loop. Check the actual outgoing animations
+    // instead of sleeping until the overlay has already disappeared.
+    const transition=await page.evaluate(async kind=>{
+      const el=document.querySelector('symples-motion')
+      const root=el.shadowRoot
+      const icon=document.querySelector('header .brand img')
+      if(kind==='music')icon.style.cssText='position:fixed;top:12px;left:22px;width:32px;height:32px'
+      document.querySelector('main,#root').innerHTML='<section>Início</section>'
+      for(let n=0;n<12&&!el.classList.contains('exit');n++)await new Promise(requestAnimationFrame)
+      const animations=root.getAnimations()
+      const find=selector=>animations.find(a=>a.effect.target===root.querySelector(selector))
+      const duration=find('h1').effect.getTiming().duration
+      if(kind==='music'){
+        const move=find('.scene')
+        move.pause()
+        move.currentTime=duration
+        const a=root.querySelector('.logo').getBoundingClientRect(),b=icon.getBoundingClientRect()
+        move.play()
+        return {duration,valid:Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1}
+      }
+      if(kind==='play')return {duration,valid:!!find('.upper')&&!!find('.lower')}
+      return {duration,valid:find('.veil').effect.getKeyframes()[1].clipPath.startsWith('polygon(')}
+    },kind)
+    assert.ok(transition.valid,kind+' must reveal the incoming view')
+    assert.ok(transition.duration<=320)
     await host.waitFor({state:'detached',timeout:950})
     assert.equal(await page.locator('section').innerText(),'Início')
     await page.reload()
@@ -76,6 +100,18 @@ try {
     assert.equal(await host.count(),1)
     await ready()
     await host.waitFor({state:'detached',timeout:750})
+    if(kind==='music'){
+      await page.reload()
+      await page.evaluate(()=>{
+        const marker=document.querySelector('[data-opening]')
+        marker.innerHTML='<button>Offline</button>'
+        marker.firstChild.onclick=()=>document.querySelector('main').innerHTML='<section>Downloads</section>'
+        window.dispatchEvent(new Event('symples-offline-available'))
+      })
+      await host.getByRole('button',{name:'Ouvir offline'}).click({timeout:1500})
+      assert.equal(await page.locator('main').innerText(),'Downloads')
+      assert.equal(await host.count(),0)
+    }
     await page.emulateMedia({reducedMotion:'reduce'})
     await page.reload()
     assert.equal(await host.count(),0)
