@@ -4,6 +4,7 @@ import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
   Clapperboard,
+  Orbit,
   Clover,
   Server,
   FolderOpen,
@@ -116,6 +117,7 @@ export const navGroups: NavigationGroup[] = [
     items: [
       { icon: NotebookPen, label: 'Meu Espaço', path: '/workspace' },
       { icon: Wallet, label: 'Patrimônio', path: '/personal-finance' },
+      { owner: true, icon: Orbit, label: "Symples Evolution", path: "/evolucao" },
       { owner: true, icon: Clover, label: 'Hub Sorte', path: '/sorte' },
       { owner: true, icon: Clapperboard, label: 'Mídia', path: '/media' },
       { owner: true, icon: Server, label: 'Infraestrutura', path: '/media/infra' },

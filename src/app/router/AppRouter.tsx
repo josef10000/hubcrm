@@ -5,6 +5,13 @@ import { useAuth } from '@auth';
 import { useCRM } from '@crm';
 import { usePermissions } from '@auth';
 import { useUI } from '@/contexts/UIContext';
+import { useOrgQueryScope } from "@/hooks/queries/useOrgQueryScope";
+function EvolutionEntry(){
+ const {isOwner,uid,orgId}=useOrgQueryScope();
+ const allowed=!!(isOwner&&uid&&orgId);
+ React.useEffect(()=>{if(allowed)window.location.replace("/evolution/index.html")},[allowed]);
+ return allowed?<a href="/evolution/index.html">Abrir Symples Evolution</a>:<Navigate to="/" replace/>;
+}
 
 const SorteView = lazy(() => import('@/domains/sorte/SorteView'));
 const MediaView = lazy(() => import('@/domains/media/MediaView'));
@@ -121,6 +128,7 @@ export function AppRouter() {
                   <AppLayout>
                     <Routes>
                       <Route path="/" element={<HubCentralCommandView />} />
+                      <Route path="/evolucao" element={<EvolutionEntry/>}/>
                       <Route path="/sorte" element={<SorteView/>}/>
                       <Route path="/media/*" element={<MediaView/>}/>
                       <Route path="/support"  element={<SupportView />} />

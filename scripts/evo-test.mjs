@@ -1,0 +1,91 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--no-sandbox", "--ignore-certificate-errors"],
+});
+try {
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 820 },
+    ignoreHTTPSErrors: true,
+  });
+  p.setDefaultTimeout(4500);
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  p.on("dialog", (d) => {
+    console.log(d.message());
+    d.accept();
+  });
+  await p.goto(process.argv[2] || "http://localhost:3098/evolution/index.html");
+  const click = (name) =>
+    p.getByRole("button", { name, exact: true }).first().click();
+  const enter = async (pwd) => {
+    for (const el of await p.locator("input[type=password]").all())
+      await el.fill(pwd);
+  };
+  await enter("teste-evolution");
+  await click("Criar cofre →");
+  await click("+ 250 ml");
+  await p.getByText("250", { exact: true }).waitFor();
+  for (const g of [
+    "Hoje",
+    "Saúde",
+    "Estilo",
+    "Coleção",
+    "Relatórios",
+    "Intelecto",
+  ]) {
+    await click(g);
+    for (const t of await p.locator(".sub button").allTextContents()) {
+      await click(t);
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        t,
+      );
+    }
+  }
+  await click("Livros");
+  await click("Adicionar livro");
+  await p.getByLabel("Título").fill("Livro de teste");
+  await p.getByLabel("Total de páginas").fill("200");
+  await click("Salvar");
+  await click("Registrar leitura");
+  await p.getByLabel("Páginas lidas").fill("21");
+  await click("Salvar");
+  await click("Leitura");
+  await click("Editar");
+  await p.getByLabel("Páginas lidas").fill("32");
+  await click("Salvar");
+  await click("Hoje");
+  await p.getByText("32", { exact: true }).waitFor();
+  await click("Relatórios");
+  await click("Dados e backup");
+  const [d] = await Promise.all([
+    p.waitForEvent("download"),
+    click("Salvar backup protegido"),
+  ]);
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await p.context().setOffline(true);
+  await p.reload();
+  await enter("teste-incorreto");
+  await click("Desbloquear →");
+  await p.getByText(/Confira a senha/).waitFor();
+  await enter("teste-evolution");
+  await click("Desbloquear →");
+  await p.getByText("32", { exact: true }).waitFor();
+  await p.reload();
+  await enter("teste-evolution");
+  await p.locator("input[type=file]").setInputFiles(await d.path());
+  await click("Desbloquear →");
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.getByText("32", { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("OK");
+} finally {
+  await browser.close();
+}

@@ -48,7 +48,7 @@
     { "source": "/api/checkout/pix", "destination": "/api/checkout_handler?action=checkout_pix" },
     { "source": "/api/checkout/boleto", "destination": "/api/checkout_handler?action=checkout_boleto" },
 
-    { "source": "/((?!api/.*|world/.*|demonstracao/.*|preferencias/.*).*)", "destination": "/index.html" }
+    { "source": "/((?!api/.*|evolution/.*|world/.*|demonstracao/.*|preferencias/.*).*)", "destination": "/index.html" }
   ],
   "crons": [
     {

@@ -159,6 +159,7 @@ export function directory(owner: boolean, can: (permission: AppPermission) => bo
     );
   if (owner)
     add('Mídia', 'Acervo, processamento e portais', Radio, [
+      ...from('/evolucao').map(item => ({ ...item, description: 'Evolução pessoal, leitura, saúde, estilo e rotina' })),
       ...from('/sorte').map(item => ({ ...item, description: 'Loterias, concursos, resultados e finanças do portal' })),
       ...from('/media', '/media/library', '/media/processing', '/media/infra'),
       { label: 'Armazenamento', href: '/media/storage', icon: Store },

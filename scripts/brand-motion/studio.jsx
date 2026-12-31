@@ -1,3 +1,5 @@
+import {evo,strokes} from "./evolution.mjs"
+function Evolution(){const f=useCurrentFrame();return <AbsoluteFill style={{background:"#0d1717",alignItems:"center",justifyContent:"center"}}><svg width="180" viewBox="0 0 100 100" fill="none" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">{strokes.map((d,i)=><path d={d} key={d} stroke={i?"#bdf9ae":"#56bfa3"} style={evo(f,i)}/>)}</svg></AbsoluteFill>}
 import {Sorte} from "./Sorte.jsx"
 import React,{useLayoutEffect,useRef} from 'react'
 import {AbsoluteFill,Composition,interpolate,registerRoot,useCurrentFrame,useVideoConfig} from 'remotion'
@@ -82,6 +84,7 @@ function Interactions(){
 }
 function Root(){
   return <>
+    <Composition id="Evolution" component={Evolution} width={1280} height={720} durationInFrames={132} fps={60}/>
     <Composition id="Sorte" component={Sorte} width={1280} height={720} durationInFrames={96} fps={60}/>
     <Composition id="Interactions" component={Interactions} width={1440} height={640} durationInFrames={180} fps={60}/>
     <Composition id="Hub" component={Hub} width={1280} height={720} durationInFrames={210} fps={60}/>

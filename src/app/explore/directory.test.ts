@@ -43,6 +43,7 @@ describe('Diretório visual do Hub', () => {
     for (const path of [
       '/analytics',
       '/sorte',
+      '/evolucao',
       '/media',
       '/business',
       '/operations',
