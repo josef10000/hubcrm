@@ -22,15 +22,19 @@ export function Card({ d, hero = false }: { d: Published; hero?: boolean }) {
         </div>
         {d.extra !== null && <p className="extra">{suffix(d.game, d.extra)}</p>}
         <div className="result">
-          {d.game === "federal" ? (
+          {d.tiers[0].cents === null ? (
+            "Premiação pendente"
+          ) : d.game === "federal" ? (
             <>1º prêmio · {money(d.tiers[0].cents)}</>
           ) : (
             <>
               {d.rollover
                 ? "Acumulou"
-                : winners === 1
-                  ? "1 aposta ganhadora"
-                  : winners + " apostas ganhadoras"}
+                : winners === null
+                  ? "Ganhadores não informados"
+                  : winners === 1
+                    ? "1 aposta ganhadora"
+                    : winners + " apostas ganhadoras"}
               {winners !== null && winners > 0 && (
                 <strong>
                   {money(d.tiers[0].cents)}

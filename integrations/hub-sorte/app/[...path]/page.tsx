@@ -8,7 +8,7 @@ import { Card, Updated, Empty } from "../cards";
 import { Tools } from "../tools";
 const pages: Record<string, string> = {
   metodologia:
-    "Consultamos as Loterias CAIXA e verificamos a modalidade, a data, as dezenas e as faixas de premiação. Quando o serviço oficial fica indisponível, a rotina diária consulta a API Guidi como fonte secundária. A versão do último resultado indica o uso desse serviço. As frequências consideram somente os concursos disponíveis neste acervo. Estimativas podem mudar.",
+    "Consultamos as Loterias CAIXA e verificamos a modalidade, a data, as dezenas e as faixas de premiação. Quando o serviço oficial fica indisponível, a rotina diária consulta a API Guidi como fonte secundária. Como última alternativa, usamos as dezenas de eitchtee/loterias.json, com premiação pendente até a confirmação. A versão do último resultado indica o uso desse serviço. As frequências consideram somente os concursos disponíveis neste acervo. Estimativas podem mudar.",
   privacidade:
     "A conferência ocorre no seu navegador. Jogos salvos e preferências ficam neste dispositivo até você excluí-los ou limpar os dados do site. Provedores de hospedagem podem registrar dados técnicos de acesso para operação e segurança.",
   termos:

@@ -276,9 +276,11 @@ export function Tools({
                       bonus.filter((x) => (d.extra as number[]).includes(x))
                         .length}
                   {day &&
-                    (bonus[0] === d.extra
-                      ? " · Mês certo"
-                      : " · Mês diferente")}
+                    (d.extra === null
+                      ? " · Mês pendente"
+                      : bonus[0] === d.extra
+                        ? " · Mês certo"
+                        : " · Mês diferente")}
                   {time &&
                     (normalize(team) === normalize(String(d.extra))
                       ? " · Time certo"

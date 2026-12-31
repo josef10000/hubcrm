@@ -1,3 +1,4 @@
+import { supplemental } from "./backup";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -43,7 +44,32 @@ async function get(k: Game, n?: number) {
 }
 for (const k of keys) {
   const a = archive(k);
-  const { raw, result } = await get(k);
+  const latest = await get(k).catch((e) => {
+    if (!process.env.DRAW_BACKUP) throw e;
+    return null;
+  });
+  if (!latest) {
+    const rows = supplemental(k, process.env.DRAW_BACKUP!);
+    console.log(k, "loterias.json", rows[0][0]);
+    if (rows[0][0] > Math.max(a.latest.numero, a.rows[0][0])) {
+      const sha256 = createHash("sha256")
+        .update(JSON.stringify(rows))
+        .digest("hex");
+      writeFileSync(
+        "data/" + k + ".gz",
+        gzipSync(
+          JSON.stringify({
+            ...a,
+            rows,
+            sha256,
+            updatedAt: new Date().toISOString(),
+          }),
+        ),
+      );
+    }
+    continue;
+  }
+  const { raw, result } = latest;
   const prior = current(k, a.latest);
   if (result.date < prior.date || result.number - prior.number > 90)
     throw Error("Revisar sequência " + k);
@@ -56,7 +82,9 @@ for (const k of keys) {
     console.log(k, "confirmado", prior.number);
     continue;
   }
-  const rows = [...a.rows];
+  if (a.rows[0][0] > result.number)
+    throw Error("Aguardar atualização do rateio");
+  const rows = a.rows.filter((r) => r[0] <= prior.number);
   for (let i = prior.number; i <= result.number; i++) {
     const d =
       i === prior.number
@@ -64,6 +92,16 @@ for (const k of keys) {
         : i === result.number
           ? result
           : (await get(k, i)).result;
+    const archived = a.rows[0][0] >= i ? a.rows.find((r) => r[0] === i) : null;
+    if (
+      archived &&
+      i > prior.number &&
+      (archived[1] !== d.date ||
+        JSON.stringify(archived[2]) !== JSON.stringify(d.numbers) ||
+        (archived[3] !== null &&
+          JSON.stringify(archived[3]) !== JSON.stringify(d.extra)))
+    )
+      throw Error("Divergência na reconciliação");
     if (rows[0][0] === i) continue;
     if (rows[0][0] + 1 !== i || rows[0][1] > d.date)
       throw Error("Sequência inválida");

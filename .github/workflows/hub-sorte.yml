@@ -15,11 +15,21 @@ jobs:
         working-directory: integrations/hub-sorte
     steps:
       - uses: actions/checkout@v4
+      - name: Obter somente dados públicos de contingência
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: eitchtee/loterias.json
+          path: backup-loterias
+          persist-credentials: false
+          sparse-checkout: data
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: node_modules/.bin/tsx scripts/update.ts
+        env:
+          DRAW_BACKUP: ${{ github.workspace }}/backup-loterias/data
       - run: npm test
       - name: Versionar apenas os resultados verificados
         run: |

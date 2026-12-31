@@ -80,7 +80,7 @@ const labels: Record<Game, string[]> = {
   ],
   federal: ["1º", "2º", "3º", "4º", "5º"],
 };
-function format(k: Game, row: Row) {
+export function format(k: Game, row: Row) {
   const [
     number,
     date,
@@ -186,9 +186,16 @@ export function current(k: Game, r: Raw) {
   d.rollover = r.acumulado && k !== "federal";
   return d;
 }
+export function baselineDraw(k: Game) {
+  const a = archive(k);
+  if (a.rows[0][0] <= a.latest.numero) return current(k, a.latest);
+  const d = format(k, a.rows[0]);
+  d.version += " via loterias.json · parcial";
+  return d;
+}
 export function list(k: Game) {
   const a = archive(k),
-    last = current(k, a.latest);
+    last = baselineDraw(k);
   return [
     last,
     ...a.rows
@@ -226,7 +233,7 @@ async function refresh(k: Game, n?: number) {
   }
 }
 async function additions(k: Game) {
-  const baseline = current(k, archive(k).latest);
+  const baseline = baselineDraw(k);
   if (!process.env.VERCEL && process.env.LIVE_CAIXA !== "true")
     return [baseline];
   const last = await refresh(k);
@@ -250,7 +257,7 @@ export async function history(k: Game) {
 export async function latest() {
   return Promise.all(keys.map(async (k) => (await additions(k))[0]));
 }
-export function summary(k: Game, updates = [current(k, archive(k).latest)]) {
+export function summary(k: Game, updates = [baselineDraw(k)]) {
   const a = archive(k),
     d = updates[0],
     total =
