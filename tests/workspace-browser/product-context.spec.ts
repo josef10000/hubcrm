@@ -37,7 +37,7 @@ test('product context links an opportunity to the correct product and funnel', a
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type=password]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.locator('canvas').first()).toBeVisible();
   await page.goto('/products');
   await page.getByRole('link',{name:'Central de oportunidades'}).click();

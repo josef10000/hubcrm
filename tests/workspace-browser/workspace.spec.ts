@@ -115,12 +115,12 @@ test('loads protected workspace routes and opens only authorized Canvas document
   });
 
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Entrar Agora' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Entrar$/ })).toBeVisible();
   expect(resourceUrls.some(url => /CanvasSurface-|InteractiveSalesGlobe-|ClientModal-|OfferModal-|RadioPlayer-/.test(url))).toBe(false);
 
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: /^Entrar$/ }).click();
   await expect(page.getByText('Visão Geral', { exact: true })).toHaveCount(0);
   await expect(page.locator('canvas').first()).toBeVisible();
   expect(resourceUrls.some(url => url.includes('InteractiveSalesGlobe-'))).toBe(true);
@@ -388,7 +388,7 @@ test('shows truthful VPS setup and protects credential entry in the operations c
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: /^Entrar$/ }).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/operations');
@@ -539,7 +539,7 @@ test('opens and saves investments from the personal finance patrimony action', a
   await page.goto('/personal-finance');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: /^Entrar$/ }).click();
   await visit19(page,'Patrimônio','Investimentos');
   await expect(page.getByRole('heading', { name: 'Patrimônio e investimentos', exact: true })).toBeVisible();
   await page.screenshot({path:'test-results/finance-investments.png'});
@@ -620,7 +620,7 @@ test('removes all personal entry kinds and reopens paid invoices atomically', as
   await page.goto('/personal-finance');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: /^Entrar$/ }).click();
   await visit19(page,'Patrimônio','Extrato');
   for (const description of ['Teste income', 'Teste expense', 'Teste transfer', 'Teste adjustment', 'Compra c', 'Teste crédito', 'Pagamento a', 'Compra a', 'Compra b']) {
     await page.getByRole('button', { name: `Enviar ${description} à lixeira`, exact: true }).click();
@@ -652,7 +652,7 @@ test('keeps wallet issuer, model, appearance and pointer motion consistent after
   await page.goto('/personal-finance');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', {name:'Entrar Agora'}).click();
+  await page.getByRole('button', {name:/^Entrar$/}).click();
   await visit19(page,'Patrimônio','Carteira');
   await page.getByRole('button', {name:'Nova conta',exact:true}).click();
   const accountDialog = page.getByRole('dialog', {name:'Nova conta',exact:true});
@@ -792,7 +792,7 @@ test('cycles full-screen Office floors and returns to the selected room', async 
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
@@ -842,7 +842,7 @@ test('uses the Office portrait in chat and opens Hub references without losing t
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await expect(page.locator('.office-phaser-host canvas')).toBeVisible({timeout:20000});
@@ -980,7 +980,7 @@ test('explores growth funnel, visitor journey and channel setup on desktop and m
   await page.goto('/growth');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByRole('heading',{name:'Da descoberta à venda'})).toBeVisible();
   await selectHubOption(page.getByRole('combobox', { name: 'Nicho', exact: true }), 'Saúde');
   await expect(page.getByRole('heading',{name:'Saúde',exact:true})).toBeVisible();
@@ -1033,7 +1033,7 @@ test('personal finance saves widget layout and masks values and charts', async (
   await page.goto('/personal-finance');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: /^Entrar$/ }).click();
   const balance = page.getByRole('region', { name: 'Saldo disponível', exact: true });
   await expect(balance).toContainText('1.234,56');
   await expect(page.getByRole('region', { name: 'Próximos vencimentos' })).toContainText('Conta de energia');
@@ -1102,7 +1102,7 @@ test('business tools for verified owner use existing workspace and isolated reco
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await page.getByRole('link',{name:'Negócios'}).click();
   await expect(page.getByRole('heading',{name:'O que merece atenção'})).toBeVisible();
   const groups22=page.getByRole('navigation',{name:'Áreas da Central',exact:true});
@@ -1200,7 +1200,7 @@ test('Estúdio de Ideias keeps long notes and research controls reachable withou
     await page.goto('/');
     await page.getByPlaceholder('seu@email.com').fill(email);
     await page.locator('input[type=password]').fill(password);
-    await page.getByRole('button', { name: 'Entrar Agora' }).click();
+    await page.getByRole('button', { name: /^Entrar$/ }).click();
     await expect(page.locator('canvas').first()).toBeVisible();
     await page.goto('/ideas-studio');
     const details = page.locator('.ideas-studio-detail-panel');
@@ -1292,7 +1292,7 @@ test('replay and recovery preserve private drafts after reconnection', async ({p
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type=password]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await page.getByRole('button',{name:'Hub Replay'}).click();
   await expect(page.getByRole('region',{name:'Hub Replay'})).toBeVisible();
   await page.getByRole('button',{name:'Fechar replay'}).click();
@@ -1331,7 +1331,7 @@ test('Office lift opens on arrival and only closes behind a departing visitor on
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await expect(page.getByText('Sem sinal recente',{exact:true}).first()).toBeVisible();
@@ -1369,7 +1369,7 @@ test('Office commons takes an order to a reserved seat while the gym is occupied
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await expect(page.locator('.office-studio-status')).toContainText('Ao vivo');
@@ -1442,7 +1442,7 @@ test('Office interactive equipment renders on all districts and activity floors'
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const select=page.getByRole('combobox',{name:'Selecionar andar'});
@@ -1475,7 +1475,7 @@ test('Office fullscreen restarts the automatic tour even after pausing',async({p
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await page.evaluate(()=>Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true}));
@@ -1558,7 +1558,7 @@ test('Office hybrid interrupts leisure per agent and keeps a disconnected feed o
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await expect(page.getByRole('button',{name:'Prédio e maquete'})).toHaveCount(0);
@@ -1601,7 +1601,7 @@ test('City expansion opens a product from a district and keeps simulated staff s
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
@@ -1655,7 +1655,7 @@ test('Hub City stays fixed and opens Office from the tower',async({page,request}
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   await page.evaluate(()=>Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true}));
@@ -1690,7 +1690,7 @@ test('Hub City runs independently after its authenticated Office tab closes', as
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const calls:string[]=[];
@@ -1730,7 +1730,7 @@ test('Hub Central 14 apresenta portfólio e risco com dados do período', async 
   await page.goto('/business?tab=portfolio');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/business?tab=portfolio');
   await expect(page.getByText('Recompra por coorte')).toBeVisible();
@@ -1748,7 +1748,7 @@ test('Office 14 abre individualmente os dez novos ambientes', async({page,reques
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const select=page.getByRole('combobox',{name:'Selecionar andar'});
@@ -1770,7 +1770,7 @@ test('Hub 15 simula em isolamento e executa Monte Carlo na thread de trabalho',a
   await page.goto('/business?tab=testes');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/business?tab=testes');
   await page.getByRole('button',{name:'Derrubar integração'}).click();
@@ -1797,7 +1797,7 @@ test('Office 15 percorre o catálogo completo com movimento reduzido', async({pa
   await page.goto('/workspace/office');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/workspace/office');
   const control=page.getByRole('combobox',{name:'Selecionar andar'});
@@ -1828,7 +1828,7 @@ test('Mídia 2 administra infraestrutura sem abrir players', async ({ page, requ
   await page.goto('/media');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type=password]').fill(password);
-  await page.getByRole('button', { name: 'Entrar Agora' }).click();
+  await page.getByRole('button', { name: /^Entrar$/ }).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/media');
   await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
@@ -1868,7 +1868,7 @@ test('Hub 17 alterna cenários, modelos e medições sem abrir o acervo de consu
  await page.goto('/business?tab=studio')
  await page.getByPlaceholder('seu@email.com').fill(email)
  await page.locator('input[type=password]').fill(password)
- await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await page.getByRole('button',{name:/^Entrar$/}).click()
  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden()
  await page.goto('/business?tab=studio')
  const studio=page.locator('.li17')
@@ -1925,7 +1925,7 @@ test('Cofre abre com confirmação e se adapta ao celular', async ({ page, reque
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type="password"]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/operations?tab=secrets');
   const vaultPassword=page.locator('input[name="password"]')
@@ -1963,7 +1963,7 @@ test('Experience 19 navigation and shortcuts adapt to narrow windows',async({pag
  await page.goto('/media')
  await page.getByPlaceholder('seu@email.com').fill(email)
  await page.locator('input[type=password]').fill(password)
- await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await page.getByRole('button',{name:/^Entrar$/}).click()
  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden()
  for(const [url,name,destination] of [['/ecommerce','E Commerce','Catálogo'],['/media','Mídia','Armazenamento'],['/personal-finance','Patrimônio','Carteira'],['/finance','Financeiro','DRE Gerencial']]){
   await page.goto(url)
@@ -1989,7 +1989,7 @@ test('Hub 22 navega sem busca, captura no lugar e preserva o conteúdo', async (
  await page.goto('/');
  await page.getByPlaceholder('seu@email.com').fill(email);
  await page.locator('input[type=password]').fill(password);
- await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:/^Entrar$/}).click();
  await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
  const open=page.getByRole('button',{name:'Explorar',exact:true});
  const panel=page.locator('dialog.hub-explore');
@@ -2043,7 +2043,7 @@ test('Hub 24 mantém os destinos visíveis em celular, tablet e desktop',async({
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type=password]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   const area=page.locator('[data-hub-scroll-area]');
   await expect(area).toBeVisible();
   for(const [path,title] of Object.entries({
@@ -2070,7 +2070,7 @@ test('Hub 24 alterna enquadramento e visão geral do Office em retrato',async({p
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type=password]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   await expect(page.locator('[data-hub-scroll-area]')).toBeVisible();
   await page.goto('/workspace/office');
   const canvas=page.locator('.office-phaser-host canvas').first();
@@ -2090,7 +2090,7 @@ test('Hub 26 mantém contexto entre telas e permite voltar à empresa',async({pa
   await page.goto('/');
   await page.getByPlaceholder('seu@email.com').fill(email);
   await page.locator('input[type=password]').fill(password);
-  await page.getByRole('button',{name:'Entrar Agora'}).click();
+  await page.getByRole('button',{name:/^Entrar$/}).click();
   const context=page.getByRole('button',{name:'Contexto e detalhes'});
   await context.click();
   await selectHubOption(page.getByRole('combobox',{name:'Escolher registro'}),'sample-product');
@@ -2126,7 +2126,7 @@ test('Hub 28 alterna Audiência, E-mail e jornadas em celular',async({page,reque
  await page.goto('/audience')
  await page.getByPlaceholder('seu@email.com').fill(email)
  await page.locator('input[type=password]').fill(password)
- await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await page.getByRole('button',{name:/^Entrar$/}).click()
  await expect(page.locator('[data-hub-scroll-area]')).toBeVisible()
  await page.goto('/audience')
  await page.setViewportSize({width:390,height:844})
@@ -2166,7 +2166,7 @@ test('Hub 30 mantém marca entre áreas e exibe estratégia em celular',async({p
  await page.goto('/')
  await page.getByPlaceholder('seu@email.com').fill(email)
  await page.locator('input[type=password]').fill(password)
- await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await page.getByRole('button',{name:/^Entrar$/}).click()
  const context=page.getByRole('button',{name:'Contexto e detalhes'})
  await context.click()
  await selectHubOption(page.getByRole('combobox',{name:'Marca de trabalho'}),'demo-pilot')
@@ -2210,7 +2210,7 @@ test('Hub 38 sincroniza DNA ao reconectar após fechar o painel',async({page,req
  await page.goto('/')
  await page.getByPlaceholder('seu@email.com').fill(email)
  await page.locator('input[type=password]').fill(password)
- await page.getByRole('button',{name:'Entrar Agora'}).click()
+ await page.getByRole('button',{name:/^Entrar$/}).click()
  const context=page.getByRole('button',{name:'Contexto e detalhes'})
  await context.click()
  await selectHubOption(page.getByRole('combobox',{name:'Marca de trabalho'}),'demo-pilot')
@@ -2240,7 +2240,7 @@ test('Hub 48 abre o registro de operação em tela estreita',async({page,request
  await page.goto('/');
  await page.getByPlaceholder('seu@email.com').fill(email);
  await page.locator('input[type=password]').fill(password);
- await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:/^Entrar$/}).click();
  await page.getByRole('button',{name:'Contexto e detalhes'}).click();
  await selectHubOption(page.getByRole('combobox',{name:'Escolher registro'}),'sample-product');
  await page.getByText('Passaporte do produto',{exact:true}).click({timeout:10000});
@@ -2265,7 +2265,7 @@ test('Hub Fiscal 78 • proprietário simula exemplo da Receita no celular',asyn
  await page.goto('/finance');
  await page.getByPlaceholder('seu@email.com').fill(email);
  await page.locator('input[type=password]').fill(password);
- await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:/^Entrar$/}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
  await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0);
@@ -2291,7 +2291,7 @@ test('Hub Fiscal 78 • proprietário simula DAS do MEI no celular',async({page,
  await page.goto('/finance');
  await page.getByPlaceholder('seu@email.com').fill(email);
  await page.locator('input[type=password]').fill(password);
- await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:/^Entrar$/}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
  await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0);
@@ -2342,7 +2342,7 @@ test('Hub Fiscal 148 • abre Hub Central e confere prévia sem transmitir',asyn
  await page.goto('/finance');
  await page.getByPlaceholder('seu@email.com').fill(email);
  await page.locator('input[type=password]').fill(password);
- await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:/^Entrar$/}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
  await expect(page.getByLabel('CNPJ',{exact:true})).toHaveCount(0);
@@ -2370,7 +2370,7 @@ test('Hub Fiscal 188 • busca global abre calendário no celular',async({page,r
  await page.goto('/finance');
  await page.getByPlaceholder('seu@email.com').fill(email);
  await page.locator('input[type=password]').fill(password);
- await page.getByRole('button',{name:'Entrar Agora'}).click();
+ await page.getByRole('button',{name:/^Entrar$/}).click();
  await page.setViewportSize({width:390,height:844});
  await visit19(page,'Financeiro','Hub Fiscal');
  await page.keyboard.press('Control+k');
