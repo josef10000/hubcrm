@@ -1,4 +1,21 @@
-const motionParty=globalThis.SymplesUI
+let motionParty
+// Only the TV celebrates a new results screen. No canvas, loop or timer.
+function celebrateParty(surface){
+ if(!motionParty?.enabled()||motionParty.light()||!surface)return
+ for(let i=0;i<12;i++){
+  const bit=document.createElement('i')
+  bit.setAttribute('aria-hidden','true')
+  bit.dataset.awardSpark=''
+  const side=i%2?1:-1
+  const height=38+(i*7)%27
+  bit.style.cssText='position:fixed;top:78%;left:'+(side>0?12:88)+'%;width:.5vw;height:1vw;border-radius:2px;pointer-events:none;background:'+['#ffb878','#f58197','#fff5d8','#83decf'][i%4]
+  surface.append(bit)
+  motionParty.run(bit,'sweep',v=>({
+   transform:'translate('+side*(9+i*2)*v+'vw,'+(-height*4*v*(1-v)+9*v)+'vh) rotate('+side*(245+i*30)*v+'deg)',
+   opacity:Math.min(1,v*10,(1-v)*3)
+  }),980+i*20,0,()=>bit.remove())
+ }
+}
 function cueParty(node,n){
  if(!node||node.textContent===String(n))return
  node.textContent=String(n)
@@ -562,6 +579,8 @@ function updateStage() {
   const c = s.current,
     n = next(),
     last = s.history[0];
+  if(s.eco&&motionParty)motionParty.stop()
+  motionParty=s.eco?undefined:globalThis.SymplesUI
   document.body.className = "tv " + s.theme + (s.eco ? " eco" : "");
   if(c||s.hideQR)document.querySelector(".codes").classList.remove("large400")
   document.querySelector(".codes").hidden = !!s.hideQR;
@@ -626,6 +645,7 @@ function updateStage() {
       const key=[s.showRecap,s.break,last?.id,!!s.duel,!!s.error,s.voteUntil>clock250()].join('/')
       if($("display").dataset.cue!==key){
         $("display").dataset.cue=key
+        if(s.showRecap&&s.history.length&&!s.error)celebrateParty($("display").querySelector('.podium'))
         motionParty?.cascade($("display").querySelectorAll('.award,.reveal>strong,.reveal>h1,.reveal>.score,.reveal>p'))
       }
     }

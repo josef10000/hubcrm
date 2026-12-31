@@ -108,8 +108,21 @@ try {
   assert.equal(await g.locator("[name=title]").inputValue(), "Teste");
   await h.locator("nav [data-id=sala]").click();
   await h.locator(".desk summary").click();
+  await t.evaluate(()=>{
+    s.showRecap=true
+    updateStage()
+    updateStage()
+  })
+  assert.equal(await t.evaluate(()=>document.querySelectorAll('[data-award-spark]').length),
+    await t.evaluate(()=>SymplesUI.enabled()&&!SymplesUI.light()?12:0))
   await click(h, "eco");
   await t.waitForFunction(() => s.eco);
+  await t.waitForFunction(()=>!document.querySelector('[data-award-spark]'))
+  assert.equal(await t.evaluate(()=>{
+    s.showRecap=true
+    updateStage()
+    return document.getAnimations().some(a=>a.id.startsWith('symples-'))
+  }),false)
   await h.evaluate(() => act("end"));
   console.log(
     "OK host, guest, TV, permissions, queue, pause, reconnect, reactions, score, width, close",
