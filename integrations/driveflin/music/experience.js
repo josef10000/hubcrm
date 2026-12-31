@@ -473,6 +473,7 @@ function stageNext(song,seq,local){
  if(local)URL.revokeObjectURL(local)
  return
  }
+ if(!document.hidden&&!navigator.connection?.saveData&&!privateM)void lyrics151(song)
  const url=local||cached60(song)
  if(!url)return
  clearStandby()
@@ -1613,17 +1614,20 @@ matchMedia('(min-width:1000px)').addEventListener('change',()=>{
 const lyricJobs151=new WeakMap()
 function lyrics151(t){
  if(t.lyrics?.trim())return Promise.resolve({kind:'manual',words:t.lyrics})
- if(!onlineMode||privateM)return Promise.resolve({kind:'offline'})
+ if(t.sideLyrics?.trim())return Promise.resolve({kind:'drive',words:t.sideLyrics})
+ const fallback=t.embedded?.trim()?{kind:'embedded',words:t.embedded}:null
+ if(fallback&&/\[\d+:\d+/.test(t.embedded))return Promise.resolve(fallback)
+ if(!onlineMode||privateM)return Promise.resolve(fallback||{kind:'offline'})
  const prev=lyricJobs151.get(t)
  if(prev?.until>Date.now())return prev.job
  const job=(async()=>{
   for(let i=0;i<5;i++){
    const data=await call('lyrics151',{id:t.id,duration:t.duration||((t===current)&&audio.duration)||0})
-   if(!data.busy)return data
+   if(!data.busy)return data.words?data:fallback||data
    await new Promise(resolve=>setTimeout(resolve,1600))
   }
   return {kind:'pending'}
- })().catch(()=>({kind:'pending'}))
+ })().catch(()=>fallback||{kind:'pending'})
  lyricJobs151.set(t,{job,until:Date.now()+60000})
  return job
 }
@@ -1633,15 +1637,46 @@ function parse151(text){
  for(const line of text.split(/\r?\n/)){
   const tags=[...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)]
   const words=line.slice((tags.at(-1)?.index||0)+(tags.at(-1)?.[0]?.length||0)).trim()
-  if(words)for(const [,m,s] of tags)rows.push(['',0,Number(m)*60+Number(s)-delta,words])
+  if(words)for(const [,m,s] of tags)rows.push(Object.assign(['',0,Number(m)*60+Number(s)-delta,words],{delta}))
  }
  return rows.sort((a,b)=>a[2]-b[2])
 }
-function shift151(t){return Number(saved75('shift:'+t.id)??opts.offset??(t.lyrics?0:.2))}
+function shift151(t){return Number(saved75('shift:'+t.id)??opts.offset??0)}
+function scale6500(t){return Number(saved75('speedLyrics:'+t.id))||1}
+function delay6500(){return Number(saved75('outputDelay'))||0}
+function time6500(t,seconds){return (seconds-delay6500())*scale6500(t)+shift151(t)}
+function index6500(rows,time){
+ let lo=0,hi=rows.length
+ while(lo<hi){const mid=(lo+hi)>>>1;if(rows[mid][2]<=time)lo=mid+1;else hi=mid}
+ return lo-1
+}
+function plain6500(s){return s.replace(/<\d+:\d+(?:\.\d+)?>/g,'').trim()}
+function words6500(button,row){
+ const text=row[3],pat=/<(\d+):(\d+(?:\.\d+)?)>/g
+ if(/^(?:v2|f|b|voz 2|2)\s*:/i.test(text))button.classList.add('answer6500')
+ let start=0,at=row[2]
+ const parts=[]
+ function add(end){
+  if(end===start)return
+  const node=document.createElement('span')
+  node.dataset.at=String(at)
+  node.textContent=text.slice(start,end)
+  button.append(node)
+  parts.push({node,at})
+ }
+ for(const match of text.matchAll(pat)){
+  add(match.index)
+  at=Number(match[1])*60+Number(match[2])-row.delta
+  start=match.index+match[0].length
+ }
+ add(text.length)
+ return parts.length>1?parts:[]
+}
 function mount151(d,t,line){
+ const deck=audio
  const full=document.createElement('section')
  full.className='libretto151'
- full.innerHTML='<div class="timing151"><button aria-label="Atrasar letra">−</button><output></output><button aria-label="Adiantar letra">+</button><button>Seguir</button></div><div class="verses151" tabindex="0" aria-label="Letra"></div><small></small>'
+ full.innerHTML='<div class="rail6500"><details class="sync600"><summary>Ajustar sincronização</summary><div class="timing151"><button aria-label="Atrasar letra">−</button><output></output><button aria-label="Adiantar letra">+</button></div></details><div class="modes6500"></div></div><div class="verses151" tabindex="0" aria-label="Letra"></div><div class="foot6500"><small></small><span class="dots6500" aria-hidden="true">•••</span></div>'
  line.after(full)
  const img=d.querySelector('.deck60 img')
  if(img)img.decode().then(()=>{
@@ -1650,75 +1685,225 @@ function mount151(d,t,line){
   const [r,b,v]=g.getImageData(0,0,1,1).data
   d.style.setProperty('--cover151','rgb('+r+' '+b+' '+v+' / .47)')
  }).catch(()=>{})
- const area=full.querySelector('.verses151'),[minus,plus,follow]=full.querySelectorAll('button'),stamp=full.querySelector('output')
- let rows=[],ix=-2,hold=0,shift=shift151(t),expanded=false
- const adjust=n=>{
-  shift=Math.max(-15,Math.min(15,Math.round((shift+n)*10)/10))
-  stamp.textContent=(shift>0?'+':'')+shift.toFixed(1)+' s'
-  if(n&&!privateM)try{localStorage.setItem(journalKey75('shift:'+t.id),JSON.stringify(shift))}catch{}
-  ix=-2
+ const el=q=>full.querySelector(q),area=el('.verses151'),sync=el('details'),timing=el('.timing151'),stamp=el('output'),modes=el('.modes6500'),dots=el('.dots6500')
+ const button=(target,title,fn)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=fn;target.append(b);return b
  }
- const reset400=document.createElement('button')
- reset400.textContent='Zerar';reset400.onclick=()=>adjust(-shift)
- stamp.parentElement.append(reset400)
- const sync=document.createElement('details')
- sync.className='sync600'
- sync.innerHTML='<summary>Ajustar sincronização</summary>'
- const timing=stamp.parentElement
- timing.before(sync);sync.append(timing)
- adjust(0);minus.onclick=()=>adjust(-.1);plus.onclick=()=>adjust(.1)
- for(const ev of ['wheel','touchmove','keydown'])area.addEventListener(ev,()=>{hold=Date.now()+4500},{passive:true})
- follow.onclick=()=>{hold=0;ix=-2}
- area.textContent='Buscando letra…'
+ const menu=document.createElement('details')
+ menu.className='options6500'
+ menu.innerHTML='<summary>Opções da letra</summary><div></div>'
+ const strip=el('.rail6500')
+ menu.lastChild.append(modes,sync)
+ menu.addEventListener('toggle',()=>{if(!menu.open)sync.open=false})
+ strip.append(el('.foot6500'),menu)
+ menu.addEventListener('click',e=>{
+  if(e.target.closest('.modes6500 button'))menu.open=false
+ })
+ d.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false})
+ d.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&menu.open){e.preventDefault();e.stopPropagation();menu.open=false}
+ },true)
+ let rows=[],parts=[],ix=-2,hold=0,shift=shift151(t),rate=scale6500(t),delay=delay6500()
+ let anchor,calibrating=false,loop=-1,timer,resumeTimer,stopped=false,force=false,word=-1
+ const valid=()=>!stopped&&d.open&&t===current&&deck===audio
+ const mediaTime=at=>(at-shift)/rate+delay
+ const now=()=> (deck.currentTime-delay)*rate+shift
+ const store=(key,value)=>{if(!privateM)try{localStorage.setItem(journalKey75(key),JSON.stringify(value))}catch{}}
+ const present=()=>{
+  stamp.textContent=(shift>0?'+':'')+shift.toFixed(2)+' s'+(rate===1?'':' · '+(100*rate).toFixed(2)+'%')
+  ix=-2;wake()
+ }
+ function save(){
+  store('shift:'+t.id,shift);store('speedLyrics:'+t.id,rate);present()
+ }
+ function adjust(n){shift=Math.max(-15,Math.min(15,Math.round((shift+n)*100)/100));save()}
+ const [minus,plus]=timing.querySelectorAll('button')
+ minus.onclick=()=>adjust(-.01);plus.onclick=()=>adjust(.01)
+ button(timing,'−0,1 s',()=>adjust(-.1))
+ button(timing,'+0,1 s',()=>adjust(.1))
+ button(timing,'Zerar',()=>{shift=0;rate=1;save()})
+ const output=document.createElement('label')
+ output.innerHTML='Atraso da saída / Bluetooth (ms) <input type="number" min="0" max="1500" step="10">'
+ timing.append(output)
+ const field=output.querySelector('input')
+ field.value=Math.round(delay*1000)
+ field.onchange=()=>{delay=Math.min(1500,Math.max(0,Number(field.value)||0))/1000;field.value=String(Math.round(delay*1000));store('outputDelay',delay);present()}
+ const follow=button(strip,'Seguir',()=>{hold=0;ix=-2;wake()})
+ follow.hidden=true
+ const hint=document.createElement('small')
+ hint.setAttribute('role','status');el('.rail6500').after(hint)
+ function calibrate(on){
+  calibrating=on;anchor=null;hold=0;loop=-1;repeat.textContent='Repetir'
+  modes.append(repeat)
+  if(on)strip.append(tune);else modes.prepend(tune)
+  tune.textContent=on?'Cancelar':'Sincronizar comigo'
+  hint.textContent=on?'Toque no verso ao ouvi-lo. Depois, repita em outro verso pelo menos 10 s adiante.':''
+  ix=-2;wake()
+ }
+ const tune=button(modes,'Sincronizar comigo',()=>calibrate(!calibrating))
+ const repeat=button(modes,'Repetir',()=>{
+  if(calibrating)return
+  if(loop>=0){loop=-1;modes.append(repeat);repeat.textContent='Repetir';wake();return}
+  if(ix<0)return toast('Aguarde o primeiro verso.')
+  loop=ix
+  while(loop>0&&ix-loop<3&&rows[loop][2]-rows[loop-1][2]<7)loop--
+  strip.append(repeat);repeat.textContent='Parar repetição'
+  seekMedia(Math.max(0,mediaTime(rows[loop][2])));wake()
+ })
+ function click(i){
+  if(calibrating){
+   if(deck.paused)return toast('Reproduza a faixa para marcar o verso.')
+   const x=deck.currentTime-delay,y=rows[i][2]
+   if(!anchor){anchor={x,y};hint.textContent='Primeiro ponto marcado. Toque em um verso mais adiante quando ele começar.';return}
+   if(x-anchor.x<10||y<=anchor.y)return toast('Escolha um verso mais adiante.')
+   const k=(y-anchor.y)/(x-anchor.x),s=anchor.y-k*anchor.x
+   if(Math.abs(k-1)>.06||Math.abs(s)>15)return toast('Precisamos de dois pontos mais próximos da gravação. Cancele e tente novamente.')
+   rate=k;shift=s;calibrate(false);save();toast(privateM?'Ajuste temporário aplicado.':'Sincronização salva neste aparelho.');return
+  }
+  if(loop>=0){loop=-1;modes.append(repeat);repeat.textContent='Repetir'}
+  hold=0;ix=-2;seekMedia(Math.max(0,mediaTime(rows[i][2])));wake()
+ }
+ const mode=(name,cls)=>{
+  const b=button(modes,name,()=>{
+   d.classList.toggle(cls)
+   b.setAttribute('aria-pressed',String(d.classList.contains(cls)))
+   ix=-2;wake()
+  })
+  b.setAttribute('aria-pressed',String(d.classList.contains(cls)))
+ }
+ mode('Imersão','wide6500');mode('TV','tv6500');mode('Noite','night6500')
+ const share=button(modes,'Cartão',async()=>{
+  if(!rows[ix]||!confirm('Use apenas um trecho que você tem autorização para compartilhar. Criar cartão?'))return
+  const c=document.createElement('canvas');c.width=1080;c.height=1080
+  const g=c.getContext('2d'),bg=g.createLinearGradient(0,0,1080,1080)
+  bg.addColorStop(0,'#442439');bg.addColorStop(1,'#100f1c');g.fillStyle=bg;g.fillRect(0,0,1080,1080)
+  if(img?.naturalWidth)try{g.drawImage(img,76,76,210,210)}catch{}
+  g.fillStyle='white';g.font='bold 42px system-ui';g.fillText(t.title,318,176,675);g.font='36px system-ui';g.fillText(t.artist||'',318,231,675)
+  g.font='bold 66px system-ui'
+  const words=plain6500(rows[ix][3]).slice(0,150).split(/\s+/)
+  let text='',y=437
+  for(const w of words){if(text&&g.measureText(text+' '+w).width>920){g.fillText(text,76,y,920);text='';y+=84}text+=(text?' ':'')+w}
+  if(y<960)g.fillText(text,76,y,920)
+  g.font='bold 30px system-ui';g.fillText('SYMPLES MUSIC',76,1006)
+  try{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='Symples-Music.png';a.click()}catch{toast('Não foi possível exportar a capa.')}
+ })
+ if(me?.owner&&onlineMode&&!privateM)button(timing,'Aplicar à biblioteca',async()=>{
+  if(!valid()||!confirm('Salvar os tempos ajustados como letra da biblioteca para todos os perfis? A compensação Bluetooth fica neste aparelho.'))return
+  const tag=n=>{const ms=Math.max(0,Math.round((n-shift)/rate*1000));return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')}
+  const words=rows.map(r=>'['+tag(r[2])+']'+r[3].replace(/<(\d+):([\d.]+)>/g,(_,m,s)=>'<'+tag(+m*60+Number(s)-r.delta)+'>')).join('\n')
+  try{
+   await call('import151',{id:t.id,words})
+   t.lyrics=words;lyricJobs151.delete(t);timelines600.delete(t)
+   if(valid()){shift=0;rate=1;save();stage(true);toast('Sincronização aplicada à biblioteca.')}
+  }catch{toast('Não foi possível aplicar o ajuste.')}
+ })
+ function pauseScroll(){
+  if(!rows.length)return
+  hold=Date.now()+4500;follow.hidden=false;clearTimeout(resumeTimer)
+  resumeTimer=setTimeout(()=>{if(valid()&&!calibrating){hold=0;ix=-2;wake()}},4510)
+ }
+ for(const ev of ['wheel','touchmove','keydown'])area.addEventListener(ev,pauseScroll,{passive:true})
+ function compact(message){
+  d.classList.add('missing6500')
+  d.classList.toggle('finding6500',message==='Buscando letra…')
+  area.tabIndex=-1;area.textContent=message
+ }
+ compact('Buscando letra…')
  lyrics151(t).then(({words='',kind,options=[]})=>{
-  if(!d.open)return
+  if(!valid())return
   rows=parse151(words)
-  d.dispatchEvent(new Event('refresh2500'))
-  sync.hidden=!rows.length
-  full.querySelector('small').textContent=kind==='manual'?'Biblioteca pessoal':words?'LRCLIB · '+(rows.length?'Sincronizada':'Texto'):''
-  if(!rows.length){
-   area.textContent=words||({instrumental:'Faixa instrumental',review:'Versão da gravação a confirmar.',offline:'Letra indisponível neste modo.',pending:'Consulta temporariamente indisponível.',incomplete:'Aguardando identificação da faixa.'}[kind]||'Letra ainda indisponível.')
-   if(kind==='review'&&me.owner&&!privateM)for(const option of options){
-    const button=document.createElement('button')
-    button.textContent=[option.title,option.album,fmt(option.seconds),option.sync?'Sincronizada':'Texto'].filter(Boolean).join(' · ')
-    button.onclick=async()=>{
+  if(!words.trim()){
+   compact(({instrumental:'Faixa instrumental.',review:'Aguardando confirmação da versão.',offline:'Letra indisponível offline.',pending:'Letra indisponível no momento.'}[kind]||'Letra indisponível para esta música.'))
+   for(const x of ['wide6500','tv6500','night6500'])d.classList.remove(x)
+   if(kind==='review'&&me.owner&&!privateM&&options.length){
+    const review=document.createElement('details')
+    review.innerHTML='<summary>Revisar versões da letra</summary>'
+    d.querySelector('.extras60').append(review)
+    for(const o of options)button(review,[o.title,o.album,fmt(o.seconds),o.sync?'Sincronizada':'Texto'].filter(Boolean).join(' · '),async()=>{
      if(!confirm('Usar esta versão para toda a biblioteca?'))return
-     button.disabled=true
      try{
-      const result=await call('lyrics151',{id:t.id,choice:option.id,duration:t.duration})
+      const result=await call('lyrics151',{id:t.id,choice:o.id,duration:t.duration})
       if(!result.words)throw Error()
-      lyricJobs151.delete(t)
-      if(current===t&&d.open)stage()
-     }catch{button.disabled=false;toast('Versão indisponível. Tente novamente.')}
-    }
-    area.append(button)
+      lyricJobs151.delete(t);timelines600.delete(t);if(valid())stage(true)
+     }catch{toast('Versão indisponível.')}
+    })
    }
-   line.textContent=words
    return
   }
-  area.replaceChildren(...rows.map(r=>{
-   const b=document.createElement('button');b.textContent=r[3].replace(/<\d+:\d+(?:\.\d+)?>/g,'')
-   b.onclick=()=>{seekMedia(Math.max(0,r[2]-shift));hold=0;ix=-2}
-   return b
+  d.classList.remove('missing6500','finding6500')
+  area.tabIndex=0
+  el('.foot6500 small').textContent=({manual:'Biblioteca',drive:'Drive',embedded:'Arquivo'}[kind]||'LRCLIB')+' · '+(rows.length?'Sincronizada':'Texto')
+  if(!rows.length){
+   follow.hidden=true
+   sync.hidden=tune.hidden=repeat.hidden=share.hidden=true
+   area.textContent=line.textContent=words;return
+  }
+  timelines600.set(t,rows)
+  area.replaceChildren(...rows.map((r,i)=>{
+   const b=document.createElement('button');parts.push(words6500(b,r));b.onclick=()=>click(i);return b
   }))
+  present()
  })
- return ()=>{
-  if(!rows.length)return
-  const time=audio.currentTime+shift
-  if(!d.classList.contains('words95')){expanded=false;renderWords50(line,rows,time);return}
-  let lo=0,hi=rows.length
-  while(lo<hi){const mid=(lo+hi)>>>1;if(rows[mid][2]<=time)lo=mid+1;else hi=mid}
-  const next=lo-1,resume=hold&&Date.now()>=hold
-  if(next===ix&&expanded&&!resume)return
-  if(resume)hold=0
-  expanded=true
-  area.querySelector('[aria-current]')?.removeAttribute('aria-current');ix=next
-  const el=area.children[ix]
-  if(!el){if(!hold)area.scrollTop=0;return}
-  el.setAttribute('aria-current','true')
-  if(!hold)globalThis.SymplesUI?.play(el,'fade')
-  if(!hold)area.scrollTo({top:el.offsetTop+el.clientHeight/2-area.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+ function draw(){
+  if(!valid()||document.hidden||!rows.length)return
+  const at=now(),next=index6500(rows,at)
+  let limit=rows[next+1]?.[2]??Infinity
+  if(loop>=0&&!deck.paused&&!deck.seeking){
+   const end=rows[loop+4]?.[2]??nowEnd()
+   if(at>=end-.025&&end-rows[loop][2]>.15){seekMedia(Math.max(0,mediaTime(rows[loop][2])));return}
+   limit=Math.min(limit,end-.02)
+  }
+  function nowEnd(){return (deck.duration-delay)*rate+shift}
+  if(!hold)follow.hidden=true
+  if(next!==ix||force){
+   const old=area.querySelector('[aria-current]')
+   old?.removeAttribute('aria-current')
+   old?.querySelector('.sing6500')?.classList.remove('sing6500')
+   ix=next;word=-1
+   const b=area.children[ix]
+   if(b){
+    b.setAttribute('aria-current','true')
+    if(!hold&&!calibrating&&!d.classList.contains('nextOpen152')){
+     const top=b.offsetTop+(b.clientHeight-area.clientHeight)/2
+     area.scrollTo({top,behavior:force||economical2500()||Math.abs(top-area.scrollTop)>area.clientHeight?'instant':'smooth'})
+    }
+   }else if(!hold)area.scrollTop=0
+   force=false
+  }
+  const upcoming=rows[ix+1]?.[2]
+  const gap=upcoming-(rows[ix]?.[2]??0)
+  if(gap>=5&&upcoming-at>3)limit=Math.min(limit,upcoming-3)
+  const cue=gap>=5&&upcoming-at<=3
+  if(dots.classList.contains('ready')!==cue)dots.classList.toggle('ready',cue)
+  const list=parts[ix]
+  if(list?.length){
+   let i=0
+   while(i+1<list.length&&list[i+1].at<=at)i++
+   if(list[i].at>at)i=-1
+   if(word!==i){list[word]?.node.classList.remove('sing6500');word=i;list[i]?.node.classList.add('sing6500')}
+   limit=Math.min(limit,list[i+1]?.at??Infinity)
+  }
+  return limit
  }
+ function wake(){
+  clearTimeout(timer)
+  const next=draw()
+  if(!Number.isFinite(next)||deck.paused||deck.seeking||deck.ended||deck.readyState<2||deck.playbackRate<=0)return
+  timer=setTimeout(wake,Math.max(5,(mediaTime(next)-deck.currentTime)*1000/deck.playbackRate))
+ }
+ function align(){force=true;wake()}
+ const events=['playing','pause','ended','seeked','seeking','ratechange','loadedmetadata','canplay']
+ for(const e of events)deck.addEventListener(e,align)
+ document.addEventListener('visibilitychange',align)
+ d.addEventListener('align6500',align)
+ window.addEventListener('pageshow',align);window.addEventListener('resize',align)
+ d.addEventListener('close',()=>{
+  stopped=true;clearTimeout(timer);clearTimeout(resumeTimer)
+  for(const e of events)deck.removeEventListener(e,align)
+  document.removeEventListener('visibilitychange',align)
+  window.removeEventListener('pageshow',align);window.removeEventListener('resize',align)
+ },{once:true})
+ return draw
 }
 
 function hero152(featured){
@@ -1783,6 +1968,7 @@ function layout152(d,t){
  const text=get('.libretto151')
  const switchTab=choice=>{
   d.classList.toggle('nextOpen152',choice!==lyrics)
+  if(choice===lyrics)d.dispatchEvent(new Event('align6500'))
   d.classList.toggle('art400',choice===artwork)
   list.hidden=choice!==upcoming
   for(const b of [lyrics,upcoming,artwork])b.setAttribute('aria-pressed',String(choice===b))
@@ -2683,7 +2869,7 @@ function transport600(){
 function lyricAt600(time){
  if(!current)return ''
  const rows=timelines600.get(current)||[]
- const at=time+shift151(current);return rows.findLast(r=>r[2]<=at)?.[3]||''
+ return plain6500(rows[index6500(rows,time6500(current,time))]?.[3]||'')
 }
 function loadTimeline600(t){
  if(!t||document.hidden||timelines600.has(t))return
@@ -3476,7 +3662,7 @@ async function act1200(a,v,b){
 }
 async function health1200(){
  const reg=await navigator.serviceWorker?.getRegistration()
- const list=[['Versão','6000.0'],['Vinyl',stats5000.mode],['Renderização',stats5000.fps?stats5000.fps+' FPS · '+stats5000.ms+' ms por quadro':'Sem medição'],['Primeira tela',stats5000.ready+' ms'],['Início do áudio',stats5000.audio?stats5000.audio+' ms':'Sem medição'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
+ const list=[['Versão','6500.0'],['Vinyl',stats5000.mode],['Renderização',stats5000.fps?stats5000.fps+' FPS · '+stats5000.ms+' ms por quadro':'Sem medição'],['Primeira tela',stats5000.ready+' ms'],['Início do áudio',stats5000.audio?stats5000.audio+' ms':'Sem medição'],['Energia',low2500?'Bateria baixa':economical2500()?'Efeitos reduzidos':'Normal'],['Sessão de áudio',interrupted2500?'Interrompida':navigator.audioSession?.state==='active'?'Ativa':audio.paused?'Pausada':'Reproduzindo'],['Atualização',reg?.waiting?'Pendente':reg?.active?'Ativa':'Sem registro'],['Saída',nativePlayback?'Direta':'Estúdio'],['Controles de mídia',navigator.mediaSession?'Disponíveis':'Indisponíveis'],['Rede',navigator.onLine?'Online':'Offline'],['Reserva',hot60.size+' / '+depth500()],['Recuperações',pocket500.restarts],['Esperas',pocket500.stalls],['Downloads',vault1200?.entries.length||'Bloqueados']]
  const d=modal('<h2>Diagnóstico e desempenho</h2><dl class="stats1200">'+list.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><details><summary>Eventos recentes</summary>'+(read700('faults')||[]).map(x=>'<p>'+new Date(x.at).toLocaleTimeString('pt-BR')+' · '+esc(x.label)+'</p>').join('')+'</details>'+row(btn('pocket500','Reprodução em segundo plano')+btn('repair1200','Reparar cache')+btn('device900','Downloads e armazenamento')))
 }
 let announced1200=0
@@ -4277,6 +4463,29 @@ function remote6000(){
  const status=d.querySelector('small'),body=d.querySelector('section')
  let timer,busy=false,pending,session,failures=0,last=''
  const valid=()=>d.open&&onlineMode&&!privateM&&profile?.id===owner&&!profile.kids
+ const lyric=document.createElement('p')
+ lyric.className='connectLyrics6500';status.after(lyric)
+ let remoteTimer,remoteTrack
+ d.addEventListener('close',()=>clearTimeout(remoteTimer),{once:true})
+ function remoteVerse(item,seconds,paused){
+  clearTimeout(remoteTimer)
+  if(remoteTrack!==item){remoteTrack=item;lyric.textContent=''}
+  const start=performance.now()
+  lyrics151(item).then(({words=''})=>{
+   if(!valid()||remoteTrack!==item)return
+   const rows=timelines600.get(item)||[]
+   const timed=rows.length?rows:parse151(words)
+   if(timed.length)timelines600.set(item,timed)
+   function advance(){
+    if(!valid()||document.hidden||remoteTrack!==item)return
+    const time=time6500(item,seconds+(paused?0:(performance.now()-start)/1000))
+    const i=index6500(timed,time)
+    lyric.textContent=timed.length?plain6500(timed[i]?.[3]||''):words?'Letra sem sincronização.':'Letra indisponível para esta música.'
+    if(!paused&&timed[i+1])remoteTimer=setTimeout(advance,Math.max(10,1000*(timed[i+1][2]-time)/scale6500(item)))
+   }
+   advance()
+  })
+ }
  function later(ms){clearTimeout(timer);if(valid())timer=setTimeout(refresh,ms)}
  async function refresh(){
   if(!valid()){d.close();return}
@@ -4303,6 +4512,7 @@ function remote6000(){
    }
    if(pending&&Date.now()-pending.at>16500){pending=null;toast('Sem confirmação. Confira o aparelho de origem.')}
    const seconds=data.seconds+(data.paused?0:data.age/1000)
+   remoteVerse(item,seconds,data.paused)
    const message=pending?'Aguardando confirmação…':data.label+' · '+(data.paused?'Em pausa':'Tocando')+' · '+fmt(seconds)+' / '+fmt(item.duration)
    if(status.textContent!==message)status.textContent=message
    if(confirmed)globalThis.SymplesUI?.signal(status,true)

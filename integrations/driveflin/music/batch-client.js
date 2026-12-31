@@ -12,7 +12,7 @@ async function analyse54(id,ticket){
    picture=c.toDataURL('image/jpeg',.78).split(',')[1]
   }
  }catch{}
- const info={picture,title:tags.title,artist:tags.artist,album:tags.album,year:tags.year,genre:tags.genre}
+ const info={embedded:tags.lyrics?.lyrics||tags.USLT?.data?.lyrics||tags.ULT?.data?.lyrics,picture,title:tags.title,artist:tags.artist,album:tags.album,year:tags.year,genre:tags.genre}
  try{
   const f=await fingerprint51({bytes:blob.size},blob)
   return {...info,duration:f.duration,fp:f.compressed}

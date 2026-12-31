@@ -1,5 +1,5 @@
 const info151="coalesce(nullif(json_extract(t.meta,'$.title'),''),t.title),coalesce(nullif(json_extract(t.meta,'$.artist'),''),t.artist),coalesce(json_extract(t.meta,'$.album'),t.album),cast(json_extract(t.meta,'$.duration') as integer),t.bytes"
-const source151="SELECT t.id,json_array("+info151+") sig,trim(coalesce(json_extract(t.meta,'$.lyrics'),'')) own,t.family FROM MusicTrack t"
+const source151="SELECT t.id,json_array("+info151+") sig,trim(coalesce(nullif(json_extract(t.meta,'$.lyrics'),''),json_extract(t.meta,'$.sideLyrics'),'')) own,t.family FROM MusicTrack t"
 const list151=" FROM ("+source151+") a LEFT JOIN Lyrics151 l ON a.id=l.id AND a.sig=l.sig LEFT JOIN Matches152 m ON m.id=a.id AND m.sig=a.sig "
 async function report151(db:D1Database){
  const rows=await db.prepare("SELECT CASE WHEN own<>'' THEN CASE WHEN own GLOB '*[[]*:*]*' THEN 'synced' ELSE 'plain' END ELSE coalesce(kind,'pending') END status,count(*) n,sum(coalesce(hits,0)) hits"+list151+"GROUP BY 1").all<any>()
@@ -77,7 +77,7 @@ function rank152(title:string,artist:string,album:string,duration:number,rows:an
   if(!exact&&short(row.trackName)!==short(title))continue
   const same=!!album&&clean(row.albumName)===clean(album)
   const score=(exact?60:34)+(same?24:0)+(row.hasSyncedLyrics?6:0)-gap*3
-  options.push({id:row.id,title:row.trackName,album:row.albumName,seconds:row.duration,sync:!!row.hasSyncedLyrics,score,safe:exact&&gap<=2})
+  options.push({id:row.id,title:row.trackName,album:row.albumName,seconds:row.duration,sync:!!row.hasSyncedLyrics,score,safe:exact&&gap<=2&&(!album||same||!/(ao vivo|live|remix|remaster|acoustic|acustic|edit|karaoke)/i.test(clean(album+' '+row.albumName)))})
  }
  return options.sort((x,y)=>y.score-x.score).slice(0,5)
 }

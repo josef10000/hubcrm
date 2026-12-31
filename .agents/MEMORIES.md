@@ -1511,3 +1511,5 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Symples Play 4 mantém o player em filmes.hubsymples.com.br. /media administra Google Drive e /media/vps preserva a ponte futura. Consulte integrations/driveflin/README.md para sessão, origem autorizada e testes.
 
 - Symples Play 6.0 usa uma barra sobreposta, perfis recuperáveis, editor em Mídia e decisão de sessão no Worker. Tag retorno-symples-play-4. Ver integrations/driveflin/README.md.
+
+- Symples Music 6500.0 · retorno pre-music-lyrics-6500. Letras no relógio de reprodução, Enhanced LRC, ajustes por faixa e saída. A varredura associa .lrc de mesmo nome na mesma pasta, sem ambiguidades. Ver integrations/driveflin/music/test-lyrics6500.mjs e test-lyrics151.mjs.

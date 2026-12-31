@@ -368,6 +368,7 @@
     for(const k of ['title','artist','album','genre','year','number','duration','release','lyrics','gain','total','film','composer','disc','tagScan','bpm','label','isrc','producer','rate','channels','albumArtist'])meta[k]=String(body.data?.[k]||'').trim().slice(0,k==='lyrics'?24000:180)
     if(action==='enrich'){
      const original=JSON.parse(row.meta)
+     if(typeof body.data?.embedded==='string'&&body.data.embedded.length<=24000)meta.embedded=body.data.embedded
      for(const k of ['lyrics','release','film'])delete meta[k]
      for(const k of Object.keys(meta))if(!meta[k])delete meta[k]
      await c.env.DB.batch([q("UPDATE MusicTrack SET meta=json_patch(?,meta) WHERE id=?",JSON.stringify(meta),track),touchCatalog()])

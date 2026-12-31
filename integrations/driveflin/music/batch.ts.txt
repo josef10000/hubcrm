@@ -65,6 +65,7 @@ const clean54=(s:any)=>String(s||'').replace(/\s*[(\[]?(?:(?:official )?(?:music
 const norm54=(s:any)=>clean54(s).normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'')
 async function identify54(env:any,t:any,a:any){
  const old=JSON.parse(t.meta),m:any={}
+ if(!old.embedded&&typeof a.embedded==='string'&&a.embedded.length<=24000)m.embedded=a.embedded
  const title=clean54(old.title||a.title||t.title),artist=String(old.artist||a.artist||t.artist||'').trim()
  const known=!!(artist&&title&&!/^(audio|track|faixa|musica|download)?[ _-]*\d+$/i.test(title))
  for(const k of ['artist','title','album','year','genre','duration'])if(a[k]&&!old[k])m[k]=String(a[k]).trim().slice(0,180)

@@ -7,8 +7,12 @@ export async function scanMusic(env:any, manual=false){
  const report:any={at,ok:false,count:0}
  try{
   const drive=new GoogleDrive(env)
-  const delta=await musicDelta({...env,CINEMA_INCREMENTAL:!manual},drive,at,report)
+  let pendingSidecars=false
+  const delta=await musicDelta({...env,CINEMA_INCREMENTAL:!manual&&(await q("SELECT Value FROM Config WHERE Key='MusicSide6500'").first('Value'))==='ready'},drive,at,report)
   if(!delta.skip){
+   // Only sidecars belonging to one file in the same directory are eligible.
+   const prior=new Map((await q("SELECT id,json_extract(meta,'$.sideVersion') ver FROM MusicTrack WHERE json_extract(meta,'$.sideVersion') IS NOT NULL").all()).results.map((r:any)=>[r.id,r.ver]))
+   let remaining=12
    const seen=new Set<string>(),folders=new Set<string>()
    let jobs:any[]=[]
    const flush=async()=>{if(jobs.length){await db.batch(jobs);jobs=[]}}
@@ -17,6 +21,17 @@ export async function scanMusic(env:any, manual=false){
     if(path.length>16||folders.size>=400)throw Error('Biblioteca extensa')
     folders.add(folder)
     const files=(await drive.listFolder(folder)).files
+    const stem=(name:string)=>name.normalize('NFC').toLowerCase().replace(/\.[^.]+$/,'')
+    const companions=new Map<string,any>(),names=new Set<string>()
+    for(const f of files){
+     if(f.shortcutDetails||!f.id)continue
+     const key=stem(f.name)
+     if(/\.lrc$/i.test(f.name))companions.set(key,companions.has(key)?null:f)
+     else if(/\.(mp3|flac|aac|m4a|ogg|wav|opus)$/i.test(f.name)){
+      if(names.has(key))companions.set(key,null)
+      names.add(key)
+     }
+    }
     const artwork=files.find((f:any)=>!f.shortcutDetails&&/^(cover|folder|front)\.(jpe?g|png|webp)$/i.test(f.name)&&Number(f.size)<=4000000)
     for(const file of files){
      if(!file.id||file.shortcutDetails)continue
@@ -29,6 +44,23 @@ export async function scanMusic(env:any, manual=false){
      const artist=parts.length>1?parts.shift():path.at(-2)||''
      const album=path.length>1?path.at(-1):''
      jobs.push(q("INSERT INTO MusicTrack(id,title,artist,album,bytes,ext,added,folder) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,artist=excluded.artist,album=excluded.album,bytes=excluded.bytes,ext=excluded.ext,folder=excluded.folder WHERE title!=excluded.title OR artist!=excluded.artist OR album!=excluded.album OR bytes!=excluded.bytes OR folder!=excluded.folder OR ext!=excluded.ext",file.id,parts.join(' - ')||file.name,artist,album,Number(file.size)||0,ext,at,path.join(' / ')))
+     const side=companions.get(stem(file.name))
+     if(side&&Number(side.size)>0&&Number(side.size)<=64000){
+      const version=[side.id,side.modifiedTime,side.size].join('/')
+      if(manual||prior.get(file.id)!==version){
+       if(!remaining)pendingSidecars=true
+       else try{
+        remaining--
+        const res=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(side.id)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+await drive.getAccessToken(),Range:'bytes=0-64000'},signal:AbortSignal.timeout(5000)})
+        if(!res.ok)throw Error('LRC')
+        const raw=await res.arrayBuffer()
+        if(raw.byteLength<=64000){
+         const text=new TextDecoder().decode(raw).trim()
+         if(text&&!text.includes('\0'))jobs.push(q("UPDATE MusicTrack SET meta=json_set(meta,'$.sideLyrics',?,'$.sideVersion',?) WHERE id=?",text,version,file.id))
+        }
+       }catch{pendingSidecars=true}
+      }
+     }else if(prior.has(file.id))jobs.push(q("UPDATE MusicTrack SET meta=json_remove(meta,'$.sideLyrics','$.sideVersion') WHERE id=?",file.id))
      if(artwork)jobs.push(q("UPDATE MusicTrack SET meta=json_set(meta,'$.folderArt',?) WHERE id=? AND json_extract(meta,'$.folderArt') IS NOT ?",artwork.id,file.id,artwork.id))
      else jobs.push(q("UPDATE MusicTrack SET meta=json_remove(meta,'$.folderArt') WHERE id=? AND json_extract(meta,'$.folderArt') IS NOT NULL",file.id))
      if(jobs.length>=50)await flush()
@@ -45,7 +77,8 @@ export async function scanMusic(env:any, manual=false){
    }
    await flush()
   }
-  await delta.commit()
+  await q("INSERT OR REPLACE INTO Config VALUES('MusicSide6500',?)",pendingSidecars?'pending':'ready').run()
+  if(!pendingSidecars)await delta.commit()
   report.count=await q('SELECT count(*) n FROM MusicTrack').first('n')
   report.ok=true
  }finally{

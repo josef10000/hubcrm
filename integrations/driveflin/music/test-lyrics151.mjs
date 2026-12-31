@@ -35,3 +35,20 @@ const suggestions=rank('Rigoletto: “La donna è mobile”','Jose','Outro',130,
 assert.equal(suggestions.length,2)
 assert.ok(suggestions[0].safe&&suggestions[0].score-suggestions[1].score>=10)
 assert.ok(!rank(candidate.trackName,'José','A',129,[candidate])[0].safe)
+
+const folder=[{id:'song',name:'Teste.mp3',size:42},{id:'side',name:'TESTE.LRC',size:22}]
+d1.batch=async jobs=>jobs.map(j=>j.run())
+const scan=Function('GoogleDrive','musicDelta','fetch',ts.transpile(src('sync.ts.txt'),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}).replaceAll('export ','')+';return scanMusic')(
+ class {async listFolder(){return {files:folder}} async getAccessToken(){return 'mock'}},
+ async()=>({skip:false,commit:async()=>{}}),async()=>new Response('[00:02.00]Teste'))
+const readSide=async()=>{
+ await scan({DB:d1})
+ return JSON.parse(db.prepare("SELECT meta FROM MusicTrack WHERE id='song'").get().meta).sideLyrics
+}
+assert.equal(await readSide(),'[00:02.00]Teste')
+folder.push({id:'duplicate',name:'teste.wav',size:100})
+assert.equal(await readSide(),undefined)
+folder.pop()
+assert.equal(await readSide(),'[00:02.00]Teste')
+folder.pop()
+assert.equal(await readSide(),undefined)

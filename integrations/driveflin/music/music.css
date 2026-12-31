@@ -1578,3 +1578,63 @@ dialog .transitionsMusic p{font-size:13px;opacity:.78;margin:8px 0 0}
 }
 body.hidden600 .cover img{animation-play-state:paused!important}
 body.eco600 .cover img{animation:none!important}
+
+/* Lyrics 6500 */
+dialog.stage.room152 .libretto151{margin:8px auto;min-width:0}
+.libretto151 .rail6500{display:flex;flex-direction:column-reverse;gap:3px}
+.libretto151 .modes6500,.foot6500{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.foot6500{justify-content:space-between;min-height:26px;color:#fff9}
+.modes6500 button,.timing151 button{border:0;border-radius:14px;background:#ffffff0b;font-size:.78rem;padding:7px 10px;min-height:36px}
+.modes6500 button[aria-pressed=true]{background:#fafafa;color:#17151b}
+.timing151 label{font-size:.8rem;display:flex;align-items:center;gap:8px}
+.timing151 input{width:80px}
+dialog.stage.room152 .verses151{scroll-padding-block:15%;padding-block:12px;mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+dialog.stage.room152 .verses151 button{line-height:1.28;letter-spacing:-.018em;padding-block:10px;font-weight:650;transition:color .12s ease;scale:1}
+dialog.stage.room152 .verses151 button[aria-current]{transition:none;color:white;text-shadow:0 2px 18px #ffffff24}
+dialog.stage.room152.contrast2000 .verses151 button[aria-current]{color:#111}
+dialog.stage .verses151 button.answer6500{text-align:right;transform-origin:right}
+.sing6500{color:#ffb899;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.17em}
+.contrast2000 .sing6500{color:#803510}
+.dots6500{visibility:hidden;letter-spacing:.25em}
+.dots6500.ready{visibility:visible;color:#ffbdab}
+@media(prefers-reduced-motion:no-preference){body:not(.eco600) .dots6500.ready{animation:cue6500 1s ease-in-out 3 alternate}}
+@keyframes cue6500{from{opacity:.45}to{opacity:1}}
+dialog.stage.room152.missing6500 .verses151{height:auto;min-height:0;padding:8px 0;font:400 .94rem/1.4 system-ui;text-align:center;color:#ffffffb8;mask-image:none}
+dialog.stage.room152.missing6500:not(.nextOpen152) .right152{flex:none;min-height:0;height:auto;align-self:center}
+dialog.stage.room152.missing6500 .libretto151{flex:none;min-height:0;margin:4px auto}
+.missing6500 .libretto151 :is(.rail6500,.foot6500),.libretto151 [hidden]{display:none!important}
+dialog.stage.room152.night6500{background:#000!important}
+.night6500 .right152{background:#070707}
+dialog.stage.room152:is(.wide6500,.tv6500):not(.nextOpen152):not(.missing6500){grid-template-columns:minmax(0,980px);gap:4px;padding-top:max(60px,env(safe-area-inset-top))}
+dialog.room152:is(.wide6500,.tv6500):not(.nextOpen152):not(.missing6500) .left152 :is(.deck60,.identity152,canvas){display:none!important}
+dialog.room152:is(.wide6500,.tv6500) .right152{background:transparent;border-color:transparent}
+dialog.stage.room152:is(.wide6500,.tv6500) .verses151{height:clamp(150px,calc(100dvh - 415px),74dvh);font-size:clamp(24px,3vw,42px)}
+dialog.stage.room152.tv6500 .verses151{font-size:clamp(32px,4.5vw,70px)}
+.connectLyrics6500{font-size:1.15rem;font-weight:600;text-wrap:balance}
+
+.libretto151 .rail6500{position:relative;display:flex;flex-flow:row wrap;align-items:center;gap:6px;justify-content:space-between;padding-block:2px}
+.rail6500 .foot6500{gap:8px;font-size:.85rem}
+.options6500{padding:0;margin:0;border:0;background:transparent}
+.options6500 summary,.rail6500>button{cursor:pointer;font-size:.8rem;color:#efedf3;list-style:none;border-radius:16px;background:#ffffff0a;padding:9px 12px}
+.options6500 summary::after{content:' ⌄'}
+.options6500[open] summary::after{content:' ⌃'}
+.options6500>div{position:absolute;right:0;top:100%;z-index:10;background:#211f28fa;padding:12px;width:min(100%,350px);box-shadow:0 15px 45px #0006;border:1px solid #ffffff1f;border-radius:18px;max-height: min(45dvh,360px);overflow:auto}
+.options6500 .sync600{margin:8px 0 0}
+.options6500 .sync600 summary{background:none}
+.rail6500 .modes6500{display:grid;grid-template-columns:1fr 1fr}
+.rail6500 .modes6500 button{min-height:44px}
+.libretto151 .rail6500:has(+small:not(:empty))+.verses151{margin-top:5px}
+dialog.room152.missing6500:not(.nextOpen152) .right152{flex:none}
+@media(max-width:780px) and (min-height:565px){
+ dialog.stage.room152.missing6500:not(.finding6500,.nextOpen152,.bed2250,.car120,.focus4000) .deck60{display:flex!important;width:min(calc(100dvh - 490px),76vw);margin:auto;flex:none}
+ dialog.stage.room152.missing6500:not(.finding6500,.nextOpen152) .identity152 .cover{display:none}
+}
+@media(max-width:780px){
+ dialog.stage.room152 .verses151{height:max(120px,calc(100dvh - 505px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ dialog.stage.room152.missing6500 .verses151{height:auto}
+}
+.stage .options6500 .timing151{flex-wrap:wrap;gap:6px}
+.stage .options6500 .timing151>*{flex-shrink:0;max-width:100%}
+.stage .options6500 .timing151 label{flex-wrap:wrap;justify-content:center}
+.stage .options6500 .timing151 output{min-width:62px;text-align:center;white-space:nowrap}
+.stage .options6500>div:has(.sync600[open]) .modes6500{display:none}

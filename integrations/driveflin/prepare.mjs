@@ -10,6 +10,7 @@ if (
 )
   throw Error("Revisão DriveFlin inesperada");
 const read = (p) => readFileSync(p, "utf8");
+writeFileSync("src/gdrive.ts",read("src/gdrive.ts").replace("size,createdTime,driveId","size,createdTime,modifiedTime,driveId"))
 let src = read("src/index.ts").replace("type Bindings = {","type Bindings = {\n  ID_ART?: R2Bucket;").replace("import { runSync }", "import { runSync,scanMusic,musicRoot }");
 if (!src.includes('hashPassword("admin"'))
   throw Error("Confira a versão ou use um clone limpo");

@@ -18,7 +18,7 @@ try{
  current=tracks[0];queue=tracks;pos=0;opts={vinyl:false}
  lyrics151=async()=>({words:'[00:01]Um\n[00:03]Dois',kind:'synced'})
  persist=async()=>{}
- Object.defineProperty(audio,'currentTime',{value:2.84,writable:true})
+ Object.defineProperty(audio,'currentTime',{value:3.005,writable:true})
  playerUI()
  })
  page.setDefaultTimeout(2500)
@@ -29,10 +29,13 @@ try{
  await page.evaluate(()=>{opts.vinyl=false;stage()})
  await page.waitForSelector('.verses151 [aria-current]')
  assert.equal(await page.innerText('.verses151 [aria-current]'),'Dois')
+ await page.click('.options6500 summary')
  await page.click('.sync600 summary')
  await page.click('[aria-label="Atrasar letra"]')
  await page.waitForFunction(()=>document.querySelector('.verses151 [aria-current]')?.textContent==='Um')
  await page.click('[aria-label="Adiantar letra"]')
+ await page.waitForFunction(()=>document.querySelector('.verses151 [aria-current]')?.textContent==='Dois')
+ await page.click('.options6500 summary')
  await page.click('dialog[open] [data-a=vinyl]')
  await page.waitForSelector('dialog.vinyl[open]')
  assert.equal(await page.locator('dialog[open] :is(#line,.libretto151,[data-a=words95],[data-a=font50])').count(),0)

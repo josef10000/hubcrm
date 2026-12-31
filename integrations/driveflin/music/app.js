@@ -558,7 +558,7 @@ async function begin(n,offset=0,fade=0){
  if(ctx&&continuous()&&!document.hidden&&standbyTrack?.song===queue[pos+1]&&standbyTrack?.deck?.readyState>=3&&!standbyTrack.deck?.error&&!d.seeking&&sleepTracks120!==1&&seconds>0&&left<=seconds&&left>0&&!d.paused&&repeat!==1&&(queue[n+1]||repeat===2)){if(sleepTracks120>1)sleepTracks120--;begin((pos+1)%queue.length,0,left)}
  }
  d.play().catch(()=>{if(seq===serial&&!d.error&&!pocket500.recovering){cancel500();toast('Toque em reproduzir para iniciar.')}})
- remember75();playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120','cinema6000','tv6000'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
+ remember75();playerUI();if(wasStage){bedNext2250=wasStage.includes('bed2250');stage();for(const c of ['frame75','car120','cinema6000','tv6000','night6500','wide6500','tv6500'])if(wasStage.includes(c)){const opened=$('.stage[open]');opened.classList.add(c);if(c==='car120')car500(opened)}}
  // Playback has already started. Visual transitions neither gate play() nor
  // move either audio element, including the native lock-screen path.
  if(motion?.enabled()&&departing!==t){
@@ -859,7 +859,7 @@ async function tags(t,auto=false,background=false){
  const pic=info.picture
  if(pic&&!art.has(t.id)&&!t.picture&&pic.data?.length<4000000&&/^image\/(png|jpeg|webp)$/.test(pic.format))art.set(t.id,URL.createObjectURL(new Blob([new Uint8Array(pic.data)],{type:pic.format})))
  if(pic&&pic.data?.length<4000000&&!t.picture&&art.has(t.id)&&me.owner)await saveArt50(t,new Blob([new Uint8Array(pic.data)],{type:pic.format}),false).catch(()=>{})
- const found={...t,bpm:info.TBPM?.data||t.bpm,isrc:info.TSRC?.data||t.isrc,label:info.TPUB?.data||t.label,albumArtist:info.TPE2?.data||t.albumArtist,tagScan:"1",composer:info.composer||info.TCOM?.data||t.composer,disc:info.disc||info.TPOS?.data||t.disc,title:info.title||t.title,album:info.album||t.album,artist:info.artist||t.artist,genre:info.genre||t.genre,year:info.year||t.year,number:parts[0],total:parts[1],gain:info.REPLAYGAIN_TRACK_GAIN?.data||t.gain}
+ const found={...t,embedded:info.lyrics?.lyrics||info.USLT?.data?.lyrics||info.ULT?.data?.lyrics||t.embedded,bpm:info.TBPM?.data||t.bpm,isrc:info.TSRC?.data||t.isrc,label:info.TPUB?.data||t.label,albumArtist:info.TPE2?.data||t.albumArtist,tagScan:"1",composer:info.composer||info.TCOM?.data||t.composer,disc:info.disc||info.TPOS?.data||t.disc,title:info.title||t.title,album:info.album||t.album,artist:info.artist||t.artist,genre:info.genre||t.genre,year:info.year||t.year,number:parts[0],total:parts[1],gain:info.REPLAYGAIN_TRACK_GAIN?.data||t.gain}
  if(!auto)return edit(t,found)
  if(!info.title)delete found.title;if(!info.artist)delete found.artist;if(!info.album)delete found.album
  if((!background&&current!==t)||!onlineMode||!me.owner)return
