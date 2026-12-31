@@ -1520,3 +1520,4 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 
 - Symples Evolution em /evolucao abre /evolution/index.html. Cofre local em IndexedDB com AES-GCM, sem sincronização. Atualizar versão do cache em public/evolution/sw.js a cada alteração. Teste com scripts/evo-test.mjs.
 - Evolution reúne diário de 14 dias, álbum e mapa corporal em public/evolution/atlas.js. Manter datas locais e fotos no cofre.
+- Evolution agora usa Symples ID individual via Play e Firestore privado no servidor. Nenhum novo registro local. IndexedDB apenas para migração opcional do cofre anterior. Manter verificação de perfil e revisão por gravação.

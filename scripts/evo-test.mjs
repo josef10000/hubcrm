@@ -19,15 +19,40 @@ try {
     console.log(d.message());
     d.accept();
   });
+  let rev = 0,
+    rows = [],
+    offline = false;
+  async function attach(page) {
+    let logged = false;
+    await page.route(
+      "**/api/system_handler?action=evolution",
+      async (route) => {
+        if (offline) return route.abort();
+        const { op, row, deleting, proof } = route.request().postDataJSON();
+        if (op === "login" && proof?.length === 48) logged = true;
+        if (!logged)
+          return route.fulfill({ status: 401, json: { error: "Entre" } });
+        if (op === "save") {
+          rows = rows.filter((r) => r.id !== row.id);
+          if (!deleting) rows.push(row);
+          rev++;
+        }
+        return route.fulfill({
+          json: { rows, history: [], space: "sample", rev },
+        });
+      },
+    );
+  }
+  await attach(p);
   await p.goto(process.argv[2] || "http://localhost:3098/evolution/index.html");
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
-  const enter = async (pwd) => {
-    for (const el of await p.locator("input[type=password]").all())
-      await el.fill(pwd);
-  };
-  await enter("teste-evolution");
-  await click("Criar cofre →");
+  async function enter(page) {
+    await page.getByLabel("Usuário").fill("teste.evolution");
+    await page.getByLabel("Senha").fill("teste-evolution");
+    await page.getByRole("button", { name: "Entrar com Symples ID" }).click();
+  }
+  await enter(p);
   await p.locator(".spark button").nth(12).click();
   await click("Escrever neste dia");
   await p.getByLabel("O que aconteceu").fill("Caminhei no parque");
@@ -108,26 +133,24 @@ try {
   await click("Hoje");
   await p.getByText("32", { exact: true }).waitFor();
   await click("Relatórios");
-  await click("Dados e backup");
-  const [d] = await Promise.all([
-    p.waitForEvent("download"),
-    click("Salvar backup protegido"),
-  ]);
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await p.context().setOffline(true);
+  assert.deepEqual(
+    await p.evaluate(async () => [
+      localStorage.length,
+      sessionStorage.length,
+      (await indexedDB.databases()).length,
+    ]),
+    [0, 0, 0],
+  );
+  const second = await browser.newPage({ ignoreHTTPSErrors: true });
+  await attach(second);
+  await second.goto(p.url());
+  await enter(second);
+  await second.getByText("32", { exact: true }).waitFor({ timeout: 5000 });
+  offline = true;
   await p.reload();
-  await enter("teste-incorreto");
-  await click("Desbloquear →");
-  await p.getByText(/Confira a senha/).waitFor();
-  await enter("teste-evolution");
-  await click("Desbloquear →");
-  await p.getByText("32", { exact: true }).waitFor();
-  await p.reload();
-  await enter("teste-evolution");
-  await p.locator("input[type=file]").setInputFiles(await d.path());
-  await click("Desbloquear →");
-  await p.setViewportSize({ width: 1440, height: 900 });
-  await p.getByText("32", { exact: true }).waitFor();
+  await p.getByText(/Conecte-se à internet/).waitFor();
+  assert.equal(await p.locator(".memory").count(), 0);
   assert.deepEqual(errors, []);
   console.log("OK");
 } finally {

@@ -2,7 +2,7 @@ import { atlas, journal, syncDate } from "./atlas.js";
 import { reading } from "./reading.js";
 import { health } from "./health.js";
 import { shop } from "./shop.js";
-import { current, unlock, write } from "./vault.js";
+import { api, load, login, write, changed } from "./cloud.js";
 const main = document.querySelector("main"),
   modal = document.querySelector("dialog"),
   intro = document.querySelector("#intro");
@@ -26,8 +26,7 @@ let state,
   view = "hoje",
   date = day(),
   period = 30,
-  busy = false,
-  timer;
+  busy = false;
 const actions = [];
 function action(label, fn, cls = "") {
   return (
@@ -49,57 +48,141 @@ document.onclick = async (e) => {
       alert(err.message);
     }
 };
-function reset() {
-  clearTimeout(timer);
-  if (state) timer = setTimeout(() => location.reload(), 900000);
-}
-for (const t of ["pointerdown", "keydown", "scroll"])
-  addEventListener(t, reset);
-const existing = await current().catch(() => undefined);
-main.innerHTML =
-  '<div class="gate">' +
-  brand +
-  "<small>ESPAÇO PESSOAL</small><h1>" +
-  (existing ? "Boas-vindas de volta" : "Sua evolução começa aqui.") +
-  '</h1><p>Seu diário, suas leituras e suas metas ficam criptografados neste navegador. Faça backups antes de trocar de aparelho ou limpar os dados.</p><form><label>Senha do cofre<input type=password minlength=10 required autocomplete="' +
-  (existing ? "current" : "new") +
-  '-password" placeholder="Mínimo de 10 caracteres"></label>' +
-  (existing
-    ? ""
-    : "<label>Confirmar senha<input type=password required autocomplete=new-password></label><p>Guarde a senha. Não há recuperação.</p>") +
-  "<button class=primary>" +
-  (existing ? "Desbloquear" : "Criar cofre") +
-  ' →</button><p role=alert></p><details><summary>Restaurar backup protegido</summary><p>Use a senha original nos campos acima e escolha o arquivo.</p><input type=file accept=".json"></details></form><a href="/">Voltar ao Hub Central</a></div>';
-main.querySelector("form").onsubmit = async (e) => {
-  e.preventDefault();
-  if (busy) return;
-  const f = e.target,
-    [p, q] = f.querySelectorAll("[type=password]"),
-    file = f.querySelector("[type=file]").files[0],
-    err = f.querySelector("[role=alert]");
-  if (q && q.value !== p.value) {
-    err.textContent = "As senhas precisam ser iguais.";
-    return;
-  }
-  if (
-    file &&
-    existing &&
-    !confirm("Substituir todos os registros locais pelo backup?")
-  )
-    return;
-  busy = true;
+let refreshing = false;
+async function start() {
+  main.innerHTML =
+    "<div class=gate>" + brand + "<p>Conectando ao Symples ID…</p></div>";
   try {
-    if (!existing && (await current())) throw Error();
-    state = await unlock(p.value, file && JSON.parse(await file.text()));
-    reset();
+    state = await load();
     render();
-  } catch {
-    err.textContent =
-      "Confira a senha, o backup e a permissão de armazenamento.";
-  } finally {
-    busy = false;
+  } catch (error) {
+    main.innerHTML =
+      "<div class=gate>" +
+      brand +
+      "<small>CONTA PESSOAL</small><h1>Symples ID</h1>" +
+      (error.status === 401
+        ? "<p>Use o usuário e a senha do Symples ID do Play e do Music. Seus registros ficam no Firestore.</p><form><label>Usuário<input name=user required autocapitalize=none autocomplete=username maxlength=32></label><label>Senha<input name=pass required minlength=10 type=password autocomplete=current-password></label><button class=primary>Entrar com Symples ID</button><p role=alert></p></form>"
+        : "<p>Conecte-se à internet para abrir seus dados.</p><button>Reconectar</button>") +
+      '<a href="/">Hub Central</a></div>';
+    const f = main.querySelector("form");
+    if (!f) {
+      main.querySelector("button").onclick = start;
+      return;
+    }
+    f.onsubmit = async (event) => {
+      event.preventDefault();
+      const btn = f.querySelector("button");
+      btn.disabled = true;
+      try {
+        await login(f.user.value.trim().toLowerCase(), f.pass.value);
+        await start();
+      } catch (err) {
+        f.querySelector("[role=alert]").textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        f.pass.value = "";
+      }
+    };
   }
-};
+}
+async function refresh() {
+  if (!state || busy || modal.open || refreshing || document.hidden) return;
+  refreshing = true;
+  try {
+    if ((await changed()) && !busy && !modal.open) {
+      location.reload();
+    } else document.querySelector("#syncNotice")?.remove();
+  } catch {
+    if (!document.querySelector("#syncNotice"))
+      main.insertAdjacentHTML(
+        "afterbegin",
+        "<p id=syncNotice>Conexão interrompida. Aguarde a reconexão para salvar.</p>",
+      );
+  } finally {
+    refreshing = false;
+  }
+}
+setInterval(refresh, 60000);
+document.addEventListener("visibilitychange", refresh);
+addEventListener("online", refresh);
+addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+async function logout() {
+  if (!confirm("Sair do Evolution neste dispositivo?")) return;
+  await api("logout");
+  location.reload();
+}
+async function migrate() {
+  modal.innerHTML =
+    '<form><h2>Migrar cofre anterior</h2><p>Use a senha antiga neste aparelho ou selecione seu backup protegido. O envio ao Symples ID atual só ocorre após confirmação. Registros diferentes com o mesmo identificador interrompem a migração.</p><label>Senha antiga<input type=password required></label><input type=file accept=".json"><p role=alert></p><button class=primary>Verificar</button><button type=button>Cancelar</button></form>';
+  modal.showModal();
+  const f = modal.querySelector("form");
+  f.querySelector("[type=button]").onclick = () => modal.close();
+  f.onsubmit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    const status = f.querySelector("[role=alert]");
+    try {
+      const file = f.querySelector("[type=file]").files[0];
+      const { legacy } = await import("./vault.js");
+      const data = await legacy(
+        f.querySelector("[type=password]").value,
+        file && JSON.parse(await file.text()),
+      );
+      const before = await load();
+      const byId = new Map(before.rows.map((x) => [x.id, x]));
+      if (
+        data.rows.some(
+          (x) =>
+            byId.has(x.id) &&
+            JSON.stringify(byId.get(x.id)) !== JSON.stringify(x),
+        )
+      )
+        throw Error(
+          "Há diferenças em registros existentes. O cofre original foi preservado.",
+        );
+      const pending = data.rows.filter((x) => !byId.has(x.id));
+      if (
+        pending.length &&
+        !confirm(
+          "Enviar " +
+            pending.length +
+            " registros e suas fotos para esta conta?",
+        )
+      )
+        return;
+      let i = 0;
+      for (const row of pending) {
+        status.textContent = "Enviando " + ++i + " de " + pending.length;
+        await write(row);
+      }
+      state = await load();
+      const verified = new Map(
+        state.rows.map((r) => [r.id, JSON.stringify(r)]),
+      );
+      if (!data.rows.every((x) => verified.get(x.id) === JSON.stringify(x)))
+        throw Error("Verificação incompleta. Cofre preservado.");
+      alert(
+        "Registros e fotos conferidos. O histórico antigo de edições permanece apenas no cofre original.",
+      );
+      if (
+        !file &&
+        confirm(
+          "Apagar o cofre antigo deste navegador, incluindo o histórico de edições anterior?",
+        )
+      )
+        indexedDB.deleteDatabase("evolution-v1");
+      modal.close();
+      render();
+    } catch (err) {
+      status.textContent = err.message || "Confira a senha e a conexão.";
+    } finally {
+      busy = false;
+    }
+  };
+}
 async function save(item, deleting = false) {
   if (busy) throw Error("Aguarde a gravação anterior.");
   busy = true;
@@ -128,7 +211,7 @@ async function save(item, deleting = false) {
         ...state.history,
       ].slice(0, 500),
     };
-    await write(next);
+    await write(row, deleting);
     state = next;
     if (view === "hoje" && row.type === "diario" && !deleting) {
       date = row.date;
@@ -141,7 +224,7 @@ async function save(item, deleting = false) {
   }
 }
 function remove(x) {
-  if (confirm("Excluir este registro do cofre?")) return save(x, true);
+  if (confirm("Excluir este registro da nuvem?")) return save(x, true);
 }
 function photo(x) {
   return /^data:image\/jpeg;base64,/.test(x.photo)
@@ -158,7 +241,11 @@ async function resize(file) {
   canvas.height = bitmap.height * scale;
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
+  for (const quality of [0.82, 0.7, 0.55, 0.4]) {
+    const image = canvas.toDataURL("image/jpeg", quality);
+    if (image.length < 860000) return image;
+  }
+  throw Error("Escolha uma foto menor.");
 }
 function form(title, type, fields, old = {}, validate = () => null) {
   const list = [
@@ -313,7 +400,7 @@ const groups = [
       resumo: "Panorama",
       retrospectiva: "Retrospectiva",
       historico: "Histórico",
-      backup: "Dados e backup",
+      backup: "Dados na nuvem",
     },
   ],
 ];
@@ -333,12 +420,8 @@ function download(data, name) {
 }
 function backup() {
   return (
-    "<h1>Seus dados</h1><p>O cofre existe somente neste navegador. Guarde o arquivo protegido e a senha separadamente. Para recuperar os dados, bloqueie o cofre e escolha Restaurar backup.</p>" +
-    action(
-      "Salvar backup protegido",
-      async () => download(JSON.stringify(await current()), "cofre.json"),
-      "primary",
-    ) +
+    "<h1>Dados na nuvem</h1><p>Os registros e as fotos ficam no Firestore e acompanham seu Symples ID. A conexão é necessária para ler e salvar. Use a migração apenas se tiver um cofre da versão antiga.</p>" +
+    action("Migrar cofre anterior", migrate, "primary") +
     "<h2>Exportar sem proteção</h2><p>O JSON inclui as fotos. O CSV reúne os campos de texto e números.</p>" +
     ["JSON", "CSV"]
       .map((fmt) =>
@@ -604,7 +687,7 @@ function render() {
     "<header>" +
     brand +
     '<div><a href="/">Hub Central</a>' +
-    action("Bloquear", () => location.reload()) +
+    action("Sair", logout) +
     "</div></header><nav>" +
     groups
       .map(([name, links]) =>
@@ -695,3 +778,5 @@ function compare(items) {
       .join("")
   );
 }
+
+start();

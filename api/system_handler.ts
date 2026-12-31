@@ -15,6 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (action) {
+      case 'evolution': return (await import('./_handlers/evolution.js')).default(req,res);
       case 'media-owner': {
         res.setHeader('Cache-Control','private, no-store');
         if(req.method!=='POST')return res.status(405).end();
