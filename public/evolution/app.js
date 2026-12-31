@@ -85,14 +85,27 @@ async function start() {
     };
   }
 }
-async function refresh() {
+async function refresh(manual = false) {
   if (!state || busy || modal.open || refreshing || document.hidden) return;
   refreshing = true;
   try {
-    if ((await changed()) && !busy && !modal.open) {
-      location.reload();
-    } else document.querySelector("#syncNotice")?.remove();
+    if (await changed()) {
+      const fresh = await load(() => !busy && !modal.open);
+      if (!fresh) return;
+      state = fresh;
+      render();
+    }
+    document.querySelector("#syncNotice")?.remove();
+    if (manual === true) {
+      const status = document.createElement("p");
+      status.id = "syncNotice";
+      status.role = "status";
+      status.textContent = "Atualizado às " + clock();
+      main.querySelector("header").after(status);
+      setTimeout(() => status.remove(), 3000);
+    }
   } catch {
+    document.querySelector("#syncNotice")?.remove();
     if (!document.querySelector("#syncNotice"))
       main.insertAdjacentHTML(
         "afterbegin",
@@ -132,6 +145,7 @@ async function migrate() {
         file && JSON.parse(await file.text()),
       );
       const before = await load();
+      state = before;
       const byId = new Map(before.rows.map((x) => [x.id, x]));
       if (
         data.rows.some(
@@ -687,6 +701,7 @@ function render() {
     "<header>" +
     brand +
     '<div><a href="/">Hub Central</a>' +
+    action("Sincronizar", () => refresh(true)) +
     action("Sair", logout) +
     "</div></header><nav>" +
     groups

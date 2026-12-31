@@ -147,6 +147,36 @@ try {
   await second.goto(p.url());
   await enter(second);
   await second.getByText("32", { exact: true }).waitFor({ timeout: 5000 });
+  await second.getByRole("button", { name: "Fotos", exact: true }).click();
+  const imgs = second.locator(".album img");
+  await imgs.first().waitFor();
+  assert.equal(await imgs.count(), 3);
+  for (const img of await imgs.all()) {
+    const src = await img.getAttribute("src");
+    assert(rows.some((x) => x.photo === src));
+    assert(
+      await img.evaluate(async (el) => {
+        await el.decode();
+        return el.naturalWidth > 0;
+      }),
+    );
+  }
+  await second.locator(".sub").getByRole("button", { name: "Diário", exact: true }).click();
+  await second
+    .getByText("Caminhei no parque", { exact: true })
+    .waitFor({ timeout: 5000 });
+  await second
+    .getByRole("button", { name: "Linha do tempo", exact: true })
+    .click();
+  await second.getByRole("button", { name: "+ 250 ml", exact: true }).click();
+  await second.getByText("500", { exact: true }).waitFor({ timeout: 5000 });
+  await click("Hoje");
+  await click("Sincronizar");
+  await p.getByText("500", { exact: true }).waitFor();
+  await click("+ 250 ml");
+  await p.getByText("750", { exact: true }).waitFor();
+  await second.evaluate(() => window.dispatchEvent(new Event("online")));
+  await second.getByText("750", { exact: true }).waitFor({ timeout: 5000 });
   offline = true;
   await p.reload();
   await p.getByText(/Conecte-se à internet/).waitFor();

@@ -43,20 +43,27 @@ export async function login(user, password) {
   ).join("");
   return api("login", { login: user, proof });
 }
-export async function load() {
+export async function load(accept = () => true) {
+  const previous = rev;
   const first = await api("load");
   if (space && space !== first.space) {
     location.reload();
     throw Error("Conta alterada.");
   }
-  space = first.space;
-  rev = first.rev;
+
   let after = first.after;
   while (after) {
-    const page = await api("load", { after });
+    const page = await api("load", {
+      after,
+      space: first.space,
+      rev: first.rev,
+    });
     first.rows.push(...page.rows);
     after = page.after;
   }
+  if (previous !== rev || !accept()) return null;
+  space = first.space;
+  rev = first.rev;
   return { rows: first.rows, history: first.history };
 }
 export async function write(row, deleting = false) {
