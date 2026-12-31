@@ -488,7 +488,8 @@ function home(rows) {
       .join("") +
     "</div>" +
     (report
-      ? "<h2>Registros por dia</h2><div class=chart>" +
+      ? compare(items) +
+        "<h2>Registros por dia</h2><div class=chart>" +
         counts
           .map(
             (n, i) =>
@@ -602,4 +603,56 @@ function render() {
     const b = n.querySelector(".active,.selected");
     n.scrollLeft = b.offsetLeft - n.offsetLeft - 50;
   });
+}
+function compare(items) {
+  const byDay = new Map();
+  for (const x of items) {
+    if (!byDay.has(x.date)) byDay.set(x.date, {});
+    const d = byDay.get(x.date);
+    if (x.type === "treino") d.treino = true;
+    if (x.type === "sono" && x.minutos) d.sono = (d.sono || 0) + x.minutos;
+    if (x.type === "leitura" && x.minutos)
+      d.leitura = (d.leitura || 0) + x.minutos;
+    if (x.type === "alimentacao" && x.kcal !== "" && x.kcal != null)
+      d.kcal =
+        (d.kcal || 0) +
+        (x.kcal * x.quantidade) / (x.base === "100 g" ? 100 : 1);
+  }
+  const days = [...byDay.values()];
+  function avg(key, filter = () => true) {
+    const known = days.filter((d) => filter(d) && Number.isFinite(d[key]));
+    if (!known.length) return "—";
+    return (
+      (
+        known.reduce((n, d) => n + d[key], 0) /
+        known.length /
+        (key === "sono" ? 60 : 1)
+      ).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) +
+      " · " +
+      known.length +
+      " d"
+    );
+  }
+  const weights = items.filter((x) => x.type === "corpo" && x.peso > 0);
+  const entries = [
+    ["Sono em dias com treino (h)", avg("sono", (d) => d.treino)],
+    ["Sono sem treino registrado (h)", avg("sono", (d) => !d.treino)],
+    ["Leitura por dia com duração (min)", avg("leitura")],
+    ["Energia registrada por dia (kcal)", avg("kcal")],
+    [
+      "Peso inicial → final (kg)",
+      weights.length > 1
+        ? Number(weights.at(-1).peso) + " → " + Number(weights[0].peso)
+        : "—",
+    ],
+  ];
+  return (
+    "<h2>Hábitos e corpo</h2><p>Médias dos dias com dados e número de dias usados. Registros parciais podem alterar as médias. A comparação usa a data informada e não indica causa.</p>" +
+    entries
+      .map(
+        ([label, value]) =>
+          "<div class=row>" + label + "<b>" + value + "</b></div>",
+      )
+      .join("")
+  );
 }

@@ -40,7 +40,6 @@ export function reading({
   remove,
   save,
   photo,
-  go,
 }) {
   const type = (key) => rows.filter((r) => r.type === key).sort(byRecent);
   const books = type("livro");
@@ -197,15 +196,6 @@ export function reading({
         return null;
       },
     );
-  const nav = actions(
-    ...[
-      ["livros", "Biblioteca"],
-      ["leitura", "Sessões"],
-      ["conhecimento", "Conhecimento"],
-    ]
-      .filter(([id]) => id !== view)
-      .map(([id, label]) => action(label, () => go(id))),
-  );
   const inMonth = new Intl.DateTimeFormat("pt-BR", {
     month: "long",
     year: "numeric",
@@ -271,7 +261,6 @@ export function reading({
       })
       .join("");
     return (
-      nav +
       stats +
       heading("Diário de leitura") +
       actions(start) +
@@ -313,7 +302,6 @@ export function reading({
     for (const n of notes)
       if (n.tema) topics.set(n.tema, (topics.get(n.tema) || 0) + 1);
     return (
-      nav +
       '<div class="metrics">' +
       metric("Em revisão", notes.filter(due).length) +
       metric("Aplicados", notes.filter((n) => n.estado === "Aplicado").length) +
@@ -383,7 +371,6 @@ export function reading({
     );
   }
   return (
-    nav +
     stats +
     heading("Minha estante") +
     actions(
