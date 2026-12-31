@@ -14,11 +14,11 @@ async function moving(host, kind) {
     const root=el.shadowRoot
     const read=()=>{
       if(kind==='music')return [...root.querySelectorAll('.bar')].map(p=>p.getTotalLength())
-      if(kind==='hub')return [...root.querySelectorAll('.satellite')].map(c=>c.cy.animVal.value)
+      if(kind==='hub')return [...root.querySelectorAll('.satellite')].map(c=>getComputedStyle(c).transform)
       return ['.sun','.ember'].map(s=>getComputedStyle(root.querySelector(s)).transform)
     }
     const values=[read()]
-    for(let i=0;i<5;i++){
+    for(let i=0;i<14;i++){
       await new Promise(resolve=>setTimeout(resolve,90))
       values.push(read())
     }
@@ -37,15 +37,26 @@ try {
     const html=read(file).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'')
     assert.ok(html.includes('data-brand="'+kind+'"'))
     assert.doesNotMatch(html,/class="(splash900|boot)"/)
-    const body=withMotion(html)
+    const body=withMotion(html).replace(/(<\/body>\s*)?<\/html>/,'<script src="/pending.js"></script></body></html>')
+    let resume
+    const download=new Promise(done=>{resume=done})
     assert.ok(body.indexOf('function equalizer')<body.indexOf(kind==='hub'?'<div id="root"':'<main'))
-    await page.route('**/*',r=>r.request().resourceType()==='document'?
-      r.fulfill({contentType:'text/html',body,headers:{'Content-Security-Policy':"script-src 'self' "+motionSource}}):r.abort())
+    await page.route('**/*',async r=>{
+      if(r.request().url().endsWith('/pending.js')){
+        await download
+        return r.fulfill({contentType:'text/javascript',body:'void 0'})
+      }
+      if(r.request().resourceType()!=='document')return r.abort()
+      return r.fulfill({contentType:'text/html',body,headers:{'Content-Security-Policy':"script-src 'self' "+motionSource}})
+    })
     const ready=()=>page.evaluate(()=>{document.querySelector('main,#root').innerHTML='<section>Início</section>'})
     const host=page.locator('symples-motion')
-    await page.goto('https://local.test/')
+    await page.goto('https://local.test/',{waitUntil:'commit'})
     await host.waitFor({timeout:2000})
     await moving(host,kind)
+    assert.equal(await page.evaluate(()=>document.readyState),'loading')
+    resume()
+    await page.waitForLoadState()
     if(process.env.MOTION_SHOTS)await page.screenshot({path:'/tmp/'+kind+'kinetic.png'})
     await page.waitForTimeout(2600)
     assert.equal(await host.evaluate(el=>getComputedStyle(el).opacity),'1')

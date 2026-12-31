@@ -32,8 +32,8 @@
   const colors = play ? ['#ff4c39','#ffae63','#ffdd9c'] : music ? ['#ec3c86','#ab68ff','#ff9969'] : ['#ff930b','#00b6cb','#fddf77']
   const host = document.createElement('symples-motion')
   const root = host.attachShadow({mode:'open'})
-  // A short, looping phrase. Each column holds the actual top/bottom of one
-  // capsule. Moving the path endpoints preserves the round ends at every beat.
+  // Use the CSS timeline: SVG <animate> starts only after window.load in
+  // Chromium. Keep each capsule's width and end radius constant as it moves.
   function equalizer(){
     const notes = [
       [[58,80],[39,93],[22,106],[32,85],[48,66]],
@@ -46,15 +46,17 @@
       [[53,79],[48,86],[36,91],[52,70],[36,79]],
       [[58,80],[39,93],[22,106],[32,85],[48,66]]
     ]
-    const beat = 'dur="2.08s" repeatCount="indefinite" calcMode="spline" keySplines="'+
-      notes.slice(1).map(()=>'.33 0 .22 1').join(';')+'"'
+    const columns=notes[0].map(([top,bottom],i)=>{
+      const frames=notes.map((frame,j)=>{
+        const [a,b]=frame[i]
+        return (j*100/(notes.length-1))+'%{y:'+(a-6.5)+'px;height:'+(b-a+13)+'px}'
+      })
+      return '<style>@keyframes beat'+i+'{'+frames.join('')+'}</style>'+
+        '<rect class="bar" x="'+(17.5+i*20)+'" y="'+(top-6.5)+'" width="13" height="'+(bottom-top+13)+'" rx="6.5" style="animation-name:beat'+i+'"/>'
+    })
     return '<svg viewBox="0 0 128 128"><defs><linearGradient id="ink" x1="16" y1="20" x2="105" y2="110" gradientUnits="userSpaceOnUse">'+
       '<stop stop-color="#ffdb85"/><stop offset=".45" stop-color="#ff646a"/><stop offset="1" stop-color="#bf6dff"/></linearGradient></defs>'+
-      '<g fill="none" stroke-linecap="round" stroke-width="13" stroke="url(#ink)">'+
-      notes[0].map((_,i)=>{
-        const paths=notes.map(frame=>'M'+(24+i*20)+' '+frame[i][0]+' V'+frame[i][1])
-        return '<path class="bar" d="'+paths[0]+'"><animate attributeName="d" '+beat+' values="'+paths.join(';')+'"/></path>'
-      }).join('')+'</g></svg>'
+      '<g fill="url(#ink)">'+columns.join('')+'</g></svg>'
   }
 
   // The eight spokes turn by two positions per cycle. The radial wave reaches
@@ -67,16 +69,15 @@
         '<stop offset=".28" stop-color="'+color+'"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient>'
     }).join('')
     const spokes=tips.map((_,i)=>{
-      const wave='dur="2.2s" begin="'+(i*.095).toFixed(3)+'s" repeatCount="indefinite" keyTimes="0;.13;.275;.4;1" calcMode="spline" keySplines=".5 0 .6 1;.15 0 .26 1;.4 0 .3 1;0 0 1 1"'
-      return '<g transform="rotate('+45*i+' 48 48)">'+
-        '<line x1="48" x2="48" y1="33" y2="10" stroke="white" stroke-width="6.3"><animate attributeName="y2" values="10;21;8;10;10" '+wave+'/></line>'+
-        '<circle class="satellite" cx="48" cy="10" r="7.5"><animate attributeName="cy" values="10;21;8;10;10" '+wave+'/></circle></g>'
+      return '<g transform="rotate('+45*i+' 48 48)" style="--delay:'+(i*95)+'ms">'+
+        '<line class="arm" x1="48" x2="48" y1="33" y2="10" stroke="white" stroke-width="6.3"/>'+
+        '<circle class="satellite" cx="48" cy="10" r="7.5"/></g>'
     }).join('')
     return '<svg viewBox="0 0 96 96"><defs><linearGradient id="ring" x1="26" y1="35" x2="68" y2="60" gradientUnits="userSpaceOnUse">'+
       '<stop stop-color="#ff9a09"/><stop offset=".36" stop-color="#f5c526"/><stop offset=".69" stop-color="#81bc57"/><stop offset="1" stop-color="#11a99b"/></linearGradient>'+
       patches+'<mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">'+
       '<circle cx="48" cy="48" r="15" stroke="white" stroke-width="5.5" fill="none"/>'+
-      '<g fill="white" class="orbit"><animateTransform attributeName="transform" type="rotate" values="0 48 48;66 48 48;90 48 48" keyTimes="0;.46;1" dur="2.2s" calcMode="spline" keySplines=".35 0 .25 .9;.24 .42 .4 1" repeatCount="indefinite"/>'+
+      '<g fill="white" class="orbit">'+
       spokes+'</g></mask></defs><g mask="url(#shape)"><rect width="96" height="96" fill="url(#ring)"/>'+
       tips.map((_,i)=>'<rect width="96" height="96" fill="url(#tip'+i+')"/>').join('')+'</g></svg>'
   }
@@ -93,12 +94,11 @@
     return '<div class="fold">'+faces.map(([id,d,axis,a,b,c,edge],i)=>
       '<svg class="'+id+'" viewBox="0 0 96 96"><defs><linearGradient id="'+id+'" '+axis+' gradientUnits="userSpaceOnUse">'+
       '<stop stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>'+
-      '<linearGradient id="light-'+id+'" x1="-90" x2="-25" y1="0" y2="24" gradientUnits="userSpaceOnUse">'+
-      '<animateTransform attributeName="gradientTransform" type="translate" values="0 0;210 0;210 0" keyTimes="0;.56;1" begin="'+(i*.16)+'s" dur="2.35s" repeatCount="indefinite"/>'+
+      '<linearGradient id="light-'+id+'" x1="0" x2="68" y1="0" y2="24" gradientUnits="userSpaceOnUse">'+
       '<stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="#fffce0" stop-opacity=".55"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>'+
-      '<path id="face-'+id+'" d="'+d+'"/></defs>'+
+      '<path id="face-'+id+'" d="'+d+'"/><clipPath id="clip-'+id+'"><use href="#face-'+id+'"/></clipPath></defs>'+
       '<use href="#face-'+id+'" fill="'+edge+'" y="1.7"/><use href="#face-'+id+'" fill="url(#'+id+')"/>'+
-      '<use href="#face-'+id+'" fill="url(#light-'+id+')"/>'+
+      '<g clip-path="url(#clip-'+id+')"><rect class="glint" style="animation-delay:'+i*160+'ms" width="96" height="96" fill="url(#light-'+id+')"/></g>'+
       '</svg>'
     ).join('')+'</div>'
   }
@@ -113,6 +113,15 @@
   .logo:after{content:"";position:absolute;top:106%;left:-19%;width:138%;height:7%;background:radial-gradient(ellipse at 39% center,var(--warm),transparent 51%),radial-gradient(ellipse at 65% center,var(--cool),transparent 48%);filter:blur(5px);opacity:.27;animation:floor 2.2s ease-in-out infinite}
   .music:after{animation-duration:1.04s}
   .play:after{animation-duration:2.35s}
+  .bar{animation:2.08s cubic-bezier(.33,0,.22,1) infinite}
+  .orbit{transform-origin:48px 48px;animation:orbit 2.2s infinite}
+  .satellite,.arm{animation:inward 2.2s var(--delay) cubic-bezier(.37,0,.26,1) infinite}
+  .arm{transform-origin:48px 33px;animation-name:contract}
+  @keyframes orbit{0%{transform:rotate(0);animation-timing-function:cubic-bezier(.35,0,.25,.9)}46%{transform:rotate(66deg);animation-timing-function:cubic-bezier(.24,.42,.4,1)}100%{transform:rotate(90deg)}}
+  @keyframes inward{0%,40%,100%{transform:translateY(0)}13%{transform:translateY(11px)}27.5%{transform:translateY(-2px)}}
+  @keyframes contract{0%,40%,100%{transform:scaleY(1)}13%{transform:scaleY(.522)}27.5%{transform:scaleY(1.087)}}
+  .glint{animation:glint 2.35s linear infinite both}
+  @keyframes glint{0%{transform:translateX(-96px)}56%,100%{transform:translateX(100px)}}
   .fold{perspective:calc(var(--size)*3.8);animation:turn 2.35s cubic-bezier(.42,0,.22,1) infinite}
   .fold svg{transform-origin:82% 50%;backface-visibility:hidden}
   .sun{animation:arch 2.35s cubic-bezier(.42,0,.24,1) infinite}
