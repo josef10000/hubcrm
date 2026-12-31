@@ -1831,6 +1831,8 @@ test('Mídia 2 administra infraestrutura sem abrir players', async ({ page, requ
   await page.getByRole('button', { name: /^Entrar$/ }).click();
   await expect(page.getByPlaceholder('seu@email.com')).toBeHidden();
   await page.goto('/media');
+  await expect(page.getByRole('heading', { name: 'Visão geral', level: 1 })).toBeVisible();
+  await page.getByRole('link',{name:/VPS e Hetzner/}).click();
   await expect(page.getByRole('heading', { name: 'Mídia' })).toBeVisible();
   const nav=page.getByRole('navigation',{name:'Mídia'});
   await expect(nav.locator('.x19-page')).toContainText('Visão geral');
@@ -1854,6 +1856,10 @@ test('Mídia 2 administra infraestrutura sem abrir players', async ({ page, requ
   await page.screenshot({path:'test-results/media-admin-mobile.png'});
   for(const url of ['/music','/cinema']){
     await page.goto(url);
+    await expect(page).toHaveURL(/\/media$/);
+    await expect(page.getByRole('heading',{name:'Visão geral',level:1})).toBeVisible();
+    await expect(page.locator('.ma video,.ma audio,.ma iframe')).toHaveCount(0);
+    await page.getByRole('link',{name:/VPS e Hetzner/}).click();
     await expect(page.getByRole('heading',{name:'Servidor privado'})).toBeVisible();
     await expect(page.locator('.ma video,.ma audio,.ma a')).toHaveCount(0);
   }
@@ -2049,7 +2055,7 @@ test('Hub 24 mantém os destinos visíveis em celular, tablet e desktop',async({
   for(const [path,title] of Object.entries({
     settings:'Configurações',notifications:'Central de notificações',monitoring:'Disponibilidade dos sites',
     analytics:'Resultados',projects:'Projetos',calendar:'Agenda',products:'Produtos',
-    'hub-ads':'Criativos',media:'Plano de ativação',wiki:'Conhecimento'
+    'hub-ads':'Criativos',media:'Visão geral','media/vps':'Plano de ativação',wiki:'Conhecimento'
   })){
     await page.goto('/'+path);
     await expect(area.getByRole('heading',{name:new RegExp(title,'i')}).first()).toBeVisible();
