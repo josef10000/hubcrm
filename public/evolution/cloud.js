@@ -75,3 +75,31 @@ export async function changed() {
   if (check.space !== space) location.reload();
   return check.rev !== rev;
 }
+
+// Non-authenticating fingerprint of this account's current cloud snapshot.
+export async function fingerprint(rows) {
+  const encoder = new TextEncoder();
+  const digest = async (value) =>
+    Array.from(
+      new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          encoder.encode(JSON.stringify(value)),
+        ),
+      ),
+      (n) => n.toString(16).padStart(2, "0"),
+    ).join("");
+  const parts = [space, rev];
+  for (const row of [...rows].sort((x, y) =>
+    x.id < y.id ? -1 : x.id > y.id ? 1 : 0,
+  )) {
+    parts.push(await digest(row));
+  }
+  if ((await changed()) || rev !== parts[1])
+    throw Error("Os dados mudaram. Confira novamente.");
+  return (await digest(parts))
+    .slice(0, 16)
+    .toUpperCase()
+    .match(/.{4}/g)
+    .join(" ");
+}

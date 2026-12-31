@@ -2,7 +2,7 @@ import { atlas, journal, syncDate } from "./atlas.js";
 import { reading } from "./reading.js";
 import { health } from "./health.js";
 import { shop } from "./shop.js";
-import { api, load, login, write, changed } from "./cloud.js";
+import { api, load, login, write, changed, fingerprint } from "./cloud.js";
 const main = document.querySelector("main"),
   modal = document.querySelector("dialog"),
   intro = document.querySelector("#intro");
@@ -432,10 +432,41 @@ function download(data, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+async function verifyCloud() {
+  if (refreshing)
+    throw Error("Sincronização em andamento. Tente novamente em instantes.");
+  busy = true;
+  const output = main.querySelector("#comparison");
+  output.textContent = "Conferindo os registros e as imagens…";
+  try {
+    const snapshot = await load();
+    state = snapshot;
+    const rows = snapshot.rows;
+    const mark = await fingerprint(rows);
+    render();
+    main.querySelector("#comparison").innerHTML =
+      "<h2 data-comparison>" +
+      mark +
+      "</h2>" +
+      rows.length +
+      " registros · " +
+      rows.filter((x) => x.photo).length +
+      " imagens · " +
+      rows.filter((x) => x.type === "diario").length +
+      " textos do diário<p>Compare este código nos dois aparelhos sem editar entre as verificações. Ele representa os dados desta conta e não permite entrar nela.</p>";
+  } catch (err) {
+    output.textContent =
+      "Não foi possível concluir a verificação. " + err.message;
+  } finally {
+    busy = false;
+  }
+}
 function backup() {
   return (
     "<h1>Dados na nuvem</h1><p>Os registros e as fotos ficam no Firestore e acompanham seu Symples ID. A conexão é necessária para ler e salvar. Use a migração apenas se tiver um cofre da versão antiga.</p>" +
-    action("Migrar cofre anterior", migrate, "primary") +
+    action("Conferir sincronização", verifyCloud, "primary") +
+    '<section id="comparison" role="status"></section>' +
+    action("Migrar cofre anterior", migrate) +
     "<h2>Exportar sem proteção</h2><p>O JSON inclui as fotos. O CSV reúne os campos de texto e números.</p>" +
     ["JSON", "CSV"]
       .map((fmt) =>

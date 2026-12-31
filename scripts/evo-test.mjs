@@ -161,7 +161,10 @@ try {
       }),
     );
   }
-  await second.locator(".sub").getByRole("button", { name: "Diário", exact: true }).click();
+  await second
+    .locator(".sub")
+    .getByRole("button", { name: "Diário", exact: true })
+    .click();
   await second
     .getByText("Caminhei no parque", { exact: true })
     .waitFor({ timeout: 5000 });
@@ -177,6 +180,18 @@ try {
   await p.getByText("750", { exact: true }).waitFor();
   await second.evaluate(() => window.dispatchEvent(new Event("online")));
   await second.getByText("750", { exact: true }).waitFor({ timeout: 5000 });
+  async function compare(page) {
+    const tap = (name) =>
+      page.getByRole("button", { name, exact: true }).first().click();
+    await tap("Relatórios");
+    await tap("Dados na nuvem");
+    await tap("Conferir sincronização");
+    return page.locator("[data-comparison]").innerText({ timeout: 5000 });
+  }
+  const code = await compare(p);
+  assert.equal(code, await compare(second));
+  rows.find((r) => r.type === "diario").notes += "!";
+  assert.notEqual(code, await compare(second));
   offline = true;
   await p.reload();
   await p.getByText(/Conecte-se à internet/).waitFor();
