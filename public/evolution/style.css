@@ -629,3 +629,39 @@ figcaption {
 .memory p {
   line-height: 1.75;
 }
+.story img {
+  max-height: 440px;
+  object-fit: contain;
+  background: #070d0e;
+}
+.story figure {
+  min-width: 0;
+}
+.story p,
+.chapter p {
+  white-space: pre-wrap;
+}
+.chapter {
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+}
+.chapter h2:first-letter {
+  text-transform: uppercase;
+}
+.film {
+  display: flex;
+  overflow-x: auto;
+  gap: 20px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.film figure {
+  flex: 0 0 min(80%, 340px);
+  scroll-snap-align: start;
+}
+.film img {
+  height: 290px;
+}
+.feature button {
+  margin: 4px;
+}

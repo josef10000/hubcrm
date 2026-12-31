@@ -39,15 +39,29 @@ try {
   await p.screenshot({ path: "/tmp/journal.png" });
   await click("Voltar a hoje");
   await click("Fotos");
-  await click("Adicionar foto");
-  await p.getByLabel("Legenda").fill("Outra foto");
-  await p
-    .locator("dialog input[type=file]")
-    .setInputFiles("public/evolution/512.png");
-  await click("Salvar");
+  for (const back of [1, 0]) {
+    await click("Adicionar foto");
+    await p.locator("dialog select").first().selectOption("Corpo");
+    await p.getByLabel("Região ou tema").fill("Braço");
+    await p.getByLabel("Enquadramento").selectOption("Perfil");
+    await p
+      .locator("dialog input[type=date]")
+      .fill(new Date(Date.now() - back * 86400000).toISOString().slice(0, 10));
+    await p.getByLabel("Legenda").fill("Outra foto");
+    await p
+      .locator("dialog input[type=file]")
+      .setInputFiles("public/evolution/512.png");
+    await click("Salvar");
+    await p.locator("dialog").waitFor({ state: "hidden" });
+  }
   await click("Comparar");
   await click("Comparar");
   await p.locator(".pair").waitFor();
+  await click("Ver retrospectiva");
+  await p.locator(".story.pair").waitFor();
+  await click("6 meses");
+  await click("12 meses");
+  await p.locator(".story.pair").waitFor();
   await click("Saúde");
   await click("Cintura");
   await click("Medir agora");

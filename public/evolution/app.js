@@ -219,6 +219,20 @@ function form(title, type, fields, old = {}, validate = () => null) {
       .join("") +
     "<footer><div role=alert></div><button class=primary>Salvar</button></footer></form>";
   modal.querySelector("button").onclick = () => modal.close();
+  const picker = modal.querySelector("input[type=file]");
+  if (picker)
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      try {
+        const preview = await resize(file);
+        picker.parentElement.querySelector("img")?.remove();
+        picker.insertAdjacentHTML("afterend", photo({ photo: preview }));
+      } catch {
+        picker.value = "";
+        alert("Não foi possível ler a imagem. Tente JPEG ou PNG.");
+      }
+    };
   modal.showModal();
   const f = modal.querySelector("form");
   f.onsubmit = async (e) => {
@@ -295,7 +309,12 @@ const groups = [
   ],
   [
     "Relatórios",
-    { resumo: "Panorama", historico: "Histórico", backup: "Dados e backup" },
+    {
+      resumo: "Panorama",
+      retrospectiva: "Retrospectiva",
+      historico: "Histórico",
+      backup: "Dados e backup",
+    },
   ],
 ];
 function go(v) {
@@ -572,16 +591,15 @@ function render() {
     money: (x) =>
       Number(x).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
   };
-  const content =
-    view === "fotos"
-      ? ""
-      : group === "Intelecto"
-        ? reading(ctx)
-        : group === "Saúde" || ["estetica", "referencias"].includes(view)
-          ? health(ctx)
-          : ["Estilo", "Coleção"].includes(group)
-            ? shop(ctx)
-            : home(rows);
+  const content = ["fotos", "retrospectiva"].includes(view)
+    ? ""
+    : group === "Intelecto"
+      ? reading(ctx)
+      : group === "Saúde" || ["estetica", "referencias"].includes(view)
+        ? health(ctx)
+        : ["Estilo", "Coleção"].includes(group)
+          ? shop(ctx)
+          : home(rows);
   main.innerHTML =
     "<header>" +
     brand +
@@ -611,7 +629,7 @@ function render() {
       : atlas(ctx)) +
     content +
     "</section>";
-  const input = main.querySelector("input[type=date]");
+  const input = main.querySelector("header input[type=date]");
   if (input)
     input.onchange = () => {
       if (input.value) {

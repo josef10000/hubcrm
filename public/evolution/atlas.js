@@ -7,6 +7,7 @@ let offset = 0,
   region = 6,
   mode = "Tudo";
 export function journal({
+  go,
   rows,
   action: a,
   form,
@@ -77,6 +78,7 @@ export function journal({
     (date === today ? "Como foi seu dia?" : "Memórias deste dia") +
     "</h2></div>" +
     a("Escrever neste dia", () => open(), "primary") +
+    a("Álbum pessoal", () => go("fotos")) +
     "</header>" +
     '<div class="controls">' +
     a("← 14 dias", () => move(-14)) +
@@ -160,20 +162,12 @@ export function atlas({
     body +
     "</section>";
   const refresh = () => go(view);
+  if (view === "retrospectiva")
+    return retrospective(rows, a, go, e, photo, today);
   if (view === "fotos") {
-    const labels = {
-      corpo: "Corpo",
-      alimentacao: "Refeições",
-      roupa: "Roupas",
-      produto: "Produtos",
-      diario: "Diário",
-      livro: "Livros",
-      referencias: "Inspirações",
-      estetica: "Cuidados",
-      galeria: "Pessoais",
-    };
     const pics = rows.filter((x) => x.photo);
-    const tag = (x) => labels[x.type] || "Outras";
+    const tag = photoTag;
+    if (!pics.some((x) => tag(x) === scope)) scope = "Tudo";
     const open = (x) =>
       form(
         "Foto pessoal",
@@ -181,9 +175,35 @@ export function atlas({
         [
           ["title", "Legenda", "text", true],
           ["photo", "Imagem", "photo"],
+          [
+            "area",
+            "Álbum",
+            [
+              "Pessoais",
+              "Corpo",
+              "Produtos",
+              "Roupas",
+              "Cuidados",
+              "Refeições",
+              "Livros",
+              "Inspirações",
+            ].map((t) => [t, t]),
+          ],
+          ["zona", "Região ou tema (ex. rosto, costas, postura)"],
+          [
+            "pose",
+            "Enquadramento",
+            ["Frente", "Perfil", "Costas", "Detalhe"].map((t) => [t, t]),
+          ],
+          [
+            "produtoId",
+            "Produto usado",
+            all("produto").map((p) => [p.id, p.title]),
+          ],
+          ["mudanca", "O que mudou desde a última foto?", "textarea"],
           ["notes", "Memória", "textarea"],
         ],
-        x,
+        x || { area: "Pessoais" },
         (r) => (!r.photo ? "Escolha uma imagem." : null),
       );
     const pair = selected
@@ -197,12 +217,24 @@ export function atlas({
       e(x.title) +
       " · " +
       br(x.date) +
+      "<p>" +
+      details(x, rows, e) +
+      "</p>" +
+      e(x.mudanca || x.notes) +
       "</figcaption></figure>";
     return (
       section(
         "ARQUIVO PRIVADO",
         "Álbum pessoal",
-        a("Adicionar foto", () => open(), "primary") +
+        a(
+          "Adicionar foto",
+          () => {
+            scope = "Tudo";
+            open();
+          },
+          "primary",
+        ) +
+          a("Ver retrospectiva", () => go("retrospectiva")) +
           "<p>Selecione duas fotos para comparar. As imagens dos outros módulos aparecem aqui automaticamente.</p>",
       ) +
       "<div class=actions>" +
@@ -475,4 +507,208 @@ export function atlas({
     );
   }
   return "";
+}
+
+function photoTag(x) {
+  return (
+    x.area ||
+    {
+      corpo: "Corpo",
+      alimentacao: "Refeições",
+      roupa: "Roupas",
+      produto: "Produtos",
+      diario: "Diário",
+      livro: "Livros",
+      referencias: "Inspirações",
+      estetica: "Cuidados",
+      galeria: "Pessoais",
+    }[x.type] ||
+    "Outras"
+  );
+}
+const productName = (x, rows) =>
+  rows.find((p) => p.type === "produto" && p.id === (x.produtoId || x.ref))
+    ?.title;
+const details = (x, rows, e) =>
+  e(
+    [photoTag(x), x.zona, x.pose, productName(x, rows)]
+      .filter(Boolean)
+      .join(" · "),
+  );
+let months = 3,
+  year = null,
+  focus = "";
+function retrospective(rows, a, go, e, photo, today) {
+  const now = new Date(today + "T00:00Z");
+  const end = year ? year + "-12-31" : today;
+  const begin = year
+    ? year + "-01-01"
+    : new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months + 1, 1),
+      )
+        .toISOString()
+        .slice(0, 10);
+  const data = rows
+    .filter((r) => r.date >= begin && r.date <= end && r.date <= today)
+    .reverse();
+  const pics = data.filter((x) => x.photo);
+  const filters = (x) =>
+    [
+      photoTag(x),
+      x.zona && "Tema · " + x.zona.trim().toLocaleLowerCase("pt-BR"),
+      productName(x, rows) && "Produto · " + productName(x, rows),
+    ].filter(Boolean);
+  const options = [...new Set(pics.flatMap(filters))];
+  if (!options.includes(focus)) focus = "";
+  const visible = pics.filter((x) => !focus || filters(x).includes(focus));
+  const refresh = () => go("retrospectiva");
+  const count = (set, type) => set.filter((x) => x.type === type).length;
+  const pages = (set) =>
+    set.reduce(
+      (n, x) => n + (x.type === "leitura" ? Number(x.paginas || 0) : 0),
+      0,
+    );
+  const summary = (set) =>
+    [
+      count(set, "diario") + " textos",
+      count(set, "treino") + " treinos",
+      pages(set) + " páginas lidas",
+      count(set, "alimentacao") + " refeições",
+    ].join(" · ");
+  const show = (x) =>
+    "<figure>" +
+    photo(x) +
+    "<figcaption><small>" +
+    br(x.date) +
+    " · " +
+    details(x, rows, e) +
+    "</small><h3>" +
+    e(x.title) +
+    "</h3><p>" +
+    e([x.mudanca, x.notes].filter(Boolean).join("\n")) +
+    "</p>" +
+    summary(data.filter((r) => r.date === x.date)) +
+    "</figcaption></figure>";
+  const tracks = new Map();
+  for (const x of visible) {
+    const key = JSON.stringify([
+      photoTag(x),
+      x.zona?.trim().toLowerCase(),
+      x.pose,
+      x.produtoId || x.ref,
+      x.type === "produto" ? x.id : null,
+    ]);
+    if (!tracks.has(key)) tracks.set(key, []);
+    tracks.get(key).push(x);
+  }
+  const pairs = [...tracks.values()].filter(
+    (t) => t.length > 1 && t[0].date !== t.at(-1).date,
+  );
+  const periods = [...new Set(data.map((x) => x.date.slice(0, 7)))];
+  return (
+    "<div class=feature><small>MEMÓRIAS · " +
+    br(begin) +
+    " — " +
+    br(end > today ? today : end) +
+    "</small><h1>Minha retrospectiva</h1><div class=actions>" +
+    [3, 6, 12]
+      .map((n) =>
+        a(
+          n + " meses",
+          () => {
+            months = n;
+            year = null;
+            refresh();
+          },
+          !year && n === months ? "selected" : "",
+        ),
+      )
+      .join("") +
+    [...new Set([today.slice(0, 4), ...rows.map((x) => x.date.slice(0, 4))])]
+      .map((y) =>
+        a(
+          "Ano " + y,
+          () => {
+            year = y;
+            refresh();
+          },
+          year === y ? "selected" : "",
+        ),
+      )
+      .join("") +
+    "</div><p>" +
+    new Set(data.map((x) => x.date)).size +
+    " dias com registros · " +
+    pics.length +
+    " fotos</p>" +
+    summary(data) +
+    "</div>" +
+    "<h2>Minha evolução em imagens</h2><p>Escolha as fotos por álbum, tema ou produto. Os totais incluem todos os registros do período.</p><div class=controls>" +
+    ["", ...options]
+      .map((t) =>
+        a(
+          t || "Todas",
+          () => {
+            focus = t;
+            refresh();
+          },
+          focus === t ? "selected" : "",
+        ),
+      )
+      .join("") +
+    "</div>" +
+    (pairs.length
+      ? pairs
+          .map(
+            (list) =>
+              '<div class="pair story">' +
+              show(list[0]) +
+              show(list.at(-1)) +
+              "</div>",
+          )
+          .join("")
+      : "<p>Para ver o antes e depois, registre duas fotos com o mesmo álbum, tema, enquadramento e vínculo de produto.</p>") +
+    a("Abrir álbum", () => go("fotos")) +
+    periods
+      .map((m) => {
+        const set = data.filter((x) => x.date.startsWith(m));
+        const weights = set.filter((x) => x.type === "corpo" && x.peso > 0);
+        const shots = visible.filter((x) => x.date.startsWith(m));
+        return (
+          "<section class=chapter><h2>" +
+          new Date(m + "-01T12:00").toLocaleDateString("pt-BR", {
+            month: "long",
+            year: "numeric",
+          }) +
+          "</h2><p>" +
+          summary(set) +
+          "</p>" +
+          (weights.length > 1
+            ? "<p>Peso registrado · " +
+              Number(weights[0].peso) +
+              " → " +
+              Number(weights.at(-1).peso) +
+              " kg</p>"
+            : "") +
+          '<div class="story film">' +
+          shots.map(show).join("") +
+          "</div>" +
+          set
+            .filter((x) => x.type === "diario" && !x.photo)
+            .map(
+              (x) =>
+                "<details><summary>" +
+                br(x.date) +
+                " · " +
+                e(x.title) +
+                "</summary><p>" +
+                e(x.notes) +
+                "</p></details>",
+            )
+            .join("") +
+          "</section>"
+        );
+      })
+      .join("")
+  );
 }
