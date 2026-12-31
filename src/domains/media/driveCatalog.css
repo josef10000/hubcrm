@@ -383,3 +383,22 @@
   outline: none;
   box-shadow: none;
 }
+.dc .dc-review-area {
+  scroll-margin-block: 110px 48px;
+  outline: none;
+}
+.dc .dc-review-area:has(.dc-confirm) {
+  max-height: min(65dvh, 620px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.dc #catalog-review:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px;
+  color: #ffdb9c;
+  background: #211c1a;
+  border-radius: 10px;
+}
+.dc .dc-confirm .dc-row {margin-bottom: 0}

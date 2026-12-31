@@ -5,7 +5,7 @@ import { request } from "./mediaSession";
 import { symplesIdentity } from "../../../integrations/driveflin/cinema/id.js";
 import { media as symplesSites } from "@/shared/mediaOrigins";
 import { HubSelect } from "@/shared/components/HubSelect";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Music2,
@@ -142,6 +142,8 @@ export default function DrivePanel({
     [matches, show] = useState<{ id: string; rows: Match[] }>();
   const pager=usePaging150("play")
   const [catalog,setCatalog]=useState<Page150&{rows:FileRow[]}>()
+  const reviewingDrive=useRef(false)
+  const trackReview=useCallback((active:boolean)=>{reviewingDrive.current=active},[])
   const revision=useRef(0)
   const [refresh,reload]=useState(0)
 
@@ -176,6 +178,7 @@ export default function DrivePanel({
     if(tab==="music")return;void load();
     let last = Date.now();
     const focus = (e:Event) => {
+      if (reviewingDrive.current) return;
       if (Date.now() - last < 30000 && e.type!=="online") return;
       last = Date.now();
       void load();
@@ -724,7 +727,7 @@ export default function DrivePanel({
             <section>
               <DirectUpload folders={d.folders} sync={()=>load("sync",{})}/>
               <SeedImport />
-              <DriveCatalog kind="play" revision={d} refresh={()=>load()}/>
+              <DriveCatalog onReview={trackReview} kind="play" revision={d} refresh={()=>load()}/>
               <details><summary>Administração avançada · TMDB, áudio e acesso infantil</summary>{pager.controls(catalog)}
               <details>
                 <summary>Acesso infantil em lote · até 50 títulos</summary>

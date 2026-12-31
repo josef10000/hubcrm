@@ -1,4 +1,4 @@
-import { hubMotion } from '@shared/motion/hubMotion';
+import { hubMotion } from "@shared/motion/hubMotion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { auth } from "@/lib/authClient";
 import { HubSelect } from "@/shared/components/HubSelect";
@@ -54,8 +54,24 @@ const emptyFile = (x: Item) => !!x.fileId && Number(x.bytes) === 0;
 const missing = (x: Item) =>
   x.kind === "Music" ? !x.artist || !x.album : !x.tmdb;
 const noArt = (x: Item) => !(x.picture || x.folderArt || x.release || x.poster);
-const msg = (err: unknown) =>
-  err instanceof Error ? err.message : "Não foi possível concluir.";
+function msg(err: unknown) {
+  const code = (err as { code?: string })?.code;
+  switch (code) {
+    case "auth/popup-blocked":
+      return "O navegador bloqueou o Google. Permita pop-ups para este site e tente novamente.";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "A janela do Google foi fechada antes da autorização. Tente novamente.";
+    case "auth/user-mismatch":
+      return "Escolha a mesma conta Google usada para entrar no Hub Central.";
+    case "auth/unauthorized-domain":
+      return "O endereço do Hub precisa ser autorizado no Firebase Authentication.";
+    case "auth/network-request-failed":
+      return "Falha na conexão com o Google. Verifique a rede e tente novamente.";
+    default:
+      return err instanceof Error ? err.message : "Não foi possível concluir.";
+  }
+}
 const keyOf = (x: Item) => x.id;
 function readHistory(key: string): EventRow[] {
   try {
@@ -90,8 +106,18 @@ function Pick({
     </HubSelect>
   );
 }
-type Props = { kind: Kind; revision: object; refresh: () => Promise<void> };
-export default function DriveCatalog({ kind, revision, refresh }: Props) {
+type Props = {
+  kind: Kind;
+  revision: object;
+  refresh: () => Promise<void>;
+  onReview?: (active: boolean) => void;
+};
+export default function DriveCatalog({
+  kind,
+  revision,
+  refresh,
+  onReview,
+}: Props) {
   const music = kind === "music",
     uid = auth.currentUser?.uid,
     store = "drive-actions-v1:" + uid + ":" + kind;
@@ -110,6 +136,9 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     [menu, open] = useState(""),
     [editing, edit] = useState<Item>();
   const [art, paint] = useState<Record<string, string>>({});
+  const [intent, prepareReview] = useState<{ list: Item[]; back?: EventRow }>();
+  const anchor = useRef<HTMLDivElement>(null);
+  const running = useRef(false);
   const [check, review] = useState<Change[]>([]),
     [chosen, mark] = useState<string[]>([]),
     [restore, undo] = useState(false);
@@ -149,7 +178,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
           if (data.items.length < 200) break;
         }
         if (!cancelled) {
-          moveRef.current = hubMotion()?.arrange(gridRef.current, 'article');
+          moveRef.current = hubMotion()?.arrange(gridRef.current, "article");
           set([...all.values()]);
           select([]);
           open("");
@@ -247,8 +276,13 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
   useEffect(() => {
     moveRef.current?.();
     moveRef.current = undefined;
-    if (gridRef.current) hubMotion()?.cascade(gridRef.current.querySelectorAll('article:not([data-seen]) .dc-art'));
-    gridRef.current?.querySelectorAll('article:not([data-seen])').forEach(el => el.setAttribute('data-seen',''));
+    if (gridRef.current)
+      hubMotion()?.cascade(
+        gridRef.current.querySelectorAll("article:not([data-seen]) .dc-art"),
+      );
+    gridRef.current
+      ?.querySelectorAll("article:not([data-seen])")
+      .forEach((el) => el.setAttribute("data-seen", ""));
   }, [items, start, limit, grid]);
   const coverIds = JSON.stringify(
     rows
@@ -309,7 +343,8 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     return driveAccess(token, guard);
   }
   async function task(fn: () => Promise<void>) {
-    if (busy) return;
+    if (running.current) return;
+    running.current = true;
     wait(true);
     open("");
     say("");
@@ -318,6 +353,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     } catch (err) {
       say(msg(err));
     } finally {
+      running.current = false;
       wait(false);
     }
   }
@@ -368,6 +404,23 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     );
     report({ sub, missing: absent, orphans });
     say("Conferência concluída. Nenhum arquivo alterado.");
+  }
+  function startReview(list: Item[], back?: EventRow) {
+    if (running.current) return;
+    access.current = undefined;
+    open("");
+    edit(undefined);
+    say("");
+    review([]);
+    mark([]);
+    prepareReview({ list, back });
+  }
+  function cancelReview() {
+    access.current = undefined;
+    prepareReview(undefined);
+    review([]);
+    mark([]);
+    say("");
   }
   async function plan(list: Item[], back?: EventRow) {
     const client = await connect(),
@@ -432,7 +485,13 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
     access.current = undefined;
     review([]);
     select([]);
+    prepareReview(undefined);
+    mark([]);
     if (done.length) {
+      if (!restore) {
+        const removed = new Set(done.map((x) => x.file.id));
+        set((prev) => prev.filter((x) => !x.fileId || !removed.has(x.fileId)));
+      }
       report(undefined);
       change({});
       jump(1);
@@ -453,13 +512,32 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
         errors.join(" "),
     );
   }
-  const reviewing = check.length > 0 || !!editing;
+  const reviewing = !!intent,
+    isEditing = !!editing;
   useEffect(() => {
-    if (reviewing)
-      document
-        .getElementById("catalog-review")
-        ?.scrollIntoView({ block: "center" });
-  }, [reviewing]);
+    onReview?.(reviewing);
+    return () => onReview?.(false);
+  }, [onReview, reviewing]);
+  useEffect(() => {
+    if (reviewing || isEditing || note) {
+      if (anchor.current && reviewing) anchor.current.scrollTop = 0;
+      anchor.current?.scrollIntoView({ block: "nearest" });
+      if (reviewing) anchor.current?.focus({ preventScroll: true });
+    }
+  }, [reviewing, isEditing, note, check.length]);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: Event) => {
+      if (e.target instanceof Element && !e.target.closest(".dc-tools"))
+        open("");
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [menu]);
   const pending = check.filter((x) => chosen.includes(x.file.id));
   const archived = history.filter(
     (v, i) =>
@@ -609,114 +687,147 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
         )}
       </div>
 
-      <p id="catalog-review" role="status">
-        {busy ? "Verificando no Drive…" : loading ? "Carregando acervo…" : note}
-      </p>
-      {editing && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void task(async () => {
-              await request("music", {
-                action: "catalogDrive",
-                kind,
-                id: editing.id,
-                edit: {
-                  title: editing.title,
-                  artist: editing.artist,
-                  album: editing.album,
-                },
+      <div className="dc-review-area" ref={anchor} tabIndex={-1}>
+        <p id="catalog-review" role="status">
+          {busy
+            ? reviewing && !check.length
+              ? "Aguardando autorização do Google e conferindo os arquivos…"
+              : "Verificando no Drive…"
+            : note || (loading ? "Carregando acervo…" : "")}
+        </p>
+        {editing && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void task(async () => {
+                await request("music", {
+                  action: "catalogDrive",
+                  kind,
+                  id: editing.id,
+                  edit: {
+                    title: editing.title,
+                    artist: editing.artist,
+                    album: editing.album,
+                  },
+                });
+                edit(undefined);
+                await refresh();
+                say("Ficha atualizada.");
               });
-              edit(undefined);
-              await refresh();
-              say("Ficha atualizada.");
-            });
-          }}
-        >
-          <h3>Editar ficha do catálogo</h3>
-          <div className="dc-row">
-            <input
-              aria-label="Título"
-              required
-              maxLength={240}
-              value={editing.title}
-              onChange={(e) => edit({ ...editing, title: e.target.value })}
-            />
-            {music && (
-              <>
-                <input
-                  aria-label="Artista"
-                  placeholder="Artista"
-                  value={editing.artist || ""}
-                  onChange={(e) => edit({ ...editing, artist: e.target.value })}
-                />
-                <input
-                  aria-label="Álbum"
-                  placeholder="Álbum"
-                  value={editing.album || ""}
-                  onChange={(e) => edit({ ...editing, album: e.target.value })}
-                />
-              </>
-            )}
-            <button type="button" onClick={() => edit(undefined)}>
-              Cancelar
-            </button>
-            <button disabled={busy}>Salvar</button>
-          </div>
-        </form>
-      )}
-      {check.length > 0 ? (
-        <div className="dc-confirm">
-          <h3>
-            {restore
-              ? "Restaurar do Drive"
-              : "Revisar envio para a lixeira do Drive"}
-          </h3>
-          {check.map(({ file, extra }) => (
-            <label key={file.id}>
+            }}
+          >
+            <h3>Editar ficha do catálogo</h3>
+            <div className="dc-row">
               <input
-                type="checkbox"
-                checked={chosen.includes(file.id)}
-                disabled={busy}
-                onChange={(e) =>
-                  mark(
-                    e.target.checked
-                      ? [...chosen, file.id]
-                      : chosen.filter((id) => id !== file.id),
-                  )
-                }
+                aria-label="Título"
+                required
+                maxLength={240}
+                value={editing.title}
+                onChange={(e) => edit({ ...editing, title: e.target.value })}
               />
-              {file.name} · {bytes(Number(file.size))}
-              {extra ? " · Associado" : ""}
-            </label>
-          ))}
-          <p>
-            {pending.length} arquivos ·{" "}
-            {bytes(pending.reduce((n, x) => n + Number(x.file.size), 0))}.{" "}
-            {restore
-              ? "O arquivo voltará à pasta original."
-              : "O arquivo sairá do catálogo após a sincronização. O Drive pode esvaziar a lixeira após 30 dias."}
-          </p>
-          <div className="dc-row">
-            <button
-              disabled={busy}
-              onClick={() => {
-                access.current = undefined;
-                review([]);
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              className="dc-danger"
-              disabled={busy || !pending.length}
-              onClick={() => task(commit)}
-            >
-              {restore ? "Confirmar restauração" : "Mover para a lixeira"}
-            </button>
+              {music && (
+                <>
+                  <input
+                    aria-label="Artista"
+                    placeholder="Artista"
+                    value={editing.artist || ""}
+                    onChange={(e) =>
+                      edit({ ...editing, artist: e.target.value })
+                    }
+                  />
+                  <input
+                    aria-label="Álbum"
+                    placeholder="Álbum"
+                    value={editing.album || ""}
+                    onChange={(e) =>
+                      edit({ ...editing, album: e.target.value })
+                    }
+                  />
+                </>
+              )}
+              <button type="button" onClick={() => edit(undefined)}>
+                Cancelar
+              </button>
+              <button disabled={busy}>Salvar</button>
+            </div>
+          </form>
+        )}
+        {intent && !check.length && (
+          <section className="dc-confirm" aria-label="Revisão do Drive">
+            <h3>{intent.back ? "Restaurar arquivo" : "Excluir do acervo"}</h3>
+            <strong>
+              {intent.back?.file.name ||
+                (intent.list.length === 1
+                  ? intent.list[0].title
+                  : intent.list.length + " itens selecionados")}
+            </strong>
+            <p>
+              Acesse o Google Drive com a conta do Hub para conferir os
+              arquivos. A alteração só acontece após a confirmação final.
+            </p>
+            <div className="dc-row">
+              <button type="button" disabled={busy} onClick={cancelReview}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => task(() => plan(intent.list, intent.back))}
+              >
+                {note ? "Tentar novamente" : "Conferir no Google Drive"}
+              </button>
+            </div>
+          </section>
+        )}
+        {check.length > 0 && (
+          <div className="dc-confirm">
+            <h3>
+              {restore
+                ? "Restaurar do Drive"
+                : "Revisar envio para a lixeira do Drive"}
+            </h3>
+            {check.map(({ file, extra }) => (
+              <label key={file.id}>
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(file.id)}
+                  disabled={busy}
+                  onChange={(e) =>
+                    mark(
+                      e.target.checked
+                        ? [...chosen, file.id]
+                        : chosen.filter((id) => id !== file.id),
+                    )
+                  }
+                />
+                {file.name} · {bytes(Number(file.size))}
+                {extra ? " · Associado" : ""}
+              </label>
+            ))}
+            <p>
+              {pending.length} arquivos ·{" "}
+              {bytes(pending.reduce((n, x) => n + Number(x.file.size), 0))}.{" "}
+              {restore
+                ? "O arquivo voltará à pasta original."
+                : "O arquivo sairá do catálogo após a sincronização. O Drive pode esvaziar a lixeira após 30 dias."}
+            </p>
+            <div className="dc-row">
+              <button disabled={busy} onClick={cancelReview}>
+                Cancelar
+              </button>
+              <button
+                className="dc-danger"
+                disabled={busy || !pending.length}
+                type="button"
+                onClick={() => task(commit)}
+              >
+                {restore ? "Confirmar restauração" : "Mover para a lixeira"}
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
+        )}
+      </div>
+      {!reviewing && (
         <>
           <div className="dc-row">
             <button
@@ -731,7 +842,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
                 <button
                   className="dc-danger"
                   disabled={busy || loading}
-                  onClick={() => task(() => plan(selectedRows))}
+                  onClick={() => startReview(selectedRows)}
                 >
                   <Trash2 size={15} /> Revisar {selected.length} ·{" "}
                   {bytes(size(selectedRows))}
@@ -739,7 +850,10 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
               </div>
             )}
             {!music && !audit && (
-              <button disabled={busy || loading} onClick={() => task(inspect)}>
+              <button
+                disabled={busy || loading || reviewing}
+                onClick={() => task(inspect)}
+              >
                 Verificar legendas
               </button>
             )}
@@ -761,16 +875,7 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
                 .join(" · ");
               const selectable = available.includes(x);
               return (
-                <article
-                  key={x.id}
-                  onBlur={(e) => {
-                    if (
-                      !e.currentTarget.contains(e.relatedTarget) &&
-                      menu === x.id
-                    )
-                      open("");
-                  }}
-                >
+                <article key={x.id}>
                   <div className={"dc-art " + (music ? "square" : "")}>
                     {music ? (
                       x.album === "Entre Sol e Neon" ? (
@@ -918,8 +1023,9 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
                           )}
                         {selectable && (
                           <button
+                            type="button"
                             className="dc-danger"
-                            onClick={() => task(() => plan([x]))}
+                            onClick={() => startReview([x])}
                           >
                             Excluir do acervo
                           </button>
@@ -992,7 +1098,10 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
               {x.title} · {bytes(x.bytes)}
             </p>
           ))}
-        <button disabled={busy || loading} onClick={() => task(inspect)}>
+        <button
+          disabled={busy || loading || reviewing}
+          onClick={() => task(inspect)}
+        >
           Conferir pastas no Drive
         </button>
         {audit && (
@@ -1026,8 +1135,8 @@ export default function DriveCatalog({ kind, revision, refresh }: Props) {
             </small>
             {archived.includes(x) && (
               <button
-                disabled={busy || !!check.length}
-                onClick={() => task(() => plan([], x))}
+                disabled={busy || reviewing}
+                onClick={() => startReview([], x)}
               >
                 Restaurar
               </button>

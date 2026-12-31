@@ -102,6 +102,12 @@ export function driveAccess(token: string, guard: () => void) {
         ? {}
         : { method: "PATCH", body: JSON.stringify({ trashed: trash }) }),
     });
+    if (result.status === 401)
+      throw Error("A autorização do Drive expirou. Autorize o acesso novamente.");
+    if (result.status === 403)
+      throw Error("O Drive recusou o acesso. Confira a permissão para gerenciar os arquivos da pasta.");
+    if (result.status === 404)
+      throw Error("Arquivo não encontrado nesta conta do Drive. Confira a conta e atualize o catálogo.");
     if (!result.ok)
       throw Error(
         "Google Drive (" +
