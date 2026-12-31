@@ -5,9 +5,14 @@
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
+  "shortcuts": [
+    { "name": "Conferir jogo", "url": "/ferramentas/conferidor" },
+    { "name": "Calendário", "url": "/calendario" },
+    { "name": "Probabilidades", "url": "/ferramentas/probabilidades" }
+  ],
   "display": "standalone",
-  "theme_color": "#112f2c",
-  "background_color": "#f5f6f1",
+  "theme_color": "#0b2d29",
+  "background_color": "#0b2d29",
   "icons": [
     { "src": "/192.png", "sizes": "192x192", "type": "image/png" },
     {

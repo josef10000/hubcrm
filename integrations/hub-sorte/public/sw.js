@@ -1,4 +1,4 @@
-const id = "hub-sorte-v2";
+const id = "hub-sorte-v3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(id).then(async (c) => {

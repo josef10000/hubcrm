@@ -12,7 +12,7 @@ export function Card({ d, hero = false }: { d: Published; hero?: boolean }) {
           <h2>
             <Link href={"/" + d.game}>{games[d.game].label}</Link>
           </h2>
-          <small>{date(d.date)}</small>
+          <small className="drawDate">{date(d.date)}</small>
         </div>
         <p>Concurso {d.number}</p>
         <div className="balls">
@@ -85,11 +85,30 @@ export function Empty() {
 export function Updated({ d }: { d: Published }) {
   return (
     <p className="source">
-      Fonte · <a href={d.source}>Loterias CAIXA</a> · Atualizado em{" "}
+      <a href={d.source}>
+        Loterias CAIXA{" "}
+        <svg
+          width="11"
+          height="11"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          className="inline"
+          aria-hidden="true"
+        >
+          <path d="M3 13 13 3M4 3h9v9" />
+        </svg>
+      </a>{" "}
+      · Atualizado em{" "}
       {new Date(d.updatedAt).toLocaleString("pt-BR", {
         timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
       })}{" "}
-      (Brasília) · {d.version}
+      {d.version.includes(" via ") ? "· " + d.version.split(" via ")[1] : null}
     </p>
   );
 }

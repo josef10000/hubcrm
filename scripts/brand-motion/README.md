@@ -28,3 +28,5 @@ Edite as curvas em `interactions.mjs` e o adaptador em `ui.mjs`. A composição 
 Os clientes usam `SymplesUI` com a Web Animations API. Use `play` para um elemento, `cascade` para até seis, `snapshot` e `land` para a mesma arte em duas telas e `arrange` para reordenar elementos existentes. Faça primeiro a atualização funcional. A animação pode ser cancelada a qualquer momento e nenhum controle depende dela. O modo econômico simplifica os movimentos. Ao ocultar a página ou pedir movimento reduzido, as animações ativas param.
 
 Para verificar os comandos e a abertura em grupo, use `cinema/test-play900.mjs` somente em um servidor local na porta 8802 com banco descartável, senha local e vídeo de teste. Os testes de interface de Music usam dados simulados e não acessam o Drive.
+
+A composição Sorte permite revisar o trevo do Hub Sorte. A compilação gera integrations/hub-sorte/app/sorte-motion.css e o comando de verificação detecta diferenças entre a curva Remotion e o CSS publicado.

@@ -30,3 +30,7 @@ A rotina diária no GitHub Actions confere o último concurso e importa sequenci
 Se os serviços da CAIXA estiverem indisponíveis na rotina diária, o importador consulta a API pública Guidi, aplica as mesmas verificações e identifica a origem secundária. O histórico anterior permanece preservado no Git.
 
 Quando os dois serviços oficiais e a API Guidi falham, o agendador usa somente arquivos de dados do projeto [loterias.json](https://github.com/eitchtee/loterias.json), com licença MIT em docs/loterias-json-LICENSE.txt. Exige coincidência com o último concurso disponível e continuidade da série. Nesse modo o rateio, a estimativa e o mês complementar do Dia de Sorte ficam pendentes até a reconciliação. O agendamento diário é às 08h37 UTC e está sujeito à disponibilidade do GitHub Actions.
+
+## Abertura
+
+A composição Sorte fica no estúdio Remotion compartilhado do Hub. Dentro de scripts/brand-motion, execute npm ci e node compile-sorte.mjs para atualizar a animação. Só o CSS compilado segue para o app. O trevo acompanha a abertura do documento até a hidratação e o carregamento do HTML, com saída de segurança se o JavaScript falhar. O modo de movimento reduzido pula a abertura. Para testar, use TEST_URL=http://localhost:3012 npx tsx tests/opening.ts com o servidor de produção em execução.

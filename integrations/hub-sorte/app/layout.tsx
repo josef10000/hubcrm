@@ -1,9 +1,12 @@
 import { Install } from "./install";
-export const viewport = { themeColor: "#112f2c" };
+export const viewport = { themeColor: "#0b2d29", viewportFit: "cover" };
 import "./style.css";
+import "./sorte-motion.css";
+import { Opening, Clover } from "./opening";
 import { origin, publicSite } from "../packages/seo";
 import Link from "next/link";
 export const metadata = {
+  appleWebApp: { capable: true, title: "Hub Sorte", statusBarStyle: "default" },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/192.png", apple: "/180.png" },
   metadataBase: new URL(origin),
@@ -14,24 +17,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
+        <Opening />
+        <noscript>
+          <style>{".opening{display:none}"}</style>
+        </noscript>
         <header>
           <div className="wrap top">
             <Link className="brand" href="/">
-              <svg
-                width="34"
-                height="34"
-                viewBox="0 0 40 40"
-                fill="currentColor"
-                aria-hidden
-              >
-                {[0, 90, 180, 270].map((a) => (
-                  <path
-                    key={a}
-                    transform={"rotate(" + a + " 20 20)"}
-                    d="M18 18H9C-1 18-1 5 6 6C5 -1 18 -1 18 9Z"
-                  />
-                ))}
-              </svg>
+              <Clover />
               Hub<span>Sorte</span>
             </Link>
             <nav>
