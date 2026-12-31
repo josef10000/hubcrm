@@ -185,3 +185,21 @@ it("requires a Play-verified owner on login and on subsequent requests", async (
   owner = 0;
   expect((await call({ op: "check" }, token)).code).toBe(401);
 });
+it("does not blame the password for upstream failures", async () => {
+  for (const status of [401, 403, 429, 503]) {
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        {
+          error:
+            status === 401
+              ? "Confira a senha de administração."
+              : "indisponível",
+        },
+        { status },
+      ),
+    );
+    const r = await call({ op: "adminLogin", password: "fixture" });
+    expect(r.data.error.includes("recusou a senha")).toBe(status === 401);
+    expect(r["Set-Cookie"]).toBeUndefined();
+  }
+});

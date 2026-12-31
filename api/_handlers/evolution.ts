@@ -147,15 +147,36 @@ export default async function evolution(
             secret: b.proof,
             label: "Symples Evolution",
           });
-      if (!result.ok)
+      if (!result.ok) {
+        if (result.status === 429)
+          return fail(
+            429,
+            "O Play limitou as tentativas. Aguarde antes de tentar novamente.",
+          );
+        if (result.status === 401 && admin) {
+          const reason = await result.json().catch(() => null);
+          if (/senha|password/i.test(String(reason?.error || "")))
+            return fail(
+              401,
+              "O Play recusou a senha. Use a mesma de Acesso do responsável no Play.",
+            );
+          return fail(
+            401,
+            "O Play recusou o acesso antes de confirmar a sessão (401).",
+          );
+        }
+        if (!admin && [400, 401, 403].includes(result.status))
+          return fail(
+            401,
+            "Confira o Symples ID, a senha e o limite de aparelhos no Play.",
+          );
         return fail(
-          result.status === 429 ? 429 : 401,
-          result.status === 429
-            ? "Aguarde antes de tentar novamente."
-            : admin
-              ? "O Play não confirmou o acesso de administrador. Confira a senha."
-              : "Confira o Symples ID, a senha e o limite de aparelhos no Play.",
+          502,
+          "O Play não conseguiu validar esta solicitação (HTTP " +
+            result.status +
+            "). A senha não foi confirmada.",
         );
+      }
       const session = result.headers
         .get("set-cookie")
         ?.match(/(?:^|,\s*)__Host-play=([a-f0-9]{64});/i)?.[1];
@@ -175,7 +196,12 @@ export default async function evolution(
             account.profiles?.length !== 1 ||
             account.profiles[0].id !== profile)
       )
-        return fail(403, "É necessário um Symples ID individual.");
+        return fail(
+          403,
+          admin
+            ? "O Play não confirmou o papel de administrador nesta sessão."
+            : "É necessário um Symples ID individual.",
+        );
       await db
         .collection("evolutionSessions")
         .doc(hash(session))
