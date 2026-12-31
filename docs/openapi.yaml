@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Hub Sorte
+  version: 0.1.0
+  description: Consulta ao acervo validado. Valores monetários em centavos. Datas de sorteio em AAAA-MM-DD e instantes UTC.
+servers:
+  - url: http://localhost:8787/v1
+paths:
+  /lotteries:
+    get:
+      summary: Regras das modalidades habilitadas
+      responses: &responses
+        "200":
+          description: Dados disponíveis
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, data, source, servedAt]
+                properties:
+                  status: { const: ok }
+                  source: { type: string }
+                  servedAt: { type: string, format: date-time }
+                  data: {}
+        default:
+          description: Parâmetros inválidos, acesso recusado, concurso ausente, limite ou indisponibilidade
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  status: { type: integer, enum: [400, 403, 404, 429, 503] }
+  /{game}/latest:
+    parameters: &game
+      - &id
+        name: game
+        in: path
+        required: true
+        schema: { type: string, enum: [mega-sena, lotofacil, quina] }
+    get:
+      summary: Último concurso disponível da modalidade
+      responses: *responses
+  /{game}/draws/{n}:
+    parameters:
+      - *id
+      - name: n
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1, maximum: 99999999 }
+    get:
+      summary: Resultado por concurso, incluindo números, prêmios, versão e origem
+      responses: *responses
+  /{game}/history:
+    parameters: *game
+    get:
+      summary: Histórico em ordem decrescente. Use data.next como cursor até receber null.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 30 }
+        - name: cursor
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 99999999 }
+      responses: *responses
+  /{game}/statistics:
+    parameters: *game
+    get:
+      summary: Frequências, tamanho e recorte temporal da base
+      responses: *responses
+  /results/latest:
+    get:
+      summary: Último resultado disponível de cada modalidade
+      responses: *responses
+  /calendar:
+    get:
+      summary: Próximas datas informadas pela fonte
+      responses: *responses
+  /status:
+    get:
+      summary: Última execução e horário de sucesso por modalidade. Nulos antes da coleta.
+      responses: *responses

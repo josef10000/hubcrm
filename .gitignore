@@ -9,3 +9,7 @@ node_modules/
 coverage/
 dist/
 *.log
+apps/web/next-env.d.ts
+
+wrangler.*.jsonc
+backup*.sql

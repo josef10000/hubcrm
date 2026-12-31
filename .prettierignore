@@ -5,3 +5,4 @@ package-lock.json
 apps/web/next-env.d.ts
 apps/web/tsconfig.json
 *.md
+dist
