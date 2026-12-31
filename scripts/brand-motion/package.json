@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "studio": "remotion studio studio.jsx",
     "compile": "node compile.mjs",
     "check": "node compile.mjs --check",
     "still": "remotion still studio.jsx Symples --is-production=false",
-    "render": "remotion render studio.jsx Symples out/Symples.mp4 --is-production=false"
+    "render": "npm run render:hub && npm run render:symples",
+    "render:hub": "remotion render studio.jsx Hub out/Hub.mp4 --concurrency=3 --is-production=false",
+    "render:symples": "remotion render studio.jsx Symples out/Symples.mp4 --concurrency=3 --is-production=false"
   },
   "devDependencies": {
     "@remotion/cli": "4.0.553",

@@ -1,3 +1,4 @@
+import { hubPose } from './hub.mjs'
 import { scene } from './scene.mjs'
 export function start(tracks) {
   const curtain = document.getElementById('motionFirst')
@@ -32,6 +33,7 @@ export function start(tracks) {
   const root = host.attachShadow({mode:'open'})
   root.innerHTML=scene(kind,tracks)
   let ctx,closed=false,frame,retry,exit
+  const landing=[]
   const started=performance.now()
   const surface=()=>document.querySelector(kind==='hub'?'#root':'main')
   const pending=()=>!surface()?.childElementCount || !!surface().querySelector('[data-opening]')
@@ -52,8 +54,9 @@ export function start(tracks) {
   }
   function reveal(){
     // The application controls the start of this transition, even mid-beat.
-    // Everything stays in the overlay. Do not transform or reflow the page.
-    const duration=performance.now()-started<320?165:320
+    const quick=performance.now()-started<320
+    const hub=kind==='hub'
+    const duration=hub?(quick?tracks.ms.quick:tracks.ms.finish):(quick?165:320)
     const one=s=>root.querySelector(s)
     const logo=one('.logo')
     const box=logo.getBoundingClientRect()
@@ -62,8 +65,30 @@ export function start(tracks) {
       el.animate(keys,{duration,easing:curve,fill:'both'})
     host.classList.add('exit')
     exit=setTimeout(stop,duration+120)
-    const end=out(host,[{opacity:1},{opacity:1,offset:.78},{opacity:0}],'linear')
+    const end=out(host,[{opacity:1},{opacity:1,offset:hub ? .93 : .78},{opacity:0}],'linear')
     end.onfinish=stop
+    if(hub){
+      const mark=[...document.querySelectorAll('#root header [data-hub-logo] img')].find(img=>{
+        const b=img.getBoundingClientRect()
+        return b.width&&b.height&&b.top>=0&&b.left>=0&&b.bottom<=innerHeight&&b.right<=innerWidth&&
+          getComputedStyle(img).visibility==='visible'&&(!img.checkVisibility||img.checkVisibility({opacityProperty:true}))
+      })
+      const target=mark?.getBoundingClientRect()
+      const stage=one('.scene'),bounds=stage.getBoundingClientRect()
+      stage.style.transformOrigin=(cx-bounds.left)+'px '+(cy-bounds.top)+'px'
+      const matrix=new DOMMatrixReadOnly(getComputedStyle(one('.orbit')).transform)
+      const angle=Math.atan2(matrix.b,matrix.a)*180/Math.PI
+      const poses=tracks.finish.map(row=>hubPose(row,angle,box,target))
+      for(const selector in poses[0]){
+        const keys=poses.map(p=>p[selector])
+        if(selector==='[data-hub-name]'){
+          const name=mark?.parentElement.querySelector(selector)
+          if(name)landing.push(out(name,keys,'linear'))
+        }else root.querySelectorAll(selector).forEach(el=>out(el,keys,'linear'))
+      }
+      if(mark)landing.push(out(mark,[{opacity:0},{opacity:0,offset:.9},{opacity:1,offset:.95},{opacity:1}],'linear'))
+      return
+    }
     out(one('h1'),[{opacity:1},{opacity:0,offset:.36},{opacity:0}])
     if(play){
       // The two sides slide away along the same diagonal as the ribbon.
@@ -86,16 +111,6 @@ export function start(tracks) {
         out(stage,[{transform:'none'},{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'}],'cubic-bezier(.36,.05,.19,1)')
         return
       }
-    }else{
-      // Expand the hole of the central ring into a window on the live app.
-      const disk=r=>{
-        const points=Array.from({length:33},(_,i)=>{
-          const a=i*Math.PI/16
-          return (cx+Math.cos(a)*r).toFixed(2)+'px '+(cy+Math.sin(a)*r).toFixed(2)+'px'
-        })
-        return 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+points.join(',')+')'
-      }
-      out(veil,[{clipPath:disk(0),opacity:1},{clipPath:disk(Math.hypot(innerWidth,innerHeight)*.7),opacity:0}])
     }
     out(one('.scene'),[{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.22)'}])
   }
@@ -136,6 +151,7 @@ export function start(tracks) {
   function stop(){
     if(closed)return
     closed=true;silence();host.remove()
+    landing.forEach(a=>a.cancel())
     observer.disconnect()
     cancelAnimationFrame(frame)
     clearTimeout(retry)

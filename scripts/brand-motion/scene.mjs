@@ -36,19 +36,9 @@ export function scene(kind,tracks,still) {
       '<g mask="url(#bars)"><rect class="lightband" width="66" height="132" fill="url(#band)"/></g></g>'+
       '<g style="filter:blur(2px)"><g transform="translate(0 143) scale(1 -.18)" mask="url(#feet)"><use href="#voice"/></g></g></svg>'
   }
-  // The eight spokes turn by two positions per cycle. The radial wave reaches
-  // each hub in sequence, with the colour field fixed in the light behind it.
+  // Nothing changes radius until the page is ready.
   function network(){
     animate('.orbit','turn',p=>'transform:rotate('+p[0]+'deg)')
-    const inward=p=>'transform:translateY('+p[1]+'px)'
-    const contract=p=>'transform:scaleY('+(1-p[1]/23).toFixed(3)+')'
-    const signal=p=>'transform:translateY('+p[3]+'px);opacity:'+p[2]
-    if(!still){
-      animate('.satellite','inward',inward)
-      animate('.arm','contract',contract)
-      animate('.signal','signal',signal)
-    }
-    animate('.core','core',p=>'opacity:'+(p[2]*.8).toFixed(2)+';transform:scale('+(1+p[2]*.43).toFixed(2)+')')
     const tips=['#ff8800','#53b56e','#008dbd','#007eb3','#00a99f','#ffb321','#ff4800','#ff3200']
     const patches=tips.map((color,i)=>{
       const theta=i*Math.PI/4
@@ -56,25 +46,17 @@ export function scene(kind,tracks,still) {
         '<stop offset=".28" stop-color="'+color+'"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient>'
     }).join('')
     const spokes=tips.map((_,i)=>{
-      return '<g transform="rotate('+45*i+' 48 48)" class="ray'+i+'">'+
+      return '<g transform="rotate('+45*i+' 48 48)">'+
         '<line class="arm" x1="48" x2="48" y1="33" y2="10" stroke="white" stroke-width="6.3"/>'+
         '<circle class="satellite" cx="48" cy="10" r="7.5"/></g>'
-    }).join('')
-    const signals=tips.map((_,i)=>{
-      const delay=i*122
-      if(still){
-        const [p]=still(frames,ms,delay)
-        styles.push('.ray'+i+' .satellite{'+inward(p)+'}.ray'+i+' .arm{'+contract(p)+'}.ray'+i+' .signal{'+signal(p)+'}')
-      }else styles.push('.ray'+i+'>*{animation-delay:'+delay+'ms}')
-      return '<g transform="rotate('+45*i+' 48 48)" class="ray'+i+'"><circle class="signal" cx="48" cy="32" r="2.6" fill="#ffffca"/></g>'
     }).join('')
     return '<svg viewBox="0 0 96 96"><defs><linearGradient id="ring" x1="26" y1="35" x2="68" y2="60" gradientUnits="userSpaceOnUse">'+
       '<stop stop-color="#ff9a09"/><stop offset=".36" stop-color="#f5c526"/><stop offset=".69" stop-color="#81bc57"/><stop offset="1" stop-color="#11a99b"/></linearGradient>'+
       patches+'<mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="96" height="96">'+
       '<circle cx="48" cy="48" r="15" stroke="white" stroke-width="5.5" fill="none"/>'+
       '<g fill="white" class="orbit">'+
-      spokes+'</g></mask></defs><circle class="core" cx="48" cy="48" r="9" fill="none" stroke="#ffda82" stroke-width="1.1"/><g mask="url(#shape)"><rect width="96" height="96" fill="url(#ring)"/>'+
-      tips.map((_,i)=>'<rect width="96" height="96" fill="url(#tip'+i+')"/>').join('')+'<g class="orbit">'+signals+'</g></g></svg>'
+      spokes+'</g></mask></defs><circle class="core" cx="48" cy="48" r="10" fill="#ffdb85" opacity="0"/><g mask="url(#shape)"><rect width="96" height="96" fill="url(#ring)"/>'+
+      tips.map((_,i)=>'<rect width="96" height="96" fill="url(#tip'+i+')"/>').join('')+'</g></svg>'
   }
 
   // The Play mark has two real faces. Pivot them at the right-hand fold, with
@@ -117,6 +99,7 @@ export function scene(kind,tracks,still) {
   .logo:after{content:"";position:absolute;top:106%;left:-19%;width:138%;height:7%;background:radial-gradient(ellipse at 39% center,var(--warm),transparent 51%),radial-gradient(ellipse at 65% center,var(--cool),transparent 48%);filter:blur(5px);opacity:.24}
   .music:after{opacity:.14}
   .music .wave{position:absolute;left:0;right:0;top:15%;bottom:15%;background:radial-gradient(ellipse,#ff847d47,transparent 65%);filter:blur(10px)}
+  .hub{perspective:none}
   .orbit,.core{transform-origin:48px 48px}
   .arm{transform-origin:48px 33px}
   .fold{perspective:calc(var(--size)*3.6)}

@@ -1,4 +1,15 @@
 import type { CSSProperties } from 'react';
+import { homeAngles, homeDuration } from './hubHomeMotion';
+
+export function animateHubHome(button: HTMLButtonElement) {
+  const icon = button.querySelector('img');
+  if (!icon?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  icon.getAnimations().find(animation => animation.id === 'hub-home')?.cancel();
+  icon.animate(homeAngles.map(angle => ({ transform: `rotate(${angle}deg)` })), {
+    id: 'hub-home',
+    duration: homeDuration,
+  });
+}
 
 type HubCentralLogoProps = {
   size?: number;
@@ -23,9 +34,9 @@ export default function HubCentralLogo({ size = 40, className = '', showName = t
   } as CSSProperties;
 
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`} style={styles}>
+    <span data-hub-logo="" className={`inline-flex items-center gap-2.5 ${className}`} style={styles}>
       <HubCentralMark size={size} className="shrink-0" alt={showName ? "" : "Hub Central"} />
-      {showName && <span className={`whitespace-nowrap font-semibold tracking-tight ${nameSize === 'sm' ? 'text-sm' : nameSize === 'lg' ? 'text-3xl' : 'text-xl'} ${nameClassName}`}>Hub Central</span>}
+      {showName && <span data-hub-name="" className={`whitespace-nowrap font-semibold tracking-tight ${nameSize === 'sm' ? 'text-sm' : nameSize === 'lg' ? 'text-3xl' : 'text-xl'} ${nameClassName}`}>Hub Central</span>}
     </span>
   );
 }

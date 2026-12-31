@@ -2,6 +2,10 @@
 
 Este arquivo armazena o histórico consolidado de decisões, integrações de APIs, estruturas de dados e regras de negócio para consultas do agente em futuras sessões de desenvolvimento.
 
+## Animações Symples
+- O padrão de autoria é Remotion para Hub Central, Music e Play. Consulte `DESIGN.md` e `scripts/brand-motion/README.md`. O editor e o renderizador ficam fora dos apps. Gere as curvas com `npm run motion:compile` e valide com `npm run motion:check`.
+- Na abertura do Hub, mantenha o giro no plano até a tela real ficar pronta. O destino é a marca visível do cabeçalho ou do login, medida em tempo de execução.
+
 ## Superfícies acompanham o tema ativo
 - Painéis e controles usam `--hub-panel-bg`, `--hub-panel-line` e `--hub-control-bg`, derivados dos tokens de superfície e texto ativos; trocar o tema não pode restaurar fundos fixos e opacos.
 - Os tokens-base `--surface-elevated` e `--surface-glass` também são semitransparentes, para alcançar painéis de todos os domínios que usam diretamente essas variáveis. A Visão Executiva aplica `hub-panel` às quatro áreas principais; Financeiro Pessoal usa os mesmos tokens nos widgets.

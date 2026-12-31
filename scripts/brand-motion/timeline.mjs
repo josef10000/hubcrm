@@ -32,15 +32,23 @@ export function keyframes(){
     return [32*move,10*focus,4*bend-returnAngle(t),-4*bend,25*bend+6*move,
       interpolate(t,[0,.63,1],[-98,108,108],{easing:Easing.bezier(.2,0,.52,1)})]
   })
-  // An exact quarter turn puts every spoke on the next pair of sockets.
-  const hub=sample(32,t=>{
-    const compress=interpolate(t,[0,.13,.275,.43,1],[0,10,-1.6,0,0],{easing:ease})
-    const angle=interpolate(t,[0,.63,1],[0,74,90],{easing:ease})
-    const light=interpolate(t,[0,.13,.285,.37,1],[0,0,1,0,0],{easing:ease})
-    const travel=interpolate(t,[0,.125,.32,.4,1],[0,0,-22,-22,0],{easing:ease})
-    return [angle,compress,light,travel]
-  })
-  return {ms:{music:2240,play:2400,hub:2560},music,play,hub}
+  // The pigment stays in place. Two full sockets make a seamless planar loop.
+  const hub=sample(32,t=>[90*t-4*wave(t)])
+  const ramp=(t,start,end,easing=ease)=>interpolate(t,[start,end],[0,100],{...clamp,easing})
+  // Fold the spokes before moving the mark. The actual landing position
+  // and the current phase are measured at readiness.
+  const finish=sample(24,t=>[
+    ramp(t,0,.38,Easing.out(Easing.quad)),
+    ramp(t,.22,.53,Easing.inOut(Easing.quad)),
+    ramp(t,.02,.37)-ramp(t,.39,.72),
+    ramp(t,.13,.62),
+    ramp(t,.36,1,Easing.bezier(.48,.04,.18,1)),
+    ramp(t,.17,.38)-ramp(t,.39,.68),
+    ramp(t,.29,.85),
+    ramp(t,.74,1),
+  ])
+  const home=sample(12,t=>[interpolate(t,[0,.42,1],[0,16,0],{easing:ease})])
+  return {ms:{music:2240,play:2400,hub:2160,finish:480,quick:270,home:300},music,play,hub,finish,home}
 }
 function returnAngle(t){
   return interpolate(t,[0,.26,.55,.86,1],[0,0,3,0,0],{easing:ease})

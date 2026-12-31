@@ -3,7 +3,7 @@ import { Search, X, Focus, Video, Tv } from 'lucide-react';
 import { useAuth } from '@auth';
 import { useUI } from '@/contexts/UIContext';
 import { useWeather } from '@/hooks/useWeather';
-import HubCentralLogo from '@shared/components/HubCentralLogo';
+import HubCentralLogo, { animateHubHome } from '@shared/components/HubCentralLogo';
 
 const MultiScreenLauncherModal = lazy(() => import('@/domains/screens/components/MultiScreenLauncherModal'));
 
@@ -80,10 +80,13 @@ export function Header({ currentPath, navigate }: HeaderProps) {
 
           {!isWiki && (
             <button type="button" aria-label="Voltar à visão executiva"
-              onClick={() => navigate('/')}
+              onClick={event => {
+                animateHubHome(event.currentTarget);
+                navigate('/');
+              }}
               className="flex items-center gap-2.5 mr-2 sm:mr-6 cursor-pointer group shrink-0"
             >
-              <HubCentralLogo size={34} nameSize="sm" nameClassName="sm:text-xl" className="group-hover:scale-[1.03] transition-transform" />
+              <HubCentralLogo size={34} nameSize="sm" nameClassName="sm:text-xl" className="[&_img]:transition-[filter] [&_img]:duration-150 group-hover:[&_img]:brightness-110 motion-reduce:[&_img]:transition-none" />
             </button>
           )}
 

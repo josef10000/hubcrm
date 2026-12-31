@@ -5,6 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "motion:setup": "npm ci --prefix scripts/brand-motion",
+    "motion": "npm --prefix scripts/brand-motion run studio",
+    "motion:compile": "npm --prefix scripts/brand-motion run compile",
+    "motion:check": "npm --prefix scripts/brand-motion run check && node --test integrations/driveflin/test-brand-motion.mjs",
+    "motion:render": "npm --prefix scripts/brand-motion run render",
     "build": "vite build",
     "preview": "NODE_ENV=production tsx server.ts",
     "clean": "rm -rf dist",

@@ -14,7 +14,14 @@ async function moving(host, kind) {
     const root=el.shadowRoot
     const read=()=>{
       if(kind==='music')return [...root.querySelectorAll('.bar')].map(p=>p.getTotalLength())
-      if(kind==='hub')return [...root.querySelectorAll('.satellite')].map(c=>getComputedStyle(c).transform)
+      if(kind==='hub'){
+        const segments=root.querySelectorAll('.satellite,.arm')
+        if(segments.length!==16||[...segments].some(c=>getComputedStyle(c).transform!=='none'))
+          throw Error('Spokes must stay fully extended while waiting')
+        const m=new DOMMatrixReadOnly(getComputedStyle(root.querySelector('.orbit')).transform)
+        if(!m.is2D||Math.abs(Math.hypot(m.a,m.b)-1)>.001)throw Error('Expected a planar turn')
+        return [Math.atan2(m.b,m.a)*180/Math.PI]
+      }
       return ['.sun','.ember'].map(s=>getComputedStyle(root.querySelector(s)).transform)
     }
     const values=[read()]
@@ -24,6 +31,11 @@ async function moving(host, kind) {
     }
     return values
   },kind)
+  if(kind==='hub'){
+    const delta=samples.slice(1).map(([value],i)=>(value-samples[i][0]+90)%90)
+    assert.ok(delta.some(d=>d>0)&&delta.every(d=>d<45),'Continuous clockwise motion')
+    return
+  }
   const movingParts=samples[0].filter((value,i)=>samples.some(row=>row[i]!==value))
   assert.ok(movingParts.length>=(kind==='music'?4:2),kind+' logo must move independently')
 }
@@ -70,13 +82,29 @@ try {
     const transition=await page.evaluate(async kind=>{
       const el=document.querySelector('symples-motion')
       const root=el.shadowRoot
-      const icon=document.querySelector('header .brand img')
+      let icon=document.querySelector('header .brand img')
       if(kind==='music')icon.style.cssText='position:fixed;top:12px;left:22px;width:32px;height:32px'
       document.querySelector('main,#root').innerHTML='<section>Início</section>'
+      if(kind==='hub'){
+        document.querySelector('#root').insertAdjacentHTML('afterbegin','<header><span data-hub-logo><img style="position:fixed;left:29px;top:14px;width:34px;height:34px"><span data-hub-name>Hub Central</span></span></header>')
+        icon=document.querySelector('[data-hub-logo] img')
+      }
       for(let n=0;n<12&&!el.classList.contains('exit');n++)await new Promise(requestAnimationFrame)
       const animations=root.getAnimations()
-      const find=selector=>animations.find(a=>a.effect.target===root.querySelector(selector))
+      const find=selector=>animations.find(a=>a.effect.getTiming().iterations===1&&a.effect.target===root.querySelector(selector))
       const duration=find('h1').effect.getTiming().duration
+      if(kind==='hub'){
+        const set=t=>animations.filter(a=>a.effect.getTiming().iterations===1).forEach(a=>{a.pause();a.currentTime=duration*t})
+        const all=(selector,fn)=>[...root.querySelectorAll(selector)].every(c=>fn(new DOMMatrixReadOnly(getComputedStyle(c).transform)))
+        set(.375)
+        const folded=all('.satellite',m=>m.f>22.5)&&all('.arm',m=>m.d<.02)&&+getComputedStyle(root.querySelector('.core')).opacity>.45
+        set(1)
+        const restored=all('.satellite',m=>Math.abs(m.f)<.01)&&all('.arm',m=>m.d===1)
+        const a=root.querySelector('.logo').getBoundingClientRect(),b=icon.getBoundingClientRect()
+        const landed=Math.abs(a.left-b.left)<.5&&Math.abs(a.top-b.top)<.5&&Math.abs(a.width-b.width)<.5
+        animations.forEach(a=>a.play())
+        return {duration,valid:folded&&restored&&landed,folded,restored,landed}
+      }
       if(kind==='music'){
         const move=find('.scene')
         move.pause()
@@ -85,13 +113,22 @@ try {
         move.play()
         return {duration,valid:Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1}
       }
-      if(kind==='play')return {duration,valid:!!find('.upper')&&!!find('.lower')}
-      return {duration,valid:find('.veil').effect.getKeyframes()[1].clipPath.startsWith('polygon(')}
+      return {duration,valid:!!find('.upper')&&!!find('.lower')}
     },kind)
-    assert.ok(transition.valid,kind+' must reveal the incoming view')
-    assert.ok(transition.duration<=320)
+    assert.ok(transition.valid,kind+' must reveal the incoming view '+JSON.stringify(transition))
+    assert.ok(transition.duration<=(kind==='hub'?480:320))
     await host.waitFor({state:'detached',timeout:950})
     assert.equal(await page.locator('section').innerText(),'Início')
+    if(kind==='hub'){
+      assert.ok(await page.locator('[data-hub-logo]').evaluate(el=>[...el.children].every(c=>getComputedStyle(c).opacity==='1'&&!c.getAnimations().length)))
+      await page.setViewportSize({width:390,height:844})
+      await page.reload()
+      await page.evaluate(()=>document.querySelector('#root').innerHTML='<header><span data-hub-logo><img width="40" height="40"><span data-hub-name>Hub Central</span></span></header>')
+      await page.locator('symples-motion.exit').waitFor({timeout:1500})
+      await page.keyboard.press('Escape')
+      assert.equal(await host.count(),0)
+      assert.ok(await page.locator('[data-hub-logo]').evaluate(el=>[...el.children].every(c=>getComputedStyle(c).opacity==='1'&&!c.getAnimations().length)))
+    }
     await page.reload()
     await moving(host,kind)
     await page.keyboard.press('Escape')
