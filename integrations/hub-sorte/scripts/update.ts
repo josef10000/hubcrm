@@ -5,20 +5,27 @@ import { execFileSync } from "node:child_process";
 import { archive, current, type Row } from "../app/data";
 import { keys, type Game } from "../app/games";
 async function get(k: Game, n?: number) {
-  for (const host of ["servicebus2", "servicebus3"]) {
+  for (const host of ["servicebus2", "servicebus3", "Guidi"]) {
     await new Promise((resolve) => setTimeout(resolve, 1100));
     try {
       const url =
-        "https://" +
-        host +
-        ".caixa.gov.br/portaldeloterias/api/" +
-        k.replaceAll("-", "") +
-        (n ? "/" + n : "");
+        host === "Guidi"
+          ? "https://api.guidi.dev.br/loteria/" +
+            k.replaceAll("-", "") +
+            "/" +
+            (n || "ultimo")
+          : "https://" +
+            host +
+            ".caixa.gov.br/portaldeloterias/api/" +
+            k.replaceAll("-", "") +
+            (n ? "/" + n : "");
       const raw = JSON.parse(
         execFileSync("curl", ["--max-time", "15", "-fsS", url], {
           encoding: "utf8",
         }),
       );
+      if (host === "Guidi") raw.mirror = "Guidi";
+      console.log(k, host);
       const result = current(k, raw);
       if (
         !Number.isFinite(Date.parse(result.date)) ||
@@ -32,7 +39,7 @@ async function get(k: Game, n?: number) {
       console.warn(k, host, "indisponível");
     }
   }
-  throw Error("Falha na consulta oficial de " + k);
+  throw Error("Falha na consulta de " + k);
 }
 for (const k of keys) {
   const a = archive(k);

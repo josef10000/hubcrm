@@ -22,6 +22,7 @@ export type Row = [
   string | null,
 ];
 type Raw = {
+  mirror?: string;
   numero: number;
   tipoJogo: string;
   dataApuracao: string;
@@ -180,6 +181,7 @@ export function current(k: Game, r: Raw) {
       ?.map((t) => [t.municipio, t.uf].filter(Boolean).join("/"))
       .join(" · ") || null,
   ]);
+  if (r.mirror === "Guidi") d.version += " via API Guidi";
   d.nextDate = r.dataProximoConcurso ? iso(r.dataProximoConcurso) : null;
   d.rollover = r.acumulado && k !== "federal";
   return d;

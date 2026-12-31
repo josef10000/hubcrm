@@ -26,3 +26,5 @@ Jogos e avisos são locais. O service worker preserva a página inicial, o confe
 O protótipo de Worker, D1 e integrações em apps/worker, migrations e docs é opcional e não está em produção. O portal utiliza arquivos versionados e cache da Vercel para permanecer no plano gratuito pessoal.
 
 A rotina diária no GitHub Actions confere o último concurso e importa sequencialmente as novidades em JSON dos serviços oficiais servicebus2 e servicebus3. Se faltar um concurso, houver divergência ou a validação falhar, o lote não é publicado. Para atualizar localmente use `npx tsx scripts/update.ts`. O hash dos pacotes incrementais cobre as linhas normalizadas. A importação completa das planilhas continua disponível para reconstrução.
+
+Se os serviços da CAIXA estiverem indisponíveis na rotina diária, o importador consulta a API pública Guidi, aplica as mesmas verificações e identifica a origem secundária. O histórico anterior permanece preservado no Git.
