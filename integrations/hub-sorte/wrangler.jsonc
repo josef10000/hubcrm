@@ -1,0 +1,31 @@
+{
+  "name": "hub-sorte-sync",
+  "main": "apps/worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "SITE": "http://localhost:3000", "SYNC_ENABLED": "false" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hub-sorte-local",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "RAW", "bucket_name": "hub-sorte-local" }],
+  "triggers": { "crons": ["*/15 0,1,22,23 * * *", "15 12 * * *"] },
+  "ratelimits": [
+    {
+      "name": "READS",
+      "namespace_id": "4101",
+      "simple": { "limit": 180, "period": 60 },
+    },
+    {
+      "name": "ADMIN_LIMIT",
+      "namespace_id": "4102",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
+  "observability": { "enabled": true },
+}

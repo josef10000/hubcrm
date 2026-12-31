@@ -1,0 +1,482 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root {
+  --mint: #b5f587;
+  --ink: #112f2c;
+  --accent: #007354;
+}
+body {
+  background: #f5f6f1;
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+.wrap {
+  width: min(1100px, 91%);
+  margin: auto;
+}
+header {
+  background: #0b2d29;
+  color: white;
+}
+.top,
+nav,
+.brand,
+.intro,
+.actions,
+.chips,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.top {
+  min-height: 78px;
+}
+.brand {
+  gap: 0;
+  font-weight: 850;
+  font-size: 24px;
+  letter-spacing: -1.4px;
+}
+.brand svg,
+.brand span {
+  color: var(--mint);
+}
+.brand svg {
+  margin-right: 10px;
+}
+nav {
+  gap: 32px;
+  font-size: 15px;
+  color: #e8eee9;
+}
+nav a:hover {
+  color: var(--mint);
+}
+.check,
+.chips a {
+  display: inline-block;
+  padding: 12px 21px;
+  border-radius: 40px;
+  background: var(--mint);
+  font-size: 15px;
+  font-weight: 650;
+  color: #0a3026;
+  transition: filter 0.2s;
+}
+.check:hover {
+  filter: brightness(0.94);
+}
+.demo,
+.source,
+footer {
+  font-size: 13px;
+  color: #576c68;
+}
+.demo {
+  margin-top: 18px;
+}
+.intro {
+  align-items: end;
+  margin: 38px 0 24px;
+}
+h1,
+h2,
+aside strong {
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+h1 {
+  font-size: clamp(38px, 5vw, 60px);
+  margin: 32px 0 20px;
+}
+.intro h1 {
+  margin: 6px 0 0;
+}
+h2 {
+  font-size: 26px;
+  margin: 28px 0 14px;
+}
+.chips,
+.actions,
+.row {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.chips {
+  justify-content: start;
+  margin-bottom: 18px;
+}
+.intro .chips {
+  margin-bottom: 4px;
+}
+.chips a {
+  background: #fff;
+  border: 1px solid #dce3db;
+  font-size: 14px;
+  padding: 10px 18px;
+}
+.chips a:hover,
+.row:hover {
+  background: #eefae5;
+}
+small {
+  color: #54716a;
+  font-size: 14px;
+  font-weight: 500;
+}
+.intro small,
+aside small {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  font-weight: 750;
+}
+.panel,
+.row {
+  border-radius: 23px;
+  background: white;
+  border: 1px solid #dfe5dd;
+  overflow: hidden;
+}
+.info,
+.row,
+aside {
+  padding: clamp(20px, 3vw, 34px);
+}
+.info h2 {
+  margin: 0;
+  color: var(--accent);
+}
+.feature {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+}
+.feature h2 {
+  font-size: 34px;
+}
+.lotofacil {
+  --accent: #78369a;
+}
+.quina {
+  --accent: #354cab;
+}
+.balls,
+.pick {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 23px 0;
+  font-variant-numeric: tabular-nums;
+}
+.balls span,
+.pick button {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: white;
+  font-size: 19px;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.feature .balls span {
+  width: 59px;
+  height: 59px;
+  font-size: 25px;
+}
+.lotofacil .balls {
+  max-width: 450px;
+}
+.lotofacil .balls span {
+  height: 38px;
+  width: 38px;
+  font-size: 16px;
+}
+.result {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.actions {
+  margin-top: 24px;
+  border-top: 1px solid #e6ebe7;
+  padding-top: 18px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.actions a:first-child {
+  color: var(--accent);
+}
+aside {
+  background: radial-gradient(ellipse at bottom right, #276958, #0e3d35 74%);
+  position: relative;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  gap: 28px;
+  isolation: isolate;
+  overflow: hidden;
+}
+aside:before {
+  content: "";
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  right: -245px;
+  bottom: -230px;
+  z-index: -1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    ellipse,
+    #d1ffab44 0 1px,
+    transparent 2px 12px
+  );
+  transform: skew(-20deg);
+}
+aside small {
+  color: var(--mint);
+  text-transform: uppercase;
+}
+aside strong {
+  display: block;
+  font-size: clamp(24px, 2.9vw, 39px);
+  margin: 16px 0 10px;
+  overflow-wrap: anywhere;
+}
+p {
+  margin: 8px 0 14px;
+  color: #51625f;
+}
+aside p {
+  color: #d3e7df;
+}
+.source {
+  margin: 10px 2px;
+}
+footer {
+  border-top: 1px solid #dce3db;
+  margin-top: 60px;
+  padding: 30px 0 46px;
+}
+p a,
+footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.row {
+  margin: 12px 0;
+  padding-block: 18px;
+}
+table {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 20px;
+}
+td,
+th {
+  padding: 10px 0;
+  border-bottom: 1px solid #e1e6de;
+}
+tr > :last-child {
+  text-align: right;
+}
+form,
+label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0 18px;
+}
+form label {
+  margin: 0;
+}
+input,
+select {
+  background: #f7f9f6;
+  padding: 10px 14px;
+  border: 1px solid #cfdad2;
+  border-radius: 12px;
+  max-width: 100%;
+}
+.pick button {
+  background: #ecf0ed;
+  color: var(--ink);
+}
+.pick button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+button:disabled {
+  opacity: 0.55;
+}
+progress {
+  accent-color: var(--accent);
+  width: 65%;
+}
+[role="status"] {
+  padding: 16px;
+  border-radius: 16px;
+  background: #fff3d5;
+}
+@media (max-width: 830px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 16px 0;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 27px;
+    margin-right: 6px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .check {
+    font-size: 14px;
+    padding: 11px 14px;
+  }
+  .intro {
+    align-items: start;
+    flex-direction: column;
+    gap: 15px;
+    margin: 24px 0 14px;
+  }
+  .feature {
+    display: block;
+  }
+  .chips a {
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+  .balls {
+    gap: 6px;
+  }
+  .feature .balls span,
+  .balls span {
+    width: clamp(30px, 10vw, 52px);
+    height: clamp(30px, 10vw, 52px);
+    font-size: 17px;
+  }
+  .feature h2 {
+    font-size: 25px;
+  }
+  aside {
+    gap: 10px;
+  }
+  aside strong {
+    font-size: 27px;
+  }
+  .info {
+    padding: 17px;
+  }
+  .pick {
+    gap: 6px;
+  }
+  .pick button {
+    width: 44px;
+    height: 44px;
+  }
+  table {
+    font-size: 13px;
+  }
+  .source {
+    font-size: 12px;
+  }
+  .actions {
+    font-size: 13px;
+  }
+}
+@media (min-width: 768px) {
+  .grid > div:not(:first-child),
+  .grid > div:not(:first-child) .info {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .grid > div:not(:first-child) .panel {
+    flex: 1;
+  }
+  .grid > div:not(:first-child) .actions {
+    margin-top: auto;
+  }
+  .grid > div:not(:first-child) .result {
+    padding-bottom: 20px;
+  }
+}
+.lotofacil .balls {
+  display: grid;
+  grid-template-columns: repeat(5, 38px);
+}
+@media (max-width: 340px) {
+  .lotofacil .balls {
+    grid-template-columns: repeat(5, 34px);
+  }
+  .lotofacil .balls span {
+    width: 34px;
+    height: 34px;
+  }
+}
+.intro .chips {
+  gap: 7px;
+  max-width: 720px;
+  justify-content: flex-end;
+}
+.federal .balls span {
+  width: auto;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.extra {
+  font-weight: 650;
+}
+.lotomania {
+  --accent: #aa4708;
+}
+.timemania {
+  --accent: #22704c;
+}
+.dupla-sena {
+  --accent: #a62748;
+}
+.mais-milionaria {
+  --accent: #153f76;
+}
+.federal {
+  --accent: #135d99;
+}
+.dia-de-sorte {
+  --accent: #895f10;
+}
+.panel,
+.row,
+.info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 830px) {
+  .intro .chips {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    padding-bottom: 5px;
+  }
+}

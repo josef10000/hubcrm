@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.wrangler/
+.env*
+!.env.example
+.dev.vars*
+*.tsbuildinfo
+*.sqlite*
+coverage/
+dist/
+*.log
+next-env.d.ts
+
+wrangler.*.jsonc
+backup*.sql
+.vercel/

@@ -1,0 +1,26 @@
+# Hub Sorte
+
+Portal independente de resultados das dez modalidades numéricas implementadas. A publicação da Vercel usa Next.js e dados da CAIXA. A raiz do projeto é `integrations/hub-sorte`. O Hub Central lê `/api/resumo` em sua área de proprietário. O portal público funciona independentemente do painel.
+
+## Desenvolvimento
+
+Node 24 ou superior. Execute neste diretório.
+
+```sh
+npm ci
+npm run check
+npm run build
+npm start -- -p 3012
+```
+
+Em outro terminal use `npm run smoke` e `npx tsx tests/offline.ts`. Configure CHROMIUM_PATH para o executável do Chromium e TEST_URL para outro servidor.
+
+## Dados
+
+`python3 scripts/history.py` importa as planilhas e os resultados mais recentes do serviço oficial. Confira o código de saída, execute os testes e versione data/*.gz. Cada pacote guarda o hash da planilha, os registros normalizados e a resposta mais recente. As ausências na fonte são indicadas pelo painel. A Federal tem lacunas de 5367 a 5375 e 5490 a 5498. A conferência de bilhetes cobre somente os cinco prêmios principais. Super Sete aceita jogos simples.
+
+Na Vercel o portal consulta a API com revalidação de dez minutos e usa o acervo se ela falhar. Entre importações consulta também até quinze resultados intermediários por modalidade. Use LIVE_CAIXA=true para habilitar em desenvolvimento. A API JSON pública inclui /v1/results/latest, /v1/status, /v1/calendar e /v1/{modalidade}/latest, history, statistics e draws/{numero}. Valores monetários em centavos. CSV em /api/arquivo/{modalidade} e quadro incorporável em /widget/{modalidade}.
+
+Jogos e avisos são locais. O service worker preserva a página inicial, o conferidor e páginas visitadas. Avisos são verificados ao abrir, voltar à aba ou a cada quinze minutos com ela ativa. Não há envio remoto de bilhetes, apostas, publicidade, analytics pago ou push em segundo plano.
+
+O protótipo de Worker, D1 e integrações em apps/worker, migrations e docs é opcional e não está em produção. O portal utiliza arquivos versionados e cache da Vercel para permanecer no plano gratuito pessoal.
