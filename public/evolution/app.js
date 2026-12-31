@@ -74,6 +74,32 @@ async function start() {
       main.querySelector("button").onclick = start;
       return;
     }
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = "Entrar como administrador do Play";
+    f.before(toggle);
+    const hint = toggle.previousElementSibling;
+    let admin = false;
+    toggle.onclick = () => {
+      admin = !admin;
+      f.user.disabled = admin;
+      f.user.parentElement.hidden = admin;
+      f.user.parentElement.style.display = admin ? "none" : "block";
+      f.pass.value = "";
+      f.pass.minLength = admin ? 1 : 10;
+      hint.textContent = admin
+        ? "Use apenas a senha de administrador. O Evolution envia a senha ao Play para validar o acesso. O administrador tem um espaço separado dos perfis individuais."
+        : "Entre com seu usuário e senha do Symples ID.";
+      f.querySelector("button").textContent = admin
+        ? "Entrar como administrador"
+        : "Entrar com Symples ID";
+      f.querySelector("[role=alert]").textContent = "";
+      toggle.textContent = admin
+        ? "Usar conta individual"
+        : "Entrar como administrador do Play";
+    };
+    if (new URLSearchParams(location.search).get("acesso") === "admin")
+      toggle.click();
     if (location.hash !== "#parear")
       f.insertAdjacentHTML(
         "afterend",
@@ -88,13 +114,16 @@ async function start() {
       event.preventDefault();
       const btn = f.querySelector("button");
       btn.disabled = true;
+      toggle.disabled = true;
       try {
-        await login(f.user.value.trim().toLowerCase(), f.pass.value);
+        if (admin) await api("adminLogin", { password: f.pass.value });
+        else await login(f.user.value.trim().toLowerCase(), f.pass.value);
         await start();
       } catch (err) {
         f.querySelector("[role=alert]").textContent = err.message;
       } finally {
         btn.disabled = false;
+        toggle.disabled = false;
         f.pass.value = "";
       }
     };

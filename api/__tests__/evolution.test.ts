@@ -162,3 +162,26 @@ it("requires consent and browser proof, consumes once, denies writing and expire
     clock.mockRestore();
   }
 });
+it("requires a Play-verified owner on login and on subsequent requests", async () => {
+  const token = "e".repeat(64);
+  let owner = 0;
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("/login")
+      ? Response.json(
+          { ok: true },
+          {
+            headers: {
+              "set-cookie": "__Host-play=" + token + "; Secure; HttpOnly",
+            },
+          },
+        )
+      : Response.json({ owner, profiles: [] }),
+  );
+  const login = { op: "adminLogin", password: "fixture" };
+  expect((await call(login)).code).toBe(403);
+  owner = 1;
+  expect((await call(login)).code).toBe(200);
+  expect((await call({ op: "check" }, token)).code).toBe(200);
+  owner = 0;
+  expect((await call({ op: "check" }, token)).code).toBe(401);
+});

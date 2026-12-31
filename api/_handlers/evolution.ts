@@ -4,6 +4,7 @@ import { db } from "../_utils/firebase.js";
 const play = "https://hubsymples-filmes.vercel.app";
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const id = /^[a-zA-Z0-9_-]{1,180}$/;
+const ownerKey = hash("evolution:play:verified-owner:v1");
 const cookie = "__Host-evolution";
 const allowed = new Set([
   "https://hubsymples-central.vercel.app",
@@ -117,48 +118,69 @@ export default async function evolution(
       if (!result.waiting) setCookie(session, 300);
       return res.json(result);
     }
-    if (b.op === "login") {
+    if (b.op === "login" || b.op === "adminLogin") {
+      const admin = b.op === "adminLogin";
       if (
-        typeof b.login !== "string" ||
-        !/^[a-z0-9._-]{3,32}$/.test(b.login) ||
-        typeof b.proof !== "string" ||
-        !/^[a-f0-9]{48}$/.test(b.proof)
+        admin &&
+        (typeof b.password !== "string" ||
+          !b.password ||
+          b.password.length > 512)
+      )
+        return fail(400, "Informe a senha do Play.");
+      if (
+        !admin &&
+        (typeof b.login !== "string" ||
+          !/^[a-z0-9._-]{3,32}$/.test(b.login) ||
+          typeof b.proof !== "string" ||
+          !/^[a-f0-9]{48}$/.test(b.proof))
       )
         return fail(400, "Confira os dados.");
-      const result = await identity("music", "", {
-        action: "symplesID",
-        mode: "signin",
-        login: b.login,
-        secret: b.proof,
-        label: "Symples Evolution",
-      });
+      const result = admin
+        ? await identity("login", "", {
+            password: b.password,
+            label: "Symples Evolution",
+          })
+        : await identity("music", "", {
+            action: "symplesID",
+            mode: "signin",
+            login: b.login,
+            secret: b.proof,
+            label: "Symples Evolution",
+          });
       if (!result.ok)
         return fail(
           result.status === 429 ? 429 : 401,
           result.status === 429
             ? "Aguarde antes de tentar novamente."
-            : "Confira o Symples ID, a senha e o limite de aparelhos no Play.",
+            : admin
+              ? "O Play não confirmou o acesso de administrador. Confira a senha."
+              : "Confira o Symples ID, a senha e o limite de aparelhos no Play.",
         );
       const session = result.headers
         .get("set-cookie")
         ?.match(/(?:^|,\s*)__Host-play=([a-f0-9]{64});/i)?.[1];
       const { profile } = await result.json();
-      if (!session || typeof profile !== "string" || !id.test(profile))
+      if (
+        !session ||
+        (!admin && (typeof profile !== "string" || !id.test(profile)))
+      )
         return fail(403, "Não foi possível vincular o perfil do Play.");
       const bound = await identity("me", session);
       const account = bound.ok ? await bound.json() : null;
       if (
         !account ||
-        account.owner ||
-        account.profiles?.length !== 1 ||
-        account.profiles[0].id !== profile
+        (admin
+          ? ![true, 1].includes(account.owner)
+          : account.owner ||
+            account.profiles?.length !== 1 ||
+            account.profiles[0].id !== profile)
       )
         return fail(403, "É necessário um Symples ID individual.");
       await db
         .collection("evolutionSessions")
         .doc(hash(session))
         .set({
-          key: hash("symples-id/" + profile),
+          key: admin ? ownerKey : hash("symples-id/" + profile),
           until: Date.now() + 2592000000,
         });
       setCookie(session);
@@ -191,9 +213,11 @@ export default async function evolution(
           : fail(503, "Play indisponível.");
       const me = await check.json();
       if (
-        me.owner ||
-        me.profiles?.length !== 1 ||
-        hash("symples-id/" + me.profiles[0].id) !== linked.key
+        linked.key === ownerKey
+          ? ![true, 1].includes(me.owner)
+          : me.owner ||
+            me.profiles?.length !== 1 ||
+            hash("symples-id/" + me.profiles[0].id) !== linked.key
       )
         return unauthorized();
       if (b.op === "pairApprove") {

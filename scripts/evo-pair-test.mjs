@@ -8,7 +8,8 @@ try {
   const url = process.argv[2] || "http://localhost:3189/evolution/index.html";
   const desktop = await b.newPage(),
     phone = await b.newPage({ viewport: { width: 390, height: 844 } });
-  let mark,
+  let signed = false,
+    mark,
     closed = false,
     paired = false;
   for (const page of [desktop, phone]) {
@@ -36,7 +37,11 @@ try {
           closed = true;
           return ok({ ok: true });
         }
-        if (page === desktop && !paired)
+        if (op === "adminLogin") {
+          signed = true;
+          return ok({ ok: true });
+        }
+        if ((page === desktop && !paired) || (page === phone && !signed))
           return route.fulfill({ status: 401, json: {} });
         return ok({
           space: "mock",
@@ -58,7 +63,12 @@ try {
   await desktop.goto(url);
   await desktop.getByText("Gerar código de teste").click();
   const code = await desktop.locator("[data-code]").innerText();
-  await phone.goto(url + "?pair=8#parear");
+  await phone.goto(url + "?acesso=admin#parear");
+  await phone.getByLabel("Senha").fill("test-fixture");
+  assert.equal(await phone.getByLabel("Usuário").isVisible(), false);
+  await phone
+    .getByRole("button", { name: "Entrar como administrador", exact: true })
+    .click();
   await phone.getByLabel("Código do aparelho").fill(code);
   await phone.getByText("Autorizar leitura").click();
   await desktop.getByText(/Sessão encerrada/).waitFor({ timeout: 18000 });

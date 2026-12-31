@@ -1,8 +1,8 @@
-const name = "evo-shell-v8",
+const name = "evo-shell-v9",
   files = [
     "index.html",
     "style.css",
-    "app.js?v=8",
+    "app.js?v=9",
     "pair.js",
     "cloud.js",
     "atlas.js",
