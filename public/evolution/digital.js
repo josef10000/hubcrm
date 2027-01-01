@@ -516,7 +516,7 @@ export function digital(ctx) {
     "<details><summary>Calendário de avaliações</summary>" +
     calendar(rows, today, a, () => {
       redraw();
-      document.querySelector(".digital details").open = true;
+      document.querySelector(".digital > details").open = true;
     }) +
     "</details><details><summary>Histórico · " +
     label +
@@ -589,7 +589,8 @@ async function activate(three, opts, redraw, timeline) {
 export function moviePanel(data, a, visible) {
   const play = async () => {
     const host = document.querySelector("#screening");
-    if (!host) return;
+    if (!host || host.dataset.loading) return;
+    host.dataset.loading = "1";
     release();
     const include =
       !document.body.classList.contains("discreet") &&
@@ -597,6 +598,7 @@ export function moviePanel(data, a, visible) {
     host.textContent = "Preparando retrospectiva…";
     try {
       const { show } = await import("./movie.js");
+      delete host.dataset.loading;
       if (!host.isConnected) return;
       const rows = data.map((x) => ({
         ...x,
@@ -613,6 +615,7 @@ export function moviePanel(data, a, visible) {
       );
       host.scrollIntoView({ block: "nearest" });
     } catch {
+      delete host.dataset.loading;
       host.textContent =
         "Não foi possível abrir a retrospectiva. Confira a conexão.";
     }
@@ -627,11 +630,14 @@ export function moviePanel(data, a, visible) {
     "</section>"
   );
 }
+function countLabel(n, one, many) {
+  return n + " " + (n === 1 ? one : many);
+}
 function printReport(ctx) {
   const box = document.querySelector("dialog");
   box.innerHTML =
     '<h2>Relatório corporal</h2><label>Mês<input type=month value="' +
-    (month || ctx.today.slice(0, 7)) +
+    (month || (asOf || ctx.today).slice(0, 7)) +
     '"></label><article id=monthly></article><div class=controls><button type=button class=primary>Imprimir ou salvar PDF</button><button type=button>Fechar</button></div>';
   const input = box.querySelector("input"),
     report = box.querySelector("#monthly");
@@ -644,12 +650,16 @@ function printReport(ctx) {
       "<small>SYMPLES EVOLUTION · " +
       ctx.esc(input.value) +
       "</small><h2>Minha evolução corporal</h2><p>" +
-      rows.filter((r) => r.type === "corpo").length +
-      " avaliações · " +
-      workouts.length +
-      " exercícios · " +
-      rows.filter((x) => x.photo).length +
-      " fotos</p><table><thead><tr><th>Indicador</th><th>Inicial</th><th>Último</th><th>Variação</th></tr></thead><tbody>" +
+      [
+        countLabel(
+          rows.filter((r) => r.type === "corpo").length,
+          "avaliação",
+          "avaliações",
+        ),
+        countLabel(workouts.length, "exercício", "exercícios"),
+        countLabel(rows.filter((x) => x.photo).length, "foto", "fotos"),
+      ].join(" · ") +
+      "</p><table><thead><tr><th>Indicador</th><th>Inicial</th><th>Último</th><th>Variação</th></tr></thead><tbody>" +
       [["peso", "Peso (kg)"], ["med2", "Gordura (%)"], ...regions]
         .map(([k, l]) => {
           const vals = values(rows, k);

@@ -1,4 +1,4 @@
-const name = "evo-shell-v10",
+const name = "evo-shell-v11",
   files = [
     "index.html",
     "style.css",
