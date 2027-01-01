@@ -79,6 +79,7 @@ export function journal({
     "</small><h2>" +
     (date === today ? "Como foi seu dia?" : "Memórias deste dia") +
     "</h2></div>" +
+    a("Look de hoje", () => go("closet")) +
     a("Escrever neste dia", () => open(), "primary") +
     a("Álbum pessoal", () => go("fotos")) +
     (rows.length
@@ -435,6 +436,9 @@ function photoTag(x) {
       corpo: "Corpo",
       alimentacao: "Refeições",
       roupa: "Roupas",
+      vestir: "Looks usados",
+      planoLook: "Looks planejados",
+      look: "Looks",
       produto: "Produtos",
       diario: "Diário",
       livro: "Livros",

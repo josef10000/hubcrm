@@ -587,7 +587,7 @@ async function activate(three, opts, redraw, timeline) {
     return;
   }
   try {
-    const { mount } = await import("./model.js?v=1600");
+    const { mount } = await import("./model.js?v=2000");
     if (!host.isConnected) return;
     dispose = mount(host, { ...opts, angle: opts.angle + rotation });
     document.querySelector("#modelState").textContent =
@@ -612,7 +612,7 @@ export function moviePanel(data, a, visible) {
       document.querySelector("#includePhotos").checked;
     host.textContent = "Preparando retrospectiva…";
     try {
-      const { show } = await import("./movie.js?v=1600");
+      const { show } = await import("./movie.js?v=2000");
       delete host.dataset.loading;
       if (!host.isConnected) return;
       const chapters = [
@@ -654,7 +654,7 @@ export function moviePanel(data, a, visible) {
           replay(data, key, female);
         }) +
         '<details><summary>Personalizar capítulos e formato</summary><div class=movieOptions><select id=rpFormat aria-label="Formato do filme"><option>Automático</option><option>Vertical</option><option>Horizontal</option></select>' +
-        ["Corpo", "Treinos", "Leitura", "Diário", "Metas"]
+        ["Corpo", "Treinos", "Leitura", "Diário", "Metas", "Estilo"]
           .map(
             (l, i) =>
               '<label><input type=checkbox data-kind="' +

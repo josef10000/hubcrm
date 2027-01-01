@@ -1,3 +1,10 @@
+import {
+  wardrobe as closetUI,
+  tryOn,
+  groups,
+  options,
+  fits,
+} from "./closet.js";
 // A purchase is the single source of both inventory and actual spend.
 const opts = (...a) => a.map((x) => [x, x]),
   field = (k, label, kind = "text", required = false) => [
@@ -45,6 +52,10 @@ const product = [
 ];
 const clothing = [
   ...base,
+  field("group", "Grupo", options(groups)),
+  field("owned", "Já tenho esta peça", opts("Sim", "Não")),
+  field("fit", "Caimento", options(fits)),
+  num("interval", "Sugerir limpeza após quantos usos"),
   field("size", "Tamanho"),
   field("color", "Cor"),
   field("style", "Estilo"),
@@ -191,7 +202,7 @@ export function shop(ctx) {
     (v / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const purchases = (r) => refs("compra", r).filter((x) => !x.cancelled);
   const pieces = all("roupa");
-  const wardrobe = pieces.filter((p) => purchases(p).length);
+  const owned = (p) => p.owned === "Sim" || purchases(p).length > 0;
   const actions = (...xs) => '<div class="actions">' + xs.join("") + "</div>";
   const section = (s, body) =>
     '<section class="section"><h2>' + e(s) + "</h2>" + body + "</section>";
@@ -389,14 +400,42 @@ export function shop(ctx) {
   const inLooks = (p) => all("look").filter((r) => selected(r).includes(p));
   const wear = [title, field("event", "Ocasião"), notes];
   const available = (p) =>
-    purchases(p).length && (!p.condition || p.condition === "Disponível");
+    owned(p) && (!p.condition || p.condition === "Disponível");
   function wears(r) {
     const events = refs("vestir", r);
     return (
-      actions(open("Registrar uso", "vestir", wear, parent(r))) +
-      events.map((u) => line(u, u.event || "Uso", wear)).join("")
+      actions(
+        B("Abrir no provador", () =>
+          tryOn(r.type === "look" ? selected(r) : [r], ctx.go),
+        ),
+      ) + events.map((u) => line(u, u.event || "Uso", wear)).join("")
     );
   }
+  if (
+    [
+      "closet",
+      "armario",
+      "calcados",
+      "acessorios",
+      "provador",
+      "lavanderia",
+      "agendaLook",
+      "analisesLook",
+    ].includes(view)
+  )
+    return closetUI(ctx, {
+      pieces,
+      purchases,
+      cost,
+      fmt,
+      clothing,
+      valid,
+      edit,
+      del,
+      buy,
+      lot,
+      anchor,
+    });
   if (view === "links") {
     return (
       section(
@@ -451,7 +490,7 @@ export function shop(ctx) {
             p.id,
             p.title +
               " · " +
-              (purchases(p).length ? p.condition || "Disponível" : "Desejada"),
+              (owned(p) ? p.condition || "Disponível" : "Desejada"),
           ]),
         ]),
       ),
@@ -475,7 +514,7 @@ export function shop(ctx) {
           .sort((a, b) => Number(b.fav === "Sim") - Number(a.fav === "Sim"))
           .map((r) => {
             const ps = selected(r),
-              missing = ps.filter((p) => !purchases(p).length);
+              missing = ps.filter((p) => !owned(p));
             return card(
               r,
               hint(
@@ -491,9 +530,7 @@ export function shop(ctx) {
                       e(
                         p.title +
                           " · " +
-                          (purchases(p).length
-                            ? p.condition || "Disponível"
-                            : "Desejada"),
+                          (owned(p) ? p.condition || "Disponível" : "Desejada"),
                       ) +
                       "</div>",
                   )
@@ -701,7 +738,7 @@ export function shop(ctx) {
   const wish = view === "desejos";
   const list = wish
     ? [...pieces, ...products].filter(
-        (p) => !purchases(p).length && p.wish !== "Cancelado",
+        (p) => !owned(p) && p.wish !== "Cancelado",
       )
     : view === "roupas"
       ? pieces
@@ -726,9 +763,11 @@ export function shop(ctx) {
         .map((r) => {
           const bought = purchases(r),
             isPiece = r.type === "roupa";
-          const wearsCount =
-            refs("vestir", r).length +
-            sum(inLooks(r), (l) => refs("vestir", l).length);
+          const wearsCount = all("vestir").filter((x) =>
+            x.ids
+              ? x.ids.includes(r.id)
+              : x.ref === r.id || inLooks(r).some((l) => l.id === x.ref),
+          ).length;
           const prices = refs("preco", r),
             reviews = refs("avaliacao", r);
           return card(
@@ -739,7 +778,7 @@ export function shop(ctx) {
                 r.brand,
                 r.color,
                 r.size,
-                bought.length
+                owned(r)
                   ? isPiece
                     ? r.condition || "Disponível"
                     : r.state || "Adquirido"
@@ -763,7 +802,11 @@ export function shop(ctx) {
               actions(
                 !isPiece || !bought.length ? buy(r) : "",
                 itemEdit(r),
-                del(r, rows.some((x) => x.ref === r.id) || inLooks(r).length),
+                del(
+                  r,
+                  rows.some((x) => x.ref === r.id || x.ids?.includes(r.id)) ||
+                    inLooks(r).length,
+                ),
               ) +
               (isPiece && available(r) ? wears(r) : "") +
               bought.map((l) => lot(r, l)).join("") +

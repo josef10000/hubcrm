@@ -1,0 +1,258 @@
+.closet {
+  --edge: #b8e8da20;
+  --fog: #99b6b1;
+  container-type: inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 12px 0 70px;
+}
+.closet h1 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  letter-spacing: -0.055em;
+  margin: 8px 0 26px;
+}
+.closet small {
+  color: var(--fog);
+  letter-spacing: 0.05em;
+  font-size: 0.76rem;
+}
+.closet > small {
+  color: #c2edaf;
+  letter-spacing: 0.18em;
+}
+.closet button,
+.closet select {
+  font-size: 0.9rem;
+  padding: 10px 15px;
+}
+.closet .actions,
+.closetFilters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.closetFilters > * {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.closetFilters input {
+  flex: 2 1 180px;
+}
+.closetStats,
+.closetGrid,
+.itemHero,
+.fitting,
+.lookMonth {
+  display: grid;
+  gap: clamp(12px, 2vw, 24px);
+}
+.closetStats {
+  grid-template-columns: repeat(4, 1fr);
+  padding: 28px 24px;
+  margin: 20px 0;
+  background: linear-gradient(115deg, #23413f88, #182c32aa);
+  border-radius: 21px;
+  color: var(--fog);
+}
+.closetStats strong {
+  font-size: 2rem;
+  display: block;
+  color: white;
+}
+.closetGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 44%), 1fr));
+}
+.closetGrid article:not([hidden]),
+.pieces > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.closetGrid article > button:first-of-type {
+  font-size: 1.08rem;
+  background: none;
+  color: white;
+  text-align: left;
+  line-height: 1.2;
+  font-weight: 600;
+  padding: 0;
+  border: 0;
+}
+.closetGrid article > button:last-child {
+  margin-top: auto;
+  align-self: start;
+}
+.closetGrid article > span:not(.swatch) {
+  font-size: 0.85rem;
+  color: var(--fog);
+}
+.closet .photo,
+.swatch {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/5;
+  object-fit: contain;
+  max-height: 390px;
+  background: #102327;
+  border-radius: 16px;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, #ffffff1c, #0006), var(--dye);
+  color: #fff;
+  text-shadow: 0 1px 6px #000;
+  font-weight: 650;
+}
+.pieces {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 10px 0;
+}
+.pieces > div {
+  flex: 0 0 126px;
+}
+.outfit {
+  padding: 22px 0;
+  border-top: 1px solid var(--edge);
+}
+.itemHero,
+.fitting {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin: 22px 0;
+}
+#dress {
+  height: clamp(360px, 60vh, 650px);
+  background:
+    radial-gradient(ellipse at 50% 90%, #45746866, transparent 58%),
+    linear-gradient(135deg, #192e31, #0c1d23);
+  border-radius: 28px;
+  overflow: hidden;
+}
+#dress svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pick,
+.wash {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.pick > div {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--fog);
+}
+.pick strong {
+  display: block;
+  font-size: 1rem;
+  color: white;
+}
+.pick button {
+  font-size: 1.5rem;
+  padding: 4px 14px;
+}
+.wash input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: #caffae;
+}
+.pick .photo,
+.pick .swatch,
+.wash .photo,
+.wash .swatch {
+  width: 54px;
+  flex: none;
+  height: 64px;
+  font-size: 0;
+  border-radius: 10px;
+}
+.washbar {
+  position: sticky;
+  bottom: 0;
+  background: #091b1ef5;
+  padding: 6px 12px;
+  border-radius: 18px;
+}
+.lookMonth {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  margin: 20px 0;
+}
+.lookMonth button {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 0;
+}
+.lookMonth .photo {
+  border-radius: 8px;
+  object-fit: cover;
+}
+@container (max-width:700px) {
+  .closetStats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .itemHero,
+  .fitting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .closet button {
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+  .lookMonth button {
+    padding: 5px 0;
+  }
+  .washbar {
+    position: static;
+  }
+  #dress {
+    height: 310px;
+  }
+  .pick {
+    gap: 9px;
+  }
+  .pick button {
+    font-size: 1.3rem;
+  }
+  .swatch {
+    font-size: 0.8rem;
+  }
+}
+.shade {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.shade:before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dye);
+}
+.closetToast {
+  position: fixed;
+  inset: auto auto 26px 50%;
+  transform: translateX(-50%);
+  padding: 12px 22px;
+  border-radius: 24px;
+  z-index: 1000;
+  color: #112321;
+  background: #caffae;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.pick {
+  touch-action: pan-y;
+}

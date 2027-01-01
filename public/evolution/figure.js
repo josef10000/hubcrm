@@ -172,7 +172,7 @@ export function figure({
             : "M17 345L21 421M30 350Q35 371 26 397",
         ),
       ) +
-      '<path d="M16 437L28 435Q30 449 42 461Q43 470 14 466Z"/></g>'
+      '<path class="foot" d="M16 437L28 435Q30 449 42 461Q43 470 14 466Z"/></g>'
     );
   }
   const profile =
@@ -183,7 +183,7 @@ export function figure({
     shape(8, "M-32 201L30 199L26 242L-34 246Q-44 226 -32 201") +
     shape(13 + offset, "M-34 238L26 232L23 339L0 342Z") +
     shape(15 + offset, "M0 336L23 333L8 438H-5Q-25 360 0 336Z") +
-    '<path d="M-5 437H9L37 460Q42 468 -7 465Z"/>' +
+    '<path class="foot" d="M-5 437H9L37 460Q42 468 -7 465Z"/>' +
     shape(4, "M-20 102Q-24 69 -3 69Q17 70 12 104Z") +
     shape(9 + offset, "M-20 100L11 102L-7 166H-28Z") +
     shape(11 + offset, "M-28 164H-6L12 223H-2Z") +

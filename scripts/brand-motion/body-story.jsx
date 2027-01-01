@@ -89,6 +89,24 @@ function chapters(rows, svg, enabled) {
       values: [...counts.values()],
     });
   }
+  if (enabled.includes("Estilo")) {
+    const styled = rows.filter((r) => r.type === "vestir");
+    const days = [...new Set(styled.map((r) => r.date))];
+    if (styled.length)
+      out.push({
+        kind: "bars",
+        tag: "Meu estilo",
+        title:
+          styled.length === 1
+            ? "1 look usado"
+            : styled.length + " looks usados",
+        detail:
+          days.length === 1
+            ? "1 dia registrado"
+            : days.length + " dias registrados",
+        values: days.map((d) => styled.filter((r) => r.date === d).length),
+      });
+  }
   const photos = sample(
     rows.filter((x) => /^data:image\/jpeg;base64,/.test(x.photo)),
     rows.length,
@@ -96,9 +114,12 @@ function chapters(rows, svg, enabled) {
   for (const row of photos)
     out.push({
       kind: "photo",
-      tag: "Álbum pessoal",
+      tag: row.type === "vestir" ? "Meu estilo" : "Álbum pessoal",
       title: date(row.date),
-      detail: "",
+      detail:
+        row.type === "vestir" && enabled.includes("Estilo")
+          ? String(row.event || row.title).slice(0, 48)
+          : "",
       src: row.photo,
     });
   if (enabled.includes("Diário"))

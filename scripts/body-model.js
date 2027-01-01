@@ -94,6 +94,12 @@ export function mount(host, opts = {}) {
     skin = new Color("#79a5a6"),
     shorts = new Color("#30575b");
 
+  const wardrobe = opts.outfit;
+  const fabric = Object.fromEntries(
+    Object.entries(wardrobe || {})
+      .filter(([, v]) => typeof v === "string")
+      .map(([k, v]) => [k, new Color(v)]),
+  );
   const scale = (k) => clamp(Number(scales["med" + k]) || 1, 0.76, 1.24);
   // Each guide ring is [height, lateral radius, sagittal radius, lateral offset, depth offset].
   // Interpolate dimensions and radii continuously to avoid hard joints between the rings.
@@ -216,6 +222,24 @@ export function mount(host, opts = {}) {
       if (y > 149 || (front && y > 142 + x * 0.7)) p.fabric = skin;
       if (y > 141 && front && abs(y - 142 - x * 0.7) < 0.55) p.ao *= 1.6;
       if (y > 151) p.ao *= 0.75;
+      if (wardrobe && y < 149) {
+        if (y < 104 && fabric.bottom) p.fabric = fabric.bottom;
+        if (y >= 101 && (fabric.top || fabric.outer)) {
+          const lapel =
+            fabric.outer && (!front || x > 2 + Math.max(0, y - 130) * 0.34);
+          p.fabric = lapel ? fabric.outer : fabric.top || neutral;
+          const ease =
+            (lapel ? 1.65 : 0.72) +
+            0.6 * bump(y, 108, 9) +
+            0.045 * cos(y * 0.73 + u * 4);
+          p.x += u * ease;
+          p.z += v * ease;
+          if (lapel && front && abs(x - 2 - Math.max(0, y - 130) * 0.34) < 1.1)
+            p.ao *= 0.57;
+          if (y < 103) p.ao *= 0.75;
+        }
+        if (fabric.belt && y > 98 && y < 102) p.fabric = fabric.belt;
+      }
     },
     1,
     80,
@@ -297,6 +321,11 @@ export function mount(host, opts = {}) {
         p.x += u * 5 * (c - 1);
         p.z += v * 5 * (c - 1) + bump(y, 125, 5) * bump(v, 1, 0.55) * 0.95;
         if (y < 134 - 2 * u) p.fabric = skin;
+        if ((fabric.outer || fabric.top) && y > (fabric.outer ? 97 : 128)) {
+          p.fabric = fabric.outer || fabric.top;
+          p.x += u * 0.84;
+          p.z += v * 0.84;
+        }
         p.ao *= 0.95 + 0.12 * u;
       },
       s,
@@ -376,7 +405,19 @@ export function mount(host, opts = {}) {
         p.z += bump(y, 69, 9) * bump(u, 0.26, 0.52) * v;
         p.ao *= 0.95 + 0.1 * u;
         p.fabric = y > 71 ? shorts : skin;
-        if (abs(y - 71) < 1) p.ao *= 1.7;
+        if (abs(y - 71) < 1 && !fabric.bottom) p.ao *= 1.7;
+        if (fabric.bottom && y > (wardrobe.short ? 65 : 9)) {
+          p.fabric = fabric.bottom;
+          const drape =
+            0.76 + 0.65 * bump(y, 19, 11) + 0.055 * sin(y * 0.63 + u * 5);
+          p.x += drape * u;
+          p.z += drape * v;
+        }
+        if (fabric.shoe && y < (wardrobe.boot ? 23 : 9)) {
+          p.fabric = fabric.shoe;
+          p.x += u * 1.3;
+          p.z += v * 1.3;
+        }
       },
       s,
       48,
@@ -394,6 +435,12 @@ export function mount(host, opts = {}) {
       (p, y, u, v) => {
         p.fabric = shorts;
         p.x += v * 1.6;
+        if (fabric.shoe) {
+          p.fabric = fabric.shoe;
+          p.ao *= y < 2 ? 0.4 : 1;
+          p.z += v * 1.6;
+          p.x += u * 0.7;
+        }
       },
       s,
       36,

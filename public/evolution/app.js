@@ -1,3 +1,4 @@
+import { releaseCloset } from "./closet.js";
 import { release } from "./digital.js";
 import { requestPair, authorize } from "./pair.js";
 import { atlas, journal, syncDate } from "./atlas.js";
@@ -131,7 +132,15 @@ async function start() {
   }
 }
 async function refresh(manual = false) {
-  if (!state || busy || modal.open || document.querySelector("dialog.replay[open]") || refreshing || document.hidden) return;
+  if (
+    !state ||
+    busy ||
+    modal.open ||
+    document.querySelector("dialog.replay[open]") ||
+    refreshing ||
+    document.hidden
+  )
+    return;
   refreshing = true;
   try {
     if (await changed()) {
@@ -168,6 +177,7 @@ addEventListener("pageshow", (e) => {
 });
 async function logout() {
   if (!confirm("Sair do Evolution neste dispositivo?")) return;
+  releaseCloset(true);
   await api("logout");
   location.reload();
 }
@@ -277,7 +287,30 @@ async function save(item, deleting = false) {
       syncDate(date, day());
     }
     modal.close();
+    if (
+      !deleting &&
+      ["vestir", "planoLook", "look"].includes(row.type) &&
+      view === "provador"
+    )
+      view = "closet";
     render();
+    if (
+      !deleting &&
+      ["cuidado", "vestir", "planoLook", "look", "roupa"].includes(row.type)
+    ) {
+      const notice = document.createElement("div");
+      notice.className = "closetToast";
+      notice.setAttribute("role", "status");
+      notice.textContent = {
+        cuidado: "Cuidados registrados",
+        vestir: "Uso registrado",
+        planoLook: "Look planejado",
+        look: "Look salvo",
+        roupa: "Peça salva",
+      }[row.type];
+      main.append(notice);
+      setTimeout(() => notice.remove(), 2300);
+    }
   } finally {
     busy = false;
   }
@@ -434,10 +467,18 @@ const groups = [
   [
     "Estilo",
     {
+      closet: "Meu dia",
+      armario: "Closet",
+      calcados: "Calçados",
+      acessorios: "Acessórios",
+      provador: "Provador",
+      looks: "Looks",
+      lavanderia: "Lavanderia",
+      agendaLook: "Calendário",
+      analisesLook: "Análises",
       estetica: "Cuidados",
       referencias: "Inspirações",
-      roupas: "Guarda-roupa",
-      looks: "Looks",
+      roupas: "Cadastro e preços",
     },
   ],
   [
@@ -748,13 +789,17 @@ function home(rows) {
 function render(reason) {
   const keep =
     reason === "region" && view === "corpo" && main.querySelector("#anatomy");
-  if (!keep) release();
+  if (!keep) {
+    release();
+    releaseCloset();
+  }
   actions.length = 0;
   const [group, tabs] = groups.find((g) => g[1][view]);
   const rows = [...state.rows].sort((a, b) =>
     (b.date + b.time).localeCompare(a.date + a.time),
   );
   const ctx = {
+    clock,
     redraw: render,
     view,
     rows,
@@ -866,6 +911,14 @@ function render(reason) {
       .replaceWith(nextLab.querySelector(".reading"));
     while (lab.nextSibling) lab.nextSibling.remove();
     while (nextLab.nextSibling) current.append(nextLab.nextSibling);
+  }
+  const activeTab = main.querySelector(".sub .selected");
+  if (activeTab && group === "Estilo") {
+    const rail = activeTab.parentElement;
+    rail.scrollLeft =
+      activeTab.offsetLeft -
+      rail.offsetLeft -
+      (rail.clientWidth - activeTab.offsetWidth) / 2;
   }
   const input = main.querySelector("header input[type=date]");
   if (input)
