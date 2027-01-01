@@ -34,6 +34,10 @@ export function figure({
 } = {}) {
   const back = angle === 180,
     side = angle === 90,
+    offset =
+      selected && +selected.slice(3) >= 9 && +selected.slice(3) % 2 === 0
+        ? 1
+        : 0,
     id = "skin" + ++counter;
   const shape = (n, d, center = 0, extra = "") => {
     const k = "med" + n,
@@ -177,12 +181,12 @@ export function figure({
     shape(6, "M-24 130L24 128L21 172L-21 175Z") +
     shape(7, "M-21 167H21L31 209H-32Z") +
     shape(8, "M-32 201L30 199L26 242L-34 246Q-44 226 -32 201") +
-    shape(13, "M-34 238L26 232L23 339L0 342Z") +
-    shape(15, "M0 336L23 333L8 438H-5Q-25 360 0 336Z") +
+    shape(13 + offset, "M-34 238L26 232L23 339L0 342Z") +
+    shape(15 + offset, "M0 336L23 333L8 438H-5Q-25 360 0 336Z") +
     '<path d="M-5 437H9L37 460Q42 468 -7 465Z"/>' +
     shape(4, "M-20 102Q-24 69 -3 69Q17 70 12 104Z") +
-    shape(9, "M-20 100L11 102L-7 166H-28Z") +
-    shape(11, "M-28 164H-6L12 223H-2Z") +
+    shape(9 + offset, "M-20 100L11 102L-7 166H-28Z") +
+    shape(11 + offset, "M-28 164H-6L12 223H-2Z") +
     '<path d="M-2 223H12L16 254H6Z"/>';
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" class="silhouette" viewBox="-114 0 228 478" role="img" aria-label="Mapa de medidas"><defs><linearGradient id="' +

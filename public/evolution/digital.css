@@ -9,6 +9,7 @@
   margin: 24px 0;
 }
 .stage {
+  align-self: start;
   position: relative;
   isolation: isolate;
   display: flex;

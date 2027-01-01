@@ -11,16 +11,21 @@ import {
   Color,
   Raycaster,
   Vector2,
+  Vector4,
 } from "three";
 
 const vertexShader = `
 attribute vec3 tint;
+attribute float zoneId;
+uniform vec4 zoneColors[17];
+uniform float activeZone;
 attribute float lightness;
 varying vec3 vNormal,vColor;
 varying float vL;
 void main(){
- vL=lightness;
- vColor=tint;
+ vec4 zoneColor=zoneColors[int(zoneId)];
+ vL=lightness*(zoneId==activeZone?1.22:1.);
+ vColor=mix(tint,zoneColor.rgb,zoneColor.a);
  vNormal=normalMatrix*normal;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
@@ -51,7 +56,7 @@ const spline = (a, b, c, d, t) =>
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 
 export function mount(host, opts = {}) {
-  const { female: f, selected, colors = {}, scales = {}, onSelect } = opts;
+  const { female: f, scales = {} } = opts;
   const renderer = new WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -64,22 +69,39 @@ export function mount(host, opts = {}) {
   camera.position.set(0, 90, 280);
   scene.add(body);
   body.rotation.y = ((opts.angle || 0) * PI) / 180;
-  const cloth = new ShaderMaterial({ vertexShader, fragmentShader });
+  const palette = Array.from({ length: 17 }, () => new Vector4(0, 0, 0, 0));
+  const uniforms = {
+    zoneColors: { value: palette },
+    activeZone: { value: -1 },
+  };
+  const cloth = new ShaderMaterial({ vertexShader, fragmentShader, uniforms });
+  function paint(next) {
+    opts = next;
+    uniforms.activeZone.value = Number(next.selected.slice(3));
+    const color = new Color();
+    for (let i = 3; i <= 16; i++) {
+      const hex = next.colors["med" + i];
+      if (!hex) {
+        palette[i].w = 0;
+        continue;
+      }
+      color.set(hex);
+      palette[i].set(color.r, color.g, color.b, 1);
+    }
+  }
+  paint(opts);
   const neutral = new Color("#609090"),
     skin = new Color("#79a5a6"),
     shorts = new Color("#30575b");
-  const shade = {};
+
   const scale = (k) => clamp(Number(scales["med" + k]) || 1, 0.76, 1.24);
-  for (let k = 3; k <= 16; k++)
-    shade[k] = new Color(
-      colors["med" + k] || (selected === "med" + k ? "#bbffa9" : "#619395"),
-    );
   // Each guide ring is [height, lateral radius, sagittal radius, lateral offset, depth offset].
   // Interpolate dimensions and radii continuously to avoid hard joints between the rings.
   function loft(rings, zone, deform, side = 1, segments = 56) {
     const pos = [],
       idx = [],
       tints = [],
+      zones = [],
       brightness = [],
       keys = [];
     const frames = (rings.length - 1) * 5;
@@ -102,14 +124,11 @@ export function mount(host, opts = {}) {
         const vertex = { x: cx + w * u, y, z: cz + d * v, ao: 1, fabric: null };
         deform?.(vertex, y, u, v, k);
         const color = vertex.fabric || neutral;
-        const col = vertex.unlit
-          ? color
-          : colors["med" + k] || selected === "med" + k
-            ? shade[k]
-            : color;
+        const col = color;
+        zones.push(vertex.unlit ? 0 : k);
         pos.push(side * vertex.x, vertex.y, vertex.z);
         tints.push(col.r, col.g, col.b);
-        brightness.push(vertex.ao * (selected === "med" + k ? 1.22 : 1));
+        brightness.push(vertex.ao);
         if (i) {
           const q = (i - 1) * segments + a,
             n = (i - 1) * segments + ((a + 1) % segments);
@@ -125,6 +144,7 @@ export function mount(host, opts = {}) {
     for (const [key, values, count] of [
       ["position", pos, 3],
       ["tint", tints, 3],
+      ["zoneId", zones, 1],
       ["lightness", brightness, 1],
     ])
       geometry.setAttribute(key, new Float32BufferAttribute(values, count));
@@ -409,7 +429,7 @@ export function mount(host, opts = {}) {
     drag = [ev.clientX, ev.clientY, body.rotation.y];
   };
   canvas.onpointermove = (ev) => {
-    if (drag) {
+    if (drag && Math.abs(ev.clientX - drag[0]) > 5) {
       body.rotation.y = drag[2] + (ev.clientX - drag[0]) * 0.017;
       opts.onRotate?.((body.rotation.y * 180) / PI);
       draw();
@@ -430,9 +450,9 @@ export function mount(host, opts = {}) {
       camera,
     );
     const hit = ray.intersectObjects(body.children, false)[0];
-    if (hit) onSelect?.(hit.object.userData.keys[hit.faceIndex]);
+    if (hit) opts.onSelect?.(hit.object.userData.keys[hit.faceIndex]);
   };
-  return () => {
+  const cleanup = () => {
     ro.disconnect();
     for (const mesh of body.children) mesh.geometry.dispose();
     cloth.dispose();
@@ -440,4 +460,9 @@ export function mount(host, opts = {}) {
     renderer.forceContextLoss();
     canvas.remove();
   };
+  cleanup.update = (next) => {
+    paint(next);
+    draw();
+  };
+  return cleanup;
 }

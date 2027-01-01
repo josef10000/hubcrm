@@ -44,7 +44,33 @@ try {
       p.getByRole("button", { name, exact: true }).first().click();
     await click("Saúde");
     if (width > 900) await p.locator("#anatomy canvas").waitFor();
-    else assert(!assets.some((x) => x.endsWith("/model.js")));
+    else assert(!assets.some((x) => x.includes("/model.js")));
+    const selector = width > 900 ? "#anatomy canvas" : "#anatomy svg";
+    const body = p.locator(selector);
+    const before = await body.evaluate((el) => ({
+      y: el.getBoundingClientRect().top + scrollY,
+    }));
+    await body.evaluate((el) => (el.dataset.probe = "original"));
+    for (const region of [
+      "Peito",
+      "Cintura",
+      "Quadril",
+      "Panturrilha direita",
+      "Cintura",
+    ]) {
+      await click(region);
+      await body.waitFor();
+      const after = await body.evaluate((el) => ({
+        y: el.getBoundingClientRect().top + scrollY,
+      }));
+      assert.equal(
+        await body.getAttribute("data-probe"),
+        "original",
+        "recriou o corpo",
+      );
+      assert(Math.abs(before.y - after.y) < 1, "deslocou o corpo");
+      assert.equal(await p.locator(".reading h2").first().innerText(), region);
+    }
     await p
       .locator(".digital")
       .screenshot({ path: "/tmp/body" + width + ".png" });

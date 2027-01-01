@@ -242,9 +242,9 @@ export function digital(ctx) {
     },
   };
   const pick = (k) => {
+    if (k === key || !regions.some(([name]) => name === k)) return;
     key = k;
-    if (angle === 90 && +k.slice(3) >= 9 && +k.slice(3) % 2 === 0) angle = 0;
-    redraw();
+    redraw("region");
   };
   const timeline = Array.from(
     new Set(
@@ -444,7 +444,12 @@ export function digital(ctx) {
       : "") +
     "</div><small id=modelState>" +
     (three ? "Preparando 3D…" : "Mapa vetorial · proporções ilustrativas") +
-    "</small></div><div class=reading><small>" +
+    "</small></div><div class=reading>" +
+    "<div class=controls>" +
+    regions
+      .map(([k, l]) => a(l, () => pick(k), k === key ? "selected" : ""))
+      .join("") +
+    "</div><small>" +
     layer.toUpperCase() +
     " &nbsp; / &nbsp; CM</small><h2>" +
     label +
@@ -478,11 +483,7 @@ export function digital(ctx) {
     (goal ? a("Excluir meta", () => remove(goal), "danger") : "") +
     "</div><p>" +
     info[layer] +
-    "</p><div class=controls>" +
-    regions
-      .map(([k, l]) => a(l, () => pick(k), k === key ? "selected" : ""))
-      .join("") +
-    "</div></div></div>" +
+    "</p></div></div>" +
     (timeline.length >= 2
       ? "<label class=scrub>Histórico corporal · " +
         br(end) +
@@ -571,8 +572,12 @@ async function activate(three, opts, redraw, timeline) {
     if (ev.target.dataset.region) opts.onSelect(ev.target.dataset.region);
   };
   if (!three) return;
+  if (dispose?.update && host.querySelector("canvas")) {
+    dispose.update(opts);
+    return;
+  }
   try {
-    const { mount } = await import("./model.js");
+    const { mount } = await import("./model.js?v=12");
     if (!host.isConnected) return;
     dispose = mount(host, { ...opts, angle: opts.angle + rotation });
     document.querySelector("#modelState").textContent =

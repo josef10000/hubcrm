@@ -745,8 +745,10 @@ function home(rows) {
       "<p>Nenhum registro neste período. Comece com um copo de água ou uma leitura.</p>")
   );
 }
-function render() {
-  release();
+function render(reason) {
+  const keep =
+    reason === "region" && view === "corpo" && main.querySelector("#anatomy");
+  if (!keep) release();
   actions.length = 0;
   const [group, tabs] = groups.find((g) => g[1][view]);
   const rows = [...state.rows].sort((a, b) =>
@@ -776,7 +778,7 @@ function render() {
         : ["Estilo", "Coleção"].includes(group)
           ? shop(ctx)
           : home(rows);
-  main.innerHTML =
+  const markup =
     "<header>" +
     brand +
     '<div><a href="/">Hub Central</a>' +
@@ -817,6 +819,54 @@ function render() {
       : atlas(ctx)) +
     content +
     "</section>";
+  if (!keep) main.innerHTML = markup;
+  else {
+    // Keep the active canvas and its ancestors connected. Rebind action indices after render.
+    const template = document.createElement("template");
+    template.innerHTML = markup;
+    const fresh = template.content.querySelector(".digital");
+    const current = main.querySelector(".digital");
+    const oldSvg = keep.querySelector("svg");
+    if (oldSvg) {
+      const paths = fresh.querySelectorAll("#anatomy [data-region]");
+      keep.querySelectorAll("[data-region]").forEach((node, i) => {
+        for (const attr of [
+          "data-region",
+          "fill",
+          "stroke",
+          "stroke-width",
+          "d",
+        ])
+          node.setAttribute(
+            attr,
+            paths[i]
+              .getAttribute(attr)
+              .replace(
+                /url\(#skin\d+\)/,
+                "url(#" + oldSvg.querySelector("linearGradient").id + ")",
+              ),
+          );
+        node.parentElement.setAttribute(
+          "transform",
+          paths[i].parentElement.getAttribute("transform"),
+        );
+      });
+    }
+    const lab = current.querySelector(".lab");
+    const nextLab = fresh.querySelector(".lab");
+    current
+      .querySelectorAll("header button,.tabs button,.stage button")
+      .forEach((button, i) => {
+        button.dataset.a = fresh.querySelectorAll(
+          "header button,.tabs button,.stage button",
+        )[i].dataset.a;
+      });
+    lab
+      .querySelector(".reading")
+      .replaceWith(nextLab.querySelector(".reading"));
+    while (lab.nextSibling) lab.nextSibling.remove();
+    while (nextLab.nextSibling) current.append(nextLab.nextSibling);
+  }
   const input = main.querySelector("header input[type=date]");
   if (input)
     input.onchange = () => {
