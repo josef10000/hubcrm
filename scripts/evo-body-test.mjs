@@ -1,3 +1,4 @@
+import { tap } from "./evo-ui.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -40,8 +41,7 @@ try {
     await p.goto(
       process.argv[2] || "http://localhost:3191/evolution/index.html",
     );
-    const click = (name) =>
-      p.getByRole("button", { name, exact: true }).first().click();
+    const click = (name) => tap(p, name);
     await click("Saúde");
     if (width > 900) await p.locator("#anatomy canvas").waitFor();
     else assert(!assets.some((x) => x.includes("/model.js")));
@@ -87,13 +87,17 @@ try {
         "recriou o corpo",
       );
       assert(Math.abs(before.y - after.y) < 1, "deslocou o corpo");
-      assert.equal(await p.locator(".reading h2").first().innerText(), region);
+      assert.equal(
+        await p.locator(".reading h2>.trigger").first().innerText(),
+        region,
+      );
     }
     await p
       .locator(".digital")
       .screenshot({ path: "/tmp/body" + width + ".png" });
     await p.locator("#scrubber").press("Home");
     assert.equal(await p.locator(".number").innerText(), "91 cm");
+    await p.locator(".period summary").click();
     await click("Todo o período");
     assert.equal(await p.locator(".number").innerText(), "83 cm");
     for (const name of [
@@ -109,11 +113,7 @@ try {
       "Metas",
       "Evolução",
     ]) {
-      await p
-        .locator(".digital")
-        .getByRole("button", { name, exact: true })
-        .first()
-        .click();
+      await click(name);
       assert(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -1,3 +1,4 @@
+import { tap } from "./evo-ui.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -66,7 +67,7 @@ try {
       process.argv[2] || "http://localhost:3192/evolution/index.html",
     );
     const btn = (name) => p.getByRole("button", { name, exact: true }).first();
-    const click = (name) => btn(name).click();
+    const click = (name) => tap(p, name);
     await click("Estilo");
     await click("Calçados");
     await btn("Bota").waitFor();

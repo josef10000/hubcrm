@@ -1,8 +1,11 @@
-const name = "evo-shell-v3000",
+const name = "evo-shell-v4000",
   files = [
     "index.html",
     "style.css",
-    "app.js?v=3000",
+    "app.js?v=4000",
+    "essential.js",
+    "essential.css",
+    "icons.js",
     "pair.js",
     "cloud.js",
     "atlas.js",

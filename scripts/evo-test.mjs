@@ -1,3 +1,4 @@
+import { tap } from "./evo-ui.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -45,8 +46,7 @@ try {
   }
   await attach(p);
   await p.goto(process.argv[2] || "http://localhost:3098/evolution/index.html");
-  const click = (name) =>
-    p.getByRole("button", { name, exact: true }).first().click();
+  const click = (name) => tap(p, name);
   async function enter(page) {
     await page.getByLabel("Usuário").fill("teste.evolution");
     await page.getByLabel("Senha").fill("teste-evolution");
@@ -82,7 +82,10 @@ try {
   await click("Comparar fotos");
   await p.getByText("Alinhar e sobrepor").click();
   await p.getByLabel("Opacidade").press("Home");
-  await p.locator(".lensSlide img").nth(1).evaluate(img=>img.decode());
+  await p
+    .locator(".lensSlide img")
+    .nth(1)
+    .evaluate((img) => img.decode());
   await click("Fechar");
   await click("☆ Favoritar");
   await click("Favoritas");
@@ -117,8 +120,28 @@ try {
     "Intelecto",
   ]) {
     await click(g);
-    for (const t of await p.locator(".sub button").allTextContents()) {
-      await click(t);
+    for (const t of await p
+      .locator(".fly button[data-view]")
+      .evaluateAll(
+        (bs, g) =>
+          bs
+            .filter(
+              (b) =>
+                b.closest(".fly").id ===
+                "group" +
+                  [
+                    "Hoje",
+                    "Saúde",
+                    "Estilo",
+                    "Coleção",
+                    "Intelecto",
+                    "Relatórios",
+                  ].indexOf(g),
+            )
+            .map((b) => b.textContent),
+        g,
+      )) {
+      await tap(p, t, true);
       assert(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -156,7 +179,7 @@ try {
   await second.goto(p.url());
   await enter(second);
   await second.getByText("32", { exact: true }).waitFor({ timeout: 5000 });
-  await second.getByRole("button", { name: "Fotos", exact: true }).click();
+  await tap(second, "Fotos");
   const imgs = second.locator(".album img");
   await imgs.first().waitFor();
   assert.equal(await imgs.count(), 3);
@@ -170,16 +193,11 @@ try {
       }),
     );
   }
-  await second
-    .locator(".sub")
-    .getByRole("button", { name: "Diário", exact: true })
-    .click();
+  await tap(second, "Diário", true);
   await second
     .getByText("Caminhei no parque", { exact: true })
     .waitFor({ timeout: 5000 });
-  await second
-    .getByRole("button", { name: "Linha do tempo", exact: true })
-    .click();
+  await tap(second, "Linha do tempo", true);
   await second.getByRole("button", { name: "+ 250 ml", exact: true }).click();
   await second.getByText("500", { exact: true }).waitFor({ timeout: 5000 });
   await click("Hoje");
@@ -190,11 +208,9 @@ try {
   await second.evaluate(() => window.dispatchEvent(new Event("online")));
   await second.getByText("750", { exact: true }).waitFor({ timeout: 5000 });
   async function compare(page) {
-    const tap = (name) =>
-      page.getByRole("button", { name, exact: true }).first().click();
-    await tap("Relatórios");
-    await tap("Dados na nuvem");
-    await tap("Conferir sincronização");
+    await tap(page, "Relatórios");
+    await tap(page, "Dados na nuvem");
+    await tap(page, "Conferir sincronização");
     return page.locator("[data-comparison]").innerText({ timeout: 5000 });
   }
   const code = await compare(p);

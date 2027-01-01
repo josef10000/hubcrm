@@ -1,3 +1,4 @@
+import { shell, tidy } from "./essential.js";
 import { releaseCloset } from "./closet.js";
 import { release } from "./digital.js";
 import { requestPair, authorize } from "./pair.js";
@@ -825,33 +826,7 @@ function render(reason) {
           ? shop(ctx)
           : home(rows);
   const markup =
-    "<header>" +
-    brand +
-    '<div><a href="/">Hub Central</a>' +
-    action("Sincronizar", () => refresh(true)) +
-    action("Sair", logout) +
-    "</div></header><nav>" +
-    groups
-      .map(([name, links]) =>
-        jump(Object.keys(links)[0], name, name === group ? "active" : ""),
-      )
-      .join("") +
-    "</nav><nav class=sub>" +
-    Object.entries(tabs)
-      .map(([v, label]) => jump(v, label, v === view ? "selected" : ""))
-      .join("") +
-    "</nav><section class=body>" +
-    "<div class=privacy>" +
-    action(
-      document.body.classList.contains("discreet")
-        ? "Mostrar fotos"
-        : "Ocultar fotos",
-      () => {
-        document.body.classList.toggle("discreet");
-        render();
-      },
-    ) +
-    "</div>" +
+    shell({ groups, group, view, action, brand, go, refresh, logout, render }) +
     (view === "hoje"
       ? journal({
           ...ctx,
@@ -923,10 +898,12 @@ function render(reason) {
     const lab = current.querySelector(".lab");
     const nextLab = fresh.querySelector(".lab");
     current
-      .querySelectorAll("header button,.tabs button,.stage button")
+      .querySelectorAll(
+        "header button[data-a],.tabs button[data-a],.stage button[data-a]",
+      )
       .forEach((button, i) => {
         button.dataset.a = fresh.querySelectorAll(
-          "header button,.tabs button,.stage button",
+          "header button[data-a],.tabs button[data-a],.stage button[data-a]",
         )[i].dataset.a;
       });
     lab
@@ -935,14 +912,7 @@ function render(reason) {
     while (lab.nextSibling) lab.nextSibling.remove();
     while (nextLab.nextSibling) current.append(nextLab.nextSibling);
   }
-  const activeTab = main.querySelector(".sub .selected");
-  if (activeTab && group === "Estilo") {
-    const rail = activeTab.parentElement;
-    rail.scrollLeft =
-      activeTab.offsetLeft -
-      rail.offsetLeft -
-      (rail.clientWidth - activeTab.offsetWidth) / 2;
-  }
+  tidy();
   const input = main.querySelector("header input[type=date]");
   if (input)
     input.onchange = () => {
@@ -952,10 +922,6 @@ function render(reason) {
         render();
       }
     };
-  main.querySelectorAll("nav").forEach((n) => {
-    const b = n.querySelector(".active,.selected");
-    n.scrollLeft = b.offsetLeft - n.offsetLeft - 50;
-  });
 }
 function compare(items) {
   const byDay = new Map();

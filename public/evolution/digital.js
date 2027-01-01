@@ -1,3 +1,5 @@
+import { menu } from "./essential.js";
+import { icons as ic } from "./icons.js";
 import { figure, regions, scales } from "./figure.js";
 import { lens } from "./lens.js";
 let rotation = 0;
@@ -396,73 +398,107 @@ export function digital(ctx) {
   queueMicrotask(() =>
     activate(three, { ...opts, onSelect: pick }, redraw, timeline),
   );
+  const layerButton = (l) =>
+    a(
+      l,
+      () => {
+        layer = l;
+        redraw();
+      },
+      layer === l ? "selected" : "",
+    );
+  const visible = ["Medidas", "Evolução", "Metas", "Fotos"];
+  const regionList = (start, end) =>
+    regions
+      .slice(start, end)
+      .map(([k, l]) => a(l, () => pick(k), k === key ? "selected" : ""))
+      .join("");
   return (
-    "<section class=digital><header><div><small>SAÚDE &nbsp; / &nbsp; " +
+    "<section class=digital><header><div><small>SAÚDE · " +
     br(end) +
     "</small><h1>Corpo Digital</h1></div><div class=controls>" +
-    (range.length
-      ? a(
-          "Evolution Replay",
-          async () => {
-            const { replay } = await import("./replay.js");
-            replay(range, key, female);
-          },
-          "primary",
-        )
-      : "") +
-    a("Relatório mensal", () => printReport(ctx)) +
-    a("Retrospectiva", () => go("retrospectiva")) +
+    menu(
+      "bodyActions",
+      "Opções do corpo",
+      (range.length
+        ? a(
+            "Evolution Replay",
+            async () => {
+              const { replay } = await import("./replay.js");
+              replay(range, key, female);
+            },
+            "primary",
+          )
+        : "") +
+        a("Relatório mensal", () => printReport(ctx)) +
+        a("Retrospectiva", () => go("retrospectiva")),
+    ) +
     '</div></header><div class="controls tabs">' +
-    layers
-      .map((l) =>
-        a(
-          l,
-          () => {
-            layer = l;
-            redraw();
-          },
-          layer === l ? "selected" : "",
-        ),
-      )
-      .join("") +
+    visible.map(layerButton).join("") +
+    menu(
+      "otherLayers",
+      "Mais camadas",
+      layers
+        .filter((l) => !visible.includes(l))
+        .map(layerButton)
+        .join(""),
+      (visible.includes(layer) ? "Mais" : layer) + ic.ChevronDown,
+      visible.includes(layer) ? "" : "selected",
+    ) +
     "</div><div class=lab><div class=stage><div class=controls>" +
-    [0, 90, 180]
-      .map((n, i) =>
-        a(
-          ["Frente", "Perfil", "Costas"][i],
-          () => {
-            angle = n;
-            rotation = 0;
-            redraw();
-          },
-          angle === n ? "selected" : "",
-        ),
-      )
-      .join("") +
+    menu(
+      "camera",
+      "Perspectiva",
+      [0, 90, 180]
+        .map((n, i) =>
+          a(
+            ["Frente", "Perfil", "Costas"][i],
+            () => {
+              angle = n;
+              rotation = 0;
+              redraw();
+            },
+            angle === n ? "selected" : "",
+          ),
+        )
+        .join("") +
+        '<button type="button" data-zoom="1">Aproximar</button><button type="button" data-zoom="-1">Afastar</button>' +
+        a("Restaurar câmera", () => {
+          angle = rotation = 0;
+          redraw();
+        }) +
+        a(female ? "Feminino" : "Masculino", () => {
+          female = !female;
+          redraw();
+        }) +
+        (!mobile
+          ? a(three ? "Usar 2D" : "Ativar 3D", () => {
+              lite = !lite;
+              redraw();
+            })
+          : "") +
+        "",
+      ic.Camera + ic.ChevronDown,
+    ) +
     "</div><div id=anatomy>" +
     figure(opts) +
-    "</div><div class=controls>" +
-    a(female ? "Feminino" : "Masculino", () => {
-      female = !female;
-      redraw();
-    }) +
-    (!mobile
-      ? a(three ? "Usar 2D" : "Ativar 3D", () => {
-          lite = !lite;
-          redraw();
-        })
-      : "") +
     "</div><small id=modelState>" +
     (three ? "Preparando 3D…" : "Mapa vetorial · proporções ilustrativas") +
     "</small></div><div class=reading>" +
-    "<div class=controls>" +
-    regions
-      .map(([k, l]) => a(l, () => pick(k), k === key ? "selected" : ""))
-      .join("") +
-    "</div><small>" +
+    "<small>" +
     layer.toUpperCase() +
-    " &nbsp; / &nbsp; CM</small><h2>" +
-    label +
+    " · CM</small><h2>" +
+    menu(
+      "regions",
+      "Escolher região",
+      '<input type=search aria-label="Buscar região" placeholder="Buscar região"><small>Tronco</small>' +
+        regionList(0, 6) +
+        "<small>Braços</small>" +
+        regionList(6, 10) +
+        "<small>Pernas</small>" +
+        regionList(10, 14),
+      label + ic.ChevronDown,
+    ) +
     "</h2><div class=number>" +
     record(now) +
     "</div><p>" +
@@ -508,7 +544,7 @@ export function digital(ctx) {
         "</span></label>"
       : "") +
     (layer === "Fotos" ? lens({ ...ctx, key, label, female }, figure) : "") +
-    '<div class=range><label>De<input type=date id=bodyStart value="' +
+    '<details class="period"><summary>Período e filtros</summary><div class=range><label>De<input type=date id=bodyStart value="' +
     since +
     '" max="' +
     end +
@@ -523,11 +559,11 @@ export function digital(ctx) {
       since = asOf = "";
       redraw();
     }) +
-    "</div>" +
+    "</div></details>" +
     "<details><summary>Calendário de avaliações</summary>" +
     calendar(rows, today, a, () => {
       redraw();
-      document.querySelector(".digital > details").open = true;
+      document.querySelector(".digital > details:not(.period)").open = true;
     }) +
     "</details><details><summary>Histórico · " +
     label +
@@ -581,6 +617,39 @@ async function activate(three, opts, redraw, timeline) {
   host.onclick = (ev) => {
     if (ev.target.dataset.region) opts.onSelect(ev.target.dataset.region);
   };
+  const regionPanel = document.querySelector("#regions");
+  if (regionPanel) {
+    const preview = (k) => {
+      if (three && dispose?.update)
+        dispose.update(
+          k
+            ? {
+                ...opts,
+                selected: k,
+                colors: { ...opts.colors, [k]: "#ccffad" },
+              }
+            : opts,
+        );
+      else
+        host
+          .querySelectorAll("[data-region]")
+          .forEach(
+            (node) =>
+              (node.style.filter =
+                node.dataset.region === k ? "brightness(1.5)" : ""),
+          );
+    };
+    const buttons = [...regionPanel.querySelectorAll("button")];
+    regionPanel.onpointerover = (ev) => {
+      if (ev.pointerType === "mouse")
+        preview(regions[buttons.indexOf(ev.target)]?.[0]);
+    };
+    regionPanel.onpointerleave = () => preview();
+    regionPanel.addEventListener("toggle", () => {
+      if (!regionPanel.matches(":popover-open") && regionPanel.isConnected)
+        preview();
+    });
+  }
   if (!three) return;
   if (dispose?.update && host.querySelector("canvas")) {
     dispose.update(opts);
