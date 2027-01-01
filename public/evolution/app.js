@@ -144,7 +144,7 @@ async function refresh(manual = false) {
   refreshing = true;
   try {
     if (await changed()) {
-      const fresh = await load(() => !busy && !modal.open);
+      const fresh = await load(() => !busy && !modal.open, state.rows);
       if (!fresh) return;
       state = fresh;
       render();
@@ -789,7 +789,8 @@ function home(rows) {
 function render(reason) {
   const keep =
     reason === "region" && view === "corpo" && main.querySelector("#anatomy");
-  if (!keep) {
+  const dress = view === "provador" && main.querySelector("#dress");
+  if (!keep && !dress) {
     release();
     releaseCloset();
   }
@@ -864,7 +865,29 @@ function render(reason) {
       : atlas(ctx)) +
     content +
     "</section>";
-  if (!keep) main.innerHTML = markup;
+  if (dress) {
+    const tree = document.createElement("template");
+    tree.innerHTML = markup;
+    // Replace siblings along the path to the viewer without detaching WebGL.
+    let live = dress,
+      fresh = tree.content.querySelector("#dress");
+    if (!dress.querySelector("canvas")) {
+      const svg = dress.querySelector("svg"),
+        next = fresh.querySelector("svg");
+      if (svg && next) svg.innerHTML = next.innerHTML;
+      else dress.innerHTML = fresh.innerHTML;
+    }
+    while (live !== main) {
+      const parent = live.parentNode,
+        source = fresh.parentNode;
+      while (live.previousSibling) live.previousSibling.remove();
+      while (live.nextSibling) live.nextSibling.remove();
+      while (fresh.previousSibling) live.before(source.firstChild);
+      while (fresh.nextSibling) live.after(source.lastChild);
+      live = parent;
+      fresh = source;
+    }
+  } else if (!keep) main.innerHTML = markup;
   else {
     // Keep the active canvas and its ancestors connected. Rebind action indices after render.
     const template = document.createElement("template");

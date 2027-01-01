@@ -256,3 +256,140 @@
 .pick {
   touch-action: pan-y;
 }
+#dress[data-studio="1"] {
+  background: radial-gradient(ellipse, #fff, #a9b8ae);
+}
+#dress[data-studio="2"] {
+  background: radial-gradient(ellipse at 35% 32%, #845a49, #211b2a 77%);
+}
+#dress svg {
+  transform: scale(var(--size, 1));
+}
+#dress {
+  position: relative;
+}
+#dress:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  bottom: 1%;
+  left: 28%;
+  width: 44%;
+  height: 7%;
+  background: radial-gradient(ellipse, #0005, transparent 70%);
+}
+.atelier {
+  width: min(950px, 95vw);
+  max-height: 94dvh;
+  overflow: auto;
+  background: #0d2023;
+  color: #eff8f2;
+  padding: clamp(14px, 3vw, 32px);
+  border: 1px solid #ffffff20;
+  border-radius: 24px;
+}
+.workbench {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 20px;
+}
+.workbench canvas {
+  width: 100%;
+  max-height: 68vh;
+  aspect-ratio: 4/5;
+  max-width: 54.4vh;
+  border-radius: 18px;
+  touch-action: none;
+  cursor: move;
+}
+.workbench input[type="range"] {
+  padding: 0;
+  min-height: 22px;
+  accent-color: #b2ed98;
+}
+.workbench label {
+  font-size: 0.84rem;
+  margin: 6px 0;
+}
+.workbench button {
+  font-size: 0.84rem;
+  padding: 10px;
+}
+@media (max-width: 700px) {
+  .workbench {
+    grid-template-columns: 1fr;
+  }
+  .workbench canvas {
+    max-width: 34vh;
+    margin: auto;
+  }
+}
+.closetGrid.layout1 {
+  display: block;
+}
+.layout1 article:not([hidden]) {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  border-bottom: 1px solid #ffffff20;
+  padding: 14px 0;
+  align-items: center;
+}
+.layout1 .swatch,
+.layout1 img {
+  grid-row: 1/4;
+  max-height: 90px;
+  font-size: 0;
+}
+.layout1 article > small,
+.layout1 article > span:not(.swatch) {
+  grid-column: 2;
+}
+.layout1 article button:first-of-type {
+  grid-column: 2;
+  grid-row: 2;
+}
+.layout1 article button:nth-of-type(2) {
+  grid-column: 3;
+  grid-row: 1;
+}
+.layout1 article button:last-child {
+  grid-column: 3;
+  grid-row: 2;
+}
+.closetGrid.layout2 {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+}
+.closetPager {
+  text-align: center;
+  margin: 26px auto;
+}
+.pick > button:last-child:not(:nth-child(4)) {
+  font-size: 0.77rem;
+  min-width: 52px;
+  padding: 7px 8px;
+  border-radius: 24px;
+}
+.pick > button[aria-label] {
+  width: 34px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  padding: 0;
+}
+.pick > div {
+  overflow-wrap: anywhere;
+}
+@container (max-width:420px) {
+  .pick {
+    gap: 6px;
+  }
+  .pick .photo,
+  .pick .swatch {
+    width: 43px;
+    height: 53px;
+  }
+  .pick strong {
+    font-size: 0.87rem;
+  }
+}

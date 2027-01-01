@@ -281,17 +281,27 @@ export default async function evolution(
       const docs = (await query.get()).docs;
       let size = 0;
       const rows = [];
+      const reused: string[] = [];
       for (const doc of docs) {
         const raw = doc.get("value");
-        size += Buffer.byteLength(raw);
+        const row = JSON.parse(raw);
+        const same =
+          b.space === linked.key &&
+          typeof row.photo === "string" &&
+          typeof b.known?.[row.id] === "string" &&
+          b.known[row.id] === hash(row.photo);
+        if (same) delete row.photo;
+        size += Buffer.byteLength(same ? JSON.stringify(row) : raw);
         if (size > 3200000) break;
-        rows.push(JSON.parse(raw));
+        if (same) reused.push(row.id);
+        rows.push(row);
       }
       return res.json({
         space: linked.key,
         rev: meta.rev,
         history: b.after ? [] : meta.history,
         rows,
+        reused,
         after:
           rows.length < docs.length || docs.length === 18
             ? rows.at(-1)?.id

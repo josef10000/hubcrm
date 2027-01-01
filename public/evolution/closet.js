@@ -83,6 +83,86 @@ export function tryOn(ps, go) {
   plannedDate = "";
   go("provador");
 }
+let climate,
+  why = "";
+const conditions = () =>
+  climate
+    ? climate.city +
+      " · " +
+      climate.temp +
+      " °C" +
+      (climate.rain ? " · Chuva" : "")
+    : "";
+function cityWeather(refresh) {
+  const box = document.createElement("dialog");
+  box.innerHTML =
+    '<header><h2>Clima de hoje</h2><button>Fechar</button></header><p>A consulta envia a cidade e as coordenadas do município ao Open-Meteo. Sem GPS. A seleção dura até fechar ou recarregar o app.</p><form><label>Cidade<input required minlength=3 maxlength=90></label><button>Buscar cidade</button></form><div class="actions"></div><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Dados do Open-Meteo</a>';
+  document.body.append(box);
+  box.onclose = () => box.remove();
+  box.querySelector("button").onclick = () => box.close();
+  const out = box.querySelector(".actions");
+  async function request(url) {
+    const r = await fetch(url, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!r.ok) throw Error();
+    return r.json();
+  }
+  box.querySelector("form").onsubmit = async (ev) => {
+    ev.preventDefault();
+    out.textContent = "Consultando…";
+    try {
+      const { results } = await request(
+        "https://geocoding-api.open-meteo.com/v1/search?name=" +
+          encodeURIComponent(box.querySelector("input").value.trim()) +
+          "&count=5&language=pt",
+      );
+      out.textContent = results?.length ? "" : "Cidade não encontrada.";
+      for (const city of results || []) {
+        const btn = document.createElement("button");
+        btn.textContent = [city.name, city.admin1, city.country]
+          .filter(Boolean)
+          .join(" · ");
+        btn.onclick = async () => {
+          out.textContent = "Buscando temperatura…";
+          try {
+            const { current } = await request(
+              "https://api.open-meteo.com/v1/forecast?latitude=" +
+                Number(city.latitude) +
+                "&longitude=" +
+                Number(city.longitude) +
+                "&current=temperature_2m,precipitation",
+            );
+            if (!box.isConnected || !Number.isFinite(current.temperature_2m))
+              throw Error();
+            climate = {
+              city: city.name,
+              temp: current.temperature_2m,
+              rain: current.precipitation > 0,
+            };
+            box.close();
+            refresh();
+          } catch {
+            out.textContent =
+              "Clima indisponível. Escolha a estação no provador.";
+          }
+        };
+        out.append(btn);
+      }
+    } catch {
+      out.textContent = "Não foi possível consultar. Use a estação manual.";
+    }
+  };
+  box.showModal();
+}
+let layout = 0;
+let zoom = 1,
+  studio = 0,
+  locks = new Set(),
+  variant = 0;
 let plannedDate = "",
   cleanup,
   chosen = [],
@@ -98,6 +178,9 @@ export function releaseCloset(clear = false) {
   cleanup?.();
   cleanup = null;
   if (clear) {
+    climate = undefined;
+    locks.clear();
+    why = "";
     chosen = [];
     detail = month = calendarDate = season = occasion = "";
     bag = [];
@@ -147,15 +230,17 @@ export function wardrobe(
       : byId.get(r.ref)?.type === "look"
         ? keys(byId.get(r.ref))
         : [r.ref]);
+  const worn = (r, p) =>
+    r.type === "vestir" && ids(r).includes(p.id) && !r.shared?.includes(p.id);
   const owned = (p) => p.owned === "Sim" || purchases(p).length > 0;
   const info = new Map();
   for (const p of pieces) {
     const history = events.filter((r) => ids(r).includes(p.id)),
-      uses = history.filter((r) => r.type === "vestir"),
+      uses = history.filter((r) => worn(r, p)),
       wash = history.findIndex((r) => r.clean);
     const since = history
       .slice(0, wash < 0 ? history.length : wash)
-      .filter((r) => r.type === "vestir").length;
+      .filter((r) => worn(r, p)).length;
     const limit =
       +p.interval || [1, 10, 5, 0, 0, 0][groups.indexOf(category(p))];
     const status = !owned(p)
@@ -166,7 +251,9 @@ export function wardrobe(
           ? history[0].date === today
             ? "Em uso"
             : "Usada"
-          : history[0]?.status || "Disponível";
+          : history[0]?.destinations?.[p.id] ||
+            history[0]?.status ||
+            "Disponível";
     info.set(p.id, {
       status,
       uses,
@@ -261,10 +348,45 @@ export function wardrobe(
     ["photo", "Foto opcional", "photo"],
     ["notes", "Notas", "textarea"],
   ];
+  function snapshotUse(r, ps) {
+    r.names = ps.map((p) => p.title);
+    r.styleColors = ps.map((p) => p.color || "");
+    r.pieceGroups = ps.map(category);
+    const same = events.filter(
+      (x) => x.date === r.date && x.type === "vestir" && x.id !== r.id,
+    );
+    if (
+      same.some(
+        (x) =>
+          ids(x).length === ps.length && ps.every((p) => ids(x).includes(p.id)),
+      ) &&
+      !confirm(
+        "Este look já foi usado nessa data. Registrar outra utilização completa?",
+      )
+    )
+      return false;
+    r.shared = ps
+      .filter(
+        (p) =>
+          stat(p).status === "Em uso" &&
+          same.some(
+            (x) =>
+              ids(x).includes(p.id) &&
+              ids(x).length !== 0 &&
+              !(
+                ids(x).length === ps.length &&
+                ps.every((q) => ids(x).includes(q.id))
+              ),
+          ),
+      )
+      .map((p) => p.id);
+    return true;
+  }
   const use = (ps, plan = false, old = {}) => {
     const record = {
       title: ps.map((p) => p.title).join(" · "),
       event: occasion,
+      weather: conditions(),
       ...old,
       ...snapshot(ps),
       ids: ps.map((p) => p.id),
@@ -281,28 +403,90 @@ export function wardrobe(
       plan ? "planoLook" : "vestir",
       fields,
       record,
-      (r) =>
-        !plan && r.date > today
-          ? "Use Planejar look para uma data futura."
-          : null,
+      (r) => {
+        if (!plan && r.date > today)
+          return "Use Planejar look para uma data futura.";
+        if (
+          plan &&
+          rows.some(
+            (x) =>
+              x.type === "planoLook" &&
+              x.id !== r.id &&
+              x.date === r.date &&
+              ps.some((p) => ids(x).includes(p.id)),
+          ) &&
+          !confirm(
+            "Há peças reservadas em outro look nesse dia. Manter os dois planos?",
+          )
+        )
+          return "Revise a data ou as peças.";
+        if (!plan && old.type !== "vestir" && !snapshotUse(r, ps))
+          return "Uso repetido cancelado.";
+      },
     );
   };
   const quick = (ps, old = {}) => {
     if (!ps.length || !ps.every(ready)) throw Error("Há peças indisponíveis.");
-    return save({
+    const entry = {
       ...old,
       ...snapshot(ps),
       ids: ps.map((p) => p.id),
       title: old.title || ps.map((p) => p.title).join(" · "),
       event: old.event || occasion,
+      weather: old.weather || conditions(),
       type: "vestir",
       date: today,
       time: ctx.clock(),
       order: Date.now(),
-    });
+    };
+    if (snapshotUse(entry, ps)) return save(entry);
   };
-  const change = (ps, status, clean = false) => {
+  const change = (ps, status, clean = false, label = "") => {
     if (!ps.length) throw Error("Selecione ao menos uma peça.");
+    const allowed = {
+      "Já secou": ["Secando"],
+      Disponibilizar: ["Guardada", "Em manutenção"],
+      "Marcar suja": ["Em uso", "Usada", "Disponível"],
+      "Usar de novo": ["Em uso"],
+      Lavando: ["Suja", "Usada", "Em uso", "Disponível"],
+      Guardar: ["Disponível", "Usada"],
+      Manutenção: ["Disponível", "Usada", "Em uso"],
+      "Lavei hoje": ["Lavando", "Em uso", "Disponível", "Usada", "Suja"],
+      "Limpei hoje": ["Lavando", "Em uso", "Disponível", "Usada", "Suja"],
+    };
+    if (
+      label === "Disponibilizar" &&
+      ps.some((p) => p.condition === "Em manutenção")
+    )
+      throw Error(
+        "Edite a condição de manutenção na ficha da peça antes de disponibilizá-la.",
+      );
+    const invalid = ps.find((p) => !allowed[label]?.includes(stat(p).status));
+    if (invalid)
+      throw Error(
+        invalid.title +
+          " · " +
+          stat(invalid).status +
+          ". Para “" +
+          label +
+          "”, selecione apenas peças em " +
+          allowed[label].join(" ou ") +
+          ".",
+      );
+    if (status === "Lavando" || clean) {
+      const tags = [...new Set(ps.map((p) => p.basket).filter(Boolean))];
+      const warnings = ps
+        .filter((p) => ["À mão", "Profissional"].includes(p.method))
+        .map((p) => p.title + " · " + p.method);
+      if (tags.length > 1)
+        warnings.push("Cestos diferentes: " + tags.join(", "));
+      if (
+        warnings.length &&
+        !confirm(warnings.join("\n") + "\nContinuar mesmo assim?")
+      )
+        return;
+    }
+    bag = [];
     return save({
       type: "cuidado",
       title: (clean ? "Limpeza" : "Estado") + " · " + status,
@@ -337,6 +521,9 @@ export function wardrobe(
       "</h3>" +
       photo(r) +
       rail(ps) +
+      (r.names && ps.some((p, i) => p.title !== r.names[i])
+        ? "<p>Na data · " + e(r.names.join(" / ")) + "</p>"
+        : "") +
       "<p>" +
       e(
         [
@@ -360,7 +547,9 @@ export function wardrobe(
               use(ps, planned, r),
             )
           : "",
-        !planned && ps.some((p) => stat(p).status === "Em uso")
+        !planned &&
+          r.date === today &&
+          ps.some((p) => stat(p).status === "Em uso")
           ? a("Finalizar uso", () => {
               bag = ps
                 .filter((p) => stat(p).status === "Em uso")
@@ -401,6 +590,12 @@ export function wardrobe(
           )
           .join("") +
         "</div>" +
+        active
+          .filter((p) => p.repair && p.repair <= today)
+          .map(
+            (p) => "<p>Revisar · " + e(p.title) + " · " + br(p.repair) + "</p>",
+          )
+          .join("") +
         current.map(dayCard).join("") +
         (plans.length
           ? "<h2>Próximos looks</h2>" + plans.map(dayCard).join("")
@@ -430,6 +625,20 @@ export function wardrobe(
       active.filter(
         (p) => document.getElementById("wash" + pieces.indexOf(p))?.checked,
       );
+    queueMicrotask(() => {
+      const panel = document.querySelector(".closet");
+      const update = () => {
+        if (!panel?.isConnected) return;
+        const timers = panel.querySelectorAll("[data-end]");
+        for (const el of timers) {
+          const n = Math.ceil((Number(el.dataset.end) - Date.now()) / 60000);
+          el.textContent =
+            n > 0 ? " · Faltam " + n + " min" : " · Ciclo concluído";
+        }
+        if (timers.length) setTimeout(update, 15000);
+      };
+      update();
+    });
     const actions = [
       ["Usar de novo", "Usada"],
       ["Marcar suja", "Suja"],
@@ -443,7 +652,62 @@ export function wardrobe(
     ];
     return wrap(
       "Lavanderia",
-      "<p>Marque as peças e escolha o destino. Para calçados e acessórios, use “Limpei hoje”.</p>" +
+      controls(
+        ...[...new Set(active.map((p) => p.basket).filter(Boolean))].map(
+          (tag) =>
+            a(tag, () => {
+              bag = active
+                .filter(
+                  (p) =>
+                    p.basket === tag &&
+                    ["Suja", "Usada", "Em uso"].includes(stat(p).status),
+                )
+                .map((p) => p.id);
+              redraw();
+            }),
+        ),
+      ) +
+        (bag.length && list(bag).every((p) => stat(p).status === "Em uso")
+          ? a(
+              "Definir destino individual",
+              () => {
+                const batch = list(bag);
+                form(
+                  "Finalizar utilização",
+                  "cuidado",
+                  batch.map((p, i) => [
+                    "s" + i,
+                    p.title,
+                    options(["Usada", "Suja", "Disponível", "Em manutenção"]),
+                    true,
+                  ]),
+                  {
+                    title: "Finalizar utilização",
+                    ids: bag,
+                    order: Date.now(),
+                    ...Object.fromEntries(
+                      batch.map((p, i) => [
+                        "s" + i,
+                        stat(p).due
+                          ? "Suja"
+                          : groups.indexOf(category(p)) >= 3
+                            ? "Disponível"
+                            : "Usada",
+                      ]),
+                    ),
+                  },
+                  (r) => {
+                    if (r.date !== today) return "Use a data de hoje.";
+                    r.destinations = Object.fromEntries(
+                      batch.map((p, i) => [p.id, r["s" + i]]),
+                    );
+                  },
+                );
+              },
+              "primary",
+            )
+          : "") +
+        "<p>Marque as peças e escolha o destino. Para calçados e acessórios, use “Limpei hoje”.</p>" +
         controls(
           a("Selecionar sujas", () => {
             bag = active
@@ -476,6 +740,20 @@ export function wardrobe(
                 ? "Limpeza em " + br(s.wash.date)
                 : "Sem lavagem registrada") +
               (s.due ? " · Sugestão de lavagem" : "") +
+              e(
+                [
+                  p.basket,
+                  p.method,
+                  p.temperature && p.temperature + " °C",
+                  p.care,
+                ]
+                  .filter(Boolean)
+                  .map((v) => " · " + v)
+                  .join(""),
+              ) +
+              (s.status === "Lavando" && s.history[0]?.finish
+                ? '<span data-end="' + Number(s.history[0].finish) + '"></span>'
+                : "") +
               "</span></label>"
             );
           })
@@ -488,12 +766,61 @@ export function wardrobe(
                   label,
                   () => {
                     const ps = selected();
-                    bag = [];
-                    return change(ps, status, clean);
+                    return change(ps, status, clean, label);
                   },
                   clean ? "primary" : "",
                 ),
               ),
+              a("Ciclo detalhado", () => {
+                const ps = selected();
+                if (
+                  !ps.length ||
+                  ps.some(
+                    (p) =>
+                      !["Suja", "Usada", "Disponível", "Em uso"].includes(
+                        stat(p).status,
+                      ),
+                  )
+                )
+                  throw Error(
+                    "Selecione peças disponíveis, em uso, usadas ou sujas.",
+                  );
+                form(
+                  "Novo ciclo",
+                  "cuidado",
+                  [
+                    ["minutes", "Duração em minutos", "number", true],
+                    ["product", "Produtos utilizados"],
+                    ["external", "Lavanderia externa"],
+                    ["pickup", "Retirada", "date"],
+                    ["amount", "Custo R$", "number"],
+                    ["notes", "Manchas e observações", "textarea"],
+                  ],
+                  {
+                    title: "Ciclo de lavagem",
+                    status: "Lavando",
+                    ids: ps.map((p) => p.id),
+                    order: Date.now(),
+                    minutes: 60,
+                  },
+                  (r) => {
+                    if (r.date !== today || r.minutes <= 0 || r.amount < 0)
+                      return "Confira data, duração e custo.";
+                    if (
+                      (new Set(ps.map((p) => p.basket)).size > 1 ||
+                        ps.some((p) =>
+                          ["Profissional", "À mão"].includes(p.method),
+                        )) &&
+                      !confirm(
+                        "Revise os cestos e cuidados especiais. Confirmar ciclo?",
+                      )
+                    )
+                      return "Separe as peças.";
+                    r.finish =
+                      Date.parse(r.date + "T" + r.time) + 60000 * r.minutes;
+                  },
+                );
+              }),
               a("Outra data", () => {
                 const ps = selected();
                 if (!ps.length) throw Error("Escolha as peças.");
@@ -523,7 +850,18 @@ export function wardrobe(
               "<p>" +
               br(r.date) +
               " · " +
-              e(r.title) +
+              e(
+                [
+                  r.title,
+                  r.product,
+                  r.external,
+                  r.pickup,
+                  r.amount && "R$ " + r.amount,
+                  r.notes,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              ) +
               " · " +
               e(
                 list(ids(r))
@@ -598,11 +936,39 @@ export function wardrobe(
     );
   }
   if (view === "analisesLook") {
+    const thisMonth = today.slice(0, 7);
+    const budget = rows.find(
+      (r) => r.type === "orcamentoEstilo" && r.date.startsWith(thisMonth),
+    );
+    const spending = pieces
+      .flatMap(purchases)
+      .filter((r) => r.date.startsWith(thisMonth))
+      .reduce((n, r) => n + cost(r), 0);
     const totals = active.reduce((s, p) => s + stat(p).spent, 0),
       unused = active.filter((p) => !stat(p).uses.length);
     return wrap(
       "Seu estilo em números",
-      "<p>" +
+      controls(
+        a("Orçamento do mês", () =>
+          form(
+            "Orçamento do mês",
+            "orcamentoEstilo",
+            [["amount", "Limite de compras em R$", "number", true]],
+            budget || { title: "Orçamento de estilo" },
+            (r) =>
+              !r.date.startsWith(thisMonth) || r.amount <= 0
+                ? "Use o mês atual e um limite positivo."
+                : null,
+          ),
+        ),
+      ) +
+        "<p>Compras do mês · " +
+        fmt(spending) +
+        (budget
+          ? " · Saldo " + fmt(Math.round(budget.amount * 100) - spending)
+          : "") +
+        "</p>" +
+        "<p>" +
         fmt(totals) +
         " em compras ativas · " +
         active.length +
@@ -721,19 +1087,40 @@ export function wardrobe(
           latest[k] = r[k];
         }
     const fabric = groups.map((g) => ps.find((p) => category(p) === g));
-    const [top, jacket, bottom, shoe, accessory] = fabric;
+    const [top, jacket, bottom, shoe] = fabric;
+    const cut = (p) =>
+      /oversized|ampla|relax/.test(norm(p?.model))
+        ? 1.8
+        : /slim/.test(norm(p?.model))
+          ? -0.45
+          : 0;
+    const accent = (re) => {
+      const p = ps.find(
+        (q) =>
+          category(q) === "Acessório" &&
+          re.test(norm(q.category + " " + q.title)),
+      );
+      return p ? tone(p) : null;
+    };
     const cloth = {
+      specs: accent(/oculos/),
+      hat: accent(/bone|chapeu/),
+      watch: accent(/relogio/),
+      ease: cut(jacket || top),
+      cut: cut(bottom),
+      long: /longa/.test(norm(top?.model)),
+      texture: /trico|malha/.test(norm((jacket || top)?.material))
+        ? 1
+        : /linho|jeans/.test(norm((jacket || top)?.material))
+          ? 2
+          : 0,
       top: top && tone(top),
       outer: jacket && tone(jacket),
       bottom: bottom && tone(bottom),
       shoe: shoe && tone(shoe),
       short: /short|bermuda/.test(norm(bottom?.title + " " + bottom?.category)),
       boot: /bota|coturno/.test(norm(shoe?.title + " " + shoe?.category)),
-      belt:
-        accessory &&
-        /cinto/.test(norm(accessory.title + " " + accessory.category))
-          ? tone(accessory)
-          : null,
+      belt: accent(/cinto/),
     };
     const colors = {};
     const tint = (ns, c) => {
@@ -750,6 +1137,7 @@ export function wardrobe(
       selected: "med0",
       colors: {},
       outfit: cloth,
+      zoom,
       onRotate: (d) => (camera = d),
     };
     const lite =
@@ -779,10 +1167,19 @@ export function wardrobe(
         el.querySelectorAll(".foot").forEach((f) =>
           f.setAttribute("fill", cloth.shoe),
         );
+      el.dataset.studio = studio;
+      el.style.setProperty("--size", zoom);
       if (lite) return;
+      if (cleanup && el.querySelector("canvas")) {
+        cleanup.dress(opts);
+        return;
+      }
       try {
-        const { mount } = await import("./model.js?v=2000");
-        if (el.isConnected) cleanup = mount(el, opts);
+        const { mount } = await import("./model.js?v=3000");
+        if (el.isConnected && !cleanup) {
+          cleanup = mount(el, opts);
+          cleanup.dress(opts);
+        }
       } catch {
         if (el.isConnected) el.querySelector("canvas")?.remove();
       }
@@ -792,6 +1189,7 @@ export function wardrobe(
       if (p && remaining.length >= 8) throw Error("Escolha até oito peças.");
       chosen = remaining.map((x) => x.id);
       if (p) chosen.push(p.id);
+      else locks.delete(g);
       redraw();
     };
     const picker = (g, i) => {
@@ -820,21 +1218,66 @@ export function wardrobe(
         (cur ? e(stat(cur).status) : "") +
         "</div>" +
         a("›", () => cycle(1)) +
+        (cur
+          ? a(
+              locks.has(g) ? "Soltar" : "Fixar",
+              () => {
+                if (locks.has(g)) locks.delete(g);
+                else locks.add(g);
+                redraw();
+              },
+              locks.has(g) ? "selected" : "",
+            )
+          : "") +
         "</div>"
       );
     };
     const suggest = () => {
+      const target = climate
+        ? climate.temp < 17
+          ? "Inverno"
+          : climate.temp > 25
+            ? "Verão"
+            : season
+        : season;
+      why = [
+        "Disponibilidade e usos recentes",
+        target,
+        occasion,
+        conditions(),
+        variant === 2
+          ? "Prioridade às menos usadas"
+          : variant === 1
+            ? "Alternativas à seleção anterior"
+            : "Preferência por favoritas e tons neutros",
+      ]
+        .filter(Boolean)
+        .join(" · ");
       const avail = active.filter(ready).filter((p) => !stat(p).due);
-      chosen = [];
+      chosen = ps
+        .filter((p) => locks.has(category(p)) && ready(p))
+        .map((p) => p.id);
       for (const g of groups) {
+        if (list(chosen).some((p) => category(p) === g)) continue;
+        if (
+          chosen.length >= 8 ||
+          (g === "Sobreposição" && climate?.temp > 25 && !climate.rain)
+        )
+          continue;
         const rank = (p) =>
-          (season && norm(p.season).includes(norm(season)) ? 5 : 0) +
+          (climate?.rain &&
+          /impermeavel|bota/.test(norm(p.material + " " + p.category))
+            ? 4
+            : 0) +
+          (target && norm(p.season).includes(norm(target)) ? 5 : 0) +
           (occasion && norm(p.style).includes(norm(occasion)) ? 4 : 0) +
           (chosen.length && /preto|branco|bege|cinza|jeans/.test(norm(p.color))
             ? 2
             : 0) -
-          stat(p).uses.length * 0.25 -
-          (stat(p).uses[0]?.date === today ? 5 : 0);
+          stat(p).uses.length * (variant === 2 ? 2 : 0.25) -
+          (stat(p).uses[0]?.date === today ? 5 : 0) +
+          (p.starred ? 2 : 0) +
+          (variant === 1 && !ps.includes(p) ? 8 : 0);
         const p = avail
           .filter((p) => category(p) === g)
           .sort((a, b) => rank(b) - rank(a))[0];
@@ -866,6 +1309,20 @@ export function wardrobe(
             redraw();
           }),
         ) +
+        controls(
+          a("−", () => {
+            zoom = Math.max(0.8, zoom - 0.2);
+            redraw();
+          }),
+          a("+", () => {
+            zoom = Math.min(1.8, zoom + 0.2);
+            redraw();
+          }),
+          a(["Luz de estúdio", "Luz clara", "Luz editorial"][studio], () => {
+            studio = (studio + 1) % 3;
+            redraw();
+          }),
+        ) +
         "<p>Simulação ilustrativa pelas medidas. " +
         (lite ? "Silhueta leve por cores." : "Arraste para girar. ") +
         "Acessórios e fragrâncias aparecem na seleção.</p></div><div>" +
@@ -892,9 +1349,30 @@ export function wardrobe(
             "</details>"
           : "") +
         controls(
+          ps.length
+            ? a("Mesa de composição", async () => {
+                const { atelier } = await import("./atelier.js");
+                return atelier(ctx, ps, "board", tone);
+              })
+            : "",
           add(groups[0]),
           a("Limpar", () => navigate([])),
         ) +
+        controls(
+          a("Consultar clima", () => cityWeather(redraw)),
+          climate
+            ? a("Limpar clima", () => {
+                climate = null;
+                why = "";
+                redraw();
+              })
+            : "",
+        ) +
+        (climate
+          ? "<p>" +
+            e(conditions()) +
+            " · <a href='https://open-meteo.com/' rel='noreferrer' target='_blank'>Open-Meteo</a></p>"
+          : "") +
         "<details><summary>Sugestão por ocasião e estação</summary>" +
         controls(
           ...["Casual", "Social", "Esporte"].map((l) =>
@@ -920,7 +1398,18 @@ export function wardrobe(
         ) +
         "</details>" +
         controls(
-          a("Sugerir combinação", suggest),
+          a("Sugerir combinação", () => {
+            variant = 0;
+            suggest();
+          }),
+          a("Variar", () => {
+            variant = 1;
+            suggest();
+          }),
+          a("Redescobrir", () => {
+            variant = 2;
+            suggest();
+          }),
           ps.length
             ? a(
                 "Salvar look",
@@ -934,6 +1423,7 @@ export function wardrobe(
               )
             : "",
         ) +
+        (why ? "<p>" + e(why) + "</p>" : "") +
         (ps.length
           ? controls(
               ps.every(ready)
@@ -972,9 +1462,117 @@ export function wardrobe(
         ? [l + " " + (+after[k] - before[k]).toFixed(1) + " cm"]
         : [];
     });
+    const equipment = {
+      Calçado: [
+        ["eu", "Numeração EU"],
+        ["us", "Numeração US"],
+        ["foot", "Comprimento do pé (cm)", "number"],
+        ["inside", "Comprimento interno (cm)", "number"],
+        ["sole", "Desgaste do solado"],
+        ["waterproof", "Impermeabilização", "date"],
+        ["laces", "Cadarços e palmilhas"],
+        ["limitKm", "Limite pessoal em km", "number"],
+      ],
+      Acessório: [
+        ["mechanism", "Mecanismo ou tipo de lente"],
+        ["frame", "Pulseira ou armação"],
+        ["battery", "Troca de bateria", "date"],
+        ["service", "Revisão", "date"],
+        ["resistance", "Resistência informada"],
+      ],
+      Fragrância: [
+        ["family", "Família olfativa"],
+        ["opening", "Notas de saída"],
+        ["heart", "Notas de corpo"],
+        ["baseNote", "Notas de fundo"],
+        ["volume", "Volume inicial em ml", "number"],
+        ["dose", "Consumo por uso em ml", "number"],
+        ["longevity", "Fixação percebida"],
+        ["climate", "Clima preferido"],
+        [
+          "inventory",
+          "Produto do estoque",
+          options([]).concat(
+            rows
+              .filter((x) => x.type === "produto")
+              .map((x) => [x.id, x.title]),
+          ),
+        ],
+      ],
+    }[category(p)] || [
+      ["chest", "Peito da peça (cm)", "number"],
+      ["waist", "Cintura da peça (cm)", "number"],
+      ["shoulders", "Ombros (cm)", "number"],
+      ["stretch", "Elasticidade"],
+    ];
+    const attributes = [
+      ...equipment,
+      ["collection", "Coleção pessoal"],
+      ["finish", "Acabamento e conservação"],
+      ["repair", "Próximo cuidado", "date"],
+      ["returnBy", "Prazo para troca", "date"],
+      ["warranty", "Garantia até", "date"],
+      ["invoice", "Link da nota fiscal", "url"],
+      ["expected", "Usos previstos", "number"],
+    ];
+    const extras = attributes
+      .filter(([key]) => p[key])
+      .map(
+        ([key, label]) =>
+          "<p>" +
+          label +
+          " · " +
+          e(key === "inventory" ? byId.get(p[key])?.title : p[key]) +
+          "</p>",
+      )
+      .join("");
+    const km = rows
+      .filter((x) => x.type === "distancia" && x.ref === p.id)
+      .reduce((n, x) => n + (+x.km || 0), 0);
+    const slack = [
+      ["waist", "med6", "Cintura"],
+      ["chest", "med5", "Peito"],
+      ["shoulders", "med4", "Ombros"],
+    ]
+      .map(([k, m, title]) => {
+        const current = measurements.find((x) => x[m] > 0);
+        if (!(+p[k] > 0 && current)) return "";
+        const v = p[k] - current[m];
+        return (
+          "<p>" +
+          title +
+          " · folga de " +
+          v.toFixed(1) +
+          " cm · " +
+          (v < 0
+            ? "possivelmente apertada"
+            : v < 4
+              ? "ajustada"
+              : v < 10
+                ? "regular"
+                : v < 16
+                  ? "relaxada"
+                  : "ampla") +
+          "</p>"
+        );
+      })
+      .join("");
     return wrap(
       e(p.title),
       controls(
+        p.photo
+          ? a("Estúdio de fotos", async () => {
+              const { atelier } = await import("./atelier.js");
+              return atelier(ctx, [p], "photo", tone);
+            })
+          : "",
+        a("Ficha técnica", () =>
+          form("Ficha técnica", "roupa", attributes, p, (r) =>
+            attributes.some(([key, , type]) => type === "number" && r[key] < 0)
+              ? "Revise os valores."
+              : null,
+          ),
+        ),
         a("Voltar ao Closet", () => {
           detail = "";
           redraw();
@@ -1022,6 +1620,53 @@ export function wardrobe(
         (s.wash ? " · " + br(s.wash.date) : "") +
         wearButtons([p]) +
         "</div></div>" +
+        (extras || slack
+          ? "<details open><summary>Ficha técnica</summary>" +
+            extras +
+            slack +
+            (slack
+              ? "<small>Estimativa por diferença de medidas. Confira o corte e a elasticidade.</small>"
+              : "") +
+            "</details>"
+          : "") +
+        (category(p) === "Calçado"
+          ? "<p>" +
+            km.toFixed(1) +
+            " km " +
+            (p.limitKm && km >= p.limitKm ? " · Revise o desgaste" : "") +
+            "</p>" +
+            a("Somar distância", () =>
+              form(
+                "Distância percorrida",
+                "distancia",
+                [["km", "Quilômetros", "number", true]],
+                { title: p.title, ref: p.id },
+                (r) => (r.km > 0 ? null : "Informe a distância."),
+              ),
+            )
+          : "") +
+        (p.volume && p.dose
+          ? "<p>Saldo estimado · " +
+            Math.max(0, p.volume - p.dose * s.uses.length).toFixed(1) +
+            " ml</p>"
+          : "") +
+        (!owned(p)
+          ? "<p>" +
+            active.filter(
+              (x) => category(x) === category(p) && tone(x) === tone(p),
+            ).length +
+            " peças do mesmo grupo e cor aproximada · " +
+            saved.filter(
+              (r) =>
+                !keys(r).includes(p.id) &&
+                !list(keys(r)).some((x) => category(x) === category(p)),
+            ).length +
+            " looks com espaço para este grupo" +
+            (p.expected && p.price
+              ? " · " + fmt((100 * p.price) / p.expected) + " por uso previsto"
+              : "") +
+            "</p>"
+          : "") +
         (diffs.length
           ? "<p>Variação das medidas desde a aquisição · " +
             e(diffs.join(" / ")) +
@@ -1064,21 +1709,53 @@ export function wardrobe(
   queueMicrotask(() => {
     const root = document.querySelector(".closetFilters");
     if (!root) return;
-    root.oninput = () => {
+    let page = 0;
+    const cards = [...document.querySelectorAll(".closetGrid article")];
+    const pager = document.querySelector(".closetPager");
+    function update() {
+      let total = 0;
       const [q, ...values] = [...root.querySelectorAll("input,select")].map(
         (el) => el.value,
       );
-      document.querySelectorAll(".closetGrid article").forEach((el, i) => {
+      cards.forEach((el, i) => {
         const p = subset[i];
         el.hidden =
-          !norm([p.title, p.brand, p.style, p.category].join(" ")).includes(
-            norm(q),
-          ) ||
+          !norm(
+            [
+              p.title,
+              p.brand,
+              p.style,
+              p.category,
+              p.collection,
+              p.starred ? "favorita" : "",
+            ].join(" "),
+          ).includes(norm(q)) ||
           values.some(
             (v, j) => v && v !== (j === 5 ? stat(p).status : p[filters[j]]),
           );
+        if (!el.hidden) el.hidden = Math.floor(total++ / 24) !== page;
       });
+      pager.hidden = total <= 24;
+      pager.querySelector("span").textContent =
+        page + 1 + " / " + Math.ceil(total / 24);
+      pager.firstElementChild.disabled = page === 0;
+      pager.lastElementChild.disabled = (page + 1) * 24 >= total;
+    }
+    root.oninput = () => {
+      page = 0;
+      update();
     };
+    pager.firstElementChild.onclick = () => {
+      page--;
+      update();
+      root.scrollIntoView();
+    };
+    pager.lastElementChild.onclick = () => {
+      page++;
+      update();
+      root.scrollIntoView();
+    };
+    update();
   });
   return wrap(
     view === "calcados"
@@ -1088,6 +1765,15 @@ export function wardrobe(
         : "Meu Closet",
     controls(
       add(selectedGroup[0]),
+      a(["Grade", "Lista", "Galeria"][layout], () => {
+        layout = (layout + 1) % 3;
+        redraw();
+      }),
+      a("Favoritas", () => {
+        const el = document.querySelector(".closetFilters input");
+        el.value = "favorita";
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }),
       a("Abrir provador", () => navigate([])),
       a("Lista de desejos", () => go("desejos")),
       a("Cadastro e preços", () => go("roupas")),
@@ -1113,7 +1799,9 @@ export function wardrobe(
             "</select>",
         )
         .join("") +
-      '</div><div class="closetGrid">' +
+      '</div><div class="closetGrid layout' +
+      layout +
+      '">' +
       subset
         .map(
           (p) =>
@@ -1131,6 +1819,9 @@ export function wardrobe(
             "<span>" +
             e([p.brand, p.size, p.fit].filter(Boolean).join(" · ")) +
             "</span>" +
+            a(p.starred ? "★ Favorita" : "☆ Favoritar", () =>
+              save({ ...p, starred: !p.starred }),
+            ) +
             a("Experimentar", () =>
               navigate([
                 ...list(chosen).filter((x) => category(x) !== category(p)),
@@ -1141,6 +1832,7 @@ export function wardrobe(
         )
         .join("") +
       "</div>" +
+      '<div class="closetPager" hidden><button>Voltar</button> <span></span> <button>Avançar</button></div>' +
       (!subset.length
         ? "<p>Comece com uma foto e o nome de uma peça. Escolha o grupo para encontrá-la no provador.</p>"
         : ""),

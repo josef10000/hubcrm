@@ -1527,3 +1527,4 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Evolution: ao selecionar região corporal, preservar câmera, canvas e SVG, atualizar cores por uniformes e manter controles acima dos dados variáveis. Validar com scripts/evo-body-test.mjs.
 - Evolution 1600.0: Replay em memória, fotos opcionais, proporções ilustrativas pelas circunferências, vídeo Remotion e renderizador carregados sob demanda. Testes evo-body-test e evo-test com dados sintéticos.
 - Evolution 2000.0: uso confirmado e cuidados guardam os IDs em lote na nuvem. Planejamento não conta uso. Provador pesado apenas no desktop. Testar com scripts/evo-closet-test.mjs.
+- Evolution 3000.0: preservar o host do provador e atualizar as malhas afetadas por peça. Uso repetido exige confirmação e a secagem valida o lote. Testes evo-closet-test e evo-cloud-reuse. A reutilização de fotos só ocorre em refresh na mesma conta.

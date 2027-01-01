@@ -107,6 +107,42 @@ function chapters(rows, svg, enabled) {
         values: days.map((d) => styled.filter((r) => r.date === d).length),
       });
   }
+  if (enabled.includes("Estilo")) {
+    const uses = rows.filter((r) => r.type === "vestir");
+    const pieces = new Map(),
+      colors = new Map(),
+      occasions = new Map();
+    function add(map, label) {
+      if (label) map.set(label, (map.get(label) || 0) + 1);
+    }
+    for (const r of uses) {
+      add(occasions, r.event);
+      r.ids?.forEach((id, i) => {
+        if (!r.shared?.includes(id)) {
+          add(pieces, r.names?.[i]);
+          add(colors, r.styleColors?.[i]);
+        }
+      });
+    }
+    for (const [tag, records] of [
+      ["Minhas peças", pieces],
+      ["Minha paleta", colors],
+      ["Ocasiões", occasions],
+    ]) {
+      const top = [...records].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      if (top.length)
+        out.push({
+          kind: "bars",
+          tag,
+          title: String(top[0][0]).slice(0, 25),
+          detail: top
+            .map(([key, n]) => key + " × " + n)
+            .join(" · ")
+            .slice(0, 88),
+          values: top.map((t) => t[1]),
+        });
+    }
+  }
   const photos = sample(
     rows.filter((x) => /^data:image\/jpeg;base64,/.test(x.photo)),
     rows.length,

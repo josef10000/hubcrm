@@ -54,6 +54,11 @@ const clothing = [
   ...base,
   field("group", "Grupo", options(groups)),
   field("owned", "Já tenho esta peça", opts("Sim", "Não")),
+  field(
+    "model",
+    "Modelagem",
+    opts("Regular", "Slim", "Oversized", "Manga longa", "Relaxada"),
+  ),
   field("fit", "Caimento", options(fits)),
   num("interval", "Sugerir limpeza após quantos usos"),
   field("size", "Tamanho"),
@@ -61,6 +66,28 @@ const clothing = [
   field("style", "Estilo"),
   field("season", "Estação"),
   field("material", "Material"),
+  field(
+    "basket",
+    "Cesto",
+    opts(
+      "Brancas",
+      "Escuras",
+      "Coloridas",
+      "Delicadas",
+      "Jeans",
+      "Esportivas",
+      "Manual",
+      "Especializada",
+      "Calçados",
+    ),
+  ),
+  field(
+    "method",
+    "Lavagem",
+    opts("Máquina", "À mão", "Profissional", "Limpeza superficial"),
+  ),
+  num("temperature", "Temperatura máxima °C"),
+  field("care", "Secadora, alvejante, ferro e outros cuidados"),
   field(
     "condition",
     "Condição",
@@ -544,7 +571,17 @@ export function shop(ctx) {
                       : fmt(sum(missing, (p) => cents(p.price)))),
                 ) +
                 actions(
-                  edit(r, fields, check),
+                  refs("vestir", r).length
+                    ? B("Criar variação", () =>
+                        form(
+                          "Criar variação",
+                          "look",
+                          fields,
+                          { ...r, id: undefined },
+                          check,
+                        ),
+                      )
+                    : edit(r, fields, check),
                   del(r, refs("vestir", r).length),
                 ) +
                 (ps.every(available)
@@ -765,7 +802,7 @@ export function shop(ctx) {
             isPiece = r.type === "roupa";
           const wearsCount = all("vestir").filter((x) =>
             x.ids
-              ? x.ids.includes(r.id)
+              ? x.ids.includes(r.id) && !x.shared?.includes(r.id)
               : x.ref === r.id || inLooks(r).some((l) => l.id === x.ref),
           ).length;
           const prices = refs("preco", r),

@@ -587,7 +587,7 @@ async function activate(three, opts, redraw, timeline) {
     return;
   }
   try {
-    const { mount } = await import("./model.js?v=2000");
+    const { mount } = await import("./model.js?v=3000");
     if (!host.isConnected) return;
     dispose = mount(host, { ...opts, angle: opts.angle + rotation });
     document.querySelector("#modelState").textContent =
@@ -612,7 +612,7 @@ export function moviePanel(data, a, visible) {
       document.querySelector("#includePhotos").checked;
     host.textContent = "Preparando retrospectiva…";
     try {
-      const { show } = await import("./movie.js?v=2000");
+      const { show } = await import("./movie.js?v=3000");
       delete host.dataset.loading;
       if (!host.isConnected) return;
       const chapters = [

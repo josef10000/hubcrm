@@ -43,9 +43,36 @@ export async function login(user, password) {
   ).join("");
   return api("login", { login: user, proof });
 }
-export async function load(accept = () => true) {
+export async function load(accept = () => true, existing = []) {
+  // Only refresh reuses images. Backup and verification always fetch a full snapshot.
+  const photos = new Map(
+    existing
+      .filter((r) => r.photo)
+      .slice(0, 500)
+      .map((r) => [r.id, r.photo]),
+  );
+  const known = {};
+  const encode = new TextEncoder();
+  for (const [id, photo] of photos) {
+    const bytes = new Uint8Array(
+      await crypto.subtle.digest("SHA-256", encode.encode(photo)),
+    );
+    known[id] = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
+      "",
+    );
+  }
+  const restore = (page) => {
+    for (const row of page.rows)
+      if (page.reused?.includes(row.id)) {
+        if (!photos.has(row.id) || page.space !== space)
+          throw Error("Atualize para recarregar as imagens.");
+        row.photo = photos.get(row.id);
+      }
+  };
+
   const previous = rev;
-  const first = await api("load");
+  const first = await api("load", { known });
+  restore(first);
   if (space && space !== first.space) {
     location.reload();
     throw Error("Conta alterada.");
@@ -55,9 +82,11 @@ export async function load(accept = () => true) {
   while (after) {
     const page = await api("load", {
       after,
+      known,
       space: first.space,
       rev: first.rev,
     });
+    restore(page);
     first.rows.push(...page.rows);
     after = page.after;
   }
