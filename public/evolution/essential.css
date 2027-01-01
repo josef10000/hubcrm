@@ -5,7 +5,6 @@ html {
   font:
     15px/1.5 system-ui,
     sans-serif;
-  scrollbar-width: none;
 }
 body {
   background: radial-gradient(
@@ -162,7 +161,6 @@ main > .mast {
   padding: 7px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
   width: 238px;
   max-width: 94vw;
   max-height: 75dvh;
@@ -255,7 +253,6 @@ main .fly input {
   flex-wrap: nowrap;
   gap: 24px;
   overflow: auto;
-  scrollbar-width: none;
   margin: 0;
 }
 .digital > .tabs > button {
@@ -701,4 +698,14 @@ body.immersive #dress {
     font-size: 0;
     gap: 0;
   }
+}
+
+/* Preserve native scrolling on both axes, including dialogs and form fields. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }

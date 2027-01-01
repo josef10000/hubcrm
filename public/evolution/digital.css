@@ -163,7 +163,6 @@ body.discreet .lensPanel ~ img {
   .digital .tabs {
     overflow: auto;
     flex-wrap: nowrap;
-    scrollbar-width: none;
     white-space: nowrap;
   }
   .digital .tabs button {

@@ -110,7 +110,6 @@
   display: flex;
   gap: 14px;
   overflow-x: auto;
-  scrollbar-width: none;
   padding: 10px 0;
 }
 .pieces > div {

@@ -92,7 +92,6 @@ summary:hover {
 nav {
   flex-wrap: nowrap;
   overflow: auto;
-  scrollbar-width: none;
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
   gap: 4px;
@@ -606,7 +605,6 @@ figcaption {
   .anatomy .controls {
     flex-wrap: nowrap;
     overflow: auto;
-    scrollbar-width: none;
     white-space: nowrap;
   }
   .sub {
@@ -653,7 +651,6 @@ figcaption {
   overflow-x: auto;
   gap: 20px;
   scroll-snap-type: x proximity;
-  scrollbar-width: none;
 }
 .film figure {
   flex: 0 0 min(80%, 340px);
