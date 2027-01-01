@@ -58,6 +58,17 @@ try {
     await click("Escolher região");
     await p.locator("#regions input").fill("pant");
     await click("Panturrilha direita");
+    for (const group of ["Estilo", "Saúde", "Estilo"]) {
+      await click(group);
+      assert.equal(
+        await p
+          .locator(".mast [aria-expanded=true]")
+          .getAttribute("aria-label"),
+        group,
+      );
+    }
+    await click("Estilo");
+    assert.equal(await p.locator(".mast [aria-expanded=true]").count(), 0);
     await click("Modo foco");
     await p.keyboard.press("Escape");
     for (const name of [
@@ -95,10 +106,16 @@ try {
             ]),
         ).values(),
       ]);
+    for (const v of ["calcados", "acessorios", "looks"])
+      targets.push(["group2", v]);
     for (const [id, v] of targets) {
       const btn = p.locator('[data-menu="' + id + '"]');
       await btn.click();
-      await p.locator("#" + id + ' [data-view="' + v + '"]').click();
+      const nested = ["calcados", "acessorios", "looks"].includes(v);
+      await p
+        .locator("#" + id + ' [data-view="' + (nested ? "armario" : v) + '"]')
+        .click();
+      if (nested) await p.locator('[data-category="' + v + '"]').click();
       await p.locator('.body[data-screen="' + v + '"]').waitFor();
       const overflow = await p.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,

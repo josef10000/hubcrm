@@ -12,7 +12,7 @@ export function menu(id, title, content, label = "", cls = "") {
     id +
     '">' +
     (label || ic.Ellipsis) +
-    '</button><div class="fly" popover="auto" id="' +
+    '</button><div class="fly" popover="manual" id="' +
     id +
     '" aria-label="' +
     title +
@@ -33,12 +33,17 @@ export function shell({
   render,
 }) {
   const jump = (v, l) =>
-    a(l, () => go(v), view === v ? "selected" : "").replace(
-      "data-a",
-      'data-view="' + v + '" data-a',
-    );
+    a(
+      l,
+      () => go(v),
+      view === v ||
+        (v === "armario" && ["calcados", "acessorios", "looks"].includes(view))
+        ? "selected"
+        : "",
+    ).replace("data-a", 'data-view="' + v + '" data-a');
   const entries = (links) =>
     Object.entries(links)
+      .filter(([v]) => !["calcados", "acessorios", "looks"].includes(v))
       .map(([v, l]) => jump(v, l))
       .join("");
   const icons = ["House", "Activity", "Shirt"];
@@ -146,7 +151,7 @@ export function shell({
     '">'
   );
 }
-let opened, hover;
+let opened;
 function hide() {
   if (opened) {
     const { panel, btn } = opened;
@@ -179,16 +184,12 @@ function position() {
   panel.style.top =
     Math.max(8, up ? box.top - panel.offsetHeight - 7 : box.bottom + 7) + "px";
 }
-function open(btn, byHover = false) {
-  if (opened?.btn === btn) {
-    if (!byHover && !opened.hover) hide();
-    else if (opened) opened.hover = byHover;
-    return;
-  }
+function open(btn) {
+  if (opened?.btn === btn) return hide();
   hide();
   const panel = document.getElementById(btn.dataset.menu);
   if (!panel) return;
-  opened = { panel, btn, hover: byHover };
+  opened = { panel, btn };
   btn.setAttribute("aria-expanded", "true");
   panel.style.cssText = "";
   if (panel.showPopover) panel.showPopover();
@@ -227,7 +228,6 @@ function focusMode() {
 document.addEventListener(
   "click",
   (e) => {
-    clearTimeout(hover);
     const btn = e.target.closest("[data-menu]");
     if (btn) {
       open(btn);
@@ -236,22 +236,14 @@ document.addEventListener(
     if (e.target.closest(".focusMode")) focusMode();
     if (
       opened &&
-      (!opened.panel.contains(e.target) || e.target.closest("button,a"))
+      (e.target === opened.panel ||
+        !opened.panel.contains(e.target) ||
+        e.target.closest("button,a"))
     )
       hide();
   },
   true,
 );
-document.addEventListener("pointerover", (e) => {
-  clearTimeout(hover);
-  const btn = e.target.closest(".sectionLink");
-  if (btn && e.pointerType === "mouse" && !mobile.matches)
-    hover = setTimeout(() => {
-      if (btn.isConnected && btn.matches(":hover")) open(btn, true);
-    }, 230);
-  else if (opened?.hover && !opened.panel.contains(e.target))
-    hover = setTimeout(hide, 320);
-});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && opened) {
     const b = opened.btn;
@@ -335,9 +327,7 @@ export function tidy() {
   }
 }
 document.addEventListener("click", (e) => {
-  const el = e.target.closest(
-    "[data-zoom], [aria-controls=camera] + .fly button",
-  );
+  const el = e.target.closest("[data-zoom], #camera .resetCamera");
   if (!el) return;
   const target = document.querySelector("#anatomy");
   if (!target) return;

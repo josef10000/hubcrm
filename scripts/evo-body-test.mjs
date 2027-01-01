@@ -100,6 +100,7 @@ try {
     await p.locator(".period summary").click();
     await click("Todo o período");
     assert.equal(await p.locator(".number").innerText(), "83 cm");
+    const canvas = await p.locator("#anatomy canvas").elementHandles();
     for (const name of [
       "Costas",
       "Perfil",
@@ -114,6 +115,8 @@ try {
       "Evolução",
     ]) {
       await click(name);
+      if (canvas.length && ["Costas", "Perfil", "Frente"].includes(name))
+        assert(await canvas[0].evaluate((c) => c.isConnected));
       assert(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

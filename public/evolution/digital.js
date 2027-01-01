@@ -2,7 +2,43 @@ import { menu } from "./essential.js";
 import { icons as ic } from "./icons.js";
 import { figure, regions, scales } from "./figure.js";
 import { lens } from "./lens.js";
-let rotation = 0;
+let rotation = 0,
+  frame = 0;
+function turn(n, opts) {
+  cancelAnimationFrame(frame);
+  const host = document.querySelector("#anatomy");
+  const start = angle + rotation;
+  const delta = ((((n - start) % 360) + 540) % 360) - 180;
+  angle = n;
+  rotation = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll("#camera button").forEach((b, i) => {
+    if (i > 2) return;
+    b.classList.toggle("selected", i === n / 90);
+    b.setAttribute("aria-pressed", String(i === n / 90));
+    b.removeAttribute("aria-current");
+  });
+  if (!dispose?.rotate || !host.querySelector("canvas")) {
+    host.innerHTML = figure({ ...opts, angle: n });
+    if (!reduce)
+      host
+        .querySelector("svg")
+        ?.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 180 });
+    return;
+  }
+  const model = dispose,
+    begin = performance.now();
+  function step(now) {
+    if (model !== dispose || !host.isConnected) return;
+    const t =
+      reduce || !delta ? 1 : Math.max(0, Math.min(1, (now - begin) / 460));
+    const current = start + delta * t * t * (3 - 2 * t);
+    rotation = t === 1 ? 0 : current - angle;
+    model.rotate(t === 1 ? n : current);
+    if (t < 1) frame = requestAnimationFrame(step);
+  }
+  frame = requestAnimationFrame(step);
+}
 let key = "med6",
   angle = 0,
   female = false,
@@ -240,6 +276,7 @@ export function digital(ctx) {
     selected: key,
     scales: scales(actual, base),
     onRotate: (deg) => {
+      cancelAnimationFrame(frame);
       rotation = deg - angle;
     },
   };
@@ -454,19 +491,20 @@ export function digital(ctx) {
           a(
             ["Frente", "Perfil", "Costas"][i],
             () => {
-              angle = n;
-              rotation = 0;
-              redraw();
+              turn(n, opts);
             },
             angle === n ? "selected" : "",
           ),
         )
         .join("") +
         '<button type="button" data-zoom="1">Aproximar</button><button type="button" data-zoom="-1">Afastar</button>' +
-        a("Restaurar câmera", () => {
-          angle = rotation = 0;
-          redraw();
-        }) +
+        a(
+          "Restaurar câmera",
+          () => {
+            turn(0, opts);
+          },
+          "resetCamera",
+        ) +
         a(female ? "Feminino" : "Masculino", () => {
           female = !female;
           redraw();
@@ -585,6 +623,7 @@ export function digital(ctx) {
 }
 
 export function release() {
+  cancelAnimationFrame(frame);
   dispose?.();
   dispose = null;
 }
@@ -658,7 +697,7 @@ async function activate(three, opts, redraw, timeline) {
   try {
     const { mount } = await import("./model.js?v=3000");
     if (!host.isConnected) return;
-    dispose = mount(host, { ...opts, angle: opts.angle + rotation });
+    dispose = mount(host, { ...opts, angle: angle + rotation });
     document.querySelector("#modelState").textContent =
       "Arraste para girar · proporções ilustrativas";
   } catch {

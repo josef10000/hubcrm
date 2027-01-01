@@ -825,8 +825,23 @@ function render(reason) {
         : ["Estilo", "Coleção"].includes(group)
           ? shop(ctx)
           : home(rows);
+  const sections = ["armario", "calcados", "acessorios", "looks"];
+  const closetNav = sections.includes(view)
+    ? '<nav class="closetNav" aria-label="Closet">' +
+      sections
+        .map((v) =>
+          action(
+            v === "armario" ? "Peças" : tabs[v],
+            () => go(v),
+            v === view ? "selected" : "",
+          ).replace("data-a", 'data-category="' + v + '" data-a'),
+        )
+        .join("") +
+      "</nav>"
+    : "";
   const markup =
     shell({ groups, group, view, action, brand, go, refresh, logout, render }) +
+    closetNav +
     (view === "hoje"
       ? journal({
           ...ctx,

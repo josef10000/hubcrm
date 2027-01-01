@@ -69,6 +69,7 @@ try {
     const btn = (name) => p.getByRole("button", { name, exact: true }).first();
     const click = (name) => tap(p, name);
     await click("Estilo");
+    await click("Closet");
     await click("Calçados");
     await btn("Bota").waitFor();
     await click("Closet");
@@ -155,6 +156,7 @@ try {
     await click("Calendário");
     await p.locator(".lookMonth img").first().waitFor();
     await click("Análises");
+    await click("Closet");
     await click("Acessórios");
     await btn("Cinto").waitFor();
     assert.deepEqual(dialogs, []);
