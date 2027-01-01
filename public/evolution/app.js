@@ -24,8 +24,9 @@ const local = () =>
     new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString(),
   day = () => local().slice(0, 10),
   clock = () => local().slice(11, 16);
-const brand =
-  '<div class="brand"><img width="40" height="40" src="./icon.svg">Symples <b>Evolution</b></div>';
+const brandContent =
+  '<img width="40" height="40" alt="" src="./icon.svg">Symples <b>Evolution</b>';
+const brand = '<div class="brand">' + brandContent + "</div>";
 let state,
   view = "hoje",
   date = day(),
@@ -443,6 +444,15 @@ function form(title, type, fields, old = {}, validate = () => null) {
     }
   };
 }
+const families = [
+  ["hoje", "diario"],
+  ["metas", "futuro"],
+  ["alimentacao", "agua"],
+  ["armario", "calcados", "acessorios", "looks", "roupas"],
+  ["closet", "agendaLook", "analisesLook"],
+  ["desejos", "links"],
+  ["resumo", "historico"],
+];
 const groups = [
   [
     "Hoje",
@@ -450,7 +460,7 @@ const groups = [
       hoje: "Linha do tempo",
       diario: "Diário",
       fotos: "Fotos",
-      metas: "Metas",
+      metas: "Metas e futuro",
       futuro: "Visão de futuro",
     },
   ],
@@ -459,7 +469,7 @@ const groups = [
     {
       corpo: "Corpo Digital",
       treino: "Treinos",
-      alimentacao: "Alimentação",
+      alimentacao: "Alimentação e água",
       agua: "Água",
       sono: "Sono",
       rotinas: "Rotinas",
@@ -485,16 +495,13 @@ const groups = [
   [
     "Coleção",
     {
-      desejos: "Desejos",
+      desejos: "Desejos e links",
       produtos: "Produtos",
       links: "Links",
       financas: "Finanças",
     },
   ],
-  [
-    "Intelecto",
-    { livros: "Livros", leitura: "Leitura", conhecimento: "Conhecimento" },
-  ],
+  ["Intelecto", { livros: "Livros", conhecimento: "Conhecimento" }],
   [
     "Relatórios",
     {
@@ -825,23 +832,56 @@ function render(reason) {
         : ["Estilo", "Coleção"].includes(group)
           ? shop(ctx)
           : home(rows);
-  const sections = ["armario", "calcados", "acessorios", "looks"];
-  const closetNav = sections.includes(view)
-    ? '<nav class="closetNav" aria-label="Closet">' +
+  const sections = families.find((items) => items.includes(view));
+  const sectionNav = sections
+    ? '<nav class="sectionNav" aria-label="' +
+      tabs[sections[0]] +
+      '">' +
       sections
         .map((v) =>
           action(
-            v === "armario" ? "Peças" : tabs[v],
+            {
+              desejos: "Desejos",
+              metas: "Metas",
+              armario: "Peças",
+              roupas: "Preços",
+              alimentacao: "Refeições",
+            }[v] || tabs[v],
             () => go(v),
             v === view ? "selected" : "",
-          ).replace("data-a", 'data-category="' + v + '" data-a'),
+          ).replace(
+            "data-a",
+            'data-category="' +
+              v +
+              '" ' +
+              (v === view ? 'aria-current="page" ' : "") +
+              "data-a",
+          ),
         )
         .join("") +
       "</nav>"
     : "";
   const markup =
-    shell({ groups, group, view, action, brand, go, refresh, logout, render }) +
-    closetNav +
+    shell({
+      groups,
+      group,
+      view: sections?.[0] || view,
+      screen: view,
+      families,
+      action,
+      brand: brandContent,
+      home: () => {
+        document.body.classList.remove("immersive");
+        date = day();
+        syncDate(date, date);
+        go("hoje");
+      },
+      go,
+      refresh,
+      logout,
+      render,
+    }) +
+    sectionNav +
     (view === "hoje"
       ? journal({
           ...ctx,

@@ -100,7 +100,7 @@ export function journal({
       )
       .join("") +
     a("← 14 dias", () => move(-14)) +
-    a("Voltar a hoje", () => move(0)) +
+    (date !== today || offset ? a("Voltar a hoje", () => move(0)) : "") +
     (offset ? a("14 dias →", () => move(14)) : "") +
     a(mode === "Tudo" ? "Só diário" : "Todos os registros", () => {
       mode = mode === "Tudo" ? "Diário" : "Tudo";
@@ -306,7 +306,9 @@ export function atlas(ctx) {
     );
   }
   if (view === "corpo") return digital(ctx);
-  if (["livros", "leitura", "conhecimento"].includes(view)) {
+  if (view === "conhecimento")
+    return section("INTELECTO", "Caderno de ideias", "");
+  if (view === "livros") {
     const sessions = all("leitura").filter(
       (x) => x.date.slice(0, 7) === today.slice(0, 7) && x.date <= today,
     );
@@ -345,18 +347,17 @@ export function atlas(ctx) {
         );
       })
       .join("");
+    const due = all("conhecimento").filter(
+      (x) => x.revisao && x.revisao <= today,
+    ).length;
     return (
-      section(
-        "INTELECTO  /  " + today.slice(0, 7),
-        view === "conhecimento" ? "Caderno de ideias" : "Ritmo de leitura",
-        rings ||
-          "<p>Defina uma meta mensal em páginas ou minutos para calcular o ritmo diário.</p>",
-      ) +
-      a(
-        all("conhecimento").filter((x) => x.revisao && x.revisao <= today)
-          .length + " revisões pendentes",
-        () => go("conhecimento"),
-      )
+      section("INTELECTO / " + today.slice(0, 7), "Livros", rings) +
+      (due
+        ? a(
+            due + (due === 1 ? " revisão pendente" : " revisões pendentes"),
+            () => go("conhecimento"),
+          )
+        : "")
     );
   }
   if (view === "alimentacao") {

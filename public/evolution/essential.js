@@ -25,25 +25,24 @@ export function shell({
   groups,
   group,
   view,
+  screen,
+  families,
   action: a,
   brand,
+  home,
   go,
   refresh,
   logout,
   render,
 }) {
   const jump = (v, l) =>
-    a(
-      l,
-      () => go(v),
-      view === v ||
-        (v === "armario" && ["calcados", "acessorios", "looks"].includes(view))
-        ? "selected"
-        : "",
-    ).replace("data-a", 'data-view="' + v + '" data-a');
+    a(l, () => go(v), view === v ? "selected" : "").replace(
+      "data-a",
+      'data-view="' + v + '" data-a',
+    );
   const entries = (links) =>
     Object.entries(links)
-      .filter(([v]) => !["calcados", "acessorios", "looks"].includes(v))
+      .filter(([v]) => !families.some((items) => items.slice(1).includes(v)))
       .map(([v, l]) => jump(v, l))
       .join("");
   const icons = ["House", "Activity", "Shirt"];
@@ -125,7 +124,12 @@ export function shell({
   );
   return (
     '<header class="mast">' +
-    brand +
+    a("Symples Evolution", home, "brand").replace(
+      ">Symples Evolution<",
+      ' aria-label="Symples Evolution · Voltar ao início" title="Voltar ao início">' +
+        brand +
+        "<",
+    ) +
     '<nav aria-label="Navegação principal">' +
     nav[0] +
     nav[1] +
@@ -133,6 +137,10 @@ export function shell({
     nav.slice(2).join("") +
     more +
     '</nav><div class="tools">' +
+    a("Início", home, "tool homeLink").replace(
+      ">Início<",
+      ' aria-label="Início" title="Início">' + ic.House + "<",
+    ) +
     eye +
     '<button class="tool focusMode" aria-label="Modo foco">' +
     ic.Maximize2 +
@@ -147,7 +155,7 @@ export function shell({
       "tool",
     ) +
     '</div></header><section class="body" data-screen="' +
-    view +
+    screen +
     '">'
   );
 }
@@ -292,7 +300,9 @@ export function tidy() {
   ) {
     const h = document.createElement("h1");
     h.className = "screenTitle";
-    h.textContent = current.textContent;
+    h.textContent =
+      root.querySelector(".sectionNav .selected")?.textContent ||
+      current.textContent;
     root.prepend(h);
   }
   let index = 0;

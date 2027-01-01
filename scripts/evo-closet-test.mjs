@@ -153,6 +153,7 @@ try {
     );
     await p.locator(".wash input").first().check();
     await click("Já secou");
+    await click("Meu dia");
     await click("Calendário");
     await p.locator(".lookMonth img").first().waitFor();
     await click("Análises");

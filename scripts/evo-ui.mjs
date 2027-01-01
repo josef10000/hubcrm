@@ -35,7 +35,7 @@ export async function tap(p, name, nav = false) {
           "Linha do tempo",
           "Corpo Digital",
           "Meu dia",
-          "Desejos",
+          "Desejos e links",
           "Livros",
           "Panorama",
         ][i],

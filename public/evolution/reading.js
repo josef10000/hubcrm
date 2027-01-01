@@ -200,19 +200,6 @@ export function reading({
     month: "long",
     year: "numeric",
   }).format(new Date(today + "T12:00:00"));
-  const progress = ["paginas", "minutos"]
-    .filter((k) => number(goal?.[k]))
-    .map((k) => {
-      const target = number(goal[k]),
-        done = sum(current, k);
-      const label =
-        count(done) +
-        " de " +
-        count(target) +
-        (k === "paginas" ? " páginas" : " minutos");
-      return muted(label) + bar(done, target, label);
-    })
-    .join("");
   const stats =
     heading("Leitura em " + inMonth) +
     '<div class="metrics">' +
@@ -230,16 +217,12 @@ export function reading({
     ) +
     metric("Dias de leitura", new Set(current.map((x) => x.date)).size) +
     metric("Livros com sessões", new Set(current.map((x) => x.livro)).size) +
-    "</div>" +
-    progress +
-    actions(
-      action(goal ? "Editar meta" : "Definir meta mensal", editGoal),
-      goal ? action("Excluir meta", () => remove(goal), "danger") : "",
-    );
-  if (view === "leitura") {
-    const start = books.length
-      ? action("Registrar leitura", () => log(), "primary")
-      : action("Cadastrar primeiro livro", () => editBook(), "primary");
+    "</div>";
+  const goalActions = actions(
+    action(goal ? "Editar meta" : "Definir meta mensal", editGoal),
+    goal ? action("Excluir meta", () => remove(goal), "danger") : "",
+  );
+  function history() {
     const monthly = [...new Set(sessions.map((s) => s.date.slice(0, 7)))]
       .slice(0, 12)
       .map((m) => {
@@ -261,9 +244,11 @@ export function reading({
       })
       .join("");
     return (
+      '<details class="readingHistory"><summary>Histórico de leitura · ' +
+      sessions.length +
+      (sessions.length === 1 ? " sessão" : " sessões") +
+      "</summary>" +
       stats +
-      heading("Diário de leitura") +
-      actions(start) +
       sessions
         .map((s) =>
           row(
@@ -292,7 +277,8 @@ export function reading({
         ? heading("Últimos meses registrados") + monthly
         : muted(
             "Registre a primeira sessão para acompanhar o ritmo da sua leitura.",
-          ))
+          )) +
+      "</details>"
     );
   }
   if (view === "conhecimento") {
@@ -371,12 +357,12 @@ export function reading({
     );
   }
   return (
-    stats +
-    heading("Minha estante") +
     actions(
       action("Adicionar livro", () => editBook(), "primary"),
       books.length ? action("Registrar leitura", () => log()) : "",
     ) +
+    goalActions +
+    history() +
     (books.length
       ? '<div class="cards">' +
         books
@@ -417,7 +403,9 @@ export function reading({
                 ? muted("Última sessão · " + formatDate(list[0].date))
                 : "") +
               actions(
-                action("Registrar leitura", () => log(undefined, b), "primary"),
+                books.length > 1
+                  ? action("Ler este livro", () => log(undefined, b), "primary")
+                  : "",
                 action("Anotar", () => note(undefined, b)),
                 action("Editar", () => editBook(b)),
                 list.length || linked

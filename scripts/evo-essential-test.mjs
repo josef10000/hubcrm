@@ -106,16 +106,21 @@ try {
             ]),
         ).values(),
       ]);
-    for (const v of ["calcados", "acessorios", "looks"])
-      targets.push(["group2", v]);
-    for (const [id, v] of targets) {
+    assert.equal(targets.length, 22);
+    const seen = new Set();
+    for (const [id, v, parent] of targets) {
       const btn = p.locator('[data-menu="' + id + '"]');
       await btn.click();
-      const nested = ["calcados", "acessorios", "looks"].includes(v);
       await p
-        .locator("#" + id + ' [data-view="' + (nested ? "armario" : v) + '"]')
+        .locator("#" + id + ' [data-view="' + (parent || v) + '"]')
         .click();
-      if (nested) await p.locator('[data-category="' + v + '"]').click();
+      if (parent) await p.locator('[data-category="' + v + '"]').click();
+      else
+        for (const child of await p
+          .locator(".sectionNav [data-category]")
+          .evaluateAll((bs) => bs.map((b) => b.dataset.category)))
+          if (child !== v) targets.push([id, child, v]);
+      seen.add(v);
       await p.locator('.body[data-screen="' + v + '"]').waitFor();
       const overflow = await p.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
@@ -126,8 +131,15 @@ try {
         quality: 40,
       });
     }
+    for (const selector of [".mast .brand", ".mast .homeLink"]) {
+      await click("Saúde");
+      await click("Corpo Digital");
+      await p.locator(selector).click();
+      await p.locator(".body[data-screen=hoje] .spark").waitFor();
+    }
     console.log("screens", targets.length, errors);
 
+    assert.equal(seen.size, 33);
     assert.deepEqual(errors, []);
   }
 } finally {

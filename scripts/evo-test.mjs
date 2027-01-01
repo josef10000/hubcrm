@@ -63,6 +63,13 @@ try {
   await p.locator(".memory").waitFor();
   await p.screenshot({ path: "/tmp/journal.png" });
   await click("Voltar a hoje");
+  await p.locator(".spark button").nth(12).click();
+  await p.locator(".mast .brand").click();
+  await p.getByRole("heading", { name: "Como foi seu dia?" }).waitFor();
+  assert.equal(
+    await p.getByRole("button", { name: "Voltar a hoje" }).count(),
+    0,
+  );
   await click("Fotos");
   for (const back of [1, 0]) {
     await click("Adicionar foto");
@@ -158,7 +165,7 @@ try {
   await click("Registrar leitura");
   await p.getByLabel("Páginas lidas").fill("21");
   await click("Salvar");
-  await click("Leitura");
+  await p.locator(".readingHistory summary").click();
   await click("Editar");
   await p.getByLabel("Páginas lidas").fill("32");
   await click("Salvar");
@@ -193,7 +200,8 @@ try {
       }),
     );
   }
-  await tap(second, "Diário", true);
+  await tap(second, "Hoje");
+  await second.locator("[data-category=diario]").click();
   await second
     .getByText("Caminhei no parque", { exact: true })
     .waitFor({ timeout: 5000 });
