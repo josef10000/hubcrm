@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 await build({
   absWorkingDir: fileURLToPath(new URL(".", import.meta.url)),
   entryPoints: ["body-story.jsx"],
-  outfile: "../../public/evolution/movie.js",
+  outdir: "../../public/evolution",
+  entryNames: "movie",
+  chunkNames: "motion/[name]-[hash]",
+  splitting: true,
   bundle: true,
   minify: true,
   format: "esm",

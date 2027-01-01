@@ -460,6 +460,10 @@ export function mount(host, opts = {}) {
     renderer.forceContextLoss();
     canvas.remove();
   };
+  cleanup.rotate = (degrees) => {
+    body.rotation.y = (degrees * PI) / 180;
+    draw();
+  };
   cleanup.update = (next) => {
     paint(next);
     draw();

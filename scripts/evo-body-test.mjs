@@ -45,6 +45,24 @@ try {
     await click("Saúde");
     if (width > 900) await p.locator("#anatomy canvas").waitFor();
     else assert(!assets.some((x) => x.includes("/model.js")));
+    await click("Evolution Replay");
+    await p.locator("#rpTime").press("Home");
+    await p.locator("#rpOther").selectOption("peso");
+    assert.match(await p.locator("#rpValue").innerText(), /91 cm/);
+    await p.locator("#rpTime").press("End");
+    assert.match(await p.locator("#rpValue").innerText(), /83 cm/);
+    await p.locator("#rpMode").selectOption({ label: "Fantasma" });
+    if (width > 900) {
+      await click("Comparar 3D");
+      await p.locator("#rpStage canvas").nth(1).waitFor();
+    }
+    assert(
+      await p
+        .locator(".replay")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await p.locator(".replay").screenshot({ path: "/tmp/rp" + width + ".png" });
+    await p.locator("#rpClose").click();
     const selector = width > 900 ? "#anatomy canvas" : "#anatomy svg";
     const body = p.locator(selector);
     const before = await body.evaluate((el) => ({
@@ -110,13 +128,24 @@ try {
     await click("Relatório mensal");
     await p.locator("#monthly table").waitFor();
     await click("Fechar");
-    assert(!assets.some((x) => x.endsWith("/movie.js")));
+    assert(!assets.some((x) => x.includes("/movie.js")));
     await click("Retrospectiva");
     await click("Assistir retrospectiva");
     await p.locator("#screening button").first().waitFor();
     await p
       .locator("#screening")
       .screenshot({ path: "/tmp/movie" + width + ".png" });
+    if (process.env.EXPORT_TEST && width > 900) {
+      p.on("console", (msg) => console.log(msg.text().slice(0, 160)));
+      await p.getByText("Personalizar capítulos e formato").click();
+      await p
+        .locator(".movieOptions input:checked")
+        .evaluateAll((els) => els.forEach((el) => (el.checked = false)));
+      await click("Assistir retrospectiva");
+      const download = p.waitForEvent("download", { timeout: 100000 });
+      await click("Exportar prévia em WebM");
+      await (await download).saveAs("/tmp/evo.webm");
+    }
     await click("Hoje");
     assert.deepEqual(errors, []);
     console.log("OK", width);

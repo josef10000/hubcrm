@@ -131,7 +131,7 @@ async function start() {
   }
 }
 async function refresh(manual = false) {
-  if (!state || busy || modal.open || refreshing || document.hidden) return;
+  if (!state || busy || modal.open || document.querySelector("dialog.replay[open]") || refreshing || document.hidden) return;
   refreshing = true;
   try {
     if (await changed()) {

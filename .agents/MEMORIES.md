@@ -1525,3 +1525,4 @@ Fiscal 148 • ponto de retorno retorno-pre-109.0. Empresa única Hub Central po
 - Evolution permite pareamento temporário de leitura com prova do navegador, aprovação pelo Symples ID, código de cinco minutos e encerramento automático. Testar com scripts/evo-pair-test.mjs.
 - Corpo Digital em public/evolution/digital.js. Three.js e Player Remotion são carregados sob demanda. Recompilar com a instrução em scripts/body-model.js e com scripts/brand-motion/body-story-build.mjs. Testes em scripts/evo-body-test.mjs.
 - Evolution: ao selecionar região corporal, preservar câmera, canvas e SVG, atualizar cores por uniformes e manter controles acima dos dados variáveis. Validar com scripts/evo-body-test.mjs.
+- Evolution 1600.0: Replay em memória, fotos opcionais, proporções ilustrativas pelas circunferências, vídeo Remotion e renderizador carregados sob demanda. Testes evo-body-test e evo-test com dados sintéticos.

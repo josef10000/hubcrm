@@ -400,6 +400,16 @@ export function digital(ctx) {
     "<section class=digital><header><div><small>SAÚDE &nbsp; / &nbsp; " +
     br(end) +
     "</small><h1>Corpo Digital</h1></div><div class=controls>" +
+    (range.length
+      ? a(
+          "Evolution Replay",
+          async () => {
+            const { replay } = await import("./replay.js");
+            replay(range, key, female);
+          },
+          "primary",
+        )
+      : "") +
     a("Relatório mensal", () => printReport(ctx)) +
     a("Retrospectiva", () => go("retrospectiva")) +
     '</div></header><div class="controls tabs">' +
@@ -577,7 +587,7 @@ async function activate(three, opts, redraw, timeline) {
     return;
   }
   try {
-    const { mount } = await import("./model.js?v=12");
+    const { mount } = await import("./model.js?v=1600");
     if (!host.isConnected) return;
     dispose = mount(host, { ...opts, angle: opts.angle + rotation });
     document.querySelector("#modelState").textContent =
@@ -602,12 +612,20 @@ export function moviePanel(data, a, visible) {
       document.querySelector("#includePhotos").checked;
     host.textContent = "Preparando retrospectiva…";
     try {
-      const { show } = await import("./movie.js");
+      const { show } = await import("./movie.js?v=1600");
       delete host.dataset.loading;
       if (!host.isConnected) return;
+      const chapters = [
+        ...document.querySelectorAll(".movieOptions [data-kind]:checked"),
+      ].map((el) => el.dataset.kind);
+      const chosen = new Set(
+        [
+          ...document.querySelectorAll(".movieOptions [data-photo]:checked"),
+        ].map((el) => visible[+el.dataset.photo]),
+      );
       const rows = data.map((x) => ({
         ...x,
-        photo: include && visible.includes(x) ? x.photo : undefined,
+        photo: include && chosen.has(x) ? x.photo : undefined,
       }));
       const first = Object.fromEntries(
         regions.map(([k]) => [
@@ -615,8 +633,11 @@ export function moviePanel(data, a, visible) {
           rows.find((x) => x.type === "corpo" && x[k] > 0)?.[k],
         ]),
       );
-      dispose = show(host, rows, (x) =>
-        figure({ female, scales: scales(x, first) }),
+      dispose = show(
+        host,
+        rows,
+        (x) => figure({ female, scales: scales(x, first) }),
+        { chapters, format: document.querySelector("#rpFormat").value },
       );
       host.scrollIntoView({ block: "nearest" });
     } catch {
@@ -628,7 +649,43 @@ export function moviePanel(data, a, visible) {
   return (
     "<section class=cinematic><small>EVOLUTION WRAPPED</small><h2>Seu período em movimento</h2>" +
     (data.length
-      ? "<label><input type=checkbox id=includePhotos> Incluir fotos do filtro atual no filme</label>" +
+      ? a("Reviver período", async () => {
+          const { replay } = await import("./replay.js");
+          replay(data, key, female);
+        }) +
+        '<details><summary>Personalizar capítulos e formato</summary><div class=movieOptions><select id=rpFormat aria-label="Formato do filme"><option>Automático</option><option>Vertical</option><option>Horizontal</option></select>' +
+        ["Corpo", "Treinos", "Leitura", "Diário", "Metas"]
+          .map(
+            (l, i) =>
+              '<label><input type=checkbox data-kind="' +
+              l +
+              '" ' +
+              (i < 3 ? "checked" : "") +
+              ">" +
+              l +
+              "</label>",
+          )
+          .join("") +
+        "<label><input type=checkbox id=includePhotos " +
+        (document.body.classList.contains("discreet") ? "disabled" : "") +
+        "> Incluir fotos selecionadas</label>" +
+        (document.body.classList.contains("discreet")
+          ? ""
+          : visible
+              .map(
+                (x, i) =>
+                  '<label><input type=checkbox data-photo="' +
+                  i +
+                  '" ' +
+                  (i < 4 ? "checked" : "") +
+                  ">" +
+                  br(x.date) +
+                  " · Foto " +
+                  (i + 1) +
+                  "</label>",
+              )
+              .join("")) +
+        "</div></details>" +
         a("Assistir retrospectiva", play, "primary") +
         "<div id=screening></div>"
       : "<p>Selecione um período com registros para assistir.</p>") +

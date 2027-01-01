@@ -79,6 +79,15 @@ try {
     await click("Salvar");
     await p.locator("dialog").waitFor({ state: "hidden" });
   }
+  await click("Comparar fotos");
+  await p.getByText("Alinhar e sobrepor").click();
+  await p.getByLabel("Opacidade").press("Home");
+  await p.locator(".lensSlide img").nth(1).evaluate(img=>img.decode());
+  await click("Fechar");
+  await click("☆ Favoritar");
+  await click("Favoritas");
+  await p.getByText("★ Favorita").first().waitFor();
+  await click("Tudo");
   await click("Comparar");
   await click("Comparar");
   await p.locator(".pair").waitFor();

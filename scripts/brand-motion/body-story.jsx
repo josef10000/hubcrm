@@ -21,7 +21,7 @@ function sample(items, max) {
     (_, i) => items[Math.round((i * (items.length - 1)) / (max - 1))],
   );
 }
-function chapters(rows, svg) {
+function chapters(rows, svg, enabled) {
   const days = new Set(rows.map((x) => x.date)).size;
   const out = [
     {
@@ -37,7 +37,7 @@ function chapters(rows, svg) {
       Object.keys(x).some((k) => /^med\d+$/.test(k) && positive(x[k])),
   );
   const weights = rows.filter((x) => x.type === "corpo" && positive(x.peso));
-  if (measures.length && svg) {
+  if (enabled.includes("Corpo") && measures.length && svg) {
     for (const row of sample(measures, 3)) {
       const n = Object.keys(row).filter(
         (k) => /^med\d+$/.test(k) && positive(row[k]),
@@ -51,7 +51,7 @@ function chapters(rows, svg) {
       });
     }
   }
-  if (weights.length) {
+  if (enabled.includes("Corpo") && weights.length) {
     const first = weights[0],
       last = weights.at(-1);
     out.push({
@@ -70,7 +70,7 @@ function chapters(rows, svg) {
     ["leitura", "Leitura", "paginas"],
   ]) {
     const matches = rows.filter((x) => x.type === type);
-    if (!matches.length) continue;
+    if (!enabled.includes(tag) || !matches.length) continue;
     const counts = new Map();
     for (const x of matches) counts.set(x.date, (counts.get(x.date) || 0) + 1);
     const sum = matches.reduce((s, r) => s + positive(r[key]), 0);
@@ -91,7 +91,7 @@ function chapters(rows, svg) {
   }
   const photos = sample(
     rows.filter((x) => /^data:image\/jpeg;base64,/.test(x.photo)),
-    4,
+    rows.length,
   );
   for (const row of photos)
     out.push({
@@ -101,6 +101,22 @@ function chapters(rows, svg) {
       detail: "",
       src: row.photo,
     });
+  if (enabled.includes("Diário"))
+    for (const r of rows.filter((r) => r.type === "diario" && r.notes))
+      out.push({
+        kind: "cover",
+        tag: date(r.date),
+        title: "Meu diário",
+        detail: String(r.notes).slice(0, 94),
+      });
+  if (enabled.includes("Metas"))
+    for (const r of rows.filter((r) => r.type === "metaCorpo"))
+      out.push({
+        kind: "cover",
+        tag: "Meu objetivo",
+        title: r.title,
+        detail: r.target + " cm",
+      });
   const notes = rows.filter((x) => x.type === "diario").length;
   out.push({
     kind: "cover",
@@ -365,14 +381,16 @@ function Story({ list, reduce }) {
     </AbsoluteFill>
   );
 }
-export function show(host, rows, svg) {
+export function show(host, rows, svg, options) {
   if (!rows.length) {
     host.textContent =
       "Adicione registros neste período para criar a retrospectiva.";
     return () => host.replaceChildren();
   }
-  const list = chapters(rows, svg);
-  const small = host.clientWidth < 560;
+  const list = chapters(rows, svg, options.chapters);
+  const small =
+    options.format === "Vertical" ||
+    (options.format === "Automático" && host.clientWidth < 560);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shell = document.createElement("div");
   host.replaceChildren(shell);
@@ -396,7 +414,55 @@ export function show(host, rows, svg) {
       style={{ width: "100%", borderRadius: 22, overflow: "hidden" }}
     />,
   );
+  const abort = new AbortController();
+  const save = document.createElement("button");
+  if (window.VideoEncoder && window.VideoFrame) {
+    host.append(save);
+    save.textContent = "Exportar prévia em WebM";
+    save.onclick = async () => {
+      save.disabled = true;
+      save.textContent = "Preparando vídeo…";
+      try {
+        const { renderMediaOnWeb } = await import("@remotion/web-renderer");
+        const result = await renderMediaOnWeb({
+          licenseKey: "free-license",
+          composition: {
+            id: "Evolution",
+            component: Story,
+            defaultProps: { list, reduce },
+            width: small ? 720 : 1280,
+            height: small ? 1000 : 760,
+            fps,
+            durationInFrames: list.length * length,
+          },
+          inputProps: { list, reduce },
+          signal: abort.signal,
+          container: "webm",
+          videoCodec: "vp8",
+          muted: true,
+          onProgress: ({ progress }) =>
+            (save.textContent =
+              "Exportando · " + Math.round(progress * 100) + "%"),
+        });
+        const blob = await result.getBlob();
+        if (abort.signal.aborted) return;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "Evolution.webm";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        save.textContent = "Exportar novamente";
+      } catch (err) {
+        save.textContent = "Exportação indisponível neste navegador";
+        console.warn(err.name);
+      } finally {
+        save.disabled = false;
+      }
+    };
+  }
   return () => {
+    abort.abort();
+    save.remove();
     root.unmount();
     shell.remove();
   };

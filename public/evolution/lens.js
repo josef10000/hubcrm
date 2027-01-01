@@ -85,7 +85,14 @@ function compare(ctx, pics) {
   const first = el(box, "a"),
     last = el(box, "b"),
     view = el(box, "view");
-  first.selectedIndex = pics.length - 1;
+  first.selectedIndex = pics.findLastIndex(
+    (r, i) =>
+      i > 0 &&
+      r.pose === pics[0].pose &&
+      r.region === pics[0].region &&
+      r.zona === pics[0].zona,
+  );
+  if (first.selectedIndex < 0) first.selectedIndex = pics.length - 1;
   function update() {
     const [a, b] = [pics[first.value], pics[last.value]].sort((x, y) =>
       (x.date + x.time).localeCompare(y.date + y.time),
@@ -104,8 +111,48 @@ function compare(ctx, pics) {
       "</p>" +
       interval(ctx.rows, a.date, b.date, e);
     const stage = view.firstElementChild;
+    const adjust = document.createElement("details");
+    adjust.innerHTML =
+      "<summary>Alinhar e sobrepor</summary>" +
+      ["Horizontal", "Vertical", "Zoom", "Rotação", "Opacidade"]
+        .map(
+          (label, i) =>
+            "<label>" +
+            label +
+            '<input type=range min="' +
+            [-40, -40, 70, -30, 0][i] +
+            '" max="' +
+            [40, 40, 170, 30, 100][i] +
+            '" value="' +
+            [0, 0, 100, 0, 100][i] +
+            '"></label>',
+        )
+        .join("");
+    stage.after(adjust);
+    const second = stage.children[1];
+    const wrap = document.createElement("div");
+    wrap.style.cssText =
+      "position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut));overflow:hidden";
+    second.before(wrap);
+    wrap.append(second);
+    adjust.oninput = () => {
+      const [x, y, z, r, opacity] = [...adjust.querySelectorAll("input")].map(
+        (el) => +el.value,
+      );
+      second.style.transform =
+        "translate(" +
+        x +
+        "%," +
+        y +
+        "%) scale(" +
+        z / 100 +
+        ") rotate(" +
+        r +
+        "deg)";
+      second.style.opacity = opacity / 100;
+    };
     stage.children[0].src = a.photo;
-    stage.children[1].src = b.photo;
+    second.src = b.photo;
     stage.lastElementChild.oninput = (ev) =>
       stage.style.setProperty("--cut", ev.target.value + "%");
   }
@@ -373,10 +420,7 @@ export function lens(ctx, svg) {
     ? images.filter(
         (r) =>
           r.region === ctx.key ||
-          r[ctx.key] > 0 ||
-          r.zona === ctx.label ||
-          r.type === "corpo" ||
-          r.area === "Corpo",
+          (!r.region && (r.zona === ctx.label || (!r.zona && r[ctx.key] > 0))),
       )
     : images;
   return (

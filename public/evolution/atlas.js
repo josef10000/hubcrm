@@ -81,8 +81,23 @@ export function journal({
     "</h2></div>" +
     a("Escrever neste dia", () => open(), "primary") +
     a("Álbum pessoal", () => go("fotos")) +
+    (rows.length
+      ? a("Evolution Replay", async () => {
+          const { replay } = await import("./replay.js");
+          replay(rows.filter((r) => r.date <= today));
+        })
+      : "") +
     "</header>" +
     '<div class="controls">' +
+    [30, 90, 180, 365]
+      .filter((n) => rows.some((r) => r.date === shift(today, -n)))
+      .map((n) =>
+        a("Há " + n + " dias", () => {
+          offset = -n;
+          pick(shift(today, -n));
+        }),
+      )
+      .join("") +
     a("← 14 dias", () => move(-14)) +
     a("Voltar a hoje", () => move(0)) +
     (offset ? a("14 dias →", () => move(14)) : "") +
@@ -160,7 +175,8 @@ export function atlas(ctx) {
   if (view === "fotos") {
     const pics = rows.filter((x) => x.photo);
     const tag = photoTag;
-    if (!pics.some((x) => tag(x) === scope)) scope = "Tudo";
+    if (scope !== "Favoritas" && !pics.some((x) => tag(x) === scope))
+      scope = "Tudo";
     const open = (x) =>
       form(
         "Foto pessoal",
@@ -232,7 +248,7 @@ export function atlas(ctx) {
       ) +
       lens(ctx, figure) +
       "<div class=actions>" +
-      [...new Set(["Tudo", ...pics.map(tag)])]
+      [...new Set(["Tudo", "Favoritas", ...pics.map(tag)])]
         .map((t) =>
           a(
             t,
@@ -259,11 +275,19 @@ export function atlas(ctx) {
         : "") +
       '<div class="cards album">' +
       pics
-        .filter((x) => scope === "Tudo" || scope === tag(x))
+        .filter(
+          (x) =>
+            scope === "Tudo" ||
+            scope === tag(x) ||
+            (scope === "Favoritas" && x.starred),
+        )
         .map(
           (x) =>
             "<article>" +
             show(x) +
+            a(x.starred ? "★ Favorita" : "☆ Favoritar", () =>
+              ctx.save({ ...x, starred: !x.starred }),
+            ) +
             a(selected.includes(x.id) ? "Desmarcar" : "Comparar", () => {
               selected = selected.includes(x.id)
                 ? selected.filter((id) => id !== x.id)
@@ -506,10 +530,10 @@ function retrospective(rows, a, go, e, photo, today) {
     " — " +
     br(end > today ? today : end) +
     "</small><h1>Minha retrospectiva</h1><div class=actions>" +
-    [3, 6, 12]
+    [1, 3, 6, 12]
       .map((n) =>
         a(
-          n + " meses",
+          n + (n === 1 ? " mês" : " meses"),
           () => {
             months = n;
             year = null;
