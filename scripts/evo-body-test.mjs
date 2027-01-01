@@ -1,0 +1,101 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
+});
+try {
+  for (const width of [390, 1420]) {
+    const p = await browser.newPage({ viewport: { width, height: 940 } });
+    p.setDefaultTimeout(8000);
+    const errors = [],
+      assets = [];
+    p.on("pageerror", (e) => {
+      errors.push(e.message);
+      console.error(e.message);
+    });
+    p.on("request", (r) => assets.push(r.url()));
+    let rev = 1,
+      rows = Array.from({ length: 5 }, (_, i) => ({
+        type: "corpo",
+        title: "Avaliação",
+        id: "r" + i,
+        date: new Date(Date.now() - i * 86400000 * 6)
+          .toISOString()
+          .slice(0, 10),
+        time: "11:00",
+        peso: 75 + i,
+        med6: 83 + i * 2,
+        med15: 34 - i * 0.5,
+        med16: 33 - i * 0.4,
+      }));
+    await p.route("**/api/system_handler?action=evolution", (r) => {
+      const data = r.request().postDataJSON();
+      if (data.op === "save") {
+        rows.unshift(data.row);
+        rev++;
+      }
+      return r.fulfill({ json: { space: "test", rev, rows, history: [] } });
+    });
+    await p.goto(
+      process.argv[2] || "http://localhost:3191/evolution/index.html",
+    );
+    const click = (name) =>
+      p.getByRole("button", { name, exact: true }).first().click();
+    await click("Saúde");
+    if (width > 900) await p.locator("#anatomy canvas").waitFor();
+    else assert(!assets.some((x) => x.endsWith("/model.js")));
+    await p
+      .locator(".digital")
+      .screenshot({ path: "/tmp/body" + width + ".png" });
+    await p.locator("#scrubber").press("Home");
+    assert.equal(await p.locator(".number").innerText(), "91 cm");
+    await click("Todo o período");
+    assert.equal(await p.locator(".number").innerText(), "83 cm");
+    for (const name of [
+      "Costas",
+      "Perfil",
+      "Frente",
+      "Panturrilha esquerda",
+      "Simetria",
+      "Treinos",
+      "Recuperação",
+      "Cuidados",
+      "Fotos",
+      "Metas",
+      "Evolução",
+    ]) {
+      await p
+        .locator(".digital")
+        .getByRole("button", { name, exact: true })
+        .first()
+        .click();
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        name,
+      );
+    }
+    await click("Definir meta");
+    await p.getByLabel("Objetivo (cm)").fill("38");
+    await click("Salvar");
+    await p.getByText(/Meta de 38/).waitFor();
+    await click("Relatório mensal");
+    await p.locator("#monthly table").waitFor();
+    await click("Fechar");
+    assert(!assets.some((x) => x.endsWith("/movie.js")));
+    await click("Retrospectiva");
+    await click("Assistir retrospectiva");
+    await p.locator("#screening button").first().waitFor();
+    await p
+      .locator("#screening")
+      .screenshot({ path: "/tmp/movie" + width + ".png" });
+    await click("Hoje");
+    assert.deepEqual(errors, []);
+    console.log("OK", width);
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,403 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { Player } from "@remotion/player";
+import {
+  AbsoluteFill,
+  useCurrentFrame,
+  useVideoConfig,
+  interpolate,
+  Easing,
+} from "remotion";
+
+const date = (s) => s.split("-").reverse().join("/");
+const fps = 24,
+  length = 5 * fps;
+const mint = "#cdffb7";
+const positive = (n) => (Number.isFinite(+n) && +n > 0 ? +n : 0);
+function sample(items, max) {
+  if (items.length <= max) return items;
+  return Array.from(
+    { length: max },
+    (_, i) => items[Math.round((i * (items.length - 1)) / (max - 1))],
+  );
+}
+function chapters(rows, svg) {
+  const days = new Set(rows.map((x) => x.date)).size;
+  const out = [
+    {
+      tag: "Minha retrospectiva",
+      title: "Minha história",
+      detail: date(rows[0].date) + " — " + date(rows.at(-1).date),
+      kind: "cover",
+    },
+  ];
+  const measures = rows.filter(
+    (x) =>
+      x.type === "corpo" &&
+      Object.keys(x).some((k) => /^med\d+$/.test(k) && positive(x[k])),
+  );
+  const weights = rows.filter((x) => x.type === "corpo" && positive(x.peso));
+  if (measures.length && svg) {
+    for (const row of sample(measures, 3)) {
+      const n = Object.keys(row).filter(
+        (k) => /^med\d+$/.test(k) && positive(row[k]),
+      ).length;
+      out.push({
+        kind: "body",
+        tag: "Corpo digital",
+        title: date(row.date),
+        detail: n === 1 ? "1 medida registrada" : n + " medidas registradas",
+        src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(row)),
+      });
+    }
+  }
+  if (weights.length) {
+    const first = weights[0],
+      last = weights.at(-1);
+    out.push({
+      kind: "plot",
+      tag: "Peso registrado",
+      title: Number(last.peso).toLocaleString("pt-BR") + " kg",
+      detail:
+        weights.length > 1
+          ? date(first.date) + " — " + date(last.date)
+          : date(last.date),
+      values: weights.map((r) => +r.peso),
+    });
+  }
+  for (const [type, tag, key] of [
+    ["treino", "Treinos", "minutos"],
+    ["leitura", "Leitura", "paginas"],
+  ]) {
+    const matches = rows.filter((x) => x.type === type);
+    if (!matches.length) continue;
+    const counts = new Map();
+    for (const x of matches) counts.set(x.date, (counts.get(x.date) || 0) + 1);
+    const sum = matches.reduce((s, r) => s + positive(r[key]), 0);
+    const detail = [
+      counts.size === 1 ? "1 dia ativo" : counts.size + " dias ativos",
+    ];
+    if (sum)
+      detail.push(
+        sum.toLocaleString("pt-BR") + (key === "paginas" ? " pág." : " min"),
+      );
+    out.push({
+      tag,
+      kind: "bars",
+      title: matches.length === 1 ? "1 sessão" : matches.length + " sessões",
+      detail: detail.join("  ·  "),
+      values: [...counts.values()],
+    });
+  }
+  const photos = sample(
+    rows.filter((x) => /^data:image\/jpeg;base64,/.test(x.photo)),
+    4,
+  );
+  for (const row of photos)
+    out.push({
+      kind: "photo",
+      tag: "Álbum pessoal",
+      title: date(row.date),
+      detail: "",
+      src: row.photo,
+    });
+  const notes = rows.filter((x) => x.type === "diario").length;
+  out.push({
+    kind: "cover",
+    tag: "Minha jornada",
+    title: days === 1 ? "1 dia" : days + " dias",
+    detail:
+      "com registros" +
+      (notes
+        ? "  ·  " + notes + (notes === 1 ? " texto" : " textos") + " no diário"
+        : ""),
+  });
+  return out;
+}
+const ease = (t, a, b) =>
+  interpolate(t, [a, b], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+function Marks({ scene, progress }) {
+  const bars = scene.kind === "bars",
+    values = scene.values,
+    lo = bars ? 0 : Math.min(...values),
+    hi = Math.max(...values);
+  const step = 480 / values.length;
+  const points = values.map((v, i) => [
+    10 + step * (i + 0.5),
+    hi === lo ? 180 : 292 - ((v - lo) * 230) / (hi - lo),
+  ]);
+  return (
+    <svg
+      viewBox="0 0 500 380"
+      width="100%"
+      height="100%"
+      style={{ overflow: "visible" }}
+    >
+      {[0, 1, 2, 3, 4].map((i) => (
+        <path
+          key={i}
+          d={"M10 " + (292 - i * 57.5) + "h480"}
+          stroke="#fff"
+          opacity=".14"
+          strokeDasharray="4 6"
+        />
+      ))}
+      {bars ? (
+        points.map(([x, y], i) => {
+          const h =
+            (292 - y) *
+            ease(
+              progress,
+              (i / points.length) * 0.55,
+              (i / points.length) * 0.55 + 0.45,
+            );
+          return (
+            <rect
+              key={i}
+              x={x - Math.min(23, step * 0.36)}
+              y={292 - h}
+              width={Math.min(46, step * 0.72)}
+              height={h}
+              rx={Math.min(10, step * 0.25)}
+              fill={i === points.length - 1 ? mint : "#64c8b6"}
+            />
+          );
+        })
+      ) : (
+        <>
+          <polyline
+            pathLength="1"
+            strokeDasharray="1"
+            strokeDashoffset={1 - progress}
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            stroke={mint}
+            fill="none"
+            points={points.map((p) => p.join(",")).join(" ")}
+          />
+          {points.map(([x, y], i) =>
+            i === 0 || i === points.length - 1 ? (
+              <g key={i} opacity={i ? ease(progress, 0.88, 1) : 1}>
+                <circle cx={x} cy={y} r="8" fill={mint} />
+                <text
+                  x={x}
+                  y={y - 20}
+                  textAnchor={!i ? "start" : "end"}
+                  fill="white"
+                  fontSize="26"
+                >
+                  {values[i].toLocaleString("pt-BR")}
+                </text>
+              </g>
+            ) : null,
+          )}
+        </>
+      )}
+      <text x="250" y="350" textAnchor="middle" fontSize="21" fill="#b7d9d5">
+        {bars ? "Sessões por dia ativo" : "Peso por avaliação · kg"}
+      </text>
+    </svg>
+  );
+}
+function Story({ list, reduce }) {
+  const frame = useCurrentFrame(),
+    { width, height } = useVideoConfig();
+  const i = Math.floor(frame / length),
+    t = (frame % length) / length,
+    scene = list[i],
+    portrait = width < height;
+  const intro = reduce ? 1 : ease(t, 0, 0.24),
+    progress = reduce ? 1 : ease(t, 0.08, 0.78);
+  const opacity = reduce
+    ? 1
+    : Math.min(
+        i === 0 ? 1 : intro,
+        i === list.length - 1 ? 1 : 1 - ease(t, 0.89, 1),
+      );
+  const cover = scene.kind === "cover",
+    photo = scene.kind === "photo",
+    body = scene.kind === "body";
+  const center = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  };
+  return (
+    <AbsoluteFill
+      style={{
+        background: "#0c1919",
+        color: "white",
+        fontFamily: "system-ui,sans-serif",
+        overflow: "hidden",
+      }}
+    >
+      <AbsoluteFill
+        style={{
+          background:
+            "radial-gradient(ellipse at 75% 32%, #276154, transparent 64%), linear-gradient(120deg,#071112,#19333a)",
+        }}
+      />
+      <AbsoluteFill style={{ opacity }}>
+        <svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 1000 800"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          {Array.from({ length: 28 }, (_, k) => (
+            <ellipse
+              key={k}
+              cx="820"
+              cy="535"
+              rx={160 + k * 18}
+              ry={130 + k * 12}
+              fill="none"
+              stroke="#a5f3cf"
+              opacity={cover ? 0.17 : 0.08}
+              transform={
+                "rotate(" +
+                (-32 + k * 1.6 + (reduce ? 0 : t * 12)) +
+                " 820 535)"
+              }
+            />
+          ))}
+        </svg>
+        <div
+          style={{
+            position: "absolute",
+            inset: portrait ? "12% 7% 13%" : "12% 6% 13%",
+            ...center,
+            flexDirection: portrait ? "column" : "row",
+            gap: 20,
+          }}
+        >
+          <div
+            style={{
+              width: portrait ? "100%" : cover ? "100%" : "54%",
+              textAlign: portrait || cover ? "center" : "left",
+              transform: "translateY(" + (1 - intro) * 24 + "px)",
+            }}
+          >
+            <div
+              style={{
+                color: mint,
+                fontSize: portrait ? 26 : 23,
+                fontWeight: 600,
+                letterSpacing: 4,
+                textTransform: "uppercase",
+              }}
+            >
+              {scene.tag}
+            </div>
+            <div
+              style={{
+                fontFamily: "Georgia,serif",
+                fontSize: portrait ? 75 : cover ? 118 : 88,
+                letterSpacing: "-.045em",
+                lineHeight: 1.08,
+                margin: "18px 0",
+              }}
+            >
+              {scene.title}
+            </div>
+            <div style={{ fontSize: portrait ? 30 : 31, color: "#d0e6e0" }}>
+              {scene.detail}
+            </div>
+            {body && (
+              <div style={{ fontSize: 24, marginTop: 15, color: "#b6d5cc" }}>
+                Proporções ilustrativas
+              </div>
+            )}
+          </div>
+          {!cover && (
+            <div
+              style={{
+                ...center,
+                width: portrait ? "98%" : "44%",
+                height: portrait ? "64%" : "95%",
+                minHeight: 0,
+              }}
+            >
+              {body || photo ? (
+                <img
+                  src={scene.src}
+                  alt=""
+                  style={{
+                    maxWidth: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    borderRadius: photo ? 22 : 0,
+                    transform:
+                      "scale(" + (reduce ? 1 : 0.965 + 0.035 * progress) + ")",
+                  }}
+                />
+              ) : (
+                <Marks scene={scene} progress={progress} />
+              )}
+            </div>
+          )}
+        </div>
+      </AbsoluteFill>
+      <div
+        style={{
+          position: "absolute",
+          top: "5%",
+          left: "6%",
+          right: "6%",
+          display: "flex",
+          justifyContent: "space-between",
+          fontWeight: 550,
+          color: "#eefdf3",
+          fontSize: 24,
+        }}
+      >
+        <span>Symples Evolution</span>
+        <span>
+          {String(i + 1).padStart(2, "0")} /{" "}
+          {String(list.length).padStart(2, "0")}
+        </span>
+      </div>
+    </AbsoluteFill>
+  );
+}
+export function show(host, rows, svg) {
+  if (!rows.length) {
+    host.textContent =
+      "Adicione registros neste período para criar a retrospectiva.";
+    return () => host.replaceChildren();
+  }
+  const list = chapters(rows, svg);
+  const small = host.clientWidth < 560;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const shell = document.createElement("div");
+  host.replaceChildren(shell);
+  const root = createRoot(shell.attachShadow({ mode: "open" }));
+  root.render(
+    <Player
+      component={Story}
+      inputProps={{ list, reduce }}
+      durationInFrames={list.length * length}
+      compositionWidth={small ? 720 : 1280}
+      compositionHeight={small ? 1000 : 760}
+      fps={fps}
+      controls
+      initiallyMuted
+      showVolumeControls={false}
+      initialVolume={0}
+      numberOfSharedAudioTags={0}
+      initiallyShowControls
+      autoPlay={!reduce}
+      moveToBeginningWhenEnded={false}
+      style={{ width: "100%", borderRadius: 22, overflow: "hidden" }}
+    />,
+  );
+  return () => {
+    root.unmount();
+    shell.remove();
+  };
+}

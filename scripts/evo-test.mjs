@@ -93,7 +93,7 @@ try {
   await p.getByLabel("Centímetros").fill("85");
   await click("Salvar");
   await p
-    .getByText(/85 cm ·/)
+    .getByText(/^85 cm$/)
     .first()
     .waitFor();
   await click("Hoje");

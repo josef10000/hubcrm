@@ -1,0 +1,443 @@
+// Build with node_modules/.bin/esbuild scripts/body-model.js --bundle --minify --format=esm --outfile=public/evolution/model.js
+import {
+  WebGLRenderer,
+  Scene,
+  Group,
+  OrthographicCamera,
+  Mesh,
+  ShaderMaterial,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Color,
+  Raycaster,
+  Vector2,
+} from "three";
+
+const vertexShader = `
+attribute vec3 tint;
+attribute float lightness;
+varying vec3 vNormal,vColor;
+varying float vL;
+void main(){
+ vL=lightness;
+ vColor=tint;
+ vNormal=normalMatrix*normal;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+
+const fragmentShader = `
+varying vec3 vNormal,vColor;
+varying float vL;
+void main(){
+ vec3 n=normalize(vNormal);
+ if (!gl_FrontFacing) n=-n;
+ float key=max(0.,dot(n,normalize(vec3(-.65,1.,.9))));
+ float bounce=max(0.,dot(n,normalize(vec3(.7,-.65,.55))));
+ float rim=pow(1.-abs(n.z),2.);
+ float spec=pow(max(0.,dot(n,normalize(vec3(-.35,.52,1.)))),20.);
+ float edge=max(0.,dot(n,normalize(vec3(.8,.4,-.35))));
+ vec3 color=vColor*vL*(.28+.95*key+.25*bounce)+vec3(.38,.9,.82)*rim*.48+vec3(.08,.14,.14)*spec+vec3(.3,.76,.66)*edge*edge*.68;
+ gl_FragColor=vec4(color,1.);
+ #include <colorspace_fragment>
+}`;
+
+const { sin, cos, PI, abs, exp } = Math;
+const bump = (x, center, width) => exp(-(((x - center) / width) ** 2));
+const spline = (a, b, c, d, t) =>
+  b +
+  0.5 *
+    t *
+    (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+
+export function mount(host, opts = {}) {
+  const { female: f, selected, colors = {}, scales = {}, onSelect } = opts;
+  const renderer = new WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    powerPreference: "low-power",
+  });
+  const canvas = renderer.domElement;
+  const scene = new Scene(),
+    body = new Group();
+  const camera = new OrthographicCamera(-65, 65, 96, -96, 1, 500);
+  camera.position.set(0, 90, 280);
+  scene.add(body);
+  body.rotation.y = ((opts.angle || 0) * PI) / 180;
+  const cloth = new ShaderMaterial({ vertexShader, fragmentShader });
+  const neutral = new Color("#609090"),
+    skin = new Color("#79a5a6"),
+    shorts = new Color("#30575b");
+  const shade = {};
+  const scale = (k) => clamp(Number(scales["med" + k]) || 1, 0.76, 1.24);
+  for (let k = 3; k <= 16; k++)
+    shade[k] = new Color(
+      colors["med" + k] || (selected === "med" + k ? "#bbffa9" : "#619395"),
+    );
+  // Each guide ring is [height, lateral radius, sagittal radius, lateral offset, depth offset].
+  // Interpolate dimensions and radii continuously to avoid hard joints between the rings.
+  function loft(rings, zone, deform, side = 1, segments = 56) {
+    const pos = [],
+      idx = [],
+      tints = [],
+      brightness = [],
+      keys = [];
+    const frames = (rings.length - 1) * 5;
+    for (let i = 0; i <= frames; i++) {
+      const j = Math.min(rings.length - 2, Math.floor(i / 5)),
+        t = i / 5 - j;
+      const [y, w, d, cx, cz] = [0, 1, 2, 3, 4].map((k) =>
+        spline(
+          ...[-1, 0, 1, 2].map(
+            (m) => rings[clamp(j + m, 0, rings.length - 1)][k] || 0,
+          ),
+          t,
+        ),
+      );
+      const k = typeof zone === "function" ? zone(y) : zone;
+      for (let a = 0; a < segments; a++) {
+        const angle = (a * 2 * PI) / segments,
+          u = sin(angle),
+          v = cos(angle);
+        const vertex = { x: cx + w * u, y, z: cz + d * v, ao: 1, fabric: null };
+        deform?.(vertex, y, u, v, k);
+        const color = vertex.fabric || neutral;
+        const col = vertex.unlit
+          ? color
+          : colors["med" + k] || selected === "med" + k
+            ? shade[k]
+            : color;
+        pos.push(side * vertex.x, vertex.y, vertex.z);
+        tints.push(col.r, col.g, col.b);
+        brightness.push(vertex.ao * (selected === "med" + k ? 1.22 : 1));
+        if (i) {
+          const q = (i - 1) * segments + a,
+            n = (i - 1) * segments + ((a + 1) % segments);
+          if (side === 1)
+            idx.push(q, n, q + segments, n, n + segments, q + segments);
+          else idx.push(q, q + segments, n, n, q + segments, n + segments);
+          keys.push("med" + k, "med" + k);
+        }
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setIndex(idx);
+    for (const [key, values, count] of [
+      ["position", pos, 3],
+      ["tint", tints, 3],
+      ["lightness", brightness, 1],
+    ])
+      geometry.setAttribute(key, new Float32BufferAttribute(values, count));
+    geometry.computeVertexNormals();
+    const mesh = new Mesh(geometry, cloth);
+    mesh.userData.keys = keys;
+    body.add(mesh);
+  }
+  // Torso, pelvis, trapezius, neck
+  const waist = f ? 12.2 : 14.3;
+  loft(
+    [
+      [86, 0.05, 0.05],
+      [88, 10, 6],
+      [90, 14, 8],
+      [95, f ? 17.4 : 16.2, 10.6, 0, -1],
+      [101, f ? 18 : 16, 11],
+      [107, waist + 1, 10.2],
+      [113, waist, 9.5],
+      [120, waist + 0.9, 10],
+      [127, f ? 15 : 17.3, 11],
+      [135, f ? 16 : 19, 11.4],
+      [141, f ? 16.7 : 20, 10],
+      [145, f ? 17 : 20, 8],
+      [148, 13, 7],
+      [151, 7, 6.3],
+      [155, 5.7, 6],
+      [163, 5.5, 5.5],
+      [166, 0.05, 0.05],
+    ],
+    (y) =>
+      y < 101 ? 8 : y < 110 ? 7 : y < 119 ? 6 : y < 142 ? 5 : y < 150 ? 4 : 3,
+    (p, y, u, v, k) => {
+      const x = abs(p.x),
+        front = v > 0;
+      const coeff =
+        1 +
+        [3, 4, 5, 6, 7, 8].reduce(
+          (n, m, i) =>
+            n +
+            (scale(m) - 1) *
+              bump(y, [155, 145, 134, 115, 106, 96][i], [6, 5, 8, 6, 5, 6][i]),
+          0,
+        );
+      p.x *= coeff;
+      p.z *= coeff;
+      if (front) {
+        p.z +=
+          bump(x, 8, 7) * bump(y, 135, 6) * (f ? 4 : 2.7) -
+          bump(x, 0, 1.1) * bump(y, 133, 7) * 0.8;
+        for (const h of [111, 117, 123])
+          p.z += bump(x, 4, 3.5) * bump(y, h, 3.1) * (f ? 0.38 : 0.72);
+        p.z +=
+          bump(x, 12, 2) * bump(y, 118, 10) * 0.8 +
+          bump(y, 144 - 0.025 * x * x, 1) * 0.55 * v;
+        p.ao -=
+          0.16 * bump(y, 127, 1.7) * bump(x, 7, 6) +
+          0.3 * bump(y, 107, 0.8) * bump(x, 0, 1);
+      } else {
+        p.z +=
+          bump(x, 0, 1.8) * bump(y, 128, 23) * 1.25 -
+          bump(x, 11, 5) * bump(y, 135, 9) * 2.1;
+        p.z -= bump(x, 7, 6) * bump(y, 96, 6) * 1.5;
+      }
+      if (y < 104) {
+        p.fabric = shorts;
+        p.ao *= y > 102 ? 0.74 : 1;
+      }
+      if (y > 149 || (front && y > 142 + x * 0.7)) p.fabric = skin;
+      if (y > 141 && front && abs(y - 142 - x * 0.7) < 0.55) p.ao *= 1.6;
+      if (y > 151) p.ao *= 0.75;
+    },
+    1,
+    80,
+  );
+  // Stylised mannequin face
+  loft(
+    [
+      [156, 0.08, 0.08, 0, 5],
+      [157, 3.3, 4.6, 0, 4],
+      [160, 6, 7, 0, 2],
+      [164, 7, 9, 0, 0.9],
+      [169, 7.7, 9.8],
+      [174, 7.4, 9.2],
+      [177, 6, 7.9],
+      [179, 3.6, 5],
+      [180, 0.08, 0.08],
+    ],
+    3,
+    (p, y, u, v) => {
+      const x = abs(p.x);
+      p.fabric = skin;
+      p.unlit = true;
+      if (v > 0) {
+        p.z +=
+          bump(x, 0, 1.1) * bump(y, 165, 2.7) * 2 -
+          bump(x, 3, 2) * bump(y, 167, 1.6) * 1.25 +
+          bump(x, 3, 2.8) * bump(y, 169, 1.1) * 0.45;
+        p.z += bump(x, 0, 2.2) * bump(y, 161.5, 0.9) * 0.5;
+        p.ao -= bump(y, 167, 1.5) * bump(x, 3, 1.8) * 0.22;
+      }
+    },
+    1,
+    64,
+  );
+  for (const s of [-1, 1]) {
+    const r = s === 1 ? 0 : 1,
+      arm = 9 + r,
+      fore = 11 + r,
+      thigh = 13 + r,
+      calf = 15 + r;
+    const a = f ? 16.3 : 19.1;
+    loft(
+      [
+        [163, 0.1, 0.1, 7],
+        [166, 1, 1.6, 7.2],
+        [169, 0.1, 0.2, 7.3],
+      ],
+      3,
+      (p) => {
+        p.fabric = skin;
+        p.unlit = true;
+      },
+      s,
+      20,
+    );
+    loft(
+      [
+        [90, 2.2, 2.3, a + 14, 4],
+        [96, 2.6, 2.8, a + 13, 3],
+        [103, 3.9, 4.4, a + 11, 1],
+        [109, 4.6, 4.8, a + 9.1, -1],
+        [115, 3.8, 4, a + 7.6, -2],
+        [119, 4.3, 5.3, a + 6, -1],
+        [127, 5, 6.4, a + 4.1],
+        [134, 4.8, 6, a + 2.8],
+        [140, 5.9, 7, a + 1],
+        [145, 5.3, 6, a - 0.5],
+        [148, 2.5, 3.3, a - 2],
+        [148.6, 0.1, 0.1, a - 2],
+      ],
+      (y) => (y > 135 ? 4 : y > 114 ? arm : fore),
+      (p, y, u, v) => {
+        const c =
+          1 +
+          (scale(arm) - 1) * bump(y, 126, 8) +
+          (scale(fore) - 1) * bump(y, 104, 7) +
+          (scale(4) - 1) * bump(y, 141, 6) -
+          (f ? 0.13 : 0);
+        p.x += u * 5 * (c - 1);
+        p.z += v * 5 * (c - 1) + bump(y, 125, 5) * bump(v, 1, 0.55) * 0.95;
+        if (y < 134 - 2 * u) p.fabric = skin;
+        p.ao *= 0.95 + 0.12 * u;
+      },
+      s,
+      40,
+    );
+    loft(
+      [
+        [81, 0.5, 1, a + 15, 6],
+        [83, 2.3, 3.5, a + 15, 5],
+        [88, 2.4, 3.5, a + 14.7, 5],
+        [92, 2.3, 2.4, a + 13.6, 4],
+      ],
+      fore,
+      (p) => (p.fabric = skin),
+      s,
+      28,
+    );
+    for (let digit = 0; digit < 4; digit++) {
+      const base = a + 15,
+        z = 7.5 - digit * 1.7,
+        y = [76, 75, 75.5, 77][digit];
+      loft(
+        [
+          [y, 0.1, 0.1, base - 0.1, z + 1],
+          [y + 0.7, 0.68, 0.75, base + 0.5, z + 0.7],
+          [80, 0.9, 0.85, base + 0.8, z + 0.35],
+          [84, 0.93, 0.92, base, z],
+        ],
+        fore,
+        (p) => (p.fabric = skin),
+        s,
+        16,
+      );
+    }
+    loft(
+      [
+        [81, 0.08, 0.08, a + 12, 9.5],
+        [83, 1.1, 1, a + 12.4, 9.3],
+        [86, 1.3, 1.3, a + 13, 8],
+        [89, 0.3, 0.3, a + 14, 6],
+      ],
+      fore,
+      (p) => (p.fabric = skin),
+      s,
+      16,
+    );
+    const hip = f ? 9.2 : 8.5;
+    loft(
+      [
+        [4, 2.9, 3.4, 12, -1],
+        [9, 3.2, 3.8, 12, -1.7],
+        [15, 3.1, 3.7, 12, -2],
+        [23, 4, 5.3, 11.6, -2.9],
+        [33, 5.8, 7.4, 11, -3],
+        [39, 5.9, 7.2, 10.8, -2.4],
+        [46, 4.8, 5.6, 10.4, -0.2],
+        [51, 5.5, 6.5, 10, 0.2],
+        [56, 5.6, 6.7, 10],
+        [64, 6.8, 8.7, 9.8, -0.3],
+        [75, 8.35, 10, 9.1, -1],
+        [84, 8.6, 10.8, hip, -1],
+        [91, f ? 9.25 : 8.8, 10.1, hip, -1],
+        [96, f ? 9.25 : 8.45, 8.8, hip, -1],
+        [100, 2, 3, hip, -1],
+      ],
+      (y) => (y > 89 ? 8 : y > 51 ? thigh : calf),
+      (p, y, u, v) => {
+        const c =
+          (scale(thigh) - 1) * bump(y, 73, 13) * 8 +
+          (scale(calf) - 1) * bump(y, 35, 10) * 6 +
+          (scale(8) - 1) * bump(y, 92, 8) * 7;
+        p.x += u * c;
+        p.z += v * c;
+        p.z +=
+          bump(y, 52, 3) * bump(v, 1, 0.45) * 0.96 -
+          bump(y, 35, 6) * bump(v, -1, 0.6) * 1.3;
+        p.z += bump(y, 69, 9) * bump(u, 0.26, 0.52) * v;
+        p.ao *= 0.95 + 0.1 * u;
+        p.fabric = y > 71 ? shorts : skin;
+        if (abs(y - 71) < 1) p.ao *= 1.7;
+      },
+      s,
+      48,
+    );
+    loft(
+      [
+        [0, 0.1, 0.1, 12, 4],
+        [0.25, 4.5, 12, 12, 5],
+        [2.8, 4.6, 12.1, 12, 5],
+        [4.5, 4.1, 9.3, 12, 2.5],
+        [6, 3.6, 6.4, 12, 0.8],
+        [10, 3, 3.4, 12, -1.3],
+      ],
+      calf,
+      (p, y, u, v) => {
+        p.fabric = shorts;
+        p.x += v * 1.6;
+      },
+      s,
+      36,
+    );
+  }
+  host.replaceChildren(canvas);
+  canvas.style.cssText =
+    "display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab";
+  const ray = new Raycaster();
+  function draw() {
+    renderer.render(scene, camera);
+  }
+  function fit() {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    if (!w || !h) return;
+    const height = Math.max(192, (90 * h) / w);
+    camera.top = height / 2;
+    camera.bottom = -height / 2;
+    camera.right = (height * w) / h / 2;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    draw();
+  }
+  const ro = new ResizeObserver(fit);
+  ro.observe(host);
+  fit();
+  let drag = null;
+  canvas.onpointerdown = (ev) => {
+    canvas.setPointerCapture(ev.pointerId);
+    drag = [ev.clientX, ev.clientY, body.rotation.y];
+  };
+  canvas.onpointermove = (ev) => {
+    if (drag) {
+      body.rotation.y = drag[2] + (ev.clientX - drag[0]) * 0.017;
+      opts.onRotate?.((body.rotation.y * 180) / PI);
+      draw();
+    }
+  };
+  canvas.onpointercancel = () => (drag = null);
+  canvas.onpointerup = (ev) => {
+    const prev = drag;
+    drag = null;
+    if (!prev || Math.hypot(ev.clientX - prev[0], ev.clientY - prev[1]) > 5)
+      return;
+    const b = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new Vector2(
+        ((ev.clientX - b.left) / b.width) * 2 - 1,
+        1 - (2 * (ev.clientY - b.top)) / b.height,
+      ),
+      camera,
+    );
+    const hit = ray.intersectObjects(body.children, false)[0];
+    if (hit) onSelect?.(hit.object.userData.keys[hit.faceIndex]);
+  };
+  return () => {
+    ro.disconnect();
+    for (const mesh of body.children) mesh.geometry.dispose();
+    cloth.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  };
+}

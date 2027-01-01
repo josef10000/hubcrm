@@ -1,3 +1,4 @@
+import { release } from "./digital.js";
 import { requestPair, authorize } from "./pair.js";
 import { atlas, journal, syncDate } from "./atlas.js";
 import { reading } from "./reading.js";
@@ -422,7 +423,7 @@ const groups = [
   [
     "Saúde",
     {
-      corpo: "Medidas",
+      corpo: "Corpo Digital",
       treino: "Treinos",
       alimentacao: "Alimentação",
       agua: "Água",
@@ -745,12 +746,14 @@ function home(rows) {
   );
 }
 function render() {
+  release();
   actions.length = 0;
   const [group, tabs] = groups.find((g) => g[1][view]);
   const rows = [...state.rows].sort((a, b) =>
     (b.date + b.time).localeCompare(a.date + a.time),
   );
   const ctx = {
+    redraw: render,
     view,
     rows,
     today: day(),
@@ -790,6 +793,17 @@ function render() {
       .map(([v, label]) => jump(v, label, v === view ? "selected" : ""))
       .join("") +
     "</nav><section class=body>" +
+    "<div class=privacy>" +
+    action(
+      document.body.classList.contains("discreet")
+        ? "Mostrar fotos"
+        : "Ocultar fotos",
+      () => {
+        document.body.classList.toggle("discreet");
+        render();
+      },
+    ) +
+    "</div>" +
     (view === "hoje"
       ? journal({
           ...ctx,

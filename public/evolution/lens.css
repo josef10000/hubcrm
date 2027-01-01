@@ -1,0 +1,138 @@
+.lensPanel {
+  padding: 22px 0;
+  border-block: 1px solid var(--line);
+  margin: 20px 0;
+}
+.lensPanel h2 {
+  margin: 10px 0;
+}
+.lensUI header,
+.lensUI footer {
+  z-index: 2;
+}
+.lensUI footer button {
+  width: 100%;
+}
+.lensUI [hidden] {
+  display: none !important;
+}
+.lensUI button:disabled {
+  opacity: 0.48;
+}
+.lensStage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/5;
+  max-height: 52dvh;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 16px;
+  isolation: isolate;
+  background: radial-gradient(ellipse at center, #203e37, #081415);
+  touch-action: pan-y;
+}
+.lensStage :is(video, canvas, img, svg, [data-lens="guide"]) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.lensStage [data-lens="guide"] {
+  opacity: 0.38;
+}
+.lensStage [data-lens="veil"] {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  background: #081415;
+}
+.lensControls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin: 10px 0;
+}
+.lensControls label {
+  margin: 0;
+  min-width: 0;
+}
+.lensUI [type="range"] {
+  padding: 0;
+  accent-color: var(--green);
+  height: 32px;
+}
+.lensFile {
+  position: relative;
+  cursor: pointer;
+  color: var(--green);
+  padding: 8px;
+  margin: 0;
+}
+.lensFile input,
+.lensUI .lensSlide input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.lensStage:focus-within,
+.lensFile:focus-within {
+  outline: 2px solid var(--green);
+}
+.lensUI .lensSlide input {
+  cursor: ew-resize;
+}
+.lensSlide {
+  --cut: 50%;
+}
+.lensSlide img:nth-child(2) {
+  clip-path: inset(0 0 0 var(--cut));
+  background: #081415;
+}
+.lensSlide i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 2px;
+  background: white;
+}
+.lensSlide i:before {
+  content: "↔";
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  top: 50%;
+  left: 1px;
+  transform: translate(-50%, -50%);
+  background: var(--green);
+  color: #102122;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 22px;
+}
+.lensMeasures {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+}
+.lensMeasures span {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.lensUI [role="status"] {
+  padding-top: 8px;
+  color: var(--green);
+  font-size: 13px;
+}

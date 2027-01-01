@@ -1,3 +1,4 @@
+import { regions } from "./figure.js";
 export function health(ctx) {
   const {
     view,
@@ -183,14 +184,16 @@ export function health(ctx) {
       return metrics(changes);
     }
     return (
-      section(
-        "Peso · kg",
-        graph +
-          (data.length > 1
-            ? e(date(data.at(-1).date) + " → " + date(data[0].date)) +
-              compare(data.at(-1), data[0])
-            : "Registre duas avaliações para comparar."),
-      ) +
+      (weights.length
+        ? section(
+            "Peso · kg",
+            graph +
+              (weights.length > 1
+                ? e(date(weights[0].date) + " → " + date(weights.at(-1).date)) +
+                  compare(weights[0], weights.at(-1))
+                : fmt(weights[0].peso) + " kg · " + date(weights[0].date)),
+          )
+        : "") +
       group(
         view,
         "Avaliação",
@@ -202,7 +205,14 @@ export function health(ctx) {
           notes,
         ],
         (x) => {
-          x.title = x.peso ? x.peso + " kg" : x.pose;
+          x.title = x.peso
+            ? x.peso + " kg"
+            : x.region && +x[x.region] > 0
+              ? regions.find(([k]) => k === x.region)?.[1] +
+                " · " +
+                x[x.region] +
+                " cm"
+              : x.pose;
           if (+x.med2 > 100 || (!x.photo && !fields.some(([k]) => +x[k] > 0)))
             return "Confira as medidas ou adicione uma foto.";
         },
@@ -244,6 +254,7 @@ export function health(ctx) {
   if (view === "treino") {
     const f = [
       title("Exercício"),
+      ["region", "Região do corpo", regions],
       choices("exercicio", "Biblioteca"),
       opt("modo", "Tipo", "Força|Cardio|Mobilidade"),
       n("series", "Séries"),
@@ -443,6 +454,7 @@ export function health(ctx) {
       "Cuidado",
       [
         title("Nome"),
+        ["region", "Região do corpo", regions],
         opt("categoria", "Área", "Pele|Barba|Cabelo|Corpo|Perfume|Outra"),
         choices("produto", "Produto"),
         ["passos", "Etapas", "textarea"],

@@ -1,0 +1,228 @@
+.digital h1 {
+  font-size: clamp(36px, 5vw, 52px);
+  margin: 8px 0;
+}
+.lab {
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  gap: 4%;
+  margin: 24px 0;
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 22px 0;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    #305154 0%,
+    #102729 55%,
+    #0b1a1e 90%
+  );
+  border: 1px solid #baffde21;
+  border-radius: 30px;
+  overflow: hidden;
+}
+.stage:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(transparent 0 41px, #ecffff0a 41px 42px),
+    repeating-linear-gradient(90deg, transparent 0 41px, #ecffff0a 41px 42px);
+}
+.stage:after {
+  content: "";
+  position: absolute;
+  bottom: 18%;
+  width: 50%;
+  height: 13px;
+  filter: blur(9px);
+  background: #031214;
+  z-index: -1;
+}
+#anatomy {
+  height: 450px;
+  width: 100%;
+  text-align: center;
+}
+.silhouette {
+  height: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+.silhouette [data-region] {
+  cursor: pointer;
+}
+.silhouette [data-region]:hover {
+  filter: brightness(1.2);
+}
+.reading {
+  min-width: 0;
+  padding: 22px 0;
+}
+.reading h2 {
+  font:
+    normal clamp(32px, 4vw, 48px)/1 Georgia,
+    serif;
+  margin: 10px 0 18px;
+}
+.number {
+  color: var(--green);
+  font-size: 36px;
+  font-weight: 550;
+  letter-spacing: -0.05em;
+}
+.reading progress {
+  width: 100%;
+  accent-color: var(--green);
+}
+.curve,
+.radar {
+  display: block;
+  width: 100%;
+  max-height: 245px;
+}
+.range {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.range label {
+  flex: 1;
+  min-width: 130px;
+}
+.range input {
+  padding: 10px;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  text-align: center;
+  max-width: 450px;
+}
+.dates button {
+  padding: 6px;
+}
+.cinematic {
+  margin: 20px 0;
+  padding: 24px;
+  background: linear-gradient(120deg, #1a2532, #193531);
+  border-radius: 22px;
+}
+.cinematic input {
+  width: 18px;
+  height: 18px;
+  display: inline;
+  vertical-align: middle;
+  accent-color: var(--green);
+}
+#screening {
+  margin: 20px auto 0;
+  max-width: 900px;
+}
+#monthly table,
+#printed table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+#monthly td,
+#printed td {
+  border-bottom: 1px solid #9995;
+  padding: 5px 0;
+}
+#printed {
+  display: none;
+}
+body.discreet img.photo,
+body.discreet .film img,
+body.discreet .story img,
+body.discreet #screening,
+body.discreet .lensPanel ~ img {
+  visibility: hidden;
+}
+@media (max-width: 820px) {
+  .lab {
+    display: block;
+  }
+  .stage {
+    padding: 5px 0 12px;
+  }
+  #anatomy {
+    height: clamp(280px, 42svh, 410px);
+  }
+  .digital .tabs {
+    overflow: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .digital .tabs button {
+    flex-shrink: 0;
+  }
+  .stage .controls {
+    margin: 7px 0;
+  }
+  .digital header {
+    margin-bottom: 8px;
+  }
+  .reading {
+    padding: 14px 0;
+  }
+  .cinematic {
+    padding: 14px;
+  }
+}
+@media print {
+  body:has(#printed) > :not(#printed) {
+    display: none !important;
+  }
+  body:has(#printed) {
+    background: white !important;
+    color: black !important;
+  }
+  body:has(#printed) dialog::backdrop {
+    display: none;
+  }
+  #printed {
+    display: block;
+    color: black;
+    padding: 20px;
+  }
+  #printed * {
+    color: black;
+  }
+}
+
+.privacy {
+  text-align: right;
+  margin: -10px 0 10px;
+}
+.privacy button {
+  min-height: 30px;
+  padding: 4px 10px;
+  background: none;
+  color: #b8ccc6;
+  font-size: 12px;
+}
+.scrub {
+  display: block;
+  padding: 12px 0;
+}
+.scrub input {
+  accent-color: var(--green);
+  padding: 0;
+  margin: 12px 0;
+}
+.scrub span {
+  font-size: 13px;
+  color: #9abdb2;
+}

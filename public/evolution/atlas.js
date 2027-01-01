@@ -1,10 +1,12 @@
+import { digital, moviePanel } from "./digital.js";
+import { figure } from "./figure.js";
+import { lens } from "./lens.js";
 const shift = (d, n) =>
   new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
 const br = (d) => d.split("-").reverse().join("/");
 let offset = 0,
   scope = "Tudo",
   selected = [],
-  region = 6,
   mode = "Tudo";
 export function journal({
   go,
@@ -141,17 +143,8 @@ export function syncDate(d, today) {
   const diff = (Date.parse(d) - Date.parse(today)) / 86400000;
   if (diff < offset - 13 || diff > offset) offset = Math.min(0, diff);
 }
-export function atlas({
-  rows,
-  view,
-  action: a,
-  go,
-  esc: e,
-  photo,
-  form,
-  remove,
-  today,
-}) {
+export function atlas(ctx) {
+  const { rows, view, action: a, go, esc: e, photo, form, remove, today } = ctx;
   const all = (t) => rows.filter((x) => x.type === t);
   const section = (tag, title, body) =>
     '<section class="feature"><small>' +
@@ -237,6 +230,7 @@ export function atlas({
           a("Ver retrospectiva", () => go("retrospectiva")) +
           "<p>Selecione duas fotos para comparar. As imagens dos outros módulos aparecem aqui automaticamente.</p>",
       ) +
+      lens(ctx, figure) +
       "<div class=actions>" +
       [...new Set(["Tudo", ...pics.map(tag)])]
         .map((t) =>
@@ -286,106 +280,7 @@ export function atlas({
       "</div>"
     );
   }
-  if (view === "corpo") {
-    const names = [
-      "Pescoço",
-      "Ombros",
-      "Peito",
-      "Cintura",
-      "Abdômen",
-      "Quadril",
-      "Braço esquerdo",
-      "Braço direito",
-      "Antebraço esquerdo",
-      "Antebraço direito",
-      "Coxa esquerda",
-      "Coxa direita",
-      "Panturrilha esquerda",
-      "Panturrilha direita",
-    ];
-    const positions = [
-      [100, 48],
-      [128, 59],
-      [100, 80],
-      [100, 115],
-      [100, 133],
-      [100, 151],
-      [144, 90],
-      [56, 90],
-      [155, 130],
-      [45, 130],
-      [120, 192],
-      [80, 192],
-      [121, 259],
-      [79, 259],
-    ];
-    const key = "med" + region,
-      values = all("corpo").filter((x) => x[key] > 0);
-    return (
-      '<section class="anatomy"><svg viewBox="0 0 200 325" role="img" aria-label="Localização da medida"><g fill="#85daca22" stroke="#81cbb8" stroke-width="1.4"><ellipse cx="100" cy="25" rx="16" ry="21"/><path d="M90 42L88 50 63 56Q50 59 49 91L32 158 42 169 65 101 71 86 78 115 69 155 71 204 74 225 70 250 77 296 68 309 87 309 92 248 91 223 100 168 109 223 108 248 113 309 132 309 123 296 130 250 126 225 129 204 131 155 122 115 129 86 135 101 158 169 168 158 151 91Q150 59 137 56L112 50 110 42"/><path fill="none" d="M70 84Q85 93 100 87Q115 93 130 84M100 62V144M71 144L100 164 129 144"/></g>' +
-      positions
-        .map(
-          ([x, y], i) =>
-            '<circle cx="' +
-            x +
-            '" cy="' +
-            y +
-            '" r="' +
-            (region === i + 3 ? 7 : 2.6) +
-            '" fill="' +
-            (region === i + 3 ? "#e0ff86" : "#6caa9d") +
-            '"/>',
-        )
-        .join("") +
-      "</svg><div><small>MAPA CORPORAL</small><h2>" +
-      names[region - 3] +
-      "</h2><p>" +
-      (values.length
-        ? values[0][key] +
-          " cm · " +
-          br(values[0].date) +
-          (values.length > 1
-            ? " · Variação de " +
-              Number((values[0][key] - values[1][key]).toFixed(2)) +
-              " cm"
-            : "")
-        : "Sem medida registrada") +
-      "</p><div class=controls>" +
-      names
-        .map((n, i) =>
-          a(
-            n,
-            () => {
-              region = i + 3;
-              refresh();
-            },
-            region === i + 3 ? "selected" : "",
-          ),
-        )
-        .join("") +
-      "</div>" +
-      a(
-        "Medir agora",
-        () =>
-          form(
-            names[region - 3],
-            "corpo",
-            [
-              [key, "Centímetros", "number", true],
-              ["photo", "Foto", "photo"],
-            ],
-            {},
-            (r) => {
-              r.title = names[region - 3] + " · " + r[key] + " cm";
-              return r[key] > 0 ? null : "Informe uma medida positiva.";
-            },
-          ),
-        "primary",
-      ) +
-      "</div></section>"
-    );
-  }
-
+  if (view === "corpo") return digital(ctx);
   if (["livros", "leitura", "conhecimento"].includes(view)) {
     const sessions = all("leitura").filter(
       (x) => x.date.slice(0, 7) === today.slice(0, 7) && x.date <= today,
@@ -643,6 +538,7 @@ function retrospective(rows, a, go, e, photo, today) {
     " fotos</p>" +
     summary(data) +
     "</div>" +
+    moviePanel(data, a, visible) +
     "<h2>Minha evolução em imagens</h2><p>Escolha as fotos por álbum, tema ou produto. Os totais incluem todos os registros do período.</p><div class=controls>" +
     ["", ...options]
       .map((t) =>
