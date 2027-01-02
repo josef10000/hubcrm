@@ -90,7 +90,7 @@ function sound930(v, item) {
         auxInput = new m.Input({
           formats: [m.MP4],
           source: new m.UrlSource(url.href, {
-            parallelism: 1,
+            parallelism: navigator.connection?.saveData ? 1 : 2,
             getRetryDelay: () => null,
           }),
         });
@@ -325,7 +325,7 @@ function sound930(v, item) {
         waiting ||
         v.paused ||
         v.readyState < 2 ||
-        timestamp + offset - v.currentTime > 1.2 * rate
+        timestamp + offset - v.currentTime > 3 * rate
       ) {
         await new Promise((r) =>
           setTimeout(r, v.seeking || waiting || v.paused ? 12 : 60),
@@ -369,7 +369,7 @@ function sound930(v, item) {
         formats: [m.MP4, m.MATROSKA],
         source: new m.UrlSource(url.href, {
           maxCacheSize: 12 * 1024 * 1024,
-          parallelism: 1,
+          parallelism: navigator.connection?.saveData ? 1 : 2,
           getRetryDelay: (n) => (n < 2 ? 1 : null),
         }),
       });
@@ -520,14 +520,15 @@ function sound930(v, item) {
   });
   on("waiting", () => {
     waiting = true;
-    if (canStart && !v.seeking) restart();
+    if (canStart && !v.seeking) stop(); // Re-anchor once when video actually resumes.
   });
   on("seeking", () => {
     waiting = true;
-    restart();
+    stop();
   });
   on("seeked", () => {
     waiting = false;
+    if (active && !job && (!v.paused || held)) restart();
     if (!v.paused)
       setTimeout(() => {
         if (!v.seeking && v.readyState >= 3) hold();
@@ -540,7 +541,7 @@ function sound930(v, item) {
       note.hidden = true;
       clearTimeout(timeout);
     }
-    if (active && !job) restart();
+    if (active && !job && !v.seeking) restart();
     if (initializing || (active && ctx.state === "running")) hold();
   });
   for (const e of ["ended", "emptied"]) on(e, stop);

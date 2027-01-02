@@ -530,11 +530,48 @@ async function begin(n,offset=0,fade=0){
  if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75();checkpoint(true);holdPausedSession()}
  refreshTransportFluid()
  }}
- d.onerror=()=>{if(seq===serial){
-  lastFault50='Código '+(d.error?.code||0)+' · '+new Date().toLocaleTimeString('pt-BR')
-  if((d.error?.code===2||!navigator.onLine)&&onlineMode&&retry500(seq))return
-  cancel500()
-  old.pause();toast('Não foi possível tocar este formato ou arquivo. Confira o Drive.');playerUI()}}
+ let triedDirect=false
+ d.onerror=async()=>{
+  if(seq!==serial||!d.error||!pocket500.intent)return
+  const code=d.error.code
+  lastFault50='Código '+code+' · '+new Date().toLocaleTimeString('pt-BR')
+  const live=()=>seq===serial&&pocket500.intent
+  const fail=message=>{if(live()){cancel500();old.pause();toast(message);playerUI()}}
+  if(!onlineMode||localUrls.has(t.id))return fail('Não foi possível abrir a cópia local desta faixa.')
+  if(!navigator.onLine){retry500(seq);return}
+  if(triedDirect)return fail('O navegador não conseguiu decodificar o áudio desta faixa.')
+  triedDirect=true
+  const at=d.currentTime||pocket500.at||0
+  // A failed range or stale offline URL can also produce MEDIA_ERR_SRC_NOT_SUPPORTED.
+  const small=Number(t.bytes)>0&&Number(t.bytes)<=16000000
+  const url='/cinema/music?action=stream&id='+encodeURIComponent(t.id)
+  const ctrl=fetch60=new AbortController()
+  const deadline=setTimeout(()=>ctrl.abort(),20000)
+  try{
+   const r=await fetch(url,{cache:'no-store',signal:ctrl.signal,headers:small?{}:{Range:'bytes=0-0'}})
+   if(!live()){await r.body?.cancel();return}
+   if(!r.ok||!small||r.status!==200||Number(r.headers.get('Content-Length'))>16000000){
+    await r.body?.cancel()
+    lastFault50+=' · HTTP '+r.status
+    if(r.status===401)return fail('Sessão expirada. Entre novamente no Music.')
+    if(r.status===403)return fail('Selecione novamente seu perfil ou confira as permissões.')
+    if(r.status===404)return fail('Faixa ausente do catálogo. Atualize a biblioteca.')
+    if(r.status===429||r.status>=500){retry500(seq);return}
+    if(!r.ok)return fail('O Drive não entregou a faixa. Confira o acesso ao arquivo.')
+    if(code===2){retry500(seq);return}
+    return fail('Não foi possível decodificar esta faixa neste aparelho.')
+   }
+   const blob=await r.blob()
+   if(!live())return
+   if(!blob.size||blob.size>16000000||!blob.type.startsWith('audio/'))return fail('Resposta de áudio inválida. Confira o arquivo no Drive.')
+   if(d.src.startsWith('blob:'))URL.revokeObjectURL(d.src)
+   offset=at
+   d.src=URL.createObjectURL(blob)
+   if(at)d.currentTime=at
+   d.play().catch(()=>{if(live()&&!d.error)fail('Toque em reproduzir para retomar.')})
+  }catch{if(live())retry500(seq)}
+  finally{clearTimeout(deadline)}
+ }
  d.ontimeupdate=()=>{
  if(seq!==serial||!isFinite(d.duration))return
  if(active700&&Date.now()-(active700.saved||0)>10000){active700.saved=Date.now();mark700()}

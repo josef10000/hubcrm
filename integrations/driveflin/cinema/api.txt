@@ -114,12 +114,30 @@ app.use("/cinema/*", async (c) => {
         "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" +
         age,
     );
-  let device = await q(
+  // Resolve direct and linked sessions with fresh permissions on each byte range.
+  const streaming = read && (op==="video" || (op==="music" && url.searchParams.get("action")==="stream"))
+  const mediaGrant = streaming && cookie("__Host-play") ? await q(`
+    WITH session AS (
+      SELECT id,owner,0 linked FROM CinemaDevices WHERE token=?1 AND expiry>?2
+      UNION ALL
+      SELECT d.id,d.owner,1 linked FROM IDLinked l JOIN CinemaDevices d ON d.id=l.device
+      WHERE l.token=?1 AND l.scope=?3 AND d.expiry>?2 AND l.expiry>?2
+      ORDER BY linked LIMIT 1
+    )
+    SELECT s.*,p.id profile,x.kids,json_extract(o.options,'$.age') age,
+      json_extract(o.options,'$.paused') paused,json_extract(o.options,'$.private') hidden
+    FROM session s LEFT JOIN CinemaAccess a ON a.device=s.id AND a.until>?2
+    LEFT JOIN CinemaProfiles p ON p.id=a.profile AND p.id NOT IN (SELECT id FROM PlayTrash)
+    LEFT JOIN CinemaPrefs x ON x.id=p.id LEFT JOIN PlayLooks o ON o.id=p.id`,
+    await cinemaHash(cookie("__Host-play")),now,
+    url.hostname==="music.hubsymples.com.br"||url.hostname==="127.0.0.1"&&url.port==="8802"?"music":"play"
+  ).first<{id:string;owner:number;linked:number;profile:string|null;kids:number;age:number;paused:number;hidden:number}>() : null
+  let device = streaming ? mediaGrant : await q(
     "SELECT id,owner FROM CinemaDevices WHERE token=? AND expiry>?",
     await cinemaHash(cookie("__Host-play")),
     now,
   ).first<{ id: string; owner: number; linked?: number }>();
-  if(!device && cookie("__Host-play")){
+  if(!streaming && !device && cookie("__Host-play")){
     const scope=url.hostname==="music.hubsymples.com.br"||url.hostname==="127.0.0.1"&&url.port==="8802"?"music":"play"
     device=await q("SELECT d.id,d.owner,1 linked FROM IDLinked l JOIN CinemaDevices d ON d.id=l.device WHERE l.token=? AND l.scope=? AND d.expiry>? AND l.expiry>?",await cinemaHash(cookie("__Host-play")),scope,now,now).first<{id:string;owner:number;linked:number}>()
   }
@@ -269,7 +287,7 @@ app.use("/cinema/*", async (c) => {
     );
     return btoa(String.fromCharCode(...new Uint8Array(bits)));
   };
-  const access = await q(
+  const access = streaming ? (mediaGrant?.profile ? {id:mediaGrant.profile,kids:mediaGrant.kids} : null) : await q(
     "SELECT p.id,x.kids FROM CinemaAccess a JOIN CinemaProfiles p ON a.profile=p.id LEFT JOIN CinemaPrefs x ON p.id=x.id WHERE a.device=? AND a.until>? AND p.id NOT IN (SELECT id FROM PlayTrash)",
     device.id,
     now,
@@ -323,7 +341,7 @@ app.use("/cinema/*", async (c) => {
     )
       return error("Título indisponível");
     if (
-      access.kids &&
+      !(read && op==="video") && access.kids &&
       !(await q("SELECT id FROM CinemaFamily WHERE id=?", id).first())
     )
       return error("Título restrito", 403);
@@ -403,7 +421,7 @@ app.use("/cinema/*", async (c) => {
         : error("Sessão indisponível para este vídeo.");
     }
   }
-  const limits = (id: string) =>
+  const limits = (id: string) => mediaGrant?.profile===id ? Promise.resolve(mediaGrant) :
     q(
       "SELECT json_extract(options,'$.age') age,json_extract(options,'$.paused') paused,json_extract(options,'$.private') hidden FROM PlayLooks WHERE id=?",
       id,
