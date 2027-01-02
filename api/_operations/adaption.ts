@@ -94,3 +94,37 @@ export function reserve(
       "Limite de cinco testes por dia UTC atingido.",
     );
 }
+
+function clean(value: string | undefined, name: string) {
+  let v = (value ?? "").trim();
+  if (v.startsWith(name + "=")) v = v.slice(name.length + 1).trim();
+  if (v.length >= 2 && ['"', "'", "`"].includes(v[0]) && v.endsWith(v[0]))
+    v = v.slice(1, -1).trim();
+  return v;
+}
+
+export function adaptionConfig(org: string) {
+  const key = clean(process.env.ADAPTION_API_KEY, "ADAPTION_API_KEY");
+  const scope = clean(process.env.ADAPTION_ORG_ID, "ADAPTION_ORG_ID");
+  if (!key)
+    return {
+      error:
+        "ADAPTION_API_KEY ausente ou vazia. Confira Production na Vercel e faça um novo deploy.",
+    };
+  if (!scope)
+    return {
+      error:
+        "ADAPTION_ORG_ID ausente ou vazia. Copie o ID abaixo para Production e faça um novo deploy.",
+    };
+  if (scope !== org)
+    return {
+      error:
+        "ADAPTION_ORG_ID não corresponde à organização ativa. Confira a organização selecionada. Se for a correta, copie o ID abaixo, atualize a variável e faça um novo deploy.",
+    };
+  if (/\s/.test(key))
+    return {
+      error:
+        "ADAPTION_API_KEY contém espaços internos. Confira a chave na Vercel.",
+    };
+  return { key };
+}

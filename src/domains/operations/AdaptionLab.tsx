@@ -19,6 +19,8 @@ export function AdaptionLab({
 }) {
   const [catalog, list] = useState<string[]>([]);
   const [model, choose] = useState("");
+  const [issue, setIssue] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
   const [ready, configure] = useState<boolean>();
   const [samples, update] = useState<Sample[]>([]);
   const [busy, lock] = useState(false);
@@ -38,6 +40,7 @@ export function AdaptionLab({
   async function refresh() {
     const r = await request("lab");
     configure(r.configured);
+    setIssue(r.issue ?? "");
     update(r.samples);
   }
   useEffect(() => {
@@ -65,6 +68,7 @@ export function AdaptionLab({
       )
     )
       return;
+    if (!test) list([]);
     lock(true);
     tell("");
     try {
@@ -84,10 +88,13 @@ export function AdaptionLab({
         list(r.models);
         choose("");
         configure(r.configured);
+        setIssue(r.issue ?? "");
         tell(
           r.configured
             ? r.models.length + " modelos disponíveis."
-            : "Aguardando configuração.",
+            : r.issue
+              ? ""
+              : "Atualize a página para ver o diagnóstico.",
         );
       }
     } catch (e) {
@@ -99,10 +106,30 @@ export function AdaptionLab({
   }
   return (
     <>
+      {issue && <p role="alert">{issue}</p>}
+      <div className="flow-line">
+        <strong>ID da organização do Hub</strong>
+        <code dir="ltr">{orgId}</code>
+        <Button
+          type="button"
+          size="sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(orgId);
+              setCopyMessage("ID copiado.");
+            } catch {
+              setCopyMessage("Selecione e copie o código acima.");
+            }
+          }}
+        >
+          Copiar ID
+        </Button>
+        <small role="status">{copyMessage}</small>
+      </div>
       <details open={ready === false}>
         <summary>
           {ready
-            ? "Chave configurada · ver instruções"
+            ? "Variáveis detectadas · ver instruções"
             : "Como conectar a Adaption"}
         </summary>
         <p>
@@ -115,10 +142,10 @@ export function AdaptionLab({
             API keys ↗
           </a>
           . Em Vercel → hubcrm → Settings → Environment Variables, salve
-          ADAPTION_API_KEY como sensível em Production. Use este identificador
-          em ADAPTION_ORG_ID e faça um novo deploy.
+          ADAPTION_API_KEY como sensível em Production. Use o ID acima em
+          ADAPTION_ORG_ID e faça um novo deploy.
         </p>
-        <code>{orgId}</code>
+
         <p>
           <a
             href="https://adaptionlabs.ai/app/settings"

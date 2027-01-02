@@ -1,4 +1,4 @@
-import { hosted, probe, reserve } from "./adaption.js";
+import { adaptionConfig, hosted, probe, reserve } from "./adaption.js";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "../_utils/firebase.js";
@@ -40,21 +40,21 @@ export async function flow(
     ms?: number;
     tokens?: number | null;
   };
-  if (body.mode === "lab")
-    return {
-      samples: (await lab.get()).data()?.samples ?? [],
-      configured: Boolean(
-        process.env.ADAPTION_API_KEY && process.env.ADAPTION_ORG_ID === org,
-      ),
-    };
-  if (body.mode === "models" || body.mode === "probe") {
-    const key = process.env.ADAPTION_API_KEY;
-    if (!key || process.env.ADAPTION_ORG_ID !== org) {
-      if (body.mode === "models") return { configured: false, models: [] };
+  if (body.mode === "lab" || body.mode === "models" || body.mode === "probe") {
+    const { key, error } = adaptionConfig(org);
+    if (body.mode === "lab")
+      return {
+        samples: (await lab.get()).data()?.samples ?? [],
+        configured: Boolean(key),
+        issue: error ?? null,
+      };
+    if (!key) {
+      if (body.mode === "models")
+        return { configured: false, issue: error, models: [] };
       throw new OperationsError(
         409,
         "config",
-        "Configure a chave no servidor.",
+        error ?? "Configuração indisponível.",
       );
     }
     const models = await hosted(key);
