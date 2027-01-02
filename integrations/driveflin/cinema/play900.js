@@ -67,10 +67,7 @@ async function command900(r, { cmd, n, voter }) {
     return;
   }
   if (cmd === "jump" && v && Number.isFinite(v.duration)) {
-    v.currentTime = Math.max(
-      0,
-      Math.min(v.duration, v.currentTime + (n ? 10 : -10)),
-    );
+    skipFluid(v,n ? 10 : -10);
     return;
   }
   if (cmd === "queue" && i && r.queue.length < 50) {
@@ -90,7 +87,7 @@ async function command900(r, { cmd, n, voter }) {
   if (cmd === "cc") captions900(v);
   if(["sound","delay","track"].includes(cmd))await v.remote1100?.(cmd,n)
   if (cmd === "seek" && isFinite(v.duration))
-    v.currentTime = Math.min(n, v.duration);
+    seekFluid(v,n);
   if (cmd === "rate") v.playbackRate = n;
   if (cmd === "vol") {
     v.volume = n;
@@ -962,7 +959,7 @@ function cinema900(v, i) {
       const key = e.key.toLowerCase();
       const jump = (s) => {
         if (isFinite(v.duration))
-          v.currentTime = Math.max(0, Math.min(v.duration, s));
+          seekFluid(v,s);
       };
       const cmd = {
         arrowleft: () => skipFluid(v,-5),
@@ -1184,7 +1181,7 @@ function chapters900(video, item) {
       const line = document.createElement("div");
       line.className = "chapter900";
       tap900(line, clock6(t) + "　" + title, () => {
-        video.currentTime = t;
+        seekFluid(video,t);
         d.close();
       });
       if (own)

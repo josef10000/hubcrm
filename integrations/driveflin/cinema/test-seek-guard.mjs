@@ -23,3 +23,22 @@ for(const state of [{paused:true},{isConnected:false},{ended:true},{error:{}},{r
  assert.deepEqual(b.calls,[])
 }
 console.log('Seek recovery OK')
+// Repeated unbuffered commands must issue a single final request.
+const actions=readFileSync(new URL('cinema6.js',import.meta.url),'utf8')
+const timers=new Set()
+const {seek,skip}=Function('setTimeout','clearTimeout',actions.slice(actions.indexOf('const seekBurstsFluid'),actions.indexOf('function deck('))+';return {seek:seekFluid,skip:skipFluid}')(
+ fn=>{timers.add(fn);return fn},fn=>timers.delete(fn))
+const writes=[]
+const video={duration:100,isConnected:true,buffered:{length:1,start:()=>0,end:()=>5},get currentTime(){return writes.at(-1)??10},set currentTime(t){writes.push(t)}}
+skip(video,10);skip(video,10);skip(video,10)
+assert.equal(timers.size,1)
+for(const run of timers)run()
+timers.clear()
+assert.deepEqual(writes,[40])
+seek(video,80);seek(video,70);seek(video,3)
+assert.equal(timers.size,0)
+assert.deepEqual(writes,[40,3])
+seek(video,50);video.isConnected=false
+for(const run of timers)run()
+assert.deepEqual(writes,[40,3])
+console.log('Rapid seek coalescing OK')

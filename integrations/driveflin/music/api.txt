@@ -110,6 +110,15 @@
     }
     return c.json({events:JSON.parse(room.events)})
    }
+   if(action==='quality'&&!read){
+    if(rules?.hidden)return c.json({ok:true})
+    const {app,build,metrics}=body
+    if(!['Music','Play'].includes(app)||build!=='stable-01'||!Array.isArray(metrics)||metrics.length!==8||
+       !metrics.every((n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=86400000)||
+       metrics[0]>1||metrics[7]>1||metrics[2]>1000||metrics[4]>1000||metrics[6]>1000)return error('Amostra inválida.')
+    await q("INSERT INTO MediaQuality VALUES(date('now'),?,?,?,?,?,?,?,?,?,?) ON CONFLICT(day,app,build) DO UPDATE SET starts=starts+excluded.starts,startMs=startMs+excluded.startMs,stalls=stalls+excluded.stalls,waitMs=waitMs+excluded.waitMs,seeks=seeks+excluded.seeks,seekMs=seekMs+excluded.seekMs,recovered=recovered+excluded.recovered,failures=failures+excluded.failures",app,build,...metrics).run()
+    return c.json({ok:true})
+   }
    if(action==='imports54' &&!read&&device.owner&&!rules?.hidden){
     const rows=(await q("SELECT id,title,artist,album,ext,bytes,json_object('title',coalesce(json_extract(meta,'$.title'),title),'artist',coalesce(json_extract(meta,'$.artist'),artist),'manual',json_extract(meta,'$.manual'),'batchState',json_extract(meta,'$.batchState'),'duration',json_extract(meta,'$.duration'),'audio54',json_extract(meta,'$.audio54')) meta FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC LIMIT 5000",limited).all()).results
     const status=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicStatus54'").first('Value')||'{}'))

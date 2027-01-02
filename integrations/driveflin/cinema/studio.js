@@ -327,7 +327,16 @@ function preview9(video, canvas, frames) {
     task,
     wanted,
     prev = cleanup;
+  const cancelPreview=()=>{
+    clearTimeout(task)
+    canvas.hidden=true
+    if(ghost){ghost.onseeked=null;ghost.removeAttribute("src");ghost.load();ghost=null}
+  }
+  video.addEventListener("seeking",cancelPreview)
+  video.addEventListener("waiting",cancelPreview)
   cleanup = () => {
+    video.removeEventListener("seeking",cancelPreview)
+    video.removeEventListener("waiting",cancelPreview)
     clearTimeout(task);
     if (ghost) {
       ghost.onseeked = null;
@@ -346,6 +355,8 @@ function preview9(video, canvas, frames) {
     )
       return;
     task = setTimeout(() => {
+      if(document.hidden||video.seeking||video.readyState<3||seekBurstsFluid.has(video)||
+         (!video.paused&&video.readyState<4)||/2g|3g/.test(navigator.connection?.effectiveType))return
       if (!ghost) {
         ghost = document.createElement("video");
         ghost.preload = "metadata";

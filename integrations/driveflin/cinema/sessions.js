@@ -282,12 +282,12 @@ function controls25(video,i){
  }
  if(ms){
   try{ms.metadata=new MediaMetadata({title:opts(profile).private?'Symples Play':name900(i),artist:'Symples Play',artwork:[{src:'/play512.png',sizes:'512x512',type:'image/png'}]})}catch{}
-  const seek=t=>{if(Number.isFinite(t)&&Number.isFinite(video.duration))video.currentTime=Math.max(0,Math.min(t,video.duration))}
+  const seek=t=>seekFluid(video,t)
   bind('play',()=>video.play().catch(()=>{}))
   bind('pause',()=>video.pause())
   bind('seekto',e=>seek(e.seekTime))
-  bind('seekbackward',e=>seek(video.currentTime-(e.seekOffset||10)))
-  bind('seekforward',e=>seek(video.currentTime+(e.seekOffset||10)))
+  bind('seekbackward',e=>skipFluid(video,-(e.seekOffset||10)))
+  bind('seekforward',e=>skipFluid(video,e.seekOffset||10))
   for(const event of ['playing','pause','seeked','ratechange','loadedmetadata'])video.addEventListener(event,update)
  }
  const before=cleanup
@@ -861,10 +861,22 @@ function player40(video,item){
  let at=0,stalls=0,wait=0,first=0,learned=false
  const valid=()=>profile===who&&source===library&&video.isConnected
  const end=()=>{if(at)wait+=performance.now()-at;at=0}
- let reported=false
+ let reported=false,seekAt=0,seekMs=0,seeks=0
+ video.addEventListener('seeking',()=>{seekAt=performance.now();end()})
+ video.addEventListener('playing',()=>{
+  if(seekAt&&!video.seeking){seeks++;seekMs+=performance.now()-seekAt;seekAt=0}
+ })
+ function sendQuality(failed){
+  if(reported||opts(who).private||who!==profile)return
+  reported=true
+  end()
+  api('music',{action:'quality',app:'Play',build:'stable-01',profile:who.id,
+    metrics:[first?1:0,first,stalls,Math.round(wait),seeks,Math.round(seekMs),video.recoveriesFluid||0,failed?1:0]}).catch(()=>{})
+ }
+ video.addEventListener('error',()=>{if(video.error?.code===4)sendQuality(true)})
  function report(){
  if(!valid()||!first||reported||opts(who).private)return
- reported=true
+ sendQuality(false)
  api('fault',{sample40:[first,stalls,Math.round(wait),Math.round(source.list40||0)],profile:who.id}).catch(()=>{})
  }
  video.addEventListener('ended',report)

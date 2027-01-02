@@ -49,19 +49,22 @@ async function record(item, kind, value) {
 }
 const seekBurstsFluid=new WeakMap()
 function skipFluid(video,delta){
-  if(!Number.isFinite(video.duration))return
-  let burst=seekBurstsFluid.get(video)
-  const clamp=t=>Math.max(0,Math.min(video.duration,t))
-  if(!burst){
-    video.currentTime=clamp(video.currentTime+delta)
-    burst={target:null}
-    seekBurstsFluid.set(video,burst)
-  }else burst.target=clamp((burst.target??video.currentTime)+delta)
-  clearTimeout(burst.timer)
-  burst.timer=setTimeout(()=>{
+  seekFluid(video,(seekBurstsFluid.get(video)?.target ?? video.currentTime)+delta)
+}
+function seekFluid(video,seconds){
+  if(!Number.isFinite(video.duration)||!Number.isFinite(seconds))return
+  const pending=seekBurstsFluid.get(video)
+  clearTimeout(pending?.timer)
+  const target=Math.max(0,Math.min(video.duration,seconds))
+  const commit=()=>{
     seekBurstsFluid.delete(video)
-    if(burst.target!==null&&video.isConnected&&Number.isFinite(video.duration))video.currentTime=burst.target
-  },110)
+    if(video.isConnected&&Number.isFinite(video.duration)&&Math.abs(video.currentTime-target)>.03)
+      video.currentTime=Math.min(video.duration,target)
+  }
+  // Cached positions need no new Drive request.
+  for(let i=0;i<video.buffered.length;i++)
+    if(video.buffered.start(i)<=target&&target<video.buffered.end(i))return commit()
+  seekBurstsFluid.set(video,{target,timer:setTimeout(commit,220)})
 }
 function deck(video, item) {
   video.dataset.item = item.id;

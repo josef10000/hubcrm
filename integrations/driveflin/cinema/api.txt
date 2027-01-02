@@ -40,6 +40,7 @@ async function cinemaSchema(db: D1Database) {
   if (cinemaReady) return;
   await db.batch(
     [
+      "CREATE TABLE IF NOT EXISTS MediaQuality(day TEXT,app TEXT,build TEXT,starts INTEGER,startMs INTEGER,stalls INTEGER,waitMs INTEGER,seeks INTEGER,seekMs INTEGER,recovered INTEGER,failures INTEGER,PRIMARY KEY(day,app,build))",
       "CREATE TABLE IF NOT EXISTS PlayDaily(day TEXT PRIMARY KEY,used INTEGER,capacity INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlaySample40(device TEXT PRIMARY KEY,firstMs INTEGER,stalls INTEGER,waitMs INTEGER,listMs INTEGER,stamp INTEGER)","CREATE TABLE IF NOT EXISTS PlayFault(item TEXT PRIMARY KEY,code INTEGER,stamp INTEGER)",
       "CREATE TABLE IF NOT EXISTS PlayUndoRows(id TEXT,section TEXT,payload TEXT)","CREATE INDEX IF NOT EXISTS playUndoOwner ON PlayUndoRows(id)","CREATE TABLE IF NOT EXISTS PlayExports(id TEXT,digest TEXT,PRIMARY KEY(id,digest))","CREATE TABLE IF NOT EXISTS PlayUndo(id TEXT PRIMARY KEY,payload TEXT)","CREATE TABLE IF NOT EXISTS PlayTrash(id TEXT PRIMARY KEY,until INTEGER)",
@@ -1332,6 +1333,7 @@ app.use("/cinema/*", async (c) => {
       daily: (
         await q("SELECT * FROM PlayDaily ORDER BY day DESC LIMIT 90").all()
       ).results,
+      quality: (await q("SELECT app,build,sum(starts) starts,sum(startMs) startMs,sum(stalls) stalls,sum(waitMs) waitMs,sum(seeks) seeks,sum(seekMs) seekMs,sum(recovered) recovered,sum(failures) failures,max(day) latest FROM MediaQuality WHERE day>=date('now','-29 days') GROUP BY app,build ORDER BY latest DESC,build DESC LIMIT 12").all()).results,
       samples40:(await q("SELECT p.*,d.label FROM PlaySample40 p JOIN CinemaDevices d ON d.id=p.device WHERE d.expiry>? ORDER BY p.stamp DESC LIMIT 50",now).all()).results,
       faults: (
         await q(

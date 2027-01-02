@@ -539,9 +539,21 @@ function warm60(t,seq){
  if(!depth500()||!onlineMode||privateM||!navigator.onLine)return
  const ctrl=fetch60=new AbortController()
  setTimeout(async()=>{
+ // Give the current stream priority on constrained connections.
+ const enough=()=>{
+  if(audio.readyState<3||audio.seeking)return false
+  for(let i=0;i<audio.buffered.length;i++){
+   if(audio.buffered.start(i)<=audio.currentTime&&audio.buffered.end(i)>=Math.min(audio.duration,audio.currentTime+6))return true
+  }
+  return audio.src.startsWith('blob:')
+ }
  const next=queue.slice(pos+1,pos+1+depth500())
  for(const song of next){
  if(ctrl.signal.aborted||seq!==serial||audio.paused||privateM||navigator.connection?.saveData)return
+ for(let tries=0;!enough();tries++){
+  if(tries>=12||ctrl.signal.aborted||seq!==serial||audio.paused)return
+  await new Promise(resolve=>setTimeout(resolve,750))
+ }
  if(!frequent60(song)||hot60.has(song.id)||vault1200?.has(song.id))continue
  if(document.hidden&&localStorage.getItem("reserve500")===null&&song!==next[0])break
  if(song!==next[0]&&localStorage.getItem("reserve500")===null&&!likes.includes(song.id)&&!historyM.some(h=>h.track===song.id&&h.seconds>=30))continue
@@ -556,7 +568,7 @@ function warm60(t,seq){
  const res=await fetch('/cinema/music?action=stream&id='+encodeURIComponent(song.id),{signal:ctrl.signal,priority:'low'})
  if(res.status!==200||+res.headers.get("Content-Length")>16000000){await res.body?.cancel();break}
  const blob=await res.blob()
- if(seq!==serial||ctrl.signal.aborted||blob.size!==+song.bytes||privateM)return
+ if(!blob.type.startsWith('audio/')||seq!==serial||ctrl.signal.aborted||blob.size!==+song.bytes||privateM)return
  hot60.set(song.id,blob);stageNext(song,seq)
  }catch{return}
  }

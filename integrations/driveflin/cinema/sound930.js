@@ -528,7 +528,7 @@ function sound930(v, item) {
     // Overlap the audio and video requests only after the scrub settles.
     seekWarm=setTimeout(()=>{
       if(!signal.aborted && v.seeking && active && !job && (!v.paused || held)) restart()
-    },180)
+    },65)
     waiting = true;
     stop();
   });

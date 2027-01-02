@@ -451,7 +451,7 @@ async function begin(n,offset=0,fade=0){
  if(!queue[n])return
  if(interrupted2500)return toast('Aguarde o fim da interrupção de áudio.')
  if(!onlineMode&&!localUrls.has(queue[n].id))return toast('Faixa indisponível offline.')
- playStart5000=performance.now();start500(n,offset)
+ const startedAt=playStart5000=performance.now();start500(n,offset)
  const wasStage=$('dialog.stage[open]')?.className
  const old=audio;clearTimeout(fadeTimer)
  saveListen(old.ended||fade>0)
@@ -515,11 +515,22 @@ async function begin(n,offset=0,fade=0){
  }
  }
  d.onended=()=>{if(seq===serial&&d.ended&&!expired500())next(true)}
- d.onwaiting=d.onstalled=()=>{if(seq===serial&&!d.paused)stall500(seq)}
  d.oncanplay=()=>{if(seq===serial)clearTimeout(pocket500.stall)}
  d.onseeked=d.onratechange=()=>{if(seq===serial)updatePosition(true)}
- let warming=false
- d.onplaying=()=>{if(seq===serial&&!d.paused){playing500(seq);if(!warming){warming=true;warm60(queue[pos+1],seq)}syncMedia(true)}}
+ let warming=false,firstMs=0,waitAt=0,stalls=0,totalWait=0,reported=false
+ const reportQuality=failed=>{
+  if(reported||seq!==serial||privateM||!onlineMode||!profile||!navigator.onLine||localUrls.has(t.id))return
+  reported=true
+  call('quality',{app:'Music',build:'stable-01',metrics:[firstMs?1:0,firstMs,stalls,Math.round(totalWait),0,0,pocket500.tries||0,failed?1:0]}).catch(()=>{})
+ }
+ d.onwaiting=d.onstalled=()=>{
+  if(seq!==serial||d.paused)return
+  if(firstMs&&!d.seeking&&!waitAt&&d.readyState<3){waitAt=performance.now();stalls++}
+  if(d.readyState<3)stall500(seq)
+ }
+ d.onplaying=()=>{if(seq===serial&&!d.paused){if(!firstMs)firstMs=Math.max(1,Math.round(performance.now()-startedAt))
+ if(waitAt){totalWait+=performance.now()-waitAt;waitAt=0}
+ playing500(seq);if(!warming){warming=true;warm60(queue[pos+1],seq)}syncMedia(true)}}
  d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();refreshTransportFluid()}}
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
@@ -533,7 +544,7 @@ async function begin(n,offset=0,fade=0){
   const code=d.error.code
   lastFault50='Código '+code+' · '+new Date().toLocaleTimeString('pt-BR')
   const live=()=>seq===serial&&pocket500.intent
-  const fail=message=>{if(live()){cancel500();old.pause();toast(message);playerUI()}}
+  const fail=message=>{if(live()){reportQuality(true);cancel500();old.pause();toast(message);playerUI()}}
   if(!onlineMode||localUrls.has(t.id))return fail('Não foi possível abrir a cópia local desta faixa.')
   if(!navigator.onLine){retry500(seq);return}
   if(triedDirect)return fail('O navegador não conseguiu decodificar o áudio desta faixa.')
@@ -571,6 +582,7 @@ async function begin(n,offset=0,fade=0){
  }
  d.ontimeupdate=()=>{
  if(seq!==serial||!isFinite(d.duration))return
+ if(!reported&&firstMs&&performance.now()-startedAt>=30000)reportQuality(false)
  if(active700&&Date.now()-(active700.saved||0)>10000){active700.saved=Date.now();mark700()}
  if(expired500())return
  if(!document.hidden&&!d.paused&&queue[n+1]&&!privateM&&d.duration-d.currentTime<=7&&d.duration>20&&announced1200!==seq){

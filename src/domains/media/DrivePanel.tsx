@@ -42,6 +42,7 @@ type Data = {
   overview150?:{counts:{kind:string;n:number;bytes:number;missing:number}[];music:{n:number;bytes:number;missing:number};report?:{at:number;ok:boolean}}
   self: string;
   daily?: { day: string; used: number; capacity: number }[];
+  quality?: { app:string; build:string; starts:number; startMs:number; stalls:number; waitMs:number; seeks:number; seekMs:number; recovered:number; failures:number; latest:string }[];
   samples40?: { device:string; label:string; firstMs:number; listMs:number; stalls:number; waitMs:number; stamp:number }[];
   faults?: { name: string; code: number; stamp: number }[];
   totals?: { titles: number; seconds: number; ends: number };
@@ -452,6 +453,19 @@ export default function DrivePanel({
                 {Math.round((d.totals?.seconds || 0) / 60)} min ·{" "}
                 {d.totals?.ends || 0} conclusões
               </p>
+              <section aria-label="Saúde dos aplicativos">
+                <h3>Saúde dos aplicativos</h3>
+                <p>Últimos 30 dias · primeiras amostras de cada reprodução. Sessões privadas ficam de fora.</p>
+                {!d.quality?.length && <p>Aguardando a primeira amostra do Music ou do Play.</p>}
+                {d.quality?.map(q => (
+                  <details key={q.app+q.build}>
+                    <summary>{q.app} · {q.build} · {q.starts ? (q.startMs/q.starts/1000).toLocaleString("pt-BR",{maximumFractionDigits:2})+" s para iniciar" : "sem início registrado"}</summary>
+                    <p>{q.starts} inícios · {q.stalls} interrupções · {(q.waitMs/1000).toFixed(1)} s de espera acumulada</p>
+                    {q.seeks>0 && <p>{q.seeks} saltos · média de {(q.seekMs/q.seeks/1000).toFixed(2)} s para retomar</p>}
+                    <p>{q.recovered} tentativas de recuperação · {q.failures} falhas registradas</p>
+                  </details>
+                ))}
+              </section>
               <details><summary>Fluidez por aparelho</summary>
                 <p>Última amostra por tela · primeiros 30 segundos ou até o fim de um curta. Sessões privadas ficam de fora.</p>
                 {!d.samples40?.length && <p>Aguardando reprodução.</p>}

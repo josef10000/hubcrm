@@ -348,7 +348,7 @@ function transport(video) {
   function commitSeek(){
     clearTimeout(seekTimer)
     if(previewTime!==null&&video.isConnected&&Number.isFinite(video.duration)){
-      video.currentTime=Math.min(video.duration,previewTime)
+      seekFluid(video,previewTime)
     }
     previewTime=null
   }
@@ -357,7 +357,7 @@ function transport(video) {
     previewTime=video.duration*slider.value/1000
     at.textContent=stamp(previewTime)
     clearTimeout(seekTimer)
-    seekTimer=setTimeout(commitSeek,160)
+    if(!slider.matches(":active"))seekTimer=setTimeout(commitSeek,100)
   }
   slider.onchange=commitSeek
   slider.onpointercancel=commitSeek
@@ -500,10 +500,7 @@ function enhance(video, item) {
     const a = e.target.dataset.action;
     try {
       if (a === "back10" || a === "forward10")
-        video.currentTime = Math.max(
-          0,
-          video.currentTime + (a === "back10" ? -10 : 10),
-        );
+        skipFluid(video,a==="back10"?-10:10);
       if (a === "cinema") document.body.classList.toggle("theater");
       if (a === "info") {
         stats = !stats;
@@ -1179,8 +1176,9 @@ function play(id,trigger) {
       if(!video.isConnected||video.paused||video.ended||video.error||!navigator.onLine||
         (!video.seeking&&video.readyState>=3)||Math.abs(video.currentTime-target)>.25)return
       seekRecovered=true
+      video.recoveriesFluid=(video.recoveriesFluid||0)+1
       reconnect32(target)
-    },9000)
+    },video.readyState<2 ? 4200 : 6500)
   }
   video.addEventListener('seeking',watchSeek)
   video.addEventListener('play',()=>{if(video.seeking)watchSeek()})
