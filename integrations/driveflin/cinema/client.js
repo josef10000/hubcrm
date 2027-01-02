@@ -1169,21 +1169,40 @@ function play(id,trigger) {
         if (t.language === opts(profile).lang) t.enabled = true;
   };
   let retried = 0;
-  let last32=0,retryTimer
+  let last32=0,retryTimer,seekTimer,seekRecovered=false
+  // Chromium can leave a superseded range pending without raising MediaError.
+  function watchSeek(){
+    clearTimeout(seekTimer)
+    if(video.paused||seekRecovered)return
+    const target=video.currentTime
+    seekTimer=setTimeout(()=>{
+      if(!video.isConnected||video.paused||video.ended||video.error||!navigator.onLine||
+        (!video.seeking&&video.readyState>=3)||Math.abs(video.currentTime-target)>.25)return
+      seekRecovered=true
+      reconnect32(target)
+    },9000)
+  }
+  video.addEventListener('seeking',watchSeek)
+  video.addEventListener('play',()=>{if(video.seeking)watchSeek()})
+  video.addEventListener('pause',()=>clearTimeout(seekTimer))
+  video.addEventListener('playing',()=>{
+    if(!video.seeking&&video.readyState>=3){clearTimeout(seekTimer);seekRecovered=false}
+  })
   const oldCleanup=cleanup
   const checkpoint=()=>{if(document.hidden&&video.currentTime>0)save()}
   document.addEventListener('visibilitychange',checkpoint)
   cleanup=()=>{
     clearTimeout(retryTimer)
+    clearTimeout(seekTimer)
     document.removeEventListener('visibilitychange',checkpoint)
     oldCleanup()
   }
   video.addEventListener("timeupdate",()=>{if(video.currentTime>0)last32=video.currentTime})
-  function reconnect32(){
+  function reconnect32(target){
     if(!video.isConnected)return
     clearTimeout(retryTimer)
     $("#videoError").textContent=""
-    seek6=last32||item.position||0
+    seek6=target??(last32||item.position||0)
     video.load()
     video.play().catch(()=>{})
   }

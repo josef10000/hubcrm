@@ -522,11 +522,18 @@ function sound930(v, item) {
     waiting = true;
     if (canStart && !v.seeking) stop(); // Re-anchor once when video actually resumes.
   });
+  let seekWarm
   on("seeking", () => {
+    clearTimeout(seekWarm)
+    // Overlap the audio and video requests only after the scrub settles.
+    seekWarm=setTimeout(()=>{
+      if(!signal.aborted && v.seeking && active && !job && (!v.paused || held)) restart()
+    },180)
     waiting = true;
     stop();
   });
   on("seeked", () => {
+    clearTimeout(seekWarm)
     waiting = false;
     if (active && !job && (!v.paused || held)) restart();
     if (!v.paused)
@@ -569,6 +576,7 @@ function sound930(v, item) {
   const before = cleanup;
   cleanup = () => {
     clearInterval(watch);
+    clearTimeout(seekWarm);
     life.abort();
     auxInput?.dispose();
     clearTimeout(timeout);
