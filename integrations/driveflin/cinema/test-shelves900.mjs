@@ -60,6 +60,13 @@ try {
     await p.goto(process.env.PLAY_URL || "http://localhost:8802/");
     await p.waitForSelector(".hero");
     assert.equal(await p.locator('[data-rail="Em cartaz"] article').count(), 2);
+    await p.locator('nav [data-action=hub12]:visible').first().click()
+    const exploreMenu=p.locator('dialog.explore500[open]')
+    await exploreMenu.waitFor()
+    assert.equal(await exploreMenu.locator('[data-action=liked]').count(),1)
+    assert.equal(await exploreMenu.locator('[data-action=world25],[data-action=blind12],[data-action=lab40]').count(),0)
+    assert.equal(await p.locator('[data-action=room900]:visible').count(),1)
+    await p.keyboard.press("Escape")
     const poster = await p.locator('[data-rail="Em cartaz"] article').first().boundingBox();
     assert(poster.width <= (width < 760 ? 156 : 210));
     const second = await p.locator('[data-rail="Em cartaz"] article').nth(1).boundingBox();

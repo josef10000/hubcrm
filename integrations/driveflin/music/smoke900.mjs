@@ -14,14 +14,13 @@ await p.route(music+'/cinema/**',r=>{
  let obj={}
  if(r.request().url().endsWith('/me'))obj={profiles:[{name:'Demo',id:'demo'}],active:'demo',owner:false}
  if(b.action==='library')obj={rows:[{id:'1',title:'Faixa teste',artist:'Demo',album:'Noite',duration:175,genre:'ambient'}],report:{at:Date.now()},state:[]}
- if(b.action==='karaoke300')obj=Object.assign(data,b.changes)
  return r.fulfill({json:obj})
 })
 await p.goto(music+'/?build=1200')
 await p.waitForFunction(()=>navigator.serviceWorker.controller&&profile?.id==='demo')
 const manifest=await p.evaluate(async()=>(await fetch('/music.webmanifest')).json())
 assert.equal(manifest.share_target.method,'POST')
-assert(manifest.shortcuts.some(s=>s.name==='Karaokê'))
+assert(!manifest.shortcuts.some(s=>s.name==='Karaokê'))
 for(const width of [390,1280]){
  await p.setViewportSize({width,height:844})
  await p.click('#who')
@@ -37,7 +36,7 @@ for(const width of [390,1280]){
 }
 await p.context().setOffline(true)
 await p.reload()
-assert.equal(await p.evaluate(async()=>await caches.has('symples-music-shell-2000.0-connect')),true)
+assert.equal(await p.evaluate(async()=>(await caches.keys()).some(k=>k.startsWith('symples-music-shell-'))),true)
 assert.deepEqual(errors,[])
 console.log('PASS installed shell, profile controls, share target, offline reload')
 }finally{await browser.close()}

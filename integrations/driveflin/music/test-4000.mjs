@@ -90,13 +90,12 @@ try{
   if(read700('queues4000')[0].ids.length!==240)throw Error('archive')
   navigate('search');search4000('Aparência')
   if(!document.querySelector('#links4000 [data-a=theme50]'))throw Error('search')
-  view='karaoke200';main.innerHTML='<div id="panel300"></div>'
-  k300={tab:'room',id:profile.id,data:{preferences:{}},rows:[]}
-  await room300(k300,'create',null)
-  if(!k300.host.shadowRoot.querySelector('#create'))throw Error('karaoke')
-  k300.dispose()
+  if(document.querySelector('[data-a=karaoke200],[data-a=k300]'))throw Error('Retired shortcut')
  })
- assert.equal(rooms,1)
+ assert.equal(rooms,0)
+ assert(!files['/music-room4000.js'])
+ assert(!/karaok/i.test(files['/music.webmanifest'][0]))
+ assert(!/symples-karaoke|installRoom300/.test(routes))
  assert.deepEqual(errors,[])
- console.log('PASS lightweight PWA/mobile, preferences, queues, search, karaoke'+(process.env.WEBKIT_TEST?'':', WebGL desktop'))
+ console.log('PASS lightweight PWA/mobile, preferences, queues, search, retired karaoke'+(process.env.WEBKIT_TEST?'':', WebGL desktop'))
 }finally{await browser.close()}

@@ -413,8 +413,6 @@ async function openPassport(){
    const a=el('a',links,label);a.href=music===(app==='music')?'/':'https://hubsymples-'+domain+'.vercel.app/'
    if(music===(app==='music')){a.onclick=e=>{e.preventDefault();d.close()}}
   }
-  if(music)button(links,'Karaokê',()=>{d.close();go300('home')})
-  else if(data.apps.includes('music'))el('a',links,'Karaokê').href='https://hubsymples-music.vercel.app/#karaoke=home'
   if(!data.child){
    const edit=group('Editar perfil compartilhado')
    edit.open=!data.revision
@@ -562,7 +560,7 @@ async function bridgeRequest(body){
 let triedBridge=false
 async function bridgeStart(){
  const peer=bridgePeer()
- if(!peer||triedBridge||!navigator.onLine||location.hash&&!/^#karaoke=home$/.test(location.hash))return false
+ if(!peer||triedBridge||!navigator.onLine||location.hash)return false
  triedBridge=true
  try{
   const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
@@ -587,7 +585,6 @@ async function bridgeArrival(){
  try{
   const state=JSON.parse(sessionStorage.getItem('symples-transfer'))
   sessionStorage.removeItem('symples-transfer')
-  if(state?.hash==='#karaoke=home')history.replaceState(null,'','/'+state.hash)
   if(match[2]!=='none'&&state&&Date.now()-state.at<90000)await bridgeRequest({task:'redeem',secret:match[2],verifier:state.verifier})
  }catch{}
  return false

@@ -2,7 +2,6 @@ const nav50=[
  ['home','Início','M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
  ['search','Buscar','M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6'],
  ['all','Biblioteca','M4 4v16M9 4v16M14 5l6 14'],
- ['karaoke200','Karaokê','M9 5a3 3 0 016 0v6a3 3 0 01-6 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6'],
  ['new50','Criar','M12 3v18M3 12h18']]
 function navigation50(){
  return nav50.map(([a,label,path])=>'<button data-a="'+a+'"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"><path d="'+path+'"/></svg>'+label+'</button>').join('')
@@ -54,7 +53,6 @@ function socialIcon6000(key){
  const paths={
   mix2000:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   together6000:'M5 8a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M2 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1',
-  karaoke200:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v3m-3 0h6',
   room1200:'M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
   blend50:'M2 6h3c6 0 8 12 14 12h3m-3-3 3 3-3 3M2 18h3q2 0 4-2m6-8q2-2 4-2h3m-3-3 3 3-3 3',
   connect50:'M11 16H3V4h17v3M7 20h4M9 16v4M15 10h7v11h-7Z',
@@ -67,7 +65,6 @@ function homeButton6000(action,label){
 }
 function togetherPanel6000(){
  const items=[
-  ['karaoke200','Karaokê','Crie uma sala ou entre para cantar'],
   ['room1200','Sala e convites','Convide amigos para ouvir com você'],
   ['blend50','Mix em dupla','Misture os gostos de dois perfis'],
   ['connect50','Connect','Controle a música em outro aparelho']
@@ -273,7 +270,6 @@ async function action50(a,v,b,t){
  case 'card50':card50(JSON.parse(v));break
  case 'rule50':{const r=state.rules50[+v];close();main.innerHTML='<h1>'+esc(r.name)+'</h1><p>'+esc(r.query)+'</p>'+row(btn('play','Ouvir',0,'hot')+btn('deleteRule50','Remover regra',v))+list(find50(r.query));break}
  case 'deleteRule50':if(confirm('Remover esta regra?')){await persist('rules50',state.rules50.filter((_,i)=>i!==+v));navigate('lists')}break
- case 'karaoke200':go300();break
  case 'dj50':auto2();break
  case 'blend50':{
  const {shared}=await call('blend50')
@@ -710,7 +706,7 @@ function panel75(d,parent){
   if(d.matches('.actions75')){
    const discover=document.createElement('details')
    discover.innerHTML='<summary>Explorar e compartilhar</summary>'
-   for(const el of r.querySelectorAll('[data-a=station50],[data-a=k300],[data-a=addParty30],a'))discover.append(el)
+   for(const el of r.querySelectorAll('[data-a=station50],[data-a=addParty30],a'))discover.append(el)
    if(discover.children.length>1)r.after(discover)
    title.textContent='Faixa'
   }
@@ -727,7 +723,6 @@ function studio75(){
   ['colors75','record','Explorar por cor'],
   ['lab95','clock','Viagens e décadas'],
   ['room1200','room','Ouvir juntos','Sala e controle remoto'],
-  ...(onlineMode?[['k300','record','Meu palco','Karaokê','stats']]:[]),
   ['local75','mix','Mix da casa'],
   ...(onlineMode?[['party30','room','Fila da casa']]:[]),
   ['tools120','device','Modos de reprodução'],
@@ -930,7 +925,6 @@ function create95(){
  ['create','playlist','Playlist','Escolha as músicas e crie uma capa.'],
  ['smart50','smart','Playlist inteligente','Use regras para atualizar a seleção.']
  ],'pair95')+block95([
- ['karaoke200','record','Karaokê','Crie uma sala ou entre com um código.'],
  ['dj50','record','Sessão DJ','Combine faixas com transições.'],
  ['blend50','mix','Mix em dupla','Misture dois gostos musicais.'],
  ['import','file','Importar M3U','Traga uma lista de outro player.']
@@ -1204,7 +1198,6 @@ function page95(a,v){
  if(count)count.textContent=keys.filter(k=>new URL(k.url).pathname.startsWith('/_blob/')).length
  }).catch(()=>{})
  rail95()
- if(a==='karaoke200'){render300(v);return true}
  if(!['profile95','edit95','build95','custom95','storage95','lab95'].includes(a))return false
  document.body.classList.remove('immersive60')
  main.innerHTML=btn('back95','‹  Voltar','','back95')
@@ -2323,7 +2316,7 @@ function keys2000(){
  }
 }
 document.addEventListener('keydown',e=>{
- if(!current||!profile||privateM||e.repeat||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable||e.target.closest('input,select,textarea,button,a,[role="button"],.k300')||$('dialog[open]')||!/^Key[A-Z]$/.test(e.code))return
+ if(!current||!profile||privateM||e.repeat||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.isContentEditable||e.target.closest('input,select,textarea,button,a,[role="button"]')||$('dialog[open]')||!/^Key[A-Z]$/.test(e.code))return
  const keys=read700('keys')
  if(!keys)return
  const action=Object.keys(keys).find(k=>keys[k]===e.key.toLowerCase())
@@ -3196,14 +3189,14 @@ function watch900(reg){
  })
 }
 function update900(reg){
- if(!audio.paused||pocket500.intent||view==='karaoke200'||document.querySelector('dialog.stage[open]'))return toast('Atualização pronta. Feche o app após a sessão para aplicar.')
+ if(!audio.paused||pocket500.intent||document.querySelector('dialog.stage[open]'))return toast('Atualização pronta. Feche o app após a sessão para aplicar.')
  rememberTab900();remember75()
  const next=reg.waiting
  if(!next)return
  const timer=setTimeout(()=>toast('Feche as outras janelas do Music para atualizar.'),4000)
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
  clearTimeout(timer)
- if(audio.paused&&!pocket500.intent&&view!=='karaoke200')location.reload()
+ if(audio.paused&&!pocket500.intent)location.reload()
  },{once:true})
  next.postMessage('activate153')
 }
@@ -3260,11 +3253,6 @@ async function action900(a,v,b){
  if(!items.length)return toast('Escolha favoritas ou marque uma playlist para manter offline.')
  return vault(items[0],items)}
  case 'wake900':return wake900()
- case 'send900':{
- const url=new URL('/',location.origin);url.hash='karaoke=home'
- if(navigator.share)await navigator.share({url:url.href,title:'Symples Karaokê'}).catch(()=>{})
- else{await navigator.clipboard.writeText(url.href);toast('Link copiado.')}
- break}
  }
 }
 function releaseScreen900(){
@@ -3275,10 +3263,10 @@ async function wake900(restore=false){
  if(screen900&&!restore){releaseScreen900();return toast('Bloqueio automático restaurado.')}
  try{
  const lock=await navigator.wakeLock.request('screen')
- if(view!=='karaoke200'){await lock.release();return}
+ if(!document.querySelector('dialog.bed2250[open]')){await lock.release();return}
  screen900=lock;document.body.classList.add('awake900')
  lock.addEventListener('release',()=>{if(screen900===lock)screen900=null})
- if(!restore)toast('Tela ativa enquanto o Karaokê estiver visível.')
+ if(!restore)toast('Tela ativa no modo Cabeceira.')
  }catch{releaseScreen900();toast('Este aparelho não permitiu manter a tela ativa.')}
 }
 function receiveShare900(token){
@@ -3290,23 +3278,13 @@ function receiveShare900(token){
  clearTimeout(timer);ch.port1.close()
  if(owner!==profile?.id)return
  const data=e.data
- if(!data)return toast('Arquivo ou link inválido ou expirado.')
+ if(!data)return toast('Arquivo inválido ou expirado.')
  if(data.file){
  const src=URL.createObjectURL(data.file)
  const d=modal('<h2>Ouvir neste aparelho</h2><p>'+esc(data.file.name)+'</p><audio controls preload="metadata" style="width:100%"></audio><small>Arquivo temporário. Não será enviado ao servidor.</small>')
  const player=d.querySelector('audio');player.src=src;player.onplay=pause500
  d.addEventListener('close',()=>{player.pause();URL.revokeObjectURL(src)},{once:true})
  return
- }
- let url
- try{url=new URL(data.link)}catch{}
- if(!url||url.protocol!=='https:'||!['youtu.be','youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname))return toast('Compartilhe um vídeo do YouTube.')
- const d=modal('<h2>Salvar no Karaokê</h2><p>'+esc(url.href)+'</p>'+field('title','Nome da música',data.title||'')+'<button class="hot">Salvar no repertório</button>')
- d.querySelector('.hot').onclick=async ev=>{
- const title=d.querySelector('input').value.trim().slice(0,100)
- if(!title)return toast('Digite o nome da música.')
- const b=ev.currentTarget;b.disabled=true
- try{const k=await init300();await book300(k,'mySave',{link:url.href,title});go300('songs')}catch(err){toast(err.message)}finally{b.disabled=false}
  }
  }
  navigator.serviceWorker?.controller?.postMessage({take900:token},[ch.port2])
@@ -3326,7 +3304,7 @@ function ready900(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){rememberTab900();if(current&&!audio.paused)checkpoint();return}
- if(view==='karaoke200'&&!screen900&&document.body.classList.contains('awake900'))wake900(true)
+ if(document.querySelector('dialog.bed2250[open]')&&!screen900&&document.body.classList.contains('awake900'))wake900(true)
  if(current&&Number.isFinite(audio.duration))audio.ontimeupdate?.()
 })
 window.addEventListener('online',()=>{if(profile&&onlineMode){island600('Conexão recuperada');auto900()}})
@@ -3345,7 +3323,6 @@ if('launchQueue'in window)window.launchQueue.setConsumer(({targetURL})=>{
  const route=new URLSearchParams(url.hash.slice(1)),dest=route.get('music')
  if(route.has('listen')){location.hash=url.hash;location.reload();return}
  if(route.has('take900'))receiveShare900(route.get('take900'))
- else if(route.has('karaoke')&&typeof go300==='function')go300('home')
  else if(dest==='receive')act('connect50','',null)
  else if(dest==='resume'){if(current)stage();else act('resume75','',null)}
  else if(['storage95','likes','search'].includes(dest))navigate(dest)
@@ -3772,11 +3749,11 @@ function stage2250(d){
  const bed=document.createElement('button')
  bed.textContent='Cabeceira'
  const show=on=>{
-  d.classList.toggle('bed2250',on)
+  d.classList.toggle('bed2250',on);if(!on)releaseScreen900()
   bed.setAttribute('aria-pressed',String(on))
   if(on){box.open=false;tick();d.scrollTop=0}
  }
- bed.onclick=()=>show(true)
+ bed.onclick=()=>show(true);d.addEventListener('close',releaseScreen900,{once:true})
  clock.onclick=()=>show(false)
  clock.title='Voltar ao player';clock.setAttribute('aria-label','Voltar ao player')
  clock.tabIndex=0;clock.setAttribute('role','button')
@@ -4109,7 +4086,7 @@ function organize3000(d){
  toggle.textContent=d.classList.contains('vinyl')?'Personalizar toca-discos':'Mais ajustes';toggle.setAttribute('aria-expanded','false')
  toggle.onclick=()=>{more.hidden=!more.hidden;toggle.setAttribute('aria-expanded',String(!more.hidden))}
  const primary=box.querySelector('.row')
- more.append(primary.querySelector('[data-a=notes75]'),primary.querySelector('[data-a=k300]'))
+ more.append(primary.querySelector('[data-a=notes75]'))
  for(const el of [...box.children])if(el!==primary&&!el.matches('summary,.bedButton3000'))more.append(el)
  if(d.classList.contains('vinyl'))panel5000(d,more)
  if(d.classList.contains('vinyl'))more.insertAdjacentHTML('afterbegin',row(btn('disc95','Cor do vinil')+btn('controls30','Som e reprodução')))
@@ -4172,7 +4149,7 @@ function mount4000(d){
  },{once:true})
  void check()
 }
-const links4000={likes:'Favoritas',recent:'Histórico',offline:'Baixados',lists:'Playlists',radio:'Rádio',records:'Álbuns',studio75:'Experiências',dna:'DNA musical',stories4000:'Retrospectivas',theme50:'Aparência',controls:'Som e reprodução',device900:'Downloads e armazenamento',connect50:'Symples Connect',health1200:'Diagnóstico',timer3000:'Temporizador',mix2000:'Sessão sob medida',room1200:'Ouvir juntos',karaoke200:'Karaokê',report2000:'Saúde da biblioteca'}
+const links4000={likes:'Favoritas',recent:'Histórico',offline:'Baixados',lists:'Playlists',radio:'Rádio',records:'Álbuns',studio75:'Experiências',dna:'DNA musical',stories4000:'Retrospectivas',theme50:'Aparência',controls:'Som e reprodução',device900:'Downloads e armazenamento',connect50:'Symples Connect',health1200:'Diagnóstico',timer3000:'Temporizador',mix2000:'Sessão sob medida',room1200:'Ouvir juntos',report2000:'Saúde da biblioteca'}
 function savedForLaterBR(){
  const saved=read700('chartBR')
  if(!Array.isArray(saved)||!saved.length)return

@@ -632,43 +632,9 @@ dialog.room152 .verses151 button{transition:color 60ms linear}dialog.room152 .ve
  nav .rail95 summary{cursor:pointer}
 }
 
-/* Music • Karaokê */
-.k300{max-width:1300px;margin:0 auto;padding:16px 0 56px}
-.k300 .khead,.ksection,.find300,.ktabs{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.khead .avatar95{width:54px;height:54px;font-size:22px;flex:none}
-.khead h1{font-size:clamp(26px,3vw,38px);margin:0;line-height:1.2}
-.k300 small,.k300 label{display:block;color:var(--muted);margin:4px 0}
-.ktabs{margin:20px 0;gap:6px}
-.ktabs button,.k300 button{padding:10px 14px;font-size:14px;min-height:42px}
-.ktabs button:not(.hot){background:#ffffff0c}
-.hero300{position:relative;isolation:isolate;overflow:hidden;padding:clamp(24px,4vw,60px);border-radius:26px;background:linear-gradient(110deg,#30152e,#793447 74%,#e76a54);color:#fff}
-.hero300:before{content:"";position:absolute;inset:-65% -22% -70% 42%;background:repeating-radial-gradient(ellipse,#ffffff30 1px,transparent 2px,transparent 10px);transform:rotate(-32deg);z-index:-1;mask-image:linear-gradient(to left,black,transparent)}
-.hero300 h2{font-size:clamp(30px,4.2vw,70px);letter-spacing:-.055em;line-height:1;margin:14px 0;max-width:16ch}
-.hero300 small,.hero300 a{color:white;letter-spacing:.08em}
-.hero300 button:not(.hot){background:#231423;color:white}
-.ksection{justify-content:space-between;margin:20px 0}
-.k300 article{min-width:0;border-radius:17px;background:#ffffff08;padding:14px;overflow-wrap:anywhere}
-.k300 article.ksection{margin:8px 0}
-.tiles300,.metrics300{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:14px;margin-bottom:18px}
-.tiles300 img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:10px}
-.tiles300 article{display:flex;flex-direction:column;align-items:stretch}
-.tiles300 .row{margin-top:auto;flex-wrap:wrap;gap:5px}
-.tiles300 button{font-size:13px;padding:9px}
-.metrics300 b{font-size:22px}
-.find300 input{flex:1;min-width:min(250px,100%)}
-#event300{max-width:520px;display:grid;gap:12px}
-#event300 input,#event300 select{display:block;width:100%;margin-top:6px;min-height:46px}
-#return300{position:fixed;z-index:15;right:4vw;bottom:calc(13px + env(safe-area-inset-bottom));max-width:82vw}
-body:has(footer:not([hidden])) #return300{bottom:120px}
-#return300 button{white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden;background:#472036;color:#ffd5c9;border:1px solid #f97b785e;box-shadow:0 4px 24px #0005}
-dialog.practice300{width:min(920px,96vw);max-width:96vw}
 @media(max-width:1099px){
- header nav:not([hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}
+ header nav:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
  header nav>button[data-a]{min-width:0;padding-inline:0;font-size:clamp(10px,2.65vw,12px)}
- #return300{bottom:calc(82px + env(safe-area-inset-bottom))}
- body:has(footer:not([hidden])) #return300{bottom:calc(160px + env(safe-area-inset-bottom))}
- .k300{padding-top:4px}.ktabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
- .ktabs button{padding:8px 2px;font-size:clamp(11px,2.75vw,13px);min-width:0}
 }
 
 dialog.ask400[open]{display:block;width:min(430px,94vw);height:auto;margin:auto;padding:24px;background:#19191f;border:1px solid #ffffff19;border-radius:22px;color:white}
@@ -703,25 +669,17 @@ dialog.ask400[open]{margin:auto auto 0;width:100%;padding:24px 20px calc(24px + 
 .loop400{padding:16px 0;margin-top:12px;border-top:1px solid #ffffff18}
 .loop400 div,.sub400{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}
 .loop400 select,.stage .extras60 select{background:#27272e;color:white;border:1px solid #ffffff29;border-radius:14px;padding:10px;min-height:44px}
-.k300 .ktabs{display:flex;margin:18px 0 4px;padding:4px;border-radius:24px;background:#ffffff0a;width:min(100%,440px)}
-.k300 .ktabs button{flex:1;font-weight:650;background:transparent;min-height:44px;font-size:14px}
-.k300 .ktabs button.hot{color:#16151b;background:#fff}
-.k300 .sub400{margin:0 0 18px;gap:2px}
-.k300 .sub400 button{background:transparent;padding:6px 10px;color:#c6c3cc;min-height:44px}
-.k300 .sub400 .chosen400{color:#ff9b87;background:#ff947414}
 @media(max-width:780px){
 .room152.art400 .deck60{margin:auto!important;align-self:center;transform:none!important}
 dialog.stage.room152.art400 .deck60 .jacket60 .cover{margin:0 auto!important;transform:none!important;max-width:100%;display:grid;place-items:center}
 .room152.art400 .tabs152 button[aria-pressed=false]{background:#ffffff0c;color:white}
 .room152.art400 .tabs152 button[aria-pressed=true]{background:white;color:#17171a}
-.k300 .sub400{justify-content:space-between}
-.k300 .sub400 button{padding:6px 4px;font-size:clamp(12px,3.5vw,14px)}
 }
 @media(max-width:780px){
 dialog.stage.room152.art400 .deck60{width:min(72vw,36dvh);flex:none}
 dialog.stage.room152.art400 .deck60 .jacket60 .cover{height:100%!important;max-height:none!important;object-fit:cover}
 }
-body[data-theme=oled],body[data-theme=oled] :is(.feature50,.bio95,.choices95,.right152,.identity152,.k300 .hero300,dialog[open]),body[data-theme=oled]:not(.compact95) nav:not([hidden]){background:#000;box-shadow:inset 0 0 0 1px #ffffff21}
+body[data-theme=oled],body[data-theme=oled] :is(.feature50,.bio95,.choices95,.right152,.identity152,dialog[open]),body[data-theme=oled]:not(.compact95) nav:not([hidden]){background:#000;box-shadow:inset 0 0 0 1px #ffffff21}
 body[data-theme=contrast]{--personal:#ffcc66!important;--accent:#ffcc66!important;--muted:#fff;background:#060610;color:white}
 body[data-theme=contrast] :is(.choices95,.feature50,.bio95,button,.hero300,.right152){outline:1px solid #ffffff68;outline-offset:-1px}
 body[data-theme=contrast] :is(small,.song span,.bio95 p){color:white}
@@ -813,7 +771,6 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
 .home50 .feature50 .row button[data-a=flow]:before{content:"";width:15px;height:15px;background:currentColor}
 .home50 .feature50 [data-a=flow]:before{clip-path:polygon(24% 6%,94% 50%,24% 94%)}
 .home50 .feature50 [data-a=dj50]:before{clip-path:polygon(0 23%,28% 23%,28% 9%,40% 9%,40% 23%,100% 23%,100% 34%,40% 34%,40% 49%,28% 49%,28% 34%,0 34%,0 66%,60% 66%,60% 52%,72% 52%,72% 66%,100% 66%,100% 77%,72% 77%,72% 91%,60% 91%,60% 77%,0 77%)}
-.home50 .feature50 [data-a=karaoke200]:before{mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='7' width='6' height='12' rx='3'/%3E%3Cpath d='M4 8a6 6 0 0 0 12 0M10 14v5M6 19h8' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
 .home50 .feature50 .row .hot,#transport .hot{background:white;color:#111114}
 .home50 .duration503{font-size:12px;font-variant-numeric:tabular-nums;color:#ccc9d1}
 .home50 .heading50 h2{font-size:clamp(18px,1.55vw,25px);letter-spacing:-.045em;margin:0}
@@ -843,7 +800,7 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
  body:has(.home50) header nav:not([hidden]){position:static;width:auto;display:flex;flex-flow:row;justify-content:flex-end;gap:2px;flex:1;padding:0;background:none}
  body:has(.home50) header nav>button[data-a]{font-size:0;gap:0;width:39px;height:39px;padding:0;background:transparent;color:#dddde2;margin:0;display:grid;place-items:center;border-radius:50%}
  body:has(.home50) header nav>button[data-a]:hover{background:#ffffff17}
- body:has(.home50) header nav>button[data-a=home],body:has(.home50 .feature50:not([hidden]) [data-a=karaoke200]) header nav>button[data-a=karaoke200]{display:none}
+ body:has(.home50) header nav>button[data-a=home]{display:none}
 }
 @media(min-width:960px){
  body:has(.home50) header .brand{font-size:19px;gap:5px}
@@ -881,7 +838,6 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
 }
 @media(max-width:959px){
  .filters503 button{padding:8px 12px;font-size:12px}
- .home50 .feature50 .row [data-a=karaoke200]{display:none}
  .home50 .feature50 .row button{padding:9px 11px;font-size:12px;gap:5px}
  .home50 .quick50>.album600>button[data-a=album30]>span{font-size:12px}
  .home50 .quick50 small{font-size:11px}
@@ -920,7 +876,6 @@ body:has(.home50) #who[data-initial]:before{content:attr(data-initial);width:30p
  body.compact95 header nav>button[data-a]{padding:0;justify-content:center;align-self:center;width:44px;height:44px;border-radius:50%;background:none;color:#dddde5;gap:0}
  body.compact95 header nav>button[data-a]:is(:hover,[aria-current=true]){background:#ffffff19;color:white}
  body.compact95 header nav>button svg{width:19px;height:19px}
- body:not(.compact95) .feature50 .row [data-a=karaoke200]{display:none}
  body:has(header nav:not([hidden]))>footer:not([hidden]){left:calc(var(--side95,220px) + 14px)}
  body:not(.compact95)>footer #transport .expand503{display:none}
  body:not(.compact95) header nav .rail95{min-width:0}
@@ -979,14 +934,7 @@ dialog.stage .choice2000{display:inline-block;max-width:100%;margin:8px;text-ali
 dialog.stage.room152 .verses151 button{font-size:calc(1em * var(--text2000,1))}
 dialog.stage.room152.contrast2000 .verses151 button{color:#ecebf1}
 dialog.stage.room152.contrast2000 .verses151 button[aria-current]{background:#fff;color:#111;text-shadow:none}
-.k300 .draw2000{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:12px}
-.k300 .draw2000 button{background:linear-gradient(120deg,#713e38,#493254);padding-inline:18px;color:white}
-.k300 .draw2000 small{color:#bab9c3}
-.k300 .tiles300 article{border-radius:16px;border:1px solid #ffffff12;background:linear-gradient(155deg,#ffffff09,transparent)}
-.k300 .tiles300 article img{border-radius:11px}
 @media(max-width:580px){
- .k300 :is(.sub400,.ktabs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:start;scroll-snap-type:x proximity}
- .k300 :is(.sub400,.ktabs) button{flex:none;scroll-snap-align:start;white-space:nowrap}
  .mix2000 .row button{font-size:.83rem}
 }
 /* Continuous home backdrop even when the browser lacks the transparency media query. */
@@ -1227,7 +1175,6 @@ body:is(.eco600,.hidden600) :is(.sleeve50,.live600,.deck60,.album600) *,body:is(
 #return900 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body:has(#return300) #return900,body.typing900 :is(footer,#return900,nav){display:none!important}
 .awake900 [data-a=wake900]{background:var(--accent,#ff826e);color:#151415}
-.k300 .khead{flex-wrap:wrap}
 @media(display-mode:standalone){
  html,body{overscroll-behavior-y:none;background-color:#0c0c10}
  header{padding-top:max(6px,env(safe-area-inset-top))}
@@ -1432,53 +1379,6 @@ dialog.socialPanel .head75{padding-top:16px}
  .home50 .feature50 .row button svg{width:15px}
 }
 
-.k300 .stageTop {
-  container-type:inline-size;margin-bottom:20px;
-  background:radial-gradient(ellipse 60% 110% at 0 0,#fb745914,transparent),linear-gradient(100deg,#ffffff06,transparent);
-  border-bottom:1px solid #ffffff15;border-radius:18px 18px 0 0;
-}
-.k300 .stageTop .khead {padding:18px 16px 14px;flex-wrap:nowrap;gap:12px}
-.stageTop .stageIdentity {min-width:0;flex:1}
-.stageTop .stageIdentity small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#c1b9bd;font-size:13px;font-weight:500}
-.stageIdentity small span {color:#ff947b;margin-inline:3px}
-.stageTop .khead h1 {font-size:clamp(24px,3cqi,32px);letter-spacing:-.045em;line-height:1.12;margin:3px 0 0}
-.stageTop .khead .avatar95 {width:46px;height:46px;font-size:19px;background:linear-gradient(135deg,#ffd2ba,#ff8876);color:#381820}
-.stageTools,.stageNav,.stageNav>div {display:flex;align-items:center;gap:6px}
-.k300 .stageTop button {
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  border:0;background:transparent;color:#bcbac4;min-height:44px;
-  padding:0 12px;border-radius:12px;font-size:14px;font-weight:550;white-space:nowrap;
-  transition:background .18s,color .18s;
-}
-.stageTop button svg,.stageTop button span {pointer-events:none}
-.stageTop button svg {flex:none;display:block;fill:none;stroke:currentColor}
-.k300 .stageTools button {background:#ffffff09;border:1px solid #ffffff10;color:#eeeaf0;font-size:13px}
-.k300 .stageTop button:hover {background:#ffffff0d;color:white}
-.k300 .stageTop button:focus-visible {outline:2px solid #ffa58e;outline-offset:-2px}
-.stageNav {padding:0 10px 10px;gap:14px}
-.stageNav>div+div {border-left:1px solid #ffffff18;padding-left:14px;gap:0}
-.k300 .stageNav button[aria-current],.awake900 .k300 .stageTools [data-a=wake900] {background:#ff856720;color:#ffa88f}
-@container (max-width:850px) {
-  .stageNav {display:grid;gap:4px;padding:0 5px 4px}
-  .stageNav>div {justify-content:space-evenly;gap:2px}
-  .stageNav>div:first-child {background:#ffffff06;border-radius:14px;padding:3px}
-  .stageNav>div:first-child button {flex:1}
-  .stageNav>div+div {border:0;padding:0}
-  .k300 .stageNav button {padding:0 6px;font-size:13px}
-}
-@container (max-width:525px) {
-  .k300 .stageTop .khead {padding:14px 8px;gap:9px}
-  .stageTools button span {display:none}
-  .k300 .stageTools button {width:44px;padding:0;border-radius:50%}
-  .stageTop .khead .avatar95 {width:40px;height:40px}
-  .stageTop .stageIdentity small {font-size:12px}
-  .k300 .stageNav button {padding:0 4px;font-size:clamp(12px,3.6cqi,14px);gap:5px}
-  .stageNav button svg {width:16px}
-}
-@container (max-width:345px) {
-  .stageNav button svg {display:none}
-  .stageNav {padding-inline:0}
-}
 
 /* Music home */
 main .home50 {container-type:inline-size}

@@ -1,4 +1,4 @@
-const version='symples-music-shell-6500.2-recovery'
+const version='symples-music-shell-6500.3-focus'
 const shell1200=['/','/music.js','/music.css','/icon.svg','/music.webmanifest','/music180.png?v=60','/music192.png?v=60','/music512.png?v=60','/music1024.png?v=60']
 // Reuse the handle for parallel CSS, JS and icon requests in this worker.
 let shellHandle2500
@@ -67,12 +67,11 @@ async function receive900(request){
  try{
   if(Number(request.headers.get('content-length'))>71000000)throw Error()
   const data=await request.formData(),file=data.get('audio')
-  const link=((data.get('url')||'')+' '+(data.get('text')||'')).match(/https:\/\/[^\s]+/)?.[0]?.slice(0,1024)
   if(file&&(!/^audio\/(mpeg|mp4|ogg|flac|wav)$/.test(file.type)||file.size>70000000))throw Error()
-  if(!file&&!link)throw Error()
+  if(!file)throw Error()
   const token=crypto.randomUUID()
   inbox900.clear()
-  inbox900.set(token,{file,link,title:String(data.get('title')||'').slice(0,100),until:Date.now()+60000})
+  inbox900.set(token,{file,until:Date.now()+60000})
   setTimeout(()=>inbox900.delete(token),60000)
   target.hash='take900='+token
  }catch{target.hash='take900=invalid'}

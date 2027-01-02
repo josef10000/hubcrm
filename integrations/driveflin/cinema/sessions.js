@@ -439,11 +439,11 @@ function icon251(name){
 }
 function menu251(personal){
  const groups=personal?[
- ['Seu cinema',[['mem32','Meu tempo de cinema','time'],['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],['recap251','Retrospectiva','star'],['club17','Clube Symples','film'],['album25','Festivais e memórias','folder']]],
  ['Seu perfil',[['visitor40','Sessão de convidado','user'],...(me.owner?[['id402','Convites','user'],['health40','Saúde da biblioteca','film']]:[]),['identity32','Visual do Play','star'],['prefs','Preferências','tune'],['backup251','Cópias e restauração','folder'],['profiles','Trocar ou editar perfil','user'],...(navigator.standalone||matchMedia('(display-mode: standalone)').matches?[]:[install?['install','Instalar aplicativo','tv']:['help12','Como instalar','tv']]),['exit','Sair deste aparelho','exit']]]
  ]:[
- ['Escolher um título',[['explore','Gêneros e coleções','film'],['pick32','Por clima','heart'],['world25','Por país','compass'],['lab40','Descobertas do acervo','star'],...(profile.kids?[]:[['discover','Buscar fora do acervo','search'],['wish2000','Quero assistir','heart']])]],
- ['Sessões',[['room900','Controle e sala','film'],['discover900','Escolher agora','calendar'],['agenda251','Minha agenda','calendar'],['studio9','Listas e sessões','folder'],['blind12','Cinema às cegas','compass'],['roulette','Em família','heart'],['ambient','Cinema particular','star'],['wish','Pedidos','folder']]]
+ ...(matchMedia('(max-width:970px)').matches?[['Navegar',[['home','Início','film'],['movies','Filmes','film'],['series','Séries','tv'],['tv','TV','tv'],['room900','Controle e sala','user']]]]:[]),
+ ['Catálogo',[['explore','Gêneros e coleções','film'],['discover900','Escolher por tempo ou clima','calendar'],...(profile.kids?[]:[['discover','Buscar fora do acervo','search']])]],
+ ['Biblioteca',[['liked','Minha lista','heart'],['diary','Histórico e cenas','time'],...(profile.kids?[]:[['wish2000','Quero assistir','heart']])]]
  ]
  const d=dialog('<h2>'+esc(personal?profile.name:'Explorar')+'</h2>'+groups.map(([label,buttons])=>'<section><h3>'+label+'</h3><div class="tiles251">'+buttons.map(([key,title,icon])=>button(key,icon251(icon)+'<span>'+title+'</span>')).join('')+'</div></section>').join(''))
  d.classList.add('pop12','lounge251','menu32')

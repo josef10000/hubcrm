@@ -454,7 +454,6 @@ function startup900() {
       bar.className = "options900";
       host.after(bar);
       tap900(bar, "Escolher agora", discover900);
-      tap900(bar, "Sala", roomPanel900);
     }
   }
   if (!profile || !library) return;
@@ -940,7 +939,7 @@ function cinema900(v, i) {
   }
   v.settings900 = panel;
   tap900($(".decktop"), "Sala", roomPanel900, "roomkey900");
-  tap900($(".tools"), "Sala e reprodução · ?", panel);
+  tap900($(".tools"), "Ajustes de reprodução", panel);
   window.addEventListener(
     "online",
     () => {

@@ -142,7 +142,7 @@ async function catalog30(id,material){
   return access('readwrite',{iv,payload})
  }}
 }
-function profiles(){if(typeof dispose300==="function")dispose300();main.innerHTML='<span class="eyebrow">Symples Music</span><h1>Quem vai ouvir?</h1>'+grid(me.profiles.map(p=>tile('choose',p.name,p.id,p.locked?'PIN de acesso':'Abrir perfil')))+row(btn('exit','Sair deste aparelho')+btn('offline','Ouvir offline'))}
+function profiles(){main.innerHTML='<span class="eyebrow">Symples Music</span><h1>Quem vai ouvir?</h1>'+grid(me.profiles.map(p=>tile('choose',p.name,p.id,p.locked?'PIN de acesso':'Abrir perfil')))+row(btn('exit','Sair deste aparelho')+btn('offline','Ouvir offline'))}
 async function openProfile(p,fresh=false){
  profile=p
  const cacheId='first60-'+p.id
@@ -200,7 +200,6 @@ function startApp(){
  applyNight3000()
  if(onlineMode){offline2250=null;disposeCovers2500?.()}
  document.body.classList.remove('opening2250')
- if(typeof k300!=="undefined"&&k300&&k300.id!==profile.id)dispose300()
  document.body.classList.remove("immersive60");clearCache60()
  byId=new Map(tracks.map(t=>[t.id,t]));$('#who').hidden=false;identity95()
  $('nav').hidden=false;$('nav').innerHTML=navigation50();appearance50()
@@ -209,7 +208,6 @@ function startApp(){
  history.replaceState({},'',location.pathname);navigate('home')
  modal('<h2>Continuar neste aparelho?</h2><p>Receba a fila enviada nos últimos dez minutos para este perfil.</p>'+btn('receive50','Receber e ouvir','','hot'))
  }
- else if(jump.has('karaoke'))go300(jump.get('karaoke'))
  else if(jump.has('records')){recordShop();history.replaceState({},'',location.pathname)}
  else if(onlineMode&&jump.has('attach')){
   navigate('search')
@@ -229,7 +227,6 @@ function startApp(){
  if(dest==='resume'&&!privateM&&saved75('queue'))act('resume75','',null)
  }else if(jump.has('take900')){navigate('home');receiveShare900(jump.get('take900'))}
  else restoreApp900()
- if(onlineMode&&typeof resume300==="function")resume300()
 }
 function cover(t){
  if(t.album==='Entre Sol e Neon'&&!picture50(t)&&!t.release)return '<div class="cover sessions30" aria-hidden="true"></div>'
@@ -271,12 +268,12 @@ function navigate(a,v=''){
  if(previous2250&&previous2250!==a&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   main.animate?.([{opacity:.5,transform:'translateX('+(restoring95?-10:10)+'px)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'})
  }
- if(a!=='karaoke200')releaseScreen900()
+ releaseScreen900()
  if(!restoring95&&profile&&onlineMode&&!privateM&&tabs900.has(a))store700('lastTab',a)
- if(typeof leave300==="function")leave300(a);main.dataset.screen=a
+ main.dataset.screen=a
  top600(a)
  render120(a,v)
- if(a!=='karaoke200'&&main.dataset.screen===a)enhance120(a,v)
+ if(main.dataset.screen===a)enhance120(a,v)
  window1200()
 }
 function render120(a,v){
@@ -742,7 +739,7 @@ function stage(lyricsOnly=false){
  d.dataset.disc=saved75('disc')||0
  d.dataset.room=opts.room||'Aurora'
  d.style.setProperty('--tone',rooms[d.dataset.room]?.[0]??hue(t.album))
- d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('tools120','Modos')+btn('timer3000','Temporizador')+btn('connect50','Dispositivos')+btn('notes75','Encarte',t.id)+btn('k300','Cantar esta música','track:'+t.id))+'</details>')
+ d.insertAdjacentHTML('beforeend','<details class="extras60"><summary>Ajustes da sessão</summary>'+row(btn('tools120','Modos')+btn('timer3000','Temporizador')+btn('connect50','Dispositivos')+btn('notes75','Encarte',t.id))+'</details>')
  if(vinylMode){
  const options=document.createElement('select')
  options.setAttribute('aria-label','Acabamento do toca-discos')
@@ -832,7 +829,7 @@ function account(){navigate('profile95')}
 function more(t,anchor){
  const details=[t.artist,t.album,t.genre,t.year,t.composer,t.label,t.isrc,t.bpm&&t.bpm+' BPM',t.duration&&Math.round(t.bytes*8/t.duration/1000)+' kbps',t.ext,t.bytes?Math.round(t.bytes/1e5)/10+' MB':'',fmt(t.duration)].filter(Boolean).map(esc).join(' · ')
  const mainActions=btn('append','Adicionar à fila',t.id)+btn('addList','Salvar em playlist',t.id)+btn('artist50','Ver artista',t.artist)+btn('album30','Ver disco',albumKey50(t))+btn('station50','Iniciar rádio',t.id)+(onlineMode&&me.owner?btn('download','Guardar offline',t.id):'')+(view==='collection'?btn('delSong','Remover desta playlist',t.id):'')
- const other=btn('share3000','Compartilhar nome e artista',t.id)+btn('timer3000','Temporizador')+(privateM?'':btn('memory2000','Memória musical',t.id))+btn('k300','Cantar esta música','track:'+t.id)+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados',t.id)+btn('tags','Ler tags do arquivo',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')
+ const other=btn('share3000','Compartilhar nome e artista',t.id)+btn('timer3000','Temporizador')+(privateM?'':btn('memory2000','Memória musical',t.id))+(onlineMode?btn('addParty30','Sugerir na fila da casa',t.id)+btn('wave30','Analisar áudio',t.id):'')+(onlineMode&&me.owner?btn('recognize51','Reconhecer música',t.id)+btn('edit','Editar dados',t.id)+btn('tags','Ler tags do arquivo',t.id):'')+(t.film?'<a target="_blank" rel="noreferrer" href="'+playOrigin153+'/?musicFilm='+encodeURIComponent(t.film)+'">Ver filme</a>':'')
  menu900(anchor,'<strong class="caption900">'+esc(t.title)+'</strong>'+mainActions+'<details><summary>Mais ações</summary>'+other+'</details><details><summary>Informações e créditos</summary><p>'+details+'</p></details>','Opções de '+t.title,'actions75')
 
 }
@@ -1100,7 +1097,6 @@ async function act(a,v,b){
  }
  if(profile&&a.endsWith('700'))return actions700(a,v,b)
  if(profile&&a.endsWith('600'))return actions600(a,v,b)
- if(profile&&a==='k300')return action300(v,b)
  const t=byId.get(v)
  if(profile&&act120(a,v,b))return
  if(profile&&act95(a,v,b,t))return

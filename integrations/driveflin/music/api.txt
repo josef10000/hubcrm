@@ -110,17 +110,6 @@
     }
     return c.json({events:JSON.parse(room.events)})
    }
-   if(action==='karaoke300'&&!read){
-    if(limited)return error('O karaokê com vídeos externos requer perfil adulto.',403)
-    const key='karaoke300'
-    await q('INSERT OR IGNORE INTO MusicState(profile,k,v) VALUES(?,?,?)',user,key,JSON.stringify({book:crypto.randomUUID()})).run()
-    if(body.changes){
-     const changes=body.changes
-     if(!changes||Array.isArray(changes)||typeof changes!=='object'||Object.keys(changes).some(k=>!['book','stars','lists','shows','events','preferences'].includes(k))||('book' in changes&&!/^[0-9a-f-]{36}$/.test(String(changes.book)))||JSON.stringify(changes).length>200000)return error('Dados de karaokê inválidos.')
-     await q('UPDATE MusicState SET v=json_patch(v,?) WHERE profile=? AND k=?',JSON.stringify(changes),user,key).run()
-    }
-    return c.json(JSON.parse(String(await q('SELECT v FROM MusicState WHERE profile=? AND k=?',user,key).first('v'))))
-   }
    if(action==='imports54' &&!read&&device.owner&&!rules?.hidden){
     const rows=(await q("SELECT id,title,artist,album,ext,bytes,json_object('title',coalesce(json_extract(meta,'$.title'),title),'artist',coalesce(json_extract(meta,'$.artist'),artist),'manual',json_extract(meta,'$.manual'),'batchState',json_extract(meta,'$.batchState'),'duration',json_extract(meta,'$.duration'),'audio54',json_extract(meta,'$.audio54')) meta FROM MusicTrack WHERE (?=0 OR family=1) ORDER BY added DESC LIMIT 5000",limited).all()).results
     const status=JSON.parse(String(await q("SELECT Value FROM Config WHERE Key='MusicStatus54'").first('Value')||'{}'))

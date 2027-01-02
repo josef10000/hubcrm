@@ -13,6 +13,7 @@ try {
     if(++count===1)return r.fulfill({status:502})
     return r.fulfill({body,contentType:'audio/mpeg'})
    }
+   if(r.request().postDataJSON()?.action==='state')return r.fulfill({json:{ok:true}})
    return r.fulfill({status:401,json:{error:'test'}})
   })
   await p.addInitScript(m=>localStorage.setItem('music-output',m),mode)
@@ -26,6 +27,22 @@ try {
   },body.length)
   await p.waitForFunction(()=>audio.currentTime>.25&&!audio.error,null,{timeout:8000})
   assert.equal(count,2)
+  await p.evaluate(()=>toggle())
+  await p.waitForFunction(()=>audio.paused)
+  await p.evaluate(()=>{audio.currentTime=2;toggle()})
+  await p.waitForFunction(()=>!audio.paused&&audio.currentTime>2.1)
+  await p.evaluate(()=>{audio.currentTime=.2})
+  await p.waitForFunction(()=>!audio.paused&&audio.currentTime<1&&!audio.seeking)
+  assert.equal(await p.evaluate(async()=>{
+   await toggleFavoriteFluid('test')
+   return likes.includes('test')
+  }),true)
+  await p.evaluate(()=>{
+   const second={...current,id:'second',title:'Next'}
+   byId.set(second.id,second);queue.push(second)
+   return next()
+  })
+  await p.waitForFunction(()=>current.id==='second'&&!audio.paused&&audio.currentTime>.1,null,{timeout:5000})
   console.log(mode,'OK')
   await p.close()
  }

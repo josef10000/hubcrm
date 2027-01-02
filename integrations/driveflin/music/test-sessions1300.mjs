@@ -8,7 +8,7 @@ try{
  await page.route('https://music.test/**',r=>r.fulfill({contentType:'text/html',body:read('index.html').split('<script')[0]+'</body></html>'}))
  await page.goto('https://music.test/')
  await page.addStyleTag({content:read('music.css')})
- await page.addScriptTag({content:[read('app.js'),read('karaoke.js'),read('experience.js'),read('recognition.js').replace(/boot\(\)\s*$/,'')].join('\n')})
+ await page.addScriptTag({content:[read('app.js'),read('experience.js'),read('recognition.js').replace(/boot\(\)\s*$/,'')].join('\n')})
  page.setDefaultTimeout(3600)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -37,13 +37,7 @@ try{
   assert.equal(await dialog.locator('.notes2000 div').count(),18)
   await page.evaluate(()=>{stage();document.querySelector('dialog.stage[open] .bedButton3000').click()})
   assert.equal(await dialog.locator('.clock2250').isVisible(),true)
-  await page.evaluate(()=>{
-   const k={rows:[{title:'A',video:'alpha'},{title:'B',video:'beta'}]}
-   roulette2000(k);roulette2000(k)
-   if(k.draw2000.size!==2)throw Error('Sorteio repetido')
-   roulette2000(k)
-  })
-  assert.equal(await dialog.locator('h2').textContent(),'Rodada completa')
+  assert.equal(await dialog.locator('[data-a=k300]').count(),0)
   await page.evaluate(()=>close())
  }
  await page.evaluate(()=>notes2000(current))
@@ -64,12 +58,8 @@ try{
  await page.setInputFiles('#image50',{name:'thumb.png',mimeType:'image/png',buffer:readFileSync(new URL('music180.png',import.meta.url))})
  await page.waitForSelector('.crop2 canvas',{state:'attached'})
  assert.equal(await page.locator('.crop2 input').count(),3)
- await page.evaluate(()=>{close();round2({rows:[{video:'1',title:'Primeira'},{video:'2',title:'Segunda'}]})})
- await page.fill('dialog[open] textarea','Ana\nBruno')
- await page.click('dialog[open] [data-build]')
- assert.equal(await page.locator('.teams2 article').count(),2)
- await page.locator('.teams2 [data-done]').first().click()
- assert.equal(await page.locator('.teams2 [aria-pressed=true]').count(),1)
+ await page.evaluate(()=>{close();togetherPanel6000()})
+ assert.deepEqual(await page.locator('dialog[open] .socialItems button').evaluateAll(bs=>bs.map(b=>b.dataset.a)),['room1200','blend50','connect50'])
  assert.deepEqual(errors,[])
- console.log('PASS session, quality, Vinyl, jacket, nightstand, roulette')
+ console.log('PASS session, quality, Vinyl, jacket, nightstand, social actions')
 }finally{await browser.close()}
