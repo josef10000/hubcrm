@@ -1,3 +1,5 @@
+import { FlowHistory } from "./FlowHistory";
+import { AdaptionLab } from "./AdaptionLab";
 import { HubSelect } from "@/shared/components/HubSelect";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/authFetch";
@@ -44,7 +46,6 @@ function Amount({ label }: { label: string }) {
 }
 export function Flow({
   orgId,
-  uid,
   data,
   models = false,
 }: {
@@ -57,7 +58,7 @@ export function Flow({
   const [msg, tell] = useState("");
   const [busy, lock] = useState(false);
   const [project, choose] = useState("");
-  const [catalog, list] = useState<string[]>([]);
+
   const hidden = useHubPrivacy();
   const endpoint =
     "/api/system_handler?" +
@@ -77,14 +78,7 @@ export function Flow({
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error || "Operação indisponível.");
-      if (mode === "models") {
-        list(result.models);
-        tell(
-          !result.configured
-            ? "Aguardando chave de servidor da Adaption vinculada à organização."
-            : result.models.length + " modelos disponíveis.",
-        );
-      } else {
+      {
         set(result);
         if (command) tell("Salvo na nuvem.");
         if (command?.action === "project") choose(command.project);
@@ -100,11 +94,8 @@ export function Flow({
   const save = (c: Command) => run("save", c);
   const p =
     board?.projects.find((x) => x.project === project) ?? board?.projects[0];
-  const keys = {
-    missions: JSON.stringify(["hub.missions.v1", orgId, uid]),
-    team: "hub.team.v1:" + JSON.stringify([orgId, uid]),
-    costs: JSON.stringify(["hub.costs.v1", orgId, uid]),
-  };
+  const committed = board && p ? used(board, p.project, Date.now()) : 0;
+  const percent = p?.limit ? Math.floor((100 * committed) / p.limit) : 0;
   const history = new Map<
     string,
     { n: number; ok: number; time: number; samples: number; tokens: number }
@@ -131,7 +122,7 @@ export function Flow({
   useEffect(() => {
     if (hidden) {
       set(undefined);
-      list([]);
+
       tell("");
     }
   }, [hidden]);
@@ -182,12 +173,7 @@ export function Flow({
                   Registrar saldo
                 </Button>
               </form>
-              <Button size="sm" onClick={() => run("models")}>
-                Consultar modelos disponíveis
-              </Button>
-              {catalog.map((x) => (
-                <p key={x}>{x}</p>
-              ))}
+              <AdaptionLab orgId={orgId} paused={data.policy.paused} />
               <h3>Laboratório · Execuções recentes</h3>
               {!history.size && <p>Sem resultados com modelo identificado.</p>}
               {Array.from(history)
@@ -278,9 +264,57 @@ export function Flow({
                   <h3>{p.project}</h3>
                   <p>{p.memory}</p>
                   <p>
-                    {usd(used(board, p.project, Date.now()))} de {usd(p.limit)}{" "}
-                    · reservas abertas e custos registrados no mês UTC
+                    {usd(committed)} de {usd(p.limit)} · reservas abertas e
+                    custos registrados no mês UTC
                   </p>
+                  <div className="flow-line">
+                    {p.limit > 0 ? (
+                      <>
+                        <progress
+                          max={100}
+                          value={percent}
+                          aria-label="Percentual comprometido"
+                        />
+                        <strong>
+                          {percent}% ·{" "}
+                          {percent >= 100
+                            ? "Limite atingido"
+                            : percent >= 95
+                              ? "Quase esgotado"
+                              : percent >= 80
+                                ? "Atenção"
+                                : percent >= 50
+                                  ? "Metade ou mais comprometida"
+                                  : "Dentro do limite"}
+                        </strong>
+                      </>
+                    ) : (
+                      <span>Apenas entregas sem custo</span>
+                    )}
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        download(
+                          "projeto.json",
+                          JSON.stringify(
+                            {
+                              project: p,
+                              exported: new Date().toISOString(),
+                              committedCents: committed,
+                              tasks: board.tasks.filter(
+                                (t) => t.project === p.project,
+                              ),
+                            },
+                            null,
+                            2,
+                          ),
+                          "application/json",
+                        )
+                      }
+                    >
+                      Exportar projeto
+                    </Button>
+                  </div>
                   <details>
                     <summary>Nova entrega</summary>
                     <form
@@ -355,6 +389,11 @@ export function Flow({
                             srcDoc={page(t.title, t.brief, t.url)}
                           />
                         )}
+                        <FlowHistory
+                          orgId={orgId}
+                          id={t.id}
+                          editable={t.status === "Aberta"}
+                        />
                         {t.evidence && <p>Validação · {t.evidence}</p>}
                         {t.reason && <p>Decisão · {t.reason}</p>}
                         {t.preview && (
@@ -415,7 +454,12 @@ export function Flow({
                           >
                             <label>
                               Versão para revisão
-                              <textarea required name="revision" defaultValue={t.brief} maxLength={3000} />
+                              <textarea
+                                required
+                                name="revision"
+                                defaultValue={t.brief}
+                                maxLength={3000}
+                              />
                             </label>
                             <label>
                               Testes e resultados
@@ -458,7 +502,11 @@ export function Flow({
                           >
                             <label>
                               Decisão
-                              <HubSelect name="decision" required defaultValue="">
+                              <HubSelect
+                                name="decision"
+                                required
+                                defaultValue=""
+                              >
                                 <option disabled value="">
                                   Escolha uma ação
                                 </option>
@@ -488,48 +536,6 @@ export function Flow({
                     ))}
                 </>
               )}
-              <details>
-                <summary>Cópias na nuvem</summary>
-                <p>
-                  Salve os dados deste navegador no Hub. Cada envio substitui a
-                  cópia anterior. Restaure apenas em um navegador sem registros
-                  locais.
-                </p>
-                {(["missions", "team", "costs"] as const).map((k, i) => (
-                  <div className="flow-line" key={k}>
-                    {["Missões", "Equipe", "Custos fixos"][i]}
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        const content = localStorage.getItem(keys[k]);
-                        if (!content) return tell("Sem registros locais.");
-                        if (
-                          !board.copies[k] ||
-                          confirm("Substituir a cópia na nuvem?")
-                        )
-                          void save({ action: "backup", key: k, content });
-                      }}
-                    >
-                      Salvar cópia
-                    </Button>
-                    {board.copies[k] && (
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          if (localStorage.getItem(keys[k]) !== null)
-                            return tell(
-                              "Há dados locais. Restauração bloqueada.",
-                            );
-                          localStorage.setItem(keys[k], board.copies[k]!);
-                          location.reload();
-                        }}
-                      >
-                        Restaurar
-                      </Button>
-                    )}
-                  </div>
-                ))}
-              </details>
             </>
           ))}
       </fieldset>

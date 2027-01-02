@@ -84,6 +84,7 @@ function Workspace({ proposal, controller, data, store }: Props & { store: strin
       }
       const safe = records.parse(next);
       localStorage.setItem(store, JSON.stringify(safe));
+      window.dispatchEvent(new Event('flow-local-save'));
       setItems(safe);
       setError("");
       return true;
@@ -151,6 +152,7 @@ function Workspace({ proposal, controller, data, store }: Props & { store: strin
     );
     try {
       localStorage.setItem(store, JSON.stringify(merged));
+      window.dispatchEvent(new Event('flow-local-save'));
       setItems(merged);
     } catch {
       setError("Pedido registrado. Consulte a lista de execuções para confirmar o vínculo.");
@@ -162,7 +164,7 @@ function Workspace({ proposal, controller, data, store }: Props & { store: strin
         <div>
           <h2>Missões e rotinas</h2>
           <p>
-            Os planos ficam neste navegador, separados por conta. Somente etapas enviadas entram na fila da
+            Os planos sincronizam por organização. Somente etapas enviadas entram na fila da
             operação.
           </p>
         </div>
@@ -297,7 +299,7 @@ function Workspace({ proposal, controller, data, store }: Props & { store: strin
                   if (save(items.filter((item) => item.id !== m.id))) selectPlan("");
                 }}
               >
-                Excluir plano local cancelado
+                Excluir plano cancelado
               </button>
             )}
             <p className="ops-note">Para interromper pedidos já enviados, use a área de Execuções.</p>

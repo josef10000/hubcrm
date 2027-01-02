@@ -1,3 +1,4 @@
+import {FlowSync} from '../FlowSync';
 import { Flow } from '../Flow';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -174,29 +175,29 @@ export default function OperationsCenterView() {
                 </Suspense>
               )}
               {tab === 'missions' && orgId && user && (
-                <> <Flow key={"flow"+orgId+user.uid} orgId={orgId} uid={user.uid} data={data} /> <MissionsPanel
+                <> <Flow key={"flow"+orgId+user.uid} orgId={orgId} uid={user.uid} data={data} /> <FlowSync key={JSON.stringify([orgId,user.uid,"missions"])} orgId={orgId} uid={user.uid} part="missions"><MissionsPanel
                   proposal={proposal?.key === JSON.stringify([orgId, user.uid]) ? proposal.mission : undefined}
                   key={orgId + user.uid}
                   data={data}
                   controller={controller}
                   orgId={orgId}
-                /></>
+                /></FlowSync></>
               )}
               {tab === 'team' && orgId && user && (
-                <TeamPanel
+                <FlowSync key={JSON.stringify([orgId,user.uid,"team"])} orgId={orgId} uid={user.uid} part="team"><TeamPanel
                   key={orgId + user.uid}
                   agents={data.agents}
                   controller={controller}
                   executions={data.executions}
                   orgId={orgId}
-                />
+                /></FlowSync>
               )}
               {tab === 'models' && orgId && user && (
-                <> <Flow key={"flow"+orgId+user.uid} orgId={orgId} uid={user.uid} data={data} models/> <ModelSpend
+                <> <Flow key={"flow"+orgId+user.uid} orgId={orgId} uid={user.uid} data={data} models/> <FlowSync key={JSON.stringify([orgId,user.uid,"costs"])} orgId={orgId} uid={user.uid} part="costs"><ModelSpend
                   key={orgId + user.uid}
                   data={data}
                   storageKey={JSON.stringify(['hub.costs.v1', orgId, user.uid])}
-                /></>
+                /></FlowSync></>
               )}
               {tab === 'secrets' && orgId && user && (
                 <Suspense fallback={<p>Carregando cofre…</p>}>

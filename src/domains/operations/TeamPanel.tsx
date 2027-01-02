@@ -72,6 +72,7 @@ function Workspace({ scope, orgId, agents, executions = [], controller }: Props 
       }
       const encoded = JSON.stringify(valid.data);
       localStorage.setItem(scope, encoded);
+      window.dispatchEvent(new Event('flow-local-save'));
       store({ plan: valid.data, raw: encoded });
       notify('Plano salvo neste navegador.');
       return true;
@@ -87,7 +88,7 @@ function Workspace({ scope, orgId, agents, executions = [], controller }: Props 
         <div>
           <h2>Coordenação e habilidades</h2>
           <p>
-            Seu plano fica neste navegador, separado por conta e organização. Só as instruções que você confirmar
+            Seu plano sincroniza por organização. Só as instruções que você confirmar
             serão enviadas ao cadastro do agente.
           </p>
         </div>

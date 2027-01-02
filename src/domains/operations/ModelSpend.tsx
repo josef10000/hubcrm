@@ -177,7 +177,7 @@ export function ModelSpend({ data, storageKey }: { data: Overview; storageKey: s
       <details className="ops-divider">
         <summary className="cursor-pointer">VPS e assinaturas</summary>
         <p className="ops-note">
-          Informe o total mensal fixo sem incluir cobranças por uso já registradas. Salvo neste navegador, sem
+          Informe o total mensal fixo sem incluir cobranças por uso já registradas. Sincronizado por organização, sem
           gerar lançamento ou alterar a franquia do provedor.
         </p>
         {!masked && (
@@ -189,6 +189,7 @@ export function ModelSpend({ data, storageKey }: { data: Overview; storageKey: s
               if (cents === null || cents > 999999999) return setFeedback('Confira o valor em dólares.');
               try {
                 localStorage.setItem(storageKey, brlInput(cents));
+      window.dispatchEvent(new Event('flow-local-save'));
                 setFixed(cents);
                 setFeedback('Custo mensal salvo neste navegador.');
               } catch {

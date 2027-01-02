@@ -13,6 +13,9 @@ export const priorities = { high: "Alta", normal: "Normal", low: "Baixa" };
 
 export const templates = {
   blank: { title: "Personalizada", steps: ["Definir entrega"] },
+  release: {title:"Publicação com revisão",steps:["Registrar escopo, orçamento e ponto de retorno","Criar branch e prévia isolada","Anexar testes e capturas de PC e celular","Obter aprovação da versão testada","Verificar produção e documentar a recuperação"]},
+  incident: {title:"Recuperar uma versão",steps:["Pausar novas publicações e registrar evidências","Avaliar impacto nos dados e escolher versão estável","Obter aprovação e restaurar com segurança","Validar rotas, registrar causa e retomar operação"]},
+  escalation: {title:"Escalonar para Codex",steps:["Registrar erro, impacto e reprodução mínima","Anexar tentativas e resultados sem credenciais","Exportar demanda de engenharia e validar a correção"]},
   launch: {
     title: "Lançamento de produto",
     steps: [
