@@ -1051,28 +1051,23 @@
       transform: translate(-50%, -50%);
       gap: clamp(18px, 4vw, 58px);
     }
-    .mid button {
-      background: #0005;
-      backdrop-filter: blur(12px);
-      border: 1px solid #ffffff35;
-      border-radius: 50%;
-      width: clamp(44px, 5vw, 72px);
-      aspect-ratio: 1;
-      font-size: clamp(12px, 1vw, 16px);
-      padding: 0;
+    .deck .mid {pointer-events:none;gap:clamp(22px,4vw,54px)}
+    .deck .mid button {
+      display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;
+      width:clamp(48px,5vw,66px);aspect-ratio:1;padding:0;border-radius:50%;
+      color:white;border:0;background:rgba(12,13,19,.38);backdrop-filter:blur(14px);
+      box-shadow:0 4px 20px #0002;transition:background .18s,transform .18s;
     }
-    .mid #central {
-      width: clamp(56px, 6vw, 92px);
-      background: #ffffffed;
-      color: #101016;
-    }
-    #central svg {
-      width: 48%;
-      height: auto;
-    }
-    .deck:not(.paused) .mid {
-      display: none;
-    }
+    .deck .mid svg {width:62%;height:auto;pointer-events:none}
+    .deck .mid #central {width:clamp(60px,6vw,82px);background:#fafafaef;color:#121218}
+    .deck #central svg {width:41%}
+    .deck #central[aria-label="Reproduzir"] svg {margin-left:5%}
+    .deck .mid button:focus-visible {outline:2px solid white;outline-offset:5px}
+    @media(hover:hover){.deck .mid button:hover{background:#12131ac9;transform:scale(1.07)}}
+    .deck .mid button:active {transform:scale(.93)}
+    .deck.quiet:not(.paused) .mid,.deck:has(.tools:not([hidden])) .mid,
+    .deck.touchLock .mid {opacity:0;visibility:hidden}
+    @media(prefers-reduced-motion:reduce){.deck .mid button{transition:none}}
     .deck .tools {
       position: absolute;
       z-index: 6;

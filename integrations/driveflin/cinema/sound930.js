@@ -172,6 +172,19 @@ function sound930(v, item) {
   note.textContent = "Sincronizando áudio…";
   note.hidden = true;
   box.append(note);
+  // A decoder hold is internal. A real pause must cancel any pending resume.
+  v.pauseIntent930=()=>{
+    if(!held&&v.paused)stop()
+    if(held){
+      held=false
+      v.audioHold930=false
+      clearTimeout(timeout)
+      note.hidden=true
+      stop()
+      v.dispatchEvent(new Event("intent930"))
+    }
+    v.pause()
+  }
   function hold() {
     if (
       signal.aborted ||
@@ -183,6 +196,7 @@ function sound930(v, item) {
     )
       return;
     held = true;
+    v.audioHold930=true
     if (active && !job) {
       restart();
       if (!held) return;
@@ -202,10 +216,16 @@ function sound930(v, item) {
     note.hidden = true;
     if (!held) return;
     held = false;
-    if (!signal.aborted && v.isConnected && !v.ended)
-      v.play().catch(() => {
-        if (!signal.aborted) status("Toque para retomar.", true);
-      });
+    v.audioHold930=false;
+    if (!signal.aborted && v.isConnected && !v.ended) {
+      const expected=version
+      v.play().catch((error) => {
+        if(signal.aborted||expected!==version||held||!v.paused)return
+        if(error.name==="AbortError"&&!v.ended&&!v.error){
+          v.play().catch(()=>{if(!signal.aborted&&version===expected)status("Toque para retomar.",true)})
+        }else status("Toque para retomar.",true)
+      })
+    }
   }
   let lastBuffer = 0,
     recoveries = 0;
@@ -260,6 +280,7 @@ function sound930(v, item) {
     if (next) {
       clearTimeout(timeout);
       held = false;
+      v.audioHold930=false;
       use(next);
       if (v.paused && !v.ended)
         v.play().catch(() => status("Toque para retomar", true));
@@ -528,7 +549,7 @@ function sound930(v, item) {
     // Overlap the audio and video requests only after the scrub settles.
     seekWarm=setTimeout(()=>{
       if(!signal.aborted && v.seeking && active && !job && (!v.paused || held)) restart()
-    },65)
+    },0)
     waiting = true;
     stop();
   });
@@ -545,6 +566,7 @@ function sound930(v, item) {
     waiting = false;
     if (held && !v.paused) {
       held = false;
+      v.audioHold930=false;
       note.hidden = true;
       clearTimeout(timeout);
     }
@@ -578,6 +600,7 @@ function sound930(v, item) {
     clearInterval(watch);
     clearTimeout(seekWarm);
     life.abort();
+    v.audioHold930=false;
     auxInput?.dispose();
     clearTimeout(timeout);
     stop();

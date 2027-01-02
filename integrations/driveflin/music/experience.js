@@ -2042,7 +2042,7 @@ function cancel500(){
  finishOverlap()
  const p=pocket500
  p.intent=p.recovering=false
- clearTimeout(p.retry);p.retry=null;clearTimeout(p.stall);clearTimeout(p.stable)
+ clearTimeout(p.retry);p.retry=null;clearTimeout(p.stall);p.stall=null;clearTimeout(p.stable)
  fetch60?.abort()
 }
 function start500(n,at){
@@ -2079,7 +2079,7 @@ function expired500(){
 }
 function playing500(seq){
  const p=pocket500
- clearTimeout(p.stall);clearTimeout(p.retry);p.retry=null;clearTimeout(p.stable)
+ clearTimeout(p.stall);p.stall=null;clearTimeout(p.retry);p.retry=null;clearTimeout(p.stable)
  p.recovering=false
  if(expired500())return
  p.intent=true
@@ -2092,8 +2092,9 @@ function stall500(seq){
  if(interrupted2500||!p.intent||p.recovering||!onlineMode)return
  p.stalls++;fault1200('Espera de áudio');clearTimeout(p.stall)
  p.stall=setTimeout(()=>{
+ p.stall=null
  if(seq===serial&&p.intent&&!audio.paused&&!audio.ended&&audio.currentTime===start&&audio.readyState<3)retry500(seq)
- },12000)
+ },nativePlayback&&document.hidden?6000:9000)
 }
 function retry500(seq){
  const p=pocket500
@@ -4013,6 +4014,7 @@ function audioState2500(){
  }else{
   if(pocket500.intent&&!audio.paused&&ctx?.state==='suspended')ctx.resume().catch(()=>{})
   if(pocket500.intent&&pocket500.recovering&&navigator.onLine)recover500()
+  else if(pocket500.intent&&audio.paused&&!audio.ended&&!expired500())resume500()
   syncMedia(true)
  }
 }
@@ -4029,9 +4031,9 @@ navigator.mediaDevices?.addEventListener?.('devicechange',()=>{
 document.addEventListener('freeze',()=>{
  remember75()
  rememberTab900()
- fetch60?.abort()
+ // Preserve a pending stream rescue when the operating system freezes the UI.
+ if(!nativePlayback||!pocket500.intent||!audio.error)fetch60?.abort()
 })
-document.addEventListener('resume',()=>{audioState2500();restoreOutput()})
 
 function applyNight3000(){
  scheduleNight5000()

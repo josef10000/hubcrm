@@ -36,7 +36,7 @@ function snapshot900() {
     name: name900(i),
     duration: v.duration || 0,
     time: v.currentTime,
-    paused: v.paused || v.readyState < 3,
+    paused: v.paused && !v.audioHold930,
     volume: v.muted ? 0 : v.volume,
     rate: v.playbackRate,
   };
@@ -80,9 +80,9 @@ async function command900(r, { cmd, n, voter }) {
     return;
   }
   if (!v) return;
-  if (cmd === "play")
+  if (cmd === "play" && !v.audioHold930)
     await v.play().catch(() => toast("Clique no player para liberar o áudio."));
-  if (cmd === "pause") v.pause();
+  if (cmd === "pause") v.pauseIntent930();
   if (cmd === "next") next900();
   if (cmd === "cc") captions900(v);
   if(["sound","delay","track"].includes(cmd))await v.remote1100?.(cmd,n)
@@ -417,13 +417,13 @@ async function join900(r) {
           if (s.paused) film900()?.pause();
         }
         const v = film900();
-        if(s.premiere>data.now&&v){v.pause();premiereUI(r,s.premiere,data.now)}
+        if(s.premiere>data.now&&v){v.pauseIntent930();premiereUI(r,s.premiere,data.now)}
         if (v && v.readyState >= 1) {
           if (Math.abs(v.currentTime - t) > 1.8)
             v.currentTime = Math.min(t, v.duration);
           v.playbackRate = s.rate;
-          if (s.paused && !v.paused) v.pause();
-          else if (!s.paused && !(s.premiere>data.now) && v.paused && !v.ended)
+          if (s.paused) v.pauseIntent930();
+          else if (!s.paused && !(s.premiere>data.now) && v.paused && !v.audioHold930 && !v.ended)
             await v.play().catch(() => {
               if (!r.warned) toast("Clique no player para iniciar.");
               r.warned = true;

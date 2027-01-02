@@ -451,6 +451,7 @@ async function begin(n,offset=0,fade=0){
  if(!queue[n])return
  if(interrupted2500)return toast('Aguarde o fim da interrupção de áudio.')
  if(!onlineMode&&!localUrls.has(queue[n].id))return toast('Faixa indisponível offline.')
+ const reloadStream=pocket500.recovering&&n===pos
  const startedAt=playStart5000=performance.now();start500(n,offset)
  const wasStage=$('dialog.stage[open]')?.className
  const old=audio;clearTimeout(fadeTimer)
@@ -486,7 +487,7 @@ async function begin(n,offset=0,fade=0){
  d.preload='auto'
  const target60=local||cached60(t)||'/cinema/music?action=stream&id='+encodeURIComponent(t.id)
  keepPrevious(departing)
- if(d.error||d.src!==new URL(target60,location.href).href){
+ if(reloadStream||d.error||d.src!==new URL(target60,location.href).href){
   d.src=target60
   if(offset>0)try{d.currentTime=offset}catch{}
  }else if(d.currentTime!==offset)d.currentTime=offset
@@ -521,7 +522,7 @@ async function begin(n,offset=0,fade=0){
  const reportQuality=failed=>{
   if(reported||seq!==serial||privateM||!onlineMode||!profile||!navigator.onLine||localUrls.has(t.id))return
   reported=true
-  call('quality',{app:'Music',build:'stable-01',metrics:[firstMs?1:0,firstMs,stalls,Math.round(totalWait),0,0,pocket500.tries||0,failed?1:0]}).catch(()=>{})
+  call('quality',{app:'Music',build:'stable-02',metrics:[firstMs?1:0,firstMs,stalls,Math.round(totalWait),0,0,pocket500.tries||0,failed?1:0]}).catch(()=>{})
  }
  d.onwaiting=d.onstalled=()=>{
   if(seq!==serial||d.paused)return
@@ -534,6 +535,12 @@ async function begin(n,offset=0,fade=0){
  d.onplay=()=>{if(seq===serial){sessionStart||=Date.now();refreshTransportFluid()}}
  d.onpause=()=>{if(seq===serial){
  if(!d.paused||d.seeking)return
+ // An explicit system interruption is distinct from a lock-screen pause.
+ if(!d.ended&&!d.error&&pocket500.intent&&(interrupted2500||navigator.audioSession?.state==='interrupted')){
+  audioState2500()
+  remember75()
+  return
+ }
  if(!d.ended&&!d.error&&!pocket500.recovering&&pocket500.intent)fault1200('Pausa externa ou do sistema')
  if(!d.ended&&!d.error&&!pocket500.recovering){cancel500();remember75();checkpoint(true);holdPausedSession()}
  refreshTransportFluid()
@@ -676,6 +683,7 @@ function syncMedia(force=false){
 function restoreOutput(){
  expired500()
  if(pocket500.recovering&&navigator.onLine&&!pocket500.retry)recover500()
+ else if(current&&pocket500.intent&&!audio.paused&&!audio.ended&&audio.readyState<3&&!pocket500.stall)stall500(serial)
  if(!interrupted2500&&pocket500.intent&&!audio.paused&&ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{})
  syncMedia(true)
 }
@@ -685,7 +693,7 @@ function holdPausedSession(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)holdPausedSession()})
 document.addEventListener('freeze',holdPausedSession)
-document.addEventListener('resume',restoreOutput)
+document.addEventListener('resume',()=>{audioState2500();restoreOutput()})
 window.addEventListener('pagehide',holdPausedSession)
 navigator.audioSession?.addEventListener?.('statechange',holdPausedSession)
 window.addEventListener('pageshow',restoreOutput)

@@ -167,6 +167,20 @@ try {
         assert(result > 0.002);
       };
       await sound();
+      if(codec==="ac3" && ext==="mp4"){
+        for(const [id,min,max] of [["plus",11,19],["less",0,9]]){
+          await p.locator("#"+id).click()
+          await p.waitForFunction(([min,max])=>{
+            const v=film900()
+            return !v.paused&&!v.seeking&&v.currentTime>min&&v.currentTime<max
+          },[min,max])
+          await sound()
+        }
+        await p.locator("#central").click()
+        await p.locator("#plus").click()
+        await p.waitForFunction(()=>film900().currentTime>10&&!film900().seeking)
+        assert(await p.evaluate(()=>film900().paused&&!film900().audioHold930))
+      }
       await p.evaluate(() => film900().pause());
       await p.waitForTimeout(300);
       assert((await level()) < 0.001);

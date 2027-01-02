@@ -27,6 +27,17 @@ try {
   },body.length)
   await p.waitForFunction(()=>audio.currentTime>.25&&!audio.error,null,{timeout:8000})
   assert.equal(count,2)
+  if(mode==='native'){
+   await p.evaluate(()=>{
+    const session=new EventTarget()
+    Object.defineProperty(navigator,'audioSession',{value:session,configurable:true})
+    session.state='interrupted';audioState2500();audio.pause()
+   })
+   await p.waitForTimeout(100)
+   assert(await p.evaluate(()=>pocket500.intent&&audio.paused))
+   await p.evaluate(()=>{navigator.audioSession.state='active';audioState2500()})
+   await p.waitForFunction(()=>!audio.paused&&audio.currentTime>.45,null,{timeout:2500})
+  }
   await p.evaluate(()=>toggle())
   await p.waitForFunction(()=>audio.paused)
   await p.evaluate(()=>{audio.currentTime=2;toggle()})

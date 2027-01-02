@@ -277,18 +277,18 @@ function controls25(video,i){
  }
  function update(){
   if(!ms)return
-  try{ms.playbackState=video.paused?'paused':'playing'}catch{}
+  try{ms.playbackState=video.paused&&!video.audioHold930?'paused':'playing'}catch{}
   position()
  }
  if(ms){
   try{ms.metadata=new MediaMetadata({title:opts(profile).private?'Symples Play':name900(i),artist:'Symples Play',artwork:[{src:'/play512.png',sizes:'512x512',type:'image/png'}]})}catch{}
   const seek=t=>seekFluid(video,t)
   bind('play',()=>video.play().catch(()=>{}))
-  bind('pause',()=>video.pause())
+  bind('pause',()=>video.pauseIntent930())
   bind('seekto',e=>seek(e.seekTime))
   bind('seekbackward',e=>skipFluid(video,-(e.seekOffset||10)))
   bind('seekforward',e=>skipFluid(video,e.seekOffset||10))
-  for(const event of ['playing','pause','seeked','ratechange','loadedmetadata'])video.addEventListener(event,update)
+  for(const event of ['intent930','playing','pause','seeked','ratechange','loadedmetadata'])video.addEventListener(event,update)
  }
  const before=cleanup
  cleanup=()=>{
@@ -870,7 +870,7 @@ function player40(video,item){
   if(reported||opts(who).private||who!==profile)return
   reported=true
   end()
-  api('music',{action:'quality',app:'Play',build:'stable-01',profile:who.id,
+  api('music',{action:'quality',app:'Play',build:'stable-02',profile:who.id,
     metrics:[first?1:0,first,stalls,Math.round(wait),seeks,Math.round(seekMs),video.recoveriesFluid||0,failed?1:0]}).catch(()=>{})
  }
  video.addEventListener('error',()=>{if(video.error?.code===4)sendQuality(true)})

@@ -329,7 +329,7 @@ function transport(video) {
         .toISOString()
         .slice(s >= 3600 ? 11 : 14, 19);
   toggle.onclick = () =>
-    video.paused
+    video.audioHold930 ? video.pauseIntent930() : video.paused
       ? video.play().catch(() => toast("Reprodução indisponível"))
       : video.pause();
   video.addEventListener("play", () => (toggle.textContent = "Ⅱ"));
@@ -400,7 +400,7 @@ function transport(video) {
     bar.parentElement?.classList.remove("quiet");
     clearTimeout(timeout);
     timeout = setTimeout(() => {
-      if (!video.paused) bar.parentElement?.classList.add("quiet");
+      if (!video.paused||video.audioHold930) bar.parentElement?.classList.add("quiet");
     }, 3500);
   }
   for (const ev of ["pointermove", "pointerdown", "keydown", "focusin"])
@@ -478,7 +478,7 @@ function enhance(video, item) {
         id: item.id,
         publish: host,
         time: video.currentTime,
-        playing: !video.paused,
+        playing: !video.paused||!!video.audioHold930,
       });
       if (!active || !room) return;
       if (!host) {
@@ -487,8 +487,8 @@ function enhance(video, item) {
           (state.playing ? (state.now - state.stamp) / 1000 : 0);
         if (Math.abs(target - video.currentTime) > 1.7)
           video.currentTime = target;
-        if (state.playing && video.paused) await video.play();
-        if (!state.playing && !video.paused) video.pause();
+        if (state.playing && video.paused&&!video.audioHold930) await video.play();
+        if (!state.playing) video.pauseIntent930?.();
       }
       roomTimer = setTimeout(tick, 4000);
     } catch (e) {
@@ -514,7 +514,7 @@ function enhance(video, item) {
         if (mins === null) return;
         if (!/^\d{1,3}$/.test(mins)) return toast("Minutos inválidos");
         clearTimeout(sleep);
-        if (+mins) sleep = setTimeout(() => video.pause(), +mins * 60000);
+        if (+mins) sleep = setTimeout(() => video.pauseIntent930(), +mins * 60000);
         toast(+mins ? "Pausa em " + mins + " min" : "Temporizador desligado");
       }
       if (a === "session") {

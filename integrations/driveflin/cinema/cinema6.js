@@ -64,7 +64,13 @@ function seekFluid(video,seconds){
   // Cached positions need no new Drive request.
   for(let i=0;i<video.buffered.length;i++)
     if(video.buffered.start(i)<=target&&target<video.buffered.end(i))return commit()
-  seekBurstsFluid.set(video,{target,timer:setTimeout(commit,220)})
+  seekBurstsFluid.set(video,{target,timer:setTimeout(commit,165)})
+}
+function skipIconFluid(forward){
+  return '<svg aria-hidden="true" viewBox="0 0 36 36" fill="none">'+
+    '<path transform="'+(forward?'translate(36 0) scale(-1 1)':'translate(0 0)')+
+    '" d="M11 7.6A13 13 0 1 1 5 19M11 2.8v5.5h5.5" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<text x="18" y="23.5" fill="currentColor" text-anchor="middle" font-size="12.5" font-weight="650" font-family="system-ui,sans-serif">10</text></svg>'
 }
 function deck(video, item) {
   video.dataset.item = item.id;
@@ -76,11 +82,17 @@ function deck(video, item) {
     toggle = buttons[0],
     full = buttons[1];
   full.innerHTML = icon("full");
-  const paint = () =>
-    (toggle.innerHTML = icon(video.paused ? "play" : "pause"));
-  paint();
+  const paint = () => {
+    const paused=video.paused&&!video.audioHold930
+    for(const control of [toggle,box.querySelector('#central')]){
+      if(!control)continue
+      control.innerHTML=icon(paused?'play':'pause')
+      control.setAttribute('aria-label',paused?'Reproduzir':'Pausar')
+    }
+  }
   video.addEventListener("play", paint);
   video.addEventListener("pause", paint);
+  video.addEventListener("intent930",paint)
   const line = box.querySelector(".line:not(.tools)");
   tools.append(...line.children);
   line.remove();
@@ -98,9 +110,9 @@ function deck(video, item) {
       title(item) +
       "</b></div>" +
       ib("saveScene", "mark", "Salvar cena") +
-      '</div><div class="mid"><button id="less" aria-label="Voltar 10 segundos">↶ 10</button><button id="central" aria-label="Reproduzir">' +
+      '</div><div class="mid"><button id="less" aria-label="Voltar 10 segundos">' + skipIconFluid(false) + '</button><button id="central" aria-label="Reproduzir">' +
       icon("play") +
-      '</button><button id="plus" aria-label="Avançar 10 segundos">10 ↷</button></div><div id="xray"></div>',
+      '</button><button id="plus" aria-label="Avançar 10 segundos">' + skipIconFluid(true) + '</button></div><div id="xray"></div>',
   );
   bar.insertBefore(
     document
@@ -125,9 +137,17 @@ function deck(video, item) {
   };
   $("#cc").onclick = () =>
     tools.querySelector("[data-action=captions]").click();
-  $("#less").onclick = () => skipFluid(video,-10);
-  $("#plus").onclick = () => skipFluid(video,10);
-  $("#central").onclick = () => toggle.click();
+  for(const [id,seconds] of [['less',-10],['plus',10]]){
+    const control=box.querySelector('#'+id)
+    control.onclick=()=>{
+      clearTimeout(tap)
+      skipFluid(video,seconds)
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        control.querySelector('svg').animate?.([{transform:'rotate('+Math.sign(seconds)*24+'deg)'},{transform:'rotate(0)'}],{duration:240,easing:'ease-out'})
+    }
+  }
+  paint();
+  $("#central").onclick = () => {clearTimeout(tap);toggle.click()};
   $("#mute").onclick = () => (video.muted = !video.muted);
   $("#vol").oninput = (e) => {
     video.muted = false;
@@ -143,15 +163,16 @@ function deck(video, item) {
     $("#vol").value = video.muted ? 0 : video.volume;
   };
   const showPause = () => {
-    box.classList.toggle("paused", video.paused);
+    box.classList.toggle("paused", video.paused&&!video.audioHold930);
     if (box.isConnected)
-      $("#xray").textContent = video.paused
+      $("#xray").textContent = video.paused&&!video.audioHold930
         ? (item.meta?.people || [])
             .slice(0, 4)
             .map((p) => p.Name)
             .join("   ·   ")
         : "";
   };
+  video.addEventListener("intent930",showPause);
   showPause();
   video.addEventListener("play", showPause);
   video.addEventListener("pause", showPause);
