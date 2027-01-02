@@ -206,6 +206,15 @@ export default async function evolution(
         .collection("evolutionSessions")
         .doc(hash(session))
         .set({
+          device: /iPhone|iPad/i.test(String(req.headers["user-agent"]))
+            ? "iPhone ou iPad"
+            : /Android/i.test(String(req.headers["user-agent"]))
+              ? "Android"
+              : /Windows/i.test(String(req.headers["user-agent"]))
+                ? "Windows"
+                : /Macintosh/i.test(String(req.headers["user-agent"]))
+                  ? "Mac"
+                  : "Navegador",
           key: admin ? ownerKey : hash("symples-id/" + profile),
           until: Date.now() + 2592000000,
         });
@@ -246,6 +255,37 @@ export default async function evolution(
             hash("symples-id/" + me.profiles[0].id) !== linked.key
       )
         return unauthorized();
+      if (b.op === "devices" || b.op === "revokeDevice") {
+        if (b.space !== linked.key) return fail(409, "Confira a conta atual.");
+        const list = await db
+          .collection("evolutionSessions")
+          .where("key", "==", linked.key)
+          .get();
+        const sessions = list.docs
+          .filter((d) => d.data().until > Date.now())
+          .map((d) => ({
+            ref: d.ref,
+            id: hash("device/" + d.id),
+            current: d.id === hash(token),
+            device: d.data().parent
+              ? "Teste de leitura"
+              : d.data().device || "Navegador",
+            until: d.data().until,
+          }));
+        if (b.op === "devices")
+          return res.json({
+            devices: sessions.map(({ id, current, device, until }) => ({
+              id,
+              current,
+              device,
+              until,
+            })),
+          });
+        const target = sessions.find((d) => d.id === b.id && !d.current);
+        if (!target) return fail(404, "Sessão indisponível.");
+        await target.ref.delete();
+        return res.json({ ok: true });
+      }
       if (b.op === "pairApprove") {
         if (
           !/^[A-F0-9]{12}$/.test(code) ||

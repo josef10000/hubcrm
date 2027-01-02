@@ -695,7 +695,7 @@ async function activate(three, opts, redraw, timeline) {
     return;
   }
   try {
-    const { mount } = await import("./model.js?v=3000");
+    const { mount } = await import("./model.js?v=10000");
     if (!host.isConnected) return;
     dispose = mount(host, { ...opts, angle: angle + rotation });
     document.querySelector("#modelState").textContent =
@@ -720,7 +720,7 @@ export function moviePanel(data, a, visible) {
       document.querySelector("#includePhotos").checked;
     host.textContent = "Preparando retrospectiva…";
     try {
-      const { show } = await import("./movie.js?v=3000");
+      const { show } = await import("./movie.js?v=10000");
       delete host.dataset.loading;
       if (!host.isConnected) return;
       const chapters = [
@@ -755,7 +755,7 @@ export function moviePanel(data, a, visible) {
     }
   };
   return (
-    "<section class=cinematic><small>EVOLUTION WRAPPED</small><h2>Seu período em movimento</h2>" +
+    "<section class=cinematic><small>EVOLUTION REPLAY</small><h2>Seu período em movimento</h2>" +
     (data.length
       ? a("Reviver período", async () => {
           const { replay } = await import("./replay.js");

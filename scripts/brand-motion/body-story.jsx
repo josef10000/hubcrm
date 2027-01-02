@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Player } from "@remotion/player";
 import {
   AbsoluteFill,
+  Html5Audio,
   useCurrentFrame,
   useVideoConfig,
   interpolate,
@@ -20,6 +21,85 @@ function sample(items, max) {
     { length: max },
     (_, i) => items[Math.round((i * (items.length - 1)) / (max - 1))],
   );
+}
+function lifeChapters(rows) {
+  const short = (t, n) =>
+    String(t ?? "").length > n
+      ? String(t).slice(0, n - 1) + "…"
+      : String(t ?? "");
+  const priority = [
+    "capitulo",
+    "marco",
+    "sonho",
+    "decisao",
+    "carreira",
+    "pessoa",
+    "carta",
+    "estudo",
+    "cultura",
+  ];
+  const special = rows.filter((r) => priority.includes(r.type));
+  const memory = rows.filter(
+    (r) =>
+      !priority.includes(r.type) &&
+      (r.photo ||
+        r.type === "diario" ||
+        r.type === "livro" ||
+        r.type === "vestir"),
+  );
+  const pick = new Set([...sample(special, 14), ...sample(memory, 7)]);
+  if (!pick.size) for (const r of sample(rows, 5)) pick.add(r);
+  const list = [
+    {
+      kind: "cover",
+      tag: "Evolution Replay",
+      title: "Minha História",
+      detail: date(rows[0].date) + " — " + date(rows.at(-1).date),
+    },
+  ];
+  for (const r of rows.filter((r) => pick.has(r))) {
+    const photo = /^data:image\/jpeg;base64,/.test(r.photo);
+    list.push({
+      kind: photo ? "photo" : "cover",
+      src: photo ? r.photo : undefined,
+      tag:
+        (r.precision === "Aproximada" ? "≈ " : "") +
+        date(r.date) +
+        " · " +
+        short(r.storyLabel, 20),
+      title: short(r.storyTitle, photo ? 32 : 54),
+      detail: short(r.storyText, photo ? 62 : 116),
+    });
+  }
+  const sum = (type, k) =>
+    rows.reduce((n, r) => n + (r.type === type ? positive(r[k]) : 0), 0);
+  const stats = [
+    [sum("leitura", "paginas"), "páginas"],
+    [sum("treino", "minutos"), "min de treino"],
+    [rows.filter((r) => r.type === "vestir").length, "looks usados"],
+    [
+      rows.filter((r) => r.type === "sonho" && r.achieved).length,
+      "sonhos realizados",
+    ],
+  ]
+    .filter((x) => x[0])
+    .map((x) => x.join(" "));
+  list.push({
+    kind: "cover",
+    tag: "O caminho percorrido",
+    title:
+      new Set(rows.map((r) => r.date)).size.toLocaleString("pt-BR") +
+      " " +
+      (rows[0].date === rows.at(-1).date ? "dia" : "dias"),
+    detail: stats.join(" · ") || "de memórias registradas",
+  });
+  list.push({
+    kind: "cover",
+    tag: "Symples Evolution",
+    title: "E a história continua.",
+    detail: "",
+  });
+  return list;
 }
 function chapters(rows, svg, enabled) {
   const days = new Set(rows.map((x) => x.date)).size;
@@ -277,7 +357,7 @@ function Marks({ scene, progress }) {
     </svg>
   );
 }
-function Story({ list, reduce }) {
+function Story({ list, reduce, audio }) {
   const frame = useCurrentFrame(),
     { width, height } = useVideoConfig();
   const i = Math.floor(frame / length),
@@ -313,6 +393,27 @@ function Story({ list, reduce }) {
         style={{
           background:
             "radial-gradient(ellipse at 75% 32%, #276154, transparent 64%), linear-gradient(120deg,#071112,#19333a)",
+        }}
+      />
+      {audio && <Html5Audio src={audio} volume={0.6} />}
+      {photo && (
+        <AbsoluteFill
+          style={{
+            backgroundImage: "url(" + scene.src + ")",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            opacity: 0.23 * opacity,
+            filter: "blur(28px)",
+          }}
+        />
+      )}
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          height: 5,
+          width: (100 * (i + t)) / list.length + "%",
+          background: mint,
         }}
       />
       <AbsoluteFill style={{ opacity }}>
@@ -370,7 +471,17 @@ function Story({ list, reduce }) {
             <div
               style={{
                 fontFamily: "Georgia,serif",
-                fontSize: portrait ? 75 : cover ? 118 : 88,
+                overflowWrap: "anywhere",
+                fontSize:
+                  scene.title?.length > 22
+                    ? portrait
+                      ? 44
+                      : 56
+                    : portrait
+                      ? 66
+                      : cover
+                        ? 100
+                        : 74,
                 letterSpacing: "-.045em",
                 lineHeight: 1.08,
                 margin: "18px 0",
@@ -378,7 +489,13 @@ function Story({ list, reduce }) {
             >
               {scene.title}
             </div>
-            <div style={{ fontSize: portrait ? 30 : 31, color: "#d0e6e0" }}>
+            <div
+              style={{
+                overflowWrap: "anywhere",
+                fontSize: portrait ? 25 : 29,
+                color: "#d0e6e0",
+              }}
+            >
               {scene.detail}
             </div>
             {body && (
@@ -444,7 +561,12 @@ export function show(host, rows, svg, options) {
       "Adicione registros neste período para criar a retrospectiva.";
     return () => host.replaceChildren();
   }
-  const list = chapters(rows, svg, options.chapters);
+  const audio = options.soundtrack
+    ? URL.createObjectURL(options.soundtrack)
+    : null;
+  const list = options.life
+    ? lifeChapters(rows)
+    : chapters(rows, svg, options.chapters);
   const small =
     options.format === "Vertical" ||
     (options.format === "Automático" && host.clientWidth < 560);
@@ -455,18 +577,18 @@ export function show(host, rows, svg, options) {
   root.render(
     <Player
       component={Story}
-      inputProps={{ list, reduce }}
+      inputProps={{ list, reduce, audio }}
       durationInFrames={list.length * length}
       compositionWidth={small ? 720 : 1280}
       compositionHeight={small ? 1000 : 760}
       fps={fps}
       controls
-      initiallyMuted
-      showVolumeControls={false}
-      initialVolume={0}
-      numberOfSharedAudioTags={0}
+      initiallyMuted={!audio}
+      showVolumeControls={!!audio}
+      initialVolume={audio ? 1 : 0}
+      numberOfSharedAudioTags={audio ? 1 : 0}
       initiallyShowControls
-      autoPlay={!reduce}
+      autoPlay={!reduce && !audio}
       moveToBeginningWhenEnded={false}
       style={{ width: "100%", borderRadius: 22, overflow: "hidden" }}
     />,
@@ -481,22 +603,30 @@ export function show(host, rows, svg, options) {
       save.textContent = "Preparando vídeo…";
       try {
         const { renderMediaOnWeb } = await import("@remotion/web-renderer");
+        const Track = audio ? (await import("@remotion/media")).Audio : null;
+        const ExportStory = (props) => (
+          <>
+            <Story {...props} audio={null} />
+            {Track && <Track src={props.audio} volume={0.6} />}
+          </>
+        );
         const result = await renderMediaOnWeb({
           licenseKey: "free-license",
           composition: {
             id: "Evolution",
-            component: Story,
-            defaultProps: { list, reduce },
+            component: ExportStory,
+            defaultProps: { list, reduce, audio },
             width: small ? 720 : 1280,
             height: small ? 1000 : 760,
             fps,
             durationInFrames: list.length * length,
           },
-          inputProps: { list, reduce },
+          inputProps: { list, reduce, audio },
           signal: abort.signal,
           container: "webm",
           videoCodec: "vp8",
-          muted: true,
+          muted: !audio,
+          ...(audio ? { audioCodec: "opus" } : {}),
           onProgress: ({ progress }) =>
             (save.textContent =
               "Exportando · " + Math.round(progress * 100) + "%"),
@@ -521,6 +651,7 @@ export function show(host, rows, svg, options) {
     abort.abort();
     save.remove();
     root.unmount();
+    if (audio) URL.revokeObjectURL(audio);
     shell.remove();
   };
 }

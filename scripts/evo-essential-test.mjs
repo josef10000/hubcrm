@@ -106,7 +106,7 @@ try {
             ]),
         ).values(),
       ]);
-    assert.equal(targets.length, 22);
+    assert.equal(targets.length, 23);
     const seen = new Set();
     for (const [id, v, parent] of targets) {
       const btn = p.locator('[data-menu="' + id + '"]');
@@ -139,7 +139,7 @@ try {
     }
     console.log("screens", targets.length, errors);
 
-    assert.equal(seen.size, 33);
+    assert.equal(seen.size, 34);
     assert.deepEqual(errors, []);
   }
 } finally {

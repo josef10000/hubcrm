@@ -57,7 +57,7 @@ try {
   await click("Escrever neste dia");
   await p.getByLabel("O que aconteceu").fill("Caminhei no parque");
   await p
-    .locator("dialog input[type=file]")
+    .locator("dialog input[accept='image/*']")
     .setInputFiles("public/evolution/192.png");
   await click("Salvar");
   await p.locator(".memory").waitFor();
@@ -81,7 +81,7 @@ try {
       .fill(new Date(Date.now() - back * 86400000).toISOString().slice(0, 10));
     await p.getByLabel("Legenda").fill("Outra foto");
     await p
-      .locator("dialog input[type=file]")
+      .locator("dialog input[accept='image/*']")
       .setInputFiles("public/evolution/512.png");
     await click("Salvar");
     await p.locator("dialog").waitFor({ state: "hidden" });
@@ -118,14 +118,7 @@ try {
   await click("Hoje");
   await click("+ 250 ml");
   await p.getByText("250", { exact: true }).waitFor();
-  for (const g of [
-    "Hoje",
-    "Saúde",
-    "Estilo",
-    "Coleção",
-    "Relatórios",
-    "Intelecto",
-  ]) {
+  for (const g of ["Hoje", "Saúde", "Estilo", "Vida", "Evolução", "Mente"]) {
     await click(g);
     for (const t of await p
       .locator(".fly button[data-view]")
@@ -140,9 +133,9 @@ try {
                     "Hoje",
                     "Saúde",
                     "Estilo",
-                    "Coleção",
-                    "Intelecto",
-                    "Relatórios",
+                    "Vida",
+                    "Mente",
+                    "Evolução",
                   ].indexOf(g),
             )
             .map((b) => b.textContent),
@@ -171,7 +164,7 @@ try {
   await click("Salvar");
   await click("Hoje");
   await p.getByText("32", { exact: true }).waitFor();
-  await click("Relatórios");
+  await click("Evolução");
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   assert.deepEqual(
     await p.evaluate(async () => [
@@ -216,7 +209,7 @@ try {
   await second.evaluate(() => window.dispatchEvent(new Event("online")));
   await second.getByText("750", { exact: true }).waitFor({ timeout: 5000 });
   async function compare(page) {
-    await tap(page, "Relatórios");
+    await tap(page, "Evolução");
     await tap(page, "Dados na nuvem");
     await tap(page, "Conferir sincronização");
     return page.locator("[data-comparison]").innerText({ timeout: 5000 });

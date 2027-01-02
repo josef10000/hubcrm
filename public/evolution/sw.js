@@ -1,8 +1,11 @@
-const name = "evo-shell-v4003",
+const name = "evo-shell-v10000",
   files = [
     "index.html",
     "style.css",
-    "app.js?v=4002",
+    "life.js",
+    "life.css",
+    "voice.js",
+    "app.js?v=10000",
     "essential.js",
     "essential.css",
     "icons.js",

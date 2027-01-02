@@ -4,6 +4,7 @@ import {
   SphereGeometry,
   BoxGeometry,
   MeshStandardMaterial,
+  DoubleSide,
   HemisphereLight,
   DirectionalLight,
   Scene,
@@ -157,6 +158,24 @@ export function mount(host, opts = {}) {
             if (layer === "leg" && y < 90) {
               vertex.x += u * wardrobe.cut;
               vertex.z += v * wardrobe.cut;
+            }
+          }
+          // Keep the underlying surfaces inside the clothing at bends.
+          if (wardrobe) {
+            const covered =
+              (layer === "leg" &&
+                fabric.bottom &&
+                y > (wardrobe.short ? 65 : 9)) ||
+              (layer === "arm" &&
+                (fabric.top || fabric.outer) &&
+                y > (fabric.outer || wardrobe.long ? 97 : 128)) ||
+              (layer === "foot" && fabric.shoe) ||
+              (layer === "torso" &&
+                (((fabric.top || fabric.outer) && y >= 101 && y < 150) ||
+                  (fabric.bottom && y < 101)));
+            if (covered) {
+              vertex.x = cx + (vertex.x - cx) * 0.77;
+              vertex.z = cz + (vertex.z - cz) * 0.77;
             }
           }
           const color = vertex.fabric || neutral;
@@ -534,6 +553,208 @@ export function mount(host, opts = {}) {
       mesh.position.set(x, y, z);
       accessories.add(mesh);
     }
+    // Independent cloth shells, attached to the rotating accessory group.
+    function shell(color, rings, offset = 0, texture = 0) {
+      const points = [],
+        indices = [],
+        tones = [],
+        segments = 56;
+      for (let k = 0; k < rings.length; k++) {
+        const [y, width, depth, cx = 0, cz = 0] = rings[k];
+        for (let j = 0; j < segments; j++) {
+          const theta = (j * 2 * PI) / segments,
+            u = sin(theta),
+            v = cos(theta);
+          const ripple =
+            0.14 * sin(11 * theta + y * 0.08) + 0.08 * sin(21 * theta);
+          const seam = abs(v) < 0.07 ? 0.78 : 1;
+          const shade =
+            (0.97 +
+              0.03 * cos(11 * theta) +
+              texture * 0.024 * sin(27 * theta + k)) *
+            seam;
+          tones.push(shade, shade, shade);
+          points.push(
+            offset + cx + u * (width + ripple),
+            y,
+            cz + v * (depth + ripple),
+          );
+          if (k) {
+            const n = k * segments + j,
+              m = k * segments + ((j + 1) % segments);
+            indices.push(n - segments, m - segments, n, n, m - segments, m);
+          }
+        }
+      }
+      const g = new BufferGeometry();
+      g.setAttribute("position", new Float32BufferAttribute(points, 3));
+      g.setAttribute("color", new Float32BufferAttribute(tones, 3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      accessories.add(
+        new Mesh(
+          g,
+          new MeshStandardMaterial({
+            color,
+            vertexColors: true,
+            roughness: 0.91,
+            side: DoubleSide,
+          }),
+        ),
+      );
+    }
+    const trunk = w.outer || w.top;
+    if (trunk) {
+      const fit = Number(w.ease) || 0;
+      const width = (n, i) => n * (scales["med" + i] || 1) + fit;
+      const hem = w.outer ? 95 : 100;
+      const front =
+        16.5 + fit + (f ? 1 : 0) + Math.max(0, scales.med5 - 1 || 0) * 10;
+      shell(
+        trunk,
+        [
+          [hem, width(18, 8), 13 + fit],
+          [hem + 1, width(18.4, 8), 13.5 + fit],
+          [106, width(18, 7), 13.6 + fit],
+          [110, width(17.7, 6), 13 + fit],
+          [113, width(17.9, 6), 13.4 + fit],
+          [118, width(17.5, 6), 13 + fit],
+          [126, width(19, 5), 14.7 + fit],
+          [135, width(f ? 19 : 21, 5), front],
+          [142, width(f ? 19 : 22, 4), 12 + fit],
+          [146, width(20, 4), 10 + fit],
+          [149, 12, 8.8],
+          [150, 7.6, 7.4],
+        ],
+        0,
+        w.texture,
+      );
+      shell(trunk, [
+        [149, 8.8, 8.2],
+        [151, 7.2, 7],
+        [w.outer || w.collar ? 154 : 151.6, 6.8, 6.9],
+      ]);
+      for (const side of [-1, 1]) {
+        const a = f ? 16.3 : 19.1;
+        const rings = [
+          [96, 4.5, 4.8, 13, 3],
+          [98, 4.7, 5, 13, 3],
+          [105, 5.7, 6.3, 10, 1],
+          [112, 5.5, 5.9, 8, -1],
+          [119, 5.9, 6.5, 6, -1],
+          [128, 6.6, 8, 4, 0],
+          [129, 6.8, 8, 4, 0],
+          [135, 6.4, 7.9, 2.8, 0],
+          [140, 7.3, 8.5, 1, 0],
+          [145, 6.6, 7.6, -0.5, 0],
+          [148, 4.1, 5, -2, 0],
+          [149, 0.3, 0.3, -2, 0],
+        ];
+        shell(
+          trunk,
+          rings
+            .filter(([y]) => y >= (w.outer || w.long ? 96 : 128))
+            .map(([y, x, z, c, d]) => [y, x + fit, z + fit, (a + c) * side, d]),
+          0,
+          w.texture,
+        );
+      }
+      if (w.outer || w.collar) {
+        for (const sign of [-1, 1]) {
+          part(trunk, sign * 7.4, 146, 11, 5, 10, 1);
+          accessories.children.at(-1).rotation.z = sign * 0.42;
+          part(trunk, sign * 10.2, 111, 11.7 + fit, 7, 1.2, 1.2);
+          accessories.children.at(-1).rotation.y = sign * 0.44;
+        }
+        for (const [y, z] of [
+          [137, front],
+          [130, front - 0.6],
+          [123, 14.45 + fit],
+          [116, 13.35 + fit],
+          [109, 13.6 + fit],
+        ]) {
+          part("#c8b892", 0, y, z + 0.2, 1.25, 1.25, 0.76, true);
+        }
+      }
+    }
+    if (w.bottom)
+      shell(w.bottom, [
+        [84, 12, 7.7],
+        [89, 17.5, 11.6],
+        [97, 18, 12.4],
+        [102, 17.5, 12.3],
+      ]);
+    if (w.belt)
+      shell(w.belt, [
+        [97.8, 18.3, 12.7],
+        [100, 18.3, 12.7],
+      ]);
+    for (const side of [-1, 1]) {
+      if (w.bottom) {
+        const cut = w.cut || 0;
+        const leg = [
+          [9, 5.7, 6.2, 12, -1.6],
+          [11, 5.9, 6.5, 12, -1.5],
+          [14, 5.7, 6.2, 12, -1.7],
+          [22, 6.3, 7.4, 11.6, -2.6],
+          [36, 7.6, 9.3, 11, -2.6],
+          [46, 7.5, 8, 10.4, 0],
+          [53, 7.6, 9, 10, 0],
+          [60, 8.2, 9.6, 9.9, 0],
+          [65, 9.1, 10.2, 9.8, -0.5],
+          [67, 9, 10.2, 9.7, -0.5],
+          [75, 9.65, 11.9, 9.1, -1],
+          [86, 9.7, 12.2, 8.8, -1],
+          [96, 8, 10, 8.7, -1],
+          [98, 4, 6, 8.5, 0],
+        ];
+        shell(
+          w.bottom,
+          leg
+            .filter(([y]) => y >= (w.short ? 65 : w.boot && w.shoe ? 22 : 9))
+            .map(([y, x, z, c, d]) => [y, x + cut, z + cut, c * side, d]),
+          0,
+          1,
+        );
+      }
+      if (w.shoe) {
+        shell(
+          w.boot ? "#29221e" : "#dadbd5",
+          [
+            [0, 5, 12.8, 0, 5],
+            [0.9, 5.6, 13.9, 0, 5],
+            [2, 5.5, 13.9, 0, 5],
+          ],
+          12 * side,
+        );
+        shell(
+          w.shoe,
+          [
+            [2, 5.4, 13.7, 0, 5],
+            [3.7, 5.3, 13, 0, 5],
+            [5.8, 4.7, 9, 0, 2.8],
+            [9, 4.6, 5.4, 0, -1],
+            ...(w.boot
+              ? [
+                  [22, 5.6, 7.4, 0, -2.6],
+                  [23, 5.9, 7.6, 0, -2.6],
+                ]
+              : []),
+          ],
+          12 * side,
+        );
+        for (let i = 0; i < 3; i++)
+          part(
+            w.boot ? "#392d28" : "#eeeeee",
+            12 * side,
+            5.3 + i,
+            13 - i * 2.45,
+            6,
+            0.45,
+            0.6,
+          );
+      }
+    }
     if (w.specs) {
       for (const side of [-1, 1]) {
         part(w.specs, side * 3.65, 168.4, 10.5, 6.7, 4.3, 1.25, true);
@@ -647,7 +868,7 @@ export function mount(host, opts = {}) {
     opts = next;
     index = 0;
     if (dirty.size) tailor();
-    if (changed("specs", "hat", "watch") || dirty.has("skin"))
+    if (changed("specs", "hat", "watch", "collar") || dirty.size)
       dressAccessories();
     camera.zoom = next.zoom || 1;
     camera.updateProjectionMatrix();

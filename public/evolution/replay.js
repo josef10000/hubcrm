@@ -165,7 +165,7 @@ export function replay(rows, selected = "med6", female = false) {
       reset();
       const seq = token;
       try {
-        const { mount } = await import("./model.js?v=3000");
+        const { mount } = await import("./model.js?v=10000");
         if (seq !== token) return;
         $("Save").hidden = false;
         $("Recall").hidden = favorite == null;

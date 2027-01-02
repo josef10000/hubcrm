@@ -1,3 +1,5 @@
+import { recorder } from "./voice.js";
+import { types, life, welcome, releaseLife } from "./life.js";
 import { shell, tidy } from "./essential.js";
 import { releaseCloset } from "./closet.js";
 import { release } from "./digital.js";
@@ -59,7 +61,15 @@ async function start() {
     "<div class=gate>" + brand + "<p>Conectando ao Symples ID…</p></div>";
   try {
     state = await load();
+    const shortcut = location.hash;
+    if (shortcut === "#historia") view = "vida";
+    if (shortcut === "#replay") view = "retrospectiva";
     render();
+    if (shortcut === "#momento")
+      main.querySelector(".lifeWelcome .actions button:last-child")?.click();
+    if (["#historia", "#replay", "#momento"].includes(shortcut))
+      history.replaceState(null, "", location.pathname + location.search);
+
     if (location.hash === "#parear") {
       history.replaceState(null, "", location.pathname);
       authorize(modal, state.rows);
@@ -183,9 +193,84 @@ async function logout() {
   await api("logout");
   location.reload();
 }
+async function devices() {
+  const { devices } = await api("devices");
+  modal.innerHTML =
+    '<header><h2>Sessões do Evolution</h2><button aria-label="Fechar">×</button></header><p>Encerrar bloqueia novas consultas e gravações no Evolution. O Play e o Music continuam conectados.</p>' +
+    devices
+      .map(
+        (d, i) =>
+          "<div class=row><div>" +
+          esc(d.device) +
+          "<small> · Até " +
+          new Date(d.until).toLocaleString("pt-BR") +
+          "</small></div>" +
+          (d.current
+            ? "Este aparelho"
+            : '<button data-logout="' + i + '">Encerrar</button>') +
+          "</div>",
+      )
+      .join("");
+  modal.querySelector("button").onclick = () => modal.close();
+  for (const b of modal.querySelectorAll("[data-logout]"))
+    b.onclick = async () => {
+      if (!confirm("Encerrar esta sessão do Evolution?")) return;
+      try {
+        await api("revokeDevice", { id: devices[b.dataset.logout].id });
+        b.closest(".row").remove();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+  modal.showModal();
+}
+function protectedBackup() {
+  modal.innerHTML =
+    "<form><h2>Backup protegido</h2><p>Inclui fotos, cartas e lixeira. Use uma senha exclusiva. Sem ela não há recuperação. O arquivo pode ser guardado no Drive.</p><label>Senha do arquivo<input type=password minlength=12 autocomplete=new-password required></label><label>Confirme a senha<input type=password autocomplete=new-password required></label><p role=alert></p><button class=primary>Baixar backup</button><button type=button>Cancelar</button></form>";
+  const f = modal.querySelector("form");
+  f.querySelector("[type=button]").onclick = () => modal.close();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const [one, two] = f.querySelectorAll("input");
+    const button = f.querySelector(".primary");
+    button.disabled = true;
+    try {
+      if (one.value !== two.value) throw Error("As senhas não coincidem.");
+      const { protect } = await import("./vault.js");
+      const file = await protect(one.value, state);
+      if (!modal.open || !f.isConnected) return;
+      const archive = new File(
+        [file],
+        "evolution-" + day() + "-protegido.json",
+        { type: "application/json" },
+      );
+      if (navigator.canShare?.({ files: [archive] })) {
+        f.innerHTML =
+          "<p>Backup protegido pronto. Se o Drive estiver disponível, selecione-o em Compartilhar.</p><button type=button>Compartilhar</button><button type=button>Baixar</button><button type=button>Fechar</button>";
+        const [share, get, exit] = f.querySelectorAll("button");
+        share.onclick = () =>
+          navigator.share({ files: [archive] }).catch((err) => {
+            if (err.name !== "AbortError")
+              alert("Use Baixar para guardar o arquivo.");
+          });
+        get.onclick = () => download(file, "protegido.json");
+        exit.onclick = () => modal.close();
+        return;
+      }
+      download(file, "protegido.json");
+      modal.close();
+    } catch (err) {
+      f.querySelector("[role=alert]").textContent = err.message;
+    } finally {
+      button.disabled = false;
+    }
+  };
+  modal.addEventListener("close", () => f.reset(), { once: true });
+  modal.showModal();
+}
 async function migrate() {
   modal.innerHTML =
-    '<form><h2>Migrar cofre anterior</h2><p>Use a senha antiga neste aparelho ou selecione seu backup protegido. O envio ao Symples ID atual só ocorre após confirmação. Registros diferentes com o mesmo identificador interrompem a migração.</p><label>Senha antiga<input type=password required></label><input type=file accept=".json"><p role=alert></p><button class=primary>Verificar</button><button type=button>Cancelar</button></form>';
+    '<form><h2>Restaurar backup ou cofre</h2><p>Use a senha antiga neste aparelho ou selecione seu backup protegido. O envio ao Symples ID atual só ocorre após confirmação. Registros diferentes com o mesmo identificador interrompem a migração.</p><label>Senha do arquivo ou cofre<input type=password required></label><input type=file accept=".json"><p role=alert></p><button class=primary>Verificar</button><button type=button>Cancelar</button></form>';
   modal.showModal();
   const f = modal.querySelector("form");
   f.querySelector("[type=button]").onclick = () => modal.close();
@@ -385,22 +470,27 @@ function form(title, type, fields, old = {}, validate = () => null) {
               "</select>"
             : k === "textarea"
               ? "<textarea" + req + ">" + esc(v) + "</textarea>"
-              : k === "photo"
-                ? '<input type=file accept="image/*">' + photo(old)
-                : '<input type="' +
-                  k +
-                  '" step="any" value="' +
-                  esc(v) +
-                  '"' +
-                  req +
-                  ">") +
+              : k === "audio"
+                ? '<input type=file accept="audio/*">' +
+                  (old.voice
+                    ? "Áudio anexado. Escolha outro para substituir."
+                    : "")
+                : k === "photo"
+                  ? '<input type=file accept="image/*">' + photo(old)
+                  : '<input type="' +
+                    k +
+                    '" step="any" value="' +
+                    esc(v) +
+                    '"' +
+                    req +
+                    ">") +
           "</label>"
         );
       })
       .join("") +
     "<footer><div role=alert></div><button class=primary>Salvar</button></footer></form>";
   modal.querySelector("button").onclick = () => modal.close();
-  const picker = modal.querySelector("input[type=file]");
+  const picker = modal.querySelector('[accept="image/*"]');
   if (picker)
     picker.onchange = async () => {
       const file = picker.files[0];
@@ -415,6 +505,7 @@ function form(title, type, fields, old = {}, validate = () => null) {
       }
     };
   modal.showModal();
+  const clip = recorder(modal);
   const f = modal.querySelector("form");
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -426,6 +517,20 @@ function form(title, type, fields, old = {}, validate = () => null) {
       for (const [i, [key, label, k, required]] of list.entries()) {
         const el = inputs[i],
           v = el.value.trim();
+        if (k === "audio") {
+          const file = clip?.() || el.files[0];
+          if (file) {
+            if (!/^audio\/[a-z0-9.+-]+$/i.test(file.type) || file.size > 250000)
+              throw Error("Escolha um áudio de até 250 KB.");
+            row[key] = await new Promise((ok, no) => {
+              const r = new FileReader();
+              r.onload = () => ok(r.result);
+              r.onerror = () => no(Error("Falha na leitura."));
+              r.readAsDataURL(file);
+            });
+          }
+          continue;
+        }
         if (k === "photo") {
           if (el.files[0]) row[key] = await resize(el.files[0]);
           continue;
@@ -493,17 +598,18 @@ const groups = [
     },
   ],
   [
-    "Coleção",
+    "Vida",
     {
+      vida: "Minha História",
       desejos: "Desejos e links",
       produtos: "Produtos",
       links: "Links",
       financas: "Finanças",
     },
   ],
-  ["Intelecto", { livros: "Livros", conhecimento: "Conhecimento" }],
+  ["Mente", { livros: "Livros", conhecimento: "Conhecimento" }],
   [
-    "Relatórios",
+    "Evolução",
     {
       resumo: "Panorama",
       retrospectiva: "Retrospectiva",
@@ -561,8 +667,10 @@ function backup() {
     action("Autorizar teste", () => authorize(modal, state.rows)) +
     action("Conferir sincronização", verifyCloud, "primary") +
     '<section id="comparison" role="status"></section>' +
-    action("Migrar cofre anterior", migrate) +
-    "<h2>Exportar sem proteção</h2><p>O JSON inclui as fotos. O CSV reúne os campos de texto e números.</p>" +
+    action("Gerenciar sessões", devices) +
+    action("Backup protegido", protectedBackup) +
+    action("Restaurar backup ou cofre", migrate) +
+    "<h2>Exportar sem proteção</h2><p>O JSON inclui fotos, áudios, lixeira e cartas ainda fechadas. O CSV reúne os campos de texto e números.</p>" +
     ["JSON", "CSV"]
       .map((fmt) =>
         action("Exportar " + fmt, () => {
@@ -573,7 +681,7 @@ function backup() {
           )
             return;
           const keys = [...new Set(state.rows.flatMap(Object.keys))].filter(
-            (k) => k !== "photo",
+            (k) => k !== "photo" && k !== "voice",
           );
           const csv = (v) =>
             '"' +
@@ -775,6 +883,7 @@ function home(rows) {
               preco: "produtos",
               vestir: "looks",
               livro: "livros",
+              leitura: "livros",
               produto: "produtos",
               roupa: "roupas",
               compra: "financas",
@@ -785,7 +894,12 @@ function home(rows) {
               link: "links",
               look: "looks",
               despesa: "financas",
-            }[x.type] || (allLabels[x.type] ? x.type : "historico"),
+            }[x.type] ||
+              (types.includes(x.type)
+                ? "vida"
+                : allLabels[x.type]
+                  ? x.type
+                  : "historico"),
             (allLabels[x.type] || x.type) + " ↗",
           ) +
           "</div>",
@@ -795,6 +909,7 @@ function home(rows) {
   );
 }
 function render(reason) {
+  releaseLife();
   const keep =
     reason === "region" && view === "corpo" && main.querySelector("#anatomy");
   const dress = view === "provador" && main.querySelector("#dress");
@@ -804,9 +919,15 @@ function render(reason) {
   }
   actions.length = 0;
   const [group, tabs] = groups.find((g) => g[1][view]);
-  const rows = [...state.rows].sort((a, b) =>
-    (b.date + b.time).localeCompare(a.date + a.time),
-  );
+  const trash = state.rows.filter((r) => r.trashed);
+  const rows = state.rows
+    .filter(
+      (r) =>
+        r.type !== "mala" &&
+        !r.trashed &&
+        (view === "vida" || r.type !== "carta" || r.openOn <= day()),
+    )
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   const ctx = {
     clock,
     redraw: render,
@@ -823,15 +944,18 @@ function render(reason) {
     money: (x) =>
       Number(x).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
   };
-  const content = ["fotos", "retrospectiva"].includes(view)
-    ? ""
-    : group === "Intelecto"
-      ? reading(ctx)
-      : group === "Saúde" || ["estetica", "referencias"].includes(view)
-        ? health(ctx)
-        : ["Estilo", "Coleção"].includes(group)
-          ? shop(ctx)
-          : home(rows);
+  const content =
+    view === "vida"
+      ? life({ ...ctx, trash })
+      : ["fotos", "retrospectiva"].includes(view)
+        ? ""
+        : group === "Mente"
+          ? reading(ctx)
+          : group === "Saúde" || ["estetica", "referencias"].includes(view)
+            ? health(ctx)
+            : ["Estilo", "Vida"].includes(group)
+              ? shop(ctx)
+              : home(rows);
   const sections = families.find((items) => items.includes(view));
   const sectionNav = sections
     ? '<nav class="sectionNav" aria-label="' +
@@ -883,7 +1007,8 @@ function render(reason) {
     }) +
     sectionNav +
     (view === "hoje"
-      ? journal({
+      ? (date === day() ? welcome(ctx) : "") +
+        journal({
           ...ctx,
           date,
           pick: (d) => {

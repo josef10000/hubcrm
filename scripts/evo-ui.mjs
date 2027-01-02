@@ -14,19 +14,10 @@ export async function tap(p, name, nav = false) {
       return trigger("moreSections");
     if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
   };
-  if (
-    ["Hoje", "Saúde", "Estilo", "Coleção", "Intelecto", "Relatórios"].includes(
+  if (["Hoje", "Saúde", "Estilo", "Vida", "Mente", "Evolução"].includes(name)) {
+    const i = ["Hoje", "Saúde", "Estilo", "Vida", "Mente", "Evolução"].indexOf(
       name,
-    )
-  ) {
-    const i = [
-      "Hoje",
-      "Saúde",
-      "Estilo",
-      "Coleção",
-      "Intelecto",
-      "Relatórios",
-    ].indexOf(name);
+    );
     await trigger("group" + i);
     return p
       .locator(".mast")
@@ -35,7 +26,7 @@ export async function tap(p, name, nav = false) {
           "Linha do tempo",
           "Corpo Digital",
           "Meu dia",
-          "Desejos e links",
+          "Minha História",
           "Livros",
           "Panorama",
         ][i],

@@ -975,46 +975,7 @@ export function wardrobe(
         " peças · " +
         unused.length +
         " sem uso registrado</p>" +
-        controls(
-          a("Mala de viagem", () =>
-            form(
-              "Mala de viagem",
-              "mala",
-              [
-                ["title", "Destino", "text", true],
-                ...saved.map((r, i) => [
-                  "look" + i,
-                  r.title,
-                  options(["Levar", "Não"]),
-                ]),
-                ["notes", "Itens extras", "textarea"],
-              ],
-              {},
-              (r) => {
-                r.ids = [
-                  ...new Set(
-                    saved.flatMap((l, i) =>
-                      r["look" + i] === "Levar" ? keys(l) : [],
-                    ),
-                  ),
-                ];
-              },
-            ),
-          ),
-          a("Retrospectiva", () => go("retrospectiva")),
-        ) +
-        rows
-          .filter((r) => r.type === "mala")
-          .map(
-            (r) =>
-              "<h3>" +
-              e(r.title) +
-              "</h3>" +
-              rail(list(r.ids)) +
-              e(r.notes) +
-              del(r),
-          )
-          .join("") +
+        controls(a("Retrospectiva", () => go("retrospectiva"))) +
         "<h2>Paleta por uso</h2>" +
         controls(
           ...[...palette]
@@ -1030,7 +991,7 @@ export function wardrobe(
                 "</span>",
             ),
         ) +
-        "<h2>Passaporte de tamanhos</h2>" +
+        "<h2>Minhas medidas e tamanhos</h2>" +
         [...brands].map((b) => "<p>" + e(b) + "</p>").join("") +
         "<h2>Há 90 dias sem uso registrado</h2>" +
         rail(
@@ -1103,6 +1064,7 @@ export function wardrobe(
       return p ? tone(p) : null;
     };
     const cloth = {
+      collar: /camisa\b|polo/.test(norm(top?.title)),
       specs: accent(/oculos/),
       hat: accent(/bone|chapeu/),
       watch: accent(/relogio/),
@@ -1175,7 +1137,7 @@ export function wardrobe(
         return;
       }
       try {
-        const { mount } = await import("./model.js?v=3000");
+        const { mount } = await import("./model.js?v=10000");
         if (el.isConnected && !cleanup) {
           cleanup = mount(el, opts);
           cleanup.dress(opts);

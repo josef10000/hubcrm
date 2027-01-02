@@ -19,6 +19,21 @@ export async function legacy(password, file) {
   const source = file || (await current());
   if (!source) throw Error("Cofre não encontrado.");
   const salt = bytes(source.salt);
+  const key = await derive(password, salt);
+  const data = JSON.parse(
+    new TextDecoder().decode(
+      await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: bytes(source.iv) },
+        key,
+        bytes(source.data),
+      ),
+    ),
+  );
+  if (!Array.isArray(data.rows) || !Array.isArray(data.history))
+    throw Error("Arquivo inválido.");
+  return data;
+}
+async function derive(password, salt) {
   const base = await crypto.subtle.importKey(
     "raw",
     enc.encode(password),
@@ -33,17 +48,27 @@ export async function legacy(password, file) {
     false,
     ["encrypt", "decrypt"],
   );
-  const data = source
-    ? JSON.parse(
-        new TextDecoder().decode(
-          await crypto.subtle.decrypt(
-            { name: "AES-GCM", iv: bytes(source.iv) },
-            key,
-            bytes(source.data),
-          ),
-        ),
-      )
-    : { rows: [], history: [] };
-  if (!Array.isArray(data.rows) || !Array.isArray(data.history)) throw Error();
-  return data;
+  return key;
+}
+function base64(a) {
+  let s = "";
+  for (let i = 0; i < a.length; i += 8192)
+    s += String.fromCharCode(...a.subarray(i, i + 8192));
+  return btoa(s);
+}
+export async function protect(password, data) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)),
+    iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await derive(password, salt);
+  const payload = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    enc.encode(JSON.stringify(data)),
+  );
+  return JSON.stringify({
+    version: 1,
+    salt: base64(salt),
+    iv: base64(iv),
+    data: base64(new Uint8Array(payload)),
+  });
 }

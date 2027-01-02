@@ -1,3 +1,4 @@
+import { menu } from "./essential.js";
 import { digital, moviePanel } from "./digital.js";
 import { figure } from "./figure.js";
 import { lens } from "./lens.js";
@@ -62,6 +63,7 @@ export function journal({
           ),
         ],
         ["photo", "Uma lembrança", "photo"],
+        ["voice", "Voz · até 250 KB", "audio"],
       ],
       x,
       (r) => {
@@ -79,15 +81,19 @@ export function journal({
     "</small><h2>" +
     (date === today ? "Como foi seu dia?" : "Memórias deste dia") +
     "</h2></div>" +
-    a("Look de hoje", () => go("closet")) +
     a("Escrever neste dia", () => open(), "primary") +
-    a("Álbum pessoal", () => go("fotos")) +
-    (rows.length
-      ? a("Evolution Replay", async () => {
-          const { replay } = await import("./replay.js");
-          replay(rows.filter((r) => r.date <= today));
-        })
-      : "") +
+    menu(
+      "journalActions",
+      "Mais opções do diário",
+      a("Look de hoje", () => go("closet")) +
+        a("Álbum pessoal", () => go("fotos")) +
+        (rows.length
+          ? a("Evolution Replay", async () => {
+              const { replay } = await import("./replay.js");
+              replay(rows.filter((r) => r.date <= today));
+            })
+          : ""),
+    ) +
     "</header>" +
     '<div class="controls">' +
     [30, 90, 180, 365]
@@ -147,6 +153,11 @@ export function journal({
           "</h2><p>" +
           e(x.notes) +
           "</p>" +
+          (/^data:audio\/[a-z0-9.+-]+;base64,/i.test(x.voice)
+            ? '<audio controls preload=none style="max-width:100%" src="' +
+              e(x.voice) +
+              '"></audio>'
+            : "") +
           a("Editar texto", () => open(x)) +
           a("Excluir", () => remove(x), "danger") +
           "</article>",

@@ -3,6 +3,17 @@ import handler from "../_handlers/evolution";
 const docs = vi.hoisted(() => new Map<string, any>());
 vi.mock("../_utils/firebase.js", () => {
   const collection = (path: string) => ({
+    where: (field: string, _op: string, value: string) => ({
+      get: async () => ({
+        docs: [...docs]
+          .filter(([k, v]) => k.startsWith(path + "/") && v[field] === value)
+          .map(([k, v]) => ({
+            id: k.slice(path.length + 1),
+            data: () => v,
+            ref: { delete: async () => docs.delete(k) },
+          })),
+      }),
+    }),
     doc: (id: string) => {
       const key = path + "/" + id;
       return {
@@ -92,6 +103,22 @@ it("binds the cloud space to the verified profile and rejects stale updates and 
   });
   expect(logged["Set-Cookie"]).toContain("HttpOnly");
   const { space, rev } = (await call({ op: "check" }, token)).data;
+  docs.set("evolutionSessions/other", {
+    key: space,
+    until: Date.now() + 60000,
+  });
+  docs.set("evolutionSessions/foreign", {
+    key: "foreign",
+    until: Date.now() + 60000,
+  });
+  const devices = (await call({ op: "devices", space }, token)).data.devices;
+  expect(devices).toHaveLength(2);
+  for (const d of devices)
+    expect(
+      (await call({ op: "revokeDevice", id: d.id, space }, token)).code,
+    ).toBe(d.current ? 404 : 200);
+  expect(docs.has("evolutionSessions/other")).toBe(false);
+  expect(docs.has("evolutionSessions/foreign")).toBe(true);
   const op = {
     op: "save",
     space,

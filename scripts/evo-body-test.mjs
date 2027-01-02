@@ -114,7 +114,12 @@ try {
       "Metas",
       "Evolução",
     ]) {
-      await click(name);
+      if (name === "Evolução")
+        await p
+          .locator(".digital .tabs")
+          .getByRole("button", { name, exact: true })
+          .click();
+      else await click(name);
       if (canvas.length && ["Costas", "Perfil", "Frente"].includes(name))
         assert(await canvas[0].evaluate((c) => c.isConnected));
       assert(
