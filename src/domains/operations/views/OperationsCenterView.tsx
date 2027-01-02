@@ -1,3 +1,4 @@
+import { Flow } from '../Flow';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -173,13 +174,13 @@ export default function OperationsCenterView() {
                 </Suspense>
               )}
               {tab === 'missions' && orgId && user && (
-                <MissionsPanel
+                <> <Flow key={"flow"+orgId+user.uid} orgId={orgId} uid={user.uid} data={data} /> <MissionsPanel
                   proposal={proposal?.key === JSON.stringify([orgId, user.uid]) ? proposal.mission : undefined}
                   key={orgId + user.uid}
                   data={data}
                   controller={controller}
                   orgId={orgId}
-                />
+                /></>
               )}
               {tab === 'team' && orgId && user && (
                 <TeamPanel
@@ -191,11 +192,11 @@ export default function OperationsCenterView() {
                 />
               )}
               {tab === 'models' && orgId && user && (
-                <ModelSpend
+                <> <Flow key={"flow"+orgId+user.uid} orgId={orgId} uid={user.uid} data={data} models/> <ModelSpend
                   key={orgId + user.uid}
                   data={data}
                   storageKey={JSON.stringify(['hub.costs.v1', orgId, user.uid])}
-                />
+                /></>
               )}
               {tab === 'secrets' && orgId && user && (
                 <Suspense fallback={<p>Carregando cofre…</p>}>

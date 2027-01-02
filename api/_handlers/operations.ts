@@ -101,6 +101,7 @@ export async function handleOperations(req: VercelRequest, res: VercelResponse) 
     if(op==='market-signals')return res.status(200).json(await marketSignals(orgId));
     if(op==='search-titles')return res.status(200).json(await searchTitles(orgId,body));
     if (op === 'pulse') return res.status(200).json(await operationsPulse(orgId, req.query.since));
+    if(op==='hub-flow')return res.status(200).json(await (await import('../_operations/flow.js')).flow(orgId,uid,body));
     return res.status(200).json(await ownerOperation(orgId, uid, op, body));
   } catch (error) {
     if (error instanceof OperationsError) return res.status(error.status).json({ error: error.message, code: error.code });
